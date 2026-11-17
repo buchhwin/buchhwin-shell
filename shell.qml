@@ -137,7 +137,6 @@ ShellRoot {
             return next
         }
         function setMode(name: string): bool { return LayoutService.setDesktopMode(name) }
-        function getMode(): string { return LayoutService.desktopMode }
     }
 
     IpcHandler {
@@ -351,7 +350,6 @@ ShellRoot {
     IpcHandler {
         id: settingsIpc
         target: "settings"
-        function setAnimationMode(mode: string): bool { return SettingsService.set("appearance.animationMode", mode) }
         // The slider's value (0.5-2, 1 = the base pace), for the active mode.
         function setAnimationSpeed(speed: real): bool {
             if (!isFinite(speed) || speed < AnimationLogic.SPEED_MIN || speed > AnimationLogic.SPEED_MAX) return false
@@ -396,8 +394,6 @@ ShellRoot {
         id: dashboardIpc
         target: "dashboard"
         function toggle(): void { PanelService.toggle("dashboard") }
-        // Select a day (YYYY-MM-DD) like a click in the month grid.
-        function selectDay(day: string): void { PanelService.open("dashboard", { day: day }) }
         // Arranging the cards, the same as the pencil in its header, and where
         // they are resting in the grid - a drag is over before a screenshot
         // can catch it.
@@ -531,15 +527,6 @@ ShellRoot {
             CalendarService.startPreview([choices[0], choices[6], choices[4], choices[1]])
         }
         function stopPreview(): void { CalendarService.previewEvents = null }
-        // Details dialog of the INDEX-th event on a day (like a click in the
-        // event list); returns false when there is no such event. No titles.
-        function showEvent(day: string, index: int): bool {
-            const parts = day.split("-").map(Number)
-            const events = CalendarService.eventsFor(new Date(parts[0], parts[1] - 1, parts[2]))
-            if (index < 0 || index >= events.length) return false
-            CalendarService.openEvent(events[index], { day: day })
-            return true
-        }
         // Number of events on a day (YYYY-MM-DD); no titles.
         function count(day: string): int {
             const parts = day.split("-").map(Number)
@@ -550,8 +537,6 @@ ShellRoot {
     IpcHandler {
         target: "network"
         function passwordDialog(ssid: string): void { PanelService.open("wifiPassword", { ssid: ssid, security: "WPA2" }) }
-        function hiddenDialog(): void { PanelService.open("wifiPassword", { hidden: true }) }
-        function hotspotDialog(): void { PanelService.open("wifiPassword", { hotspot: true }) }
         // A captive portal's card and line without a portal, for screenshots;
         // its "Sign in" then opens nothing (NetworkService.portalPreview).
         function previewPortal(on: bool): void { NetworkService.portalPreview = on }
@@ -602,11 +587,6 @@ ShellRoot {
         function refresh(): void { KdeConnectService.refresh() }
         // Synthetic devices for screenshots; actions stay disabled.
         function preview(): void { KdeConnectService.previewDevices() }
-        // Opens the notification list of the first connected device so it can
-        // be screenshotted; the texts never reach IPC.
-        function previewNotifications(): void {
-            if (KdeConnectService.connected.length) KdeConnectService.toggleNotifications(KdeConnectService.connected[0])
-        }
         // Counts only: no device names, no media titles, no notification texts.
         function get(): string {
             return JSON.stringify({ known: KdeConnectService.known, running: KdeConnectService.running,
@@ -767,14 +747,10 @@ ShellRoot {
         // Super+F1: the read-only sheet of every combination.
         function toggleSheet(): void { PanelService.toggle("shortcutSheet") }
         function openSheet(): void { PanelService.open("shortcutSheet") }
-        function closeSheet(): void { PanelService.close("shortcutSheet") }
         function refresh(): void { ShortcutService.sync() }
         // Modifiers joined with "+" ("SUPER+SHIFT", "" for none); returns "" or the error.
         function addCommand(mods: string, key: string, command: string): string {
             return ShortcutService.add({ mods: mods.split("+").filter(mod => mod.length), key: key, command: command })
-        }
-        function addApp(mods: string, key: string, app: string): string {
-            return ShortcutService.add({ mods: mods.split("+").filter(mod => mod.length), key: key, app: app })
         }
         function remove(mods: string, key: string): void {
             ShortcutService.remove({ mods: mods.split("+").filter(mod => mod.length), key: key })
@@ -1139,7 +1115,6 @@ ShellRoot {
         target: "power"
         function lidClosed(): void { IdleService.lidClosed() }
         function lidOpened(): void { IdleService.lidOpened() }
-        function setStayAwake(value: bool): void { IdleService.stayAwake = value }
         // off, 1h, unplug (only with a charger in) or manual; false when it
         // cannot start now. Not remembered as the quick switches' choice.
         function stayAwake(mode: string): bool { return IdleService.holdAwake(mode) }
@@ -1157,8 +1132,6 @@ ShellRoot {
         function previewEffects(value: string): void {
             PowerService.effectsPreview = ["keep", "light"].indexOf(value) >= 0 ? value : ""
         }
-        // Which source Settings > Power edits: battery, ac or "" (the active one).
-        function showSource(name: string): void { PowerService.pageSource = ["battery", "ac"].indexOf(name) >= 0 ? name : "" }
         function get(): string {
             const settings = name => ({ screenOff: PowerService.sourceValue(name, "screenOffMinutes"), lock: PowerService.sourceValue(name, "lockMinutes"),
                                         suspend: PowerService.sourceValue(name, "suspendMinutes"), dim: PowerService.sourceValue(name, "dimBeforeScreenOff"),
@@ -1256,11 +1229,6 @@ ShellRoot {
         function setWorkspaces(mode: string, count: int): bool {
             const values = { "workspaces.mode": mode, "workspaces.count": count }
             return IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)
-        }
-        // How the pips are drawn, which is a separate question from which
-        // workspaces are shown.
-        function setWorkspaceStyle(style: string): bool {
-            return SettingsService.set("workspaces.style", style)
         }
         function get(): string {
             const bar = LayoutService.bar
