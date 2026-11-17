@@ -196,8 +196,8 @@ ShellRoot {
         T.eq([S.validAppId("org.kde.dolphin"), S.validAppId("Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255"),
               S.validAppId("a;b"), S.validAppId("a\nb"), S.validAppId("--unit"), S.validAppId("a/b"), S.validAppId(""), S.validAppId(3)],
              [true, true, false, false, false, false, false, false], "desktop ids a bind can carry")
-        T.eq(S.shellActions(), [{ value: "startMenu key", label: "Start menu" }, { value: "assistant toggle", label: "Assistant" }],
-             "the start menu and the assistant are offered as shell actions")
+        T.eq(S.shellActions(), [{ value: "startMenu key", label: "Start menu" }],
+             "the start menu is offered as a shell action")
         T.eq(S.normalizeEntry({ mods: ["SUPER"], key: "S", shell: "startMenu toggle" }), { mods: ["SUPER"], key: "S", shell: "startMenu key" },
              "a shortcut stored with the old action is the key's")
         T.eq(S.entryLabel({ mods: ["SUPER"], key: "S", shell: "startMenu key" }), "Start menu", "a shell action named by its panel")

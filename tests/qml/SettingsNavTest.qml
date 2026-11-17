@@ -5,7 +5,7 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 28, "all pages listed")
+        T.eq(N.PAGES.length, 27, "all pages listed")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
@@ -62,8 +62,6 @@ ShellRoot {
         T.eq(N.pageIds(N.rows("angeheftet")), ["dock", "desktop", "launcher"], "German too")
         T.eq(N.pageIds(N.rows("anheften")), ["desktop", "launcher"], "the launcher's and the clipboard's German word for pinning")
         T.eq(N.pageIds(N.rows("alacritty")), ["terminal"], "Alacritty's one process is on the Terminal page")
-        T.eq([N.pageIds(N.rows("workspace floating")), N.pageIds(N.rows("reopen")), N.pageIds(N.rows("work apps"))],
-             [["apps"], ["apps"], ["apps"]], "Settings > Apps by its sections' words")
         const sidebar = N.rows("")
         const firstOfDesktop = sidebar.findIndex(row => row.kind === "heading" && row.key === "desktop")
         T.eq([N.headingIndex(sidebar, "profiles"), N.headingIndex(sidebar, "shortcuts")], [firstOfDesktop, firstOfDesktop],

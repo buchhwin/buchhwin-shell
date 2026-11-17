@@ -5,9 +5,8 @@ import qs.theme
 // A command to run in a terminal, shown as one: monospace on a sunken block,
 // selectable, with a button that copies it whole. For steps the user runs
 // themselves (sudo, a package, a model to pull), where prose that says "run
-// this, then that" could not be copied from - the assistant's steps without
-// Ollama; Settings > Screen sharing draws its configuration lines the same
-// way.
+// this, then that" could not be copied from - Settings > Screen sharing
+// draws its configuration lines this way.
 Rectangle {
     id: block
     property string command: ""

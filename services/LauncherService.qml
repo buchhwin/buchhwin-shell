@@ -189,12 +189,7 @@ Singleton {
         // Focus with an end: off again after 25 minutes, with a ring.
         { title: "Focus: 25 minutes", keywords: "focus session pomodoro 25 minutes timer concentration quiet fokus sitzung konzentration ruhe minuten", icon: Icons.focus, run: () => AdaptiveService.focusFor(1500) },
         { title: "Overview", keywords: "overview windows workspaces expose übersicht fenster", icon: Icons.arrange, run: () => PanelService.open("overview") },
-        // Settings > Apps: with nothing set, each opens that page instead.
-        { title: "Start my work apps", keywords: "work apps start morning together arbeit apps starten morgens", icon: Icons.play, run: () => SessionAppsService.startWork() },
-        { title: "Reopen the last session's apps", keywords: "reopen restore session last apps login wiederherstellen wieder öffnen sitzung letzte", icon: Icons.window, run: () => SessionAppsService.reopen() },
         { title: "Clipboard", keywords: "clipboard history copy zwischenablage verlauf kopieren", icon: Icons.copy, run: () => PanelService.open("clipboard") },
-        // A model on this computer, through Ollama (shell/assistant).
-        { title: "Assistant", keywords: "assistant ai chat ask question ollama local model llm assistent ki frage fragen", icon: Icons.assistant, run: () => PanelService.open("assistant") },
         // A click on a window takes that window, a drag a region
         // (scripts/screenshot.sh hands slurp the windows on screen).
         { title: "Screenshot: region", keywords: "screenshot capture region selection window click bildschirmfoto foto bereich auswahl fenster klick", icon: "󰩭", run: () => root.screenshot(["region"]) },

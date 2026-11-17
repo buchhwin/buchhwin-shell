@@ -9,9 +9,8 @@ are in the page's keywords as well. Typing "night light", "refresh rate",
 a row on a page. This reads every settings page, takes each SettingsSection
 `title:` and SettingRow `label:` that is a plain string, and fails when one
 of its words is not in that page's haystack, so the keywords follow the pages.
-A section kept in a file of its own beside the pages (AssistantSection on
-Desktop extras, CommandWidgetsSection on Widgets) is read as part of every
-page that places it.
+A section kept in a file of its own beside the pages (CommandWidgetsSection
+on Widgets) is read as part of every page that places it.
 """
 
 import pathlib
@@ -95,7 +94,7 @@ def labels(path):
 
 
 def sections(path):
-    """The files of their own a page places (`AssistantSection {`): QML
+    """The files of their own a page places (`CommandWidgetsSection {`): QML
     files beside the pages that are not pages themselves."""
     found = []
     for name in re.findall(r"^\s*([A-Z]\w*)\s*\{", path.read_text(encoding="utf-8"), re.M):

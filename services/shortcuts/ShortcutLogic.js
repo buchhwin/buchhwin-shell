@@ -37,7 +37,7 @@ var titleGroups = {
     "Terminal": "apps", "Web browser": "apps", "File manager": "apps",
     "Launcher": "panels", "Control center": "panels", "Settings": "panels", "Notification center": "panels",
     "Emoji picker": "panels", "Wallpaper picker": "panels", "Profiles and modes": "panels", "Dock": "panels",
-    "Start menu": "panels", "Display switcher": "panels", "Start my work apps": "apps",
+    "Start menu": "panels", "Display switcher": "panels",
     "All keyboard shortcuts": "panels", "Pick a color off the screen": "panels",
     "Desktop mode: widgets, bar, notch": "workspaces", "Mode: minimal, work, gaming, laptop, desk": "workspaces",
     "Dashboard": "panels", "Session menu": "panels", "Overview": "panels", "Clipboard history": "panels",
@@ -81,8 +81,7 @@ var panelTitles = {
     launcher: "Launcher", controlCenter: "Control center", settings: "Settings", notifications: "Notification center",
     dashboard: "Dashboard", powerMenu: "Session menu", overview: "Overview", clipboard: "Clipboard history",
     editor: "Layout editor", emoji: "Emoji picker", wallpaperPicker: "Wallpaper picker",
-    profile: "Profiles and modes", shortcuts: "All keyboard shortcuts", dock: "Dock", startMenu: "Start menu", displays: "Display switcher",
-    assistant: "Assistant"
+    profile: "Profiles and modes", shortcuts: "All keyboard shortcuts", dock: "Dock", startMenu: "Start menu", displays: "Display switcher"
 }
 
 var keyLabels = {
@@ -193,7 +192,6 @@ function describeExec(arg) {
         if (match[1] === "colorPicker") return titleOf("Pick a color off the screen")
         if (match[1] === "desktop") return titleOf("Desktop mode: widgets, bar, notch")
         if (match[1] === "mode") return titleOf("Mode: minimal, work, gaming, laptop, desk")
-        if (match[1] === "sessionApps") return titleOf("Start my work apps")
         if (panelTitles[match[1]]) return titleOf(panelTitles[match[1]])
     }
     match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|colorFilter toggle|window keepOnTop|window minimize|window restore|dropdown toggle|citrix span|audio micMute)\b/)

@@ -28,7 +28,6 @@ import qs.shell.overview
 import qs.shell.switcher
 import qs.shell.shortcuts
 import qs.shell.popups
-import qs.shell.assistant
 import qs.shell.sharepicker
 import qs.shell.components
 import qs.services
@@ -86,9 +85,6 @@ ShellRoot {
     // Minimized windows come back at every start, and an app's own minimize
     // button is heard from the start (MinimizeService).
     readonly property bool minimizeReady: MinimizeService.realSession !== undefined
-    // Apps' places are sent to Hyprland from startup, and a login's work
-    // apps and offer come from here (Settings > Apps; nothing without them).
-    readonly property bool sessionAppsReady: SessionAppsService.storePath.length > 0
     WallpaperLayer {}
     ScreenCorners {}
     WidgetHost {}
@@ -272,30 +268,6 @@ ShellRoot {
             return JSON.stringify({ screen: name, button: LayoutService.dockItemRect(name, "start"),
                                     card: menu && PanelService.isOpen("startMenu") ? menu.cardPlace() : null })
         }
-    }
-
-    // Apps in their places (Settings > Apps, services/SessionAppsService.qml):
-    // the work apps, the last session's apps, a place per app. get() says
-    // counts and flags only, never an app's name.
-    IpcHandler {
-        id: sessionAppsIpc
-        target: "sessionApps"
-        function get(): string { return SessionAppsService.describe() }
-        // The work apps not running yet, started (Super+Alt+W); with none set,
-        // Settings > Apps opens. The number started.
-        function startWork(): int { return SessionAppsService.startWork() }
-        // The last session's apps started again and put back.
-        function reopen(): bool { return SessionAppsService.reopen() }
-        // The windows of now kept as the end of a session keeps them, or the
-        // kept ones forgotten.
-        function snapshot(): bool { return SessionAppsService.snapshotNow() }
-        function forget(): bool { return SessionAppsService.forget() }
-        // A place for an app: a connected screen by its connector name ("" for
-        // any), one of its ten workspaces or 0 for the one it shows, floating.
-        function placeApp(app: string, screen: string, workspace: int, floating: bool): bool {
-            return SessionAppsService.placeApp(app, screen, workspace, floating)
-        }
-        function unplaceApp(app: string): bool { return SessionAppsService.unplace(app) }
     }
 
     IpcHandler {
@@ -1025,26 +997,6 @@ ShellRoot {
         function unpin(index: int): bool { return ClipboardService.unpinAt(index) }
     }
 
-    // The assistant panel (shell/assistant): Ollama on this computer, never
-    // another machine. `ask` opens it and asks (the question waits for the
-    // model list when that is not there yet); `get` is counts and states,
-    // never a question, an answer or a model's name.
-    IpcHandler {
-        id: assistantIpc
-        target: "assistant"
-        function toggle(): void { PanelService.toggle("assistant") }
-        function open(): void { PanelService.open("assistant") }
-        function close(): void { PanelService.close("assistant") }
-        function ask(text: string): bool {
-            PanelService.open("assistant")
-            return AssistantService.ask(text)
-        }
-        function stop(): void { AssistantService.stop() }
-        function clear(): void { AssistantService.clear() }
-        function refresh(): void { AssistantService.refresh() }
-        function get(): string { return AssistantService.describe() }
-    }
-
     // The share picker (shell/sharepicker) for xdg-desktop-portal-hyprland:
     // scripts/share-picker.sh hands a request in (DIR: its private directory
     // under $XDG_RUNTIME_DIR/buchhwin-shell/share-picker, nowhere else) and
@@ -1590,11 +1542,9 @@ ShellRoot {
     Overview {}
     Switcher {}
     LazyLoader { source: PanelService.demanded.settings === true ? "shell/settings/SettingsPanel.qml" : ""; active: source.length > 0 }
-    // The assistant (a model Ollama runs on this computer) and the share
-    // picker (xdg-desktop-portal-hyprland's custom picker,
-    // scripts/share-picker.sh): built on their first open and nothing before
+    // The share picker (xdg-desktop-portal-hyprland's custom picker,
+    // scripts/share-picker.sh): built on its first open and nothing before
     // (PanelService.lazyPanels).
-    LazyLoader { source: PanelService.demanded.assistant === true ? "shell/assistant/AssistantPanel.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.sharePicker === true ? "shell/sharepicker/SharePickerPanel.qml" : ""; active: source.length > 0 }
     NetworkPopup {}
     VpnPopup {}
@@ -1672,7 +1622,7 @@ ShellRoot {
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc, recording: recordingIpc,
         workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc, osd: osdIpc,
-        gestures: gesturesIpc, dock: dockIpc, startMenu: startMenuIpc, displays: displaysIpc, sessionApps: sessionAppsIpc, assistant: assistantIpc,
+        gestures: gesturesIpc, dock: dockIpc, startMenu: startMenuIpc, displays: displaysIpc,
         zoom: zoomIpc, colorFilter: colorFilterIpc, window: windowIpc, dropdown: dropdownIpc
     })
     function runShortcut(name, pressed) {

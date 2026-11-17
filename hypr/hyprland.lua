@@ -274,8 +274,6 @@ hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.s
 hl.bind(keyFor("SUPER + ALT + E"), shell("editor toggle"), { description = "Layout editor" })
 hl.bind(keyFor("SUPER + ALT + D"), shell("desktop cycleMode"), { description = "Desktop mode: widgets, bar, notch" })
 hl.bind(keyFor("SUPER + ALT + P"), shell("mode cycle"), { description = "Mode: minimal, work, gaming, laptop, desk" })
--- The work apps (Settings > Apps), started together.
-hl.bind(keyFor("SUPER + ALT + W"), shell("sessionApps startWork"), { description = "Start my work apps" })
 hl.bind(keyFor("SUPER + P"), shell("profile toggle"), { description = "Profiles and modes" })
 -- The display switcher (laptop only, duplicate, extend, external only), and
 -- the projector key, which moves on to the next choice while it is open.
@@ -523,7 +521,7 @@ hl.layer_rule({ name = "buchhwin-scrim-noblur", match = { namespace = "^(buchhwi
 -- namespace is shared with the full-screen picking overlay that does not
 -- animate itself. One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock-preview|startMenu|assistant|sharePicker|displaySwitcher|trayMenu))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock-preview|startMenu|sharePicker|displaySwitcher|trayMenu))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
 -- exactly "wfica") on a workspace of its choosing, such as 1 while the
 -- session sits on 2, which looks like a hung session. Floating, centred and

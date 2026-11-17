@@ -46,8 +46,6 @@ https://github.com/user-attachments/assets/467c2b76-ef77-41a0-a527-854d903a536b
 - **Focus and timers.** Focus hides the desktop widgets and keeps notifications quiet;
   "Focus: 25 minutes" in the launcher (or `buchhwin focus start 25m`) ends it by itself.
   A timer's end is seen and heard even in Do Not Disturb.
-- **Apps in their places.** Settings › Apps opens an app on the screen and workspace you
-  give it, starts your work apps together and offers the last session's apps again at login.
 - **Its own lock screen and SDDM login theme**, with fingerprint support.
 - **No second stack.** Wi-Fi, VPN, Bluetooth, sound, calendar and passwords come from
   NetworkManager, PipeWire, Akonadi and KWallet, and Plasma keeps working alongside.
@@ -157,7 +155,6 @@ replaces them.
 | `Super` `Shift` `P` · projector key | Display switcher: laptop only · duplicate · extend · external only |
 | `Super` `Alt` `D` | Desktop shape: widgets → bar → notch |
 | `Super` `Alt` `E` | Layout editor |
-| `Super` `Alt` `W` | Start your work apps (Settings › Apps) |
 | `Super` `L` · `M` | Lock · session and power menu |
 | `Super` `1`…`9` · `Shift` `1`…`9` | Go to workspace · move window there |
 | `Super` `Page Up` `Page Down` · wheel | Previous · next workspace of this screen (with `Shift` the window goes along) |
@@ -198,9 +195,6 @@ and down to close a panel. Pinch to open the launcher.
   road and on battery.
 - External monitors' brightness: with `ddcutil` installed, Settings › Displays has a slider for each monitor that
   answers DDC/CI, and the brightness keys act on the screen with the focus.
-- **Assistant:** a chat with a model that [Ollama](https://ollama.com) runs on this computer - never the
-  internet, no account, no key. Install `ollama`, `ollama pull llama3.2`, then open it from the launcher
-  ("Assistant") or a key of your own (Settings › Shortcuts); Settings › Desktop extras › Assistant picks the model.
 - **Screen sharing:** the shell's own picker (live previews of each screen and window, or a region) replaces the
   portal's dialog once `~/.config/hypr/xdph.conf` names it - Settings › Desktop extras › Screen sharing shows the
   lines. Any error opens the portal's own picker.

@@ -287,6 +287,4 @@ ColumnLayout {
         }
     }
 
-    // The assistant panel (shell/assistant): a model on this computer.
-    AssistantSection { Layout.fillWidth: true }
 }

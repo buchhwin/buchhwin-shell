@@ -88,8 +88,8 @@ Singleton {
     // A window kept above the others (Super+Ctrl+T, the dock's menu). Not the
     // pin: that one is the dock's own pin and unpin, in the same menu.
     readonly property string keepOnTop: "\u{f003e}"
-    // Sending what was written (the assistant's question, a notification's
-    // reply) and stopping what runs (an answer on its way, a timer).
+    // Sending what was written (a notification's reply) and stopping what
+    // runs (a timer).
     readonly property string send: "\u{f048a}"
     readonly property string stop: "\u{f04db}"
     // A screen shared with others: the share picker, Settings > Screen
@@ -99,8 +99,6 @@ Singleton {
     // camera with a person - the plain camera is the videos' (Default apps,
     // the start menu's folders).
     readonly property string join: "\u{f0919}"
-    // The local assistant, wherever it is offered.
-    readonly property string assistant: "\u{f167a}"
 
     // Modes and states with a switch of their own. One meaning, one glyph -
     // and the other way round: the moon stood for the dark theme, for Night

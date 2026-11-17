@@ -33,7 +33,6 @@ var MACHINE_LABELS = [
     { entries: ["notifications.keepHistory"], label: "the notifications kept across restarts" },
     { entries: ["desktop.worldClocks"], label: "the world clock's places" },
     { entries: ["commandWidgets"], label: "the command widgets" },
-    { entries: ["assistant"], label: "the assistant" },
     { entries: ["sharePicker"], label: "the share picker" }
 ]
 // What nobody sets as a choice, so the sentence leaves it out: versions,

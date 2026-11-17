@@ -121,7 +121,7 @@ ShellPanel {
             sectionReveal.restart()
         }
     }
-    // A section asked for by its title (`{ page, section }`: the assistant's
+    // A section asked for by its title (`{ page, section }`: a panel's
     // Settings button): scrolled to the top of the page's view once the page
     // has laid it out. Desktop extras has seven sections, and a link to the
     // last one landed at the first. Tried for a moment while the page loads

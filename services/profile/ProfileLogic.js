@@ -226,7 +226,7 @@ var GLOBAL_SETTINGS = ["configVersion", "onboarding",
                        "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens",
                        "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
                        "notifications.keepHistory", "desktop.worldClocks", "commandWidgets",
-                       "assistant", "sharePicker"]
+                       "sharePicker"]
 
 function isGlobalSetting(path) {
     const text = String(path || "")

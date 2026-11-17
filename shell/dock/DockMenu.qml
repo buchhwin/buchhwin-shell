@@ -47,23 +47,17 @@ ShellPanel {
                 readonly property var entry: DockService.entryOf(app)
                 readonly property var rows: Logic.menuRows(app, entry ? entry.actions : [], LayoutService.dockPinsFull,
                                                            Metrics.dockMenuWindows, entry ? entry.command : [], { minimize: true })
-                // Where the app opens from now on (Settings > Apps > Open on):
-                // this dock's screen and the workspace it shows - or, when that
-                // is its place already, wherever you are again.
-                readonly property var here: entry ? SessionAppsService.hereFor(entry.id, root.dockScreen) : null
                 // An app with one window that is not minimized: that window
                 // kept on top, floated and pinned to every workspace
                 // (Super+Ctrl+T), or let go again.
                 readonly property var lone: app !== null && (app.windows || []).length === 1
                                             && app.windows[0].minimized !== true ? app.windows[0] : null
                 // The rows in their order: the windows and the app's own,
-                // then where it opens and the window on top, then pinning and
-                // closing - closing last, as in any menu, with nothing harmless
+                // then the window on top, then pinning and closing - closing last, as in any menu, with nothing harmless
                 // right under it.
                 readonly property var shownRows: {
                     const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "close")
                     const extra = []
-                    if (here !== null) extra.push({ kind: "here" })
                     if (lone !== null) extra.push({ kind: "top", address: lone.address })
                     return rows.filter(row => tail.indexOf(row) < 0).concat(extra, tail)
                 }
@@ -101,7 +95,6 @@ ShellPanel {
                             : modelData.kind === "restore" ? Icons.restore
                             : modelData.kind === "new" ? Icons.add
                             : modelData.kind === "action" ? Icons.forward
-                            : modelData.kind === "here" ? Icons.location
                             : modelData.kind === "top" ? Icons.keepOnTop
                             : modelData.kind === "pin" ? Icons.pin
                             : modelData.kind === "unpin" ? Icons.unpin
@@ -112,7 +105,6 @@ ShellPanel {
                             : modelData.kind === "restore" ? (modelData.count > 1 ? "Restore " + modelData.count + " windows" : "Restore")
                             : modelData.kind === "new" ? "New window"
                             : modelData.kind === "action" ? modelData.name
-                            : modelData.kind === "here" ? (column.here && column.here.on ? "Open wherever you are" : "Always open here")
                             : modelData.kind === "top" ? (row.onTop ? "Stop keeping on top" : "Keep on top")
                             : modelData.kind === "pin" ? "Pin to dock"
                             : modelData.kind === "unpin" ? "Unpin"
@@ -120,7 +112,6 @@ ShellPanel {
                             : ""
                         subtitle: modelData.kind === "window" ? Logic.workspaceLabel(modelData.workspace, modelData.workspaceName,
                                                                                      modelData.monitor, HyprlandService.blockOrder)
-                            : modelData.kind === "here" ? (column.here ? column.here.text : "")
                             : modelData.kind === "pin" && modelData.reason === "hidden" ? "Not shown in the app list"
                             : modelData.kind === "pin" && modelData.enabled === false ? "At most " + LayoutService.dockPinLimit + " apps on the dock" : ""
                         interactive: modelData.kind !== "more" && !(modelData.kind === "pin" && modelData.enabled === false)
@@ -137,7 +128,6 @@ ShellPanel {
     function run(row, entry) {
         const key = String(openArgs.key || "")
         switch (row.kind) {
-        case "here": if (entry) SessionAppsService.toggleHere(entry.id, dockScreen); break
         case "top": HyprlandService.keepOnTop(row.address); break
         case "window": DockService.focusWindow(row.address); break
         case "minimize": DockService.minimizeWindows(key, dockScreen); break

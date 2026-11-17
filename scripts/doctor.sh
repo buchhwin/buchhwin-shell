@@ -127,17 +127,6 @@ for command_name in brave-browser dolphin; do
     missing "$command_name" "$command_name (optional; $(distro_install_hint "$distro" "$package"))"
   fi
 done
-# The assistant panel talks to a model Ollama runs on this computer, and to
-# nothing else; without it the panel says how to get it. A note rather than
-# a miss: no package list installs it, and most sessions never open it.
-if command -v ollama >/dev/null 2>&1; then
-  printf 'ok       ollama: %s\n' "$(command -v ollama)"
-else
-  ollama_hint=$(distro_install_hint "$distro" ollama)
-  finding note ollama "ollama is not installed: the assistant panel needs it ($ollama_hint)" "$(step_of "$ollama_hint")"
-  printf 'note     ollama is not installed: the assistant panel needs it (%s)\n' "$ollama_hint"
-fi
-
 printf '\nVersions\n'
 Hyprland --version 2>/dev/null | sed -n '1p' || true
 quickshell --version 2>/dev/null || true

@@ -388,14 +388,7 @@ Singleton {
         },
         "autostart": {
             "apps": "",
-            "system": true,
-            // Settings > Apps (SessionAppsService): the work apps started once
-            // the login's wallet step is over, and the apps of a session that
-            // ended from the shell offered again by a notification at the
-            // next login. Both off: neither is a fix, and the offer is a
-            // notification nobody asked for.
-            "workAtLogin": false,
-            "reopen": false
+            "system": true
         },
         "lock": {
             "showAvatar": true,
@@ -633,16 +626,6 @@ Singleton {
             // One quiet notice with the commit subjects when the shell starts
             // from a newer checkout. Off: a notice nobody asked for.
             "whatsNew": false
-        },
-        // The assistant panel (services/AssistantService.qml): Ollama on this
-        // computer - an address anywhere else is refused before curl starts
-        // (AssistantLogic.endpoint) -, the model ("" for the first Ollama
-        // lists) and the conversation in a file of the user's own only with
-        // keepHistory, which is off: nothing is kept unasked.
-        "assistant": {
-            "url": "http://127.0.0.1:11434",
-            "model": "",
-            "keepHistory": false
         },
         // The shell's share picker for xdg-desktop-portal-hyprland
         // (scripts/share-picker.sh). It is used once the portal's own

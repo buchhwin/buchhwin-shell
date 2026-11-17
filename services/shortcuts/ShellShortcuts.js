@@ -21,11 +21,10 @@ var ACTIONS = [
     "kbdBacklight up", "kbdBacklight down", "kbdBacklight toggle", "brightness up", "brightness down",
     "audio up", "audio down", "audio mute", "audio micMute", "audio talk", "osd capsLock",
     "dock toggle", "startMenu toggle", "startMenu key", "displays toggleSwitcher", "displays key",
-    "sessionApps startWork",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
     "zoom increase", "zoom decrease", "zoom reset", "colorFilter toggle",
-    "window keepOnTop", "window toggleFloating", "window minimize", "window restore", "dropdown toggle", "assistant toggle"
+    "window keepOnTop", "window toggleFloating", "window minimize", "window restore", "dropdown toggle"
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces switchTo " + n))
  .concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces move " + n))
 
@@ -34,9 +33,8 @@ var ACTIONS = [
 // can move. The start menu's: `startMenu key` acts only while the dock has a
 // start button (the taskbar) and opens what a click on it opens - its
 // built-in key is Super+Space; `startMenu toggle` is IPC's, which opens the
-// menu even without a dock and is not offered. The assistant's has no key of
-// its own: it is there for whoever wants one.
-var BINDABLE = ["startMenu key", "assistant toggle"]
+// menu even without a dock and is not offered.
+var BINDABLE = ["startMenu key"]
 
 // The touchpad swipes that open a panel (Settings > Input): in a Lua session
 // a swipe's action sends `buchhwin:gestures.run.<name>` (GestureLogic.shortcut)
