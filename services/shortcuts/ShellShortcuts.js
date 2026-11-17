@@ -17,7 +17,7 @@ var ACTIONS = [
     "launcher toggle", "controlCenter toggle", "settings toggle", "notifications toggle",
     "dashboard toggle", "powerMenu toggle", "overview toggle", "wallpaperPicker toggle",
     "colorPicker pick", "switcher next", "switcher previous", "switcher confirm",
-    "clipboard toggle", "emoji toggle", "recording toggle region", "recording toggle screen",
+    "clipboard toggle", "emoji toggle",
     "kbdBacklight up", "kbdBacklight down", "kbdBacklight toggle", "brightness up", "brightness down",
     "audio up", "audio down", "audio mute", "audio micMute", "audio talk", "osd capsLock",
     "dock toggle", "startMenu toggle", "startMenu key", "displays toggleSwitcher", "displays key",

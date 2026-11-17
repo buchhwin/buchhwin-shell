@@ -779,28 +779,6 @@ ShellRoot {
     }
 
     IpcHandler {
-        id: recordingIpc
-        target: "recording"
-        // MODE: region, screen or window. Region selection runs slurp.
-        function start(mode: string): bool { return RecordingService.start(mode) }
-        function toggle(mode: string): void { RecordingService.toggle(mode) }
-        function stop(): bool { return RecordingService.stop() }
-        // Synthetic running recording for screenshots; nothing is recorded.
-        function preview(): void { RecordingService.showPreview() }
-        function stopPreview(): void { RecordingService.stopPreview() }
-        function get(): string {
-            return JSON.stringify({ active: RecordingService.active, preview: RecordingService.preview,
-                                    mode: RecordingService.mode, elapsed: RecordingService.elapsedText,
-                                    busy: RecordingService.busy, backend: RecordingService.backend,
-                                    backendsKnown: RecordingService.backendsKnown, backends: RecordingService.backends,
-                                    audio: RecordingService.audio, fps: RecordingService.fps,
-                                    lastError: RecordingService.lastError,
-                                    lastFile: RecordingService.lastFileName,
-                                    realSession: RecordingService.realSession })
-        }
-    }
-
-    IpcHandler {
         id: shortcutsIpc
         target: "shortcuts"
         // Super+F1: the read-only sheet of every combination.
@@ -1580,7 +1558,7 @@ ShellRoot {
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
-        switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc, recording: recordingIpc,
+        switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
         workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc, osd: osdIpc,
         gestures: gesturesIpc, dock: dockIpc, startMenu: startMenuIpc, displays: displaysIpc,
         zoom: zoomIpc, colorFilter: colorFilterIpc, window: windowIpc, dropdown: dropdownIpc

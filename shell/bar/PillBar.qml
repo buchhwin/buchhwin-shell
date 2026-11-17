@@ -107,12 +107,7 @@ Variants {
         // A mapped layer surface keeps its exclusive zone, so a change of the
         // zone (reserve, style, position, size) maps the surface again.
         property bool remapping: false
-        // While recording the screen a stop pill appears at the right unless
-        // the user placed the recording item in a pill already.
-        readonly property bool hasRecordingPill: ["left", "center", "right"].some(zone =>
-            bar[zone].some(pill => pill.items.some(item => item.type === "recording")))
-        readonly property var recordingPill: ({ id: "recording-auto", items: [{ type: "recording", display: "full", options: {} }] })
-        // And while a timer or a Focus session runs, its countdown, as the
+        // While a timer or a Focus session runs, its countdown, as the
         // notch's strip leads with its chip (TimerService): in a bar mode a
         // running timer was nowhere to be seen until it rang. Not when the
         // user placed the timer item in a pill already.
@@ -515,8 +510,8 @@ Variants {
             onYChanged: Qt.callLater(window.reportZones)
             onWidthChanged: Qt.callLater(window.reportZones)
             onHeightChanged: Qt.callLater(window.reportZones)
-            // The automatic recording and timer pills lead the end zone.
-            readonly property var flags: window.separatorsFor([recordingAuto, timerAuto].concat(Array.from({ length: rightRepeater.count }, (_, i) => rightRepeater.itemAt(i))))
+            // The automatic timer pill leads the end zone.
+            readonly property var flags: window.separatorsFor([timerAuto].concat(Array.from({ length: rightRepeater.count }, (_, i) => rightRepeater.itemAt(i))))
             rows: window.vertical ? -1 : 1
             columns: window.vertical ? 1 : -1
             x: window.vertical ? window.zoneAcross(width)
@@ -524,15 +519,6 @@ Variants {
             y: window.vertical ? window.geometry.content.y + window.geometry.content.height - height - window.zoneInset
                 : window.zoneAcross(height)
             spacing: window.zoneGap
-            Pill {
-                id: recordingAuto
-                pill: window.recordingPill
-                screenName: window.modelData.name
-                scaleFactor: window.scaleFactor
-                flat: window.flat; barRadius: window.barRadius; vertical: window.vertical; barThickness: window.barSpan
-                reportOrigin: window.reportOrigin
-                visible: hasContent && !window.hasRecordingPill
-            }
             Pill {
                 id: timerAuto
                 pill: window.timerPill

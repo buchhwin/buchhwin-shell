@@ -2283,11 +2283,6 @@
       "previewGit": true,
       "personalShell": false
     },
-    "recording": {
-      "audio": "off",
-      "fps": 30,
-      "folder": "~/Videos/Recordings"
-    },
     "weather": {
       "enabled": true,
       "unit": "celsius",

@@ -144,24 +144,23 @@ ShellRoot {
         const migrated = L.migrateSettings({ notch: { expandOnHover: false }, appearance: { animationMode: "reduced" } })
         T.eq([migrated.notch.hoverMode, migrated.notch.expandOnHover, migrated.appearance.animationMode],
              ["click", undefined, "reduced"], "a state from before a migration is migrated like settings.json")
-        const defaults = { recording: { folder: "~/Videos/Recordings" }, wallpaper: { path: "", folder: "" },
+        const defaults = { wallpaper: { path: "", folder: "", slideshowFolder: "~/Pictures/Slideshow" },
                            notch: { hoverMode: "hover", openDelay: 120 }, power: { lowBatteryLevel: 10 } }
-        const leaves = L.profileLeaves(L.migrateSettings({ recording: { folder: "/home/u/Videos/Recordings" },
-                                                           wallpaper: { path: "~/Pictures/a.png" },
+        const leaves = L.profileLeaves(L.migrateSettings({ wallpaper: { path: "~/Pictures/a.png", slideshowFolder: "/home/u/Pictures/Slideshow" },
                                                            notch: { expandOnHover: false } }), defaults, "/home/u")
-        T.eq(leaves["recording.folder"], "~/Videos/Recordings",
+        T.eq(leaves["wallpaper.slideshowFolder"], "~/Pictures/Slideshow",
              "a stored home path that is the default once expanded is the default")
         T.eq(leaves["wallpaper.path"], "/home/u/Pictures/a.png", "any other home path is expanded as before")
         T.eq([leaves["wallpaper.folder"], leaves["notch.openDelay"]], ["", 120], "what the state does not name is the default")
         T.eq(leaves["notch.hoverMode"], "click", "and the migrated value is the state's")
         T.eq(Object.keys(leaves).filter(path => path.indexOf("power.") === 0), [], "a migration's machine settings stay out")
-        T.eq(L.profileLeaves({}, defaults, "/home/u")["recording.folder"], "~/Videos/Recordings",
+        T.eq(L.profileLeaves({}, defaults, "/home/u")["wallpaper.slideshowFolder"], "~/Pictures/Slideshow",
              "the default folder is not expanded on its way in")
 
-        const known = { "notch.hoverMode": "hover", "notch.openDelay": 120, "recording.folder": "~/Videos/Recordings" }
+        const known = { "notch.hoverMode": "hover", "notch.openDelay": 120, "wallpaper.slideshowFolder": "~/Pictures/Slideshow" }
         const allowed = { "notch.hoverMode": ["hover", "click", "off"] }
-        const now = { "notch.hoverMode": "click", "notch.openDelay": 300, "recording.folder": "~/Videos/Recordings" }
-        T.eq(L.knownSettings({ "notch.hoverMode": "bogus", "notch.openDelay": "slow", "recording.folder": "~/Videos/Recordings",
+        const now = { "notch.hoverMode": "click", "notch.openDelay": 300, "wallpaper.slideshowFolder": "~/Pictures/Slideshow" }
+        T.eq(L.knownSettings({ "notch.hoverMode": "bogus", "notch.openDelay": "slow", "wallpaper.slideshowFolder": "~/Pictures/Slideshow",
                                "unknown.key": 1 },
                              path => known[path], allowed, path => now[path]),
              { "notch.hoverMode": "hover", "notch.openDelay": 120 },

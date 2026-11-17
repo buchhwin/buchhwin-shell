@@ -22,13 +22,12 @@ ShellRoot {
 
         T.eq([D.packageTool("fedora"), D.packageTool("opensuse"), D.packageTool("arch"), D.packageTool("")],
              ["dnf", "zypper", "pacman", ""], "package tool")
-        T.eq(D.installCommand("arch", "wf-recorder"), "sudo pacman -S wf-recorder", "Arch install command")
+        T.eq(D.installCommand("arch", "qalc"), "sudo pacman -S libqalculate", "Arch install command, by the package's name")
         T.eq(D.installCommand("arch", "hyprland-guiutils"), "sudo pacman -S hyprland-guiutils", "Arch packages Hyprland's dialogs")
-        T.eq(D.installCommand("fedora", "wf-recorder"), "sudo dnf install wf-recorder", "Fedora install command")
-        T.eq(D.installCommand("opensuse", "wf-recorder"), "sudo zypper install wf-recorder", "openSUSE install command")
+        T.eq(D.installCommand("fedora", "hyprland-guiutils"), "sudo dnf install hyprland-guiutils", "Fedora install command")
         T.eq(D.installCommand("opensuse", "hyprland-guiutils"), "", "no package, no command")
-        T.eq(D.installHint("fedora", "wf-recorder"), "Install with: sudo dnf install wf-recorder", "hint")
-        T.eq(D.installHint("", "wf-recorder"), "Install wf-recorder with your package manager.", "hint without a distribution")
+        T.eq(D.installHint("fedora", "hyprland-guiutils"), "Install with: sudo dnf install hyprland-guiutils", "hint")
+        T.eq(D.installHint("", "qalc"), "Install qalc with your package manager.", "hint without a distribution")
 
         T.eq(D.fingerprintOffCommand("fedora"), "sudo authselect disable-feature with-fingerprint", "Fedora PAM switch")
         T.eq(D.fingerprintOffCommand("opensuse"), "sudo pam-config --delete --fprintd", "openSUSE PAM switch")

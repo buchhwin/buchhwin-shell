@@ -106,7 +106,6 @@ with tempfile.TemporaryDirectory() as temp:
         "login": {"wallpaper": str(home / "Pictures" / "login.png"), "blur": True},
         "onboarding": {"completed": True},
         "colorPicker": {"history": "#112233,#445566"},
-        "recording": {"folder": "~/Videos/Recordings"},
         "input": {"kbLayout": "de", "repeatRate": 30, "tapToClick": False, "touchpadScrollFactor": 1.5},
         "launcher": {"searchEngine": "custom", "searchUrl": "https://intranet.corp.invalid/search?q=%s",
                      "pinned": "org.kde.dolphin.desktop,firefox.desktop"},

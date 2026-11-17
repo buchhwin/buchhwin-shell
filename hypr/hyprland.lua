@@ -310,10 +310,6 @@ hl.bind(keyFor("SUPER + ALT + S"), exec(projectPath .. "/scripts/screenshot.sh w
 -- Text from a region of the screen (tesseract), on the clipboard.
 hl.bind(keyFor("SUPER + ALT + T"), exec(projectPath .. "/scripts/screenshot.sh text"), { description = "Copy text from the screen" })
 hl.bind(keyFor("Print"), exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot of a region" })
--- Screen recording (pressing it again stops).
-hl.bind(keyFor("SUPER + SHIFT + R"), shell("recording toggle region"), { description = "Record a region" })
-hl.bind(keyFor("SUPER + CTRL + SHIFT + R"), shell("recording toggle screen"), { description = "Record the screen" })
-
 -- Window actions.
 hl.bind(keyFor("SUPER + Q"), hl.dsp.window.close(), { description = "Close window" })
 hl.bind(keyFor("SUPER + F"), hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Fullscreen" })

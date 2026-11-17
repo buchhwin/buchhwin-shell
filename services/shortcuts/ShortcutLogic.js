@@ -19,7 +19,7 @@ var groups = [
     { id: "panels", title: "Shell panels" },
     { id: "windows", title: "Windows" },
     { id: "workspaces", title: "Workspaces" },
-    { id: "screenshots", title: "Screenshots & recording" },
+    { id: "screenshots", title: "Screenshots" },
     { id: "system", title: "System & media keys" },
     { id: "other", title: "Other" }
 ]
@@ -47,7 +47,6 @@ var titleGroups = {
     "Switch to selected window": "windows",
     "Screenshot of a region": "screenshots", "Screenshot of the screen": "screenshots", "Screenshot of a window": "screenshots",
     "Copy text from the screen": "screenshots",
-    "Record a region": "screenshots", "Record the screen": "screenshots",
     "Lock screen": "system", "Restart buchhwin-shell": "system", "Lid closed": "system", "Lid opened": "system",
     "Volume up": "system", "Volume down": "system", "Mute audio": "system", "Mute microphone": "system",
     "Brightness up": "system", "Brightness down": "system", "Play or pause": "system", "Next track": "system",
@@ -186,7 +185,6 @@ function describeExec(arg) {
     if (match) {
         if (match[1] === "switcher") return titleOf(match[2] === "next" ? "Next window" : match[2] === "previous" ? "Previous window" : "Switch to selected window")
         if (match[1] === "power") return titleOf(match[2] === "lidClosed" ? "Lid closed" : "Lid opened")
-        if (match[1] === "recording") return titleOf(/ toggle screen\b/.test(text) ? "Record the screen" : "Record a region")
         if (match[1] === "kbdBacklight") return titleOf(match[2] === "up" ? "Keyboard light up"
             : match[2] === "down" ? "Keyboard light down" : "Keyboard light on or off")
         if (match[1] === "colorPicker") return titleOf("Pick a color off the screen")

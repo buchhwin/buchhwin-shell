@@ -15,9 +15,8 @@ import qs.theme
 // buttons shared one place to open the menu from) and `pillSized: false` (it
 // sizes itself, so the editor offers no item size for it).
 //
-// An empty `action` is a widget that takes its own clicks: the recording
-// chip, the tray's icons (each its own app) and the command widgets (their
-// click command).
+// An empty `action` is a widget that takes its own clicks: the tray's icons
+// (each its own app) and the command widgets (their click command).
 Singleton {
     readonly property var categories: [
         { id: "time", label: "Time" },
@@ -80,15 +79,10 @@ Singleton {
         "privacy": { pillDisplay: "icon", label: "Privacy", icon: "󰍬", category: "system", file: "PrivacyWidget.qml",
                      sizes: ["small", "medium"], action: "privacyPopup", available: true,
                      defaults: { anchorX: "right", x: 0.8, y: 0.02, style: "capsule" } },
-        // Only visible while recording; a click stops it. The pill bar shows it
-        // on its own when no pill contains it.
-        "recording": { label: "Screen recording", icon: "󰑊", category: "system", file: "RecordingWidget.qml",
-                       sizes: ["small"], action: "", available: true,
-                       defaults: { anchorX: "right", x: 0.78, y: 0.02, style: "capsule" } },
         // The running countdown - a timer or a Focus session - and the time
         // left; hidden while none runs, a click stops it (TimerService). The
         // notch's strip draws its own chip for this type, and the pill bar
-        // shows it on its own while one runs, as it does the recording.
+        // shows it on its own while one runs.
         "timer": { pillDisplay: "full", label: "Timer", icon: "󰔛", category: "time", file: "TimerWidget.qml",
                    sizes: ["small", "medium", "large"], action: "", available: true,
                    defaults: { anchorX: "right", x: 0.985, y: 0.2, style: "capsule" } },

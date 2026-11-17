@@ -469,11 +469,6 @@ Singleton {
             "two": { "label": "", "icon": "", "command": "", "interval": 60, "click": "" },
             "three": { "label": "", "icon": "", "command": "", "interval": 60, "click": "" }
         },
-        "recording": {
-            "audio": "off",
-            "fps": 30,
-            "folder": "~/Videos/Recordings"
-        },
         "drives": {
             "notify": true,
             "autoOpen": false,
@@ -740,8 +735,6 @@ Singleton {
         "calendar.eventColor": ["accent", "calendar"],
         "updates.checkHours": [0, 6, 12, 24],
         "updates.coreCheck": ["off", "problems", "always"],
-        "recording.audio": ["off", "desktop", "desktop+mic"],
-        "recording.fps": [30, 60],
         "input.accelProfile": ["adaptive", "flat"],
         "gestures.threeHorizontal": ["workspace", "none"],
         "gestures.fourHorizontal": ["workspace", "none"],

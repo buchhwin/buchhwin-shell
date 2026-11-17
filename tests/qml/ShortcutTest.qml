@@ -56,10 +56,6 @@ ShellRoot {
              "the start menu, once a key is put on it")
         T.eq(S.describeExec("quickshell --path /opt/b ipc call startMenu key"), { title: "Start menu", group: "panels" },
              "and its own key in the conf dialect")
-        T.eq([S.describeExec("quickshell --path /opt/b ipc call recording toggle region").title,
-              S.describeExec("quickshell --path /opt/b ipc call recording toggle screen").title,
-              S.describeExec("quickshell --path /opt/b ipc call recording toggle screen").group],
-             ["Record a region", "Record the screen", "screenshots"], "recording binds")
         // The legacy `.conf` dialect carries no descriptions, so every title
         // has to be read back out of the command. Eighteen workspace binds and
         // six more landed in Other as raw command lines until these; the

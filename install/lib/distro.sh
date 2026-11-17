@@ -99,7 +99,7 @@ leap_oss_alias() {
 
 # The alias of Packman when it is enabled, else nothing. Where it is, the
 # multimedia libraries came from it (ffmpeg, on the machine this was written
-# on), and a package that links them - wf-recorder - only resolves with it.
+# on), and a package that links them only resolves with it.
 leap_packman_alias() {
   LC_ALL=C zypper --non-interactive --no-refresh lr -u -E 2>/dev/null \
     | awk -F'|' '$NF ~ /packman/ { gsub(/ /, "", $2); print $2; exit }' \

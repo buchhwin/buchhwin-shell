@@ -8,8 +8,8 @@ import qs.shell.components
 // a bar in work mode showed nothing at all while a timer ran, so its end came
 // as a surprise. The glyph says what it counts - a timer, or a Focus session
 // (AdaptiveService.focusFor) - and the time left beside it; medium names it,
-// large adds how much is left as a bar. Hidden while nothing runs, as the
-// recording chip is. A click stops it (the glyph turns into a stop symbol on
+// large adds how much is left as a bar. Hidden while nothing runs. A click
+// stops it (the glyph turns into a stop symbol on
 // hover), as the notch chip's does; a Focus session ends with it.
 Item {
     id: root

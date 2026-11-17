@@ -395,9 +395,6 @@ Singleton {
     // on cards came to 4.0:1 dark and 3.8:1 light on its own tint.
     readonly property color dangerOnSoft: Contrast.readableOnAll(String(dangerHue),
         [String(contrastBase), String(flat(dangerSoftHover, cardBase))])
-    // Screen recording indicator next to the clock: solid on any wallpaper.
-    readonly property color recording: "#e5484d"
-    readonly property color recordingText: "#ffffff"
     // Notch (desktop mode "notch"): pure black like a MacBook notch in both
     // themes, so its text is always light.
     readonly property color notch: "#000000"

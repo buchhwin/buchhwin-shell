@@ -15,14 +15,14 @@ import "../../services/notch/NotchLogic.js" as N
 ShellRoot {
     id: root
     property bool arranging: false
-    property bool recording: false
+    property bool timer: false
 
     component Part: Loader {
         id: part
         property string type: ""
         readonly property var widget: item && item.item !== undefined ? item.item : null
         visible: N.stripShows(part.type, part.widget === null || part.widget.hasData !== false,
-                              root.recording, false, root.arranging)
+                              root.timer, root.arranging)
     }
 
     FloatingWindow {
@@ -55,7 +55,7 @@ ShellRoot {
                 }
                 Part {
                     id: chip
-                    type: "recording"
+                    type: "timer"
                     sourceComponent: Rectangle { width: 20; height: 10 }
                 }
             }
@@ -71,7 +71,7 @@ ShellRoot {
             T.ok(quiet.widget !== null && quiet.widget.hasData === false && quiet.width > 0,
                  "the quiet widget is loaded and has a size")
             T.eq([quiet.visible, clock.visible, talking.visible, chip.visible], [false, true, true, false],
-                 "the quiet widget and the placed recording item are left out")
+                 "the quiet widget and the placed timer item are left out")
             T.eq(row.implicitWidth, root.shownWidth(), "the strip is as wide as what it shows, no room and no gap for the rest")
             T.ok(clock.x === 0, "and the clock is where the quiet part was")
             content.visible = false
@@ -84,17 +84,17 @@ ShellRoot {
         onTriggered: {
             T.eq(row.implicitWidth, root.shownWidth(), "under a hidden parent the strip keeps its width")
             content.visible = true
-            root.recording = true
-            recordingOn.start()
+            root.timer = true
+            timerOn.start()
         }
     }
     Timer {
-        id: recordingOn
+        id: timerOn
         interval: 50
         onTriggered: {
-            T.ok(chip.visible, "the recording item shows while recording")
+            T.ok(chip.visible, "the timer item shows while a timer runs")
             T.eq(row.implicitWidth, root.shownWidth() + row.spacing + chip.width, "and takes its room")
-            root.recording = false
+            root.timer = false
             root.arranging = true
             arranged.start()
         }

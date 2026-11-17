@@ -486,8 +486,7 @@ Item {
         }
     }
 
-    // Status (control center), centred; while recording a stop chip sits
-    // on the left and the icons move to the right.
+    // Status (control center), centred.
     component StatusBlock: FillButton {
         id: statusBlock
         property int columns: 1
@@ -499,40 +498,10 @@ Item {
         Item {
             anchors.fill: parent
 
-            Rectangle {
-                id: recordingChip
-                visible: RecordingService.active
-                anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: recordingRow.implicitWidth + Metrics.spaceSm * 2
-                implicitHeight: recordingRow.implicitHeight + Metrics.spaceXxs * 2
-                radius: height / 2
-                color: Colors.recording
-                RowLayout {
-                    id: recordingRow
-                    anchors.centerIn: parent
-                    spacing: Metrics.spaceXs
-                    NotchGlyph { text: stopMouse.containsMouse ? Icons.stop : "󰑊"; size: Metrics.iconXs; color: Colors.recordingText }
-                    NotchText {
-                        text: RecordingService.busy === "stopping" ? "Saving …" : RecordingService.elapsedText
-                        color: Colors.recordingText
-                        font.pixelSize: Typography.captionSize
-                        font.weight: Typography.semibold
-                        font.features: { "tnum": 1 }
-                    }
-                }
-                MouseArea {
-                    id: stopMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: RecordingService.stop()
-                }
-            }
-
             RowLayout {
                 id: statusIcons
                 anchors.verticalCenter: parent.verticalCenter
-                x: recordingChip.visible ? parent.width - implicitWidth : (parent.width - implicitWidth) / 2
+                x: (parent.width - implicitWidth) / 2
                 spacing: statusBlock.showText ? Metrics.spaceLg : Metrics.spaceMd
                 Repeater {
                     model: root.status

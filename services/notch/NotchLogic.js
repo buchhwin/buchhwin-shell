@@ -138,8 +138,8 @@ var BLOCKS = [
     { type: "status", label: "Status", icon: "\u{f05a9}" }
 ]
 
-// The blocks the strip cannot draw. It draws the time, the recording and the
-// timer itself and loads a widget file for everything else, and these have
+// The blocks the strip cannot draw. It draws the time and the timer itself
+// and loads a widget file for everything else, and these have
 // none: put there, one was an empty spot that could not go back into the
 // overview either, because a type sits in one list only.
 var STRIP_REFUSES = ["media", "events", "status"]
@@ -197,7 +197,7 @@ function catalogueGroups(entries, categories) {
 // padding on both sides, never below the minimum and never wider than the
 // expanded shape - a strip that outgrew the surface would be cut off by it.
 // The strip is measured rather than computed, because what it carries is a
-// list now and not a clock plus an optional recording chip.
+// list now and not a clock alone.
 function collapsedWidth(contentWidth, wanted, minWidth, maxWidth, padding) {
     const room = Math.max(minWidth, maxWidth)
     const content = Math.ceil(contentWidth + padding * 2)
@@ -232,30 +232,26 @@ function gridColumns(width, cell, maxColumns) {
     return Math.max(1, Math.min(most, Math.round(Number(width) / step)))
 }
 
-// The strip as it is drawn: the arranged list, led by the recording chip
-// while a recording runs and the list does not carry one itself. The pill bar
-// follows the same rule for its own recording pill. The automatic chip has no
+// The strip as it is drawn: the arranged list, led by the timer chip while
+// a countdown runs and the list does not carry one itself. The pill bar
+// follows the same rule for its own timer pill. The automatic chip has no
 // id because it is not in the list, which is also what makes it undraggable.
-function stripItems(items, recording, timer) {
-    let list = Array.isArray(items) ? items.slice() : []
-    // A running countdown leads the strip too, after a recording.
+function stripItems(items, timer) {
+    const list = Array.isArray(items) ? items.slice() : []
     if (timer && !list.some(item => item && item.type === "timer"))
-        list = [{ id: "", type: "timer" }].concat(list)
-    if (recording && !list.some(item => item && item.type === "recording"))
-        return [{ id: "", type: "recording" }].concat(list)
+        return [{ id: "", type: "timer" }].concat(list)
     return list
 }
 
 // Whether a part of the strip is drawn. A widget with nothing to say
 // (`hasData` false: a privacy item while nothing listens, a player that is
 // not there) is left out, as the pill bar and the overview leave it out; a
-// placed recording or timer item only while one runs - before, the strip
-// showed "Microphone active" all day and a lone red dot. While the notch is
-// arranged every part is there, so it can be taken hold of and the drop
-// indices count the whole list.
-function stripShows(type, hasData, recording, timer, arranging) {
+// placed timer item only while one runs - before, the strip showed
+// "Microphone active" all day. While the notch is arranged every part is
+// there, so it can be taken hold of and the drop indices count the whole
+// list.
+function stripShows(type, hasData, timer, arranging) {
     if (arranging === true) return true
-    if (type === "recording") return recording === true
     if (type === "timer") return timer === true
     return hasData !== false
 }
@@ -269,8 +265,8 @@ function stripShows(type, hasData, recording, timer, arranging) {
 // its apps, is off or is on another screen leaves the strip as it is, and so
 // does the layout editor, which arranges every item there is.
 var DOCK_DUPLICATES = ["keep", "hide"]
-// What counts as a readout the two would show twice. The workspaces, the
-// recording and anything else stay on the strip.
+// What counts as a readout the two would show twice. The workspaces and
+// anything else stay on the strip.
 var DOCK_READOUTS = ["clock", "date", "network", "bluetooth", "volume", "battery", "notificationIndicator"]
 
 function dockDuplicates(value) {

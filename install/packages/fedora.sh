@@ -65,11 +65,9 @@ packages=(
 font_packages=(rsms-inter-fonts jetbrains-mono-fonts google-noto-color-emoji-fonts)
 
 # Features that fail quietly rather than loudly when they are missing: the
-# recording key does nothing, the fingerprint page has nothing to enrol, the
-# phone page stays empty. Installed by default because "everything works" is
+# fingerprint page has nothing to enrol, the phone page stays empty. Installed by default because "everything works" is
 # the point; --minimal leaves them out.
 extras=(
-  wf-recorder                 # screen recording
   fprintd                     # fingerprint on the lock screen
   kde-connect                 # the phone page
   hyprland-guiutils           # Hyprland's own dialogs

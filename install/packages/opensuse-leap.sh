@@ -72,7 +72,6 @@ font_packages=(inter-variable-fonts jetbrains-mono-fonts google-noto-coloremoji-
 # packaged), and the Akonadi Python bindings, so Leap can show calendar events
 # but not write them.
 extras=(
-  wf-recorder                 # screen recording
   fprintd                     # fingerprint on the lock screen
   kdeconnect-kde              # the phone page
   sddm-qt6                    # the login screen theme (the display manager is

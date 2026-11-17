@@ -70,7 +70,7 @@ DROP = {
     "dock",
 }
 # Folders that are kept, home-relative.
-PATHS = {"wallpaper.folder", "wallpaper.slideshowFolder", "recording.folder"}
+PATHS = {"wallpaper.folder", "wallpaper.slideshowFolder"}
 # Pictures chosen by name: shipped empty (see above), wherever they are.
 FILES = {"wallpaper.path", "wallpaper.lightPath", "wallpaper.darkPath", "login.wallpaper"}
 # A search address of the user's own: an intranet's, or one with a token in

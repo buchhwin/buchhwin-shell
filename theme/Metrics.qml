@@ -377,7 +377,7 @@ Singleton {
     // size.
     readonly property int notchRingSize: 22
     readonly property int notchRingStroke: 3
-    // The countdown's ring in the strip, the size of the recording dot's row.
+    // The countdown's ring in the strip.
     readonly property int notchTimerRing: 16
     readonly property int notchDisplayTextWidth: 260
     // A notification opened up in the notch: wider, and the body wraps over
@@ -465,7 +465,6 @@ Singleton {
     // One event row in the notch: the time line above the title. The events
     // tile shows as many of these as its height holds.
     readonly property int notchEventRow: 34
-    readonly property int notchRecordingDot: 8
 
     readonly property int overviewCardWidth: 420
     // The narrowest a workspace card may be squeezed to so a monitor's whole

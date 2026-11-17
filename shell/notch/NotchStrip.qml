@@ -8,8 +8,8 @@ import "../../services/model/KeyedLogic.js" as Keyed
 
 // The always-visible strip: the list the user arranged, in its order. The
 // notch draws two of them itself - the time, which carries the notch's own
-// typography rather than a widget's, and the recording chip, whose dot turns
-// into a stop button - and falls back to the widget file for everything else,
+// typography rather than a widget's, and the timer chip - and falls back to
+// the widget file for everything else,
 // handed the notch's colours because the notch is black in both themes.
 //
 // Its width is measured, not computed: what the strip carries is a list now,
@@ -46,9 +46,8 @@ Item {
              + (index > clockIndex ? symmetry.rightPad / 2 : 0)
     }
     // Each item with a key that is all of it: the type and id, and the
-    // display and options a widget is loaded with. The recording and timer
-    // chips have no id and differ by type; the count after `#` keeps two
-    // equal items apart.
+    // display and options a widget is loaded with. The timer chip has no id;
+    // the count after `#` keeps two equal items apart.
     // What the model below was handed last, kept outside any binding's
     // dependencies: each change hands back the very same objects for the
     // entries that stayed, which is the only way Quickshell's ScriptModel
@@ -88,13 +87,13 @@ Item {
     property string ownerScreen: ""
     // The arranged list, without the readouts a taskbar on this screen holds
     // as well when the notch is told so (notch.dockDuplicates "hide"; with the
-    // default "keep" this reads nothing else). While a recording runs the chip
+    // default "keep" this reads nothing else). While a timer runs its chip
     // leads the strip, unless the list carries one itself - the same rule the
-    // pill bar follows for its recording pill.
+    // pill bar follows for its timer pill.
     readonly property var arranged: NotchService.dockDuplicatesHidden
         ? Logic.withoutTypes(NotchService.collapsedItems, NotchService.dockDuplicatesOn(ownerScreen))
         : NotchService.collapsedItems
-    readonly property var items: Logic.stripItems(arranged, RecordingService.active, TimerService.running)
+    readonly property var items: Logic.stripItems(arranged, TimerService.running)
 
     implicitWidth: symmetry.width
     implicitHeight: NotchService.bodyHeight
@@ -169,7 +168,7 @@ Item {
             id: parts
             // Matched, not rebuilt: `items` is a new list on every write of
             // the layout (a mode or profile switch, an undo, any edit) and
-            // whenever a recording or the timer starts or stops, and on a
+            // whenever the timer starts or stops, and on a
             // plain array every part on every screen was thrown away and
             // loaded again. The key is the whole item (`partKeys`), so a part
             // whose display or options changed is still loaded anew - the
@@ -191,7 +190,7 @@ Item {
                 // Row goes by (pitfall 89), so the part takes no room and no
                 // gap and the symmetric strip is measured without it.
                 visible: Logic.stripShows(modelData.type, part.widget === null || part.widget.hasData !== false,
-                                          RecordingService.active, TimerService.running, NotchService.arranging)
+                                          TimerService.running, NotchService.arranging)
                 onWidthChanged: { reportTimer.restart(); if (isClock) root.clockWidth = width }
                 onXChanged: if (isClock) root.clockX = x
                 Component.onCompleted: if (isClock) { root.clockX = x; root.clockWidth = width }
@@ -200,7 +199,6 @@ Item {
                 // the shift, and so does `screenRect`, which maps through it.
                 transform: Translate { x: root.padShift(index) }
                 sourceComponent: modelData.type === "clock" ? timePart
-                    : modelData.type === "recording" ? recordingPart
                     : modelData.type === "timer" ? timerPart : widgetPart
             }
         }
@@ -219,47 +217,6 @@ Item {
             font.features: { "tnum": 1 }
             textFormat: Text.PlainText
             renderType: Typography.renderType
-        }
-    }
-
-    // A red dot with the elapsed time; a click stops the recording, and the
-    // dot squares off under the pointer to say so.
-    Component {
-        id: recordingPart
-        Item {
-            implicitWidth: chip.implicitWidth
-            implicitHeight: chip.implicitHeight
-            Row {
-                id: chip
-                anchors.centerIn: parent
-                spacing: (Metrics.spaceXs + Metrics.spaceXxs) * root.scaleFactor
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Metrics.notchRecordingDot * root.scaleFactor
-                    height: width
-                    radius: stop.containsMouse ? Metrics.spaceXxs : width / 2
-                    color: Colors.recording
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: RecordingService.busy === "stopping" ? "Saving …" : RecordingService.elapsedText
-                    color: Colors.recording
-                    font.family: Typography.family
-                    font.pixelSize: Typography.notchTimeSize * root.scaleFactor
-                    font.weight: Typography.semibold
-                    font.features: { "tnum": 1 }
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
-                }
-            }
-            MouseArea {
-                id: stop
-                anchors.fill: parent
-                anchors.margins: -Metrics.spaceXs
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: RecordingService.stop()
-            }
         }
     }
 

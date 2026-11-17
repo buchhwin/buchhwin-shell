@@ -220,7 +220,7 @@ if [[ $distro == opensuse-leap ]]; then
 fi
 pkg_install_safe "$distro" "${to_install[@]}"
 zypper_repo_args=()
-$minimal && printf '  (--minimal: recording, fingerprint, phone, calendar writing and the apps are left out)\n'
+$minimal && printf '  (--minimal: fingerprint, phone, calendar writing and the apps are left out)\n'
 $fonts || printf '  (--skip-fonts: the font packages are left out)\n'
 # Arch installs BlueZ without starting it: the adapter stays invisible until
 # the service is enabled, which is yours to do (Fedora and Leap enable it).

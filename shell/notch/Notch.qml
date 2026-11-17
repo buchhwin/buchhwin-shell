@@ -11,8 +11,8 @@ import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/appearance/DateFormat.js" as DateFormat
 
 // Desktop mode "notch": a black notch at the top centre of every screen, like
-// a MacBook notch, showing what its strip is given (the time, by default, and
-// a recording indicator). Hovering or clicking it - as notch.hoverMode says -
+// a MacBook notch, showing what its strip is given (the time, by default).
+// Hovering or clicking it - as notch.hoverMode says -
 // morphs the shape into a small overview (NotchOverview). The surface is
 // sized for the expanded shape; input only reaches the shape, so clicks next
 // to it go to the windows below. Panels opened by hotkeys appear centred
@@ -714,8 +714,7 @@ Variants {
             }
 
             // Collapsed content: the strip the user arranged - the time by
-            // default, and while recording a red dot with the elapsed time
-            // leading it (a click stops the recording).
+            // default, and while a timer runs its chip leading it.
             Item {
                 id: collapsedContent
                 x: (hitArea.width - width) / 2

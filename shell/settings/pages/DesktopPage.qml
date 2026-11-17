@@ -188,65 +188,6 @@ ColumnLayout {
         }
     }
 
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Screen recording"
-        hint: ShortcutService.keyHint("SUPER + SHIFT + R", true) + " records a region, " + ShortcutService.keyHint("SUPER + CTRL + SHIFT + R", true)
-            + " the screen. Press it again or click the red indicator to stop."
-        PageActivity { onOpened: RecordingService.refreshBackends() }
-        ShellText {
-            Layout.fillWidth: true
-            visible: RecordingService.backendsKnown
-            text: RecordingService.available ? "Recorder: " + RecordingService.backendLabel
-                : "No recorder installed. " + DistroService.installHint("wf-recorder")
-            role: "small"
-            color: RecordingService.available ? Colors.mutedText : Colors.warning
-            wrapMode: Text.Wrap
-        }
-        SettingRow {
-            label: "Sound"
-            hint: RecordingService.backend === "wf-recorder" && RecordingService.audio === "desktop+mic" ? "wf-recorder records desktop sound only" : ""
-            SegmentedControl {
-                focusOnTab: true
-                Layout.fillWidth: true
-                current: RecordingService.audio
-                options: [{ value: "off", label: "Off" }, { value: "desktop", label: "Desktop" }, { value: "desktop+mic", label: "Desktop + mic" }]
-                onSelected: value => SettingsService.set("recording.audio", value)
-            }
-        }
-        SettingRow {
-            label: "Frame rate"
-            SegmentedControl {
-                focusOnTab: true
-                Layout.fillWidth: true
-                current: String(RecordingService.fps)
-                options: [{ value: "30", label: "30 fps" }, { value: "60", label: "60 fps" }]
-                onSelected: value => SettingsService.set("recording.fps", parseInt(value))
-            }
-        }
-        SettingRow {
-            label: "Folder"
-            // Leaving the field empty keeps the folder (Escape used to store
-            // nothing on the way out); Return on an empty field is the way
-            // back to the default.
-            hint: "Clear it and press Enter for the default"
-            StoredTextField {
-                focusOnTab: true
-                id: recordingFolder
-                Layout.fillWidth: true
-                icon: Icons.folder
-                placeholder: "~/Videos/Recordings"
-                storedText: SettingsService.value("recording.folder")
-                onCommit: value => SettingsService.set("recording.folder", value.trim())
-            }
-            ShellButton {
-                focusOnTab: true
-                icon: Icons.folder; text: "Open"; compact: true
-                onClicked: { Quickshell.execDetached(["sh", "-c", 'mkdir -p -- "$1" && xdg-open "$1"', "sh", RecordingService.folder]); PanelService.close() }
-            }
-        }
-    }
-
     // Removable drives and the system disk in one section: the same service
     // (DrivesService), the same scope, and a page of nine sections is one
     // that is scrolled past.

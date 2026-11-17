@@ -56,8 +56,8 @@ for distro in fedora opensuse-leap arch; do
 
   # ---- the options -------------------------------------------------------
   minimal=$("$script" --distro "$distro" --minimal)
-  check "$distro: --minimal leaves the extras out" '[[ $minimal != *wf-recorder* ]]'
-  check "$distro: the default run has the extras" '[[ $out == *wf-recorder* ]]'
+  check "$distro: --minimal leaves the extras out" '[[ $minimal != *fprintd* ]]'
+  check "$distro: the default run has the extras" '[[ $out == *fprintd* ]]'
   check "$distro: --minimal leaves the applications out" '[[ $minimal != *brave-browser* ]]'
   check "$distro: the default run has the applications" '[[ $out == *brave-browser* ]]'
   check "$distro: --minimal says what it left out" '[[ $minimal == *"--minimal:"* ]]'
@@ -68,7 +68,7 @@ for distro in fedora opensuse-leap arch; do
 
   skipped=$("$script" --distro "$distro" --skip-apps)
   check "$distro: --skip-apps leaves the applications out" '[[ $skipped != *brave-browser* ]]'
-  check "$distro: --skip-apps keeps the extras" '[[ $skipped == *wf-recorder* ]]'
+  check "$distro: --skip-apps keeps the extras" '[[ $skipped == *fprintd* ]]'
 
   # ---- the lists ---------------------------------------------------------
   # Through --list-packages rather than by parsing the package files: the

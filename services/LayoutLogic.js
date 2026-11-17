@@ -313,7 +313,7 @@ function migrateSettings(tree) {
 // every setting a profile owns - what `tree` names, the default (`defaults`,
 // SettingsService.defaults) for what it does not (ProfileLogic.completeLeaves).
 // A home path `tree` names is expanded (the export writes "~/"), but the
-// defaults are left as they are: expanded, "~/Videos/Recordings" became the
+// defaults are left as they are: expanded, a "~/" default became the
 // absolute path at the first switch and the folder was never at its default
 // again. A path the tree names that *is* the default once expanded - every
 // state stored since then, both shipped profiles - is that default.

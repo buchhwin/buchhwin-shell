@@ -110,7 +110,6 @@ ShellRoot {
             panelOpacity: ["clipboard", "controlCenter", "dashboard", "dock", "launcher", "notificationCenter",
                            "notificationPopups", "osd", "overview", "pillBar", "popups", "sessionMenu", "settings",
                            "switcher", "widgets"],
-            recording: ["audio", "folder", "fps"],
             terminal: ["commandDuration", "cursorBlink", "cursorBlinkStyle", "cursorShape", "cursorTrail", "directory",
                        "directoryDepth", "docker", "durationMin", "errorColor", "errorSymbol", "fastfetchOnStart",
                        "fontFamily", "fontSize", "git", "gitStatus", "gitSymbol", "hostname", "imageSize", "jobs",
@@ -133,8 +132,8 @@ ShellRoot {
         T.eq(listed.filter(path => owned.indexOf(path) < 0).sort(), [],
              "and every one listed here is still a profile's setting")
         T.eq(P.profileSettings({ appearance: { panelColor: "#202020", gapsIn: 3 }, weather: { lat: 12.5, unit: "celsius" },
-                                 recording: { folder: "~/Videos" } }, "/home/u"),
-             { appearance: { panelColor: "#202020" }, weather: { unit: "celsius" }, recording: { folder: "/home/u/Videos" } },
+                                 wallpaper: { path: "~/Pictures/a.png" } }, "/home/u"),
+             { appearance: { panelColor: "#202020" }, weather: { unit: "celsius" }, wallpaper: { path: "/home/u/Pictures/a.png" } },
              "a profile's settings as a tree, home paths expanded")
 
         // ---- the state in the file ------------------------------------------------

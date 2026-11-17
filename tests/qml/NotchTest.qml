@@ -103,20 +103,17 @@ ShellRoot {
              "a wider notch gets more columns, not wider cells")
         T.eq(N.gridColumns(4000, 175, 4), 4, "never more than the grid allows")
 
-        // What the strip draws: the arranged list, led by the recording chip.
-        const strip = (items, recording) => N.stripItems(items, recording).map(i => i.type)
+        // What the strip draws: the arranged list, led by the timer chip.
+        const strip = (items, timer) => N.stripItems(items, timer).map(i => i.type)
         const one = (type, id) => ({ id: id || type, type: type })
         T.eq(strip([one("clock")], false), ["clock"], "the list as it stands")
-        T.eq(strip([one("clock")], true), ["recording", "clock"], "the chip leads while recording")
-        T.eq(strip([one("recording"), one("clock")], true), ["recording", "clock"], "never twice")
-        T.eq(strip([one("clock"), one("recording")], true), ["clock", "recording"], "the placed one keeps its place")
-        T.eq(strip(null, true), ["recording"], "a missing list is still a strip")
+        T.eq(strip([one("clock")], true), ["timer", "clock"], "the chip leads while a timer runs")
+        T.eq(strip([one("timer"), one("clock")], true), ["timer", "clock"], "never twice")
+        T.eq(strip([one("clock"), one("timer")], true), ["clock", "timer"], "the placed one keeps its place")
+        T.eq(strip(null, true), ["timer"], "a missing list is still a strip")
         T.eq(N.stripItems([one("clock", "notch-clock-1")], true).map(i => i.id), ["", "notch-clock-1"],
              "the automatic chip carries no id, so it cannot be dragged")
         T.eq(N.stripItems([one("clock", "notch-clock-1")], false)[0].id, "notch-clock-1", "stored ids are kept")
-        T.eq(N.stripItems([one("clock")], false, true).map(i => i.type), ["timer", "clock"], "a running timer leads the strip")
-        T.eq(N.stripItems([one("clock")], true, true).map(i => i.type), ["recording", "timer", "clock"],
-             "after a recording, which is the more urgent of the two")
 
         // The strip around its clock: as wide on the lighter side as on the
         // heavier one, so the time sits in the middle of the screen. The pad
@@ -525,19 +522,17 @@ ShellRoot {
 
         // ---- what the strip draws ------------------------------------------
         // A widget with nothing to say is left out, as the bar and the
-        // overview leave it out; a placed recording or timer item only while
-        // one runs; and while arranged, everything.
-        const shows = (type, hasData, recording, timer, arranging) => N.stripShows(type, hasData, recording, timer, arranging)
-        T.eq([shows("privacy", false, false, false, false), shows("nowPlaying", false, false, false, false)], [false, false],
+        // overview leave it out; a placed timer item only while one runs; and
+        // while arranged, everything.
+        const shows = (type, hasData, timer, arranging) => N.stripShows(type, hasData, timer, arranging)
+        T.eq([shows("privacy", false, false, false), shows("nowPlaying", false, false, false)], [false, false],
              "\"Microphone active\" while nothing listens, a pause glyph without a player: gone")
-        T.eq([shows("battery", true, false, false, false), shows("workspace", undefined, false, false, false)], [true, true],
+        T.eq([shows("battery", true, false, false), shows("workspace", undefined, false, false)], [true, true],
              "a widget with something to show, or one that never says, is drawn")
-        T.eq([shows("clock", true, false, false, false), shows("clock", true, true, true, false)], [true, true], "the time always")
-        T.eq([shows("recording", true, false, false, false), shows("recording", true, true, false, false)], [false, true],
-             "a placed recording item only while recording, not as a lone red dot")
-        T.eq([shows("timer", true, false, false, false), shows("timer", true, false, true, false)], [false, true],
+        T.eq([shows("clock", true, false, false), shows("clock", true, true, false)], [true, true], "the time always")
+        T.eq([shows("timer", true, false, false), shows("timer", true, true, false)], [false, true],
              "a timer item only while it runs")
-        T.eq([shows("privacy", false, false, false, true), shows("recording", true, false, false, true)], [true, true],
+        T.eq([shows("privacy", false, false, true), shows("timer", true, false, true)], [true, true],
              "arranged, every part is there to be taken hold of")
 
         // ---- what the editor offers ----------------------------------------
@@ -553,8 +548,8 @@ ShellRoot {
         T.eq(typesOf(offeredAll).slice(0, 4), ["weather", "media", "events", "status"], "the notch's own blocks first")
         T.eq(offeredAll.find(entry => entry.type === "weather").category, "blocks", "the weather once, as the block")
         T.ok(typesOf(offeredAll).indexOf("apps") < 0 && typesOf(offeredAll).indexOf("start") < 0, "and no piece of the dock")
-        // The strip draws the time, the recording and the timer itself and a
-        // widget file for anything else; three blocks have none.
+        // The strip draws the time and the timer itself and a widget file for
+        // anything else; three blocks have none.
         T.eq(N.BLOCKS.map(block => block.type).filter(type => !N.stripTakes(type)), ["media", "events", "status"],
              "the strip cannot draw three of the blocks")
         T.ok(N.STRIP_REFUSES.every(type => WidgetRegistry.source(type) === ""), "because none of them has a widget file")

@@ -404,16 +404,6 @@ for tool in grim slurp wl-copy cliphist swappy gammastep curl; do
     warn "$tool is missing"
   fi
 done
-if command -v wf-recorder >/dev/null 2>&1; then
-  ok "screen recorder: wf-recorder"
-elif command -v gpu-screen-recorder >/dev/null 2>&1; then
-  ok "screen recorder: gpu-screen-recorder"
-elif flatpak info com.dec05eba.gpu_screen_recorder >/dev/null 2>&1; then
-  ok "screen recorder: gpu-screen-recorder (Flatpak)"
-else
-  install_fix wf-recorder
-  warn "no screen recorder ($(distro_install_hint "$distro" wf-recorder))"
-fi
 
 printf '\n'
 if (( failures == 0 )); then

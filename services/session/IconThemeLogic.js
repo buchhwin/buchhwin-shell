@@ -12,7 +12,7 @@
 // switched, a panel colour chosen, another profile) its symbolic icons stay
 // as they were until the shell starts again: light grey on light cards,
 // 1.2:1 in the launcher's and the start menu's rows. A restart picks the
-// right one; restarting by itself would end a recording, a picker and every
+// right one; restarting by itself would end a picker and every
 // popup on the screen, so the shell offers it rather than doing it.
 
 var DARK_PANELS = "breeze-dark"

@@ -180,8 +180,6 @@ ShellRoot {
         id: profiles
         interval: 50
         onTriggered: {
-            const folder = SettingsService.defaultOf("recording.folder")
-            T.eq(SettingsService.value("recording.folder"), folder, "the recording folder is at its default")
             SettingsService.set("notch.hoverMode", "off")
             root.studio = LayoutService.addProfile("Studio")
             // A state stored before the notch's hover mode was one setting:
@@ -192,10 +190,7 @@ ShellRoot {
             T.eq(LayoutService.setActiveProfile(root.studio), true, "into a profile with a state")
             T.eq(root.dataChanges, 1, "its settings and its mode's are one write")
             T.eq(SettingsService.value("notch.hoverMode"), "click", "a state from before a migration is migrated")
-            T.eq(SettingsService.value("recording.folder"), folder, "the default recording folder stays as it is")
             T.eq(LayoutService.setActiveProfile("default"), true, "back")
-            T.eq(L.stateOf(LayoutService.config, root.studio).settings.recording.folder, folder,
-                 "and the state left keeps it as the default, not as an absolute path")
             T.eq(SettingsService.value("notch.hoverMode"), "off", "the profile left has its own hover mode back")
 
             LayoutService.config = L.withState(LayoutService.config, root.studio,

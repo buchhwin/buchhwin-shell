@@ -84,7 +84,6 @@ arch_provided_by=("pipewire-pulse|pulse-native-provider")
 # Not here, compared with Fedora: the Akonadi Python bindings (not packaged),
 # so Arch can show calendar events but not write them, as on Leap.
 extras=(
-  wf-recorder                 # screen recording
   fprintd                     # fingerprint on the lock screen
   kdeconnect                  # the phone page
   gvfs-mtp                    # phones in the drives list (scripts/drives.py)

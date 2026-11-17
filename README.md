@@ -85,7 +85,7 @@ Re-running is safe. Derivatives such as EndeavourOS or CachyOS need `--distro ar
 
 | Flag | |
 | --- | --- |
-| `--minimal` | only what the shell itself needs: no recording, fingerprint, phone, calendar writing or apps |
+| `--minimal` | only what the shell itself needs: no fingerprint, phone, calendar writing or apps |
 | `--skip-apps` | no browser, file manager or media apps |
 | `--skip-fonts` | leave fonts alone: no font packages, no Nerd Fonts download |
 | `--distro NAME` | `arch`, `fedora` or `opensuse-leap` instead of detecting it |
@@ -146,7 +146,6 @@ replaces them.
 | `Super` `V` · `.` | Clipboard history · emoji picker |
 | `Super` `S` · `Shift` `S` · `Alt` `S` | Screenshot: region (a click takes a window) · screen · window |
 | `Super` `Alt` `T` | Copy text from the screen (needs tesseract's language data) |
-| `Super` `Shift` `R` | Record a region (again to stop) |
 | `Super` `Shift` `C` | Pick a color off the screen |
 | `Super` `Shift` `W` | Wallpaper picker |
 | `Super` `Shift` `D` | Dock (turns it on, then shows it) |

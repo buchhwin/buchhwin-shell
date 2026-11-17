@@ -200,9 +200,6 @@ Singleton {
         // Text out of a picture of it: a Citrix session, a scanned page, a
         // dialog that will not let its text be selected (tesseract).
         { title: "Copy text from the screen", keywords: "ocr text recognition copy screen region tesseract texterkennung text kopieren bildschirm bereich", icon: "󱄽", run: () => root.screenshot(["text"]) },
-        { title: "Record region", keywords: "screen recording record region video capture bildschirmaufnahme aufnahme bereich", icon: "󰑊", run: () => { PanelService.close(); RecordingService.startSoon("region") } },
-        { title: "Record screen", keywords: "screen recording record screen monitor video capture bildschirmaufnahme aufnahme bildschirm", icon: "󰑋", run: () => { PanelService.close(); RecordingService.startSoon("screen") } },
-        { title: "Stop recording", keywords: "screen recording stop video bildschirmaufnahme aufnahme beenden", icon: Icons.stop, run: () => RecordingService.stop() },
         // The screen zoom and the color filters (ScreenEffectsService), keep
         // on top, the drop-down terminal, the keyboard passthrough and the
         // Citrix session over the desk's screens (HyprlandService).
@@ -246,7 +243,6 @@ Singleton {
         { title: "Cursor", keywords: "cursor pointer macos breeze mauszeiger zeiger", page: "appearance", icon: "󰇀" },
         { title: "Panel color & transparency", keywords: "panel background color colour transparency opacity windows control center pills hintergrund farbe transparenz deckkraft", page: "appearance", icon: "󰏘" },
         { title: "Window borders & gaps", keywords: "border gaps window fensterrahmen rahmen abstand fenster", page: "appearance", icon: "󰕮" },
-        { title: "Screen recording", keywords: "screen recording video record capture wf-recorder audio frame rate folder bildschirmaufnahme aufnahme", page: "desktop", icon: "󰑊" }
     ])
 
     // Let the launcher close before the screen is captured.

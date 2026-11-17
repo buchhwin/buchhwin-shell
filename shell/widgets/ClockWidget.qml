@@ -72,15 +72,12 @@ Item {
         else if (PowerService.low) result.push({ icon: PowerService.icon, color: root.dangerInk })
         return result
     }
-    // Screen recording: red dot with the elapsed time, a click stops it. Shown
-    // even with the hints switched off.
-    readonly property bool showRecording: !inGroup && RecordingService.active
     // Which lines are there, as their own conditions rather than read back
     // from `visible`: that is false under any hidden parent too, and the bar
     // hides its content while a fullscreen window covers it (PillBar) - the
     // clock's size then shrank behind the hidden bar and its pill sprang
     // back to width on the way out of fullscreen.
-    readonly property bool indicatorsShown: indicators.length > 0 || showRecording || joinEvent !== null
+    readonly property bool indicatorsShown: indicators.length > 0 || joinEvent !== null
     readonly property bool detailShown: sizeClass !== "small" || detail.opacity > 0
     readonly property bool secondaryShown: sizeClass === "large"
     readonly property real indicatorWidth: indicatorsShown ? indicatorRow.implicitWidth + Metrics.spaceSm * scaleFactor : 0
@@ -101,51 +98,6 @@ Item {
         x: root.alignment === "left" ? time.x + time.contentWidth + Metrics.spaceSm * root.scaleFactor
             : root.alignment === "center" ? (root.width - time.contentWidth - root.indicatorWidth) / 2
             : root.width - time.contentWidth - root.indicatorWidth
-        // Outside the repeater so the per-second time update does not rebuild
-        // the hints (and a click is not lost).
-        Rectangle {
-            visible: root.showRecording
-            anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: recordingRow.implicitWidth + Metrics.spaceSm * 2 * root.scaleFactor
-            implicitHeight: recordingRow.implicitHeight + Metrics.spaceXxs * 2 * root.scaleFactor
-            radius: height / 2
-            color: Colors.recording
-            Row {
-                id: recordingRow
-                anchors.centerIn: parent
-                spacing: Metrics.spaceXs * root.scaleFactor
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: recordingMouse.containsMouse ? Icons.stop : "󰑊"
-                    color: Colors.recordingText
-                    font.family: Typography.iconFamily
-                    font.pixelSize: Typography.bodyLargeSize * root.scaleFactor
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    // Only asked while the chip shows: a clock in a pill or a
-                    // test never starts the recorder's service for it.
-                    text: root.showRecording ? RecordingService.elapsedText : ""
-                    color: Colors.recordingText
-                    font.family: Typography.family
-                    font.pixelSize: Typography.bodySize * root.scaleFactor
-                    font.weight: Typography.semibold
-                    font.features: { "tnum": 1 }
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
-                }
-            }
-            MouseArea {
-                id: recordingMouse
-                anchors.fill: parent
-                anchors.margins: -Metrics.spaceXxs
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: RecordingService.stop()
-            }
-        }
         Text {
             visible: root.joinEvent !== null
             anchors.verticalCenter: parent.verticalCenter
