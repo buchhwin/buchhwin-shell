@@ -247,10 +247,6 @@ ColumnLayout {
         }
     }
 
-    // The share picker (shell/sharepicker): beside the recording, the other
-    // thing that hands the screen to someone.
-    ScreenSharingSection { Layout.fillWidth: true }
-
     // Removable drives and the system disk in one section: the same service
     // (DrivesService), the same scope, and a page of nine sections is one
     // that is scrolled past.

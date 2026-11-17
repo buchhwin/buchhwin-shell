@@ -16,7 +16,7 @@ look (DROP: at least ProfileLogic.GLOBAL_SETTINGS - where the weather is,
 hidden calendars, histories, onboarding, the screens, the keyboard layout and
 the pointer, power and the fingerprint reader, the clipboard history, what the
 login starts, updates, drives, how Alacritty windows start, the world clock's
-places, the command widgets and the share picker).
+places and the command widgets).
 The profile in use is exported as it is set now; another one with the state it
 keeps in layout.json (LayoutService, `state`), and one that has none yet is
 refused rather than exported with the settings of the profile in use. Folder
@@ -64,7 +64,6 @@ DROP = {
     "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
     "notifications.keepHistory",
     "desktop.worldClocks", "commandWidgets",
-    "sharePicker",
     # A shipped profile has the dock off (the default dock and dock.* at
     # their defaults, ProfileLogic.completeLeaves): the dock is switched on
     # by whoever wants it, in the profile they want it in.

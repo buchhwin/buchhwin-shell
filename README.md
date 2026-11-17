@@ -195,9 +195,6 @@ and down to close a panel. Pinch to open the launcher.
   road and on battery.
 - External monitors' brightness: with `ddcutil` installed, Settings › Displays has a slider for each monitor that
   answers DDC/CI, and the brightness keys act on the screen with the focus.
-- **Screen sharing:** the shell's own picker (live previews of each screen and window, or a region) replaces the
-  portal's dialog once `~/.config/hypr/xdph.conf` names it - Settings › Desktop extras › Screen sharing shows the
-  lines. Any error opens the portal's own picker.
 - `Super` `Ctrl` `R` restarts the shell. If it stops after five crashes in a minute, the screen
   says so, and the lock before sleep keeps working until it is back.
 - A copy of the whole setup is kept once a day for 14 days (`~/.local/state/buchhwin-shell/snapshots/`).

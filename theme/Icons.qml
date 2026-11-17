@@ -92,9 +92,6 @@ Singleton {
     // runs (a timer).
     readonly property string send: "\u{f048a}"
     readonly property string stop: "\u{f04db}"
-    // A screen shared with others: the share picker, Settings > Screen
-    // sharing.
-    readonly property string share: "\u{f1483}"
     // Joining a meeting: the event list, the clock's hint, the notch. A
     // camera with a person - the plain camera is the videos' (Default apps,
     // the start menu's folders).

@@ -626,13 +626,6 @@ Singleton {
             // One quiet notice with the commit subjects when the shell starts
             // from a newer checkout. Off: a notice nobody asked for.
             "whatsNew": false
-        },
-        // The shell's share picker for xdg-desktop-portal-hyprland
-        // (scripts/share-picker.sh). It is used once the portal's own
-        // configuration names the script, which is the user's step; off, the
-        // portal's own picker opens every time.
-        "sharePicker": {
-            "enabled": true
         }
     })
 

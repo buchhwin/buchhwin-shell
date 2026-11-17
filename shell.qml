@@ -28,7 +28,6 @@ import qs.shell.overview
 import qs.shell.switcher
 import qs.shell.shortcuts
 import qs.shell.popups
-import qs.shell.sharepicker
 import qs.shell.components
 import qs.services
 import qs.theme
@@ -997,22 +996,6 @@ ShellRoot {
         function unpin(index: int): bool { return ClipboardService.unpinAt(index) }
     }
 
-    // The share picker (shell/sharepicker) for xdg-desktop-portal-hyprland:
-    // scripts/share-picker.sh hands a request in (DIR: its private directory
-    // under $XDG_RUNTIME_DIR/buchhwin-shell/share-picker, nowhere else) and
-    // waits for the answer on a FIFO there; "opened" or why not. `open` is the
-    // preview Settings has a button for (a choice in it shares nothing);
-    // `get` is counts and flags, never a title.
-    IpcHandler {
-        id: sharePickerIpc
-        target: "sharePicker"
-        function request(dir: string, allowToken: bool): string { return SharePickerService.take(dir, allowToken) }
-        function cancel(dir: string): bool { return SharePickerService.cancel(dir) }
-        function open(): bool { return SharePickerService.openPreview() }
-        function close(): void { PanelService.close("sharePicker") }
-        function get(): string { return SharePickerService.describe() }
-    }
-
     IpcHandler {
         id: brightnessIpc
         target: "brightness"
@@ -1542,10 +1525,6 @@ ShellRoot {
     Overview {}
     Switcher {}
     LazyLoader { source: PanelService.demanded.settings === true ? "shell/settings/SettingsPanel.qml" : ""; active: source.length > 0 }
-    // The share picker (xdg-desktop-portal-hyprland's custom picker,
-    // scripts/share-picker.sh): built on its first open and nothing before
-    // (PanelService.lazyPanels).
-    LazyLoader { source: PanelService.demanded.sharePicker === true ? "shell/sharepicker/SharePickerPanel.qml" : ""; active: source.length > 0 }
     NetworkPopup {}
     VpnPopup {}
     BluetoothPopup {}
