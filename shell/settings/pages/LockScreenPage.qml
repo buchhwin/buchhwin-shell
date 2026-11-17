@@ -615,4 +615,8 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
     }
+
+    // The login screen (SDDM) in the lock screen's style, and the command
+    // that installs what is set here.
+    LoginSection { Layout.fillWidth: true }
 }

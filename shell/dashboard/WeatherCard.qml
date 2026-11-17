@@ -100,14 +100,14 @@ ColumnLayout {
                 text: "Choose a city …"
                 variant: "ghost"
                 compact: true
-                onClicked: PanelService.open("settings", { page: "weather" })
+                onClicked: PanelService.open("settings", { page: "calendar", section: "Weather" })
             }
             ShellButton {
                 visible: root.status === "disabled"
                 icon: Icons.location
                 text: "Set location"
                 compact: true
-                onClicked: PanelService.open("settings", { page: "weather" })
+                onClicked: PanelService.open("settings", { page: "calendar", section: "Weather" })
             }
             ShellButton {
                 visible: root.status === "error"

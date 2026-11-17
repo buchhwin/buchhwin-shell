@@ -8,9 +8,11 @@ import Quickshell.Io
 import "../../../services/wallpaper/WallpaperLogic.js" as WallpaperLogic
 import "../../../services/settings/LoginLogic.js" as LoginLogic
 
-// Settings > Login Screen: how the SDDM greeter looks. The greeter runs as
-// another user and cannot read these settings, so installing them copies them
-// into the theme - which needs root and stays an explicit step.
+// Settings > Lock screen > Login screen: how the SDDM greeter looks. The
+// greeter runs as another user and cannot read these settings, so installing
+// them copies them into the theme - which needs root and stays an explicit
+// step. Two sections placed on the lock screen's page: the login screen is
+// the lock screen's look before anyone is in.
 ColumnLayout {
     id: root
     spacing: Metrics.pageGap
@@ -49,7 +51,7 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Look"
+        title: "Login screen"
         // Said plainly rather than implied: this screen is a separate
         // application that cannot load the shell's blocks, so it has the
         // clock, the date and the keyboard layout and nothing else. A lock
@@ -176,7 +178,7 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Apply"
+        title: "Apply to the login screen"
         hint: "The greeter cannot read your settings, so the command copies them into its theme, which needs root. The undo brings back the previous theme and display manager; from a TTY, removing /etc/sddm.conf.d/buchhwin-theme.conf undoes it too."
 
         // The copy button beside the command, as a code block has it: the

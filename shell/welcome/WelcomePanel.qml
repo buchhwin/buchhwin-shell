@@ -171,7 +171,7 @@ ShellPanel {
     }
     function chooseCity() {
         steppingAside = true
-        PanelService.openOver("settings", { page: "weather" }, { step: root.step })
+        PanelService.openOver("settings", { page: "calendar", section: "Weather" }, { step: root.step })
     }
 
     function tryIt() {

@@ -327,4 +327,8 @@ ColumnLayout {
             }
         }
     }
+
+    // The weather: its place and how it shows, beside the calendar it shares
+    // the dashboard and the clock's hints with.
+    WeatherSection { Layout.fillWidth: true }
 }

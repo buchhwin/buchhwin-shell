@@ -4,12 +4,15 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
+// Settings > Calendar > Weather: the place the weather is read for and how it
+// shows. Two sections placed on the calendar's page: both feed the dashboard,
+// the notch, the widgets and the clock's hints, and are set once.
 ColumnLayout {
     spacing: Metrics.pageGap
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Location"
+        title: "Weather"
         scope: "weather.locationName"
         hint: "Only the location, rounded to about 1 km, is sent to Open-Meteo, and it is stored only locally. "
             + "Detecting it automatically asks ipinfo.io once, which sees this connection's IP address."
@@ -114,7 +117,7 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Display"
+        title: "Weather display"
 
         SettingRow {
             Layout.fillWidth: true

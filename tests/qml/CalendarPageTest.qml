@@ -30,8 +30,11 @@ ShellRoot {
     function button(text) {
         return walk(loader.item, item => item.hasOwnProperty("shownText") && item.text === text, [])[0] || null
     }
+    // The link form's two fields: the weather's city search sits on the page
+    // too, a scratch field with no name of its own.
     function fields() {
-        return walk(loader.item, item => item.hasOwnProperty("accessibleName") && item.hasOwnProperty("savedText"), [])
+        return walk(loader.item, item => item.hasOwnProperty("accessibleName") && item.hasOwnProperty("savedText")
+                                      && item.accessibleName.length > 0, [])
     }
 
     Timer {
