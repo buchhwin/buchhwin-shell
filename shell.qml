@@ -51,37 +51,22 @@ ShellRoot {
     // and one crash per deploy to take away. docs/system.md > Dependencies.
     settings.watchFiles: false
 
-    // The notification server must exist from startup, not on first use.
-    readonly property bool notificationsReady: NotificationService.server !== null
-    readonly property bool appearanceReady: AppearanceService.cursorThemes !== null
-    // Idle handling and saved monitor settings must run from startup.
-    readonly property bool idleReady: IdleService.realSession !== undefined
-    // Low battery warnings watch UPower from startup.
-    readonly property bool powerReady: PowerService.lowBatteryLevel > 0
-    readonly property bool displaysReady: DisplayService.confirmSeconds > 0
+    // The services that run from startup rather than from their first use:
+    // a singleton is made when something names it, and this list names them.
+    // The notification server; the look sent to Hyprland; idle handling and
+    // the saved monitor settings; the battery warnings; input; the clipboard
+    // history; the automatic mode; night light; autostart; drive
+    // notifications; the custom shortcuts and the touchpad gestures; the
+    // update check; apps following the theme; the weather place by IP;
+    // minimized windows coming back. Every other service waits for the panel
+    // or the key that asks for it (testing.md pitfall 101).
+    readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
+                                  InputService, ClipboardService, AdaptiveService, NightLightService, AutostartService,
+                                  DrivesService, ShortcutService, GestureService, UpdatesService, AppThemeService,
+                                  LocationService, MinimizeService]
     // A color filter chosen before is put back at the start; without one the
     // zoom and filter service is not made until a key or a panel asks for it.
     readonly property bool screenEffectsReady: SettingsService.value("display.colorFilterOn") !== true || ScreenEffectsService.ready
-    readonly property bool inputReady: InputService.current !== null
-    readonly property bool clipboardReady: ClipboardService.dbPath.length > 0
-    readonly property bool adaptiveReady: AdaptiveService.suggestedMode !== undefined
-    readonly property bool nightLightReady: NightLightService.mode.length > 0
-    readonly property bool autostartReady: AutostartService.marker.length > 0
-    // Drive notifications watch UDisks2 from startup.
-    readonly property bool drivesReady: DrivesService.available !== undefined
-    // Custom shortcuts are bound at startup.
-    readonly property bool shortcutsReady: ShortcutService.custom !== null
-    // Touchpad gestures are registered at startup.
-    readonly property bool gesturesReady: GestureService.slots.length > 0
-    // The automatic update check runs from startup (real session only).
-    readonly property bool updatesReady: UpdatesService.checkHours >= 0
-    // Apps following the theme are switched from startup (opt-in).
-    readonly property bool appThemeReady: AppThemeService.statePath.length > 0
-    // With no weather place set, the location by IP is asked for once.
-    readonly property bool locationReady: LocationService.autoLocate !== undefined
-    // Minimized windows come back at every start, and an app's own minimize
-    // button is heard from the start (MinimizeService).
-    readonly property bool minimizeReady: MinimizeService.realSession !== undefined
     WallpaperLayer {}
     ScreenCorners {}
     WidgetHost {}
