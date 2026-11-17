@@ -96,7 +96,7 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { key: "lock.showAvatar", label: "Profile picture", hint: "The Fastfetch image from Settings > Terminal, otherwise your initial" },
+                { key: "lock.showAvatar", label: "Profile picture", hint: "The image your Fastfetch configuration names, otherwise your initial" },
                 { key: "lock.showStatus", label: "Battery and keyboard layout", hint: "Top right corner" },
                 { key: "lock.showPowerButtons", label: "Sleep, restart and shut down", hint: "Bottom right corner; a second click confirms" }
             ]

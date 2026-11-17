@@ -6,7 +6,7 @@ buchhwin_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell"
 buchhwin_state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/buchhwin-shell"
 buchhwin_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/buchhwin-shell"
 
-# The prompt from Settings > Terminal, or the repository default.
+# A prompt of one's own in the config directory, or the repository default.
 if [[ -r "$buchhwin_config_dir/starship.toml" ]]; then
   export STARSHIP_CONFIG="$buchhwin_config_dir/starship.toml"
 else
@@ -60,7 +60,7 @@ if [[ -o interactive ]]; then
   zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
   bindkey '^I' expand-or-complete
 
-  # Settings > Terminal writes 0 into this file to disable the greeting.
+  # A 0 in this file switches the greeting off.
   fastfetch_start_file="$buchhwin_config_dir/fastfetch-on-start"
   if [[ ! -r "$fastfetch_start_file" || "$(<$fastfetch_start_file)" != "0" ]]; then
     (( $+commands[fastfetch] )) && fastfetch

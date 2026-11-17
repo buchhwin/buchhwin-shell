@@ -196,20 +196,20 @@ check '[[ $run_line == *"--setenv=ZDOTDIR=$project_dir/zsh "* ]]' "with the sess
 XDG_CONFIG_HOME="$sandbox/kitty-cfg" "$project_dir/scripts/launch-kitty.sh" --hold true
 check 'grep -qE "^systemd-run --user --scope .*--unit=app-buchhwin-kitty-[0-9]+\.scope -- kitty " "$calls"' "without --unit kitty keeps its scope"
 check '! grep -q "colors-light.conf" "$calls"' "no settings: kitty is dark"
-# The light theme and the account's own zsh, both read by one jq.
+# The light theme, read by jq.
 mkdir -p "$sandbox/kitty-light/buchhwin-shell"
-printf '{ "appearance": { "theme": "light" }, "terminal": { "personalShell": true } }\n' \
+printf '{ "appearance": { "theme": "light" } }\n' \
   > "$sandbox/kitty-light/buchhwin-shell/settings.json"
 stub kitty 'printf "ZDOTDIR=%s\n" "${ZDOTDIR:-}" >> "'"$calls"'"'
 : > "$calls"
 ZDOTDIR=/elsewhere XDG_CONFIG_HOME="$sandbox/kitty-light" "$project_dir/scripts/launch-kitty.sh"
-check 'grep -q -- "--config $project_dir/terminal/colors-light.conf" "$calls" && grep -qx "ZDOTDIR=" "$calls"' \
-  "light theme and the personal shell: the light colours, no session zsh ($(tr '\n' ' ' < "$calls"))"
+check 'grep -q -- "--config $project_dir/terminal/colors-light.conf" "$calls" && grep -qx "ZDOTDIR=$project_dir/zsh" "$calls"' \
+  "light theme: the light colours, and the session's zsh over the caller's ZDOTDIR ($(tr '\n' ' ' < "$calls"))"
 printf '{ "appearance": { "theme": "dark" } }\n' > "$sandbox/kitty-light/buchhwin-shell/settings.json"
 : > "$calls"
 XDG_CONFIG_HOME="$sandbox/kitty-light" "$project_dir/scripts/launch-kitty.sh"
 check '! grep -q "colors-light.conf" "$calls" && grep -qx "ZDOTDIR=$project_dir/zsh" "$calls"' \
-  "dark and no personal shell: the session's zsh ($(tr '\n' ' ' < "$calls"))"
+  "dark: the session's zsh ($(tr '\n' ' ' < "$calls"))"
 stub kitty
 # No user manager: still out of the caller's tree (setsid), and nothing waits.
 mkdir -p "$sandbox/min2"
@@ -430,7 +430,7 @@ check 'grep -qx "QT_QPA_PLATFORMTHEME=kde" "$sandbox/xdg-environ" && ! grep -qE 
 mv "$sandbox/xdg-open.kept" "$sys/xdg-open"
 
 # ---- scripts/launch-alacritty.sh -------------------------------------------------
-# The account's Alacritty with Settings > Terminal's opacity on top (for every
+# The account's Alacritty with the shell's terminal opacity on top (for every
 # cell background, not only the default one), in its own scope; the default
 # without a setting, and nothing but a number in [0, 1] reaches the command
 # line. A process of its own here: no display to name a daemon after, or the
@@ -446,7 +446,7 @@ if command -v jq >/dev/null 2>&1; then
   : > "$calls"
   WAYLAND_DISPLAY=wayland-9 XDG_CONFIG_HOME="$cfg" "$project_dir/scripts/launch-alacritty.sh"
   check 'grep -q "^alacritty -o window.opacity=0.65 -o colors.transparent_background_colors=true$" "$calls" && ! grep -qE -- "--daemon| msg " "$calls"' \
-    "the opacity follows Settings > Terminal, and the daemon switched off is a process of its own"
+    "the opacity follows the setting, and the daemon switched off is a process of its own"
   printf '{ "terminal": { "opacity": "1; rm -rf ~", "alacrittyDaemon": false } }\n' > "$cfg/buchhwin-shell/settings.json"
   : > "$calls"
   WAYLAND_DISPLAY=wayland-9 XDG_CONFIG_HOME="$cfg" "$project_dir/scripts/launch-alacritty.sh"

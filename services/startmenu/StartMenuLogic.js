@@ -76,7 +76,7 @@ function asciiRuns(text) {
 
 // ---- which logo ----------------------------------------------------------------
 // The menu follows the user's fastfetch: the text logo its configuration
-// (the shell's fastfetch.jsonc, Settings > Terminal) draws, else the user's
+// (the shell's fastfetch.jsonc) draws, else the user's
 // own copy of the Saturn in the config directory, else the one the shell
 // ships. fastfetch's logo types as scripts/fastfetch-image.py reads them:
 // "file"/"file-raw" name a text file, "data"/"data-raw" are the text itself,

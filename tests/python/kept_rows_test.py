@@ -85,7 +85,7 @@ sample = '''Item {
         model: TrayService.items
     }
     Repeater {
-        model: ["shell"].concat(TerminalService.promptColors)
+        model: ["shell"].concat(NotificationService.quietApps)
     }
 }
 '''

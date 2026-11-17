@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Alacritty in this session: the account's own configuration - the file Plasma
-# reads too - with the transparency of Settings > Terminal on top
-# (terminal.opacity, the value kitty uses), so the window is translucent here,
+# reads too - with the shell's terminal transparency on top (terminal.opacity,
+# Settings > Desktop extras), so the window is translucent here,
 # where Hyprland blurs what lies behind it, and stays as the file says under
 # Plasma. Only window.opacity is overridden, plus transparent_background_colors:
 # without it the opacity reaches the default background only, and anything

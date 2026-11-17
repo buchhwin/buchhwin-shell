@@ -8,7 +8,7 @@
 bootstrap_packages=(dnf5-plugins)
 
 # Hyprland is not in Fedora's repositories; Quickshell is. Neither is Starship,
-# which is the prompt Settings > Terminal configures - it was in this list from
+# the session's prompt - it was in this list from
 # the start and only ever resolved because the machine it was written on had
 # the Copr enabled already. A run against a fresh Fedora found it, which is
 # what that check is for. Brave ships its own repository, because the native

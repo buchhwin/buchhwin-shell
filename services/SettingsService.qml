@@ -401,43 +401,10 @@ Singleton {
             "securityKey": "auto"
         },
         "terminal": {
-            // The face, spacing and transparency of the Alacritty setup the
-            // session was modelled on (terminal/alacritty.toml).
-            "fontFamily": "JetBrainsMono Nerd Font",
-            "fontSize": 11,
+            // The transparency of the session's terminals: kitty takes it from
+            // kitty/kitty.conf, Alacritty from scripts/launch-alacritty.sh, which
+            // reads this with jq and lays it over the account's own file.
             "opacity": 0.8,
-            "padding": 10,
-            "cursorShape": "beam",
-            "cursorBlink": true,
-            "cursorBlinkStyle": "soft",
-            "cursorTrail": "short",
-            "promptColor": "shell",
-            "errorColor": "#f07178", // style: a terminal palette default
-            "symbol": "❯",
-            "errorSymbol": "❯",
-            "gitSymbol": "󰊢",
-            "username": true,
-            "hostname": true,
-            "directory": true,
-            "git": true,
-            "gitStatus": true,
-            "python": false,
-            "nodejs": false,
-            "docker": false,
-            "commandDuration": true,
-            "jobs": true,
-            "time": false,
-            "twoLine": true,
-            "newline": true,
-            "directoryDepth": 3,
-            "durationMin": 1500,
-            "timeFormat": "%H:%M",
-            "fastfetchOnStart": true,
-            "imageSize": 30,
-            "previewGit": true,
-            // Kitty reads the account's own ~/.zshrc instead of the session's
-            // (scripts/launch-kitty.sh); the prompt settings then do nothing.
-            "personalShell": false,
             // A new Alacritty window comes from one running Alacritty
             // (`alacritty msg create-window` into an `alacritty --daemon`)
             // rather than from a process of its own each time - faster, one
@@ -746,9 +713,6 @@ Singleton {
         "gestures.pinchOut": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "appearance.fontScale": [0.9, 1, 1.1, 1.25],
         "login.dateFormat": ["dddd, d MMMM", "dddd, d MMM", "d MMMM yyyy", "dd.MM.yyyy"],
-        "terminal.cursorShape": ["beam", "block", "underline"],
-        "terminal.cursorBlinkStyle": ["hard", "soft"],
-        "terminal.cursorTrail": ["off", "short", "long"],
         "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia", "custom"],
         "nightLight.mode": ["off", "manual", "schedule", "sun"],
         "nightLight.lastMode": ["manual", "schedule", "sun"],

@@ -10,7 +10,7 @@ buchhwin_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell"
 
 
 # Use the session's copied Fastfetch configuration for manual calls too. The
-# labels take the prompt colour from Settings > Terminal (fastfetch-color);
+# labels take the colour fastfetch-color names, when it is there;
 # flags after --config override the file's display.color.keys.
 fastfetch() {
   local -a args
@@ -24,8 +24,9 @@ fastfetch() {
 }
 alias ff=fastfetch
 
-# cmatrix and cava follow the shell accent (Settings > Terminal writes both
-# files). An explicit -C or -p on the command line always wins.
+# cmatrix and cava take a colour from cmatrix-color and cava.conf in the config
+# directory, when those are there. An explicit -C or -p on the command line
+# always wins.
 # cmatrix -C only knows eight colour names, and they are palette slots: the
 # exact accent comes from repainting that slot for the run (OSC 4) and putting
 # it back afterwards (OSC 104), which every terminal ignores safely.

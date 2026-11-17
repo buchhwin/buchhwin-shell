@@ -5,13 +5,13 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 27, "all pages listed")
+        T.eq(N.PAGES.length, 26, "all pages listed")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
         T.eq(new Set(N.PAGES.map(page => page.id)).size, N.PAGES.length, "page ids are unique")
         T.ok(N.GROUPS.every(group => group.pages.every(id => N.pageById(id) !== null)), "groups only name known pages")
-        T.ok(["appearance", "wallpaper", "desktop", "widgets", "bar", "terminal", "notifications", "weather", "calendar", "network",
+        T.ok(["appearance", "wallpaper", "desktop", "widgets", "bar", "notifications", "weather", "calendar", "network",
               "bluetooth", "kdeConnect", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
               "updates", "autostart", "accounts", "login", "about"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
 
@@ -41,7 +41,7 @@ ShellRoot {
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
                        ["12 hour", "desktop"], ["fahrenheit", "weather"], ["fullscreen", "bar"], ["fullscreen", "notifications"],
-                       ["mute", "notifications"], ["directory depth", "terminal"], ["border width", "appearance"]]
+                       ["mute", "notifications"], ["border width", "appearance"]]
         T.eq(found.filter(entry => N.pageIds(N.rows(entry[0])).indexOf(entry[1]) < 0).map(entry => entry[0]), [],
              "each control's own words find its page")
         T.eq(N.pageIds(N.rows("hotspot")), ["network"], "a subtitle word finds its page and no other")
@@ -61,7 +61,7 @@ ShellRoot {
         T.eq(N.pageIds(N.rows("start menu")), ["dock", "launcher"], "the start menu: its button on the dock, its pins in the launcher")
         T.eq(N.pageIds(N.rows("angeheftet")), ["dock", "desktop", "launcher"], "German too")
         T.eq(N.pageIds(N.rows("anheften")), ["desktop", "launcher"], "the launcher's and the clipboard's German word for pinning")
-        T.eq(N.pageIds(N.rows("alacritty")), ["terminal"], "Alacritty's one process is on the Terminal page")
+        T.eq(N.pageIds(N.rows("alacritty")), ["desktop"], "Alacritty's one process is on Desktop extras")
         const sidebar = N.rows("")
         const firstOfDesktop = sidebar.findIndex(row => row.kind === "heading" && row.key === "desktop")
         T.eq([N.headingIndex(sidebar, "profiles"), N.headingIndex(sidebar, "shortcuts")], [firstOfDesktop, firstOfDesktop],

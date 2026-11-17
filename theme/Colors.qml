@@ -160,9 +160,6 @@ Singleton {
     readonly property color surface1Pressed: surfaceDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.11)
     readonly property color surface2Hover: surfaceDark ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(0, 0, 0, 0.115)
     readonly property color surface2Pressed: surfaceDark ? Qt.rgba(1, 1, 1, 0.185) : Qt.rgba(0, 0, 0, 0.145)
-    // Terminal preview box (Settings > Terminal), close to the Kitty background.
-    readonly property color terminalBackground: "#0d0f14"
-    readonly property color terminalForeground: "#eceef2"
     readonly property color vinyl: "#0c0d10"
     // Rounded screen corners: the bezel is black in both themes, like a
     // laptop display.

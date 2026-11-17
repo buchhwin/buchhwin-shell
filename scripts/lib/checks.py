@@ -439,10 +439,8 @@ STYLE_ALLOW = re.compile(STYLE_ALLOW_VALUE.pattern + "|" + STYLE_REASON.pattern)
 # checked by tests/qml/SddmThemeTest.qml).
 STYLE_ROOTS = ["shell", "services", "shell.qml", "lock.qml"]
 
-# These own a palette of their own rather than the shell's look: the terminal
-# writes colours into Kitty and Starship configs, and the contrast helper is
-# maths over colours, not a choice of them.
-STYLE_SKIP = ("services/terminal/", "services/appearance/ContrastLogic.js")
+# This one is maths over colours, not a choice of them.
+STYLE_SKIP = ("services/appearance/ContrastLogic.js",)
 
 # The raw accent is for decoration. A fill that says a thing is on or that
 # carries a label - a popup header's tile, a primary button, today in a

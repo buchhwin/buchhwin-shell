@@ -1,8 +1,7 @@
 .pragma library
 
 // Names for the colour swatches in Settings (ColorSwatch.qml): the accent
-// choices (theme/Colors.qml) and the terminal's prompt and error colours
-// (services/terminal/TerminalLogic.js). A swatch used to be a coloured circle
+// choices (theme/Colors.qml). A swatch used to be a coloured circle
 // and nothing else: the pointer could tell them apart, a screen reader found
 // nine unnamed rectangles. The panel colours bring their own labels
 // (Colors.panelColorChoices).

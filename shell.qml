@@ -67,8 +67,6 @@ ShellRoot {
     readonly property bool adaptiveReady: AdaptiveService.suggestedMode !== undefined
     readonly property bool nightLightReady: NightLightService.mode.length > 0
     readonly property bool autostartReady: AutostartService.marker.length > 0
-    // Terminal config files follow the settings from startup.
-    readonly property bool terminalReady: TerminalService.starshipPath.length > 0
     // Drive notifications watch UDisks2 from startup.
     readonly property bool drivesReady: DrivesService.available !== undefined
     // Custom shortcuts are bound at startup.

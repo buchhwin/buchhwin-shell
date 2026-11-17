@@ -67,7 +67,7 @@ ShellPanel {
     // The logo the user's fastfetch draws (StartMenuLogic.textLogo): written
     // into its configuration, or a file - the configuration's, the user's
     // Saturn, the shipped one, the first that holds one. Watched, so a logo
-    // picked in Settings > Terminal shows at the next open.
+    // written into the configuration shows at the next open.
     readonly property var emptyLogo: ({ rows: 0, columns: 0, runs: [] })
     property var logoSpec: ({})
     readonly property var inlineLogo: logoSpec.text !== undefined ? Logic.asciiRuns(logoSpec.text) : emptyLogo

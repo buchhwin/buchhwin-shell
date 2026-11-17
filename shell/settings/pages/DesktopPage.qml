@@ -188,6 +188,42 @@ ColumnLayout {
         }
     }
 
+    // scripts/launch-alacritty.sh reads terminal.alacrittyDaemon itself
+    // (settings.json, true when it is not there): a window from the running
+    // `alacritty --daemon` instead of a new process each time, a plain
+    // Alacritty when that fails.
+    SettingsSection {
+        Layout.fillWidth: true
+        title: "Alacritty"
+        scope: "terminal.alacrittyDaemon"
+        hint: "Alacritty keeps its own configuration."
+        SettingRow {
+            Layout.fillWidth: true
+            labelFills: true
+            label: "Fast new Alacritty windows (one Alacritty process)"
+            hint: "New windows open from one Alacritty that keeps running after the first, in about half the time. They share that process: if it crashes, all its windows go with it."
+            ShellToggle {
+                focusOnTab: true
+                checked: SettingsService.value("terminal.alacrittyDaemon") !== false
+                onToggled: value => SettingsService.set("terminal.alacrittyDaemon", value)
+            }
+        }
+        // kitty's transparency is kitty/kitty.conf's; this one is laid over
+        // the account's Alacritty configuration (scripts/launch-alacritty.sh).
+        SettingRow {
+            label: "Transparency"
+            hint: "Alacritty takes this transparency when it is your terminal (" + ShortcutService.keyHint("SUPER + RETURN", true) + ")"
+            ShellSlider {
+                focusOnTab: true
+                Layout.fillWidth: true
+                from: 0.5; to: 1
+                value: SettingsService.value("terminal.opacity")
+                onReleased: value => SettingsService.set("terminal.opacity", Math.round(value * 100) / 100)
+            }
+            ShellText { text: Math.round((1 - SettingsService.value("terminal.opacity")) * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+        }
+    }
+
     // Removable drives and the system disk in one section: the same service
     // (DrivesService), the same scope, and a page of nine sections is one
     // that is scrolled past.
