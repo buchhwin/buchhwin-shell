@@ -870,9 +870,6 @@ Singleton {
     property string pendingText: ""
     function scheduleWrite(next) {
         if (readOnly) return
-        // The day's snapshot of the whole setup before its first write
-        // (SnapshotService: once a day, the file as it was handed on stdin).
-        SnapshotService.beforeWrite()
         pendingText = JSON.stringify(next, null, 2) + "\n"
         writeTimer.restart()
     }

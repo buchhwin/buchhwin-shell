@@ -197,9 +197,6 @@ and down to close a panel. Pinch to open the launcher.
   answers DDC/CI, and the brightness keys act on the screen with the focus.
 - `Super` `Ctrl` `R` restarts the shell. If it stops after five crashes in a minute, the screen
   says so, and the lock before sleep keeps working until it is back.
-- A copy of the whole setup is kept once a day for 14 days (`~/.local/state/buchhwin-shell/snapshots/`).
-  Settings › Profiles › *Backups* restores one, and exports or imports the setup as one file for
-  another machine.
 - Locked out? Switch to a TTY (`Ctrl` `Alt` `F3`), log in and run
   `systemctl --user restart buchhwin-shell-lock`.
 - The session runs `hypr/hyprland.lua`. If that fails, it falls back to `hypr/hyprland.conf`.

@@ -765,25 +765,6 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "snapshots"
-        // The copies of the whole setup (Settings > Profiles > Backups): names,
-        // kinds, times and counts, read anew with refresh.
-        function refresh(): void { SnapshotService.refresh() }
-        function get(): string {
-            return JSON.stringify({ listed: SnapshotService.listed, busy: SnapshotService.busy, working: SnapshotService.working,
-                                    message: SnapshotService.message, takenDay: SnapshotService.takenDay,
-                                    automatic: SnapshotService.automatic, snapshots: SnapshotService.snapshots })
-        }
-        // A copy now; the day's one as the first write of a day takes it.
-        function take(): bool { return SnapshotService.takeNow() }
-        function daily(): void { SnapshotService.beforeWrite() }
-        // A listed copy back after keeping one of now; the shell restarts
-        // when anything was written. Never an import: that is a file the
-        // user picks.
-        function restore(name: string): bool { return SnapshotService.restore(name) }
-    }
-
-    IpcHandler {
         target: "health"
         // session-check.sh and doctor.sh in their --json modes, read-only, as
         // Settings > About runs them, and what the shell knows on top.

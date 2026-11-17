@@ -866,8 +866,6 @@ Singleton {
     property string pendingText: ""
     function save() {
         if (readOnly || !loaded) return false
-        // The day's snapshot before the first write of a day (SnapshotService).
-        SnapshotService.beforeWrite()
         pendingText = JSON.stringify(config, null, 2) + "\n"
         writeTimer.restart()
         return true
