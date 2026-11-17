@@ -48,16 +48,11 @@ ColumnLayout {
                 onToggled: value => BluetoothService.setDiscoverable(value)
             }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "bluetooth.batteryWarning"
             label: "Low battery warning"
             hint: "A notification when a connected device - headphones, a mouse, a keyboard - is down to 15%, and again at 5%"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("bluetooth.batteryWarning") !== false
-                onToggled: value => SettingsService.set("bluetooth.batteryWarning", value)
-            }
         }
         ShellText {
             Layout.fillWidth: true

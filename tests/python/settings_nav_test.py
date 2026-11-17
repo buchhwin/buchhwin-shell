@@ -7,7 +7,7 @@ itself, so a section or a row added to a page is found only once its words
 are in the page's keywords as well. Typing "night light", "refresh rate",
 "natural scrolling" or "time format" said "No settings match" while each was
 a row on a page. This reads every settings page, takes each SettingsSection
-`title:` and SettingRow `label:` that is a plain string, and fails when one
+`title:` and SettingRow or SettingToggle `label:` that is a plain string, and fails when one
 of its words is not in that page's haystack, so the keywords follow the pages.
 A section kept in a file of its own beside the pages (CommandWidgetsSection
 on Widgets) is read as part of every page that places it.
@@ -35,7 +35,7 @@ STRING = r'"((?:[^"\\]|\\.)*)"'
 FIELD = re.compile(r'(\w+):\s*' + STRING)
 ELEMENT = re.compile(r'^(\s*)([A-Z]\w*)\s*\{')
 PROPERTY = re.compile(r'^(\s*)(title|label):\s*' + STRING + r'\s*$')
-WANTED = {"title": "SettingsSection", "label": "SettingRow"}
+WANTED = {"title": ("SettingsSection",), "label": ("SettingRow", "SettingToggle")}
 
 
 def unescape(text):
@@ -88,7 +88,7 @@ def labels(path):
             continue
         indent = len(assigned.group(1))
         owner = next((name for depth, name in reversed(stack) if depth < indent), "")
-        if owner == WANTED[assigned.group(2)]:
+        if owner in WANTED[assigned.group(2)]:
             found.append((number, unescape(assigned.group(3))))
     return found
 

@@ -354,16 +354,11 @@ ColumnLayout {
         title: "Apps"
         hint: "Right-click an app on the dock to pin or unpin it; drag a pin to move it, a running app among the pins to pin it. The start menu's pins are under Settings > Launcher."
 
-        SettingRow {
-            labelFills: true
+        SettingToggle {
+            path: "dock.showRunning"
+            enabledState: page.enabled
             label: "Running apps"
             hint: "Apps with a window that are not pinned, after a line. Without them the dock shows only the pins, with dots for the ones running."
-            ShellToggle {
-                focusOnTab: true
-                enabledState: page.enabled
-                checked: SettingsService.value("dock.showRunning") !== false
-                onToggled: value => SettingsService.set("dock.showRunning", value)
-            }
         }
         // With docks on more than one screen: every screen's running apps on
         // each, or each dock its own screen's - a taskbar per screen.
@@ -408,38 +403,23 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("dock.activeClick", value)
             }
         }
-        SettingRow {
-            labelFills: true
+        SettingToggle {
+            path: "dock.badges"
+            enabledState: page.enabled
             label: "Unread counts"
             hint: "On an app's icon: a web app's own count from its window title - Teams writes (3) -, else its notifications that came while the notification center was closed."
-            ShellToggle {
-                focusOnTab: true
-                enabledState: page.enabled
-                checked: SettingsService.value("dock.badges") === true
-                onToggled: value => SettingsService.set("dock.badges", value)
-            }
         }
-        SettingRow {
-            labelFills: true
+        SettingToggle {
+            path: "dock.previews"
+            enabledState: page.enabled
             label: "Window previews"
             hint: "The pointer resting on a running app shows its windows instead of its name. A click brings one to the front, a middle-click closes it."
-            ShellToggle {
-                focusOnTab: true
-                enabledState: page.enabled
-                checked: SettingsService.value("dock.previews") === true
-                onToggled: value => SettingsService.set("dock.previews", value)
-            }
         }
-        SettingRow {
-            labelFills: true
+        SettingToggle {
+            path: "dock.wheelVolume"
+            enabledState: page.enabled
             label: "Volume under the wheel"
             hint: "The wheel over a running app turns its sound up or down. A web app plays through its browser, so over it the wheel turns the browser's sound."
-            ShellToggle {
-                focusOnTab: true
-                enabledState: page.enabled
-                checked: SettingsService.value("dock.wheelVolume") === true
-                onToggled: value => SettingsService.set("dock.wheelVolume", value)
-            }
         }
         // Only for a dock that has the button; on one without it the choice
         // did nothing, and nothing said so. Layout's hint says how to get one.

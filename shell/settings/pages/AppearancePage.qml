@@ -466,16 +466,11 @@ GridLayout {
         // Most of these are the mode's own; the two that are not say so.
         scope: "appearance.blurStrength"
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "appearance.panelScrim"
             label: "Dim behind panels"
             hint: "The rest of the screen darkens a little while a panel is open. One setting for all of them: they share a single scrim. It is the same in every mode."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("appearance.panelScrim")
-                onToggled: value => SettingsService.set("appearance.panelScrim", value)
-            }
         }
         SettingRow {
             label: "Blur"

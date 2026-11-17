@@ -306,15 +306,10 @@ ColumnLayout {
         title: "Hint next to the clock"
         hint: "Shows a calendar icon next to the clock shortly before an event (when hints next to the clock are on)."
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "calendar.eventHint"
             label: "Show upcoming events"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("calendar.eventHint")
-                onToggled: value => SettingsService.set("calendar.eventHint", value)
-            }
         }
         SettingRow {
             label: "Lead time"

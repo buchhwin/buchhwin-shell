@@ -122,16 +122,11 @@ ColumnLayout {
         // does not compete with the results.
         hint: "Shown in front of the search field while nothing is typed. The start menu's Pinned grid shows the same apps; the dock keeps pins of its own (Settings > Dock)."
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "launcher.showPinned"
             label: "Show pinned apps"
             hint: "Right-click an app in the launcher to pin it, or Ctrl+P on the selected one; in the start menu, Pin to Start. At most " + Pinned.LIMIT + "."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("launcher.showPinned")
-                onToggled: value => SettingsService.set("launcher.showPinned", value)
-            }
         }
 
         // A step builds the rows anew (every row is made again) and the
@@ -222,38 +217,23 @@ ColumnLayout {
         title: "Search results"
         hint: "Besides apps and commands, a search lists what it finds of these, after the best app. Typed after $, a command runs: Enter starts it, Ctrl+Enter in a terminal."
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "launcher.windows"
             label: "Open windows"
             hint: "Enter switches to the window, on whichever workspace it is"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("launcher.windows")
-                onToggled: value => SettingsService.set("launcher.windows", value)
-            }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "launcher.codeFolders"
             label: "VS Code folders"
             hint: "The folders VS Code opened last and those under ~/git, opened in the editor; Ctrl+Enter opens the folder"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("launcher.codeFolders")
-                onToggled: value => SettingsService.set("launcher.codeFolders", value)
-            }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "launcher.recentFiles"
             label: "Recent files"
             hint: "What your applications opened lately; Ctrl+Enter opens the folder"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("launcher.recentFiles")
-                onToggled: value => SettingsService.set("launcher.recentFiles", value)
-            }
         }
         SettingRow {
             Layout.fillWidth: true

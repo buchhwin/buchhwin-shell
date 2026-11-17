@@ -119,15 +119,10 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Weather display"
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "weather.enabled"
             label: "Show weather"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("weather.enabled")
-                onToggled: value => SettingsService.set("weather.enabled", value)
-            }
         }
         SettingRow {
             label: "Unit"

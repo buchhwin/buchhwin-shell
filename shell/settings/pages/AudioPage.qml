@@ -164,16 +164,11 @@ ColumnLayout {
                 role: "small"; muted: true
             }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "audio.micKeyAll"
             label: "Mute key mutes every microphone"
             hint: "Also one an app opened besides the selected input. Pressed again, it turns back on the ones it muted."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("audio.micKeyAll") !== false
-                onToggled: value => SettingsService.set("audio.micKeyAll", value)
-            }
         }
     }
 

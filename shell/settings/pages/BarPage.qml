@@ -410,16 +410,11 @@ ColumnLayout {
                 onToggled: value => SettingsService.set("workspaces.perMonitor", value)
             }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "workspaces.keepEmpty"
             label: "Keep empty workspaces open"
             hint: "Hyprland closes a workspace the moment it is empty and you switch away. With this on, every workspace you open stays until you close it with \u00D7 on its card in the overview (" + ShortcutService.keyHint("SUPER + W", true) + "); a workspace with windows hands them to its neighbour first, nothing is closed."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("workspaces.keepEmpty") === true
-                onToggled: value => SettingsService.set("workspaces.keepEmpty", value)
-            }
         }
         SettingRow {
             label: "Show"

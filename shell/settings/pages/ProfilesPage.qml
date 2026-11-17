@@ -47,17 +47,12 @@ ColumnLayout {
         // layouts, the notch, the settings, the default apps and fastfetch.
         hint: "A profile keeps everything - its five modes' layouts, the notch, panels, colors and all other settings - and switching brings them back. A built-in profile starts from its shipped setup the first time (after a backup) and keeps your changes; Restore settings brings the shipped one back."
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "desktop.autoProfile"
             visible: AdaptiveService.hasInternal
             label: "Choose the mode automatically"
             hint: "Switches the mode inside the profile you are in when an external display comes or goes; it never changes the profile."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("desktop.autoProfile")
-                onToggled: value => SettingsService.set("desktop.autoProfile", value)
-            }
         }
         // Where it goes (AutoModeLogic.js); shown while it is on.
         SettingRow {

@@ -85,16 +85,11 @@ ColumnLayout {
             muted: true
             wrapMode: Text.Wrap
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "login.blur"
             label: "Blur the background"
             hint: "Like the lock screen does"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("login.blur")
-                onToggled: value => SettingsService.set("login.blur", value)
-            }
         }
         SettingRow {
             label: "Accent"

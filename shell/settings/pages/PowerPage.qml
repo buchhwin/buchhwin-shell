@@ -129,15 +129,10 @@ ColumnLayout {
         scope: "power"
         hint: "Warnings while running on battery; below 10% and 5% they stay until you close them"
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "power.lowBatteryWarning"
             label: "Low battery warnings"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("power.lowBatteryWarning")
-                onToggled: value => SettingsService.set("power.lowBatteryWarning", value)
-            }
         }
         SettingRow {
             label: "Warn at"
@@ -199,15 +194,10 @@ ColumnLayout {
             text: IdleService.stayAwakeSubtitle
             role: "small"; muted: true
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "power.lockBeforeSleep"
             label: "Lock before sleep"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("power.lockBeforeSleep")
-                onToggled: value => SettingsService.set("power.lockBeforeSleep", value)
-            }
         }
     }
 

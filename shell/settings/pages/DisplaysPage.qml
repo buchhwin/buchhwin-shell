@@ -483,18 +483,13 @@ ColumnLayout {
         title: "X11 applications"
         hint: "Apps that do not speak Wayland are stretched onto a scaled screen, which makes them blurry."
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "display.xwaylandSharp"
             label: "Sharp X11 applications"
             // X11 is told the real scale of the largest screen through
             // Xft.dpi, which only X11 applications read.
             hint: "They draw in real pixels instead. An app that ignores X11's scale comes up a third smaller and needs GDK_SCALE or QT_SCALE_FACTOR in its launcher. For apps started afterwards."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("display.xwaylandSharp")
-                onToggled: value => SettingsService.set("display.xwaylandSharp", value)
-            }
         }
         // X11 has one DPI for all its screens, so this is one number. "Auto"
         // is the largest screen's scale; the others are for a session that is
@@ -526,16 +521,11 @@ ColumnLayout {
         title: "External displays"
         scope: "display.ddc"
 
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "display.ddc"
             label: "Brightness of external displays"
             hint: "Over DDC/CI, with ddcutil: a slider for each display that answers, and the brightness keys act on the display with the focus. Asked once when a display is plugged in, never polled."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("display.ddc") !== false
-                onToggled: value => SettingsService.set("display.ddc", value)
-            }
         }
     }
 

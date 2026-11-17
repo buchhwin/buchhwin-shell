@@ -78,17 +78,12 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("appearance.locale", value)
             }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "desktop.clockIndicators"
             label: "Hints next to the clock"
             // The battery's level is the one Settings > Power warns at.
             hint: "Only when needed: screen sharing, upcoming event, microphone in use, unread notifications or Do Not Disturb, charging, battery at or below " + PowerService.lowBatteryLevel + "%"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("desktop.clockIndicators")
-                onToggled: value => SettingsService.set("desktop.clockIndicators", value)
-            }
         }
     }
 
@@ -100,16 +95,11 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Messages on screen"
         hint: "Short messages at the bottom edge when something changes. They need the volume and brightness indicator."
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "desktop.osd"
             label: "Volume and brightness indicator"
             hint: "Brief overlay at the bottom edge on key presses and changes"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("desktop.osd")
-                onToggled: value => SettingsService.set("desktop.osd", value)
-            }
         }
         SettingRow {
             Layout.fillWidth: true
@@ -197,16 +187,11 @@ ColumnLayout {
         title: "Alacritty"
         scope: "terminal.alacrittyDaemon"
         hint: "Alacritty keeps its own configuration."
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "terminal.alacrittyDaemon"
             label: "Fast new Alacritty windows (one Alacritty process)"
             hint: "New windows open from one Alacritty that keeps running after the first, in about half the time. They share that process: if it crashes, all its windows go with it."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("terminal.alacrittyDaemon") !== false
-                onToggled: value => SettingsService.set("terminal.alacrittyDaemon", value)
-            }
         }
         // kitty's transparency is kitty/kitty.conf's; this one is laid over
         // the account's Alacritty configuration (scripts/launch-alacritty.sh).

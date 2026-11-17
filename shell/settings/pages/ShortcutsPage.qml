@@ -298,16 +298,11 @@ ColumnLayout {
             hint: "In and out again. A click on the chip, or another window taking the focus, gives the keys back too."
             KeyChips { keys: ShortcutService.keyHintParts("SUPER + Escape") }
         }
-        SettingRow {
+        SettingToggle {
             Layout.fillWidth: true
-            labelFills: true
+            path: "input.passthroughCitrix"
             label: "On by itself while Citrix is in full screen"
             hint: "Hand the keys over by itself while a Citrix session in full screen has the focus, and take them back when it leaves full screen or another window is in front."
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("input.passthroughCitrix") === true
-                onToggled: value => SettingsService.set("input.passthroughCitrix", value)
-            }
         }
         SettingRow {
             id: spanRow
