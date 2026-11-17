@@ -13,6 +13,7 @@ import qs.services
 // A click opens it (CalendarService.join: a Teams meeting in the Teams web
 // app, anything else in the browser) and closes the panel it was in.
 ShellButton {
+    focusOnTab: false
     id: join
     property var event: null
     // The minute clock of the surface (its SystemClock's date): the button

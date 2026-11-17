@@ -266,6 +266,7 @@ ShellPanel {
         spacing: Metrics.spaceXl
 
         ShellTextField {
+            focusOnTab: false
             id: search
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Metrics.overviewSearchWidth

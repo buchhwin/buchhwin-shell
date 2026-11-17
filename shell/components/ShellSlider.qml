@@ -14,7 +14,7 @@ Item {
     // Opt-in keyboard focus, like the other controls. The slider already takes
     // focus from a click (that is what the wheel rule reads), so this only adds
     // it to the tab order.
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     readonly property bool pressed: mouse.pressed
     property real liveValue: value
     // Where the fill starts. `from` fills from the left end, as a level does;

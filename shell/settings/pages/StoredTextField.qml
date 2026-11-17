@@ -17,6 +17,7 @@ import "../../../services/settings/SettingsFieldLogic.js" as Fields
 // `storedText` is also what SettingsPanel compares a draft against
 // (SettingsFieldLogic.holdsDraft): text equal to it keeps no page loaded.
 ShellTextField {
+    focusOnTab: false
     id: field
     property string storedText: ""
     // The page checks and stores the value, or refuses it and says why; the

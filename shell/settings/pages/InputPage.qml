@@ -24,7 +24,6 @@ ColumnLayout {
             label: "Layout"
             scope: "input.kbLayout"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: InputService.layouts
                 current: SettingsService.value("input.kbLayout")
@@ -38,7 +37,6 @@ ColumnLayout {
             label: "Variant"
             scope: "input.kbVariant"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: InputService.variantsFor(SettingsService.value("input.kbLayout"))
                 current: SettingsService.value("input.kbVariant")
@@ -53,7 +51,6 @@ ColumnLayout {
             label: "Repeat rate"
             hint: "Characters per second"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("input.repeatRate"))
                 options: [{ value: "20", label: "20" }, { value: "25", label: "25" }, { value: "35", label: "35" }, { value: "50", label: "50" }]
@@ -64,7 +61,6 @@ ColumnLayout {
             label: "Delay"
             hint: "Before repeating starts"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("input.repeatDelay"))
                 options: [{ value: "250", label: "Short" }, { value: "400", label: "Medium" }, { value: "600", label: "Long" }]
@@ -72,7 +68,6 @@ ColumnLayout {
             }
         }
         ShellTextField {
-            focusOnTab: true
             // A test line, not a value: what is typed here keeps no page
             // loaded (SettingsPanel.pendingEdits).
             property bool scratch: true
@@ -96,7 +91,6 @@ ColumnLayout {
             // is libinput's own speed, to the knob on either side.
             ShellSlider {
                 id: speedSlider
-                focusOnTab: true
                 Layout.fillWidth: true
                 origin: 0.5
                 value: (SettingsService.value("input.sensitivity") + 1) / 2
@@ -119,7 +113,6 @@ ColumnLayout {
         SettingRow {
             label: "Acceleration"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("input.accelProfile")
                 options: [{ value: "adaptive", label: "Adaptive" }, { value: "flat", label: "Flat" }]
@@ -130,7 +123,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Natural scrolling (mouse)"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("input.mouseNaturalScroll"); onToggled: value => SettingsService.set("input.mouseNaturalScroll", value) }
+            ShellToggle { checked: SettingsService.value("input.mouseNaturalScroll"); onToggled: value => SettingsService.set("input.mouseNaturalScroll", value) }
         }
     }
 
@@ -143,14 +136,13 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Natural scrolling"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("input.touchpadNaturalScroll"); onToggled: value => SettingsService.set("input.touchpadNaturalScroll", value) }
+            ShellToggle { checked: SettingsService.value("input.touchpadNaturalScroll"); onToggled: value => SettingsService.set("input.touchpadNaturalScroll", value) }
         }
         SettingRow {
             label: "Scroll speed"
             hint: "How far two fingers scroll. Apps with their own scrolling, such as browsers, still differ."
             ShellSlider {
                 id: scrollSlider
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 0.2
                 to: 2
@@ -173,7 +165,6 @@ ColumnLayout {
                 label: "Match VS Code"
                 hint: "VS Code scrolls with its own sensitivity. This writes it into its settings (a backup is kept)."
                 ShellButton {
-                    focusOnTab: true
                     text: InputService.appScrollMatched ? "Undo" : "Match"
                     compact: true
                     enabledState: !InputService.appScrollBusy && InputService.appScrollError.length === 0
@@ -195,13 +186,13 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Tap to click"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("input.tapToClick"); onToggled: value => SettingsService.set("input.tapToClick", value) }
+            ShellToggle { checked: SettingsService.value("input.tapToClick"); onToggled: value => SettingsService.set("input.tapToClick", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Disable while typing"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("input.disableWhileTyping"); onToggled: value => SettingsService.set("input.disableWhileTyping", value) }
+            ShellToggle { checked: SettingsService.value("input.disableWhileTyping"); onToggled: value => SettingsService.set("input.disableWhileTyping", value) }
         }
     }
 
@@ -217,7 +208,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Use gestures"
-            ShellToggle { focusOnTab: true; checked: gestureSection.gesturesOn; onToggled: value => SettingsService.set("gestures.enabled", value) }
+            ShellToggle { checked: gestureSection.gesturesOn; onToggled: value => SettingsService.set("gestures.enabled", value) }
         }
 
         Repeater {
@@ -228,7 +219,6 @@ ColumnLayout {
                 Layout.fillWidth: true
                 label: modelData.label
                 SegmentedControl {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     visible: slotRow.modelData.horizontal === true
                     current: SettingsService.value("gestures." + slotRow.modelData.key)
@@ -236,7 +226,6 @@ ColumnLayout {
                     onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
                 }
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     visible: slotRow.modelData.horizontal !== true
                     current: SettingsService.value("gestures." + slotRow.modelData.key)
@@ -252,7 +241,7 @@ ColumnLayout {
             visible: gestureSection.gesturesOn
             label: "Natural swipe direction"
             hint: "Workspaces move with your fingers, like natural scrolling"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("gestures.naturalSwipe"); onToggled: value => SettingsService.set("gestures.naturalSwipe", value) }
+            ShellToggle { checked: SettingsService.value("gestures.naturalSwipe"); onToggled: value => SettingsService.set("gestures.naturalSwipe", value) }
         }
         SettingRow {
             Layout.fillWidth: true
@@ -260,7 +249,7 @@ ColumnLayout {
             visible: gestureSection.gesturesOn
             label: "Create a new workspace at the end"
             hint: "Swiping past the last workspace opens an empty one"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("gestures.createNew"); onToggled: value => SettingsService.set("gestures.createNew", value) }
+            ShellToggle { checked: SettingsService.value("gestures.createNew"); onToggled: value => SettingsService.set("gestures.createNew", value) }
         }
     }
 }

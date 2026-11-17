@@ -71,6 +71,7 @@ ShellPanel {
         RowLayout {
             spacing: Metrics.spaceSm
             ShellTextField {
+                focusOnTab: false
                 id: search
                 Layout.fillWidth: true
                 icon: Icons.search
@@ -89,6 +90,7 @@ ShellPanel {
                 }
             }
             ShellButton {
+                focusOnTab: false
                 icon: Icons.remove; text: "Clear"; variant: "ghost"
                 enabledState: ClipboardService.entries.length > 0
                 // The whole history and its thumbnails, for good: it asks
@@ -213,6 +215,7 @@ ShellPanel {
                         // A pinned row unpins instead: its copy goes, the
                         // history keeps what it has.
                         ShellButton {
+                            focusOnTab: false
                             toolTip: row.pinned ? "Unpin" : "Remove from history"
                             icon: row.pinned ? Icons.unpin : Icons.remove; variant: "ghost"; compact: true
                             onClicked: root.forget(row.modelData)
@@ -253,7 +256,6 @@ ShellPanel {
             title: "Clipboard history is off"
             description: "Nothing you copy is kept while it is off"
             ShellButton {
-                focusOnTab: true
                 icon: Icons.settings
                 text: "Clipboard settings"
                 compact: true

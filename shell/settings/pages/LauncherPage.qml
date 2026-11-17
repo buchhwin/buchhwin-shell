@@ -44,6 +44,7 @@ ColumnLayout {
         Repeater {
             model: ScriptModel { values: LauncherService.modes.map(mode => mode.id) }
             ListRow {
+                focusOnTab: false
                 id: modeRow
                 required property string modelData
                 readonly property string modeId: modelData
@@ -74,7 +75,6 @@ ColumnLayout {
                     spacing: Metrics.spaceXxs
                     ShellButton {
                         id: earlierButton
-                        focusOnTab: true
                         icon: Icons.raise
                         variant: "ghost"
                         compact: true
@@ -85,7 +85,6 @@ ColumnLayout {
                     }
                     ShellButton {
                         id: laterButton
-                        focusOnTab: true
                         icon: Icons.collapse
                         variant: "ghost"
                         compact: true
@@ -102,7 +101,6 @@ ColumnLayout {
             spacing: Metrics.spaceSm
             Item { Layout.fillWidth: true }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.reset
                 text: "Reset order"
                 compact: true
@@ -145,6 +143,7 @@ ColumnLayout {
                 })
             }
             ListRow {
+                focusOnTab: false
                 id: pinRow
                 required property var modelData
                 required property int index
@@ -166,7 +165,6 @@ ColumnLayout {
                     spacing: Metrics.spaceXxs
                     ShellButton {
                         id: earlierButton
-                        focusOnTab: true
                         icon: Icons.raise
                         variant: "ghost"
                         compact: true
@@ -177,7 +175,6 @@ ColumnLayout {
                     }
                     ShellButton {
                         id: laterButton
-                        focusOnTab: true
                         icon: Icons.collapse
                         variant: "ghost"
                         compact: true
@@ -188,7 +185,6 @@ ColumnLayout {
                     }
                     // Asks first, like the other removes in a list here.
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.remove
                         variant: "ghost"
                         compact: true
@@ -241,7 +237,6 @@ ColumnLayout {
             label: "Unit and currency conversions"
             hint: "10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone"
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("launcher.conversions")
                 onToggled: value => {
                     SettingsService.set("launcher.conversions", value)
@@ -257,7 +252,6 @@ ColumnLayout {
             enabled: SettingsService.value("launcher.conversions")
             opacity: enabled ? 1 : Effects.disabledOpacity
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("launcher.exchangeRates")
                 onToggled: value => SettingsService.set("launcher.exchangeRates", value)
             }
@@ -283,7 +277,6 @@ ColumnLayout {
             label: "Search with"
             ShellSelect {
                 Layout.fillWidth: true
-                focusOnTab: true
                 options: Web.engines.map(entry => ({ value: entry.value, label: entry.label }))
                 current: root.engine
                 onSelected: value => SettingsService.set("launcher.searchEngine", value)
@@ -303,7 +296,6 @@ ColumnLayout {
             StoredTextField {
                 id: urlField
                 Layout.fillWidth: true
-                focusOnTab: true
                 storedText: root.template
                 placeholder: "https://example.org/search?q=%s"
                 error: Web.customError(text).length > 0
@@ -342,7 +334,6 @@ ColumnLayout {
             label: "Search files with /"
             hint: "Uses plocate; results open in the default app"
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("launcher.fileSearch")
                 onToggled: value => {
                     SettingsService.set("launcher.fileSearch", value)

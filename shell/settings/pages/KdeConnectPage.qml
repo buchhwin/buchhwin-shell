@@ -44,6 +44,7 @@ ColumnLayout {
         hint: "Install the KDE Connect app on your phone (Google Play, F-Droid or the App Store) and open it in the same network. Pairing can start on either device."
 
         ListRow {
+            focusOnTab: false
             interactive: false
             Layout.fillWidth: true
             icon: "󰄜"
@@ -52,7 +53,6 @@ ColumnLayout {
             subtitle: KdeConnectService.running ? "Visible to phones in this network"
                 : "Starts by itself when you log in"
             ShellButton {
-                focusOnTab: true
                 visible: KdeConnectService.known && !KdeConnectService.running
                 text: "Start KDE Connect"
                 compact: true
@@ -70,6 +70,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
         ListRow {
+            focusOnTab: false
             interactive: false
             Layout.fillWidth: true
             visible: KdeConnectService.running
@@ -81,14 +82,12 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 text: KdeConnectService.loading ? "Refreshing …" : "Refresh"
                 compact: true
                 onClicked: KdeConnectService.discover()
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.settings
                 text: "Open KDE Connect"
                 compact: true
@@ -117,6 +116,7 @@ ColumnLayout {
         Repeater {
             model: ScriptModel { values: KdeConnectService.requests.map(item => item.id) }
             ListRow {
+                focusOnTab: false
                 id: requestRow
                 required property string modelData
                 readonly property var device: root.device(modelData)
@@ -130,13 +130,11 @@ ColumnLayout {
                 Row {
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         text: "Reject"
                         compact: true
                         onClicked: KdeConnectService.run("reject", requestRow.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         text: "Accept"
                         compact: true
                         variant: "accent"
@@ -176,6 +174,7 @@ ColumnLayout {
                 }
 
                 ListRow {
+                    focusOnTab: false
                     interactive: false
                     Layout.fillWidth: true
                     icon: KdeConnectService.deviceIcon(deviceItem.device)
@@ -202,7 +201,6 @@ ColumnLayout {
                             muted: true
                         }
                         ShellButton {
-                            focusOnTab: true
                             anchors.verticalCenter: parent.verticalCenter
                             icon: Icons.remove
                             compact: true
@@ -222,7 +220,6 @@ ColumnLayout {
                     visible: deviceItem.connected
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.send
                         text: "Ping"
                         compact: true
@@ -230,7 +227,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.run("ping", deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰂞"
                         text: "Find my phone"
                         compact: true
@@ -238,7 +234,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.run("ring", deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰈔"
                         text: "Send files …"
                         compact: true
@@ -246,7 +241,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.sendFiles(deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰌷"
                         text: "Send link or text …"
                         compact: true
@@ -258,7 +252,6 @@ ColumnLayout {
                         }
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰅍"
                         text: "Send clipboard"
                         compact: true
@@ -266,7 +259,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.run("clipboard", deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰍡"
                         text: "Messages"
                         compact: true
@@ -275,7 +267,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.openSms(deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         // What the button does: the open padlock to unlock,
                         // the shut one to lock (Icons.unlock, Icons.lock).
                         icon: deviceItem.device.locked ? Icons.unlock : Icons.lock
@@ -285,7 +276,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.run(deviceItem.device.locked ? "unlock" : "lock", deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰂚"
                         text: deviceItem.notificationsOpen ? "Hide notifications"
                             : KdeConnectService.notificationCountText(deviceItem.device.notificationCount)
@@ -298,7 +288,6 @@ ColumnLayout {
                     // The daemon mounts the phone over SFTP and opens the file
                     // manager itself, so this is one button and no path.
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.folder
                         text: deviceItem.device.mounted ? "Browse files" : "Browse files …"
                         compact: true
@@ -307,7 +296,6 @@ ColumnLayout {
                         onClicked: KdeConnectService.browseFiles(deviceItem.device)
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: "󰆍"
                         text: deviceItem.commandsOpen ? "Hide commands"
                             : deviceItem.device.commands.length + (deviceItem.device.commands.length === 1
@@ -333,6 +321,7 @@ ColumnLayout {
                     Repeater {
                         model: ScriptModel { values: deviceItem.commandsOpen ? deviceItem.device.commands.map(entry => entry.key) : [] }
                         ListRow {
+                            focusOnTab: false
                             id: commandRow
                             required property string modelData
                             readonly property var command: deviceItem.device.commands.find(entry => entry.key === modelData)
@@ -342,7 +331,6 @@ ColumnLayout {
                             icon: "󰆍"
                             title: commandRow.command.name
                             ShellButton {
-                                focusOnTab: true
                                 text: "Run"
                                 compact: true
                                 variant: "ghost"
@@ -361,7 +349,6 @@ ColumnLayout {
                     visible: deviceItem.connected && deviceItem.shareOpen
                     spacing: Metrics.spaceSm
                     ShellTextField {
-                        focusOnTab: true
                         id: shareField
                         Layout.fillWidth: true
                         icon: "󰌷"
@@ -370,7 +357,6 @@ ColumnLayout {
                         onEscapePressed: deviceItem.shareOpen = false
                     }
                     ShellButton {
-                        focusOnTab: true
                         text: "Send"
                         compact: true
                         variant: "accent"
@@ -408,12 +394,10 @@ ColumnLayout {
                             }
                         }
                         ShellButton {
-                            focusOnTab: true
                             icon: Icons.previous; compact: true; variant: "ghost"; toolTip: "Previous"
                             onClicked: KdeConnectService.media(deviceItem.device, "previous")
                         }
                         ShellButton {
-                            focusOnTab: true
                             icon: deviceItem.player && deviceItem.player.playing ? Icons.pause : Icons.play
                             compact: true
                             variant: "accent"
@@ -421,7 +405,6 @@ ColumnLayout {
                             onClicked: KdeConnectService.media(deviceItem.device, "play")
                         }
                         ShellButton {
-                            focusOnTab: true
                             icon: Icons.next; compact: true; variant: "ghost"; toolTip: "Next"
                             onClicked: KdeConnectService.media(deviceItem.device, "next")
                         }
@@ -432,7 +415,6 @@ ColumnLayout {
                         spacing: Metrics.spaceMd
                         ShellIcon { glyph: "󰕾"; size: Metrics.iconSm; color: Colors.mutedText }
                         ShellSlider {
-                            focusOnTab: true
                             Layout.fillWidth: true
                             from: 0
                             to: 100
@@ -441,7 +423,6 @@ ColumnLayout {
                         }
                     }
                     ShellSelect {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         visible: deviceItem.player !== null && deviceItem.player.players.length > 1
                         options: deviceItem.player
@@ -485,6 +466,7 @@ ColumnLayout {
                             property bool answering: false
 
                             ListRow {
+                                focusOnTab: false
                                 interactive: false
                                 Layout.fillWidth: true
                                 icon: "󰂚"
@@ -499,7 +481,6 @@ ColumnLayout {
                                 Row {
                                     spacing: Metrics.spaceSm
                                     ShellButton {
-                                        focusOnTab: true
                                         text: noteRow.answering ? "Cancel" : "Reply"
                                         compact: true
                                         variant: "ghost"
@@ -512,7 +493,6 @@ ColumnLayout {
                                         }
                                     }
                                     ShellButton {
-                                        focusOnTab: true
                                         text: "Dismiss"
                                         compact: true
                                         variant: "ghost"
@@ -530,7 +510,6 @@ ColumnLayout {
                                 ShellTextField {
                                     id: replyField
                                     Layout.fillWidth: true
-                                    focusOnTab: true
                                     icon: "󰍡"
                                     placeholder: "Answer …"
                                     onAccepted: if (KdeConnectService.replyToNotification(deviceItem.device, noteRow.note, text)) {
@@ -539,7 +518,6 @@ ColumnLayout {
                                     }
                                 }
                                 ShellButton {
-                                    focusOnTab: true
                                     text: "Send"
                                     variant: "accent"
                                     compact: true
@@ -574,6 +552,7 @@ ColumnLayout {
         Repeater {
             model: ScriptModel { values: KdeConnectService.available.map(item => item.id) }
             ListRow {
+                focusOnTab: false
                 id: availableRow
                 required property string modelData
                 readonly property var device: root.device(modelData)
@@ -583,7 +562,6 @@ ColumnLayout {
                 title: availableRow.device.name
                 subtitle: KdeConnectService.stateText(availableRow.device)
                 ShellButton {
-                    focusOnTab: true
                     text: availableRow.device.requested ? "Requested" : "Pair"
                     compact: true
                     variant: "accent"

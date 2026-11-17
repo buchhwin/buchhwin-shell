@@ -98,7 +98,6 @@ ShellPanel {
             }
 
             ShellTextField {
-                focusOnTab: true
                 id: codeField
                 Layout.fillWidth: true
                 visible: root.needsInput
@@ -120,13 +119,11 @@ ShellPanel {
             }
             Item { Layout.fillWidth: true }
             ShellButton {
-                focusOnTab: true
                 visible: root.kind !== "display"
                 text: "Decline"; variant: "ghost"
                 onClicked: BluetoothService.respond(false, "")
             }
             ShellButton {
-                focusOnTab: true
                 text: root.kind === "display" ? "Done" : root.kind === "confirm" ? "Pair" : root.kind === "authorize" || root.kind === "service" ? "Allow" : "Confirm"
                 variant: "accent"
                 enabledState: root.answerReady

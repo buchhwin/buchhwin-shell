@@ -26,6 +26,7 @@ ColumnLayout {
             // Rows keyed by path: a re-read hands a new list.
             model: ScriptModel { values: NetworkService.shares.map(share => share.point) }
             ListRow {
+                focusOnTab: false
                 id: shareRow
                 required property string modelData
                 readonly property var share: NetworkService.shares.find(item => item.point === modelData) || null
@@ -37,7 +38,6 @@ ColumnLayout {
                 active: share !== null && share.mounted
                 interactive: false
                 ShellButton {
-                    focusOnTab: true
                     visible: NetworkService.shareOpenable(shareRow.share)
                     compact: true
                     text: "Open"

@@ -42,6 +42,7 @@ ShellPanel {
             subtitle: root.count + " combinations · edit them in Settings > Shortcuts"
 
             ShellButton {
+                focusOnTab: false
                 icon: Icons.settings
                 text: "Settings"
                 variant: "ghost"
@@ -51,6 +52,7 @@ ShellPanel {
         }
 
         ShellTextField {
+            focusOnTab: false
             id: search
             Layout.fillWidth: true
             icon: Icons.search

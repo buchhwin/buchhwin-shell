@@ -523,6 +523,7 @@ ShellPanel {
                     }
 
                     ShellTextField {
+                        focusOnTab: false
                         id: search
                         Component.onCompleted: root.searchField = search
                         Component.onDestruction: if (root.searchField === search) root.searchField = null
@@ -606,6 +607,7 @@ ShellPanel {
                                     // invisible, so its words end where the
                                     // content does.
                                     ShellButton {
+                                        focusOnTab: false
                                         id: allAppsButton
                                         Layout.rightMargin: -allAppsButton.sidePadding
                                         text: "All apps"
@@ -729,6 +731,7 @@ ShellPanel {
                                     Repeater {
                                         model: face.frequentApps
                                         ListRow {
+                                            focusOnTab: false
                                             id: frequentRow
                                             required property var modelData
                                             required property int index
@@ -797,6 +800,7 @@ ShellPanel {
                             // Its chevron on the content's edge, like the
                             // forward link's words on the other side.
                             ShellButton {
+                                focusOnTab: false
                                 id: backButton
                                 Layout.leftMargin: -backButton.sidePadding
                                 text: "Back"
@@ -848,6 +852,7 @@ ShellPanel {
                                         text: allRow.row ? allRow.row.letter : ""
                                     }
                                     ListRow {
+                                        focusOnTab: false
                                         visible: !allRow.header && allRow.entry !== null
                                         anchors.fill: parent
                                         level: 1
@@ -952,6 +957,7 @@ ShellPanel {
                         Repeater {
                             model: face.footerKinds
                             ShellButton {
+                                focusOnTab: false
                                 id: footerButton
                                 required property string modelData
                                 required property int index

@@ -22,6 +22,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         ShellButton {
+            focusOnTab: false
             toolTip: "Back"
             icon: Icons.back; variant: "ghost"; compact: true
             onClicked: root.stack.length ? root.stack = root.stack.slice(0, -1) : root.done()
@@ -46,6 +47,7 @@ ColumnLayout {
             }
 
             ListRow {
+                focusOnTab: false
                 id: row
                 visible: !entry.modelData.isSeparator
                 width: parent.width

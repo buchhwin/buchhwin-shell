@@ -23,7 +23,6 @@ ColumnLayout {
             : root.mode === "click" ? "Only when it is clicked"
             : "Never; a click opens the dashboard"
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: root.mode
             options: [{ value: "hover", label: "Hover" }, { value: "click", label: "Click" }, { value: "off", label: "Never" }]
@@ -36,7 +35,6 @@ ColumnLayout {
         label: "Click"
         hint: "What a click on the collapsed notch opens"
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: NotchService.clickAction
             options: [{ value: "dashboard", label: "Dashboard" }, { value: "expand", label: "Overview" }]
@@ -57,7 +55,6 @@ ColumnLayout {
         label: "Middle-click"
         hint: "On the collapsed notch"
         ShellSelect {
-            focusOnTab: true
             Layout.fillWidth: true
             options: root.buttonOptions
             current: NotchService.middleAction
@@ -69,7 +66,6 @@ ColumnLayout {
         label: "Right-click"
         hint: "On the collapsed notch"
         ShellSelect {
-            focusOnTab: true
             Layout.fillWidth: true
             options: root.buttonOptions
             current: NotchService.rightAction
@@ -83,7 +79,6 @@ ColumnLayout {
         hint: NotchService.panelsFromNotch ? "Out of the notch, which makes way for them"
                                            : "Below the notch"
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: SettingsService.value("notch.panelOrigin")
             options: [{ value: "below", label: "Below" }, { value: "notch", label: "Out of the notch" }]
@@ -95,7 +90,7 @@ ColumnLayout {
         labelFills: true
         label: "Swipe between pages"
         hint: "Scroll or swipe on the collapsed notch: the date on the left, what is playing on the right"
-        ShellToggle { focusOnTab: true; checked: NotchService.swipe; onToggled: value => root.set("swipe", value) }
+        ShellToggle { checked: NotchService.swipe; onToggled: value => root.set("swipe", value) }
     }
     // The delays say their value after the slider, like every other slider
     // in Settings; it used to be the row's hint, which is only read once the
@@ -120,7 +115,6 @@ ColumnLayout {
         hint: "How long the pointer rests on the notch before it opens"
         ShellSlider {
             id: openSlider
-            focusOnTab: true
             Layout.fillWidth: true
             from: NotchLogic.OPEN_DELAY.min; to: NotchLogic.OPEN_DELAY.max
             value: NotchService.openDelay
@@ -142,7 +136,6 @@ ColumnLayout {
         hint: "Once the pointer leaves the notch"
         ShellSlider {
             id: closeSlider
-            focusOnTab: true
             Layout.fillWidth: true
             from: NotchLogic.CLOSE_DELAY.min; to: NotchLogic.CLOSE_DELAY.max
             value: NotchService.closeDelay
@@ -162,7 +155,6 @@ ColumnLayout {
         label: "Status icons"
         hint: "In the accent instead of white; charging, low and unread keep their colors"
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: NotchService.accentGlyphs
             options: [{ value: "off", label: "Off" }, { value: "overview", label: "Overview" }, { value: "all", label: "Everywhere" }]
@@ -178,7 +170,6 @@ ColumnLayout {
         label: "Beside a taskbar"
         hint: "Leave out the clock and status icons a full taskbar on the same screen shows"
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: NotchService.dockDuplicates
             options: [{ value: "keep", label: "Keep" }, { value: "hide", label: "Hide" }]
@@ -198,7 +189,6 @@ ColumnLayout {
         hint: "How tall the collapsed notch or pill is; a preset brings its own"
         ShellSlider {
             id: heightSlider
-            focusOnTab: true
             Layout.fillWidth: true
             from: NotchLogic.BODY_HEIGHT.min; to: NotchLogic.BODY_HEIGHT.max
             value: NotchService.bodyHeight

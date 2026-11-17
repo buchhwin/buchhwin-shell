@@ -115,7 +115,6 @@ Rectangle {
                 // colour from its variant.
                 ShellButton {
                     id: removeBadge
-                    focusOnTab: true
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.margins: Metrics.spaceXxs

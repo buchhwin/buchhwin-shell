@@ -57,12 +57,14 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Metrics.spaceXs
         ShellButton {
+            focusOnTab: false
             icon: AudioService.volumeIcon(root.node.audio ? root.node.audio.volume : 0, root.node.audio ? root.node.audio.muted : false)
             variant: "ghost"; compact: true
             toolTip: root.node.audio && root.node.audio.muted ? "Unmute" : "Mute"
             onClicked: AudioService.toggleMute(root.node)
         }
         ShellSlider {
+            focusOnTab: false
             Layout.fillWidth: true
             // Named by the stream it sets: the name above is a sibling, and a
             // screen reader said "slider, 40%".
@@ -82,6 +84,7 @@ ColumnLayout {
             glyph: "󰓃"; size: Metrics.iconSm; color: Colors.mutedText
         }
         ShellSelect {
+            focusOnTab: false
             Layout.fillWidth: true
             options: AudioService.outputOptions
             current: AudioService.streamTarget(root.node)

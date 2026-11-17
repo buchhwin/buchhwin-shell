@@ -65,6 +65,7 @@ ArrangeItem {
     }
 
     ShellButton {
+        focusOnTab: false
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.margins: Metrics.spaceXxs

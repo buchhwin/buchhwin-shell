@@ -44,6 +44,7 @@ ShellCard {
         spacing: Metrics.spaceMd
 
         SegmentedControl {
+            focusOnTab: false
             Layout.fillWidth: true
             visible: !root.tight
             style: "underline"
@@ -58,6 +59,7 @@ ShellCard {
             spacing: Metrics.spaceSm
 
             ListRow {
+                focusOnTab: false
                 Layout.fillWidth: true
                 visible: root.showsDevice
                 readonly property var parts: AudioService.labelParts(AudioService.sink, AudioService.sinks)
@@ -71,12 +73,14 @@ ShellCard {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
                 ShellButton {
+                    focusOnTab: false
                     toolTip: AudioService.muted ? "Unmute" : "Mute"
                     icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
                     variant: "ghost"; compact: true; iconSize: Metrics.iconMd
                     onClicked: AudioService.toggleMute(AudioService.sink)
                 }
                 ShellSlider {
+                    focusOnTab: false
                     Layout.fillWidth: true
                     accessibleName: "Output volume"
                     value: AudioService.volume
@@ -93,7 +97,6 @@ ShellCard {
                 // chevron needs no row of its own.
                 ShellButton {
                     visible: !root.showsDevice
-                    focusOnTab: true
                     icon: Icons.forward
                     variant: "ghost"; compact: true; iconSize: Metrics.iconSm
                     toolTip: "Audio settings"

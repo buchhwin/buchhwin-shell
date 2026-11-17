@@ -95,6 +95,7 @@ ShellPanel {
             title: "Notifications"
 
             ShellButton {
+                focusOnTab: false
                 visible: NotificationService.listed > 0
                 text: "Clear all"; compact: true; variant: "ghost"
                 // Every notification of every app, with no way back: it asks
@@ -105,6 +106,7 @@ ShellPanel {
         }
 
         ShellTextField {
+            focusOnTab: false
             id: search
             Layout.fillWidth: true
             visible: NotificationService.listed > 0
@@ -205,6 +207,7 @@ ShellPanel {
                                 ShellText { text: String(groupItem.group.items.length); role: "caption" }
                                 Item { Layout.fillWidth: true }
                                 ShellButton {
+                                    focusOnTab: false
                                     visible: groupItem.group.items.length > groupItem.shown.length || groupItem.isExpanded && groupItem.group.items.length > 3
                                     text: groupItem.isExpanded ? "Show less" : (groupItem.group.items.length - groupItem.shown.length) + " more"
                                     compact: true; variant: "ghost"
@@ -219,6 +222,7 @@ ShellPanel {
                                 // in Settings > Notifications and goes back to
                                 // normal here.
                                 ShellButton {
+                                    focusOnTab: false
                                     readonly property string rule: NotificationService.appRule(groupItem.group.key)
                                     icon: rule === "mute" ? "󰂛" : rule === "critical" ? Icons.warning
                                         : rule === "always" ? "\u{f0d59}" : "󰂚"
@@ -231,6 +235,7 @@ ShellPanel {
                                     onClicked: NotificationService.setAppRule(groupItem.group.key, Logic.nextAppRule(rule))
                                 }
                                 ShellButton {
+                                    focusOnTab: false
                                     icon: Icons.close; compact: true; variant: "ghost"
                                     toolTip: "Dismiss all from this app"
                                     onClicked: groupItem.group.items.slice().forEach(notification => notification.dismiss())

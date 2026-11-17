@@ -17,7 +17,7 @@ Item {
     property bool compact: false
     // Background corner radius; embedded controls match their container.
     property real backgroundRadius: Metrics.pillRadius(implicitHeight)
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     // Dimmed, and then no segment lights up or answers - not the mouse, not
     // the arrows, not a screen reader - like ShellButton's `enabledState`.
     property bool enabledState: true

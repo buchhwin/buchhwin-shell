@@ -14,7 +14,6 @@ SettingsSection {
         + ShortcutService.keyHint("SUPER + ALT + E", true) + " edits them by hand."
 
     SegmentedControl {
-        focusOnTab: true
         Layout.fillWidth: true
         current: LayoutService.desktopMode
         options: [{ value: "widgets", label: "Widgets", icon: Icons.arrange },
@@ -26,11 +25,10 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Metrics.spaceSm
         ShellButton {
-            focusOnTab: true
             icon: Icons.arrange; text: "Edit layout"; variant: "accent"
             onClicked: { PanelService.close(); LayoutService.editMode = true }
         }
-        ShellButton { focusOnTab: true; icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
+        ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
     }
     ShellText {
         visible: LayoutService.readOnly

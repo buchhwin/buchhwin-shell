@@ -240,6 +240,7 @@ ShellPanel {
             }
 
             ShellTextField {
+                focusOnTab: false
                 id: searchInput
                 Layout.fillWidth: true
                 icon: Icons.search
@@ -340,6 +341,7 @@ ShellPanel {
                                 text: sidebarRow.heading ? sidebarRow.row.title : ""
                             }
                             ListRow {
+                                focusOnTab: false
                                 visible: !sidebarRow.heading
                                 level: 1
                                 anchors.fill: parent

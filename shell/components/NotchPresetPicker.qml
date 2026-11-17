@@ -65,6 +65,7 @@ ColumnLayout {
                         elide: Text.ElideRight
                     }
                     ShellTextField {
+                        focusOnTab: false
                         id: renameField
                         Layout.fillWidth: true
                         visible: root.renaming === card.modelData.id
@@ -82,13 +83,11 @@ ColumnLayout {
                     }
                 }
                 ShellButton {
-                    focusOnTab: true
                     visible: !card.modelData.builtin && root.writable
                     icon: Icons.modify; variant: "ghost"; compact: true; toolTip: "Rename"
                     onClicked: root.renaming = root.renaming === card.modelData.id ? "" : card.modelData.id
                 }
                 ShellButton {
-                    focusOnTab: true
                     visible: !card.modelData.builtin && root.writable
                     icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Delete"
                     confirm: true; confirmText: "Delete?"
@@ -112,7 +111,6 @@ ColumnLayout {
         spacing: Metrics.spaceSm
         ShellTextField {
             id: nameField
-            focusOnTab: true
             Layout.fillWidth: true
             placeholder: "Name for the current notch"
             onAccepted: save()
@@ -122,7 +120,6 @@ ColumnLayout {
             }
         }
         ShellButton {
-            focusOnTab: true
             icon: Icons.add; text: "Save as preset"; compact: true
             enabledState: nameField.text.trim().length > 0
             onClicked: nameField.save()

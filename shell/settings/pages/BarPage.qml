@@ -68,7 +68,6 @@ ColumnLayout {
         title: "The bar is hidden"
         hint: "Widgets mode shows the widgets on the wallpaper instead of the bar. The pills are kept and come back with the Bar mode."
         ShellButton {
-            focusOnTab: true
             icon: Icons.arrange; text: "Open widgets"
             onClicked: PanelService.open("settings", { page: "widgets" })
         }
@@ -99,7 +98,6 @@ ColumnLayout {
             label: "Shape"
             hint: "A pill is the same notch, let go of the top edge - everything it carries and everything it does stays the same"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("notch.shape")
                 options: [{ value: "notch", label: "Notch" }, { value: "pill", label: "Pill" }]
@@ -110,7 +108,6 @@ ColumnLayout {
             label: "Size"
             hint: "Drag the notch itself in the layout editor (" + ShortcutService.keyHint("SUPER + ALT + E", true) + "): the strip sideways, the hover overview in both directions"
             ShellButton {
-                focusOnTab: true
                 text: "Open the editor"
                 icon: Icons.arrange
                 onClicked: { PanelService.close("settings"); LayoutService.editMode = true }
@@ -171,7 +168,6 @@ ColumnLayout {
             hint: "Listed when the overview is wide enough for a list"
             visible: NotchService.wide && NotchService.shows("events")
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("notch.eventCount"))
                 options: [{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }]
@@ -187,7 +183,7 @@ ColumnLayout {
             labelFills: true
             label: "Volume and brightness in the notch"
             hint: "The notch itself shows the level instead of a box below it. On a screen without a notch - widgets or bar mode, or a second monitor - it appears where it always did."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notch.displayOsd"); onToggled: value => SettingsService.set("notch.displayOsd", value) }
+            ShellToggle { checked: SettingsService.value("notch.displayOsd"); onToggled: value => SettingsService.set("notch.displayOsd", value) }
         }
         SettingRow {
             Layout.fillWidth: true
@@ -195,7 +191,6 @@ ColumnLayout {
             label: "Level as"
             hint: "A ring beside the figure, or a flat track"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("notch.osdStyle")
                 options: [{ value: "ring", label: "Ring" }, { value: "bar", label: "Track" }]
@@ -207,14 +202,14 @@ ColumnLayout {
             labelFills: true
             label: "Notifications in the notch"
             hint: "The newest one, in the notch instead of below it. The others wait; all of them are in the notification center either way."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notch.displayNotifications"); onToggled: value => SettingsService.set("notch.displayNotifications", value) }
+            ShellToggle { checked: SettingsService.value("notch.displayNotifications"); onToggled: value => SettingsService.set("notch.displayNotifications", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Track changes in the notch"
             hint: "A new song names itself for a few seconds. It has no other place to appear, so with this off nothing happens at all."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notch.displayMedia"); onToggled: value => SettingsService.set("notch.displayMedia", value) }
+            ShellToggle { checked: SettingsService.value("notch.displayMedia"); onToggled: value => SettingsService.set("notch.displayMedia", value) }
         }
 
         NotchHoverRows { Layout.fillWidth: true }
@@ -226,12 +221,11 @@ ColumnLayout {
             labelFills: true
             label: "Reserve space for windows"
             hint: "Windows start below the notch instead of behind it"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notch.reserve"); onToggled: value => LayoutService.changeNotch("notch.reserve", value) }
+            ShellToggle { checked: SettingsService.value("notch.reserve"); onToggled: value => LayoutService.changeNotch("notch.reserve", value) }
         }
         SettingRow {
             label: "In fullscreen"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("notch.fullscreen")
                 options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
@@ -251,7 +245,6 @@ ColumnLayout {
             label: "Style"
             hint: "Pills float as separate capsules; Bar joins all items into one continuous bar."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.bar.style
                 options: [{ value: "pills", label: "Pills" }, { value: "bar", label: "Bar" }]
@@ -262,7 +255,6 @@ ColumnLayout {
             visible: page.bar.style === "bar"
             label: "Position"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.bar.position
                 options: [{ value: "floating", label: "Floating" }, { value: "attached", label: "Attached" }]
@@ -275,7 +267,6 @@ ColumnLayout {
             label: "Edge"
             hint: "Left and right stand the bar on its side: its zones run from top to bottom, a pill stacks its items, and panels open beside it. Widgets there have room for an icon and little else."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.bar.edge
                 options: [{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" },
@@ -324,7 +315,6 @@ ColumnLayout {
             label: "Panels open"
             hint: "Where a panel appears along the bar: under the widget that opened it, or always at the start, center or end - from a shortcut too. On a vertical bar these run from top to bottom."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.bar.panelSpot
                 options: [{ value: "widget", label: "By the widget" }, { value: "start", label: "Start" },
@@ -338,7 +328,6 @@ ColumnLayout {
             // and the notifications out of the way is one wish, not two.
             hint: "The same for notification popups. By the widget means out of the notifications pill, or out of the bar's end without one."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.bar.notificationSpot
                 options: [{ value: "widget", label: "By the widget" }, { value: "start", label: "Start" },
@@ -358,12 +347,11 @@ ColumnLayout {
             labelFills: true
             label: "Reserve space for windows"
             hint: "Windows start below the bar instead of behind it"
-            ShellToggle { focusOnTab: true; checked: page.bar.reserve; onToggled: value => LayoutService.setBarOption("reserve", value) }
+            ShellToggle { checked: page.bar.reserve; onToggled: value => LayoutService.setBarOption("reserve", value) }
         }
         SettingRow {
             label: "In fullscreen"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.bar.fullscreen
                 options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
@@ -373,7 +361,6 @@ ColumnLayout {
         SettingRow {
             label: "Size"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(page.bar.scale)
                 options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" }, { value: "1.15", label: "Large" }]
@@ -385,7 +372,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
-            ShellButton { focusOnTab: true; icon: Icons.reset; text: "Restore default"; onClicked: { page.select("", -1); LayoutService.resetBar() } }
+            ShellButton { icon: Icons.reset; text: "Restore default"; onClicked: { page.select("", -1); LayoutService.resetBar() } }
         }
     }
 
@@ -405,7 +392,6 @@ ColumnLayout {
             hint: "Every monitor has its own 1 to 9: " + ShortcutService.keyHint("SUPER + 3", true)
                 + " switches the screen your pointer is on, and the focus never jumps to another one. With one screen nothing changes."
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("workspaces.perMonitor") === true
                 onToggled: value => SettingsService.set("workspaces.perMonitor", value)
             }
@@ -422,7 +408,6 @@ ColumnLayout {
             // and left, unless "Keep empty workspaces open" above holds it.
             hint: "Open: the workspaces that exist. No gaps: the empty ones between them too, so emptying 2 between 1 and 3 does not renumber the row. Fixed number: always 1 to N, the empty ones dimmed and busy ones above N as well."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("workspaces.mode")
                 options: [{ value: "open", label: "Open" }, { value: "gapless", label: "No gaps" },
@@ -434,7 +419,6 @@ ColumnLayout {
             label: "Style"
             hint: "Numbers: each pip shows its number. Dots: plain pips, yours filled. Pills: narrow capsules, yours wider. Dot for the active one: a dot where you are, numbers everywhere else. A workspace you have named keeps its name in every style."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("workspaces.style")
                 options: [{ value: "numbers", label: "Numbers" }, { value: "dots", label: "Dots" }, { value: "pills", label: "Pills" },
@@ -448,7 +432,6 @@ ColumnLayout {
             // A key or wheel step is smaller than one slot, so it moves at
             // least one (IntegerSlider).
             IntegerSlider {
-                focusOnTab: true
                 id: countSlider
                 Layout.fillWidth: true
                 from: 1; to: 10
@@ -553,7 +536,6 @@ ColumnLayout {
                                 Repeater {
                                     model: pillCard.pill.items
                                     ShellButton {
-                                        focusOnTab: true
                                         required property var modelData
                                         required property int index
                                         compact: true
@@ -567,17 +549,15 @@ ColumnLayout {
                             }
 
                             // A click takes no focus, so the focus says the keyboard pressed it.
-                            ShellButton { id: moveLeftButton; focusOnTab: true; icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move left"; onClicked: page.movePill(pillCard.pill.id, -1, activeFocus) }
-                            ShellButton { id: moveRightButton; focusOnTab: true; icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move right"; onClicked: page.movePill(pillCard.pill.id, 1, activeFocus) }
+                            ShellButton { id: moveLeftButton; icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move left"; onClicked: page.movePill(pillCard.pill.id, -1, activeFocus) }
+                            ShellButton { id: moveRightButton; icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move right"; onClicked: page.movePill(pillCard.pill.id, 1, activeFocus) }
                             ShellButton {
-                                focusOnTab: true
                                 visible: pillCard.index < zoneSection.pills.length - 1
                                 icon: "󰘞"; variant: "ghost"; compact: true; toolTip: "Merge with next " + page.unit
                                 onClicked: LayoutService.barMergeWithNext(pillCard.pill.id)
                             }
                             // A whole pill with everything in it: it asks first.
                             ShellButton {
-                                focusOnTab: true
                                 icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Remove " + page.unit
                                 confirm: true; confirmText: "Remove?"
                                 onClicked: { page.select("", -1); LayoutService.barRemovePill(pillCard.pill.id) }
@@ -593,7 +573,6 @@ ColumnLayout {
                             spacing: Metrics.spaceXs
 
                             SegmentedControl {
-                                focusOnTab: true
                                 Layout.fillWidth: true
                                 current: itemActions.item ? itemActions.item.display : "full"
                                 options: itemActions.item ? WidgetRegistry.pillDisplays(itemActions.item.type) : []
@@ -611,26 +590,22 @@ ColumnLayout {
                             }
                             ShellButton {
                                 id: itemLeftButton
-                                focusOnTab: true
                                 icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move item left"
                                 enabledState: page.selectedItem > 0
                                 onClicked: itemActions.stepItem(-1, activeFocus)
                             }
                             ShellButton {
                                 id: itemRightButton
-                                focusOnTab: true
                                 icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move item right"
                                 enabledState: page.selectedItem < pillCard.pill.items.length - 1
                                 onClicked: itemActions.stepItem(1, activeFocus)
                             }
                             ShellButton {
-                                focusOnTab: true
                                 visible: pillCard.pill.items.length > 1
                                 icon: "󰤼"; text: "Split off"; compact: true
                                 onClicked: { LayoutService.barSplitItem(pillCard.pill.id, page.selectedItem); page.select("", -1) }
                             }
                             ShellButton {
-                                focusOnTab: true
                                 icon: Icons.remove; text: "Remove"; variant: "danger"; compact: true
                                 onClicked: { LayoutService.barRemoveItem(pillCard.pill.id, page.selectedItem); page.select(pillCard.pill.id, -1) }
                             }
@@ -643,7 +618,6 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
                     options: page.typeOptions
@@ -651,13 +625,11 @@ ColumnLayout {
                     onSelected: value => zoneSection.addType = value
                 }
                 ShellButton {
-                    focusOnTab: true
                     Layout.alignment: Qt.AlignTop
                     icon: Icons.add; text: "New " + page.unit
                     onClicked: LayoutService.barAddPill(zoneSection.zone, zoneSection.addType, "")
                 }
                 ShellButton {
-                    focusOnTab: true
                     Layout.alignment: Qt.AlignTop
                     readonly property var place: page.selectedPill.length ? LayoutService.barPlace(page.selectedPill) : null
                     visible: place !== null && place.zone === zoneSection.zone

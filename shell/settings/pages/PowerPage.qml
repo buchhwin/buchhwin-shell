@@ -64,7 +64,6 @@ ColumnLayout {
             hint: PowerService.chargeLimitHint
                 + (PowerService.chargeLimit.supported && !PowerService.chargeWritable ? ". A test session leaves the battery's limit alone" : "")
             ShellToggle {
-                focusOnTab: true
                 checked: PowerService.chargeLimit.active && !PowerService.chargeOnceActive
                 enabledState: PowerService.chargeWritable && !PowerService.chargeBusy
                 onToggled: value => PowerService.setChargeLimit(value)
@@ -78,7 +77,6 @@ ColumnLayout {
             label: "Charge to 100% once"
             hint: PowerService.chargeOnceHint
             ShellButton {
-                focusOnTab: true
                 compact: true
                 // The verb, not the label beside it again.
                 text: PowerService.chargeOnceActive ? "Keep the limit" : "Charge once"
@@ -113,7 +111,6 @@ ColumnLayout {
             label: "Status colors"
             hint: "Charging and a connected VPN in green or in the accent; a low battery stays red"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("appearance.statusColors")
                 options: [{ value: "status", label: "Green" }, { value: "accent", label: "Accent" }]
@@ -139,7 +136,6 @@ ColumnLayout {
             enabled: SettingsService.value("power.lowBatteryWarning")
             opacity: enabled ? 1 : Effects.disabledOpacity
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("power.lowBatteryLevel"))
                 options: [{ value: "10", label: "10%" }, { value: "15", label: "15%" }, { value: "20", label: "20%" }, { value: "25", label: "25%" }]
@@ -154,7 +150,6 @@ ColumnLayout {
         hint: "Balance performance against battery life and fan noise"
 
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: String(PowerService.profile)
             options: [
@@ -178,7 +173,6 @@ ColumnLayout {
             label: "Stay awake"
             hint: "Pauses screen off, lock and sleep. The switch in the battery popup starts the last choice again; a restart of the shell ends it"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: IdleService.stayAwakeMode
                 // The control center's words (StayAwakeLogic.title).
@@ -208,7 +202,6 @@ ColumnLayout {
         hint: "The settings below are kept separately for each; plugging in or unplugging switches between them right away."
 
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: page.source
             options: [
@@ -230,7 +223,6 @@ ColumnLayout {
         SettingRow {
             label: "Screen off"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(page.sourceValue("screenOffMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "5", label: "5 min" }, { value: "10", label: "10 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }]
@@ -240,7 +232,6 @@ ColumnLayout {
         SettingRow {
             label: "Lock"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(page.sourceValue("lockMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "5", label: "5 min" }, { value: "10", label: "10 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }]
@@ -250,7 +241,6 @@ ColumnLayout {
         SettingRow {
             label: "Screen off when locked"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(page.sourceValue("lockedScreenOffMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "1", label: "1 min" }, { value: "2", label: "2 min" }, { value: "5", label: "5 min" }]
@@ -260,7 +250,6 @@ ColumnLayout {
         SettingRow {
             label: "Sleep"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(page.sourceValue("suspendMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
@@ -274,7 +263,6 @@ ColumnLayout {
             label: "Dim before screen off"
             hint: "Lowers the laptop brightness 30 seconds before the screen turns off"
             ShellToggle {
-                focusOnTab: true
                 checked: page.sourceValue("dimBeforeScreenOff")
                 onToggled: value => page.setSourceValue("dimBeforeScreenOff", value)
             }
@@ -293,7 +281,6 @@ ColumnLayout {
                 ? "Everything keeps running and only the laptop screen turns off; on a docking station the windows move to the external display"
                 : "With an external display connected the laptop stays awake and its screen turns off"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.sourceValue("lidAction")
                 options: [{ value: "suspend", label: "Sleep" }, { value: "lock", label: "Lock only" }, { value: "screenOff", label: "Screen off" }, { value: "nothing", label: "Nothing" }]
@@ -305,7 +292,6 @@ ColumnLayout {
             label: "Power profile"
             hint: page.source === "battery" ? "Set when you unplug" : "Set when you plug in"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: page.sourceValue("profile")
                 options: [{ value: "keep", label: "Don't change" }, { value: "powerSaver", label: "Power saver" },
@@ -325,7 +311,6 @@ ColumnLayout {
             hint: (page.source === "battery" ? "On battery" : "Plugged in")
                 + ", the blur is off and Full motion runs as Reduced. Settings > Appearance keeps your own choice for the rest of the time"
             ShellToggle {
-                focusOnTab: true
                 checked: page.sourceValue("effects") === "light"
                 onToggled: value => page.setSourceValue("effects", value ? "light" : "keep")
             }

@@ -16,7 +16,6 @@ ColumnLayout {
         title: "Do Not Disturb"
         description: NotificationService.dndActive ? NotificationService.dndLabel : "Off"
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: NotificationService.dndActive ? NotificationService.dndMode : "off"
             options: [{ value: "off", label: "Off" }, { value: "1h", label: "1 hour" }, { value: "tomorrow", label: "Until tomorrow" }, { value: "manual", label: "Indefinitely" }]
@@ -28,7 +27,6 @@ ColumnLayout {
             label: "Ends at"
             hint: "When “Until tomorrow” turns Do Not Disturb off"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("notifications.dndTomorrowHour"))
                 // "06:00" or "6:00 AM", as the clock is set.
@@ -41,7 +39,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Mute automatically in fullscreen"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.suppressFullscreen"); onToggled: value => SettingsService.set("notifications.suppressFullscreen", value) }
+            ShellToggle { checked: SettingsService.value("notifications.suppressFullscreen"); onToggled: value => SettingsService.set("notifications.suppressFullscreen", value) }
         }
         SettingRow {
             Layout.fillWidth: true
@@ -49,7 +47,7 @@ ColumnLayout {
             label: "Mute automatically while a game is focused"
             // HyprlandService.gameActive: a Steam game or gamescope in front.
             hint: "A Steam game or gamescope in front. The Gaming mode turns Do Not Disturb on by itself; Profiles sets that for each mode."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.suppressGames"); onToggled: value => SettingsService.set("notifications.suppressGames", value) }
+            ShellToggle { checked: SettingsService.value("notifications.suppressGames"); onToggled: value => SettingsService.set("notifications.suppressGames", value) }
         }
         // NotificationService.screenShares: a share through the portal
         // (QuietLogic), not Hyprland's screencast event.
@@ -58,14 +56,13 @@ ColumnLayout {
             labelFills: true
             label: "Mute automatically while sharing the screen"
             hint: "A screen, window or region shared in a call or with OBS. An urgent one still shows its title, without the text."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.suppressSharing"); onToggled: value => SettingsService.set("notifications.suppressSharing", value) }
+            ShellToggle { checked: SettingsService.value("notifications.suppressSharing"); onToggled: value => SettingsService.set("notifications.suppressSharing", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             label: "Not muted in fullscreen"
             hint: "Window classes whose fullscreen window lets notifications through, separated by commas. Wfica is the Citrix desktop."
             StoredTextField {
-                focusOnTab: true
                 Layout.fillWidth: true
                 placeholder: "Wfica"
                 storedText: SettingsService.value("notifications.fullscreenExceptions")
@@ -78,14 +75,14 @@ ColumnLayout {
             labelFills: true
             label: "Pop up on another screen instead"
             hint: "With a fullscreen window on one screen, notifications pop up on a screen without one rather than waiting."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.fullscreenElsewhere"); onToggled: value => SettingsService.set("notifications.fullscreenElsewhere", value) }
+            ShellToggle { checked: SettingsService.value("notifications.fullscreenElsewhere"); onToggled: value => SettingsService.set("notifications.fullscreenElsewhere", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Summary when Do Not Disturb ends"
             hint: "And when the automatic muting ends: one notice says how many came meanwhile, with Show."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.missedSummary"); onToggled: value => SettingsService.set("notifications.missedSummary", value) }
+            ShellToggle { checked: SettingsService.value("notifications.missedSummary"); onToggled: value => SettingsService.set("notifications.missedSummary", value) }
         }
     }
 
@@ -96,7 +93,6 @@ ColumnLayout {
             label: "Duration"
             hint: "When the app does not set its own duration. The volume, brightness and keyboard-light displays have their own, much shorter one; this is only for notifications."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("notifications.popupTimeoutMs"))
                 options: [{ value: "2000", label: "2 s" }, { value: "4000", label: "4 s" },
@@ -109,7 +105,7 @@ ColumnLayout {
             labelFills: true
             label: "Play a sound"
             hint: "A short sound for a notification that pops up, never in Do Not Disturb or while muted. Off per app below."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.sounds"); onToggled: value => SettingsService.set("notifications.sounds", value) }
+            ShellToggle { checked: SettingsService.value("notifications.sounds"); onToggled: value => SettingsService.set("notifications.sounds", value) }
         }
     }
 
@@ -124,7 +120,7 @@ ColumnLayout {
             labelFills: true
             label: "Keep notifications across restarts"
             hint: "The newest 50, without pictures or buttons, in a file only you can read. They show under Earlier. Turning it off deletes the file."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("notifications.keepHistory"); onToggled: value => SettingsService.set("notifications.keepHistory", value) }
+            ShellToggle { checked: SettingsService.value("notifications.keepHistory"); onToggled: value => SettingsService.set("notifications.keepHistory", value) }
         }
     }
 
@@ -138,7 +134,7 @@ ColumnLayout {
             labelFills: true
             label: "Ring when a timer runs out"
             hint: "The alarm clock sound, in Do Not Disturb too: you started the timer. A Focus session rings the same way at its end."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("timer.sound"); onToggled: value => SettingsService.set("timer.sound", value) }
+            ShellToggle { checked: SettingsService.value("timer.sound"); onToggled: value => SettingsService.set("timer.sound", value) }
         }
     }
 
@@ -173,7 +169,6 @@ ColumnLayout {
                 ShellButton {
                     readonly property bool sounding: NotificationService.appSound(appRow.modelData)
                     visible: SettingsService.value("notifications.sounds") === true
-                    focusOnTab: true
                     compact: true
                     icon: sounding ? "\u{f057e}" : "\u{f0581}"
                     variant: sounding ? "ghost" : "surface"
@@ -181,7 +176,6 @@ ColumnLayout {
                     onClicked: NotificationService.setAppSound(appRow.modelData, !sounding)
                 }
                 SegmentedControl {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     current: appRow.row.rule
                     options: [{ value: "default", label: "Normal" }, { value: "mute", label: "Muted" },

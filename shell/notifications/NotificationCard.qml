@@ -182,6 +182,7 @@ ShellCard {
                         elide: Text.ElideRight
                     }
                     ShellButton {
+                        focusOnTab: false
                         toolTip: "Dismiss"
                         // The compact size the notification centre's group
                         // buttons have, not a step under it: a 26 px close on
@@ -219,6 +220,7 @@ ShellCard {
             Repeater {
                 model: root.visibleActions
                 ShellButton {
+                    focusOnTab: false
                     required property var modelData
                     Layout.fillWidth: true
                     compact: true
@@ -245,6 +247,7 @@ ShellCard {
                 readonly property alias field: reply
                 spacing: Metrics.spaceSm
                 ShellTextField {
+                    focusOnTab: false
                     id: reply
                     Layout.fillWidth: true
                     placeholder: root.notification && root.notification.inlineReplyPlaceholder
@@ -253,6 +256,7 @@ ShellCard {
                     onAccepted: root.sendReply()
                 }
                 ShellButton {
+                    focusOnTab: false
                     toolTip: "Send"
                     icon: Icons.send
                     compact: true

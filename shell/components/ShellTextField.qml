@@ -24,7 +24,7 @@ Rectangle {
     property string placeholder: ""
     property bool busy: false
     // Tab / Shift+Tab move between fields that opt in (forms).
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     property bool selectAllOnFocus: false
     // The hero field of a panel (the emoji picker's search; the launcher's
     // is the plain field): taller, card-shaped and set in the title size,

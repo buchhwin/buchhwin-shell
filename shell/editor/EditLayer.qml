@@ -528,7 +528,6 @@ Variants {
                     // The mode (minimal, work, gaming, laptop, desk): the
                     // same switch the profile popup has.
                     SegmentedControl {
-                        focusOnTab: true
                         accessibleName: "Mode"
                         style: "pill"
                         current: LayoutService.activeMode
@@ -543,7 +542,6 @@ Variants {
                     // or the dock. The dock's segment says when a pick there
                     // switches the dock on first.
                     SegmentedControl {
-                        focusOnTab: true
                         accessibleName: "What to edit"
                         style: "pill"
                         current: editorRoot.editing
@@ -556,27 +554,24 @@ Variants {
                     }
                     ShellButton {
                         visible: !editorRoot.notchMode
-                        focusOnTab: true
                         icon: Icons.add; text: "Add"
                         variant: editorRoot.pickerOpen ? "accent" : "surface"
                         onClicked: editorRoot.pickerOpen = !editorRoot.pickerOpen
                     }
                     ShellButton {
                         visible: editorRoot.widgetsMode
-                        focusOnTab: true
                         icon: Icons.grid
                         variant: editorRoot.gridEnabled ? "accent" : "surface"
                         toolTip: editorRoot.gridEnabled ? "Stop snapping to the grid" : "Snap to the grid"
                         onClicked: editorRoot.gridEnabled = !editorRoot.gridEnabled
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.undo
                         enabledState: LayoutService.undoStack.length > 0
                         toolTip: "Undo"
                         onClicked: LayoutService.undo()
                     }
-                    ShellButton { focusOnTab: true; text: "Done"; variant: "accent"; onClicked: LayoutService.editMode = false }
+                    ShellButton { text: "Done"; variant: "accent"; onClicked: LayoutService.editMode = false }
                 }
             }
 
@@ -627,12 +622,14 @@ Variants {
                     spacing: Metrics.spaceXs
                     SectionLabel { text: "Zone" }
                     SegmentedControl {
+                        focusOnTab: false
                         Layout.fillWidth: true
                         current: editorRoot.addZone
                         options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }]
                         onSelected: value => { editorRoot.addZone = value; editorRoot.addToPill = false }
                     }
                     SegmentedControl {
+                        focusOnTab: false
                         visible: editorRoot.barPill.length > 0
                         Layout.fillWidth: true
                         current: editorRoot.addToPill ? "pill" : "new"
@@ -665,6 +662,7 @@ Variants {
                         Repeater {
                             model: pickerCategory.entries
                             ListRow {
+                                focusOnTab: false
                                 required property var modelData
                                 Layout.fillWidth: true
                                 compact: true
@@ -729,7 +727,6 @@ Variants {
                     SectionLabel { text: "Style" }
                     SegmentedControl {
                         Layout.fillWidth: true
-                        focusOnTab: true
                         accessibleName: "Style"
                         current: editorRoot.primary ? editorRoot.primary.style : "minimal"
                         options: [{ value: "minimal", label: "Minimal" }, { value: "capsule", label: "Capsule" }, { value: "card", label: "Card" }]
@@ -745,7 +742,6 @@ Variants {
                     SectionLabel { text: "Size" }
                     SegmentedControl {
                         Layout.fillWidth: true
-                        focusOnTab: true
                         accessibleName: "Size"
                         current: editorRoot.primary && editorRoot.primary.size ? editorRoot.primary.size : "small"
                         options: (editorRoot.primary && WidgetRegistry.type(editorRoot.primary.type) ? WidgetRegistry.type(editorRoot.primary.type).sizes : [])
@@ -765,7 +761,6 @@ Variants {
                     }
                     ShellSlider {
                         Layout.fillWidth: true
-                        focusOnTab: true
                         from: Metrics.widgetScaleMin
                         to: Metrics.widgetScaleMax
                         value: editorRoot.primary ? editorRoot.primary.scale : 1
@@ -778,7 +773,6 @@ Variants {
                     Layout.fillWidth: true
                     ShellText { text: "Visible"; Layout.fillWidth: true }
                     ShellToggle {
-                        focusOnTab: true
                         checked: editorRoot.primary ? editorRoot.primary.visible : true
                         onToggled: value => editorRoot.change(() => LayoutService.updateItem(editorRoot.primary.id, { visible: value }))
                     }
@@ -794,7 +788,6 @@ Variants {
                         ShellButton {
                             required property var modelData
                             Layout.fillWidth: true
-                            focusOnTab: true
                             icon: "󰍹"
                             text: "Move to " + modelData.name
                             onClicked: {
@@ -814,6 +807,7 @@ Variants {
                     Repeater {
                         model: editorRoot.primaryIsGroup ? LayoutService.members(editorRoot.primary.id) : []
                         ListRow {
+                            focusOnTab: false
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
@@ -837,7 +831,6 @@ Variants {
                 ShellButton {
                     visible: editorRoot.selectedItems.length > 1 && editorRoot.selectedItems.every(entry => entry.members === undefined)
                     Layout.fillWidth: true
-                    focusOnTab: true
                     icon: "󰕸"
                     text: "Group"
                     onClicked: editorRoot.change(() => {
@@ -848,7 +841,6 @@ Variants {
                 ShellButton {
                     visible: editorRoot.primaryIsGroup
                     Layout.fillWidth: true
-                    focusOnTab: true
                     icon: "󰕹"
                     text: "Ungroup"
                     onClicked: {
@@ -859,7 +851,6 @@ Variants {
                 }
                 ShellButton {
                     Layout.fillWidth: true
-                    focusOnTab: true
                     icon: Icons.remove
                     text: "Remove"
                     variant: "danger"

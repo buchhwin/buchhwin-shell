@@ -75,19 +75,19 @@ ColumnLayout {
         label: "Name"
         hint: form.problem("name", nameField)
             || ("Interface " + (form.editing ? form.ifname : Logic.interfaceName(nameField.text)))
-        ShellTextField { id: nameField; focusOnTab: true; Layout.fillWidth: true; placeholder: "Office" }
+        ShellTextField { id: nameField; Layout.fillWidth: true; placeholder: "Office" }
     }
     SettingRow {
         Layout.fillWidth: true
         label: "Address"
         hint: form.problem("address", addressField) || "This side of the tunnel, from the server's admin"
-        ShellTextField { id: addressField; focusOnTab: true; Layout.fillWidth: true; placeholder: "10.0.0.2/32" }
+        ShellTextField { id: addressField; Layout.fillWidth: true; placeholder: "10.0.0.2/32" }
     }
     SettingRow {
         Layout.fillWidth: true
         label: "DNS"
         hint: form.problem("dns", dnsField) || "Optional"
-        ShellTextField { id: dnsField; focusOnTab: true; Layout.fillWidth: true; placeholder: "10.0.0.1" }
+        ShellTextField { id: dnsField; Layout.fillWidth: true; placeholder: "10.0.0.1" }
     }
     SettingRow {
         Layout.fillWidth: true
@@ -97,7 +97,6 @@ ColumnLayout {
                 : Logic.isKey(privateField.text) ? "Press Enter for its public key" : "Stays on this computer")
         ShellTextField {
             id: privateField
-            focusOnTab: true
             Layout.fillWidth: true
             echoMode: TextInput.Password
             placeholder: "Generate one, or paste yours"
@@ -106,7 +105,6 @@ ColumnLayout {
         // A key in the field may be the one whose public half the server's
         // admin already has: replacing it asks first.
         ShellButton {
-            focusOnTab: true
             compact: true
             text: "Generate"
             confirm: privateField.text.length > 0
@@ -115,7 +113,6 @@ ColumnLayout {
             onClicked: NetworkService.wgGenerate()
         }
         ShellButton {
-            focusOnTab: true
             compact: true
             icon: Icons.copy
             toolTip: "Copy the public key for the server"
@@ -127,31 +124,31 @@ ColumnLayout {
         Layout.fillWidth: true
         label: "Server key"
         hint: form.problem("peerKey", peerField) || "The server's public key"
-        ShellTextField { id: peerField; focusOnTab: true; Layout.fillWidth: true }
+        ShellTextField { id: peerField; Layout.fillWidth: true }
     }
     SettingRow {
         Layout.fillWidth: true
         label: "Preshared key"
         hint: form.problem("presharedKey", pskField) || "Optional"
-        ShellTextField { id: pskField; focusOnTab: true; Layout.fillWidth: true; echoMode: TextInput.Password }
+        ShellTextField { id: pskField; Layout.fillWidth: true; echoMode: TextInput.Password }
     }
     SettingRow {
         Layout.fillWidth: true
         label: "Endpoint"
         hint: form.problem("endpoint", endpointField) || "Where the server answers"
-        ShellTextField { id: endpointField; focusOnTab: true; Layout.fillWidth: true; placeholder: "vpn.example.org:51820" }
+        ShellTextField { id: endpointField; Layout.fillWidth: true; placeholder: "vpn.example.org:51820" }
     }
     SettingRow {
         Layout.fillWidth: true
         label: "Allowed IPs"
         hint: form.problem("allowedIps", allowedField) || "0.0.0.0/0, ::/0 sends everything through the tunnel"
-        ShellTextField { id: allowedField; focusOnTab: true; Layout.fillWidth: true; text: "0.0.0.0/0, ::/0" }
+        ShellTextField { id: allowedField; Layout.fillWidth: true; text: "0.0.0.0/0, ::/0" }
     }
     SettingRow {
         Layout.fillWidth: true
         label: "Keepalive"
         hint: form.problem("keepalive", keepaliveField) || "Seconds; 25 keeps a tunnel behind NAT open"
-        ShellTextField { id: keepaliveField; focusOnTab: true; Layout.fillWidth: true; text: "25" }
+        ShellTextField { id: keepaliveField; Layout.fillWidth: true; text: "25" }
     }
     // What still stands between the form and a tunnel, in words, so a
     // disabled button is never the only answer.
@@ -172,7 +169,6 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         // Cancel lets a generated key go, which the server may know by now.
         ShellButton {
-            focusOnTab: true
             compact: true
             text: "Cancel"
             variant: "ghost"
@@ -181,7 +177,6 @@ ColumnLayout {
             onClicked: { NetworkService.wgForget(); form.done() }
         }
         ShellButton {
-            focusOnTab: true
             compact: true
             variant: "accent"
             text: form.editing

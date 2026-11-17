@@ -26,7 +26,7 @@ Rectangle {
     property bool chevron: false
     // Opt-in keyboard focus. Most lists in the shell are driven by the arrow
     // keys of the field above them, and those must not gain a tab stop per row.
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     // A row that says something rather than does something (a status, a
     // device, an enrolled finger) sets this to false: no pointer hand, no
     // hover fill, no press dip, no key and no button role. Every row drew

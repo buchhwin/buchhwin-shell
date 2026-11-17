@@ -74,6 +74,7 @@ ColumnLayout {
             : "The shell only looks for updates. Installing system packages needs the administrator password and runs in Discover."
 
         ListRow {
+            focusOnTab: false
             interactive: false
             Layout.fillWidth: true
             // The check mark only for a check that found nothing: "Not
@@ -87,7 +88,6 @@ ColumnLayout {
             subtitle: UpdatesService.checking ? "Checking …"
                 : UpdatesService.lastCheck ? "Last checked: " + UpdatesService.checkedText : ""
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 text: UpdatesService.checking ? "Checking …" : "Check now"
                 compact: true
@@ -121,7 +121,6 @@ ColumnLayout {
             + (UpdatesService.shell.repo === "local" ? " Here scripts/deploy.sh moves the session forward instead." : "")
 
         ListRow {
-            focusOnTab: true
             level: 1
             Layout.fillWidth: true
             icon: "󰊢"
@@ -132,7 +131,6 @@ ColumnLayout {
             Row {
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     anchors.verticalCenter: parent.verticalCenter
                     visible: UpdatesService.shell.repo === "ok"
                     icon: "󰚰"
@@ -221,7 +219,6 @@ ColumnLayout {
                     }
                 }
                 ShellButton {
-                    focusOnTab: true
                     // It leaves the panel for the browser (not one more page).
                     trailingIcon: Icons.leavesPanel
                     text: "Read on archlinux.org"
@@ -250,7 +247,6 @@ ColumnLayout {
         }
 
         ListRow {
-            focusOnTab: true
             level: 1
             Layout.fillWidth: true
             icon: "󰏗"
@@ -265,7 +261,6 @@ ColumnLayout {
             Row {
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "󰏔"
                     text: !DistroService.upgradesInTerminal ? "Install in Discover"
@@ -345,7 +340,6 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                 }
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.copy
                     text: "Copy command"
                     onClicked: Quickshell.clipboardText = UpdatesService.pacdiffCommand
@@ -365,7 +359,6 @@ ColumnLayout {
                 : "System Flatpaks update in Discover.")
 
         ListRow {
-            focusOnTab: true
             level: 1
             Layout.fillWidth: true
             icon: "󰏖"
@@ -379,7 +372,6 @@ ColumnLayout {
             Row {
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     anchors.verticalCenter: parent.verticalCenter
                     visible: UpdatesService.userFlatpakCount > 0
                     icon: "󰆍"
@@ -421,7 +413,6 @@ ColumnLayout {
             label: "Check"
             hint: "At most this often"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(UpdatesService.checkHours)
                 options: [{ value: "0", label: "Off" }, { value: "6", label: "6 h" }, { value: "12", label: "12 h" }, { value: "24", label: "24 h" }]
@@ -434,7 +425,6 @@ ColumnLayout {
             label: "Notify about new updates"
             hint: "Once per new set of updates, with a button to open this page"
             ShellToggle {
-                focusOnTab: true
                 checked: UpdatesService.notifyEnabled
                 enabledState: UpdatesService.checkHours > 0
                 onToggled: value => SettingsService.set("updates.notify", value)
@@ -446,7 +436,6 @@ ColumnLayout {
             label: "Install shell updates automatically"
             hint: "When a check finds the checkout behind its remote and clean, it is fast-forwarded and the shell restarts itself. System packages and Flatpaks are never touched."
             ShellToggle {
-                focusOnTab: true
                 checked: UpdatesService.shellAuto
                 enabledState: UpdatesService.checkHours > 0
                 onToggled: value => SettingsService.set("updates.shellAuto", value)
@@ -469,7 +458,6 @@ ColumnLayout {
             label: "After a core update"
             hint: "Problems tells only when the minute found some; Always also says that the shell started cleanly"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: UpdatesService.coreCheck
                 options: [{ value: "off", label: "Off" }, { value: "problems", label: "Problems" }, { value: "always", label: "Always" }]
@@ -482,7 +470,6 @@ ColumnLayout {
             label: "Name the shell's changes"
             hint: "One quiet notification with up to ten commit subjects when the shell starts from a newer checkout, with a button to About"
             ShellToggle {
-                focusOnTab: true
                 checked: UpdatesService.whatsNew
                 onToggled: value => SettingsService.set("updates.whatsNew", value)
             }

@@ -61,7 +61,6 @@ ColumnLayout {
             label: "At the desk"
             hint: "With an external display"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: AutoMode.options("desk", LayoutService.modeNames, LayoutService.templates)
                 current: AdaptiveService.autoTargets.desk
@@ -74,7 +73,6 @@ ColumnLayout {
             label: "On the road"
             hint: "Without one"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: AutoMode.options("road", LayoutService.modeNames, LayoutService.templates)
                 current: AdaptiveService.autoTargets.road
@@ -87,7 +85,6 @@ ColumnLayout {
             label: "On battery"
             hint: "On the road and off the charger"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: AutoMode.options("battery", LayoutService.modeNames, LayoutService.templates)
                 current: AdaptiveService.autoTargets.battery
@@ -131,7 +128,6 @@ ColumnLayout {
                         StoredTextField {
                             id: nameField
                             Layout.fillWidth: true
-                            focusOnTab: true
                             storedText: LayoutService.profileLabelOf(card.modelData)
                             onCommit: value => LayoutService.renameProfile(card.modelData, value)
                         }
@@ -151,7 +147,6 @@ ColumnLayout {
                         }
                         ShellButton {
                             visible: !card.active
-                            focusOnTab: true
                             text: "Use"
                             variant: "accent"
                             compact: true
@@ -172,7 +167,6 @@ ColumnLayout {
                     // popup is narrow and five names do not fit.
                     SegmentedControl {
                         Layout.fillWidth: true
-                        focusOnTab: true
                         options: page.modeOptions
                         current: card.active ? LayoutService.activeMode : ""
                         onSelected: value => {
@@ -201,7 +195,6 @@ ColumnLayout {
                             role: "small"; muted: true; wrapMode: Text.Wrap
                         }
                         ShellButton {
-                            focusOnTab: true
                             icon: Icons.copy; text: "Duplicate"; compact: true
                             toolTip: "A copy of this profile as it stands, settings included"
                             onClicked: LayoutService.duplicateProfile(card.modelData,
@@ -212,7 +205,6 @@ ColumnLayout {
                         // them: Reset all is the modes and the settings,
                         // Restore settings the settings alone.
                         ShellButton {
-                            focusOnTab: true
                             icon: Icons.reset; text: card.builtin.length ? "Reset all" : "Reset modes"; compact: true
                             confirm: true
                             confirmText: "Reset all five?"
@@ -226,7 +218,6 @@ ColumnLayout {
                         // otherwise the next time it is.
                         ShellButton {
                             visible: card.builtin.length > 0
-                            focusOnTab: true
                             icon: Icons.undo; text: "Restore settings"; compact: true
                             confirm: true
                             confirmText: card.active ? "Overwrite settings?" : "Back to shipped?"
@@ -237,7 +228,6 @@ ColumnLayout {
                         }
                         ShellButton {
                             visible: card.builtin.length === 0
-                            focusOnTab: true
                             icon: Icons.remove; text: "Remove"; compact: true
                             confirm: true
                             confirmText: "Remove?"
@@ -256,13 +246,11 @@ ColumnLayout {
             ShellTextField {
                 id: newField
                 Layout.fillWidth: true
-                focusOnTab: true
                 icon: Icons.add
                 placeholder: "New profile"
                 onAccepted: if (text.trim().length) { LayoutService.addProfile(text); text = "" }
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.add; text: "Add"; variant: "accent"
                 enabledState: newField.text.trim().length > 0
                 // A new profile starts from the factory layouts, not from the
@@ -294,8 +282,8 @@ ColumnLayout {
                 text: "Desktop mode: " + LayoutService.desktopModeLabel
                 muted: true; wrapMode: Text.Wrap
             }
-            ShellButton { focusOnTab: true; icon: Icons.arrange; text: "Widgets"; compact: true; onClicked: PanelService.open("settings", { page: "widgets" }) }
-            ShellButton { focusOnTab: true; icon: "󰘔"; text: "Bar & notch"; compact: true; onClicked: PanelService.open("settings", { page: "bar" }) }
+            ShellButton { icon: Icons.arrange; text: "Widgets"; compact: true; onClicked: PanelService.open("settings", { page: "widgets" }) }
+            ShellButton { icon: "󰘔"; text: "Bar & notch"; compact: true; onClicked: PanelService.open("settings", { page: "bar" }) }
         }
         // Whether entering this mode turns Do Not Disturb on and leaving it
         // turns it off (LayoutService.modeDnd): as the mode ships - on in
@@ -306,7 +294,6 @@ ColumnLayout {
             label: "Do Not Disturb in this mode"
             hint: "On as you enter the mode, off again as you leave it. One you turn on yourself stays as you set it."
             ShellToggle {
-                focusOnTab: true
                 enabledState: !LayoutService.readOnly
                 checked: LayoutService.modeDnd(LayoutService.activeMode)
                 onToggled: value => LayoutService.setModeDnd(value)
@@ -316,7 +303,6 @@ ColumnLayout {
         // A page of this panel: the forward chevron, after the word, where
         // it reads as going on.
         ShellButton {
-            focusOnTab: true
             trailingIcon: Icons.forward; text: "Appearance"; compact: true
             onClicked: PanelService.open("settings", { page: "appearance" })
         }

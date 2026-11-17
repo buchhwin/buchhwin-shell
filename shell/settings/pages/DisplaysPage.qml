@@ -204,7 +204,6 @@ ColumnLayout {
         hint: "The settings below apply to the display you choose here."
 
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             compact: true
             current: root.chosen
@@ -230,7 +229,6 @@ ColumnLayout {
             + ShortcutService.keyHint("SUPER + SHIFT + P", true) + " or the projector key."
 
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             compact: true
             enabledState: !DisplayService.confirming && !DisplayService.dirty
@@ -271,7 +269,6 @@ ColumnLayout {
                 labelFills: true
                 label: "Enabled"
                 ShellToggle {
-                    focusOnTab: true
                     checked: !monitorSection.monitor.disabled
                     // The last screen with a place of its own stays on; a
                     // mirror can always go.
@@ -291,7 +288,6 @@ ColumnLayout {
                 label: "Mirror"
                 hint: "Show the same picture as another display"
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     enabledState: !DisplayService.confirming
                     current: monitorSection.monitor.mirror || ""
@@ -320,7 +316,6 @@ ColumnLayout {
                     spacing: Metrics.spaceMd
                     ShellSlider {
                         Layout.fillWidth: true
-                        focusOnTab: true
                         accessibleName: "Brightness of " + monitorSection.monitor.name
                         value: BrightnessService.ddcLevel(monitorSection.monitor.name)
                         onMoved: value => BrightnessService.setDdc(monitorSection.monitor.name, value)
@@ -343,7 +338,6 @@ ColumnLayout {
                 SettingRow {
                     label: "Resolution"
                     ShellSelect {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         options: DisplayService.resolutions(monitorSection.monitor.name)
                         current: monitorSection.monitor.width + "x" + monitorSection.monitor.height
@@ -353,7 +347,6 @@ ColumnLayout {
                 SettingRow {
                     label: "Refresh rate"
                     SegmentedControl {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         options: DisplayService.refreshRates(monitorSection.monitor.name)
                         current: monitorSection.monitor.refresh.toFixed(2)
@@ -363,7 +356,6 @@ ColumnLayout {
                 SettingRow {
                     label: "Scale"
                     SegmentedControl {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         options: DisplayService.scaleChoices(monitorSection.monitor.name)
                             .map(scale => ({ value: String(scale), label: Math.round(scale * 100) + "%" }))
@@ -374,7 +366,6 @@ ColumnLayout {
                 SettingRow {
                     label: "Orientation"
                     SegmentedControl {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         options: DisplayService.transforms.map(item => ({ value: String(item.value), label: item.label }))
                         current: String(monitorSection.monitor.transform)
@@ -385,7 +376,6 @@ ColumnLayout {
                     label: "Adaptive sync"
                     hint: "VRR / FreeSync"
                     SegmentedControl {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         options: DisplayService.vrrModes.map(item => ({ value: String(item.value), label: item.label }))
                         current: String(monitorSection.monitor.vrr)
@@ -439,21 +429,18 @@ ColumnLayout {
                 }
                 ShellButton {
                     text: "Identify"
-                    focusOnTab: true
                     variant: "ghost"
                     enabledState: !DisplayService.confirming
                     onClicked: DisplayService.identify()
                 }
                 ShellButton {
                     text: DisplayService.confirming ? "Revert" : "Discard"
-                    focusOnTab: true
                     variant: "ghost"
                     enabledState: DisplayService.confirming || DisplayService.dirty
                     onClicked: DisplayService.confirming ? DisplayService.revert() : DisplayService.discard()
                 }
                 ShellButton {
                     text: DisplayService.confirming ? "Keep" : "Apply"
-                    focusOnTab: true
                     variant: "accent"
                     enabledState: DisplayService.confirming || (DisplayService.dirty && DisplayService.valid)
                     onClicked: DisplayService.confirming ? DisplayService.keep() : DisplayService.apply()
@@ -502,7 +489,6 @@ ColumnLayout {
             label: "X11 scale"
             hint: "What X11 is told its screen runs at. Auto follows the largest screen; a step larger makes a remote desktop easier to read. Applications started afterwards pick it up, a Citrix session on its next connection."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.x11ScaleSetting)
                 options: [{ value: "0", label: "Auto" }, { value: "1.25", label: "125%" }, { value: "1.5", label: "150%" },

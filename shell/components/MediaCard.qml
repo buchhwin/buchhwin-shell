@@ -172,6 +172,7 @@ ShellCard {
             // The transport comes up into this row when there is no room for
             // a row of its own.
             ShellButton {
+                focusOnTab: false
                 toolTip: "Previous"
                 visible: root.tight && root.roomForTransport
                 icon: Icons.previous; variant: "ghost"; iconSize: Metrics.iconSm
@@ -179,6 +180,7 @@ ShellCard {
                 onClicked: MprisService.previous()
             }
             ShellButton {
+                focusOnTab: false
                 toolTip: MprisService.playing ? "Pause" : "Play"
                 visible: root.tight
                 icon: MprisService.playing ? Icons.pause : Icons.play
@@ -187,6 +189,7 @@ ShellCard {
                 onClicked: MprisService.togglePlaying()
             }
             ShellButton {
+                focusOnTab: false
                 toolTip: "Next"
                 visible: root.tight && root.roomForTransport
                 icon: Icons.next; variant: "ghost"; iconSize: Metrics.iconSm
@@ -196,6 +199,7 @@ ShellCard {
         }
 
         ShellSlider {
+            focusOnTab: false
             id: seek
             Layout.fillWidth: true
             // Named on the slider, as everywhere outside a SettingRow: the
@@ -217,9 +221,9 @@ ShellCard {
             spacing: Metrics.spaceLg
             visible: !root.tight && !root.idle
             Item { Layout.fillWidth: true }
-            ShellButton { toolTip: "Previous"; icon: Icons.previous; variant: "ghost"; iconSize: Metrics.iconMd; enabledState: root.canPrevious; onClicked: MprisService.previous() }
-            ShellButton { toolTip: MprisService.playing ? "Pause" : "Play"; icon: MprisService.playing ? Icons.pause : Icons.play; variant: "ghost"; iconSize: Metrics.iconLg; enabledState: MprisService.hasPlayer; onClicked: MprisService.togglePlaying() }
-            ShellButton { toolTip: "Next"; icon: Icons.next; variant: "ghost"; iconSize: Metrics.iconMd; enabledState: root.canNext; onClicked: MprisService.next() }
+            ShellButton { focusOnTab: false; toolTip: "Previous"; icon: Icons.previous; variant: "ghost"; iconSize: Metrics.iconMd; enabledState: root.canPrevious; onClicked: MprisService.previous() }
+            ShellButton { focusOnTab: false; toolTip: MprisService.playing ? "Pause" : "Play"; icon: MprisService.playing ? Icons.pause : Icons.play; variant: "ghost"; iconSize: Metrics.iconLg; enabledState: MprisService.hasPlayer; onClicked: MprisService.togglePlaying() }
+            ShellButton { focusOnTab: false; toolTip: "Next"; icon: Icons.next; variant: "ghost"; iconSize: Metrics.iconMd; enabledState: root.canNext; onClicked: MprisService.next() }
             Item { Layout.fillWidth: true }
         }
 
@@ -251,7 +255,7 @@ ShellCard {
             }
             readonly property int hiddenCount: Math.max(0, players.length - fitting)
 
-            ShellButton { id: moreProbe; visible: false; compact: true; text: "+" + chips.players.length }
+            ShellButton { focusOnTab: false; id: moreProbe; visible: false; compact: true; text: "+" + chips.players.length }
 
             Row {
                 id: chipRow
@@ -260,6 +264,7 @@ ShellCard {
                     id: chipRepeater
                     model: chips.players
                     ShellButton {
+                        focusOnTab: false
                         required property var modelData
                         required property int index
                         visible: index < chips.fitting
@@ -270,6 +275,7 @@ ShellCard {
                     }
                 }
                 ShellButton {
+                    focusOnTab: false
                     visible: chips.hiddenCount > 0
                     compact: true
                     text: "+" + chips.hiddenCount

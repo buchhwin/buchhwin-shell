@@ -29,6 +29,7 @@ ColumnLayout {
         readonly property bool isLocked: DrivesService.locked(volume)
         spacing: Metrics.spaceXs
         ShellButton {
+            focusOnTab: false
             visible: !volumeActions.isLocked
             text: volumeActions.isMounted ? "Unmount" : "Mount"
             compact: true; variant: "ghost"
@@ -37,6 +38,7 @@ ColumnLayout {
                 : DrivesService.mountVolume(volumeActions.drive, volumeActions.volume)
         }
         ShellButton {
+            focusOnTab: false
             visible: volumeActions.volume.encrypted && !volumeActions.isLocked
             text: "Lock"
             compact: true; variant: "ghost"
@@ -45,6 +47,7 @@ ColumnLayout {
             onClicked: DrivesService.lockVolume(volumeActions.drive, volumeActions.volume)
         }
         ShellButton {
+            focusOnTab: false
             icon: volumeActions.isLocked ? "󰌿" : "󰝰"
             text: volumeActions.isLocked ? "Unlock …" : "Open"
             compact: true; variant: "accent"
@@ -59,12 +62,14 @@ ColumnLayout {
         property bool busy: false
         spacing: Metrics.spaceXs
         ShellButton {
+            focusOnTab: false
             visible: phoneActions.phone.mounted
             text: "Unmount"; compact: true; variant: "ghost"
             enabledState: !phoneActions.busy
             onClicked: DrivesService.unmountPhone(phoneActions.phone)
         }
         ShellButton {
+            focusOnTab: false
             icon: "󰝰"; text: "Open"; compact: true; variant: "accent"
             enabledState: !phoneActions.busy
             onClicked: DrivesService.openPhone(phoneActions.phone)
@@ -124,6 +129,7 @@ ColumnLayout {
                             ShellText { Layout.fillWidth: true; text: DrivesService.driveSubtitle(card.modelData); role: "small"; muted: true }
                         }
                         ShellButton {
+                            focusOnTab: false
                             icon: "󰇪"
                             text: card.busy ? DrivesService.busy[card.modelData.id] : "Eject"
                             compact: true
@@ -141,6 +147,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 0
                             ListRow {
+                                focusOnTab: false
                                 id: row
                                 level: 1
                                 readonly property bool isMounted: DrivesService.mounted(volumeEntry.modelData)
@@ -246,6 +253,7 @@ ColumnLayout {
     }
 
     ShellButton {
+        focusOnTab: false
         icon: Icons.settings; text: "Drive settings"; variant: "ghost"; compact: true
         onClicked: PanelService.open("settings", { page: "desktop", section: "Drives" })
     }

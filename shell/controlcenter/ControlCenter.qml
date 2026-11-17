@@ -131,12 +131,14 @@ ShellPanel {
                 : root.page === "tray" ? "Background apps" : "Control center"
 
             ShellButton {
+                focusOnTab: false
                 visible: root.page.length === 0 && TrayService.items.length > 0
                 icon: Icons.apps; variant: "ghost"; iconSize: Metrics.iconMd
                 toolTip: "Background apps"
                 onClicked: root.page = "tray"
             }
             ShellButton {
+                focusOnTab: false
                 visible: root.page.length === 0
                 icon: Icons.arrange
                 variant: LayoutService.quickEditing ? "accent" : "ghost"
@@ -148,6 +150,7 @@ ShellPanel {
             // page's own "Power settings" button opens the same); on the
             // overview, Settings where it was left.
             ShellButton {
+                focusOnTab: false
                 icon: Icons.settings; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Settings"
                 onClicked: {
                     const target = Quick.settingsPage(root.page)
@@ -155,7 +158,7 @@ ShellPanel {
                     else PanelService.open("settings")
                 }
             }
-            ShellButton { icon: Icons.poweroff; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Power"; onClicked: PanelService.open("powerMenu") }
+            ShellButton { focusOnTab: false; icon: Icons.poweroff; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Power"; onClicked: PanelService.open("powerMenu") }
         }
 
         // The panel caps its own height and clips, so the pages scroll rather

@@ -206,6 +206,7 @@ ColumnLayout {
             Repeater {
                 model: root.missing
                 ShellButton {
+                    focusOnTab: false
                     required property var modelData
                     icon: modelData.icon
                     variant: "surface"
@@ -217,6 +218,7 @@ ColumnLayout {
             // Arranging pushes undo steps like every other editor does, so it
             // offers the way back like every other editor does.
             ShellButton {
+                focusOnTab: false
                 icon: Icons.undo
                 variant: "ghost"
                 compact: true
@@ -225,6 +227,7 @@ ColumnLayout {
                 onClicked: LayoutService.undo()
             }
             ShellButton {
+                focusOnTab: false
                 icon: Icons.reset
                 variant: "ghost"
                 compact: true
@@ -436,6 +439,7 @@ ColumnLayout {
                     // The slider comes up into this row when the tile is too
                     // short for a row of its own.
                     ShellSlider {
+                        focusOnTab: false
                         Layout.fillWidth: true
                         visible: compact
                         // Named on the slider: the label beside it is a
@@ -454,6 +458,7 @@ ColumnLayout {
                         font.features: { "tnum": 1 }
                     }
                     ShellButton {
+                        focusOnTab: false
                         icon: Icons.nightLight
                         compact: true
                         visible: !brightnessCard.compact
@@ -463,6 +468,7 @@ ColumnLayout {
                     }
                 }
                 ShellSlider {
+                    focusOnTab: false
                     Layout.fillWidth: true
                     visible: !compact
                     accessibleName: "Brightness"
@@ -674,6 +680,7 @@ ColumnLayout {
                     }
                 }
                 ShellButton {
+                    focusOnTab: false
                     icon: "󰇪"; text: "Eject"; compact: true; variant: "ghost"
                     visible: !drivesRow.tight
                     enabledState: drivesRow.single !== null && !DrivesService.isBusy(drivesRow.single)
@@ -745,6 +752,7 @@ ColumnLayout {
                     }
                 }
                 ShellButton {
+                    focusOnTab: false
                     icon: "󰂞"; text: "Ring"; compact: true; variant: "ghost"
                     visible: !phoneRow.tight
                     onClicked: KdeConnectService.run("ring", phoneRow.phone)

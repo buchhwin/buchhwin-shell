@@ -318,7 +318,6 @@ ShellPanel {
             ShellTextField {
                 id: titleField
                 Layout.fillWidth: true
-                focusOnTab: true
                 icon: Icons.modify
                 placeholder: "Title"
                 onTextChanged: root.update({ title: text })
@@ -341,7 +340,6 @@ ShellPanel {
                 FieldLabel { text: "All day" }
                 Item { Layout.fillWidth: true }
                 ShellToggle {
-                    focusOnTab: true
                     checked: root.draft.allDay
                     onToggled: value => root.update({ allDay: value })
                 }
@@ -354,13 +352,11 @@ ShellPanel {
                 FieldLabel { text: root.draft.allDay ? "From" : "Date" }
                 ShellButton {
                     icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Previous day"
-                    focusOnTab: true
                     onClicked: root.shiftDay(-1)
                 }
                 ShellTextField {
                     id: dateField
                     Layout.fillWidth: true
-                    focusOnTab: true
                     selectAllOnFocus: true
                     placeholder: "YYYY-MM-DD"
                     error: !Draft.parseDate(text)
@@ -376,7 +372,6 @@ ShellPanel {
                 }
                 ShellButton {
                     icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Next day"
-                    focusOnTab: true
                     onClicked: root.shiftDay(1)
                 }
             }
@@ -386,18 +381,17 @@ ShellPanel {
                 visible: root.draft.allDay && !root.locked
                 spacing: Metrics.spaceSm
                 FieldLabel { text: "Until" }
-                ShellButton { icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Ends a day earlier"; focusOnTab: true; onClicked: endDateField.text = Draft.shiftDate(endDateField.text, -1) }
+                ShellButton { icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Ends a day earlier"; onClicked: endDateField.text = Draft.shiftDate(endDateField.text, -1) }
                 ShellTextField {
                     id: endDateField
                     Layout.fillWidth: true
-                    focusOnTab: true
                     selectAllOnFocus: true
                     placeholder: "YYYY-MM-DD"
                     error: !Draft.parseDate(text)
                     onTextChanged: root.update({ endDate: text })
                     onAccepted: root.submit()
                 }
-                ShellButton { icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Ends a day later"; focusOnTab: true; onClicked: endDateField.text = Draft.shiftDate(endDateField.text, 1) }
+                ShellButton { icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Ends a day later"; onClicked: endDateField.text = Draft.shiftDate(endDateField.text, 1) }
             }
 
             RowLayout {
@@ -408,7 +402,6 @@ ShellPanel {
                 ShellTextField {
                     id: startField
                     Layout.preferredWidth: root.timeFieldWidth
-                    focusOnTab: true
                     selectAllOnFocus: true
                     placeholder: "HH:MM"
                     error: !Draft.parseTime(text)
@@ -425,7 +418,6 @@ ShellPanel {
                 ShellTextField {
                     id: endField
                     Layout.preferredWidth: root.timeFieldWidth
-                    focusOnTab: true
                     selectAllOnFocus: true
                     placeholder: "HH:MM"
                     error: !Draft.parseTime(text) || root.currentDuration === 0
@@ -450,7 +442,6 @@ ShellPanel {
                 FieldLabel { text: "Duration" }
                 SegmentedControl {
                     Layout.fillWidth: true
-                    focusOnTab: true
                     options: Draft.durations.map(minutes => ({ value: String(minutes), label: Draft.durationLabel(minutes) }))
                     current: String(root.currentDuration)
                     onSelected: value => endField.text = Draft.endAfter(startField.text, Number(value))
@@ -485,7 +476,6 @@ ShellPanel {
                 FieldLabel { text: "Repeat" }
                 ShellSelect {
                     Layout.fillWidth: true
-                    focusOnTab: true
                     // All six choices at once: the default list height cuts the
                     // last one off and a scrollbar for six words reads badly.
                     listHeight: Metrics.popupListHeight
@@ -502,7 +492,6 @@ ShellPanel {
                 FieldLabel { text: "Ends" }
                 ShellSelect {
                     Layout.fillWidth: true
-                    focusOnTab: true
                     options: Rec.endingOptions()
                     current: root.rule.ending
                     // The field that just appeared starts filled, or the first
@@ -524,7 +513,6 @@ ShellPanel {
                 ShellTextField {
                     id: untilField
                     Layout.fillWidth: true
-                    focusOnTab: true
                     selectAllOnFocus: true
                     placeholder: "YYYY-MM-DD"
                     error: !Draft.parseDate(text)
@@ -541,7 +529,6 @@ ShellPanel {
                 ShellTextField {
                     id: countField
                     Layout.preferredWidth: root.timeFieldWidth
-                    focusOnTab: true
                     selectAllOnFocus: true
                     placeholder: "10"
                     onTextChanged: root.setRule({ count: Number(text) })
@@ -578,7 +565,6 @@ ShellPanel {
                     ShellSelect {
                         Layout.fillWidth: true
                         visible: !root.editing && CalendarService.newEventCalendars.length > 0
-                        focusOnTab: true
                         options: CalendarService.newEventCalendars
                         current: root.draft.calendarId
                         listHeight: Metrics.popupListHeight / 2
@@ -612,7 +598,6 @@ ShellPanel {
             ShellTextField {
                 id: locationField
                 Layout.fillWidth: true
-                focusOnTab: true
                 icon: Icons.location
                 placeholder: "Location (optional)"
                 onTextChanged: root.update({ location: text })
@@ -622,7 +607,6 @@ ShellPanel {
             ShellTextField {
                 id: notesField
                 Layout.fillWidth: true
-                focusOnTab: true
                 icon: "󰎞"
                 placeholder: "Notes (optional)"
                 onTextChanged: root.update({ notes: text })
@@ -684,7 +668,6 @@ ShellPanel {
             }
             SegmentedControl {
                 Layout.fillWidth: true
-                focusOnTab: true
                 options: [{ value: "single", label: "This event" },
                           { value: "series", label: "All events in the series" }]
                 current: root.scope
@@ -712,21 +695,19 @@ ShellPanel {
                 confirmText: root.recurring && root.wholeSeries ? "Delete series?" : "Delete?"
                 visible: root.canChange || root.saving
                 enabledState: root.canChange && !root.saving
-                focusOnTab: true
                 // Arming clears an earlier error or preview, as the first
                 // click always has.
                 onArmedChanged: if (armed) CalendarService.resetSave()
                 onClicked: root.deleteEvent()
             }
             Item { Layout.fillWidth: true }
-            ShellButton { icon: Icons.leavesPanel; text: root.canChange ? "Merkuro" : "Open in Merkuro"; variant: root.canChange ? "ghost" : "accent"; focusOnTab: true; onClicked: CalendarService.openManager() }
+            ShellButton { icon: Icons.leavesPanel; text: root.canChange ? "Merkuro" : "Open in Merkuro"; variant: root.canChange ? "ghost" : "accent"; onClicked: CalendarService.openManager() }
             ShellButton {
                 icon: Icons.modify
                 text: "Edit"
                 variant: "accent"
                 visible: root.canChange
                 enabledState: !root.saving
-                focusOnTab: true
                 onClicked: root.startEdit()
             }
         }
@@ -753,7 +734,6 @@ ShellPanel {
                 text: root.editing ? "Back" : "Cancel"
                 variant: "ghost"
                 enabledState: !root.saving
-                focusOnTab: true
                 onClicked: root.editing ? root.stopEdit() : root.closeAndDiscard()
             }
             ShellButton {
@@ -763,7 +743,6 @@ ShellPanel {
                 // bindings check answered (createEvent and changeEvent refuse too).
                 enabledState: root.check.ok && !root.saving && (!root.editing || root.changedFields.length > 0)
                     && !CalendarService.writesBlocked
-                focusOnTab: true
                 onClicked: root.submit()
             }
         }

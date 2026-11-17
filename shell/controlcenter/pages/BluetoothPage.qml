@@ -40,6 +40,7 @@ ColumnLayout {
                 }
             }
             ShellToggle {
+                focusOnTab: false
                 accessibleName: "Bluetooth"
                 checked: BluetoothService.enabled
                 enabledState: BluetoothService.available
@@ -84,6 +85,7 @@ ColumnLayout {
             Repeater {
                 model: ScriptModel { values: section.list }
                 ListRow {
+                    focusOnTab: false
                     level: 1
                     required property var modelData
                     width: parent.width
@@ -93,6 +95,7 @@ ColumnLayout {
                     active: modelData.connected
                     onClicked: BluetoothService.toggleConnection(modelData)
                     ShellButton {
+                        focusOnTab: false
                         visible: modelData.paired || modelData.bonded
                         icon: Icons.remove; variant: "ghost"; compact: true
                         // The pairing is gone for good, as in Settings.

@@ -91,7 +91,6 @@ ColumnLayout {
                     label: appRow.category.label
                     hint: root.hints[appRow.category.id] || ""
                     ShellSelect {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         options: appRow.category.candidates.map(app => ({ value: app.id, label: app.name }))
                         current: appRow.category.current
@@ -110,7 +109,6 @@ ColumnLayout {
                     ShellButton {
                         Layout.alignment: Qt.AlignTop
                         Layout.topMargin: (Metrics.controlHeight - implicitHeight) / 2
-                        focusOnTab: true
                         icon: Icons.reset
                         compact: true
                         variant: "ghost"

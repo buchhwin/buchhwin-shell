@@ -40,7 +40,6 @@ ColumnLayout {
             // Without an adapter it is off and cannot be turned on, rather
             // than on and grayed out beside "No Wi-Fi adapter found".
             ShellToggle {
-                focusOnTab: true
                 checked: NetworkService.wifiUsable
                 enabledState: NetworkService.wifiAvailable
                 onToggled: value => NetworkService.setWifiEnabled(value)
@@ -79,6 +78,7 @@ ColumnLayout {
             // on the row does, and a stop for both made two or three per
             // network on the way down the page.
             ListRow {
+                focusOnTab: false
                 level: 1
                 required property var modelData
                 Layout.fillWidth: true
@@ -93,7 +93,6 @@ ColumnLayout {
                 Row {
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         visible: modelData.known
                         icon: Icons.remove
                         compact: true
@@ -109,7 +108,6 @@ ColumnLayout {
                     // wearing one, the accent marked nothing, and the row
                     // connects on a click by itself.
                     ShellButton {
-                        focusOnTab: true
                         text: modelData.connected ? "Disconnect" : "Connect"
                         compact: true
                         onClicked: NetworkService.activate(modelData, root.back)
@@ -123,7 +121,6 @@ ColumnLayout {
             visible: NetworkService.wifiEnabled
             spacing: Metrics.spaceSm
             ShellButton {
-                focusOnTab: true
                 visible: NetworkService.wifiUsable
                 icon: "󰖩"
                 text: "Hidden network …"
@@ -132,7 +129,6 @@ ColumnLayout {
             }
             Item { Layout.fillWidth: true }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.settings
                 text: "Edit VPN and connections"
                 compact: true
@@ -151,7 +147,6 @@ ColumnLayout {
             ShellIcon { glyph: "󰀂"; size: Metrics.iconMd; color: NetworkService.hotspotActive ? Colors.accentForeground : Colors.mutedText }
             ShellText { Layout.fillWidth: true; text: NetworkService.hotspotActive ? "Hotspot is on" : "Hotspot is off" }
             ShellButton {
-                focusOnTab: true
                 text: NetworkService.hotspotActive ? "Stop hotspot" : "Start hotspot …"
                 compact: true
                 variant: NetworkService.hotspotActive ? "accent" : "surface"
@@ -172,6 +167,7 @@ ColumnLayout {
             model: ScriptModel { values: NetworkService.vpns.map(item => item.uuid) }
             // Not a tab stop either: the switch in it is the same action.
             ListRow {
+                focusOnTab: false
                 id: vpnRow
                 level: 1
                 required property string modelData
@@ -193,7 +189,6 @@ ColumnLayout {
                     // The form below, on this tunnel (WireguardForm); not
                     // while the form is open on another or a new one.
                     ShellButton {
-                        focusOnTab: true
                         visible: vpnRow.vpn.type === "wireguard" && !wireguardForm.active
                         compact: true
                         variant: "ghost"
@@ -205,7 +200,6 @@ ColumnLayout {
                     // A tunnel goes for good, so the button asks twice; not
                     // the one open in the form.
                     ShellButton {
-                        focusOnTab: true
                         visible: vpnRow.vpn.type === "wireguard" && vpnRow.vpn.uuid !== NetworkService.wgEditUuid
                         compact: true
                         variant: "ghost"
@@ -216,7 +210,6 @@ ColumnLayout {
                         onClicked: NetworkService.wgDelete(vpnRow.vpn.uuid)
                     }
                     ShellToggle {
-                        focusOnTab: true
                         anchors.verticalCenter: parent.verticalCenter
                         accessibleName: vpnRow.vpn.name
                         checked: NetworkService.vpnChecked(vpnRow.vpn)
@@ -247,7 +240,6 @@ ColumnLayout {
         RowLayout {
             spacing: Metrics.spaceSm
             ShellButton {
-                focusOnTab: true
                 icon: Icons.add
                 text: "New WireGuard tunnel"
                 compact: true
@@ -255,14 +247,12 @@ ColumnLayout {
                 onClicked: { NetworkService.wgNotice = ""; NetworkService.wgError = ""; wireguardForm.active = true }
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.folder
                 text: "Import file …"
                 compact: true
                 onClicked: NetworkService.wgImport()
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.settings
                 text: "Edit VPN and connections"
                 compact: true

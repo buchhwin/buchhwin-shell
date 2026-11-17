@@ -283,6 +283,7 @@ ShellPanel {
                     // are two words each, and inventing a glyph for "the
                     // result list" says less than the words do.
                     ShellButton {
+                        focusOnTab: false
                         required property var modelData
                         text: modelData.label
                         variant: "surface"
@@ -291,6 +292,7 @@ ShellPanel {
                     }
                 }
                 ShellButton {
+                    focusOnTab: false
                     icon: Icons.undo
                     variant: "ghost"
                     compact: true
@@ -299,6 +301,7 @@ ShellPanel {
                     onClicked: LayoutService.undo()
                 }
                 ShellButton {
+                    focusOnTab: false
                     icon: Icons.reset
                     variant: "ghost"
                     compact: true
@@ -310,6 +313,7 @@ ShellPanel {
                     onClicked: LayoutService.launcherReset()
                 }
                 ShellButton {
+                    focusOnTab: false
                     text: "Done"
                     icon: Icons.check
                     variant: "accent"
@@ -364,6 +368,7 @@ ShellPanel {
             // other panel searches in is the field; the emoji picker keeps
             // the large one.
             ShellTextField {
+                focusOnTab: false
                 id: search
                 Component.onCompleted: {
                     root.searchField = search
@@ -402,6 +407,7 @@ ShellPanel {
             // The launcher is a panel, not a desktop mode, so it belongs with
             // those and not behind Super+Alt+E.
             ShellButton {
+                focusOnTab: false
                 Layout.alignment: Qt.AlignVCenter
                 visible: !root.editing
                 icon: Icons.arrange
@@ -425,6 +431,7 @@ ShellPanel {
             id: modesCell
             readonly property bool fits: width >= modeSwitch.implicitWidth
             SegmentedControl {
+                focusOnTab: false
                 id: modeSwitch
                 visible: modesCell.fits
                 anchors.verticalCenter: parent.verticalCenter
@@ -448,6 +455,7 @@ ShellPanel {
                     - previousMode.implicitWidth - nextMode.implicitWidth - modeGlyph.implicitWidth
                     - Metrics.spaceXs * 3
                 ShellButton {
+                    focusOnTab: false
                     id: previousMode
                     icon: Icons.back
                     compact: true
@@ -479,6 +487,7 @@ ShellPanel {
                 }
                 Item { Layout.fillWidth: true; visible: !stepper.named }
                 ShellButton {
+                    focusOnTab: false
                     id: nextMode
                     icon: Icons.forward
                     compact: true
@@ -639,6 +648,7 @@ ShellPanel {
                             implicitHeight: categoryRow.implicitHeight
 
                             ListRow {
+                                focusOnTab: false
                                 id: categoryRow
                                 anchors.fill: parent
                                 compact: true

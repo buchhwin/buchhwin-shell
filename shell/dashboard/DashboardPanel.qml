@@ -135,6 +135,7 @@ ShellPanel {
             shortcut: "SUPER + K"
 
             ShellButton {
+                focusOnTab: false
                 icon: Icons.arrange
                 variant: root.editing ? "accent" : "ghost"
                 iconSize: Metrics.iconMd
@@ -228,6 +229,7 @@ ShellPanel {
                         Repeater {
                             model: root.missing
                             ShellButton {
+                                focusOnTab: false
                                 required property var modelData
                                 icon: modelData.icon
                                 variant: "surface"
@@ -237,6 +239,7 @@ ShellPanel {
                             }
                         }
                         ShellButton {
+                            focusOnTab: false
                             icon: Icons.undo
                             variant: "ghost"
                             compact: true
@@ -245,6 +248,7 @@ ShellPanel {
                             onClicked: LayoutService.undo()
                         }
                         ShellButton {
+                            focusOnTab: false
                             icon: Icons.reset
                             variant: "ghost"
                             compact: true
@@ -603,6 +607,7 @@ ShellPanel {
                         muted: true
                     }
                     ShellButton {
+                        focusOnTab: false
                         icon: Icons.add
                         variant: "ghost"
                         compact: true
@@ -611,6 +616,7 @@ ShellPanel {
                         onClicked: CalendarService.openEditor(root.selectedDay, root.returnArgs)
                     }
                     ShellButton {
+                        focusOnTab: false
                         icon: "󰃭"
                         variant: "ghost"
                         compact: true

@@ -50,7 +50,6 @@ SettingsSection {
                 hint: Logic.commandError(slotBlock.typed) || "Clear it and press Enter to remove it"
                 StoredTextField {
                     id: commandField
-                    focusOnTab: true
                     Layout.fillWidth: true
                     icon: "\u{f018d}"
                     placeholder: "e.g. nmcli -t -f NAME connection show --active"
@@ -64,7 +63,6 @@ SettingsSection {
                 visible: slotBlock.set
                 label: "Every"
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     options: section.intervalOptions
                     current: String(slotBlock.definition.interval)
@@ -77,7 +75,6 @@ SettingsSection {
                 label: "Name"
                 hint: "Shown beside the value in a medium or large widget"
                 StoredTextField {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     placeholder: "Command " + (slotBlock.index + 1)
                     storedText: SettingsService.value(slotBlock.prefix + "label") || ""
@@ -90,7 +87,6 @@ SettingsSection {
                 label: "Glyph"
                 hint: "One Nerd Font icon; empty is a console"
                 StoredTextField {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     icon: slotBlock.definition.icon
                     storedText: SettingsService.value(slotBlock.prefix + "icon") || ""
@@ -103,7 +99,6 @@ SettingsSection {
                 label: "On click"
                 hint: "Started like an app. Without one, a click runs the command again."
                 StoredTextField {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     placeholder: "e.g. nm-connection-editor"
                     error: Logic.commandError(text).length > 0
@@ -116,7 +111,6 @@ SettingsSection {
                 visible: slotBlock.definition.command.length > 0
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.refresh
                     text: "Run now"
                     compact: true

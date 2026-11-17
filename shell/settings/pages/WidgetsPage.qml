@@ -71,6 +71,7 @@ ColumnLayout {
                     visible: entry !== null
 
                     ListRow {
+                        focusOnTab: false
                         interactive: false
                         Layout.fillWidth: true
                         icon: row.entry ? page.icon(row.entry) : ""
@@ -79,14 +80,12 @@ ColumnLayout {
                         RowLayout {
                             spacing: Metrics.spaceSm
                             ShellToggle {
-                                focusOnTab: true
                                 checked: row.entry ? row.entry.visible : true
                                 onToggled: value => page.change(() => LayoutService.updateItem(row.modelData, { visible: value }))
                             }
                             // Asks first, like the removes on the other
                             // Settings pages; Undo at the top brings it back.
                             ShellButton {
-                                focusOnTab: true
                                 icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Remove"
                                 confirm: true; confirmText: "Remove?"
                                 onClicked: page.change(() => LayoutService.removeItem(row.modelData))
@@ -94,7 +93,6 @@ ColumnLayout {
                         }
                     }
                     SegmentedControl {
-                        focusOnTab: true
                         Layout.fillWidth: true
                         current: row.entry ? row.entry.style : "minimal"
                         options: [{ value: "minimal", label: "Minimal" }, { value: "capsule", label: "Capsule" }, { value: "card", label: "Card" }]
@@ -111,7 +109,6 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
                     options: page.typeOptions
@@ -119,7 +116,6 @@ ColumnLayout {
                     onSelected: value => screenSection.addType = value
                 }
                 ShellButton {
-                    focusOnTab: true
                     Layout.alignment: Qt.AlignTop
                     icon: Icons.add; text: "Add widget"
                     onClicked: page.change(() => LayoutService.addWidget(screenSection.screenName, screenSection.addType))
@@ -140,7 +136,6 @@ ColumnLayout {
             ? "The notch shows the time at the top center. Switch to Widgets to place widgets on the wallpaper again; the current widget layout is kept."
             : "The bar replaces the desktop widgets. Switch to Widgets to place them on the wallpaper again; the current widget layout is kept."
         ShellButton {
-            focusOnTab: true
             icon: "󰘔"; text: "Open Bar & notch"
             onClicked: PanelService.open("settings", { page: "bar" })
         }

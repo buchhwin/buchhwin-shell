@@ -23,6 +23,7 @@ ColumnLayout {
         Repeater {
             model: AutostartService.apps
             ListRow {
+                focusOnTab: false
                 required property string modelData
                 readonly property var app: AutostartService.entry(modelData)
                 interactive: false
@@ -33,7 +34,6 @@ ColumnLayout {
                 subtitle: app ? (app.genericName || app.comment || "") : "No longer installed"
                 // Asks first, like the other removes in a list here.
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Remove"
                     confirm: true; confirmText: "Remove?"
                     onClicked: AutostartService.remove(modelData)
@@ -51,7 +51,6 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 options: appOptions
@@ -61,7 +60,6 @@ ColumnLayout {
                 onSelected: value => addId = value
             }
             ShellButton {
-                focusOnTab: true
                 Layout.alignment: Qt.AlignTop
                 icon: Icons.add; text: "Add"
                 enabledState: addId.length > 0

@@ -141,7 +141,6 @@ Item {
                     elide: Text.ElideRight
                 }
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.undo
                     variant: "ghost"
                     compact: true
@@ -150,7 +149,6 @@ Item {
                     onClicked: LayoutService.undo()
                 }
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.reset
                     variant: "ghost"
                     compact: true
@@ -161,7 +159,6 @@ Item {
 
             SegmentedControl {
                 id: zoneSwitch
-                focusOnTab: true
                 accessibleName: "Which part to arrange"
                 Layout.fillWidth: true
                 current: LayoutService.notchEditZone
@@ -185,7 +182,6 @@ Item {
                             required property var modelData
                             Layout.fillWidth: true
                             compact: true
-                            focusOnTab: true
                             icon: modelData.icon
                             title: modelData.label
                             onClicked: LayoutService.notchAdd(modelData.type, LayoutService.notchEditZone)
@@ -243,7 +239,6 @@ Item {
         // one over the other would leave the lower one unreachable.
         ShellButton {
             Layout.fillWidth: true
-            focusOnTab: true
             icon: Icons.settings
             text: "Settings …"
             toolTip: "Every option of the notch, on Settings > Bar & notch"

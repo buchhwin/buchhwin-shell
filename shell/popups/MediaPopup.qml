@@ -151,7 +151,6 @@ PopupPanel {
                         font.features: { "tnum": 1 }
                     }
                     ShellSlider {
-                        focusOnTab: true
                         id: seek
                         Layout.fillWidth: true
                         accessibleName: "Position"
@@ -191,7 +190,6 @@ PopupPanel {
                         onClicked: MprisService.previous()
                     }
                     ShellButton {
-                        focusOnTab: true
                         implicitWidth: Metrics.popupPlayButton
                         implicitHeight: Metrics.popupPlayButton
                         variant: "accent"
@@ -227,7 +225,6 @@ PopupPanel {
                         onClicked: MprisService.toggleMute()
                     }
                     ShellSlider {
-                        focusOnTab: true
                         visible: MprisService.hasVolume
                         Layout.preferredWidth: Metrics.popupMediaVolume
                         accessibleName: "Player volume"
@@ -275,7 +272,6 @@ PopupPanel {
             Repeater {
                 model: MprisService.players
                 ShellButton {
-                    focusOnTab: true
                     required property var modelData
                     compact: true
                     icon: modelData.isPlaying ? "󰎈" : ""

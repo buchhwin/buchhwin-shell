@@ -69,6 +69,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Power profile"
         SegmentedControl {
+            focusOnTab: false
             Layout.fillWidth: true
             accessibleName: "Power profile"
             current: String(PowerService.profile)
@@ -89,6 +90,7 @@ ColumnLayout {
     // A way there rather than a path to type into a search: the same button
     // the drives page has for its settings.
     ShellButton {
+        focusOnTab: false
         icon: Icons.settings; text: "Power settings"; variant: "ghost"; compact: true
         onClicked: PanelService.open("settings", { page: "power" })
     }

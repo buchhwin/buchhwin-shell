@@ -274,7 +274,6 @@ ShellPanel {
                     KeyChips { id: chips; keys: root.current.keys; accent: true }
                     ShellButton {
                         id: tryButton
-                        focusOnTab: true
                         text: "Try it"
                         variant: "surface"
                         compact: true
@@ -311,7 +310,6 @@ ShellPanel {
                 spacing: Metrics.spaceSm
                 ShellButton {
                     id: findButton
-                    focusOnTab: true
                     icon: Icons.location
                     text: "Find my place"
                     compact: true
@@ -319,7 +317,6 @@ ShellPanel {
                     onClicked: root.findPlace()
                 }
                 ShellButton {
-                    focusOnTab: true
                     text: "Choose a city …"
                     variant: "ghost"
                     compact: true
@@ -350,7 +347,6 @@ ShellPanel {
             Item { Layout.fillWidth: true }
 
             ShellButton {
-                focusOnTab: true
                 text: "Skip"
                 variant: "ghost"
                 visible: !root.last
@@ -364,7 +360,6 @@ ShellPanel {
                 trailingIcon: root.last ? "" : Icons.forward
                 text: root.last ? "Done" : "Next"
                 variant: "accent"
-                focusOnTab: true
                 onClicked: root.next()
             }
         }

@@ -84,7 +84,6 @@ ShellPanel {
         ShellTextField {
             id: search
             Layout.fillWidth: true
-            focusOnTab: true
             large: true
             icon: Icons.search
             placeholder: "Search emoji …"
@@ -265,7 +264,6 @@ ShellPanel {
                 Accessible.ignored: true
             }
             ShellSelect {
-                focusOnTab: true
                 accessibleName: "Skin tone"
                 Layout.preferredWidth: Metrics.toneSelectWidth
                 Layout.maximumWidth: Metrics.toneSelectWidth

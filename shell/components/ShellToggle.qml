@@ -7,7 +7,7 @@ Item {
     id: root
     property bool checked: false
     property bool enabledState: true
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     signal toggled(bool checked)
 
     readonly property bool down: mouse.pressed && mouse.containsMouse

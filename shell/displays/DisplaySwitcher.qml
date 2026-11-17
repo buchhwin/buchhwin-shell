@@ -175,7 +175,6 @@ ShellPanel {
                 }
                 ShellButton {
                     Layout.alignment: Qt.AlignTop
-                    focusOnTab: true
                     text: "Display settings"
                     icon: Icons.settings
                     variant: "ghost"

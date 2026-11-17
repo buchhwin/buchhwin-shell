@@ -41,7 +41,6 @@ GridLayout {
         Layout.fillWidth: true
 
         ShellSlider {
-            focusOnTab: true
             Layout.fillWidth: true
             from: opacityRow.minimum; to: 1
             value: opacityRow.opacityValue
@@ -62,7 +61,6 @@ GridLayout {
             color: opacityRow.highlighted && opacityRow.resettable ? Colors.accentForeground : Colors.mutedText
         }
         ShellButton {
-            focusOnTab: true
             icon: Icons.reset; variant: "ghost"; compact: true
             toolTip: "Use default"
             opacity: opacityRow.resettable ? (opacityRow.highlighted ? 1 : Effects.disabledOpacity) : 0
@@ -78,7 +76,6 @@ GridLayout {
         hint: "Light, dark or automatic: by the clock or from sunset to sunrise"
 
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: SettingsService.theme
             options: [
@@ -95,7 +92,6 @@ GridLayout {
             visible: SettingsService.theme === "auto"
             label: "Automatic switches"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("appearance.autoTheme")
                 options: [{ value: "clock", label: "By the clock" }, { value: "sun", label: "By the sun" }]
@@ -122,7 +118,6 @@ GridLayout {
             label: "App icons need a restart"
             hint: "Some app icons keep the previous theme's color until the shell restarts."
             ShellButton {
-                focusOnTab: true
                 compact: true
                 text: "Restart shell"
                 onClicked: { PanelService.close(); SessionService.restartShell() }
@@ -136,7 +131,6 @@ GridLayout {
             label: "Apps follow theme"
             hint: "Also switches KDE and GTK apps. This changes the color scheme shared with Plasma."
             ShellToggle {
-                focusOnTab: true
                 checked: AppThemeService.enabled
                 onToggled: value => SettingsService.set("appearance.appsFollowTheme", value)
             }
@@ -147,7 +141,6 @@ GridLayout {
             label: "Use the shell accent in apps"
             hint: "KDE apps such as Dolphin use the accent for folder icons and selections. Plasma keeps its own colors: they are restored when you log out."
             ShellToggle {
-                focusOnTab: true
                 checked: AppThemeService.accentEnabled
                 onToggled: value => SettingsService.set("appearance.appsAccent", value)
             }
@@ -159,7 +152,6 @@ GridLayout {
             label: "Restore Plasma colors at logout"
             hint: "Plasma gets its previous colors back when you log out of this session, or at its next login after a crash. Turning the options above off restores them right away."
             ShellToggle {
-                focusOnTab: true
                 checked: AppThemeService.restoreOnLogout
                 onToggled: value => SettingsService.set("appearance.appsRestoreOnLogout", value)
             }
@@ -179,7 +171,6 @@ GridLayout {
             label: "Accent color"
             ShellText { text: "From wallpaper"; role: "small"; muted: true }
             ShellToggle {
-                focusOnTab: true
                 // Its own name: SettingRow would give it the row's, "Accent color".
                 accessibleName: "Accent color from wallpaper"
                 checked: SettingsService.value("appearance.accentFromWallpaper")
@@ -210,7 +201,6 @@ GridLayout {
         description: NightLightService.summary
 
         SegmentedControl {
-            focusOnTab: true
             Layout.fillWidth: true
             current: SettingsService.value("nightLight.mode")
             options: [{ value: "off", label: "Off" }, { value: "manual", label: "Always" }, { value: "schedule", label: "Schedule" }, { value: "sun", label: "Sunset" }]
@@ -219,7 +209,6 @@ GridLayout {
         SettingRow {
             label: "Color temperature"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("nightLight.temperature"))
                 options: [{ value: "5000", label: "Low" }, { value: "4000", label: "Medium" }, { value: "3200", label: "Strong" }]
@@ -230,7 +219,6 @@ GridLayout {
             visible: SettingsService.value("nightLight.mode") === "schedule"
             label: "Hours"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("nightLight.start") + "-" + SettingsService.value("nightLight.end")
                 options: [{ value: "19:00-07:00", label: "19–7" }, { value: "20:00-07:00", label: "20–7" }, { value: "21:00-06:00", label: "21–6" }, { value: "22:00-07:00", label: "22–7" }]
@@ -261,7 +249,6 @@ GridLayout {
             label: "On"
             hint: "Every frame goes through the filter while it is on, which costs the graphics card a little."
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("display.colorFilterOn") === true
                 onToggled: value => ScreenEffectsService.setFilterOn(value)
             }
@@ -270,7 +257,6 @@ GridLayout {
             Layout.fillWidth: true
             label: "Filter"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: ScreenEffectsService.filters
                 current: ScreenEffectsService.filter
@@ -326,7 +312,6 @@ GridLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
             ShellTextField {
-                focusOnTab: true
                 id: customColor
                 Layout.fillWidth: true
                 icon: "󰏘"
@@ -345,7 +330,6 @@ GridLayout {
                 border.color: Colors.borderStrong
             }
             ShellButton {
-                focusOnTab: true
                 text: "Apply"
                 enabledState: customColor.text.trim().length > 0
                 onClicked: panelSection.applyCustom()
@@ -377,7 +361,6 @@ GridLayout {
                 role: "small"; muted: true; wrapMode: Text.Wrap
             }
             ShellButton {
-                focusOnTab: true
                 text: PanelStyleService.lightColor ? "Use light theme" : "Use dark theme"
                 compact: true
                 onClicked: SettingsService.set("appearance.theme", PanelStyleService.lightColor ? "light" : "dark")
@@ -407,7 +390,6 @@ GridLayout {
         ListRow {
             Layout.fillWidth: true
             level: 1
-            focusOnTab: true
             icon: Icons.window
             title: "Individual windows"
             subtitle: panelSection.ownCount === 0 ? "All windows use the default transparency"
@@ -418,7 +400,6 @@ GridLayout {
                 spacing: Metrics.spaceSm
                 ShellButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    focusOnTab: true
                     visible: panelSection.ownCount > 0
                     icon: Icons.reset; text: "Use default for all"; compact: true
                     onClicked: PanelStyleService.resetAllOpacities()
@@ -475,7 +456,6 @@ GridLayout {
         SettingRow {
             label: "Blur"
             ShellSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 value: SettingsService.blurStrength
                 onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
@@ -499,7 +479,6 @@ GridLayout {
             label: "Window corners"
             hint: "App windows"
             IntegerSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 0; to: 32
                 value: SettingsService.windowRadius
@@ -511,7 +490,6 @@ GridLayout {
             label: "Shell corners"
             hint: "Panels, popups, cards and buttons"
             IntegerSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 0; to: 32
                 value: SettingsService.value("appearance.shellRadius")
@@ -525,7 +503,6 @@ GridLayout {
             label: "Round the screen corners"
             hint: "The display itself takes the window rounding, like a laptop bezel. It is the same in every mode."
             ShellToggle {
-                focusOnTab: true
                 checked: AppearanceService.screenCorners
                 onToggled: value => SettingsService.set("appearance.screenCorners", value)
             }
@@ -535,7 +512,6 @@ GridLayout {
             labelFills: true
             label: "Window borders"
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.borderEnabled
                 onToggled: value => SettingsService.set("appearance.borderEnabled", value)
             }
@@ -543,7 +519,6 @@ GridLayout {
         SettingRow {
             label: "Border width"
             IntegerSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 1; to: 8
                 enabledState: SettingsService.borderEnabled
@@ -555,7 +530,6 @@ GridLayout {
         SettingRow {
             label: "Gap between windows"
             IntegerSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 0; to: 30
                 value: SettingsService.gapsIn
@@ -566,7 +540,6 @@ GridLayout {
         SettingRow {
             label: "Gap to screen edge"
             IntegerSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 0; to: 60
                 value: SettingsService.gapsOut
@@ -578,7 +551,6 @@ GridLayout {
             label: "Animations"
             hint: "Full animates everything. Reduced keeps the fades and drops the movement, including a dragged window following the pointer. Off stops them entirely."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.animationMode
                 // Three, not four. Fast and Normal differed in a duration
@@ -601,7 +573,6 @@ GridLayout {
             // a window and the panel over it move at one rhythm. Off has
             // nothing to pace.
             ShellSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 enabledState: SettingsService.animationMode !== "off"
                 from: AnimationLogic.SPEED_MIN; to: AnimationLogic.SPEED_MAX
@@ -637,7 +608,6 @@ GridLayout {
         SettingRow {
             label: "Interface"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: root.fontFamilies
                 current: SettingsService.fontFamily
@@ -648,7 +618,6 @@ GridLayout {
         SettingRow {
             label: "Monospace"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: root.fontFamilies
                 current: SettingsService.monoFontFamily
@@ -660,7 +629,6 @@ GridLayout {
             label: "Text size"
             hint: "Scales every text in the shell; the settings window grows with it"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("appearance.fontScale"))
                 options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" },
@@ -679,7 +647,6 @@ GridLayout {
         SettingRow {
             label: "Theme"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: AppearanceService.cursorThemes.map(theme => ({ value: theme.name, label: theme.label }))
                 current: SettingsService.cursorTheme
@@ -689,7 +656,6 @@ GridLayout {
         SettingRow {
             label: "Size"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.cursorSize)
                 options: [{ value: "24", label: "24" }, { value: "32", label: "32" }, { value: "48", label: "48" }]
@@ -706,7 +672,6 @@ GridLayout {
                 role: "small"; muted: true; wrapMode: Text.Wrap
             }
             ShellButton {
-                focusOnTab: true
                 text: "Install …"
                 compact: true
                 onClicked: {
@@ -714,7 +679,7 @@ GridLayout {
                     PanelService.close()
                 }
             }
-            ShellButton { focusOnTab: true; icon: Icons.refresh; compact: true; variant: "ghost"; toolTip: "Refresh"; onClicked: AppearanceService.refreshCursorThemes() }
+            ShellButton { icon: Icons.refresh; compact: true; variant: "ghost"; toolTip: "Refresh"; onClicked: AppearanceService.refreshCursorThemes() }
         }
     }
 }

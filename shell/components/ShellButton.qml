@@ -28,7 +28,7 @@ Rectangle {
     // at all.
     property string toolTip: ""
     // Opt-in keyboard focus (forms); the ring shows wherever focus arrives.
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     signal clicked()
 
     property bool confirm: false

@@ -21,6 +21,7 @@ CardSection {
     padding: Metrics.spaceSm
 
     ListRow {
+        focusOnTab: false
         Layout.fillWidth: true
         level: 1
         icon: "󰖟"
@@ -29,7 +30,6 @@ CardSection {
         // The button is the control; the row only says what it is for.
         interactive: false
         ShellButton {
-            focusOnTab: true
             compact: true
             variant: "accent"
             text: "Sign in"

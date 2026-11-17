@@ -20,6 +20,7 @@ ColumnLayout {
                 { mode: "manual", label: "Until I turn it off", icon: "󰂛" }
             ]
             ListRow {
+                focusOnTab: false
                 required property var modelData
                 Layout.fillWidth: true
                 level: 1
@@ -47,6 +48,7 @@ ColumnLayout {
             labelFills: true
             label: "Mute automatically in fullscreen"
             ShellToggle {
+                focusOnTab: false
                 checked: SettingsService.value("notifications.suppressFullscreen")
                 onToggled: value => SettingsService.set("notifications.suppressFullscreen", value)
             }
@@ -58,6 +60,7 @@ ColumnLayout {
             // Gaming mode: that one has a Do Not Disturb of its own.
             label: "Mute automatically while a game is focused"
             ShellToggle {
+                focusOnTab: false
                 checked: SettingsService.value("notifications.suppressGames")
                 onToggled: value => SettingsService.set("notifications.suppressGames", value)
             }
@@ -67,6 +70,7 @@ ColumnLayout {
             labelFills: true
             label: "Mute automatically while sharing the screen"
             ShellToggle {
+                focusOnTab: false
                 checked: SettingsService.value("notifications.suppressSharing")
                 onToggled: value => SettingsService.set("notifications.suppressSharing", value)
             }

@@ -64,6 +64,7 @@ RowLayout {
         }
     }
     ShellButton {
+        focusOnTab: false
         toolTip: "Back"
         visible: root.showBack
         icon: Icons.back

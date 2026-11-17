@@ -56,7 +56,6 @@ ColumnLayout {
                 text: "Start"
                 variant: "surface"
                 compact: true
-                focusOnTab: true
                 onClicked: PanelService.open("welcome")
             }
         }
@@ -84,6 +83,7 @@ ColumnLayout {
         hint: "What this session and its packages still need. Steps with sudo are yours to run in a terminal; nothing here changes the system."
 
         ListRow {
+            focusOnTab: false
             Layout.fillWidth: true
             interactive: false
             icon: HealthService.running ? Icons.busy : HealthService.healthy ? Icons.check : Icons.warning
@@ -91,7 +91,6 @@ ColumnLayout {
             title: HealthService.summary
             subtitle: HealthService.running && HealthService.lastRun > 0 ? "Checking again …" : ""
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 text: HealthService.running ? "Checking …" : "Check again"
                 compact: true
@@ -151,7 +150,6 @@ ColumnLayout {
                     }
                     ShellButton {
                         Layout.alignment: Qt.AlignTop
-                        focusOnTab: true
                         visible: !!findingItem.finding && findingItem.finding.action.length > 0
                         text: findingItem.finding ? HealthService.actionLabel(findingItem.finding.action) : ""
                         compact: true
@@ -178,7 +176,6 @@ ColumnLayout {
                     }
                     ShellButton {
                         Layout.alignment: Qt.AlignTop
-                        focusOnTab: true
                         icon: Icons.copy
                         compact: true
                         variant: "ghost"
@@ -201,6 +198,7 @@ ColumnLayout {
         Repeater {
             model: ScriptModel { values: root.commits.map(commit => commit.hash) }
             ListRow {
+                focusOnTab: false
                 id: commitRow
                 required property string modelData
                 readonly property var commit: root.commits.find(item => item.hash === modelData) || null

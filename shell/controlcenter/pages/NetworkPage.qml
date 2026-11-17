@@ -49,6 +49,7 @@ ColumnLayout {
                 }
             }
             ShellToggle {
+                focusOnTab: false
                 accessibleName: "Wi-Fi"
                 checked: NetworkService.wifiEnabled
                 enabledState: NetworkService.wifiAvailable
@@ -80,6 +81,7 @@ ColumnLayout {
             // Kept rows, not rebuilt ones; see NetworkPopup.
             model: ScriptModel { values: NetworkService.networks }
             ListRow {
+                focusOnTab: false
                 level: 1
                 required property var modelData
                 width: parent.width
@@ -114,9 +116,10 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.wifiUsable
         spacing: Metrics.spaceSm
-        ShellButton { icon: "󰖩"; text: "Hidden network"; compact: true; onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, { page: "network" }) }
+        ShellButton { focusOnTab: false; icon: "󰖩"; text: "Hidden network"; compact: true; onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, { page: "network" }) }
         Item { Layout.fillWidth: true }
         ShellButton {
+            focusOnTab: false
             icon: "󰀂"; compact: true
             text: NetworkService.hotspotActive ? "Stop hotspot" : "Hotspot"
             variant: NetworkService.hotspotActive ? "accent" : "surface"
@@ -130,6 +133,7 @@ ColumnLayout {
     VpnList { Layout.fillWidth: true }
 
     ShellButton {
+        focusOnTab: false
         icon: Icons.settings; compact: true; variant: "ghost"
         text: NetworkService.vpns.length ? "Edit VPN and connections" : "Set up VPN"
         onClicked: NetworkService.openSystemDialog()

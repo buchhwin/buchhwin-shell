@@ -54,6 +54,7 @@ ColumnLayout {
     // has children, shown or not, so a hidden button there would keep an
     // empty slot and its spacing under every "No events today".
     ShellButton {
+        focusOnTab: false
         visible: root.all.length === 0 && (root.status === "disabled"
             || (root.status === "ok" && CalendarService.visibleCalendarCount === 0))
         icon: Icons.settings

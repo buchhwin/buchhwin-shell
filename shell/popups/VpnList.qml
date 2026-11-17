@@ -15,7 +15,6 @@ ScrollList {
     Repeater {
         model: NetworkService.vpns
         ListRow {
-            focusOnTab: true
             required property var modelData
             width: parent.width
             level: 1
@@ -26,7 +25,7 @@ ScrollList {
             subtitle: NetworkService.vpnStatus(modelData)
             active: modelData.active
             onClicked: NetworkService.setVpn(modelData.uuid, !NetworkService.vpnChecked(modelData))
-            ShellToggle { focusOnTab: true; checked: NetworkService.vpnChecked(modelData); onToggled: value => NetworkService.setVpn(modelData.uuid, value) }
+            ShellToggle { checked: NetworkService.vpnChecked(modelData); onToggled: value => NetworkService.setVpn(modelData.uuid, value) }
         }
     }
 }

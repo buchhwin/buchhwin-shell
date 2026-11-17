@@ -84,6 +84,7 @@ ColumnLayout {
             // (ipinfo.io sees this computer's address, so it is a button and
             // never automatic), or a city chosen in Settings.
             ShellButton {
+                focusOnTab: false
                 visible: root.status === "noLocation"
                 icon: Icons.location
                 text: "Find my place"
@@ -96,6 +97,7 @@ ColumnLayout {
                 }
             }
             ShellButton {
+                focusOnTab: false
                 visible: root.status === "noLocation"
                 text: "Choose a city …"
                 variant: "ghost"
@@ -103,6 +105,7 @@ ColumnLayout {
                 onClicked: PanelService.open("settings", { page: "calendar", section: "Weather" })
             }
             ShellButton {
+                focusOnTab: false
                 visible: root.status === "disabled"
                 icon: Icons.location
                 text: "Set location"
@@ -110,6 +113,7 @@ ColumnLayout {
                 onClicked: PanelService.open("settings", { page: "calendar", section: "Weather" })
             }
             ShellButton {
+                focusOnTab: false
                 visible: root.status === "error"
                 icon: Icons.refresh
                 text: "Retry"

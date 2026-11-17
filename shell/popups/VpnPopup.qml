@@ -41,7 +41,6 @@ PopupPanel {
         NetworkShares { Layout.fillWidth: true }
 
         ShellButton {
-            focusOnTab: true
             icon: Icons.settings; compact: true; variant: "ghost"
             text: "Edit VPN and connections"
             onClicked: NetworkService.openSystemDialog()

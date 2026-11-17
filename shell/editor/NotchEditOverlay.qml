@@ -439,6 +439,7 @@ Item {
                     color: Colors.solidSurface
                 }
                 ShellButton {
+                    focusOnTab: false
                     id: dropButton
                     anchors.fill: parent
                     icon: Icons.remove
@@ -477,6 +478,7 @@ Item {
                     color: Colors.solidSurface
                 }
                 ShellButton {
+                    focusOnTab: false
                     id: hopButton
                     anchors.fill: parent
                     icon: overlay.zone === "collapsed" ? Icons.collapse : Icons.raise

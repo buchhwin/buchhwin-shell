@@ -113,7 +113,6 @@ PopupPanel {
             // The chosen profile keeps its name, the others their glyph and
             // their name as a tooltip.
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 compact: true
                 current: String(PowerService.profile)
@@ -139,7 +138,6 @@ PopupPanel {
                 label: "Stay awake"
                 hint: "Pauses screen off, lock and sleep"
                 ShellToggle {
-                    focusOnTab: true
                     checked: IdleService.stayAwake
                     onToggled: value => { if (value !== IdleService.stayAwake) IdleService.toggleStayAwake() }
                 }

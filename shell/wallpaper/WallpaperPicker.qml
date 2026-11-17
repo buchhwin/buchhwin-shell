@@ -165,7 +165,6 @@ ShellPanel {
                 id: search
                 Layout.fillWidth: true
                 // In the Tab ring too, so Shift+Tab finds the way back.
-                focusOnTab: true
                 icon: Icons.search
                 placeholder: "Search wallpapers …"
                 onTextChanged: root.query = text
@@ -185,14 +184,12 @@ ShellPanel {
             // and Shift+Tab from the field reach them (the arrows stay the
             // grid's).
             ShellButton {
-                focusOnTab: true
                 icon: Icons.folder; text: "Folder"; compact: true
                 onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close("wallpaperPicker") }
             }
             // The KDE folder dialog is a window of its own; the picker holds
             // the keyboard, so it steps aside rather than sit on top of it.
             ShellButton {
-                focusOnTab: true
                 icon: Icons.modify; text: "Change"; compact: true
                 onClicked: { PanelService.close("wallpaperPicker"); WallpaperService.chooseFolder() }
             }
@@ -230,7 +227,6 @@ ShellPanel {
         SegmentedControl {
             Layout.fillWidth: true
             visible: Quickshell.screens.length > 1
-            focusOnTab: true
             accessibleName: "Set it on"
             compact: true
             current: root.target

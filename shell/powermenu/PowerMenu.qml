@@ -130,12 +130,11 @@ ShellPanel {
                 visible: root.pending !== null
                 spacing: Metrics.spaceSm
                 Item { Layout.fillWidth: true }
-                ShellButton { focusOnTab: true; text: "Cancel"; onClicked: root.pendingAction = "" }
+                ShellButton { text: "Cancel"; onClicked: root.pendingAction = "" }
                 // Danger, like every other second click that destroys
                 // something in the shell (ShellButton's armed state): only
                 // what ends the session asks first, and it closes every app.
                 ShellButton {
-                    focusOnTab: true
                     text: root.pending ? root.pending.label : ""
                     variant: "danger"
                     onClicked: root.run(root.pendingAction)

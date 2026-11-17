@@ -25,7 +25,6 @@ PopupPanel {
         spacing: Metrics.pageGap
 
         ShellButton {
-            focusOnTab: true
             Layout.fillWidth: true
             icon: "󰈊"
             text: "Pick a color"
@@ -110,7 +109,6 @@ PopupPanel {
         // The whole history, for good: it asks twice, as the clipboard's
         // "Clear" does, and is only there while there is something to clear.
         ShellButton {
-            focusOnTab: true
             Layout.alignment: Qt.AlignRight
             visible: ColorPickerService.history.length > 0
             icon: Icons.remove

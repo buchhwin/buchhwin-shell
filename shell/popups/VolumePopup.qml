@@ -28,7 +28,6 @@ PopupPanel {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
                     iconSize: Metrics.iconMd
                     variant: "ghost"; compact: true
@@ -37,7 +36,6 @@ PopupPanel {
                     onClicked: AudioService.toggleMute(AudioService.sink)
                 }
                 ShellSlider {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     // Named on the slider, as the control center's audio page
                     // names its own: the glyph and the figure beside it are
@@ -66,7 +64,6 @@ PopupPanel {
                 // identity, AudioService's lists do not.
                 model: ScriptModel { values: AudioService.sinks }
                 ListRow {
-                    focusOnTab: true
                     level: 1
                     required property var modelData
                     // The port as the title, the card under it
@@ -117,7 +114,6 @@ PopupPanel {
             Layout.fillWidth: true
             padding: Metrics.spaceSm
             ListRow {
-                focusOnTab: true
                 Layout.fillWidth: true
                 level: 1
                 // The input's port ("Digital Microphone") where the card
@@ -132,7 +128,6 @@ PopupPanel {
                     : device
                 onClicked: AudioService.toggleMute(AudioService.source)
                 ShellToggle {
-                    focusOnTab: true
                     checked: !AudioService.micMuted
                     enabledState: AudioService.source !== null
                     onToggled: AudioService.toggleMute(AudioService.source)

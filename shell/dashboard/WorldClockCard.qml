@@ -107,6 +107,7 @@ CardSection {
         spacing: Metrics.spaceSm
         ShellText { Layout.fillWidth: true; text: "World clock"; role: "title"; elide: Text.ElideRight }
         ShellButton {
+            focusOnTab: false
             icon: root.editing ? Icons.check : Icons.modify
             variant: root.editing ? "accent" : "ghost"
             compact: true
@@ -185,6 +186,7 @@ CardSection {
         title: "No places yet"
         description: row ? "" : "Add the places of the people you work with"
         ShellButton {
+            focusOnTab: false
             icon: Icons.add
             text: "Add a place"
             compact: true
@@ -204,6 +206,7 @@ CardSection {
         maxHeight: Math.max(Metrics.controlHeight, root.cellHeight - root.padding * 2 - header.implicitHeight - root.spacing)
 
         ShellTextField {
+            focusOnTab: false
             id: search
             width: parent.width
             visible: root.zones.length < Logic.LIMIT
@@ -222,6 +225,7 @@ CardSection {
         Repeater {
             model: root.suggestions
             ListRow {
+                focusOnTab: false
                 required property var modelData
                 width: parent.width
                 compact: true
@@ -234,6 +238,7 @@ CardSection {
         Repeater {
             model: root.editing ? root.zones : []
             ListRow {
+                focusOnTab: false
                 required property string modelData
                 width: parent.width
                 compact: true
@@ -241,6 +246,7 @@ CardSection {
                 title: Logic.cityOf(modelData)
                 subtitle: modelData
                 ShellButton {
+                    focusOnTab: false
                     icon: Icons.remove
                     variant: "ghost"
                     compact: true

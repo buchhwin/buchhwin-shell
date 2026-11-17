@@ -29,7 +29,6 @@ PopupPanel {
             SegmentedControl {
                 Layout.fillWidth: true
                 compact: true
-                focusOnTab: true
                 current: LayoutService.activeMode
                 options: LayoutService.modeNames.map(name => ({
                     value: name,
@@ -45,7 +44,6 @@ PopupPanel {
                 label: "Automatic"
                 hint: "Laptop without, Desk with an external display"
                 ShellToggle {
-                    focusOnTab: true
                     checked: SettingsService.value("desktop.autoProfile")
                     onToggled: value => SettingsService.set("desktop.autoProfile", value)
                 }
@@ -66,7 +64,6 @@ PopupPanel {
                     // that only fills a layout is a row with no width at all.
                     width: parent.width
                     level: 1
-                    focusOnTab: true
                     icon: Profile.profileIcon()
                     title: LayoutService.profileLabelOf(modelData)
                     subtitle: LayoutService.modeSummary(modelData)

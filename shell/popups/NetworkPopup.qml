@@ -52,6 +52,7 @@ PopupPanel {
             visible: NetworkService.wiredConnected
             padding: Metrics.spaceSm
             ListRow {
+                focusOnTab: false
                 Layout.fillWidth: true
                 level: 1
                 icon: "󰈀"
@@ -98,7 +99,6 @@ PopupPanel {
                     // WifiNetwork objects stay the same, so rows are kept.
                     model: ScriptModel { values: NetworkService.networks }
                     ListRow {
-                        focusOnTab: true
                         level: 1
                         required property var modelData
                         width: parent.width

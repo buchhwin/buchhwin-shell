@@ -29,7 +29,6 @@ ColumnLayout {
             title: "Current wallpaper"
 
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 visible: Quickshell.screens.length > 1
                 current: root.target
@@ -76,16 +75,14 @@ ColumnLayout {
             Flow {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
-                ShellButton { focusOnTab: true; icon: Icons.previous; text: "Previous"; compact: true; onClicked: WallpaperService.next(-1) }
-                ShellButton { focusOnTab: true; icon: Icons.next; text: "Next"; compact: true; onClicked: WallpaperService.next(1) }
+                ShellButton { icon: Icons.previous; text: "Previous"; compact: true; onClicked: WallpaperService.next(-1) }
+                ShellButton { icon: Icons.next; text: "Next"; compact: true; onClicked: WallpaperService.next(1) }
                 ShellButton {
-                    focusOnTab: true
                     visible: root.target.length > 0 && WallpaperService.hasOwn(root.target)
                     icon: Icons.reset; text: "Same as all"; compact: true
                     onClicked: WallpaperService.resetScreen(root.target)
                 }
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.folder; text: "Open folder"; compact: true
                     onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close() }
                 }
@@ -102,12 +99,11 @@ ColumnLayout {
                 Layout.fillWidth: true
                 labelFills: true
                 label: "Slideshow"
-                ShellToggle { focusOnTab: true; checked: WallpaperService.slideshow; onToggled: value => SettingsService.set("wallpaper.slideshow", value) }
+                ShellToggle { checked: WallpaperService.slideshow; onToggled: value => SettingsService.set("wallpaper.slideshow", value) }
             }
             SettingRow {
                 label: "Interval"
                 SegmentedControl {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     current: String(WallpaperService.intervalMinutes)
                     options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "60 min" }]
@@ -117,7 +113,6 @@ ColumnLayout {
             SettingRow {
                 label: "Order"
                 SegmentedControl {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     current: WallpaperService.order
                     options: [{ value: "sequential", label: "In order" }, { value: "random", label: "Random" }]
@@ -127,7 +122,6 @@ ColumnLayout {
             SettingRow {
                 label: "Uses"
                 SegmentedControl {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     current: WallpaperService.slideshowSource
                     options: [{ value: "all", label: "All images" },
@@ -143,7 +137,6 @@ ColumnLayout {
                 label: "Folder"
                 hint: "The subfolders of the wallpaper folder. Make a folder, put wallpapers in it, and the rotation can stay inside it."
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     options: WallpaperService.groups.map(name => ({ value: name, label: name }))
                     current: WallpaperService.slideshowFolder
@@ -192,12 +185,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.modify; text: "Choose folder …"; compact: true
                     onClicked: { PanelService.close(); WallpaperService.chooseFolder() }
                 }
                 ShellButton {
-                    focusOnTab: true
                     visible: !WallpaperService.folderIsDefault
                     icon: Icons.reset; text: "Default folder"; compact: true
                     onClicked: WallpaperService.useDefaultFolder()
@@ -234,7 +225,6 @@ ColumnLayout {
                 hint: "While this is on, the wallpaper you pick is kept for the theme you are in."
                     + (WallpaperService.slideshow ? " Not while the slideshow runs." : "")
                 ShellToggle {
-                    focusOnTab: true
                     checked: WallpaperService.themePair
                     onToggled: value => SettingsService.set("wallpaper.themePair", value)
                 }
@@ -247,14 +237,12 @@ ColumnLayout {
                 RowLayout {
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         compact: true
                         text: "Use current"
                         enabledState: WallpaperService.current.length > 0
                         onClicked: WallpaperService.setThemeWallpaper(false, WallpaperService.current)
                     }
                     ShellButton {
-                        focusOnTab: true
                         compact: true
                         variant: "ghost"
                         icon: Icons.reset
@@ -272,14 +260,12 @@ ColumnLayout {
                 RowLayout {
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         compact: true
                         text: "Use current"
                         enabledState: WallpaperService.current.length > 0
                         onClicked: WallpaperService.setThemeWallpaper(true, WallpaperService.current)
                     }
                     ShellButton {
-                        focusOnTab: true
                         compact: true
                         variant: "ghost"
                         icon: Icons.reset
@@ -302,7 +288,7 @@ ColumnLayout {
             + (WallpaperService.slideshowSource === "chosen" ? " The tick picks an image for the slideshow." : "")
 
         RowLayout {
-            ShellButton { focusOnTab: true; icon: Icons.add; text: "Add images …"; compact: true; onClicked: { PanelService.close(); WallpaperService.importImages() } }
+            ShellButton { icon: Icons.add; text: "Add images …"; compact: true; onClicked: { PanelService.close(); WallpaperService.importImages() } }
         }
 
         // The picker has had a keyboard since it was built - arrows to move,

@@ -193,7 +193,6 @@ ColumnLayout {
                 wrapMode: Text.Wrap
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.undo; text: "Undo"; compact: true
                 onClicked: page.undoPreset()
             }
@@ -207,7 +206,6 @@ ColumnLayout {
             hint: "What the dock holds and where - its apps, a start button, the clock or any other bar widget - in the layout editor ("
                 + ShortcutService.keyHint("SUPER + ALT + E", true) + ", \"Dock\"). The Taskbar preset brings a start button too."
             ShellButton {
-                focusOnTab: true
                 icon: Icons.arrange; text: "Edit in the editor"; compact: true
                 onClicked: {
                     if (!page.enabled) SettingsService.set("dock.enabled", true)
@@ -230,7 +228,6 @@ ColumnLayout {
             label: "Show the dock"
             hint: ShortcutService.keyHint("SUPER + SHIFT + D", true) + " turns it on as well, and after that shows it and gives it the keyboard."
             ShellToggle {
-                focusOnTab: true
                 checked: page.enabled
                 onToggled: value => SettingsService.set("dock.enabled", value)
             }
@@ -239,7 +236,6 @@ ColumnLayout {
             label: "Visibility"
             hint: "Hide for windows: the dock goes away as soon as a window touches it and comes back at the screen edge or with the key. Always: windows keep clear of it. Edge or key: it only comes when you ask."
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Visibility"
@@ -253,7 +249,6 @@ ColumnLayout {
         SettingRow {
             label: "Position"
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Position"
@@ -266,7 +261,6 @@ ColumnLayout {
             label: "Width"
             hint: "Fit: as long as what is on it, in the middle. Whole edge: along the full edge of the screen, like a taskbar."
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Width"
@@ -286,7 +280,6 @@ ColumnLayout {
         SettingRow {
             label: "Icon size"
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Icon size"
@@ -301,7 +294,6 @@ ColumnLayout {
             label: "Shape"
             hint: "Floating: a panel at a distance from the edge. On the edge: on the screen's edge itself, shaped like the notch - black, rounded into the edge, with its shadow. With the bar on the same edge the dock floats beyond it."
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Shape"
@@ -313,7 +305,6 @@ ColumnLayout {
         SettingRow {
             label: "Distance from the edge"
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled && !DockService.attached
                 Layout.fillWidth: true
                 accessibleName: "Distance from the edge"
@@ -367,7 +358,6 @@ ColumnLayout {
             label: "Running apps of"
             hint: "Every dock lists the running apps of all screens, or each lists only those with a window on its own screen. Pinned apps are on every dock either way."
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Running apps of"
@@ -382,7 +372,6 @@ ColumnLayout {
             hint: Animations.motionEnabled ? "The icon under the pointer and its neighbours grow."
                 : "Needs full animations (Settings > Appearance > Animations)."
             ShellToggle {
-                focusOnTab: true
                 enabledState: page.enabled && Animations.motionEnabled
                 checked: SettingsService.value("dock.magnification") === true
                 onToggled: value => SettingsService.set("dock.magnification", value)
@@ -394,7 +383,6 @@ ColumnLayout {
             label: "Click on the app in front"
             hint: "Minimize: as on a Windows or KDE taskbar - the next click brings the window back. Next window: its other windows in turn."
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Click on the app in front"
@@ -428,7 +416,6 @@ ColumnLayout {
             label: "Start button"
             hint: "What the Saturn on the dock opens: the start menu (pinned and frequent apps, all apps, your folders, lock and power) or the launcher."
             SegmentedControl {
-                focusOnTab: true
                 enabledState: page.enabled
                 Layout.fillWidth: true
                 accessibleName: "Start button"
@@ -450,7 +437,6 @@ ColumnLayout {
             // jumps inside Settings, after the words where it reads as going
             // on; leavesPanel is for what opens Settings from somewhere else.
             ShellButton {
-                focusOnTab: true
                 trailingIcon: Icons.forward; text: "Default apps"; variant: "ghost"; compact: true
                 onClicked: PanelService.open("settings", { page: "defaultApps" })
             }
@@ -464,6 +450,7 @@ ColumnLayout {
             id: pinRepeater
             model: page.pinRows
             ListRow {
+                focusOnTab: false
                 id: pinRow
                 required property var modelData
                 required property int index
@@ -486,7 +473,6 @@ ColumnLayout {
                     spacing: Metrics.spaceXxs
                     ShellButton {
                         id: earlierButton
-                        focusOnTab: true
                         icon: Icons.raise
                         variant: "ghost"
                         compact: true
@@ -497,7 +483,6 @@ ColumnLayout {
                     }
                     ShellButton {
                         id: laterButton
-                        focusOnTab: true
                         icon: Icons.collapse
                         variant: "ghost"
                         compact: true
@@ -507,7 +492,6 @@ ColumnLayout {
                     }
                     // Asks first, like the launcher's pins on its page.
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.remove
                         variant: "ghost"
                         compact: true
@@ -547,7 +531,6 @@ ColumnLayout {
             hint: "Minimizes a window when its app's own minimize button asks, for the apps whose request Hyprland reports. Hyprland 0.56 reports none from GTK apps, on Wayland or X11, so their buttons still do nothing; "
                 + ShortcutService.keyHint("SUPER + H", true) + " and the dock's menu minimize every window. Only for the app in front: a game that minimizes itself when it loses the focus stays where it is."
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("windows.minimizeRequests") !== false
                 onToggled: value => SettingsService.set("windows.minimizeRequests", value)
             }
@@ -565,7 +548,6 @@ ColumnLayout {
             label: "Transparency"
             hint: own ? "Its own value. The reset button goes back to the panels' default." : "The panels' default."
             ShellSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 // To nothing at all: the apps on the wallpaper.
                 from: PanelStyleService.minOpacityFor("dock"); to: 1
@@ -579,7 +561,6 @@ ColumnLayout {
                 role: "small"
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.reset; variant: "ghost"; compact: true
                 toolTip: "Use default"
                 enabledState: transparencyRow.own

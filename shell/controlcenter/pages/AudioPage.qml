@@ -27,6 +27,7 @@ GridLayout {
         Repeater {
             model: ScriptModel { values: AudioService.sinks }
             ListRow {
+                focusOnTab: false
                 level: 1
                 required property var modelData
                 // The port as the title, the card under it: the whole
@@ -43,8 +44,8 @@ GridLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            ShellButton { toolTip: AudioService.muted ? "Unmute" : "Mute"; icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted); variant: "ghost"; compact: true; onClicked: AudioService.toggleMute(AudioService.sink) }
-            ShellSlider { Layout.fillWidth: true; accessibleName: "Output volume"; value: AudioService.volume; onMoved: value => AudioService.setVolume(AudioService.sink, value) }
+            ShellButton { focusOnTab: false; toolTip: AudioService.muted ? "Unmute" : "Mute"; icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted); variant: "ghost"; compact: true; onClicked: AudioService.toggleMute(AudioService.sink) }
+            ShellSlider { focusOnTab: false; Layout.fillWidth: true; accessibleName: "Output volume"; value: AudioService.volume; onMoved: value => AudioService.setVolume(AudioService.sink, value) }
             // A fixed width with even digits, as in the volume popup: the
             // slider beside it no longer changes length while it is dragged.
             ShellText {
@@ -76,6 +77,7 @@ GridLayout {
         Repeater {
             model: ScriptModel { values: AudioService.sources }
             ListRow {
+                focusOnTab: false
                 level: 1
                 required property var modelData
                 readonly property var parts: AudioService.labelParts(modelData, AudioService.sources)
@@ -89,8 +91,8 @@ GridLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            ShellButton { toolTip: AudioService.micMuted ? "Unmute microphone" : "Mute microphone"; icon: AudioService.micMuted ? "󰍭" : "󰍬"; variant: "ghost"; compact: true; onClicked: AudioService.toggleMute(AudioService.source) }
-            ShellSlider { Layout.fillWidth: true; accessibleName: "Input volume"; value: AudioService.micVolume; onMoved: value => AudioService.setVolume(AudioService.source, value) }
+            ShellButton { focusOnTab: false; toolTip: AudioService.micMuted ? "Unmute microphone" : "Mute microphone"; icon: AudioService.micMuted ? "󰍭" : "󰍬"; variant: "ghost"; compact: true; onClicked: AudioService.toggleMute(AudioService.source) }
+            ShellSlider { focusOnTab: false; Layout.fillWidth: true; accessibleName: "Input volume"; value: AudioService.micVolume; onMoved: value => AudioService.setVolume(AudioService.source, value) }
             ShellText {
                 Layout.minimumWidth: Metrics.iconXl
                 horizontalAlignment: Text.AlignRight

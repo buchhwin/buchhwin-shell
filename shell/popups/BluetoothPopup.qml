@@ -75,7 +75,6 @@ PopupPanel {
                 Repeater {
                     model: ScriptModel { values: section.list }
                     ListRow {
-                        focusOnTab: true
                         level: 1
                         required property var modelData
                         width: parent.width
@@ -85,7 +84,6 @@ PopupPanel {
                         active: modelData.connected
                         onClicked: BluetoothService.toggleConnection(modelData)
                         ShellButton {
-                            focusOnTab: true
                             compact: true
                             variant: modelData.connected ? "ghost" : "surface"
                             enabledState: !modelData.pairing

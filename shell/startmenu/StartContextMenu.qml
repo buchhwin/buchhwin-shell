@@ -80,6 +80,7 @@ FocusScope {
             Repeater {
                 model: root.rows
                 ListRow {
+                    focusOnTab: false
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true

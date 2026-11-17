@@ -37,7 +37,6 @@ ColumnLayout {
             ShellIcon { glyph: Icons.lock; size: Metrics.iconLg; color: Colors.accentForeground }
             ShellText { Layout.fillWidth: true; text: ShortcutService.keyHint("SUPER + L", true) + " locks the screen"; muted: true }
             ShellButton {
-                focusOnTab: true
                 text: "Lock now"
                 icon: Icons.lock
                 variant: "accent"
@@ -63,7 +62,6 @@ ColumnLayout {
             Repeater {
                 model: Lock.missing(LayoutService.lockTypes)
                 ShellButton {
-                    focusOnTab: true
                     required property var modelData
                     icon: modelData.icon
                     text: modelData.label
@@ -79,7 +77,6 @@ ColumnLayout {
             label: "Back to the default arrangement"
             hint: "Time, date and the player, as the lock screen started out"
             ShellButton {
-                focusOnTab: true
                 text: "Reset"
                 variant: "danger"
                 confirm: true
@@ -108,7 +105,6 @@ ColumnLayout {
                 label: optionRow.modelData.label
                 hint: optionRow.modelData.hint
                 ShellToggle {
-                    focusOnTab: true
                     checked: SettingsService.value(optionRow.modelData.key)
                     onToggled: value => SettingsService.set(optionRow.modelData.key, value)
                 }
@@ -127,6 +123,7 @@ ColumnLayout {
                ? " A password dialog that takes the finger waits ten seconds for it, then asks for the password; the login screen and sudo stay as they are." : "")
 
         ListRow {
+            focusOnTab: false
             Layout.fillWidth: true
             interactive: false
             icon: "󰈷"
@@ -140,7 +137,6 @@ ColumnLayout {
                    : FingerprintService.fingers.length + " fingers enrolled")
                   + (FingerprintService.preview ? " · preview data" : "")
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 compact: true
                 variant: "ghost"
@@ -163,7 +159,6 @@ ColumnLayout {
                     + (FingerprintService.systemOnly ? " The login screen, sudo and password dialogs go through PAM, where the reader is on system-wide." : "")
                     + (root.pamLineMissing ? " On Arch the reader goes into the lock screen's own PAM file: in system-auth the login screen and sudo would wait for the finger, and a finger login cannot open the wallet." : "")
                 SegmentedControl {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     current: FingerprintService.mode
                     options: [
@@ -207,7 +202,6 @@ ColumnLayout {
                         wrapMode: Text.Wrap
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.copy
                         text: "Copy command"
                         onClicked: Quickshell.clipboardText = DistroService.fingerprintOffCommand
@@ -246,7 +240,6 @@ ColumnLayout {
                         wrapMode: Text.Wrap
                     }
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.copy
                         text: "Copy command"
                         onClicked: Quickshell.clipboardText = DistroService.fingerprintOnCommand
@@ -299,7 +292,6 @@ ColumnLayout {
                         wrapMode: Text.Wrap
                     }
                     ShellButton {
-                        focusOnTab: true
                         visible: polkitNote.answer === "off"
                         icon: Icons.copy
                         text: "Copy command"
@@ -320,7 +312,6 @@ ColumnLayout {
                         wrapMode: Text.Wrap
                     }
                     ShellButton {
-                        focusOnTab: true
                         visible: polkitNote.answer !== "system"
                         icon: Icons.copy
                         text: polkitNote.answer === "on" ? "Copy command" : "Copy the way back"
@@ -333,6 +324,7 @@ ColumnLayout {
         Repeater {
             model: FingerprintService.fingers
             ListRow {
+                focusOnTab: false
                 id: fingerRow
                 required property string modelData
                 Layout.fillWidth: true
@@ -342,7 +334,6 @@ ColumnLayout {
                 subtitle: FingerprintService.deleting === modelData ? "Deleting …"
                     : root.pamLineMissing ? "Enrolled" : "Unlocks the lock screen"
                 ShellButton {
-                    focusOnTab: true
                     text: "Delete"
                     icon: Icons.remove
                     compact: true
@@ -358,7 +349,6 @@ ColumnLayout {
 
         // Enroll: pick a finger, then follow the reader.
         ShellButton {
-            focusOnTab: true
             visible: FingerprintService.available && !root.enrollOpen && root.enrollment === null
             text: "Enroll finger …"
             icon: Icons.add
@@ -380,7 +370,6 @@ ColumnLayout {
                 label: "Finger"
                 hint: "Settings steps aside while the system asks for your password. Place the finger on the reader several times, moving it slightly each time."
                 ShellSelect {
-                    focusOnTab: true
                     Layout.fillWidth: true
                     options: FingerprintService.fingerOptions
                     current: root.enrollFinger
@@ -390,7 +379,6 @@ ColumnLayout {
             RowLayout {
                 spacing: Metrics.spaceSm
                 ShellButton {
-                    focusOnTab: true
                     text: "Start"
                     icon: "󰈷"
                     variant: "accent"
@@ -399,7 +387,6 @@ ColumnLayout {
                     onClicked: FingerprintService.enroll(root.enrollFinger)
                 }
                 ShellButton {
-                    focusOnTab: true
                     text: "Cancel"
                     compact: true
                     onClicked: root.enrollOpen = false
@@ -465,14 +452,12 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         visible: FingerprintService.enrolling
                         text: FingerprintService.cancelling ? "Canceling …" : "Cancel"
                         compact: true
                         onClicked: FingerprintService.cancel()
                     }
                     ShellButton {
-                        focusOnTab: true
                         visible: root.enrollment !== null && root.enrollment.finished && !root.enrollment.success
                         text: "Try again"
                         compact: true
@@ -483,7 +468,6 @@ ColumnLayout {
                         }
                     }
                     ShellButton {
-                        focusOnTab: true
                         visible: root.enrollment !== null && root.enrollment.finished
                         text: "Done"
                         variant: "accent"
@@ -526,6 +510,7 @@ ColumnLayout {
             + " Each wrong PIN counts against the key's own tries (8 on a YubiKey); when they run out, its FIDO part has to be reset, which removes those other sign-ins too."
 
         ListRow {
+            focusOnTab: false
             Layout.fillWidth: true
             interactive: false
             icon: Icons.securityKey
@@ -541,7 +526,6 @@ ColumnLayout {
                   + (SecurityKeyService.pinRetries >= 0
                      ? " · PIN: " + SecurityKeyService.pinRetries + (SecurityKeyService.pinRetries === 1 ? " try left" : " tries left") : "")
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 compact: true
                 variant: "ghost"
@@ -555,7 +539,6 @@ ColumnLayout {
             label: "Use security key"
             hint: "Automatic asks a plugged-in key first. Off leaves it out and keeps everything set up."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SecurityKeyService.mode
                 options: [
@@ -568,7 +551,6 @@ ColumnLayout {
         RowLayout {
             spacing: Metrics.spaceSm
             ShellButton {
-                focusOnTab: true
                 visible: !SecurityKeyService.setUp || SecurityKeyService.outdated
                 icon: Icons.securityKey
                 text: SecurityKeyService.busy ? "In the terminal …" : SecurityKeyService.setUp ? "Update …" : "Set up …"
@@ -578,7 +560,6 @@ ColumnLayout {
                 onClicked: SecurityKeyService.run("setup")
             }
             ShellButton {
-                focusOnTab: true
                 visible: SecurityKeyService.setUp
                 icon: Icons.add
                 text: "Add another key …"
@@ -587,7 +568,6 @@ ColumnLayout {
                 onClicked: SecurityKeyService.run("add")
             }
             ShellButton {
-                focusOnTab: true
                 visible: SecurityKeyService.state.service === true
                 text: "Turn off …"
                 compact: true

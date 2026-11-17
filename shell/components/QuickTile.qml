@@ -126,6 +126,7 @@ ShellCard {
             visible: text.length > 0
         }
         ShellToggle {
+            focusOnTab: false
             Layout.alignment: Qt.AlignHCenter
             // The tile's title is what the switch turns on and off.
             accessibleName: root.title
@@ -165,6 +166,7 @@ ShellCard {
         ColumnLayout {
             spacing: Metrics.spaceXxs
             ShellToggle {
+                focusOnTab: false
                 accessibleName: root.title
                 visible: root.showToggle
                 checked: root.checked

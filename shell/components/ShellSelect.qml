@@ -15,7 +15,7 @@ ColumnLayout {
     property real listHeight: Metrics.selectListHeight
     property bool previewFonts: false
     property string placeholder: ""
-    property bool focusOnTab: false
+    property bool focusOnTab: true
     property string accessibleName: ""
     // Dimmed, and then it neither opens nor steps, by key, click or screen
     // reader - the pattern of ShellButton's and ShellToggle's `enabledState`.

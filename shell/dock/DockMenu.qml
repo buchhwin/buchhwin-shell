@@ -83,7 +83,6 @@ ShellPanel {
                         required property var modelData
                         Layout.fillWidth: true
                         compact: true
-                        focusOnTab: true
                         // The windows' titles are the windows' own strings:
                         // ListRow draws them as plain text.
                         readonly property string windowTitle: modelData.kind === "window" ? DockService.titleOf(modelData.address) : ""

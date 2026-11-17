@@ -41,7 +41,6 @@ ColumnLayout {
             // their identity (ScriptModel).
             model: ScriptModel { values: AudioService.sinks }
             ListRow {
-                focusOnTab: true
                 level: 1
                 required property var modelData
                 // The port as the title and the card beside "In use", as in
@@ -59,7 +58,6 @@ ColumnLayout {
         SettingRow {
             label: "Volume"
             ShellButton {
-                focusOnTab: true
                 icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
                 variant: "ghost"
                 compact: true
@@ -67,7 +65,6 @@ ColumnLayout {
                 onClicked: AudioService.toggleMute(AudioService.sink)
             }
             ShellSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 value: AudioService.volume
                 onMoved: value => AudioService.setVolume(AudioService.sink, value)
@@ -86,7 +83,6 @@ ColumnLayout {
         Repeater {
             model: ScriptModel { values: AudioService.sources }
             ListRow {
-                focusOnTab: true
                 level: 1
                 required property var modelData
                 // The port as the title and the card beside "In use", as in
@@ -104,7 +100,6 @@ ColumnLayout {
         SettingRow {
             label: "Input volume"
             ShellButton {
-                focusOnTab: true
                 icon: AudioService.micMuted ? "󰍭" : "󰍬"
                 variant: "ghost"
                 compact: true
@@ -112,7 +107,6 @@ ColumnLayout {
                 onClicked: AudioService.toggleMute(AudioService.source)
             }
             ShellSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 value: AudioService.micVolume
                 onMoved: value => AudioService.setVolume(AudioService.source, value)
@@ -199,7 +193,6 @@ ColumnLayout {
             hint: MprisService.visualizerMissing ? "cava is not installed. " + DistroService.installHint("cava")
                 : "Bars that move with the sound while something plays. Not with reduced motion."
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("desktop.mediaVisualizer") === true
                 onToggled: value => SettingsService.set("desktop.mediaVisualizer", value)
             }

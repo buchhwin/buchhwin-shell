@@ -38,7 +38,6 @@ EditorPanel {
                 required property var modelData
                 required property int index
                 Layout.fillWidth: true
-                focusOnTab: true
                 compact: true
                 icon: (WidgetRegistry.type(modelData.type) || { icon: "󰘔" }).icon
                 title: (WidgetRegistry.type(modelData.type) || { label: modelData.type }).label
@@ -54,7 +53,6 @@ EditorPanel {
         spacing: Metrics.spaceSm
         SectionLabel { text: "Display" }
         SegmentedControl {
-            focusOnTab: true
             accessibleName: "Display"
             Layout.fillWidth: true
             current: panel.currentItem ? panel.currentItem.display : "full"
@@ -68,7 +66,6 @@ EditorPanel {
         SectionLabel { visible: panel.itemSized; text: "Item size" }
         SegmentedControl {
             visible: panel.itemSized
-            focusOnTab: true
             accessibleName: "Item size"
             Layout.fillWidth: true
             current: panel.currentItem ? (panel.currentItem.size || "small") : "small"
@@ -87,7 +84,6 @@ EditorPanel {
             Layout.fillWidth: true
             spacing: Metrics.spaceXs
             ShellButton {
-                focusOnTab: true
                 icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move item left"
                 enabledState: panel.editor.barItem > 0
                 onClicked: {
@@ -97,7 +93,6 @@ EditorPanel {
                 }
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move item right"
                 enabledState: panel.pill !== null && panel.editor.barItem < panel.pill.items.length - 1
                 onClicked: {
@@ -109,7 +104,6 @@ EditorPanel {
             Item { Layout.fillWidth: true }
             ShellButton {
                 visible: panel.pill !== null && panel.pill.items.length > 1
-                focusOnTab: true
                 icon: "󰤼"; text: "Split off"; compact: true
                 onClicked: {
                     LayoutService.pillSplit(panel.target, panel.pill.id, panel.editor.barItem)
@@ -119,7 +113,6 @@ EditorPanel {
         }
         ShellButton {
             Layout.fillWidth: true
-            focusOnTab: true
             icon: Icons.remove; text: "Remove item"; variant: "danger"
             onClicked: {
                 const id = panel.pill.id
@@ -134,7 +127,6 @@ EditorPanel {
         spacing: Metrics.spaceSm
         SectionLabel { text: "Zone" }
         SegmentedControl {
-            focusOnTab: true
             accessibleName: "Zone"
             Layout.fillWidth: true
             current: panel.place ? panel.place.zone : "center"
@@ -150,14 +142,13 @@ EditorPanel {
         RowLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceXs
-            ShellButton { focusOnTab: true; icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move left"
+            ShellButton { icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move left"
                 onClicked: LayoutService.pillMove(panel.target, panel.pill.id, -1) }
-            ShellButton { focusOnTab: true; icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move right"
+            ShellButton { icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move right"
                 onClicked: LayoutService.pillMove(panel.target, panel.pill.id, 1) }
             Item { Layout.fillWidth: true }
             ShellButton {
                 visible: panel.place !== null && panel.place.index < panel.zones[panel.place.zone].length - 1
-                focusOnTab: true
                 icon: "󰘞"; text: "Merge"; compact: true; toolTip: "Merge with the next " + panel.unit.toLowerCase()
                 onClicked: LayoutService.pillMerge(panel.target, panel.pill.id)
             }
@@ -166,7 +157,6 @@ EditorPanel {
 
     ShellButton {
         Layout.fillWidth: true
-        focusOnTab: true
         icon: Icons.remove; text: "Remove " + panel.unit.toLowerCase(); variant: "danger"
         onClicked: {
             const id = panel.pill.id
@@ -180,7 +170,6 @@ EditorPanel {
     // NotchEdit's button says why.
     ShellButton {
         Layout.fillWidth: true
-        focusOnTab: true
         icon: Icons.settings
         text: "Settings …"
         toolTip: panel.target === "dock" ? "The dock's options, on Settings > Dock"

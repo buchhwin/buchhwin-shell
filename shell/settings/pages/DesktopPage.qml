@@ -29,7 +29,6 @@ ColumnLayout {
             label: "Time format"
             hint: "Automatic follows Formats below. Applies to the clock, the notch, the dashboard, the lock screen and the weather."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("appearance.clockFormat")
                 options: [{ value: "locale", label: "Automatic" },
@@ -45,7 +44,6 @@ ColumnLayout {
             label: "Date order"
             hint: "Applies to the notch, the dashboard, the widgets, the popups and the lock screen."
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.dateOrder
                 options: [{ value: "locale", label: "Automatic" },
@@ -61,7 +59,6 @@ ColumnLayout {
             hint: "Where a date has little room: " + DateFormat.date(page.dateSample, SettingsService.locale, "short", SettingsService.dateOrder, true)
                 + " instead of " + DateFormat.date(page.dateSample, SettingsService.locale, "short", SettingsService.dateOrder, false)
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.shortDateNumbers
                 onToggled: value => SettingsService.set("appearance.shortDateNumbers", value)
             }
@@ -71,7 +68,6 @@ ColumnLayout {
             label: "Formats"
             hint: "The names of days and months, and what Automatic means for the time format and the date order."
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: page.localeOptions
                 current: SettingsService.localeName
@@ -106,27 +102,27 @@ ColumnLayout {
             labelFills: true
             label: "Audio output changes"
             hint: "The name of the output that plays now, after headphones are plugged in or connect"
-            ShellToggle { focusOnTab: true; enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.output") === true; onToggled: value => SettingsService.set("toasts.output", value) }
+            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.output") === true; onToggled: value => SettingsService.set("toasts.output", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Charger plugged in or out"
             hint: "With the battery's level"
-            ShellToggle { focusOnTab: true; enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.charger") === true; onToggled: value => SettingsService.set("toasts.charger", value) }
+            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.charger") === true; onToggled: value => SettingsService.set("toasts.charger", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "VPN connects or disconnects"
-            ShellToggle { focusOnTab: true; enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.vpn") === true; onToggled: value => SettingsService.set("toasts.vpn", value) }
+            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.vpn") === true; onToggled: value => SettingsService.set("toasts.vpn", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Caps Lock"
             hint: "When it is turned on or off"
-            ShellToggle { focusOnTab: true; enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.capsLock") === true; onToggled: value => SettingsService.set("toasts.capsLock", value) }
+            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.capsLock") === true; onToggled: value => SettingsService.set("toasts.capsLock", value) }
         }
     }
 
@@ -140,7 +136,7 @@ ColumnLayout {
             labelFills: true
             label: "Save history"
             hint: "Entries that password managers mark as sensitive are not saved. Passwords from programs that do not mark them are kept like any text."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("clipboard.history"); onToggled: value => SettingsService.set("clipboard.history", value) }
+            ShellToggle { checked: SettingsService.value("clipboard.history"); onToggled: value => SettingsService.set("clipboard.history", value) }
         }
         // Both off by default, which is how the history always behaved
         // (ClipboardService: the wipe at logout, the age limit).
@@ -149,12 +145,11 @@ ColumnLayout {
             labelFills: true
             label: "Forget the history at logout"
             hint: "Also after a crash or a power cut, at the next login."
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("clipboard.forgetAtLogout") === true; onToggled: value => SettingsService.set("clipboard.forgetAtLogout", value) }
+            ShellToggle { checked: SettingsService.value("clipboard.forgetAtLogout") === true; onToggled: value => SettingsService.set("clipboard.forgetAtLogout", value) }
         }
         SettingRow {
             label: "Forget entries after"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: [{ value: "0", label: "Never" }, { value: "1", label: "1 hour" }, { value: "8", label: "8 hours" },
                           { value: "24", label: "1 day" }, { value: "168", label: "1 week" }]
@@ -164,9 +159,8 @@ ColumnLayout {
         }
         RowLayout {
             spacing: Metrics.spaceSm
-            ShellButton { focusOnTab: true; icon: Icons.copy; text: "Open history"; onClicked: PanelService.open("clipboard") }
+            ShellButton { icon: Icons.copy; text: "Open history"; onClicked: PanelService.open("clipboard") }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.remove
                 text: "Clear history"
                 variant: "ghost"
@@ -199,7 +193,6 @@ ColumnLayout {
             label: "Transparency"
             hint: "Alacritty takes this transparency when it is your terminal (" + ShortcutService.keyHint("SUPER + RETURN", true) + ")"
             ShellSlider {
-                focusOnTab: true
                 Layout.fillWidth: true
                 from: 0.5; to: 1
                 value: SettingsService.value("terminal.opacity")
@@ -221,17 +214,16 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Notify when a drive is connected"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("drives.notify"); onToggled: value => SettingsService.set("drives.notify", value) }
+            ShellToggle { checked: SettingsService.value("drives.notify"); onToggled: value => SettingsService.set("drives.notify", value) }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Open automatically"
             hint: "Mount new drives and show them in the file manager (encrypted volumes still ask for the passphrase)"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("drives.autoOpen"); onToggled: value => SettingsService.set("drives.autoOpen", value) }
+            ShellToggle { checked: SettingsService.value("drives.autoOpen"); onToggled: value => SettingsService.set("drives.autoOpen", value) }
         }
         ShellButton {
-            focusOnTab: true
             visible: DrivesService.drives.length > 0 || DrivesService.phones.length > 0
             icon: "󰋊"; text: "Show drives"
             onClicked: PanelService.open("controlCenter", { page: "drives" })
@@ -241,7 +233,7 @@ ColumnLayout {
             labelFills: true
             label: "Warn when the system disk is almost full"
             hint: "The disk the system and your files are on (/ and /home). Looks every 15 minutes and tells once, with a button to the System popup: below a tenth of the disk, at most 20 GiB and at least 5 GiB free"
-            ShellToggle { focusOnTab: true; checked: DrivesService.lowSpaceEnabled; onToggled: value => SettingsService.set("drives.lowSpace", value) }
+            ShellToggle { checked: DrivesService.lowSpaceEnabled; onToggled: value => SettingsService.set("drives.lowSpace", value) }
         }
     }
 

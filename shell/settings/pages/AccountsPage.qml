@@ -30,6 +30,7 @@ ColumnLayout {
         hint: "Accounts are added with KDE's own wizards; their calendars and contacts show in the dashboard. This shell never asks for a password and keeps no tokens."
 
         ListRow {
+            focusOnTab: false
             interactive: false
             Layout.fillWidth: true
             icon: Icons.settings
@@ -46,7 +47,6 @@ ColumnLayout {
             Repeater {
                 model: AccountsService.addOptions
                 ShellButton {
-                    focusOnTab: true
                     required property var modelData
                     icon: Icons.add
                     text: modelData.label
@@ -57,7 +57,6 @@ ColumnLayout {
                 }
             }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 text: AccountsService.loading ? "Refreshing …" : "Refresh"
                 compact: true
@@ -128,6 +127,7 @@ ColumnLayout {
                     spacing: Metrics.spaceXxs
 
                     ListRow {
+                        focusOnTab: false
                         interactive: false
                         Layout.fillWidth: true
                         icon: AccountsService.icon(accountItem.account)
@@ -146,7 +146,6 @@ ColumnLayout {
                         Layout.leftMargin: Metrics.spaceMd + Metrics.iconLg + Metrics.spaceMd
                         spacing: Metrics.spaceSm
                         ShellButton {
-                            focusOnTab: true
                             icon: "󰚰"
                             text: "Sync now"
                             compact: true
@@ -154,7 +153,6 @@ ColumnLayout {
                             onClicked: AccountsService.sync(accountItem.account)
                         }
                         ShellButton {
-                            focusOnTab: true
                             icon: Icons.settings
                             text: "Settings …"
                             compact: true
@@ -162,7 +160,6 @@ ColumnLayout {
                             onClicked: AccountsService.configure(accountItem.account)
                         }
                         ShellButton {
-                            focusOnTab: true
                             icon: Icons.remove
                             text: "Remove"
                             compact: true

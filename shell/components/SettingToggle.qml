@@ -14,7 +14,6 @@ SettingRow {
     property bool enabledState: true
     labelFills: true
     ShellToggle {
-        focusOnTab: true
         enabledState: row.enabledState
         checked: SettingsService.value(row.path) === true
         onToggled: value => SettingsService.set(row.path, value)

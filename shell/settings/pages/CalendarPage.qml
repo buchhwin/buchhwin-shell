@@ -91,6 +91,7 @@ ColumnLayout {
             : "Reads the KDE calendars, like the Plasma clock. Google accounts and other calendars are set up in Merkuro (KDE)."
 
         ListRow {
+            focusOnTab: false
             interactive: false
             Layout.fillWidth: true
             icon: "󰸗"
@@ -102,7 +103,6 @@ ColumnLayout {
                 : CalendarService.status === "sandbox" ? "Not available in the test session"
                 : CalendarService.status === "disabled" ? "Turned off" : "Loading …"
             ShellToggle {
-                focusOnTab: true
                 checked: SettingsService.value("calendar.enabled")
                 onToggled: value => SettingsService.set("calendar.enabled", value)
             }
@@ -110,9 +110,8 @@ ColumnLayout {
 
         RowLayout {
             spacing: Metrics.spaceSm
-            ShellButton { focusOnTab: true; icon: "󰃭"; text: "Manage in Merkuro"; onClicked: CalendarService.openManager() }
+            ShellButton { icon: "󰃭"; text: "Manage in Merkuro"; onClicked: CalendarService.openManager() }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 text: "Refresh"
                 enabledState: CalendarService.status === "ok"
@@ -135,7 +134,6 @@ ColumnLayout {
             Repeater {
                 model: groupSection.modelData.calendars
                 ListRow {
-                    focusOnTab: true
                     id: calendarRow
                     required property var modelData
                     readonly property bool shown: CalendarService.hiddenIds.indexOf(modelData.id) < 0
@@ -150,6 +148,7 @@ ColumnLayout {
                     // through onClicked); the toggle keeps its click and takes
                     // its name from the row's title (ListRow.nameTrailing).
                     ShellToggle {
+                        focusOnTab: false
                         checked: calendarRow.shown
                         onToggled: value => CalendarService.setCalendarVisible(calendarRow.modelData.id, value)
                     }
@@ -171,6 +170,7 @@ ColumnLayout {
         Repeater {
             model: ScriptModel { values: CalendarService.linkCalendars.map(row => row.id) }
             ListRow {
+                focusOnTab: false
                 id: linkRow
                 required property string modelData
                 readonly property var calendar: CalendarService.linkCalendars.find(row => row.id === modelData) || null
@@ -182,7 +182,6 @@ ColumnLayout {
                 title: calendar ? calendar.name : ""
                 subtitle: calendar ? calendar.subtitle : ""
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.refresh
                     compact: true
                     variant: "ghost"
@@ -191,7 +190,6 @@ ColumnLayout {
                     onClicked: if (CalendarService.syncLink(linkRow.modelData)) page.followUp(2)
                 }
                 ShellButton {
-                    focusOnTab: true
                     icon: Icons.remove
                     text: "Remove"
                     compact: true
@@ -206,7 +204,6 @@ ColumnLayout {
 
         ShellButton {
             visible: !page.adding
-            focusOnTab: true
             icon: Icons.add
             text: "Add calendar from a link …"
             onClicked: { page.adding = true; Qt.callLater(() => linkField.focusInput(Qt.TabFocusReason)) }
@@ -222,7 +219,6 @@ ColumnLayout {
             ShellTextField {
                 id: linkField
                 Layout.fillWidth: true
-                focusOnTab: true
                 placeholder: "https://… or webcal://…"
                 accessibleName: "Calendar link"
                 enabledState: !CalendarService.linkBusy
@@ -237,7 +233,6 @@ ColumnLayout {
             ShellTextField {
                 id: nameField
                 Layout.fillWidth: true
-                focusOnTab: true
                 placeholder: "Outlook"
                 accessibleName: "Calendar name"
                 enabledState: !CalendarService.linkBusy
@@ -249,7 +244,6 @@ ColumnLayout {
             visible: page.adding
             spacing: Metrics.spaceSm
             ShellButton {
-                focusOnTab: true
                 variant: "accent"
                 icon: Icons.add
                 text: CalendarService.linkState === "adding" ? "Adding …" : "Add"
@@ -257,7 +251,6 @@ ColumnLayout {
                 onClicked: page.sendLink()
             }
             ShellButton {
-                focusOnTab: true
                 variant: "ghost"
                 text: "Cancel"
                 enabledState: !CalendarService.linkBusy
@@ -292,7 +285,6 @@ ColumnLayout {
         SettingRow {
             label: "Color"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("calendar.eventColor")
                 options: [{ value: "accent", label: "Accent" }, { value: "calendar", label: "Calendar" }]
@@ -314,7 +306,6 @@ ColumnLayout {
         SettingRow {
             label: "Lead time"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("calendar.hintMinutes"))
                 options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]

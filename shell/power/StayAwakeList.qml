@@ -18,6 +18,7 @@ CardSection {
     Repeater {
         model: StayAwakeLogic.MODES.filter(mode => mode === IdleService.stayAwakeMode || IdleService.stayAwakeOffered(mode))
         ListRow {
+            focusOnTab: false
             required property string modelData
             Layout.fillWidth: true
             level: 1

@@ -89,7 +89,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        ShellButton { toolTip: "Previous month"; icon: Icons.back; variant: "ghost"; compact: true; onClicked: root.shift(-1) }
+        ShellButton { focusOnTab: false; toolTip: "Previous month"; icon: Icons.back; variant: "ghost"; compact: true; onClicked: root.shift(-1) }
         ShellText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
@@ -116,7 +116,7 @@ ColumnLayout {
                 onClicked: root.backToToday()
             }
         }
-        ShellButton { toolTip: "Next month"; icon: Icons.forward; variant: "ghost"; compact: true; onClicked: root.shift(1) }
+        ShellButton { focusOnTab: false; toolTip: "Next month"; icon: Icons.forward; variant: "ghost"; compact: true; onClicked: root.shift(1) }
     }
 
     // Seven equal columns. Every cell asks for the same token width and

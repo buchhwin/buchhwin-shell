@@ -106,6 +106,7 @@ ColumnLayout {
         Repeater {
             model: ShortcutService.custom
             ListRow {
+                focusOnTab: false
                 interactive: false
                 id: customRow
                 required property var modelData
@@ -124,7 +125,6 @@ ColumnLayout {
                     // The combination and the command typed for it go with
                     // it, and nothing brings them back: it asks first.
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Remove"
                         confirm: true; confirmText: "Remove?"
                         onClicked: ShortcutService.remove(customRow.modelData)
@@ -189,7 +189,6 @@ ColumnLayout {
                         color: root.recording ? Colors.accentForeground : Colors.mutedText
                     }
                     ShellButton {
-                        focusOnTab: true
                         visible: root.captured !== null && !root.recording
                         icon: Icons.close; variant: "ghost"; compact: true; toolTip: "Clear"
                         onClicked: { root.captured = null; root.error = "" }
@@ -209,7 +208,6 @@ ColumnLayout {
             Layout.fillWidth: true
             label: "Action"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: root.kind
                 options: [{ value: "app", label: "Open an app", icon: Icons.apps }, { value: "command", label: "Run a command", icon: "󰆍" },
@@ -222,7 +220,6 @@ ColumnLayout {
             visible: root.kind === "app"
             label: "App"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: root.appOptions
                 current: root.appId
@@ -236,7 +233,6 @@ ColumnLayout {
             visible: root.kind === "shell"
             label: "Opens"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: ShortcutService.shellActions
                 current: root.shellAction
@@ -250,7 +246,6 @@ ColumnLayout {
             label: "Command"
             hint: "Runs with sh"
             ShellTextField {
-                focusOnTab: true
                 id: commandField
                 Layout.fillWidth: true
                 icon: "󰆍"
@@ -272,7 +267,6 @@ ColumnLayout {
             }
             Item { Layout.fillWidth: true; visible: !root.error.length && !ShortcutService.message.length }
             ShellButton {
-                focusOnTab: true
                 icon: Icons.add; text: "Add shortcut"; variant: "accent"
                 enabledState: root.ready && root.error.length === 0
                 onClicked: root.add()
@@ -320,7 +314,6 @@ ColumnLayout {
             // A button that looks like one: a bare ghost word read as a
             // label. The display switcher's "Extend" glyph.
             ShellButton {
-                focusOnTab: true
                 icon: "\u{f037a}"
                 text: "Spread"
                 variant: "surface"
@@ -358,7 +351,6 @@ ColumnLayout {
         hint: "Every key binding Hyprland currently knows, including your own."
 
         ShellTextField {
-            focusOnTab: true
             // A search: text left in it keeps no page loaded (pendingEdits).
             property bool scratch: true
             Layout.fillWidth: true
@@ -457,7 +449,6 @@ ColumnLayout {
                             keys: root.rowMods.map(mod => mod.charAt(0) + mod.slice(1).toLowerCase())
                         }
                         ShellButton {
-                            focusOnTab: true
                             visible: bindRow.editing && bindRow.movedFrom.length > 0
                             text: "Reset"; variant: "ghost"; compact: true
                             onClicked: { ShortcutService.resetKey(bindRow.defaultCombo); root.editingCombo = "" }
@@ -466,7 +457,7 @@ ColumnLayout {
                             visible: bindRow.movable
                             icon: bindRow.editing ? Icons.close : Icons.modify
                             toolTip: bindRow.editing ? "Cancel" : "Move this shortcut"
-                            variant: "ghost"; compact: true; focusOnTab: true
+                            variant: "ghost"; compact: true
                             onClicked: {
                                 if (bindRow.editing) root.editingCombo = ""
                                 else root.startMove(bindRow.defaultCombo)

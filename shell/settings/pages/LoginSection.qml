@@ -66,7 +66,6 @@ ColumnLayout {
             // be changed at all.
             hint: "Copied into the installed theme by the command under Apply. Until it runs, the login screen keeps its old copy."
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("login.wallpaper")
                 placeholder: "Same as the desktop"
@@ -95,7 +94,6 @@ ColumnLayout {
             label: "Accent"
             hint: "Behind the avatar initial and on a confirming power button"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: root.accent === "shell" ? "shell" : "custom"
                 options: [{ value: "shell", label: "Shell accent" }, { value: "custom", label: "Own color" }]
@@ -111,7 +109,6 @@ ColumnLayout {
             visible: root.accent !== "shell"
             StoredTextField {
                 id: accentField
-                focusOnTab: true
                 Layout.fillWidth: true
                 icon: "󰏘"
                 placeholder: "#4f8ff7" // style: an example in a placeholder, not a colour the shell uses
@@ -136,7 +133,6 @@ ColumnLayout {
         SettingRow {
             label: "Font"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: root.font === "shell" ? "shell" : "custom"
                 options: [{ value: "shell", label: "Shell font" }, { value: "custom", label: "Own font" }]
@@ -147,7 +143,6 @@ ColumnLayout {
             label: "Font family"
             visible: root.font !== "shell"
             ShellSelect {
-                focusOnTab: true
                 Layout.fillWidth: true
                 options: root.fontFamilies
                 current: root.font
@@ -159,7 +154,6 @@ ColumnLayout {
             label: "Date"
             hint: "Above the clock"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("login.dateFormat")
                 options: [{ value: "dddd, d MMMM", label: "Friday, 18 September" },
@@ -192,7 +186,6 @@ ColumnLayout {
             }
             ShellButton {
                 Layout.alignment: Qt.AlignTop
-                focusOnTab: true
                 icon: Icons.copy
                 variant: "ghost"
                 compact: true
@@ -221,7 +214,6 @@ ColumnLayout {
             }
             ShellButton {
                 Layout.alignment: Qt.AlignTop
-                focusOnTab: true
                 icon: Icons.copy
                 variant: "ghost"
                 compact: true

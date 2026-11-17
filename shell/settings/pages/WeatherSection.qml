@@ -18,6 +18,7 @@ ColumnLayout {
             + "Detecting it automatically asks ipinfo.io once, which sees this connection's IP address."
 
         ListRow {
+            focusOnTab: false
             interactive: false
             Layout.fillWidth: true
             icon: Icons.location
@@ -29,7 +30,6 @@ ColumnLayout {
                 : WeatherService.status === "error" ? "Weather service not reachable"
                 : WeatherService.status === "disabled" ? "Weather is turned off" : "Loading …"
             ShellButton {
-                focusOnTab: true
                 visible: WeatherService.hasLocation
                 icon: Icons.remove
                 variant: "ghost"
@@ -40,7 +40,6 @@ ColumnLayout {
         }
 
         ShellTextField {
-            focusOnTab: true
             id: searchField
             // A search, not a value: text left in it does not keep the page
             // from being let go (SettingsPanel.pendingEdits).
@@ -70,7 +69,6 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
             ShellButton {
-                focusOnTab: true
                 icon: Icons.location
                 text: LocationService.detecting ? "Detecting …" : "Detect automatically"
                 compact: true
@@ -92,13 +90,12 @@ ColumnLayout {
             labelFills: true
             label: "Detect when no location is set"
             hint: "Asks ipinfo.io once at startup; a place you chose is never replaced"
-            ShellToggle { focusOnTab: true; checked: SettingsService.value("weather.autoLocate"); onToggled: value => SettingsService.set("weather.autoLocate", value) }
+            ShellToggle { checked: SettingsService.value("weather.autoLocate"); onToggled: value => SettingsService.set("weather.autoLocate", value) }
         }
 
         Repeater {
             model: searchField.text.trim().length >= 2 ? LocationService.results : []
             ListRow {
-                focusOnTab: true
                 required property var modelData
                 Layout.fillWidth: true
                 icon: Icons.location
@@ -127,7 +124,6 @@ ColumnLayout {
         SettingRow {
             label: "Unit"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: SettingsService.value("weather.unit")
                 options: [{ value: "celsius", label: "°C" }, { value: "fahrenheit", label: "°F" }]
@@ -140,7 +136,6 @@ ColumnLayout {
             // popup, the notch's overview and the lock screen.
             hint: "Only while something shows the weather"
             SegmentedControl {
-                focusOnTab: true
                 Layout.fillWidth: true
                 current: String(SettingsService.value("weather.refreshMinutes"))
                 options: [{ value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
@@ -149,7 +144,6 @@ ColumnLayout {
         }
         RowLayout {
             ShellButton {
-                focusOnTab: true
                 icon: Icons.refresh
                 text: "Refresh now"
                 enabledState: WeatherService.hasLocation && WeatherService.enabled

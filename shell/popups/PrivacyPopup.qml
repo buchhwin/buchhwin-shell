@@ -40,6 +40,7 @@ PopupPanel {
             }
             // A state, not a button: nothing happens on a click.
             ListRow {
+                focusOnTab: false
                 Layout.fillWidth: true
                 visible: HyprlandService.screencastActive
                 interactive: false
@@ -70,6 +71,7 @@ PopupPanel {
                 // of them is new whenever any node comes or goes.
                 model: ScriptModel { values: AudioService.captureStreams }
                 ListRow {
+                    focusOnTab: false
                     required property var modelData
                     Layout.fillWidth: true
                     interactive: false
@@ -83,7 +85,6 @@ PopupPanel {
             }
 
             ListRow {
-                focusOnTab: true
                 Layout.fillWidth: true
                 level: 1
                 icon: AudioService.micMuted ? "󰍭" : "󰍬"
@@ -91,7 +92,6 @@ PopupPanel {
                 subtitle: AudioService.source === null ? "No input device" : AudioService.micMuted ? "Muted for all apps" : "On"
                 onClicked: AudioService.toggleMute(AudioService.source)
                 ShellToggle {
-                    focusOnTab: true
                     checked: !AudioService.micMuted
                     enabledState: AudioService.source !== null
                     onToggled: AudioService.toggleMute(AudioService.source)

@@ -30,7 +30,6 @@ ColumnLayout {
             labelFills: true
             label: "Use Bluetooth"
             ShellToggle {
-                focusOnTab: true
                 checked: BluetoothService.enabled
                 enabledState: BluetoothService.available
                 onToggled: value => BluetoothService.setEnabled(value)
@@ -43,7 +42,6 @@ ColumnLayout {
             label: "Visible to other devices"
             hint: "Lets phones and computers find this device while it is on"
             ShellToggle {
-                focusOnTab: true
                 checked: root.adapter !== null && root.adapter.discoverable
                 onToggled: value => BluetoothService.setDiscoverable(value)
             }
@@ -79,6 +77,7 @@ ColumnLayout {
             // Not a tab stop of its own: its button does what a click on the
             // row does, and a stop for both made two or three per device.
             ListRow {
+                focusOnTab: false
                 level: 1
                 required property var modelData
                 Layout.fillWidth: true
@@ -90,7 +89,6 @@ ColumnLayout {
                 Row {
                     spacing: Metrics.spaceSm
                     ShellButton {
-                        focusOnTab: true
                         icon: Icons.remove
                         compact: true
                         variant: "ghost"
@@ -102,7 +100,6 @@ ColumnLayout {
                         onClicked: BluetoothService.forget(modelData)
                     }
                     ShellButton {
-                        focusOnTab: true
                         text: modelData.connected ? "Disconnect" : "Connect"
                         compact: true
                         variant: modelData.connected ? "surface" : "accent"
@@ -134,6 +131,7 @@ ColumnLayout {
             // Not a tab stop of its own: its button does what a click on the
             // row does, and a stop for both made two or three per device.
             ListRow {
+                focusOnTab: false
                 level: 1
                 required property var modelData
                 Layout.fillWidth: true
@@ -142,7 +140,6 @@ ColumnLayout {
                 subtitle: BluetoothService.deviceStatus(modelData) + " · " + modelData.address
                 onClicked: BluetoothService.toggleConnection(modelData)
                 ShellButton {
-                    focusOnTab: true
                     text: modelData.pairing ? "Pairing …" : "Pair"
                     compact: true
                     variant: "accent"
@@ -153,7 +150,6 @@ ColumnLayout {
         }
         RowLayout {
             ShellButton {
-                focusOnTab: true
                 // Stopping is no refresh: it wears the glyph that closes.
                 icon: BluetoothService.discovering ? Icons.close : Icons.refresh
                 text: BluetoothService.discovering ? "Stop searching" : "Search again"

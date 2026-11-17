@@ -95,6 +95,7 @@ ArrangeItem {
     // the whole tile. It lies on the tile's own icon, which is why the tile
     // below it is dimmed rather than left at full strength.
     ShellButton {
+        focusOnTab: false
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.margins: Metrics.spaceXxs
