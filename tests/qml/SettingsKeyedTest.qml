@@ -10,7 +10,8 @@ import "../../services/display/DisplayLogic.js" as D
 // list itself built every row again, and the focus went with the row.
 // Loaded for real, offscreen, one after the other: Displays (a key step on
 // Scale), Default apps (a new list after a read), Bar & notch (a pill moved
-// along its zone and into the next one).
+// along its zone and into the next one; and its Notch section's Shape row,
+// which the layout editor used to carry too, is one undo step).
 ShellRoot {
     id: root
     readonly property var sample: [
@@ -146,6 +147,23 @@ ShellRoot {
     Timer {
         id: barStep; interval: 200
         onTriggered: {
+            // The Shape row (the section is hidden in bar mode, but it is
+            // built): a pick stores the shape as one undo step, and the
+            // control reads the stored one back.
+            const shapeRow = root.find(item => item.label === "Shape" && typeof item.hint === "string")
+            const shape = shapeRow ? root.walk(shapeRow, item => typeof item.choose === "function", [])[0] || null : null
+            T.ok(shape !== null, "the Notch section's Shape row and its control")
+            if (shape) {
+                const was = SettingsService.value("notch.shape")
+                const other = was === "pill" ? "notch" : "pill"
+                const depth = LayoutService.undoStack.length
+                shape.choose(other)
+                T.eq([SettingsService.value("notch.shape"), shape.current, LayoutService.undoStack.length], [other, other, depth + 1],
+                     "a pick stores the shape, the control shows it, one undo step")
+                LayoutService.undo()
+                T.eq([SettingsService.value("notch.shape"), shape.current, LayoutService.undoStack.length], [was, was, depth],
+                     "undo brings it back")
+            }
             const zone = LayoutService.zones.find(name => (LayoutService.bar[name] || []).length >= 2)
             T.ok(zone !== undefined, "a zone of the default bar holds two pills or more")
             if (zone === undefined) { root.done(); return }

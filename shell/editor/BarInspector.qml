@@ -4,9 +4,11 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Options of the selected bar pill and its items inside the layout editor.
-// Mirrors the list editor on Settings > Bar & notch and uses the same
-// LayoutService.bar* operations.
+// The selected bar pill and its items inside the layout editor: what they
+// show, where they stand, and the operations that split, merge and remove
+// them. Mirrors the list editor on Settings > Bar & notch and uses the same
+// LayoutService.bar* operations. Arranging only: the bar's own size, style
+// and edge are Settings' rows, and the button at the bottom opens them.
 EditorPanel {
     id: panel
     required property var editor
@@ -162,24 +164,6 @@ EditorPanel {
         }
     }
 
-    ColumnLayout {
-        // The bar's own size; the dock's is its icon size (Settings > Dock).
-        visible: panel.target === "bar"
-        Layout.fillWidth: true
-        spacing: Metrics.spaceXs
-        // Size lived only in Settings while widgets could be resized four ways
-        // in the editor. It is the bar's equivalent, so it belongs here too.
-        SectionLabel { text: "Bar size" }
-        SegmentedControl {
-            focusOnTab: true
-            accessibleName: "Bar size"
-            Layout.fillWidth: true
-            current: String(LayoutService.bar.scale)
-            options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" }, { value: "1.15", label: "Large" }]
-            onSelected: value => LayoutService.setBarOption("scale", Number(value))
-        }
-    }
-
     ShellButton {
         Layout.fillWidth: true
         focusOnTab: true
@@ -188,6 +172,22 @@ EditorPanel {
             const id = panel.pill.id
             panel.editor.selectBar("", -1)
             LayoutService.pillRemove(panel.target, id)
+        }
+    }
+
+    // The bar's size, style and edge, or the dock's look and behaviour: on
+    // their Settings page, which this opens. The editor closes for it, as
+    // NotchEdit's button says why.
+    ShellButton {
+        Layout.fillWidth: true
+        focusOnTab: true
+        icon: Icons.settings
+        text: "Settings …"
+        toolTip: panel.target === "dock" ? "The dock's options, on Settings > Dock"
+                                         : "The bar's size, style and edge, on Settings > Bar & notch"
+        onClicked: {
+            LayoutService.editMode = false
+            PanelService.open("settings", panel.target === "dock" ? { page: "dock" } : { page: "bar", section: "Bar" })
         }
     }
 }

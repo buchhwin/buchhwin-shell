@@ -90,6 +90,22 @@ ColumnLayout {
             hint: "A whole notch at once - what it shows and how it opens. Save your own from the notch as it is now."
             NotchPresetPicker { Layout.fillWidth: true }
         }
+        // The shape on its own, under the presets that each bring one. One
+        // undo step (LayoutService.changeNotch), like every notch option
+        // below. It was the layout editor's row until the editor became
+        // arranging only.
+        SettingRow {
+            Layout.fillWidth: true
+            label: "Shape"
+            hint: "A pill is the same notch, let go of the top edge - everything it carries and everything it does stays the same"
+            SegmentedControl {
+                focusOnTab: true
+                Layout.fillWidth: true
+                current: SettingsService.value("notch.shape")
+                options: [{ value: "notch", label: "Notch" }, { value: "pill", label: "Pill" }]
+                onSelected: value => LayoutService.changeNotch("notch.shape", value)
+            }
+        }
         SettingRow {
             label: "Size"
             hint: "Drag the notch itself in the layout editor (" + ShortcutService.keyHint("SUPER + ALT + E", true) + "): the strip sideways, the hover overview in both directions"
@@ -203,7 +219,7 @@ ColumnLayout {
 
         NotchHoverRows { Layout.fillWidth: true }
         // Notch options take an undo step (LayoutService.changeNotch), the
-        // same as the editor's rows for them and the hover rows above: an
+        // same as the Shape row, the presets and the hover rows above: an
         // undo in the editor must reach a change made on this page too.
         SettingRow {
             Layout.fillWidth: true

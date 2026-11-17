@@ -15,12 +15,15 @@ import "../../services/notch/NotchLogic.js" as NotchLogic
 // them, because the notch is its own layer surface and this editor covers it.
 //
 // What is left here is the frame around the notch, the row that adds what is
-// not on it yet, and the options it shares with Settings > Bar & notch.
+// not on it yet, and the notch's presets. Every other option of the notch -
+// its shape, how it opens, what it reserves - is Settings > Bar & notch's
+// alone, and the presets card's button opens that page: the editor arranges,
+// and the same rows in two places were two places to keep straight.
 //
-// The options go through LayoutService.changeNotch, so Ctrl+Z in the editor
-// reaches them: they live in settings.json rather than in the layout file, and
-// an undo step carries their values along. The two lists live in layout.json
-// and go through changeNotchLayout, which takes its own undo step.
+// A preset is one undo step (NotchPresetPicker): the options live in
+// settings.json rather than in the layout file, and an undo step carries
+// their values along. The two lists live in layout.json and go through
+// changeNotchLayout, which takes its own undo step.
 Item {
     id: root
     required property string screenName
@@ -233,54 +236,20 @@ Item {
         ShellText { Layout.fillWidth: true; text: "Presets"; role: "label" }
         NotchPresetPicker { Layout.fillWidth: true }
 
-        // Every option the Bar & notch page has, not a subset of it: two places
-        // that show different halves of one thing are worse than one place.
-        // The size is not among them any more - it is dragged on the notch.
-        SettingRow {
+        // The size is dragged on the notch; everything else the notch can be
+        // set to is a row on Settings > Bar & notch, and this is the way
+        // there. The editor closes for Settings the way Settings closes for
+        // the editor (the page's "Open the editor"): both take the keys, and
+        // one over the other would leave the lower one unreachable.
+        ShellButton {
             Layout.fillWidth: true
-            label: "Shape"
-            hint: "A pill is the same notch, let go of the top edge - everything it carries and everything it does stays the same"
-            SegmentedControl {
-                focusOnTab: true
-                Layout.fillWidth: true
-                current: SettingsService.value("notch.shape")
-                options: [{ value: "notch", label: "Notch" }, { value: "pill", label: "Pill" }]
-                onSelected: value => LayoutService.changeNotch("notch.shape", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Events"
-            hint: "How many appear in the expanded notch"
-            SegmentedControl {
-                focusOnTab: true
-                Layout.fillWidth: true
-                current: String(SettingsService.value("notch.eventCount"))
-                options: [{ value: "1", label: "1" }, { value: "2", label: "2" },
-                          { value: "3", label: "3" }, { value: "4", label: "4" }]
-                onSelected: value => LayoutService.changeNotch("notch.eventCount", Number(value))
-            }
-        }
-        NotchHoverRows { Layout.fillWidth: true }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Reserve space for windows"
-            ShellToggle {
-                focusOnTab: true
-                checked: SettingsService.value("notch.reserve")
-                onToggled: value => LayoutService.changeNotch("notch.reserve", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            label: "In fullscreen"
-            SegmentedControl {
-                focusOnTab: true
-                Layout.fillWidth: true
-                current: SettingsService.value("notch.fullscreen")
-                options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
-                onSelected: value => LayoutService.changeNotch("notch.fullscreen", value)
+            focusOnTab: true
+            icon: Icons.settings
+            text: "Settings …"
+            toolTip: "Every option of the notch, on Settings > Bar & notch"
+            onClicked: {
+                LayoutService.editMode = false
+                PanelService.open("settings", { page: "bar", section: "Notch" })
             }
         }
     }

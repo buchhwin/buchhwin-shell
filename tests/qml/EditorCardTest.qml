@@ -19,8 +19,9 @@ import "../../shell/editor/EditLogic.js" as EditLogic
 // leaves none; the rest of a press Escape ended moves nothing. A click on the
 // resize handle takes no step either. An edit that changes nothing takes no
 // step and no write (EditLogic), a full list of steps included. The bar's
-// inspector leaves a pill where it is when its own zone is clicked, and the
-// bar's overlay lets go of a drag when it is hidden or destroyed.
+// inspector leaves a pill where it is when its own zone is clicked, carries
+// no option of the bar itself (Settings' rows; it offers the way there), and
+// the bar's overlay lets go of a drag when it is hidden or destroyed.
 //
 // It runs under the lock screen's shell id: nothing here needs the shell's,
 // and there no notification server is asked for on the session's bus
@@ -124,6 +125,16 @@ ShellRoot {
         if (item.accessibleName === name) return item
         for (const child of item.children) {
             const found = control(child, name)
+            if (found) return found
+        }
+        return null
+    }
+    // A button inside the inspector by its label.
+    function button(item, text) {
+        if (!item) return null
+        if (item.text === text && typeof item.activate === "function") return item
+        for (const child of item.children) {
+            const found = button(child, text)
             if (found) return found
         }
         return null
@@ -260,6 +271,10 @@ ShellRoot {
         zone.choose("right")
         const right = LayoutService.zonesOf("bar").right.map(pill => pill.id)
         T.eq([right[right.length - 1], steps()], [left[0], before + 1], "another zone: to its end, one step")
+        // Arranging only: the bar's size is a row on Settings > Bar & notch,
+        // and the inspector ends in the button that opens it.
+        T.eq(control(inspector, "Bar size"), null, "no Bar size control in the inspector")
+        T.ok(button(inspector, "Settings …") !== null, "a Settings button in its place")
 
         // ---- the bar's overlay lets go of a drag --------------------------------------------------
         const overlay = overlayLoader.item

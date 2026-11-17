@@ -13,7 +13,9 @@ import "EditLogic.js" as EditLogic
 // Super+Alt+E layout editor for every desktop mode. Widgets: add, remove,
 // move, scale, group, style, show or hide them, move them between monitors.
 // Bar: drag pills between the left, centre and right zone, add, remove and
-// set their display. Notch: its options. Plus profiles and undo.
+// set their display. Notch: what it carries, and its presets. Plus the modes
+// and undo. Arranging only: every option of the bar, the notch and the dock
+// is a row in Settings, and the editor's cards open the page.
 //
 // Built only while editing: the overlays, both editor panels and the picker
 // over every widget type existed on every screen all session long, hidden.
@@ -55,9 +57,34 @@ Variants {
 
             // The active desktop mode decides what is edited; exactly one of
             // the three is true - unless the dock is edited (the toolbar's
-            // "Dock"), which is a fourth thing beside them: then none of
+            // Dock target), which is a fourth thing beside them: then none of
             // them is.
             readonly property bool dockMode: LayoutService.editTarget === "dock"
+            // What the toolbar's target switch shows: the dock, or else the
+            // desktop mode in use.
+            readonly property string editing: dockMode ? "dock" : LayoutService.desktopMode
+            // Whether the dock is off, which its segment says: a pick there
+            // switches it on (chooseTarget). A bool of its own, so the
+            // segments are not rebuilt on every other settings change.
+            readonly property bool dockOff: SettingsService.value("dock.enabled") !== true
+            // The target switch: the three desktop modes - choosing one
+            // switches the mode itself, as Settings' switch does - and the
+            // dock beside them, a fourth target whose zones are edited like
+            // the bar's. One at a time. An off dock is switched on to be
+            // edited: asking to edit it is asking to see it. A pick of the
+            // target in use switches nothing, and takes no step.
+            function chooseTarget(value) {
+                if (value === editing) return
+                selection = []
+                selectBar("", -1)
+                if (value === "dock") {
+                    if (dockOff) SettingsService.set("dock.enabled", true)
+                    LayoutService.editTarget = "dock"
+                    return
+                }
+                LayoutService.editTarget = "bar"
+                if (value !== LayoutService.desktopMode) LayoutService.setDesktopMode(value)
+            }
             readonly property bool widgetsMode: LayoutService.widgetsShown && !dockMode
             readonly property bool barMode: LayoutService.barShown && !dockMode
             // The bar and the dock are both zones of pills; their editing is
@@ -165,8 +192,8 @@ Variants {
             // Ctrl+Tab, see walkControls), and two things would
             // keep them there: forceActiveFocus() on a focus scope hands focus
             // straight back to that control, and a control that is hidden keeps
-            // its focus and its keys - Left on the desktop-mode switch would go
-            // on switching modes in widget mode, where it moves the widget.
+            // its focus and its keys - Left on the target switch would go on
+            // switching targets in widget mode, where it moves the widget.
             function takeFocus() {
                 const chain = []
                 let item = editorRoot.Window.activeFocusItem
@@ -498,9 +525,11 @@ Variants {
                     // Tab stops, left to right. Tab gets here where the mode
                     // leaves it free (notch mode); widgets and the bar use it
                     // to walk their own selection and get here with Ctrl+Tab.
+                    // The mode (minimal, work, gaming, laptop, desk): the
+                    // same switch the profile popup has.
                     SegmentedControl {
                         focusOnTab: true
-                        accessibleName: "Profile"
+                        accessibleName: "Mode"
                         style: "pill"
                         current: LayoutService.activeMode
                         options: LayoutService.modeNames.map(name => ({
@@ -509,46 +538,21 @@ Variants {
                         }))
                         onSelected: value => LayoutService.setActiveMode(value)
                     }
-                    // The desktop mode decides what this editor edits. None
-                    // of the three is marked while the dock is edited: one
-                    // target at a time. A click on the mode in use (from the
-                    // dock, back to it) switches nothing, and takes no step.
+                    // What this editor edits, one target at a time
+                    // (editorRoot.chooseTarget): the desktop mode's surface,
+                    // or the dock. The dock's segment says when a pick there
+                    // switches the dock on first.
                     SegmentedControl {
                         focusOnTab: true
-                        accessibleName: "Desktop mode"
+                        accessibleName: "What to edit"
                         style: "pill"
-                        current: editorRoot.dockMode ? "" : LayoutService.desktopMode
+                        current: editorRoot.editing
                         options: [{ value: "widgets", label: "Widgets", icon: Icons.arrange },
                                   { value: "pills", label: "Bar", icon: "󰘔" },
-                                  { value: "notch", label: "Notch", icon: "󱂩" }]
-                        onSelected: value => {
-                            editorRoot.selection = []
-                            editorRoot.selectBar("", -1)
-                            LayoutService.editTarget = "bar"
-                            if (value !== LayoutService.desktopMode) LayoutService.setDesktopMode(value)
-                        }
-                    }
-                    // The dock beside whichever of them is in use: its zones
-                    // are edited like the bar's. An off dock is switched on to
-                    // be edited - asking to edit it is asking to see it.
-                    // Toggled on, it is a selected chip (the accent's tint and
-                    // line), not a filled accent: Done stays the one primary
-                    // button, and the toolbar shows one thing being edited.
-                    ShellButton {
-                        focusOnTab: true
-                        icon: Icons.dock; text: "Dock"
-                        variant: "surface"
-                        border.width: editorRoot.dockMode ? Metrics.borderWidth : 0
-                        border.color: Colors.accentBorder
-                        Binding on color { when: editorRoot.dockMode; value: Colors.accentSoft }
-                        toolTip: editorRoot.dockMode ? "Back to the desktop mode" : "Edit the dock"
-                        onClicked: {
-                            editorRoot.selection = []
-                            editorRoot.selectBar("", -1)
-                            if (!editorRoot.dockMode && SettingsService.value("dock.enabled") !== true)
-                                SettingsService.set("dock.enabled", true)
-                            LayoutService.editTarget = editorRoot.dockMode ? "bar" : "dock"
-                        }
+                                  { value: "notch", label: "Notch", icon: "󱂩" },
+                                  { value: "dock", label: "Dock", icon: Icons.dock,
+                                    toolTip: editorRoot.dockOff ? "Switches the dock on to edit it" : "" }]
+                        onSelected: value => editorRoot.chooseTarget(value)
                     }
                     ShellButton {
                         visible: !editorRoot.notchMode

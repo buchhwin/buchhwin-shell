@@ -41,7 +41,7 @@ ShellRoot {
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
                        ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["fullscreen", "bar"], ["fullscreen", "notifications"],
-                       ["mute", "notifications"], ["border width", "appearance"]]
+                       ["mute", "notifications"], ["border width", "appearance"], ["shape", "bar"], ["pille", "bar"]]
         T.eq(found.filter(entry => N.pageIds(N.rows(entry[0])).indexOf(entry[1]) < 0).map(entry => entry[0]), [],
              "each control's own words find its page")
         T.eq(N.pageIds(N.rows("hotspot")), ["network"], "a subtitle word finds its page and no other")

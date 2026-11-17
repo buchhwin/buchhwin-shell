@@ -4,10 +4,11 @@ import qs.theme
 import qs.services
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
-// How the notch opens, shown the same in the layout editor and on the Bar &
-// Notch page: the mode, what a click does and the two delays - and the colour
-// of its status glyphs and its height. Each change is an undo step
-// (LayoutService.changeNotch), wherever it was made.
+// How the notch opens, on the Bar & notch page: the mode, what a click does
+// and the two delays - and the colour of its status glyphs and its height.
+// Each change is an undo step (LayoutService.changeNotch), so Ctrl+Z in the
+// layout editor reaches it. (The editor showed these rows too, until it
+// became arranging only; the rows kept their file.)
 ColumnLayout {
     id: root
     spacing: Metrics.spaceSm
