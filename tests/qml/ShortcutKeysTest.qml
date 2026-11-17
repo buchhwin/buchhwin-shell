@@ -85,8 +85,8 @@ ShellRoot {
 
         // With nothing moved every hint reads exactly as the text it replaced.
         const spaced = { "SUPER + K": "Super + K", "SUPER + M": "Super + M", "SUPER + V": "Super + V",
-                         "SUPER + ALT + E": "Super + Alt + E", "SUPER + SHIFT + R": "Super + Shift + R",
-                         "SUPER + CTRL + SHIFT + R": "Super + Ctrl + Shift + R" }
+                         "SUPER + ALT + E": "Super + Alt + E", "SUPER + SHIFT + D": "Super + Shift + D",
+                         "SUPER + CTRL + R": "Super + Ctrl + R" }
         const compact = { "SUPER + L": "Super+L", "SUPER + ALT + E": "Super+Alt+E", "SUPER + SHIFT + C": "Super+Shift+C",
                           "SUPER + B": "Super+B", "SUPER + E": "Super+E", "SUPER + RETURN": "Super+Enter",
                           "SUPER + F1": "Super+F1", "SUPER + I": "Super+I", "SUPER + 3": "Super+3" }
