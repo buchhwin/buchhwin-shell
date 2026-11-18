@@ -91,5 +91,4 @@ ColumnLayout {
         }
     }
 
-    CommandWidgetsSection { Layout.fillWidth: true }
 }

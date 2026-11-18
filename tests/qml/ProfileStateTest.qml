@@ -58,7 +58,7 @@ ShellRoot {
               "input.mouseNaturalScroll", "input.sensitivity", "input.accelProfile", "input.touchpadScrollFactor",
               "input.disableWhileTyping", "autostart.apps", "autostart.system", "updates.checkHours",
               "updates.shellAuto", "drives.autoOpen", "terminal.alacrittyDaemon", "notch.screens",
-              "desktop.worldClocks", "commandWidgets.one.command", "commandWidgets.three.interval"].filter(P.isProfileSetting), [],
+              "desktop.worldClocks"].filter(P.isProfileSetting), [],
              "the clipboard history, the pointer, what the login starts, updates, drives, how Alacritty runs, "
              + "the notch's screens, the world clock's places and the command widgets are the machine's")
         T.ok(P.isProfileSetting("input.repeatRate") && P.isProfileSetting("input.repeatDelay")

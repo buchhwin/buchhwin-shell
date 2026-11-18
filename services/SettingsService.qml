@@ -442,16 +442,6 @@ Singleton {
             "forgetAtLogout": false,
             "maxAgeHours": 0
         },
-        // The three command widgets ("Command 1" to "Command 3" in the
-        // pickers; Settings > Widgets; services/widgets/CommandLogic.js): a
-        // command whose first line a widget shows, how often it runs in
-        // seconds, a glyph, a name and a command for a click. The machine's,
-        // and kept from `settings get` (a command can hold a token).
-        "commandWidgets": {
-            "one": { "label": "", "icon": "", "command": "", "interval": 60, "click": "" },
-            "two": { "label": "", "icon": "", "command": "", "interval": 60, "click": "" },
-            "three": { "label": "", "icon": "", "command": "", "interval": 60, "click": "" }
-        },
         "drives": {
             "notify": true,
             "autoOpen": false,
@@ -691,10 +681,6 @@ Singleton {
         "dock.runningOn": ["all", "screen"],
         "dock.activeClick": ["cycle", "minimize"],
         "clipboard.maxAgeHours": [0, 1, 8, 24, 168],
-        // CommandLogic.INTERVALS.
-        "commandWidgets.one.interval": [5, 10, 30, 60, 300, 900, 3600],
-        "commandWidgets.two.interval": [5, 10, 30, 60, 300, 900, 3600],
-        "commandWidgets.three.interval": [5, 10, 30, 60, 300, 900, 3600],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
         "desktop.launcherStyle": ["simple", "grid"],

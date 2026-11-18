@@ -65,7 +65,7 @@ DROP = {
     "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens",
     "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
     "notifications.keepHistory",
-    "desktop.worldClocks", "commandWidgets",
+    "desktop.worldClocks",
 }
 # A profile ships its dock only where the dock is on: then its settings and
 # its layout (the zones and the pins) go with it - the pins as desktop ids

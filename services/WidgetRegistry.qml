@@ -142,19 +142,7 @@ Singleton {
         // opens the system popup with every sensor (SystemStatsService).
         "temperature": { label: "Temperature", icon: "\u{f050f}", category: "optional", file: "TemperatureWidget.qml",
                          sizes: ["small", "medium", "large"], action: "systemPopup", available: true,
-                         defaults: { anchorX: "left", x: 0.36, y: 0.95, style: "capsule" } },
-        // A command of the user's, its first line shown (CommandLogic): three
-        // of them, set up in Settings > Widgets, because the layout keeps no
-        // options of a placed widget that the editor could change.
-        "command1": { label: "Command 1", icon: "\u{f018d}", category: "optional", file: "CommandWidget.qml",
-                      sizes: ["small", "medium", "large"], action: "", available: true, options: { slot: "one" },
-                      defaults: { anchorX: "left", x: 0.43, y: 0.95, style: "capsule" } },
-        "command2": { label: "Command 2", icon: "\u{f018d}", category: "optional", file: "CommandWidget.qml",
-                      sizes: ["small", "medium", "large"], action: "", available: true, options: { slot: "two" },
-                      defaults: { anchorX: "left", x: 0.5, y: 0.95, style: "capsule" } },
-        "command3": { label: "Command 3", icon: "\u{f018d}", category: "optional", file: "CommandWidget.qml",
-                      sizes: ["small", "medium", "large"], action: "", available: true, options: { slot: "three" },
-                      defaults: { anchorX: "left", x: 0.57, y: 0.95, style: "capsule" } }
+                         defaults: { anchorX: "left", x: 0.36, y: 0.95, style: "capsule" } }
     })
 
     function type(name) {

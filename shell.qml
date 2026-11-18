@@ -465,9 +465,6 @@ ShellRoot {
             const item = TrayService.shownItems[index]
             return item ? TrayService.openMenu(item, {}) : false
         }
-        function commands(): string { return JSON.stringify(CommandWidgetService.status()) }
-        // "one", "two" or "three": run now, as Settings' "Run now" does.
-        function runCommand(slot: string): void { CommandWidgetService.runNow(slot) }
         function sensors(): string { return JSON.stringify(SystemStatsService.sensorStatus()) }
         function visualizer(): string { return JSON.stringify(MprisService.visualizerStatus()) }
     }
