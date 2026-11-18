@@ -40,8 +40,15 @@ GridLayout {
     Process {
         id: iconProc
         command: [Paths.script("icon-themes.py")]
+        property string lastText: ""
         stdout: StdioCollector {
-            onStreamFinished: { try { root.iconThemes = JSON.parse(text) } catch (error) { root.iconThemes = [] } }
+            // The same list as last time changes nothing: a new array would
+            // rebuild the Icons select on every open (round 22).
+            onStreamFinished: {
+                if (text === iconProc.lastText) return
+                iconProc.lastText = text
+                try { root.iconThemes = JSON.parse(text) } catch (error) { root.iconThemes = [] }
+            }
         }
     }
     readonly property var fontFamilies: {

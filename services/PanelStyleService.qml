@@ -47,9 +47,15 @@ Singleton {
     function surfaceOpacity(alpha, light, group) { return Logic.surfaceOpacity(alpha, light, group === undefined ? undefined : Logic.groupFor(group)) }
     function matchesTheme(dark) { return Logic.matchesTheme(color, dark) }
 
+    // A slider drag calls this on every pointer move, and each new `preview`
+    // re-evaluates every panel colour in the shell (Colors.panelFor). Only a
+    // change of a whole percent is one (round 22): what is stored is rounded
+    // to that anyway (`rounded`).
     function setPreview(group, value) {
+        const shown = Math.round(Logic.clampOpacity(value, Logic.groupFor(group)) * 100) / 100
+        if (preview[group] === shown) return
         const next = Object.assign({}, preview)
-        next[group] = Logic.clampOpacity(value, Logic.groupFor(group))
+        next[group] = shown
         preview = next
     }
     function clearPreview(group) {
@@ -74,11 +80,6 @@ Singleton {
         const key = Logic.groupFor(group)
         if (ownPath(key).length) SettingsService.set(ownPath(key), -1)
         clearPreview(key)
-    }
-    function resetAllOpacities() {
-        for (const group of Logic.GROUPS)
-            if (Logic.isOverride(stored(group.key))) useDefaultOpacity(group.key)
-        preview = {}
     }
     // "auto" or any colour Logic.normalizeHex accepts; returns false when invalid.
     // The panels' ink follows the panel colour itself (Colors.surfaceDark), so

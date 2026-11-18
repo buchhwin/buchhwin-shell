@@ -384,8 +384,12 @@ FloatingWindow {
                 // Its rows fade out at an edge the list goes on past, instead of
                 // ending in a straight cut: the groups' cards were cut square
                 // right under the search field. Only while there
-                // is more to scroll to, so a list that fits draws as it always
-                // did, without a layer.
+                // is more to scroll to; a list that fits draws as it always did,
+                // without a layer. The layer stays on while the list overflows,
+                // whichever edge has more: turning it on and off as the list
+                // reached an end built a new effect in that frame (round 22,
+                // the user: Settings still stuttered) - the mask's ramps follow
+                // the edges instead.
                 Flickable {
                     id: sidebarFlick
                     Layout.fillWidth: true
@@ -397,7 +401,8 @@ FloatingWindow {
                     ScrollFeel { view: sidebarFlick }
                     readonly property bool moreAbove: contentY > 0
                     readonly property bool moreBelow: contentY + height < contentHeight - 1
-                    layer.enabled: root.shown && height > 0 && (moreAbove || moreBelow)
+                    readonly property bool overflows: contentHeight > height + 1
+                    layer.enabled: root.shown && height > 0 && overflows
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: sidebarFade
