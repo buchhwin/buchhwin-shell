@@ -74,6 +74,8 @@ Singleton {
     readonly property string window: "󰖲"
     // The launcher's own: its "All" category, and the dock's start button.
     readonly property string apps: "󰀻"
+    // A wired connection as Windows shows it: a screen, not the RJ45 jack (round 20).
+    readonly property string ethernet: "\u{f0379}"
     // The dock: its Settings page, its OSD line. A row of apps on a base.
     readonly property string dock: "\u{f1888}"
     // Pinning an app to the dock and the launcher.

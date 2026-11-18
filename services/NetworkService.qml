@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
+import qs.theme
 import "network/WireguardLogic.js" as WireguardLogic
 import "network/ScanLogic.js" as ScanLogic
 import "network/SignalLogic.js" as Signal
@@ -115,7 +116,7 @@ Singleton {
     readonly property string wifiIcon: !wifiUsable ? "󰤮"
         : current ? Signal.glyph(current.signalStrength, limited, true) : "󰤯"
     readonly property string icon: !wifiUsable && !wiredConnected ? "󰤮"
-        : wiredConnected && !current ? "󰈀"
+        : wiredConnected && !current ? Icons.ethernet
         : wifiIcon
 
     // ---- captive portals (PortalLogic) ---------------------------------------

@@ -57,7 +57,7 @@ PopupPanel {
                 focusOnTab: false
                 Layout.fillWidth: true
                 level: 1
-                icon: "󰈀"
+                icon: Icons.ethernet
                 title: "Ethernet"
                 subtitle: "Connected"
                 active: true
