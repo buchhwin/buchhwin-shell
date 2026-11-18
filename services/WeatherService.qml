@@ -42,7 +42,7 @@ Singleton {
 
     readonly property var current: hasData ? model.current : null
     readonly property var daily: hasData ? model.daily : []
-    readonly property var hourly: hasData ? Logic.upcomingHours(model.hourly, clock.date) : []
+    readonly property var hourly: hasData ? Logic.upcomingHours(model.hourly, clock.date, model.utcOffset) : []
     readonly property string updatedText: updated
         ? TimeFormat.time(updated, SettingsService.twelveHourClock, ":") : ""
 

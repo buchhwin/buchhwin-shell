@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.Pipewire
 import QtQuick
 import "hypr/HiddenWindows.js" as Hidden
 import "hypr/FullscreenLogic.js" as Fullscreen
@@ -11,12 +12,19 @@ import "hypr/WindowToolsLogic.js" as Tools
 import "workspaces/WorkspaceLogic.js" as Workspaces
 import "overview/OverviewLogic.js" as Overview
 import "lock/LockLogic.js" as LockLogic
+import "notifications/QuietLogic.js" as Quiet
 
 // Compositor state: focus, fullscreen, games and workspaces.
 Singleton {
     id: root
-    // Screen sharing (xdg-desktop-portal-hyprland reports "screencast>>1,0").
-    property bool screencastActive: false
+    // Screen sharing, for the privacy indicator: a portal share's PipeWire
+    // node is there (QuietLogic.shareCount, as the notifications' quiet
+    // decides it). Round 22: Hyprland's `screencast>>` event it came from
+    // fires for the shell's own previews too (overview, dock, switcher) and
+    // a lone `>>0` after a workspace switch turned it off mid-call. The node
+    // list changes only as nodes come and go, and the lock screen's process
+    // never connects to PipeWire for it.
+    readonly property bool screencastActive: realSession && Quiet.shareCount(Pipewire.nodes.values) > 0
     // A config reload (file change, `hyprctl reload`) resets every option the
     // shell set at runtime; services re-apply theirs on this signal.
     signal configReloaded()
@@ -27,8 +35,7 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "screencast") root.screencastActive = String(event.data).split(",")[0] === "1"
-            else if (event.name === "configreloaded") root.configReloaded()
+            if (event.name === "configreloaded") root.configReloaded()
             else if (event.name === "submap") root.submap = String(event.data || "")
         }
     }

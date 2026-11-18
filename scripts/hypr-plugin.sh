@@ -85,8 +85,12 @@ build() {
   log "built $target"
 }
 
+# Captured first, then read: `| grep -q` under pipefail could see hyprctl's
+# SIGPIPE and call a loaded plugin missing (testing.md pitfall 15, round 22).
 loaded() {
-  hyprctl plugin list 2>/dev/null | grep -q "Plugin $name by"
+  local list
+  list=$(hyprctl plugin list 2>/dev/null) || return 1
+  grep -qF "Plugin $name by" <<<"$list"
 }
 
 load() {

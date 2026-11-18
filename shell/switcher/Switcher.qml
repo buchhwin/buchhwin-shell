@@ -8,8 +8,8 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Alt+Tab: a centred strip of windows in most-recently-used order with live
-// previews, the minimized ones last and faded. Hyprland drives it through
+// Alt+Tab: a centred strip of windows in most-recently-used order with
+// previews (the chosen one live), the minimized ones last and faded. Hyprland drives it through
 // `switcher next/previous/confirm`; keys that reach the overlay itself (Tab,
 // arrows, Enter, Escape, releasing Alt) do the same, and a click focuses a
 // card.
@@ -206,7 +206,15 @@ PanelWindow {
                             // Its own window only (MinimizeService.captureFor, round 22).
                             captureSource: card.toplevel ? MinimizeService.captureFor(card.modelData.address) : null
                             constraintSize: Qt.size(width, height)
-                            live: window.wanted
+                            // Live only for the chosen card (round 22, as
+                            // Super+W since round 21: every live view asks
+                            // for every frame of its window, and each one
+                            // redrew the switcher's full-screen surface).
+                            // The others are the one frame a view takes as
+                            // its capture starts (a captureFrame() before
+                            // that only logs "no recording context"); a
+                            // card the keys leave keeps its last frame.
+                            live: window.wanted && card.isSelected
                         }
                     }
                 }

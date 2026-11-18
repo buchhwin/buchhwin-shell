@@ -670,7 +670,7 @@ Singleton {
             return true
         }
         Quickshell.execDetached(command)
-        PanelService.close()
+        PanelService.stepAside()
         return true
     }
 
@@ -679,7 +679,9 @@ Singleton {
         // (the Plasma look, none of the shell's own settings) and a unit of
         // its own.
         Quickshell.execDetached([Paths.script("launch-app.sh"), "org.kde.merkuro.calendar", "merkuro-calendar"])
-        PanelService.close()
+        // Settings > Calendar opens it too, and Settings is a window a bare
+        // close() leaves in front of Merkuro (round 22).
+        PanelService.stepAside()
     }
 
     onHiddenIdsChanged: if (backendItem) backendItem.applySelection()

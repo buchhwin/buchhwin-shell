@@ -64,6 +64,10 @@ Singleton {
         messageError = false
         job.start([Paths.script("launch-terminal.sh"), "--unit", job.unit, "--hold", "--title", "Security key", "--",
                    Paths.script("security-key.py"), command])
+        // Settings floats over the tiled terminal that asks for the sudo
+        // password, the PIN and a touch (round 22): out of its way, as the
+        // other pages that open a window do.
+        PanelService.stepAside()
     }
 
     TerminalJob {

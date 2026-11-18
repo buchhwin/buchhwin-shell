@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
 import qs.theme
+import "drives/DrivesLogic.js" as Drives
 import "network/WireguardLogic.js" as WireguardLogic
 import "network/ScanLogic.js" as ScanLogic
 import "network/SignalLogic.js" as Signal
@@ -765,20 +766,33 @@ Singleton {
                 debounce.restart()
             }
         }
+        // Started again after a pause that grows, five times in a row at
+        // most, a minute's run counting anew (round 22,
+        // Drives.watcherRestartDelay): without NetworkManager it started
+        // nmcli twice every 5 s - the monitor and the refresh - all session.
+        property int failures: 0
         onRunningChanged: {
-            if (running) { first = true; return }
+            if (running) { first = true; monitorHealthy.restart(); return }
+            monitorHealthy.stop()
             root.changedSinceRead = true
+            failures += 1
+            const delay = Drives.watcherRestartDelay(failures)
+            if (delay < 0) {
+                console.warn("buchhwin-shell: NetworkService: nmcli monitor ended five times in a row; network state is read only as a panel opens")
+                return
+            }
+            restartTimer.interval = delay
             restartTimer.start()
         }
     }
     Timer {
         id: restartTimer
-        interval: 5000
         onTriggered: {
             root.refresh()
             monitorProc.running = true
         }
     }
+    Timer { id: monitorHealthy; interval: 60000; onTriggered: monitorProc.failures = 0 }
     // `nmcli monitor` reports one change as several lines (device, connection,
     // addresses, each a few hundred ms apart on a reconnect); 1.5 s gathers a
     // whole reconnect into one nmcli run, where 400 ms ran it three or four

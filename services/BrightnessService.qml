@@ -6,6 +6,7 @@ import QtQuick
 import "brightness/DdcLogic.js" as Ddc
 import "display/DisplayLogic.js" as Display
 import "lock/LockLogic.js" as LockLogic
+import "drives/DrivesLogic.js" as Drives
 
 // Backlight brightness: read from sysfs, written through brightnessctl with a
 // short debounce. Hardware key changes arrive as udev events.
@@ -86,7 +87,10 @@ Singleton {
         if (queuedSteps === 0) return
         const steps = queuedSteps
         queuedSteps = 0
-        stepProc.command = ["brightnessctl", "-q", "-e4", "-n2", "set", Math.abs(steps) * 5 + "%" + (steps > 0 ? "+" : "-")]
+        // The device the slider and the OSD read (round 22): without -d the
+        // keys changed whichever one brightnessctl picks itself.
+        stepProc.command = ["brightnessctl", "-q"].concat(device.length ? ["-d", device] : [])
+            .concat(["-e4", "-n2", "set", Math.abs(steps) * 5 + "%" + (steps > 0 ? "+" : "-")])
         stepProc.running = true
     }
     Process {
@@ -98,11 +102,14 @@ Singleton {
         }
     }
 
+    // Which entry is the backlight: by its type, not the first by name
+    // (Ddc.backlightDevice, round 22).
     Process {
         stderr: ErrorLog { label: "BrightnessService.process" }
         running: true
-        command: ["sh", "-c", "ls -1 /sys/class/backlight 2>/dev/null | head -n1"]
-        stdout: StdioCollector { onStreamFinished: root.device = text.trim() }
+        command: ["sh", "-c", "for d in /sys/class/backlight/*; do [ -e \"$d\" ] || continue; "
+                  + "t=$(cat \"$d/type\" 2>/dev/null); printf '%s %s\\n' \"${t:-unknown}\" \"${d##*/}\"; done"]
+        stdout: StdioCollector { onStreamFinished: root.device = Ddc.backlightDevice(text) }
     }
 
     FileView {
@@ -131,21 +138,46 @@ Singleton {
 
     // Restarted after a pause if it ever exits, like NetworkService's
     // monitor: without it the slider and the OSD stop following the keys.
+    // The pause grows and it gives up after the fifth end in a row (round 22,
+    // Drives.watcherRestartDelay; a minute's run counts anew): a broken
+    // udevadm started a process every 5 s for the whole session.
+    //
+    // Only while the laptop panel is on (round 22): at the desk with the
+    // panel off it reported nothing all session (backlight events come from
+    // the panel's driver). Back with the panel, and a read with it, for a
+    // level changed meanwhile.
+    readonly property bool panelOn: {
+        const name = DisplayService.internalName
+        return name.length > 0 && DisplayService.monitors.some(item => item.name === name && !item.disabled)
+    }
+    readonly property bool monitorWanted: device.length > 0 && panelOn
+    onMonitorWantedChanged: if (monitorWanted) refresh()
     property bool monitorPaused: false
+    property int monitorFailures: 0
     Process {
         stderr: ErrorLog { label: "BrightnessService.process" }
-        running: root.device.length > 0 && !root.monitorPaused
+        running: root.monitorWanted && !root.monitorPaused
         command: Paths.bound(["udevadm", "monitor", "--udev", "--subsystem-match=backlight"])
         stdout: SplitParser {
             onRead: line => { if (line.indexOf("backlight") >= 0) reloadTimer.restart() }
         }
         onRunningChanged: {
-            if (running || root.device.length === 0 || root.monitorPaused) return
+            if (running) { monitorHealthy.restart(); return }
+            monitorHealthy.stop()
+            if (!root.monitorWanted || root.monitorPaused) return
+            root.monitorFailures += 1
+            const delay = Drives.watcherRestartDelay(root.monitorFailures)
+            if (delay < 0) {
+                console.warn("buchhwin-shell: BrightnessService: udevadm monitor ended five times in a row; brightness changed outside the shell is not followed")
+                return
+            }
             root.monitorPaused = true
+            monitorRestart.interval = delay
             monitorRestart.restart()
         }
     }
-    Timer { id: monitorRestart; interval: 5000; onTriggered: root.monitorPaused = false }
+    Timer { id: monitorRestart; onTriggered: root.monitorPaused = false }
+    Timer { id: monitorHealthy; interval: 60000; onTriggered: root.monitorFailures = 0 }
 
     Timer { id: reloadTimer; interval: 50; onTriggered: root.refresh() }
 

@@ -182,6 +182,19 @@ git -C "$dev" add -A && git -C "$dev" commit --quiet -m "chore: page and termina
 out=$(deploy --no-test)
 grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of .github/, shell-completion/ and LICENSE restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
+# Nor do the development tools under scripts/ (round 22): a deploy of only
+# smoke-session.sh restarted the shell. A helper the shell starts still does.
+echo "# x" >> "$dev/scripts/smoke-session.sh"; echo "# x" >> "$dev/scripts/lib/checks.py"
+git -C "$dev" commit --quiet -am "chore: development tools"
+: > "$work/calls.log"
+out=$(deploy --no-test)
+grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of smoke-session.sh and checks.py restarted the shell"
+grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
+echo "# x" >> "$dev/scripts/drives.py"
+git -C "$dev" commit --quiet -am "fix: a helper"
+: > "$work/calls.log"
+deploy --no-test >/dev/null
+grep -q 'quickshell kill --path' "$work/calls.log" || fail "a helper change did not restart the shell"
 echo "# x" >> "$dev/systemd/buchhwin-shell-session.target"
 git -C "$dev" commit --quiet -am "chore: a unit"
 : > "$work/calls.log"

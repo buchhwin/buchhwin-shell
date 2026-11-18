@@ -29,6 +29,13 @@ set -euo pipefail
 # four settings itself, suspend included, and reads the lid at startup because
 # a switch is an edge and a session that begins shut never sees one.
 #
+# The price (round 22): nothing else suspends on the lid any more. A shell
+# that gave up or could not start leaves it to the Hyprland bind's fallback,
+# `scripts/session-action.sh lid-closed`, which locks and suspends as the
+# shell would (undocked, the lid setting "suspend"). At the greeter and on a
+# TTY no bind exists: there a shut lid does not suspend while this is
+# installed.
+#
 # The file is only written when it is this project's - a drop-in of the same
 # name that says something else is backed up beside it first. `remove` puts the
 # backup back, or deletes the file when there was none.

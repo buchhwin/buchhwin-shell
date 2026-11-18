@@ -8,10 +8,10 @@ import qs.shell.components
 import "../../services/dock/PreviewLogic.js" as Preview
 
 // An app's windows over the dock (Settings > Dock > Window previews): the
-// pointer resting on a running app shows a live capture of each of its
-// windows with its title, where its name would show. A click brings the
-// window to the front (a minimized one back to its workspace), a middle
-// click closes it. DockService says which app and where its icon is
+// pointer resting on a running app shows a capture of each of its windows
+// (live under the pointer) with its title, where its name would show. A
+// click brings the window to the front (a minimized one back to its
+// workspace), a middle click closes it. DockService says which app and where its icon is
 // (`previewScreen`, `previewKey`, `previewIcon`); this only draws.
 //
 // Its own surface, made by Dock.qml's LazyLoader while a strip is up and let
@@ -149,10 +149,26 @@ PanelWindow {
                             anchors.fill: parent
                             readonly property string key: DockService.previewKey + "/" + cardItem.modelData.address
                             onKeyChanged: { active = false; active = true }
+                            // Live only under the pointer (round 22, as
+                            // Super+W since round 21): every window of the
+                            // app streamed while the strip was up. The
+                            // others are the frame a view takes as its
+                            // capture starts, taken again as the strip
+                            // shows again - only once a frame has come: a
+                            // captureFrame() before that logs "no recording
+                            // context". One the pointer leaves keeps its
+                            // last frame.
                             sourceComponent: ScreencopyView {
+                                id: capture
                                 captureSource: cardItem.capture
                                 constraintSize: Qt.size(width, height)
-                                live: window.showing
+                                live: window.showing && hover.hovered
+                                Connections {
+                                    target: window
+                                    function onShowingChanged() {
+                                        if (window.showing && capture.captureSource && capture.hasContent) capture.captureFrame()
+                                    }
+                                }
                             }
                         }
                         ShellIcon {

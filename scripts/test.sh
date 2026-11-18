@@ -55,12 +55,10 @@ python3 "$project_dir/scripts/lib/checks.py" hypr
 # dialect is still the one older Hyprland reads (Leap's build, Fedora), so
 # it is checked wherever one of those is installed. An unreadable version
 # counts as an older one - the checks run, as they always did.
-hyprland_reads_conf() {
-  local version
-  version=$(Hyprland --version 2>/dev/null | awk 'NR == 1 { print $2 }')
-  [[ $version =~ ^([0-9]+)\.([0-9]+) ]] || return 0
-  (( BASH_REMATCH[1] == 0 && BASH_REMATCH[2] < 57 ))
-}
+# The check is scripts/lib/hypr.sh's, shared with the session launcher.
+# shellcheck source=lib/hypr.sh
+source "$project_dir/scripts/lib/hypr.sh"
+hyprland_reads_conf() { hypr_reads_conf; }
 if command -v Hyprland >/dev/null; then
   if hyprland_reads_conf; then
     verify_output=$(Hyprland --verify-config --config "$project_dir/hypr/hyprland.conf" 2>&1)

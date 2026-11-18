@@ -26,6 +26,9 @@ stub systemctl
 stub hyprctl
 stub dbus-update-activation-environment
 stub setsid
+# The installed Hyprland's version decides the conf fallback (hypr_reads_conf):
+# the machine's own must not.
+stub Hyprland 'printf "Hyprland %s built from branch test\\n" "${STUB_HYPR_VERSION:-0.56.2}"'
 # start-hyprland fails for configs named in $STUB_FAIL_CONFIG.
 stub start-hyprland 'case "$*" in *"${STUB_FAIL_CONFIG:-none}"*) exit 3 ;; esac; exit 0'
 export PATH="$bin:$PATH"
@@ -42,6 +45,7 @@ cp "$project_dir/session/buchhwin-shell-session" "$project/session/"
 cp "$project_dir/scripts/session-init.sh" "$project/scripts/"
 cp "$project_dir/scripts/wallet-unlock.sh" "$project/scripts/"
 cp "$project_dir/scripts/lib/autostart-skip.sh" "$project/scripts/lib/"
+cp "$project_dir/scripts/lib/hypr.sh" "$project/scripts/lib/"
 printf '#!/bin/sh\nexit 0\n' > "$project/scripts/start-shell.sh"
 chmod +x "$project/scripts/start-shell.sh"
 touch "$project/hypr/hyprland.conf" "$project/hypr/hyprland.lua"
@@ -95,6 +99,16 @@ status=0; launch STUB_FAIL_CONFIG=hyprland.lua BUCHHWIN_LUA_FALLBACK_SECONDS=0 |
 check '[[ $(configs) == hyprland.lua && $status -eq 3 ]]' "no retry after the fallback window"
 status=0; launch STUB_FAIL_CONFIG=hyprland.conf BUCHHWIN_HYPR_CONFIG=conf || status=$?
 check '[[ $(configs) == hyprland.conf && $status -eq 3 ]]' "conf failures are not retried"
+# Hyprland 0.57+ reads no hyprland.conf: no retry into a session of config
+# errors, the failure goes back to the greeter (round 22).
+for version in 0.57.2 1.0.0; do
+  status=0; launch STUB_FAIL_CONFIG=hyprland.lua STUB_HYPR_VERSION=$version || status=$?
+  check '[[ $(configs) == hyprland.lua && $status -eq 3 ]] && grep -q "reads no hyprland.conf" "$sandbox/stderr.log"' \
+    "Hyprland $version: no conf retry"
+done
+status=0; launch STUB_FAIL_CONFIG=hyprland.lua STUB_HYPR_VERSION=unknown || status=$?
+check '[[ $(configs) == "hyprland.lua hyprland.conf" && $status -eq 0 ]]' "an unreadable version retries, as before"
+launch; check '! grep -q "^Hyprland " "$calls"' "a good start never asks for the version"
 
 # After the session: the autostart units session-init.sh masked are
 # unmasked - only those, by the links `mask --runtime` left, since an unmask

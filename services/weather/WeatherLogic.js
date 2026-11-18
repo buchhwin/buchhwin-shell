@@ -45,6 +45,30 @@ function parseLocalTime(text) {
                     Number(match[4] || 0), Number(match[5] || 0))
 }
 
+// The instant (ms) a place's wall-clock text names, from the response's
+// utc_offset_seconds (round 22): timezone=auto gives the place's clock, and
+// a place in another zone than the machine's (a city set for a trip) had
+// its hourly strip start at the machine's hour. Null without an offset. The
+// offset is the place's now; an hour past a DST switch in the forecast is
+// one off, which only a cache kept across that night would show.
+function instantOf(text, offsetSeconds) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(text || ""))
+    if (!match || typeof offsetSeconds !== "number" || !isFinite(offsetSeconds)) return null
+    return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4] || 0), Number(match[5] || 0))
+        - offsetSeconds * 1000
+}
+
+// The start of the place's hour that holds `nowMs`, as an instant; with no
+// offset known the machine's hour, as before.
+function hourStartAt(nowMs, offsetSeconds) {
+    if (typeof offsetSeconds !== "number" || !isFinite(offsetSeconds)) {
+        const now = new Date(nowMs)
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()).getTime()
+    }
+    const shift = offsetSeconds * 1000
+    return Math.floor((nowMs + shift) / 3600000) * 3600000 - shift
+}
+
 // WMO weather interpretation codes -> English label and Nerd Font icon.
 var conditions = {
     0: { label: "Clear sky", day: "󰖙", night: "󰖔" },
@@ -103,17 +127,25 @@ function parseForecast(json, now) {
 
     const currentIsDay = current.is_day !== 0
     const currentCondition = condition(current.weather_code, currentIsDay)
-    const reference = now instanceof Date ? now : (parseLocalTime(current.time) || new Date())
-    const hourStart = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate(), reference.getHours())
+    // `time` stays the place's wall clock for the labels; `at` is the real
+    // instant the strip is cut by (instantOf).
+    const offset = typeof data.utc_offset_seconds === "number" && isFinite(data.utc_offset_seconds) ? data.utc_offset_seconds : null
+    const nowMs = now instanceof Date ? now.getTime()
+        : offset !== null && instantOf(current.time, offset) !== null ? instantOf(current.time, offset)
+        : (parseLocalTime(current.time) || new Date()).getTime()
+    const startAt = hourStartAt(nowMs, offset)
 
     const hours = []
     for (let i = 0; i < hourly.time.length; ++i) {
         const time = parseLocalTime(hourly.time[i])
-        if (!time || time < hourStart) continue
+        if (!time) continue
+        const at = offset !== null ? instantOf(hourly.time[i], offset) : time.getTime()
+        if (at < startAt) continue
         const code = numberAt(hourly.weather_code, i)
         const cond = condition(code, numberAt(hourly.is_day, i) !== 0)
         hours.push({
             time: time,
+            at: at,
             temperature: numberAt(hourly.temperature_2m, i),
             precipitation: numberAt(hourly.precipitation_probability, i),
             code: code,
@@ -160,7 +192,8 @@ function parseForecast(json, now) {
             min: today ? today.min : null
         },
         hourly: hours,
-        daily: days
+        daily: days,
+        utcOffset: offset
     }
 }
 
@@ -226,22 +259,38 @@ function formatTemperature(value) {
     return (rounded === 0 ? 0 : rounded) + "°"
 }
 
-// Hours from the start of the current hour on (cached data ages).
-function upcomingHours(hours, now) {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours())
-    return (hours || []).filter(hour => hour.time && hour.time >= start)
+// Hours from the start of the place's current hour on (cached data ages).
+// `offsetSeconds`: the model's utcOffset; hours without `at` (a cache from
+// before round 22) go by the machine's clock, as they did.
+function upcomingHours(hours, now, offsetSeconds) {
+    const start = hourStartAt(now.getTime(), offsetSeconds)
+    const machineStart = hourStartAt(now.getTime(), null)
+    return (hours || []).filter(hour => hour.time && (typeof hour.at === "number" ? hour.at >= start : hour.time.getTime() >= machineStart))
 }
 
-// Serialisable cache (Dates become ISO strings and back). `key` identifies the
-// location and unit the forecast belongs to.
+// The wall clock a Date holds, as the provider's text ("2026-03-10T14:00").
+function wallText(date) {
+    const pad = value => (value < 10 ? "0" : "") + value
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate())
+        + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes())
+}
+
+// Serialisable cache. `key` identifies the location and unit the forecast
+// belongs to. The dates are the place's wall clock and are kept as such
+// (round 22): as ISO instants a system time zone changed between writing
+// and reading moved every one of them.
 function toCache(model, updated, key) {
-    return JSON.stringify({ version: 1, key: key, updated: updated.getTime(), model: model })
+    return JSON.stringify({ version: 1, key: key, updated: updated.getTime(), model: model }, function (name, value) {
+        const raw = this[name]
+        return raw instanceof Date ? wallText(raw) : value
+    })
 }
 
 function fromCache(text) {
     const data = JSON.parse(text)
     if (!data || data.version !== 1 || !data.model || typeof data.key !== "string") throw new Error("unknown cache")
-    const revive = value => value ? new Date(value) : null
+    // An ISO instant from a cache written before round 22, or a wall clock.
+    const revive = value => !value ? null : /Z$/.test(String(value)) ? new Date(value) : parseLocalTime(value)
     const model = data.model
     for (const hour of model.hourly || []) hour.time = revive(hour.time)
     for (const day of model.daily || []) {

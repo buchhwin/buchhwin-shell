@@ -19,8 +19,13 @@ Singleton {
                                                 && !(node.name || "").endsWith(".monitor"))
     readonly property var playbackStreams: nodes.filter(node => node.isStream && hasType(node, PwNodeType.AudioOutStream))
     // The level meter's own recording stream does not count as "in use".
-    readonly property var captureStreams: nodes.filter(node => node.isStream && hasType(node, PwNodeType.AudioInStream)
-                                                       && !Routing.isShellCapture(node.name))
+    readonly property var inputStreams: nodes.filter(node => node.isStream && hasType(node, PwNodeType.AudioInStream)
+                                                     && !Routing.isShellCapture(node.name))
+    // Nor does one that records an output (Routing.isMonitorCapture, round
+    // 22): a peak meter or a desktop-audio capture said "Microphone active".
+    // Its properties need the node bound, so every one of `inputStreams` is
+    // (the tracker below) - none at all while nothing records.
+    readonly property var captureStreams: inputStreams.filter(node => !Routing.isMonitorCapture(node.properties))
     readonly property bool ready: Pipewire.ready
     readonly property real volume: sink && sink.audio ? sink.audio.volume : 0
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : true
@@ -252,8 +257,10 @@ Singleton {
     // its output selector (routing), Settings > Audio (the meter), the media
     // player's volume (MprisService takes trackNodes) - and from the panels
     // whose own rows take none: the volume and privacy popups and the
-    // control center's audio card. `micInUse` reads only the stream flags
-    // and names, so the mic indicators need no binding.
+    // control center's audio card. `micInUse` needs the capture streams'
+    // properties (a recording of an output is no microphone, round 22), so
+    // those are bound whenever there are any; they are few and come only
+    // while an app records.
     property int nodeTrackers: 0
     function trackNodes() { nodeTrackers += 1 }
     function untrackNodes() { nodeTrackers = Math.max(0, nodeTrackers - 1) }
@@ -277,8 +284,8 @@ Singleton {
 
     PwObjectTracker {
         objects: {
-            const list = root.nodesBound ? root.sinks.concat(root.sources, root.playbackStreams, root.captureStreams)
-                : root.micKeyBinding ? root.sources.slice() : []
+            const list = (root.nodesBound ? root.sinks.concat(root.sources, root.playbackStreams)
+                : root.micKeyBinding ? root.sources.slice() : []).concat(root.inputStreams)
             for (const node of [root.sink, root.source]) {
                 if (node && list.indexOf(node) < 0) list.push(node)
             }

@@ -54,8 +54,19 @@ if [[ ! -f $config_file ]]; then
   exit 1
 fi
 # A Lua start that fails within this many seconds is retried once with
-# hyprland.conf (safety net while the Lua config is new).
+# hyprland.conf (safety net while the Lua config is new) - only by a
+# Hyprland that still reads it (up to 0.56, hypr_reads_conf). From 0.57 on
+# the retry came up with nothing but config errors: no exec-once, so no
+# shell, no binds and no way to log out (round 22). Back to the greeter
+# instead, with the log line. Asked only after such a failure.
 lua_fallback_seconds=${BUCHHWIN_LUA_FALLBACK_SECONDS:-10}
+if [[ -r $project_dir/scripts/lib/hypr.sh ]]; then
+  # shellcheck source=../scripts/lib/hypr.sh
+  source "$project_dir/scripts/lib/hypr.sh"
+fi
+conf_readable() {
+  if declare -F hypr_reads_conf >/dev/null; then hypr_reads_conf; else return 0; fi
+}
 
 # Session-scoped markers let services distinguish this desktop without changing
 # the user's global KDE, Hyprland or application configuration. hypr/ sets
@@ -92,10 +103,14 @@ session_status=0
 session_seconds=0
 run_hyprland "$config_file"
 if [[ $config_format == lua && $session_status -ne 0 && $session_seconds -lt $lua_fallback_seconds && -f $conf_config ]]; then
-  log "Hyprland exited with status $session_status after ${session_seconds}s using hyprland.lua; starting once more with hyprland.conf"
-  # scripts/session-check.sh reports the fallback.
-  export BUCHHWIN_HYPR_CONFIG_FALLBACK=1
-  run_hyprland "$conf_config"
+  if conf_readable; then
+    log "Hyprland exited with status $session_status after ${session_seconds}s using hyprland.lua; starting once more with hyprland.conf"
+    # scripts/session-check.sh reports the fallback.
+    export BUCHHWIN_HYPR_CONFIG_FALLBACK=1
+    run_hyprland "$conf_config"
+  else
+    log "Hyprland exited with status $session_status after ${session_seconds}s using hyprland.lua; this Hyprland reads no hyprland.conf, so the session ends here (see Hyprland's log)"
+  fi
 fi
 
 # The shell goes down with the compositor; the helpers it started (`nmcli

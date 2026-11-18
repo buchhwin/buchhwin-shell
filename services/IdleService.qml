@@ -7,6 +7,7 @@ import "power/DimLogic.js" as DimLogic
 import "power/StayAwakeLogic.js" as StayAwakeLogic
 import "lock/LockLogic.js" as LockLogic
 import "display/DisplayLogic.js" as DisplayLogic
+import "drives/DrivesLogic.js" as Drives
 
 // Idle and lid behaviour for the buchhwin-shell session: screen off, lock and
 // suspend after inactivity (Wayland idle-notify, respecting apps that inhibit
@@ -430,17 +431,30 @@ Singleton {
     // Taken again after a pause if it ever ends (logind restarted, the
     // inhibitor killed), or logind would own the lid for the rest of the
     // session. The inner `sleep` is bound too, so it ends with the inhibitor.
+    //
+    // The pause grows as the drives' watchers' does (round 22,
+    // Drives.watcherRestartDelay: 5 s doubling, a minute's run counting
+    // anew), where a broken one started a process every 5 s all session.
+    // Unlike theirs it never gives up: after the fifth end in a row it
+    // tries every five minutes, since without it logind owns the lid.
     property bool lidInhibitPaused: false
+    property int lidInhibitFailures: 0
     Process {
         stderr: ErrorLog { label: "IdleService.process" }
         running: root.realSession && !root.lidInhibitPaused
         command: Paths.bound(["systemd-inhibit", "--what=handle-lid-switch", "--who=buchhwin-shell",
                   "--why=Lid setting in buchhwin-shell", "--mode=block"].concat(Paths.bound(["sleep", "infinity"])))
         onRunningChanged: {
-            if (running || !root.realSession || root.lidInhibitPaused) return
+            if (running) { lidInhibitHealthy.restart(); return }
+            lidInhibitHealthy.stop()
+            if (!root.realSession || root.lidInhibitPaused) return
+            root.lidInhibitFailures += 1
+            const delay = Drives.watcherRestartDelay(root.lidInhibitFailures)
             root.lidInhibitPaused = true
+            lidInhibitRestart.interval = delay < 0 ? 300000 : delay
             lidInhibitRestart.restart()
         }
     }
-    Timer { id: lidInhibitRestart; interval: 5000; onTriggered: root.lidInhibitPaused = false }
+    Timer { id: lidInhibitRestart; onTriggered: root.lidInhibitPaused = false }
+    Timer { id: lidInhibitHealthy; interval: 60000; onTriggered: root.lidInhibitFailures = 0 }
 }

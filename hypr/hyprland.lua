@@ -324,8 +324,10 @@ hl.bind(keyFor("SUPER + F"), hl.dsp.window.fullscreen({ mode = "fullscreen" }), 
 -- asked how to do it: `hyprctl binds` found none, while the shortcut sheet has
 -- known the title "Toggle floating" since it was written. A tiled window
 -- floats at a size of its own, centred (HyprlandService.toggleFloating); the
--- tile's own size was the whole screen beside no other window.
-hl.bind(keyFor("SUPER + C"), shellOr("window toggleFloating", hl.dsp.window.float()), { description = "Toggle floating" })
+-- tile's own size was the whole screen beside no other window. The fallback
+-- names its toggle (round 22), as the conf's togglefloating and Hyprland's
+-- own example config do.
+hl.bind(keyFor("SUPER + C"), shellOr("window toggleFloating", hl.dsp.window.float({ action = "toggle" })), { description = "Toggle floating" })
 -- Minimize (services/MinimizeService.qml): the window to a special workspace of
 -- its own, listed on the dock, in the overview and in Alt+Tab. Without a shell
 -- to answer, Shift brings every minimized window back
@@ -482,8 +484,9 @@ hl.bind(keyFor("XF86AudioPause"), exec("playerctl play-pause"), { locked = true,
 hl.bind(keyFor("XF86AudioNext"), exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })
 hl.bind(keyFor("XF86AudioPrev"), exec("playerctl previous"), { locked = true, submap_universal = true, description = "Previous track" })
 -- Without a shell (gave up, still starting) `quickshell ipc` exits 255 and the
--- lid still locks the screen.
-hl.bind(keyFor("switch:on:Lid Switch"), exec(ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lock"), { locked = true, submap_universal = true, description = "Lid closed" })
+-- lid still locks the screen - and suspends as the shell would, undocked with
+-- the lid setting "suspend" (session-action.sh lid-closed, round 22).
+hl.bind(keyFor("switch:on:Lid Switch"), exec(ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
 hl.bind(keyFor("switch:off:Lid Switch"), exec(ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
 
 -- Rules ---------------------------------------------------------------------
@@ -513,9 +516,9 @@ hl.layer_rule({ name = "buchhwin-wallpaper", match = { namespace = "^(buchhwin-w
 hl.layer_rule({ name = "buchhwin-notch-noblur", match = { namespace = "^(buchhwin-notch)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-corners-noblur", match = { namespace = "^(buchhwin-screencorners)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-scrim-noblur", match = { namespace = "^(buchhwin-scrim)$" }, blur = false })
--- The notch's click catcher: the whole screen, transparent, while its
--- overview is open (shell/notch/Notch.qml) - blurred it would blur everything.
-hl.layer_rule({ name = "buchhwin-notch-catcher-noblur", match = { namespace = "^(buchhwin-notch-catcher)$" }, blur = false })
+-- The lock screen's preview (Settings > Lock screen): every screen covered in
+-- the opaque lock colour, so nothing behind it ever shows (round 22).
+hl.layer_rule({ name = "buchhwin-lock-preview-noblur", match = { namespace = "^(buchhwin-lock-preview)$" }, blur = false })
 -- Surfaces that animate themselves: every ShellPanel and PopupPanel (the
 -- card fades and morphs, and the surface stays mapped until that close has
 -- finished - `closeTimer` in shell/components/ShellPanel.qml), the switcher
@@ -549,6 +552,11 @@ hl.window_rule({
     match = { class = "^(org.quickshell|quickshell)$", title = "^(Settings)$" },
     float = true,
     center = true,
+    -- Opaque, without the blur behind it (round 22, measured nested: page
+    -- switches 15-16 of 284 frames over 16 ms and 30 % GPU translucent,
+    -- 3-4 and 17 % opaque; the user's window is nearly a whole 4K screen).
+    no_blur = true,
+    opaque = true,
 })
 -- Helper windows that must keep running but never show (list shared with the
 -- shell in services/hypr/HiddenWindows.js). xwaylandvideobridge (KDE autostart)

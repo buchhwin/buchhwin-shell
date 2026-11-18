@@ -63,8 +63,13 @@ reload_for_changes() {
   # completion a terminal reads when it starts, and the units above.
   # scripts/ stays: the Bluetooth agent, the clipboard bridge and the KDE
   # Connect helper are started by the running shell from these files, and
-  # only a restart starts them from the new ones.
-  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/sddm/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/)' <<<"$changed"; then
+  # only a restart starts them from the new ones. Except the development
+  # tools (round 22): the smoke test, the suite, the deploy and update
+  # scripts, doctor and the session check (run anew for every call), the
+  # nested session's and the checks - a deploy of only smoke-session.sh
+  # restarted the shell on every screen for nothing. A new helper still
+  # restarts it by default.
+  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/sddm/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\.sh$|scripts/nested-(keys|pointer)$|scripts/lib/(checks\.py|reload\.sh)$)' <<<"$changed"; then
     printf 'No shell files changed; the shell keeps running.\n'
   elif ! hyprland_session >/dev/null; then
     # A deploy from Plasma (or from a terminal whose Hyprland has gone): no
