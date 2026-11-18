@@ -138,7 +138,6 @@ Singleton {
             "displayMedia": true,
             // How a level shows in the notch: a ring with the figure beside it
             // (the Dynamic Island way), or the flat track it was before.
-            "osdStyle": "ring",
             "reserve": true,
             "fullscreen": "hide",
             // On the screen always, or "autohide": off the top edge until the
@@ -694,7 +693,6 @@ Singleton {
         "appearance.digits": ["text", "dots"],
         "appearance.labelFont": ["interface", "mono"],
         "notch.clickAction": ["dashboard", "expand"],
-        "notch.osdStyle": ["ring", "bar"],
         "notch.panelOrigin": ["below", "notch"],
         "notch.accentGlyphs": ["off", "overview", "all"],
         "notch.middleAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",

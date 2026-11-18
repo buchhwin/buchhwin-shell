@@ -22,7 +22,7 @@ var REMOVED = ["assistant", "sharePicker", "recording", "autostart.workAtLogin",
                "terminal.imageSize", "terminal.previewGit", "terminal.personalShell",
                "desktop.autoProfile", "desktop.autoModeDesk", "desktop.autoModeRoad", "desktop.autoModeBattery",
                // Round 20: one transparency for every panel (appearance.panelOpacity).
-               "panelOpacity"]
+               "panelOpacity", "notch.osdStyle"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

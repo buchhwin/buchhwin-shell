@@ -61,7 +61,7 @@ Item {
         // lie that was already fixed once.
         Item {
             Layout.preferredWidth: Metrics.notchLevelWidth
-            Layout.preferredHeight: Metrics.notchLevelHeight
+            Layout.preferredHeight: Metrics.sliderTrackCompact
             Layout.alignment: Qt.AlignVCenter
             visible: display.levelled && !display.ringed
 
@@ -70,8 +70,10 @@ Item {
                 visible: !display.content.segments
                 radius: height / 2
                 color: Colors.notchTrack
+                // The sliders' capsule: a round start down to the lowest level.
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, display.content.level || 0))
+                    readonly property real share: Math.max(0, Math.min(1, display.content.level || 0))
+                    width: share > 0 ? Math.max(parent.height, parent.width * share) : 0
                     height: parent.height
                     radius: parent.radius
                     color: display.content.muted ? Colors.notchMutedText : Colors.notchAccent

@@ -486,7 +486,6 @@
       "displayOsd": true,
       "displayNotifications": true,
       "displayMedia": true,
-      "osdStyle": "ring",
       "reserve": true,
       "fullscreen": "hide",
       "hoverMode": "hover",

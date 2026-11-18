@@ -160,7 +160,9 @@ Singleton {
     // after 1400 ms, a popup after the notification duration - so the notch
     // mirrors what is on rather than keeping a second clock that can disagree
     // with the first.
-    readonly property bool osdRing: SettingsService.value("notch.osdStyle") !== "bar"
+    // The level in the notch is the sliders' capsule, as everywhere (round
+    // 20); the ring it could be instead is gone with its setting.
+    readonly property bool osdRing: false
     // Each kind's own switch, by the setting NotchDisplay names for it: the
     // one mapping of kind to setting, which this used to write out again.
     function displayEnabled(kind) {

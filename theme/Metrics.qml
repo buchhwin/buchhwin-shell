@@ -184,8 +184,6 @@ Singleton {
     // A bar widget's level meter (volume, the system meters): thin, and not
     // the slider's capsule.
     readonly property int widgetMeterHeight: 8
-    // The OSD's level inside the notch strip: as thick as the strip allows.
-    readonly property int notchLevelHeight: 10
     // What a slider is worth when nothing tells it to fill its row.
     readonly property int sliderWidth: 160
     // Progress bars that are not sliders (battery, rain, OSD level). The
@@ -423,7 +421,7 @@ Singleton {
     // strip rather than letting a long notification stretch it across the
     // screen.
     readonly property int notchLevelWidth: 96
-    // The ring a level is drawn as instead (notch.osdStyle "ring"): about
+    // The ring a level was drawn as until round 20 (the notch draws the capsule now): about
     // two thirds of the body tall, with a stroke that still reads at that
     // size.
     readonly property int notchRingSize: 22

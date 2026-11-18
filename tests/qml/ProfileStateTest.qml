@@ -104,7 +104,7 @@ ShellRoot {
             notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "clickAction", "closeDelay",
                     "collapsedWidth", "displayMedia", "displayNotifications", "displayOsd", "dockDuplicates",
                     "eventCount", "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
-                    "openDelay", "osdStyle", "panelOrigin", "reserve", "rightAction", "shape", "swipe", "visibility"],
+                    "openDelay", "panelOrigin", "reserve", "rightAction", "shape", "swipe", "visibility"],
             notifications: ["dndTomorrowHour", "fullscreenElsewhere", "fullscreenExceptions", "missedSummary",
                             "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             terminal: ["opacity"],
