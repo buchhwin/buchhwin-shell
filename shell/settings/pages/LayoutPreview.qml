@@ -254,6 +254,33 @@ ColumnLayout {
                 if (entry) root.moveTo(entry, Math.min(root.items.length - 1, root.items.indexOf(entry) + 1))
             }
         }
+        // A block's size in the overview's grid (the editor's corner drag
+        // before round 20): columns and rows, one step at a time; the
+        // layout keeps it at its least (LayoutLogic.setNotchItemSize).
+        RowLayout {
+            readonly property var entry: root.items.find(item => item.id === root.selected) || null
+            visible: root.notch && root.zone === "expanded" && entry !== null
+            spacing: Metrics.spaceXxs
+            ShellText { text: "Width"; role: "small"; muted: true }
+            ShellButton {
+                icon: Icons.remove; compact: true; variant: "ghost"; toolTip: "Narrower"
+                onClicked: LayoutService.notchSetSize(parent.entry.id, parent.entry.w - 1, parent.entry.h)
+            }
+            ShellButton {
+                icon: Icons.add; compact: true; variant: "ghost"; toolTip: "Wider"
+                onClicked: LayoutService.notchSetSize(parent.entry.id, parent.entry.w + 1, parent.entry.h)
+            }
+            ShellText { text: "Height"; role: "small"; muted: true }
+            ShellButton {
+                icon: Icons.remove; compact: true; variant: "ghost"; toolTip: "Lower"
+                onClicked: LayoutService.notchSetSize(parent.entry.id, parent.entry.w, parent.entry.h - 1)
+            }
+            ShellButton {
+                icon: Icons.add; compact: true; variant: "ghost"; toolTip: "Taller"
+                onClicked: LayoutService.notchSetSize(parent.entry.id, parent.entry.w, parent.entry.h + 1)
+            }
+            ShellText { text: parent.entry ? parent.entry.w + " \u00d7 " + parent.entry.h : ""; role: "small" }
+        }
         Item { Layout.fillWidth: true }
         ShellButton {
             icon: Icons.undo; text: "Undo"; compact: true; variant: "ghost"

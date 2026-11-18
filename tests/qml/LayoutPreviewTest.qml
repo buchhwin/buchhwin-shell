@@ -56,6 +56,15 @@ ShellRoot {
                 T.eq(ids(view.items), before, "undo puts it back")
             }
 
+            // A block's size in the overview's grid, one step, one undo.
+            const block = overview.items.find(item => item.w < 4) || null
+            if (block) {
+                LayoutService.notchSetSize(block.id, block.w + 1, block.h)
+                T.eq(overview.items.find(item => item.id === block.id).w, block.w + 1, "a block grows a column")
+                LayoutService.undo()
+                T.eq(overview.items.find(item => item.id === block.id).w, block.w, "undo gives it back")
+            }
+
             // Add from the catalogue: only what is not on the notch yet.
             const onNotch = NotchService.collapsedTypes.concat(NotchService.expandedTypes)
             T.ok(strip.offered.every(entry => onNotch.indexOf(entry.type) < 0), "+ offers only what the notch does not hold")
