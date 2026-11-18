@@ -419,11 +419,19 @@ ShellRoot {
         T.ok(island !== null && island.label === "Island", "the Island preset file reads")
         T.eq(L.notchTypes(island.layout, "collapsed"), ["workspace", "clock", "network", "battery"], "Island strip")
         T.eq(L.notchItems(island.layout, "collapsed").map(item => [item.display, item.options.style || "", item.options.mode || "", item.options.glyph || ""]),
-             [["full", "dots", "open", ""], ["full", "", "", ""], ["icon", "", "", ""], ["icon", "", "", ""]],
-             "dots for the open workspaces, the network and the battery as their plain glyphs (13.10.: no bars, no lying battery)")
+             [["full", "", "", ""], ["full", "", "", ""], ["icon", "", "", ""], ["icon", "", "", ""]],
+             "the workspaces as the settings draw them, the network and the battery as their plain glyphs (round 20: no per-item style)")
         T.eq(L.notchTypes(island.layout, "expanded")[0], "clock", "Island opens on the time and date")
         const openWorkspaces = L.notchItems(island.layout, "expanded").filter(item => item.type === "workspace")
-        T.eq(openWorkspaces.map(item => item.options.style), ["dots"], "Island's open workspaces are round dots, like its strip")
+        T.eq(openWorkspaces.map(item => [item.options.style, item.options.mode, item.options.plain]), [[undefined, undefined, true]],
+             "Island's open workspaces follow the settings too, only plain")
+        // Round 20: an old layout's per-item mode and style are dropped as it is
+        // read - the Settings rows are the one source - and other options stay.
+        const healed = L.sanitizeBarItem({ type: "workspace", options: { style: "bars", mode: "fixed", plain: true } })
+        T.eq(healed.options, { plain: true }, "a stored workspace style/mode is dropped, plain kept")
+        T.eq(L.sanitizeBarItem({ type: "clock", options: { style: "x" } }).options, { style: "x" }, "other widgets keep their options")
+        T.eq(L.sanitizeWidget({ id: "w", type: "workspace", screen: "*", options: { style: "dots" } }).options, {},
+             "a desktop workspace widget follows the settings too")
         T.eq(island.options.hoverMode, "hover", "Island opens on hover")
         T.eq([island.options.bodyHeight, island.options.bodyRadius, island.options.bodyPadding], [34, 14, 22],
              "Island's body is the theme's: 34 tall, corners of 14, 22 of air")

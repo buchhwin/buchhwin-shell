@@ -38,10 +38,10 @@ Grid {
     // The current workspace in the level fill, as WidgetBase.levelFill: the
     // raw accent was 1.3:1 for the teal on a light bar.
     readonly property color levelFill: onNotch ? Colors.notchAccent : Colors.accentFill
-    // The session's mode, unless this instance names its own: the island
-    // preset shows a fixed row of dots whatever the bar does.
-    readonly property string mode: root.instance && root.instance.options && root.instance.options.mode
-        ? root.instance.options.mode : SettingsService.value("workspaces.mode")
+    // The setting is the one source, in the bar, the notch and on the
+    // desktop alike: a per-item mode or style overrode it unseen (round 20 -
+    // "the workspace style does nothing"). A profile ships its own values.
+    readonly property string mode: SettingsService.value("workspaces.mode")
     readonly property var list: Logic.entries(root.mode, SettingsService.value("workspaces.count"),
         HyprlandService.workspaces.map(workspace => ({
             id: workspace.id,
@@ -66,10 +66,7 @@ Grid {
         // With the blocks on, a gone screen's empty workspaces (held open
         // after an undock) are not drawn here (Logic.idleStray).
         HyprlandService.perMonitor)
-    // The session's style, unless this instance names its own (a notch preset
-    // drawing dots while the bar keeps numbers).
-    readonly property string style: root.instance && root.instance.options && root.instance.options.style
-        ? root.instance.options.style : SettingsService.value("workspaces.style")
+    readonly property string style: SettingsService.value("workspaces.style")
     property bool vertical: false
     // One row rather than a column count nothing reaches, which adds a
     // gap to the width (as PillBar's zones).
@@ -129,7 +126,8 @@ Grid {
                     : slot.pill
                     ? (slot.current ? Metrics.workspacePillActiveWidth : Metrics.workspacePillWidth) * root.scaleFactor
                     : slot.bar
-                    ? (slot.current ? Metrics.workspaceBarActiveWidth : Metrics.workspaceBarWidth) * root.scaleFactor
+                    ? (slot.current ? (root.onNotch ? Metrics.workspaceBarActiveWidthNotch : Metrics.workspaceBarActiveWidth)
+                                    : Metrics.workspaceBarWidth) * root.scaleFactor
                     : (slot.current ? Metrics.iconSm : Metrics.iconXs) * root.scaleFactor
                 height: slot.labelled ? slot.height : slot.pill ? Metrics.workspacePillHeight * root.scaleFactor
                     : slot.bar ? Metrics.workspaceBarHeight * root.scaleFactor : width

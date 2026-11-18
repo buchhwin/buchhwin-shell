@@ -90,6 +90,17 @@ function sanitizeOptions(options) {
     return result
 }
 
+// A workspace item takes its mode and style from the settings only (round 20):
+// the per-item copies a preset or profile carried overrode the Settings rows
+// without a word. Dropped as they are read, so old layouts heal too.
+var SETTING_OWNED_OPTIONS = { workspace: ["mode", "style"] }
+
+function itemOptions(type, options) {
+    const result = sanitizeOptions(options)
+    for (const key of SETTING_OWNED_OPTIONS[type] || []) delete result[key]
+    return result
+}
+
 function sanitizeWidget(widget) {
     return {
         id: String(widget.id),
@@ -103,7 +114,7 @@ function sanitizeWidget(widget) {
         style: oneOf(widget.style, STYLES, "minimal"),
         visible: widget.visible === undefined ? true : Boolean(widget.visible),
         group: typeof widget.group === "string" ? widget.group : "",
-        options: sanitizeOptions(widget.options)
+        options: itemOptions(String(widget.type), widget.options)
     }
 }
 
@@ -1024,7 +1035,7 @@ function sanitizeBarItem(item, ceiling) {
         // the bar, ignores both.
         w: clamp(Math.round(num(item.w, 1)), 1, GRID_MAX_W),
         h: clamp(Math.round(num(item.h, 1)), 1, ceiling || GRID_MAX_H),
-        options: sanitizeOptions(item.options)
+        options: itemOptions(String(item.type), item.options)
     }
 }
 

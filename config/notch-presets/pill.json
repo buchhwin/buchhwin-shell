@@ -5,11 +5,7 @@
   "description": "A floating capsule with the workspaces, notifications, the time, the network, the volume and the battery; a click opens the time large, music, two sliders and the status.",
   "collapsed": [
     {
-      "type": "workspace",
-      "options": {
-        "style": "bars",
-        "mode": "open"
-      }
+      "type": "workspace"
     },
     {
       "type": "notificationIndicator",

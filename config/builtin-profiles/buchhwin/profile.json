@@ -376,9 +376,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           },
@@ -786,9 +784,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           }
@@ -1156,9 +1152,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           }
@@ -1546,9 +1540,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           },
@@ -1961,10 +1953,7 @@
             "size": "small",
             "w": 1,
             "h": 2,
-            "options": {
-              "style": "dots",
-              "mode": "open"
-            }
+            "options": {}
           }
         ]
       },
@@ -2078,8 +2067,6 @@
             "w": 1,
             "h": 1,
             "options": {
-              "style": "dots",
-              "mode": "fixed",
               "plain": true
             }
           }
@@ -2205,7 +2192,7 @@
     },
     "workspaces": {
       "mode": "open",
-      "style": "numbers",
+      "style": "dots",
       "count": 5,
       "perMonitor": true
     },

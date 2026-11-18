@@ -205,8 +205,8 @@ ShellRoot {
              ["notch", "pills", "notch", "pills", "pills"], "minimal and gaming the notch, work, laptop and docked a bar")
         T.eq([shipped.modes.work.bar.style, shipped.modes.laptop.bar.style, shipped.modes.laptop.bar.position, shipped.modes.laptop.bar.scale],
              ["pills", "bar", "attached", 0.9], "work floats its pills, laptop has a slim attached bar")
-        T.eq(shipped.modes.work.bar.left[0].items[0].type === "workspace" && shipped.modes.work.bar.left[0].items[0].options.style, "dots",
-             "its bars draw the workspaces as dots, like its island")
+        T.eq([shipped.modes.work.bar.left[0].items[0].type, shipped.modes.work.bar.left[0].items[0].options.style, shipped.settings.workspaces.style],
+             ["workspace", undefined, "dots"], "its workspaces are dots by its setting, not by a per-item style (round 20)")
         T.eq([raw.modes.gaming.appearance.animationMode, raw.modes.gaming.appearance.blurStrength,
               raw.modes.laptop.appearance.gapsIn, raw.modes.laptop.appearance.gapsOut], ["reduced", 0, 4, 8],
              "gaming: reduced motion and no blur; laptop: tighter gaps")

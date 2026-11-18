@@ -419,9 +419,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           },
@@ -832,9 +830,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           }
@@ -1205,9 +1201,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           }
@@ -1598,9 +1592,7 @@
               {
                 "type": "workspace",
                 "display": "full",
-                "options": {
-                  "style": "dots"
-                }
+                "options": {}
               }
             ]
           },
@@ -2016,10 +2008,7 @@
             "size": "small",
             "w": 1,
             "h": 2,
-            "options": {
-              "style": "bars",
-              "mode": "open"
-            }
+            "options": {}
           }
         ]
       },

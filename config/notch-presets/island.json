@@ -5,11 +5,7 @@
   "description": "A slim notch with the workspaces, the time and the status; on hover the time and date, the app and workspaces, music, notifications and status.",
   "collapsed": [
     {
-      "type": "workspace",
-      "options": {
-        "style": "dots",
-        "mode": "open"
-      }
+      "type": "workspace"
     },
     "clock",
     {
@@ -60,8 +56,6 @@
       "w": 1,
       "h": 1,
       "options": {
-        "style": "dots",
-        "mode": "fixed",
         "plain": true
       }
     },

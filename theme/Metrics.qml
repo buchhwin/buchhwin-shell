@@ -427,6 +427,8 @@ Singleton {
     readonly property int workspaceBarHeight: 6
     readonly property int workspaceBarWidth: 6
     readonly property int workspaceBarActiveWidth: 18
+    // The notch's strip is short: 18 px read as a stroke too long there (user 18.11.).
+    readonly property int workspaceBarActiveWidthNotch: 12
     readonly property int workspaceBarGap: 5
     readonly property int workspacePillWidth: 5
     readonly property int workspacePillActiveWidth: 10
