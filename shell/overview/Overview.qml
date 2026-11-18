@@ -716,12 +716,29 @@ ShellPanel {
                                                     id: preview
                                                     anchors.fill: parent
                                                     captureSource: thumb.toplevel ? thumb.toplevel.wayland : null
-                                                    // Not for a preview the search hides: a live
-                                                    // view asks for the next frame whether or not
-                                                    // it is drawn, and a busy hidden window kept
-                                                    // being exported. Its last frame stays, and
-                                                    // it captures again the moment it is back.
-                                                    live: window.wanted && thumb.visible
+                                                    // Live only under the pointer (round 21, the
+                                                    // user: Super+W took a lot; measured nested
+                                                    // with three busy windows, the shell 9.4 % CPU
+                                                    // with every preview live, 8.0 with the chosen
+                                                    // one live, 0 with none):
+                                                    // every live view asks the compositor for
+                                                    // every frame of its window, a wall of them
+                                                    // at once (a fullscreen Citrix desktop among
+                                                    // them), and the whole overview was drawn
+                                                    // again for each. The others are a picture
+                                                    // taken as the overview opens, as they come
+                                                    // back into sight or the keys choose them.
+                                                    // Not for a preview the
+                                                    // search hides: its last frame stays.
+                                                    live: window.wanted && thumb.visible && hover.hovered
+                                                    function snapshot() { if (captureSource && window.wanted && thumb.visible) captureFrame() }
+                                                    onCaptureSourceChanged: Qt.callLater(snapshot)
+                                                    Component.onCompleted: Qt.callLater(snapshot)
+                                                    Connections {
+                                                        target: thumb
+                                                        function onVisibleChanged() { Qt.callLater(preview.snapshot) }
+                                                        function onIsSelectedChanged() { if (thumb.isSelected) Qt.callLater(preview.snapshot) }
+                                                    }
                                                     // Capture at preview size instead of the
                                                     // window's own resolution (the switcher
                                                     // does the same); a wall of full-size

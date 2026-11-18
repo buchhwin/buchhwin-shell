@@ -16,7 +16,7 @@ import qs.theme
 // sizes itself, so the editor offers no item size for it).
 //
 // An empty `action` is a widget that takes its own clicks: the tray's icons
-// (each its own app) and the command widgets (their click command).
+// (each its own app).
 Singleton {
     readonly property var categories: [
         { id: "time", label: "Time" },

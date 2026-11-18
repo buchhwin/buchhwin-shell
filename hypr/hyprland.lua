@@ -104,11 +104,12 @@ hl.config({
             passes = 2,
             ignore_opacity = true,
             new_optimizations = true,
-            -- Blur samples the wallpaper instead of the whole stack behind a
-            -- surface. The lock screen pointed here: it is smooth because
-            -- nothing is composited behind it, while the desktop steps on the
-            -- same machine at the same 16 % GPU.
-            xray = true,
+            -- Off: blur shows the windows behind, the default of Settings >
+            -- Theme > "Blur shows the windows behind" (appearance.
+            -- blurWindowsBehind), which the shell sets as it starts. On
+            -- samples the wallpaper only - cheaper, since a moving window then
+            -- re-blurs nothing.
+            xray = false,
         },
     },
     animations = { enabled = true },

@@ -335,6 +335,9 @@ Singleton {
     // A popup whose list is the point (Wi-Fi, Bluetooth): wide, the list in
     // two columns, rather than a tall narrow card (round 20).
     readonly property int popupWideWidth: 620
+    // The system popup, its three cards side by side (round 21: the user
+    // liked it and wanted it across rather than down).
+    readonly property int popupSystemWidth: 980
     // A popup that puts two columns side by side (weather).
     readonly property int popupSplitWidth: 660
     readonly property int popupListHeight: 270

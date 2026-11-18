@@ -19,8 +19,11 @@ PopupPanel {
     footerText: SystemStatsService.monitorApp ? "Open " + SystemStatsService.monitorApp.name : ""
     footerGlyph: "󰄪"
     onFooterClicked: SystemStatsService.openMonitor()
+    // Across, not down (round 21, the user): the meters, the sensors and the
+    // busiest processes side by side, each card as tall as its own content.
+    cardWidth: Metrics.popupSystemWidth
 
-    body: ColumnLayout {
+    body: RowLayout {
         id: stats
         spacing: Metrics.pageGap
         // How many CPUs the per-process figures are shares of (each is a
@@ -44,6 +47,8 @@ PopupPanel {
 
         CardSection {
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
             SystemMeters { Layout.fillWidth: true }
         }
 
@@ -73,6 +78,8 @@ PopupPanel {
 
         CardSection {
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
             visible: stats.sensorRows.length > 0
             spacing: Metrics.spaceXs
             // Named as the processes' card is: under the meters, "CPU 39°"
@@ -112,13 +119,15 @@ PopupPanel {
 
         CardSection {
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
             spacing: Metrics.spaceXxs
 
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Metrics.spaceSm
                 Layout.rightMargin: Metrics.spaceSm
-                SectionLabel { Layout.fillWidth: true; text: "Top processes" }
+                SectionLabel { Layout.fillWidth: true; text: "Processes" }
                 SectionLabel { Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "CPU" }
                 SectionLabel { Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "Mem" }
             }

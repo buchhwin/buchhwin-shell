@@ -120,6 +120,16 @@ ShellRoot {
         T.eq(Logic.sanitize(twice.config), migrated, "and reads back as the same layout")
         T.eq(Logic.desktopModeName("widgets"), "none", "a stored \"widgets\" desktop reads as none")
 
+        // Round 21: a widget type the shell no longer has (the command widgets)
+        // leaves the layout as it is read - the desktop, the bar's pills, the notch.
+        const gone = Logic.sanitizeDesktop({ widgets: [
+            { id: "c", type: "command1", screen: "DP-1" }, { id: "k", type: "clock", screen: "DP-1" }], groups: [] })
+        T.eq(gone.widgets.map(widget => widget.type), ["clock"], "a placed command widget is dropped from the desktop")
+        const zones = Logic.sanitizeZones({ left: [{ id: "p", items: [{ type: "command2" }, { type: "clock" }] },
+                                                   { id: "q", items: [{ type: "command3" }] }] }, ["left"])
+        T.eq(zones.left.map(pill => pill.items.map(item => item.type)), [["clock"]],
+             "and from a pill, and a pill with nothing else goes too")
+
         T.finish("MigrationTest")
     }
 }

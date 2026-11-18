@@ -108,6 +108,14 @@ function itemOptions(type, options) {
     return result
 }
 
+// Widget types the shell no longer has (round 20: the command widgets). A
+// placed one drew nothing and stayed in layout.json for good; it is dropped
+// as the layout is read - from the desktop, the bar and the notch.
+var REMOVED_TYPES = ["command1", "command2", "command3"]
+function knownType(item) {
+    return REMOVED_TYPES.indexOf(String(item && item.type)) < 0
+}
+
 function sanitizeWidget(widget) {
     return {
         id: String(widget.id),
@@ -162,6 +170,7 @@ function sanitizeDesktop(desktop) {
     const source = desktop && typeof desktop === "object" ? desktop : {}
     const widgets = (Array.isArray(source.widgets) ? source.widgets : [])
         .filter(widget => widget && widget.id !== undefined && widget.type !== undefined && widget.screen !== undefined)
+        .filter(knownType)
         .map(sanitizeWidget)
     const ids = widgets.map(widget => widget.id)
     const groups = (Array.isArray(source.groups) ? source.groups : [])
@@ -885,7 +894,7 @@ function sanitizeZones(config, zoneNames, maxH) {
         result[zone] = (Array.isArray(config && config[zone]) ? config[zone] : [])
             .filter(pill => pill && Array.isArray(pill.items))
             .map(pill => {
-                const items = pill.items.filter(item => item && typeof item.type === "string" && item.type.length)
+                const items = pill.items.filter(item => item && typeof item.type === "string" && item.type.length && knownType(item))
                     .map(item => sanitizeBarItem(item, maxH))
                 let id = typeof pill.id === "string" && pill.id.length ? pill.id : "pill"
                 if (taken.indexOf(id) >= 0) id = uniqueId("pill", taken)
