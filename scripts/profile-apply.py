@@ -41,6 +41,13 @@ day's state is kept and nothing is written. The texts come from the shell
 rather than from disk because the shell writes the new files before a copy
 started from here could read the old ones.
 
+layout.before-r20.json is the one other name it takes: the layout file as it
+was before its modes went (LayoutService.backupBeforeV4, the v3 to v4
+migration). It goes into the day's directory whether or not that holds the
+day's backup already, and one of that name there is never written over; it
+does not count as the day's backup, so the first switch of that day still
+keeps its own.
+
 Backups are the user's alone: settings.json holds where the user lives (the
 weather's place), so a backup directory is made 0700 and every copy in it
 0600, and the backup directories of earlier runs (0755, their copies 0644)
@@ -179,31 +186,46 @@ def backup(config_dir, backup_dir, now):
     return target, [path.name for path in present]
 
 
-# The files a profile switch rewrites, and the only names --backup-stdin
-# writes: the names come from the shell, but a name is still a path.
+# The files a profile switch rewrites, and with ONCE the only names
+# --backup-stdin writes: the names come from the shell, but a name is still a
+# path.
 DAILY = ("settings.json", "layout.json")
+# Copies kept once, beside the day's backup rather than as it.
+ONCE = ("layout.before-r20.json",)
 
 
 def daily_backup(texts, backup_dir, now):
     """(backup directory or None, names written, whether the day's backup was there already)."""
     present = {name: texts[name] for name in DAILY
                if isinstance(texts.get(name), str) and texts[name].strip()}
+    once = {name: texts[name] for name in ONCE
+            if isinstance(texts.get(name), str) and texts[name].strip()}
     target = backup_dir / ("backup-" + now.strftime("%Y-%m-%d"))
     close_old_backups(backup_dir)
-    if target.exists():
-        return None, [], True
+    kept_once = []
+    if once:
+        target.mkdir(mode=PRIVATE_DIR, parents=True, exist_ok=True)
+        for name, text in once.items():
+            if not (target / name).exists():
+                write_atomic(target / name, text)
+                kept_once.append(name)
+    # The day's backup is there when one of its files is: a directory that
+    # holds only a copy kept once is not it.
+    if target.exists() and any((target / name).exists() for name in DAILY):
+        return (target if kept_once else None), sorted(kept_once), True
     if not present:
-        return None, [], False
-    try:
-        target.mkdir(mode=PRIVATE_DIR, parents=True)
-    except FileExistsError:
-        # Made a moment ago by another run (profile-apply for a built-in
-        # profile entered by the same switch): that one is the day's.
-        return None, [], True
+        return (target if kept_once else None), sorted(kept_once), False
+    if not target.exists():
+        try:
+            target.mkdir(mode=PRIVATE_DIR, parents=True)
+        except FileExistsError:
+            # Made a moment ago by another run (profile-apply for a built-in
+            # profile entered by the same switch): that one is the day's.
+            return None, [], True
     # write_atomic's mkstemp makes each file 0600 already.
     for name, text in present.items():
         write_atomic(target / name, text)
-    return target, sorted(present), False
+    return target, sorted(set(present) | set(kept_once)), False
 
 
 def write_atomic(path, text):
