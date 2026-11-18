@@ -107,10 +107,10 @@ Item {
         radius: root.style === "underline" ? height : Metrics.pillRadius(height)
         // The line is a mark, not a fill: the accent made readable against
         // the surface (3:1), as every other accent line is.
-        // The chosen segment in the accent, as a switch that is on (round
-        // 20: grey on grey read as nothing chosen).
-        color: root.style === "underline" ? Colors.accentLine : Colors.accentFill
-        border.width: 0
+        // The chosen segment a light capsule (the user, round 20: the accent
+        // fill was too loud); the equal widths stay.
+        color: root.style === "underline" ? Colors.accentLine : Colors.segmentSelected
+        border.width: root.style === "underline" ? 0 : Metrics.borderWidth
         border.color: Colors.segmentBorder
         Behavior on x { enabled: Animations.motionEnabled; SpringMotion { kind: "fast" } }
         Behavior on width { enabled: Animations.motionEnabled; SpringMotion { kind: "fast" } }
@@ -195,12 +195,12 @@ Item {
                         visible: (segment.modelData.icon || "").length > 0
                         glyph: segment.modelData.icon || ""
                         size: Metrics.iconSm
-                        color: segment.active ? (root.style === "pill" ? Colors.accentFillText : Colors.accentForeground) : Colors.mutedText
+                        color: segment.active ? Colors.accentForeground : Colors.mutedText
                     }
                     ShellText {
                         visible: !segment.iconOnly
                         text: segment.modelData.label
-                        color: segment.active ? (root.style === "pill" ? Colors.accentFillText : Colors.accentForeground) : Colors.mutedText
+                        color: segment.active ? (root.style === "pill" ? Colors.text : Colors.accentForeground) : Colors.mutedText
                         // Cut the label rather than paint it over the
                         // neighbour: the label is what gives way when the
                         // row above is narrower than its content.
