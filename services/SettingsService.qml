@@ -203,8 +203,8 @@ Singleton {
             // and battery ("keep") or leaves them to the taskbar ("hide").
             "dockDuplicates": "keep",
             // The screens that show the notch, a comma-string of output names
-            // like dock.screens, "" for every screen. The machine's, not a
-            // profile's (ProfileLogic.GLOBAL_SETTINGS).
+            // like dock.screens, "" for every screen. A profile's (round 21),
+            // as the bar's screens are.
             "screens": ""
         },
         "workspaces": {
@@ -353,7 +353,7 @@ Singleton {
         // switched on. What it holds - its pins, the apps, the start button,
         // any widget - is layout.json's `dock`, not here. `screens` is a
         // comma-string of output names, "" for all - this file cannot store a
-        // list - and the machine's, not a profile's (ProfileLogic.GLOBAL_SETTINGS).
+        // list - and a profile's (round 21), as the bar's screens are.
         "dock": {
             "enabled": false,
             // Its own transparency, or -1 for the panels' (Settings > Dock).

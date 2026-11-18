@@ -244,6 +244,11 @@ PanelWindow {
     readonly property bool fromNotch: outOfNotch && !fromDock && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
         && showCard && !barVertical
         && (placement === "top-right" || placement === "top-center")
+    // Out of a pill (round 21): the same place at the top and the same grow,
+    // but the pill floats below the edge - the card starts where the pill
+    // does, round all round and without the notch's ears.
+    readonly property bool fromPill: fromNotch && NotchService.pill
+    readonly property bool gluedToEdge: fromNotch && !fromPill
     readonly property int earSize: Metrics.notchExpandedEar
     // The card's colour along its top edge, which the ears continue.
     readonly property color topColor: Qt.tint(Colors.panelFor(panelId),
@@ -501,6 +506,9 @@ PanelWindow {
         // So: the curve runs on the clock, which is uniform, and the clock
         // does not start until the surface has put one frame on the screen.
         property bool armed: false
+        // The notch stands aside from that frame on, not before it (round 21).
+        onArmedChanged: if (armed && progress.target === 1 && window.fromNotch && PanelService.active === window.panelId)
+            PanelService.overNotchDrawn = true
         property real value: 0
         Behavior on value {
             // Off until the first frame: an animation that is already running
@@ -613,8 +621,8 @@ PanelWindow {
                     width: window.shadowFromTarget ? card.targetWidth : card.width
                     height: window.shadowFromTarget ? card.targetHeight : card.height
                     radius: card.radius
-                    topLeftRadius: window.fromNotch ? 0 : card.radius
-                    topRightRadius: window.fromNotch ? 0 : card.radius
+                    topLeftRadius: window.gluedToEdge ? 0 : card.radius
+                    topRightRadius: window.gluedToEdge ? 0 : card.radius
                     color: Colors.shadow
                     layer.enabled: true
                 }
@@ -703,7 +711,8 @@ PanelWindow {
             // at the screen margin (`topClear`; the notification center from
             // the taskbar's bell started 16 px from the top and covered a top
             // bar's end), and beside a side dock it keeps off a bottom bar.
-            readonly property real targetY: window.fromNotch ? 0
+            readonly property real targetY: window.fromPill ? Math.max(0, window.notchOrigin.y)
+                : window.fromNotch ? 0
                 : window.dockAnchored && window.anchorBottom >= 0 ? Math.max(window.topClear, window.anchorBottom - targetHeight)
                 : window.dockAnchored && window.anchorY >= 0
                     ? Math.max(window.topClear, Math.min(window.screenH - targetHeight - window.bottomOffset, window.anchorY - targetHeight / 2))
@@ -782,11 +791,11 @@ PanelWindow {
                 visible: window.showCard
                 radius: parent.radius
                 // Out of the notch the top edge is the screen's: square.
-                topLeftRadius: window.fromNotch ? 0 : parent.radius
-                topRightRadius: window.fromNotch ? 0 : parent.radius
+                topLeftRadius: window.gluedToEdge ? 0 : parent.radius
+                topRightRadius: window.gluedToEdge ? 0 : parent.radius
                 // No outline either, like the notch: it would run up into
                 // the ears and draw a seam where the two shapes meet.
-                border.width: window.fromNotch ? 0 : Metrics.borderWidth
+                border.width: window.gluedToEdge ? 0 : Metrics.borderWidth
                 border.color: Colors.panelBorder
                 // Not one flat fill: the panel catches a little light along its top
                 // edge, which gives a large surface a direction. Two stops on one
@@ -833,10 +842,10 @@ PanelWindow {
         // Only made for a panel that comes out of the notch, while shown.
         Loader {
             anchors.fill: parent
-            active: window.shown && window.fromNotch && window.showCard
+            active: window.shown && window.gluedToEdge && window.showCard
             sourceComponent: Item {
                 Shape {
-                    visible: window.fromNotch && window.showCard
+                    visible: window.gluedToEdge && window.showCard
                     x: card.x - window.earSize
                     y: 0
                     width: window.earSize
@@ -852,7 +861,7 @@ PanelWindow {
                     }
                 }
                 Shape {
-                    visible: window.fromNotch && window.showCard
+                    visible: window.gluedToEdge && window.showCard
                     x: card.x + card.width
                     y: 0
                     width: window.earSize

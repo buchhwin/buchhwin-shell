@@ -50,16 +50,17 @@ ShellRoot {
         T.eq(S.labelFor("weather.lat"), "the weather place", "a group covers its leaves")
         T.eq(S.labelFor("input.kbVariant"), "the keyboard layout", "a setting named on its own")
         T.eq([S.labelFor("input.tapToClick"), S.labelFor("clipboard.history"), S.labelFor("notch.screens")],
-             ["the mouse and the touchpad", "the clipboard history", "which screens show the dock and the notch"],
-             "the pointer, the clipboard history and the notch's screens are named too")
+             ["the mouse and the touchpad", "the clipboard history", null],
+             "the pointer and the clipboard history are named too; the notch's screens are a profile's (round 21)")
         T.eq(S.labelFor("input.repeatRate"), null, "the keys' repeat is a profile's")
         T.eq(S.labelFor("appearance.accent"), null, "a profile setting has no machine label")
 
         // The list as the page reads it today: each label once, in the table's
-        // order, and the lid, fingerprint and the dock's screens among them.
+        // order, and the lid and fingerprint among them - the dock's and the
+        // notch's screens no longer (a profile's since round 21).
         const today = S.machineSettings()
         T.ok(today.indexOf("power and the lid") >= 0 && today.indexOf("fingerprint unlock") >= 0
-             && today.indexOf("which screens show the dock") >= 0 && today.indexOf("the calendars shown") >= 0,
+             && today.indexOf("which screens show the dock") < 0 && today.indexOf("the calendars shown") >= 0,
              "the sentence names what moved to the machine: " + today)
         T.eq(S.machineSettings(["power", "weather.lat", "weather.lon", "configVersion", "input.kbLayout"]),
              "the weather place, the keyboard layout and power and the lid", "in the table's order, each once")
@@ -72,7 +73,7 @@ ShellRoot {
         T.eq(S.note("appearance.blurStrength"), "", "the blur is the profile's like any look (the modes are gone)")
         T.eq(S.note("power.lidAction"), "The same in every profile", "a machine setting")
         T.eq(S.note("lock.fingerprint"), "The same in every profile", "fingerprint unlock is the machine's")
-        T.eq(S.note("dock.screens"), "The same in every profile", "and so are the dock's screens")
+        T.eq(S.note("dock.screens"), "", "the dock's screens are a profile's (round 21)")
         T.eq(S.note("dock.enabled"), "", "the rest of the dock is the profile's, which goes without saying")
         T.eq(S.note(""), "", "no path, no note")
 

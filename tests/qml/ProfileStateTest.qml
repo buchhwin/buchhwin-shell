@@ -9,7 +9,7 @@ import "../../services/profile/ProfileLogic.js" as P
 // A profile keeps everything the user sets, not only its layouts: the panel
 // colour, the accent, the notch's options and its two lists, the lock screen
 // - every setting except the machine's and the person's (the weather place,
-// the keyboard layout and the pointer, the screens, power and the fingerprint
+// the keyboard layout and the pointer, the displays, power and the fingerprint
 // reader, the clipboard history, what the login starts ...). What the five
 // modes owned until round 20 (blur, gaps, motion) is a profile's like the rest.
 // First the pure half: which settings are a profile's - every setting sorted
@@ -43,7 +43,8 @@ ShellRoot {
              "the blur and the gaps the modes owned are a profile's now")
         T.ok(P.isProfileSetting("dock.enabled") && P.isProfileSetting("dock.visibility"),
              "the dock is a profile's")
-        T.ok(P.isGlobalSetting("dock.screens") && !P.isProfileSetting("dock.screens"), "but its screens are the machine's")
+        T.ok(P.isProfileSetting("dock.screens") && P.isProfileSetting("notch.screens"),
+             "and so are the screens the dock and the notch show on (round 21), as the bar's")
         T.eq(["weather.lat", "weather.lon", "weather.locationName", "weather.autoLocate", "input.kbLayout",
               "input.kbVariant", "display.x11Scale", "display.xwaylandSharp", "onboarding.completed",
               "calendar.hiddenCalendars", "calendar.newEventCalendar", "colorPicker.history",
@@ -57,10 +58,10 @@ ShellRoot {
         T.eq(["clipboard.history", "clipboard.maxItems", "input.tapToClick", "input.touchpadNaturalScroll",
               "input.mouseNaturalScroll", "input.sensitivity", "input.accelProfile", "input.touchpadScrollFactor",
               "input.disableWhileTyping", "autostart.apps", "autostart.system", "updates.checkHours",
-              "updates.shellAuto", "drives.autoOpen", "terminal.alacrittyDaemon", "notch.screens",
+              "updates.shellAuto", "drives.autoOpen", "terminal.alacrittyDaemon",
               "desktop.worldClocks"].filter(P.isProfileSetting), [],
              "the clipboard history, the pointer, what the login starts, updates, drives, how Alacritty runs, "
-             + "the notch's screens, the world clock's places and the command widgets are the machine's")
+             + "the world clock's places and the command widgets are the machine's")
         T.ok(P.isProfileSetting("input.repeatRate") && P.isProfileSetting("input.repeatDelay")
              && P.isProfileSetting("input.browserScroll") && P.isProfileSetting("terminal.opacity"),
              "the keys' repeat, the shell's own scrolling and the rest of the terminal stay a profile's")
@@ -90,7 +91,7 @@ ShellRoot {
             desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "hotCorner", "launcherHeight",
                       "launcherStyle", "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
             dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "opacity", "position", "previews",
-                   "runningOn", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
+                   "runningOn", "screens", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
             emoji: ["tone"],
             gestures: ["createNew", "enabled", "fourDown", "fourHorizontal", "fourUp", "naturalSwipe", "pinchIn",
                        "pinchOut", "threeDown", "threeHorizontal", "threeUp"],
@@ -104,7 +105,7 @@ ShellRoot {
             notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "clickAction", "closeDelay",
                     "collapsedWidth", "displayMedia", "displayNotifications", "displayOsd", "dockDuplicates",
                     "eventCount", "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
-                    "openDelay", "panelOrigin", "reserve", "rightAction", "shape", "swipe", "visibility"],
+                    "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "swipe", "visibility"],
             notifications: ["dndTomorrowHour", "fullscreenElsewhere", "fullscreenExceptions", "missedSummary",
                             "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             terminal: ["opacity"],

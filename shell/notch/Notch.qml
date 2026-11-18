@@ -208,8 +208,8 @@ Variants {
         // A panel that came out of the notch stands in for it (Settings:
         // "Panels open: Out of the notch"), so the notch on that screen makes
         // way while it is open and comes back as the panel shrinks into it.
-        readonly property bool madeWay: PanelService.overNotch && PanelService.active.length > 0
-            && PanelService.screen === modelData
+        readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
+            && PanelService.active.length > 0 && PanelService.screen === modelData
         property real bodyOpacity: madeWay ? 0 : 1
         Behavior on bodyOpacity {
             enabled: Animations.enabled

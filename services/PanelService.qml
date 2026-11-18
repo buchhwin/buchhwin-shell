@@ -99,11 +99,17 @@ Singleton {
     // The open panel came out of the notch and stands in for it: the notch
     // on that screen hides until it closes (Notch.qml).
     property bool overNotch: false
+    // And it has drawn its first frame (round 21): the notch makes way only
+    // then. It went at once, and the panel's surface takes a round trip
+    // before it draws - three frames with neither, so the panel seemed to
+    // spawn at the top instead of growing out of the notch.
+    property bool overNotchDrawn: false
     function reportScrim(panelId, color, closesOnOutsideClick, fromNotch) {
         if (active !== panelId) return
         scrimColor = color
         outsideCloses = closesOnOutsideClick !== false
         overNotch = fromNotch === true
+        overNotchDrawn = false
     }
 
     // Panels built on demand (shell.qml's LazyLoaders): a panel is built at the

@@ -41,8 +41,9 @@ Singleton {
     readonly property string accentGlyphs: NotchLogic.accentGlyphs(SettingsService.value("notch.accentGlyphs"))
     readonly property bool overviewGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "overview")
     readonly property bool stripGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "strip")
-    // Panels open out of the notch rather than below it (ShellPanel).
-    readonly property bool panelsFromNotch: SettingsService.value("notch.panelOrigin") === "notch" && !pill
+    // Panels open out of the notch - or the pill - rather than below it
+    // (ShellPanel; round 21: the pill too, by the same switch).
+    readonly property bool panelsFromNotch: SettingsService.value("notch.panelOrigin") === "notch"
     // ---- the collapsed body -----------------------------------------------
     // How tall it is, how round its bottom corners are and how much air the
     // strip keeps at both ends. The theme's tokens are the defaults and the

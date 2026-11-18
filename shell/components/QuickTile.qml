@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// Control-center tile: icon, title, status, optional toggle and a chevron
-// that opens a detail page.
+// Control-center tile: icon, title, status and an optional toggle; a tile with
+// a page of its own (`showChevron`, the name kept) opens it on a click.
 //
 // Three forms, one per shape of the cell it was given (`shape`, from
 // FitLogic; the surface hands it over). They show different things rather
@@ -164,23 +164,17 @@ ShellCard {
             iconColor: root.checked ? Colors.accentForeground : Colors.mutedText
         }
 
-        ColumnLayout {
-            spacing: Metrics.spaceXxs
-            ShellToggle {
-                focusOnTab: false
-                accessibleName: root.title
-                visible: root.showToggle
-                checked: root.checked
-                enabledState: root.available
-                onToggled: value => root.toggled(value)
-            }
-            ShellIcon {
-                Layout.alignment: Qt.AlignRight
-                visible: root.showChevron
-                glyph: root.leavesPanel ? Icons.leavesPanel : Icons.forward
-                size: Metrics.iconXs
-                color: Colors.mutedText
-            }
+        // The switch alone, centred on the row (round 21, the user: the
+        // chevron under it pushed it up, and it said nothing - a click on the
+        // tile opens its page anyway, `showChevron`).
+        ShellToggle {
+            Layout.alignment: Qt.AlignVCenter
+            focusOnTab: false
+            accessibleName: root.title
+            visible: root.showToggle
+            checked: root.checked
+            enabledState: root.available
+            onToggled: value => root.toggled(value)
         }
     }
 }

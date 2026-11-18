@@ -55,10 +55,9 @@ ColumnLayout {
     }
     SettingRow {
         Layout.fillWidth: true
-        visible: NotchService.shape !== "pill"
         label: "Panels open"
-        hint: NotchService.panelsFromNotch ? "Out of the notch, which makes way for them"
-                                           : "Below the notch"
+        hint: NotchService.panelsFromNotch ? "Out of the notch or the pill, which makes way for them"
+                                           : "Below the notch or the pill"
         SegmentedControl {
             Layout.fillWidth: true
             current: SettingsService.value("notch.panelOrigin")

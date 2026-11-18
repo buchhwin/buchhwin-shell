@@ -27,7 +27,11 @@ ShellPanel {
     id: root
     keyForward: searchField
     panelId: "launcher"
-    placement: "center"
+    // Out of the notch, at the top, when panels open from it (Settings > Bar &
+    // notch > Panels open: out of the notch; round 21, the user: Super+D sat
+    // in the middle of the screen while every other panel came out of the
+    // notch). In the middle otherwise.
+    placement: NotchService.panelsFromNotch && LayoutService.notchShown ? "top-center" : "center"
     // Pulled from the grip on the card's bottom-left corner, like the control
     // center and the dashboard - and behind the arrange mode like both of
     // them. It used to be always on, on the reasoning that the launcher had no

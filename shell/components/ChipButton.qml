@@ -73,7 +73,6 @@ ShellCard {
             titleColor: root.active ? Colors.accentOnSoft : Colors.text
             subtitleColor: root.active ? Colors.mutedOnSoft : Colors.mutedText
         }
-        ShellIcon { visible: root.showChevron && !root.compact; glyph: root.leavesPanel ? Icons.leavesPanel : Icons.forward; size: Metrics.iconXs; color: Colors.mutedText }
     }
 
     MouseArea {

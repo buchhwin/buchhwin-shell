@@ -89,8 +89,10 @@ function uniqueName(text, taken) {
 // - what the login starts (autostart: this machine's apps, its XDG entries),
 //   how the machine looks for updates and what drives and a full disk say;
 // - whether new Alacritty windows come from one running Alacritty: a way of
-//   running the terminal, not a look of it;
-// - which screens show the dock and the notch, like the displays.
+//   running the terminal, not a look of it.
+// Which screens show the dock and the notch is a profile's since round 21
+// (the user: a profile switch kept the notch where the last one had it), as
+// the bar's screens always were.
 var GLOBAL_SETTINGS = ["configVersion", "onboarding",
                        "weather.locationName", "weather.lat", "weather.lon", "weather.autoLocate",
                        "calendar.hiddenCalendars", "calendar.newEventCalendar",
@@ -100,7 +102,7 @@ var GLOBAL_SETTINGS = ["configVersion", "onboarding",
                        "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
                        "input.disableWhileTyping",
                        "desktop.settingsWidth", "desktop.settingsHeight",
-                       "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens", "notch.size",
+                       "power", "lock.fingerprint", "lock.securityKey", "notch.size",
                        "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
                        "notifications.keepHistory", "desktop.worldClocks"]
 
