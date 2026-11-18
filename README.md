@@ -41,8 +41,8 @@ https://github.com/user-attachments/assets/467c2b76-ef77-41a0-a527-854d903a536b
   does), and Teams and Outlook in the browser are apps of their own.
 - **Arranged by hand.** One layout editor for widgets, bar and notch, with snapping
   and per-monitor layouts. Control center tiles and dashboard cards rearrange the same way.
-- **Profiles and modes.** Each profile keeps its whole setup. Two come built in,
-  `default` and `buchhwin`, each with five modes (minimal, work, gaming, laptop, desk).
+- **Profiles.** Each profile keeps its whole setup: one desktop and its settings. Three come
+  built in, `default`, `buchhwin` and `nothing`.
 - **Focus and timers.** Focus hides the desktop widgets and keeps notifications quiet;
   "Focus: 25 minutes" in the launcher (or `buchhwin focus start 25m`) ends it by itself.
   A timer's end is seen and heard even in Do Not Disturb.
@@ -150,9 +150,9 @@ replaces them.
 | `Super` `Shift` `W` | Wallpaper picker |
 | `Super` `Shift` `D` | Dock (turns it on, then shows it) |
 | `Super` `Space` | Start menu (with the Taskbar's start button) |
-| `Super` `P` · `Alt` `P` | Profiles and modes · next mode |
+| `Super` `P` · `Alt` `P` | Profiles · next profile |
 | `Super` `Shift` `P` · projector key | Display switcher: laptop only · duplicate · extend · external only |
-| `Super` `Alt` `D` | Desktop shape: widgets → bar → notch |
+| `Super` `Alt` `D` | Desktop shape: bar → notch → none |
 | `Super` `Alt` `E` | Layout editor |
 | `Super` `L` · `M` | Lock · session and power menu |
 | `Super` `1`…`9` · `Shift` `1`…`9` | Go to workspace · move window there |
@@ -190,8 +190,7 @@ and down to close a panel. Pinch to open the launcher.
   A Teams, Meet, Zoom or Webex link in an event gets a *Join* button.
 - Settings › Appearance: *Automatic* can follow sunset and sunrise at the weather place, and
   Settings › Wallpaper keeps a wallpaper for each theme. Settings › Desktop extras sets the date
-  order, and Settings › Profiles which mode the automatic switching picks at the desk, on the
-  road and on battery.
+  order.
 - External monitors' brightness: with `ddcutil` installed, Settings › Displays has a slider for each monitor that
   answers DDC/CI, and the brightness keys act on the screen with the focus.
 - `Super` `Ctrl` `R` restarts the shell. If it stops after five crashes in a minute, the screen
