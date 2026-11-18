@@ -90,7 +90,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Presets"
-        hint: "A whole dock at once: its layout and how it shows. Your pinned apps stay; change anything afterwards here or in the layout editor. Dock gets out of the way as soon as a window touches it; Taskbar is always there, with the status, notifications and the clock on the right."
+        hint: "A whole dock at once: its layout and how it shows. Your pinned apps stay; change anything afterwards here or in the layout editor. Dock gets out of the way as soon as a window touches it; Taskbar is always there, with the status, notifications and the clock on the right; Nothing floats out of sight until the pointer reaches the edge."
 
         Repeater {
             model: LayoutService.builtinDockPresets

@@ -1,0 +1,103 @@
+{
+  "configVersion": 1,
+  "id": "pill",
+  "label": "Pill",
+  "description": "A floating capsule with the workspaces, notifications, the time, the network, the volume and the battery; a click opens the time large, music, two sliders and the status.",
+  "collapsed": [
+    {
+      "type": "workspace",
+      "options": {
+        "style": "dots",
+        "mode": "open"
+      }
+    },
+    {
+      "type": "notificationIndicator",
+      "display": "icon"
+    },
+    "clock",
+    {
+      "type": "network",
+      "display": "icon"
+    },
+    {
+      "type": "volume",
+      "display": "icon"
+    },
+    "battery"
+  ],
+  "expanded": [
+    {
+      "type": "clock",
+      "w": 4,
+      "h": 1,
+      "options": {
+        "plain": true
+      }
+    },
+    {
+      "type": "media",
+      "w": 2,
+      "h": 2,
+      "options": {
+        "hideEmpty": true
+      }
+    },
+    {
+      "type": "volumeLevel",
+      "w": 1,
+      "h": 2
+    },
+    {
+      "type": "brightnessLevel",
+      "w": 1,
+      "h": 2
+    },
+    {
+      "type": "network",
+      "w": 1,
+      "h": 1,
+      "options": {
+        "plain": true
+      }
+    },
+    {
+      "type": "bluetooth",
+      "w": 1,
+      "h": 1,
+      "options": {
+        "plain": true
+      }
+    },
+    {
+      "type": "notificationIndicator",
+      "w": 1,
+      "h": 1,
+      "options": {
+        "plain": true
+      }
+    },
+    {
+      "type": "status",
+      "w": 1,
+      "h": 1,
+      "options": {
+        "plain": true
+      }
+    }
+  ],
+  "options": {
+    "shape": "pill",
+    "collapsedWidth": 0,
+    "expandedWidth": 640,
+    "expandedHeight": 0,
+    "visibility": "always",
+    "hoverMode": "click",
+    "openDelay": 120,
+    "closeDelay": 350,
+    "clickAction": "dashboard",
+    "bodyHeight": 38,
+    "bodyRadius": 19,
+    "bodyPadding": 18
+  }
+}

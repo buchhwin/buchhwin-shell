@@ -220,7 +220,7 @@ Singleton {
     // switches the dock on in the same step (Settings > Dock's cards: choosing
     // a dock is asking for one), and dock.enabled is in the step either way,
     // so undoing a preset that was switched on beside it switches it off.
-    readonly property var builtinDockPresetNames: ["taskbar", "dock"]
+    readonly property var builtinDockPresetNames: ["taskbar", "dock", "nothing"]
     property var builtinDockPresets: []
     function dockPreset(id) {
         for (const preset of builtinDockPresets) if (preset.id === id) return preset
@@ -294,7 +294,7 @@ Singleton {
     // the layout and the settings together.
     // In the picker's order. Classic is the notch as it was before Island:
     // the time alone, the overview of five on hover.
-    readonly property var builtinNotchPresetNames: ["island", "classic"]
+    readonly property var builtinNotchPresetNames: ["island", "classic", "pill"]
     property var builtinNotchPresets: []
     readonly property var notchPresets: builtinNotchPresets.concat(config.notchPresets || [])
     function notchPreset(id) {

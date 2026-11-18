@@ -11,6 +11,7 @@ import "../../services/dock/RevealLogic.js" as R
 ShellRoot {
     // The real built-in preset, so a broken file fails here and not on a desktop.
     FileView { id: islandFile; path: Qt.resolvedUrl("../../config/notch-presets/island.json").toString().replace("file://", ""); blockLoading: true }
+    FileView { id: pillFile; path: Qt.resolvedUrl("../../config/notch-presets/pill.json").toString().replace("file://", ""); blockLoading: true }
     FileView { id: classicFile; path: Qt.resolvedUrl("../../config/notch-presets/classic.json").toString().replace("file://", ""); blockLoading: true }
     FileView { id: taskbarFile; path: Qt.resolvedUrl("../../config/dock-presets/taskbar.json").toString().replace("file://", ""); blockLoading: true }
 
@@ -446,7 +447,7 @@ ShellRoot {
         // The files themselves: sanitizing drops an unknown option without a
         // word, and a body size outside its range would be clamped on screen
         // to something other than what the file says.
-        const files = [["Island", islandFile], ["Classic", classicFile]]
+        const files = [["Island", islandFile], ["Classic", classicFile], ["Pill", pillFile]]
         for (let i = 0; i < files.length; i++) {
             const options = JSON.parse(files[i][1].text()).options
             T.ok(Object.keys(options).every(key => L.NOTCH_PRESET_OPTIONS.indexOf(key) >= 0),
@@ -623,6 +624,16 @@ ShellRoot {
                      || N.HIDE_EMPTY_TYPES.indexOf(entry.type) >= 0)),
                  files[i][0] + ": hides only a block that can be empty")
         }
+
+        // Pill: the Nothing profile's notch - a floating capsule that opens on
+        // a click, its two sliders and its strip's levels drawable on the strip.
+        const pillSpec = JSON.parse(pillFile.text())
+        T.eq([pillSpec.options.shape, pillSpec.options.hoverMode], ["pill", "click"], "Pill floats and opens on a click")
+        T.ok(pillSpec.collapsed.every(entry => N.stripTakes(typeof entry === "string" ? entry : entry.type)),
+             "Pill's strip holds only what a strip takes")
+        T.ok(["volumeLevel", "brightnessLevel"].every(type => pillSpec.expanded.some(entry => entry.type === type)
+                                                       && WidgetRegistry.types[type] !== undefined),
+             "Pill's overview has both sliders, and they are registry widgets")
 
         T.finish("NotchTest")
     }

@@ -1744,7 +1744,8 @@ function dockPinned(dock, pin) {
 
 // Dock presets (config/dock-presets/*.json): its options in settings.json
 // (dock.*) and its layout here, applied together as one step.
-const DOCK_PRESET_OPTIONS = ["visibility", "position", "span", "iconSize", "margin", "showRunning", "magnification", "activeClick"]
+// The shape (floating or attached) too: a preset is how the dock looks.
+const DOCK_PRESET_OPTIONS = ["visibility", "position", "span", "shape", "iconSize", "margin", "showRunning", "magnification", "activeClick"]
 
 // The dock a preset makes of the one there is: the preset's zones, and its
 // pins only where the pins are still the defaults or none at all. Apps the
