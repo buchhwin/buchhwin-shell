@@ -53,6 +53,8 @@ PanelWindow {
     function show(nextKind) {
         if (!armed || !SettingsService.value("desktop.osd")) return
         if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes)) return
+        const notchState = NotchService.states[screenName]
+        if (Logic.overviewShows(nextKind, !!(notchState && notchState.expanded), NotchService.expandedTypes)) return
         kind = nextKind
         showing = true
         hideTimer.restart()

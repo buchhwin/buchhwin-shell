@@ -21,6 +21,18 @@ function suppressed(kind, active, quickTypes) {
     return false
 }
 
+// The slider in an open notch overview shows its own level as it is dragged:
+// an OSD window of its own over the overview took the next click, the notch
+// saw the pointer leave and folded up, and the slider seemed not to move
+// (round 20). Only for a kind the overview has a slider for - a volume key
+// with no slider in the overview still shows the OSD.
+var OVERVIEW_SLIDERS = { volume: "volumeLevel", brightness: "brightnessLevel" }
+
+function overviewShows(kind, overviewOpen, overviewTypes) {
+    const type = OVERVIEW_SLIDERS[kind]
+    return !!overviewOpen && type !== undefined && (overviewTypes || []).indexOf(type) >= 0
+}
+
 // Whether the default device moving from `previous` to `next` is a change
 // the user did not make - headphones connecting, a headset unplugged, a dock
 // - so its level and mute state are not news for a moment (Osd's settle

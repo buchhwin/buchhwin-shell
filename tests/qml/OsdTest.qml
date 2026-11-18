@@ -18,6 +18,13 @@ ShellRoot {
         T.eq(O.suppressed("brightness", "controlCenter", tiles), true, "and with a brightness tile the brightness")
         T.eq(O.suppressed("mic", "controlCenter", tiles), false, "no microphone tile: the mic key shows")
         T.eq(O.suppressed("mic", "controlCenter", tiles.concat(["microphone"])), true, "with one it does not")
+        // Round 20: an open overview with that kind's slider shows the level itself.
+        const pill = ["clock", "media", "volumeLevel", "brightnessLevel", "status"]
+        T.eq([O.overviewShows("volume", true, pill), O.overviewShows("brightness", true, pill)], [true, true],
+             "the overview's sliders hold the volume and the brightness")
+        T.eq([O.overviewShows("volume", false, pill), O.overviewShows("mic", true, pill), O.overviewShows("kbdBacklight", true, pill)],
+             [false, false, false], "a closed overview, or a kind it has no slider for, leaves the OSD")
+        T.eq(O.overviewShows("volume", true, ["clock", "media"]), false, "an overview without the slider leaves the volume key its OSD")
         T.eq(O.suppressed("kbdBacklight", "controlCenter", tiles), false, "the keyboard light has no tile")
         T.eq(O.suppressed("volume", "controlCenter", ["wifi"]), false, "a control center without the audio tile")
         T.eq(O.suppressed("brightness", "controlCenter", ["wifi"]), false, "nor the brightness one")
