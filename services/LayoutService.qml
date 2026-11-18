@@ -223,7 +223,7 @@ Singleton {
     // switches the dock on in the same step (Settings > Dock's cards: choosing
     // a dock is asking for one), and dock.enabled is in the step either way,
     // so undoing a preset that was switched on beside it switches it off.
-    readonly property var builtinDockPresetNames: ["taskbar", "dock", "nothing"]
+    readonly property var builtinDockPresetNames: ["taskbar", "dock"]
     property var builtinDockPresets: []
     function dockPreset(id) {
         for (const preset of builtinDockPresets) if (preset.id === id) return preset

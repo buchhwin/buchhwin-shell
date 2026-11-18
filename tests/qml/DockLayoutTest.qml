@@ -16,7 +16,6 @@ import "../../services/appearance/ContrastLogic.js" as C
 // settings sandbox).
 ShellRoot {
     FileView { id: taskbarFile; path: Qt.resolvedUrl("../../config/dock-presets/taskbar.json").toString().replace("file://", ""); blockLoading: true }
-    FileView { id: nothingFile; path: Qt.resolvedUrl("../../config/dock-presets/nothing.json").toString().replace("file://", ""); blockLoading: true }
     FileView { id: dockFile; path: Qt.resolvedUrl("../../config/dock-presets/dock.json").toString().replace("file://", ""); blockLoading: true }
 
     function types(zone) { return zone.map(pill => pill.items.map(item => item.type).join("+")) }
@@ -156,14 +155,11 @@ ShellRoot {
         T.eq([taskbar.options.span, taskbar.options.visibility, taskbar.options.margin], ["full", "always", 0], "taskbar: the whole edge, always there")
         T.eq([dockPreset.options.span, dockPreset.options.visibility], ["fit", "intellihide"], "dock: fit, hiding for windows")
         T.eq(types(dockPreset.layout.center), ["apps"], "dock: the apps in the middle")
-        // Nothing: a floating capsule at the edge or the key - hidden, not
-        // intellihide, which watches floating windows once a second.
-        const nothing = L.sanitizeDockPreset(JSON.parse(nothingFile.text()))
-        T.eq([nothing.id, nothing.options.visibility, nothing.options.shape, nothing.options.span], ["nothing", "hidden", "floating", "fit"],
-             "nothing: floating, hidden until the edge, as wide as its apps")
-        T.eq(types(nothing.layout.center), ["apps"], "nothing: the apps in the middle")
+        // Round 20: the dock's presets are Taskbar and Dock; a Nothing one was
+        // the Nothing profile's look, which the profile carries itself.
+        T.ok(LayoutService.builtinDockPresetNames.indexOf("nothing") < 0, "no dock preset named after a look")
         T.ok(L.DOCK_PRESET_OPTIONS.indexOf("shape") >= 0, "a preset carries the dock's shape")
-        for (const preset of [taskbar, dockPreset, nothing])
+        for (const preset of [taskbar, dockPreset])
             for (const key of Object.keys(preset.options))
                 T.ok(D.optionValue(key, String(preset.options[key])) !== null, preset.id + ": " + key + " is a value the dock takes")
         T.eq(L.sanitizeDockPreset({ options: {} }), null, "a preset without a label is none")
