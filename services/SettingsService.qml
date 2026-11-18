@@ -35,6 +35,14 @@ Singleton {
             "cursorTheme": "breeze_cursors",
             "cursorSize": 24,
             "accentFromWallpaper": false,
+            // The accent is the text's ink (white on dark, black on light)
+            // instead of a swatch: the Ink swatch, Nothing's starting value.
+            "accentInk": false,
+            // How clocks and readouts draw their digits: "text" in the
+            // interface font, "dots" as a dot matrix (DigitText).
+            "digits": "text",
+            // The small caps over sections and cards: "interface" or "mono".
+            "labelFont": "interface",
             // What a good state wears - a battery charging, a tunnel up:
             // "status" the green, "accent" the accent (Colors.positive,
             // Settings > Power). A low battery and every warning keep red
@@ -707,6 +715,8 @@ Singleton {
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
         "desktop.launcherStyle": ["simple", "grid"],
+        "appearance.digits": ["text", "dots"],
+        "appearance.labelFont": ["interface", "mono"],
         "notch.clickAction": ["dashboard", "expand"],
         "notch.osdStyle": ["ring", "bar"],
         "notch.panelOrigin": ["below", "notch"],

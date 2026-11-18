@@ -955,7 +955,10 @@
       "panelColor": "auto",
       "screenCorners": true,
       "locale": "en_GB",
-      "clockFormat": "locale"
+      "clockFormat": "locale",
+      "digits": "text",
+      "labelFont": "interface",
+      "accentInk": false
     },
     "panelOpacity": {
       "settings": -1,

@@ -2247,7 +2247,11 @@
       "locale": "en_GB",
       "clockFormat": "locale",
       "look": "nothing",
-      "statusColors": "accent"
+      "statusColors": "accent",
+      "digits": "dots",
+      "labelFont": "mono",
+      "accentInk": true,
+      "shellRadius": 25
     },
     "panelOpacity": {
       "settings": 1,

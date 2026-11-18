@@ -7,6 +7,7 @@ import qs.services
 import qs.shell.components
 import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
 import "../../../services/settings/SwatchLogic.js" as Swatch
+import "../../../services/appearance/LookTemplateLogic.js" as LookTemplate
 
 // Settings > Theme: the look (theme/Looks.js - the shell's whole character,
 // a setting of the profile), then what works inside any look: dark or
@@ -21,7 +22,7 @@ GridLayout {
     // The choices, and the accent in use after them when it is none of them
     // (Colors.accentSwatches), so there is always a chosen swatch. A look that
     // makes the ink its accent offers the choices alone: its white is no swatch.
-    readonly property var accents: Colors.accentFixed ? Colors.accentChoices : Colors.accentSwatches
+    readonly property var accents: Colors.accentSwatches
     // The installed icon themes, as KDE's settings find them (icon-themes.py),
     // read when the page opens; "Like KDE" first.
     property var iconThemes: []
@@ -69,7 +70,10 @@ GridLayout {
         Accessible.checkable: true
         Accessible.checked: chosen
         Accessible.onPressAction: choose()
-        function choose() { if (!chosen) SettingsService.set("appearance.look", lookId) }
+        // A look is a template (round 20): its palette and, once, its
+        // starting values - digits, small caps, the accent, status colours,
+        // corners - as ordinary settings, free to change afterwards.
+        function choose() { SettingsService.setAll(LookTemplate.settingsFor(lookId)) }
         FocusRing { active: card.activeFocus; controlRadius: card.radius }
 
         MouseArea {
@@ -90,7 +94,7 @@ GridLayout {
                 id: sketch
                 Layout.fillWidth: true
                 implicitHeight: Metrics.lookPreviewHeight
-                radius: Math.round(Metrics.radiusMd / Metrics.lookRadiusScale * card.look.radiusScale)
+                radius: Math.round(Metrics.radiusMd / Metrics.cornerScale * card.look.radiusScale)
                 color: card.look.panel
                 border.width: Metrics.borderWidth
                 border.color: Colors.border
@@ -166,7 +170,7 @@ GridLayout {
         Layout.columnSpan: root.columns
         Layout.alignment: Qt.AlignTop
         title: "Look"
-        hint: "The shell's character: its colors, corners and how numbers are drawn. Nothing is black and white with dot-matrix digits; it sets its own accent. The look belongs to the profile."
+        hint: "A starting point: the colors, and once the digits, accent, status colors and corners below. Change any of them after."
 
         RowLayout {
             Layout.fillWidth: true
@@ -316,29 +320,47 @@ GridLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Accent color"
-            hint: Colors.accentFixed ? "The look sets its own accent: the color of the text. Your choice is kept for the other looks." : ""
             ShellText { text: "From wallpaper"; role: "small"; muted: true }
             ShellToggle {
                 // Its own name: SettingRow would give it the row's, "Accent color".
                 accessibleName: "Accent color from wallpaper"
-                enabledState: !Colors.accentFixed
                 checked: SettingsService.value("appearance.accentFromWallpaper")
-                onToggled: value => SettingsService.set("appearance.accentFromWallpaper", value)
+                onToggled: value => SettingsService.setAll({ "appearance.accentFromWallpaper": value, "appearance.accentInk": false })
             }
         }
         Flow {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
+            // The ink itself as the accent: white on dark panels, black on
+            // light ones (Nothing's starting value, any look's choice).
+            ColorSwatch {
+                fill: Colors.text
+                label: "Ink"
+                selected: Colors.accentInk
+                onActivated: SettingsService.setAll({ "appearance.accentInk": true, "appearance.accentFromWallpaper": false })
+            }
             Repeater {
                 model: root.accents
                 ColorSwatch {
                     required property string modelData
                     fill: modelData
                     label: Swatch.nameOf(modelData)
-                    enabledState: !Colors.accentFixed
-                    selected: SettingsService.accent.toLowerCase() === modelData
-                    onActivated: { SettingsService.set("appearance.accentFromWallpaper", false); SettingsService.set("appearance.accent", modelData) }
+                    selected: !Colors.accentInk && SettingsService.accent.toLowerCase() === modelData
+                    onActivated: SettingsService.setAll({ "appearance.accentInk": false, "appearance.accentFromWallpaper": false,
+                                                         "appearance.accent": modelData })
                 }
+            }
+        }
+        // What a good state wears (moved here from Power): a battery
+        // charging, a tunnel up. The bad states keep red and amber.
+        SettingRow {
+            label: "Status colors"
+            hint: "Charging and a connected VPN in green or in the accent; a low battery stays red"
+            SegmentedControl {
+                Layout.fillWidth: true
+                current: SettingsService.value("appearance.statusColors")
+                options: [{ value: "status", label: "Green" }, { value: "accent", label: "Accent" }]
+                onSelected: value => SettingsService.set("appearance.statusColors", value)
             }
         }
     }
@@ -367,6 +389,26 @@ GridLayout {
                 current: SettingsService.monoFontFamily
                 previewFonts: true
                 onSelected: value => SettingsService.set("appearance.monoFontFamily", value)
+            }
+        }
+        SettingRow {
+            label: "Digits"
+            hint: "Clocks and readouts in the font, or as a dot matrix"
+            SegmentedControl {
+                Layout.fillWidth: true
+                current: Typography.digitStyle
+                options: [{ value: "text", label: "Font" }, { value: "dots", label: "Dots" }]
+                onSelected: value => SettingsService.set("appearance.digits", value)
+            }
+        }
+        SettingRow {
+            label: "Small headings"
+            hint: "The small capitals over sections, in the interface or the monospace font"
+            SegmentedControl {
+                Layout.fillWidth: true
+                current: Typography.captionMono ? "mono" : "interface"
+                options: [{ value: "interface", label: "Interface" }, { value: "mono", label: "Monospace" }]
+                onSelected: value => SettingsService.set("appearance.labelFont", value)
             }
         }
         SettingRow {

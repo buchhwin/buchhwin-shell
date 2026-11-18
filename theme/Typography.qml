@@ -2,13 +2,12 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import qs.services
-import "Looks.js" as Looks
 
 Singleton {
-    // The look's typography (theme/Looks.js): how digits are drawn - "text"
+    // How digits are drawn (appearance.digits, round 20; a look card sets it) - "text"
     // in the interface font, or "dots" as a dot matrix (DigitText, DotDigits)
     // - and how far small upper-case labels are tracked.
-    readonly property string digitStyle: Looks.of(SettingsService.look).digits
+    readonly property string digitStyle: SettingsService.value("appearance.digits") === "dots" ? "dots" : "text"
     // A dot matrix stands as tall as the font's capitals at a size: about
     // seven tenths of it. Large readouts (the lock's clock, a date card's
     // day) take heavier dots - a smaller gap between them.
@@ -91,10 +90,11 @@ Singleton {
     readonly property int clockWeight: Font.Light
 
     // Letter spacing for small upper-case section labels.
-    readonly property real captionTracking: Looks.of(SettingsService.look).captionTracking
+    readonly property bool captionMono: SettingsService.value("appearance.labelFont") === "mono"
+    readonly property real captionTracking: captionMono ? 1.8 : 1.4
     // Those labels' family: the interface font, or the monospace one where
-    // the look sets its small caps that way (Looks.captionMono).
-    readonly property string labelFamily: Looks.of(SettingsService.look).captionMono ? monoFamily : family
+    // appearance.labelFont "mono" sets its small caps that way.
+    readonly property string labelFamily: captionMono ? monoFamily : family
     readonly property real clockTracking: 1.0
     readonly property real pillClockTracking: 0.3
     // Notch: small semibold time when collapsed, large light time expanded.

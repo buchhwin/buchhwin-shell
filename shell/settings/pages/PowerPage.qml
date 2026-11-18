@@ -101,22 +101,6 @@ ColumnLayout {
                 : ""
         }
 
-        // What every good state in the shell wears (Colors.positive): the
-        // battery on the bar, the notch, the popup, the control center and
-        // the lock screen, the clock's charging hint and a VPN that is up.
-        // Here because the battery is where the green shows most. Shown
-        // without a battery too: the tunnel follows it as well. The bad
-        // states are not part of the choice - they keep red and amber.
-        SettingRow {
-            label: "Status colors"
-            hint: "Charging and a connected VPN in green or in the accent; a low battery stays red"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("appearance.statusColors")
-                options: [{ value: "status", label: "Green" }, { value: "accent", label: "Accent" }]
-                onSelected: value => SettingsService.set("appearance.statusColors", value)
-            }
-        }
     }
 
     SettingsSection {

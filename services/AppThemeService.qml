@@ -2,7 +2,9 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.theme
 import "appearance/AppThemeLogic.js" as Logic
+import "appearance/ContrastLogic.js" as Contrast
 
 // Settings > Appearance "Apps follow theme" and "Use the shell accent in apps"
 // (both opt-in): KDE/Qt and GTK apps switch with the shell's effective theme
@@ -31,7 +33,8 @@ Singleton {
     readonly property bool accentEnabled: SettingsService.value("appearance.appsAccent")
     readonly property bool anyEnabled: enabled || accentEnabled
     // Also the wallpaper accent when "From wallpaper" is on.
-    readonly property string accent: SettingsService.accent
+    // The accent the shell draws (the ink under the Ink swatch), as a hex.
+    readonly property string accent: Contrast.toHex(Colors.accent)
     readonly property bool restoreOnLogout: SettingsService.value("appearance.appsRestoreOnLogout")
     // The same rule as Colors.dark: "auto" by the hours, or by the sun at the
     // weather place (SunService) while it has an answer.

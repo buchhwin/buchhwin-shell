@@ -29,10 +29,13 @@ Singleton {
 
     SystemClock { id: clock; precision: SystemClock.Hours; enabled: WallClock.ticking }
 
-    // The swatch (or the wallpaper's colour), unless the look makes the ink
-    // its accent (Looks.accentFor: Nothing is white on black, black on white).
-    readonly property color accent: Looks.accentFor(look, /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7", surfaceDark)
-    readonly property bool accentFixed: lookValues.accentPolicy === "ink"
+    // The swatch (or the wallpaper's colour), or the ink itself under the
+    // Ink swatch (appearance.accentInk: white on dark panels, black on light).
+    readonly property bool accentInk: SettingsService.value("appearance.accentInk") === true
+    readonly property color accent: accentInk ? (surfaceDark ? lookValues.textDark : lookValues.textLight)
+        : /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7"
+    // The name the knob and the lock read it by, from when a look fixed it.
+    readonly property bool accentFixed: accentInk
     // A look's own colours under the theme in use, for its card on the Theme
     // page: the panel, the inks and the accent it would draw with - shown
     // without switching to it, and read here so no page holds a raw colour.
@@ -44,11 +47,11 @@ Singleton {
             panel: dark ? entry.panelDark : entry.panelLight,
             text: dark ? entry.textDark : entry.textLight,
             muted: dark ? entry.mutedDark : entry.mutedLight,
-            accent: Looks.accentFor(id, chosen, dark),
+            accent: entry.template.accentInk ? (dark ? entry.textDark : entry.textLight) : chosen,
             danger: dark ? entry.dangerDark : entry.dangerLight,
             notchText: entry.notchText,
-            digits: entry.digits,
-            radiusScale: entry.radiusScale
+            digits: entry.template.digits,
+            radiusScale: entry.template.shellRadius / 20
         }
     }
     // Text and icons on the raw accent (an avatar's disc, a handle in the
@@ -195,7 +198,7 @@ Singleton {
     readonly property color lockBase: "#15161c"
     readonly property color lockShade: Qt.rgba(0, 0, 0, 0.12)
     readonly property color lockText: "#f5f6f8"
-    readonly property color lockClock: Qt.rgba(1, 1, 1, lookValues.lockClockAlpha)
+    readonly property color lockClock: "#ffffff" // style: the lock clock is white on the capture in every look
     readonly property color lockMuted: Qt.rgba(1, 1, 1, 0.72)
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
     readonly property color lockFieldBorder: Qt.rgba(1, 1, 1, 0.22)
@@ -219,7 +222,7 @@ Singleton {
     readonly property color knobOn: accentFixed ? accentFillText : knob
     // A tile that is on filled with the accent rather than tinted by it
     // (Looks.solidOn), and the glyph on it.
-    readonly property bool solidOn: lookValues.solidOn === true
+    readonly property bool solidOn: true
     // The accent on the lock screen (the avatar disc, a power button asking
     // to be pressed again): the accent, or white with dark ink where the
     // look's accent is the ink - a light theme's ink would put a black disc
@@ -407,7 +410,7 @@ Singleton {
     // apart (a bolt against an empty battery), and that pairing is the
     // user's to choose.
     // The look may decide it too: Nothing's good state is its white.
-    readonly property bool statusInAccent: SettingsService.value("appearance.statusColors") === "accent" || lookValues.statusInAccent === true
+    readonly property bool statusInAccent: SettingsService.value("appearance.statusColors") === "accent"
     // As a glyph or a word on panels and cards: both choices reach 4.5:1
     // there (`success`, `accentForeground`).
     readonly property color positive: statusInAccent ? accentForeground : success
@@ -460,7 +463,7 @@ Singleton {
     readonly property color notchFieldBorder: Qt.rgba(1, 1, 1, 0.08)
     // The hairline around a floating notch pill, where the look draws one
     // (Looks.pillOutline): transparent otherwise.
-    readonly property color notchPillOutline: lookValues.pillOutline ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
+    readonly property color notchPillOutline: Qt.rgba(1, 1, 1, 0.22)
     readonly property color notchButton: Qt.rgba(1, 1, 1, 0.14)
     readonly property color notchCoverFallback: Qt.rgba(1, 1, 1, 0.1)
     // The frame around a pill or a dock group in the layout editor

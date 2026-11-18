@@ -46,7 +46,7 @@ ShellRoot {
             root.waits += 1
             if (!SettingsService.loaded && root.waits < 100) return
             running = false
-            SettingsService.set("appearance.look", "default")
+            SettingsService.set("appearance.digits", "text")
             Qt.callLater(root.underDefault)
         }
     }
@@ -55,7 +55,7 @@ ShellRoot {
         T.eq(matrices(lockClock).length, 0, "Default: the lock clock rolls digits in the font")
         T.ok(lockClock.implicitWidth > 0, "and has a width")
         T.eq(shownDigits(level).length, 0, "a numeric label is the font's text")
-        SettingsService.set("appearance.look", "nothing")
+        SettingsService.set("appearance.digits", "dots")
         Qt.callLater(root.underNothing)
     }
 
@@ -69,7 +69,7 @@ ShellRoot {
         T.eq(shownDigits(level).length, 1, "a numeric label is drawn in dots")
         T.eq(shownDigits(plain).length, 0, "a label that is no number keeps the font")
         T.eq(notDrawable.dots, false, "what the matrix cannot draw stays text")
-        SettingsService.set("appearance.look", "default")
+        SettingsService.set("appearance.digits", "text")
         T.finish("DigitSitesTest")
     }
 }

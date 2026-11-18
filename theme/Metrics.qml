@@ -2,7 +2,6 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import qs.services
-import "Looks.js" as Looks
 
 Singleton {
     readonly property int spaceXxs: 2
@@ -19,14 +18,10 @@ Singleton {
 
     // Corner radii scale with Settings > Appearance > Shell corners (20 = default).
     readonly property real cornerScale: Math.max(0, Math.min(32, SettingsService.value("appearance.shellRadius"))) / 20
-    // The look's own rounding on top of the slider's (theme/Looks.js): only
-    // the ladder takes it - the notch's ears and body keep the slider's scale,
-    // so a look does not move the notch's geometry.
-    readonly property real lookRadiusScale: Looks.of(SettingsService.look).radiusScale
-    readonly property int radiusXs: Math.round(6 * cornerScale * lookRadiusScale)
-    readonly property int radiusSm: Math.round(10 * cornerScale * lookRadiusScale)
-    readonly property int radiusMd: Math.round(12 * cornerScale * lookRadiusScale)
-    readonly property int radiusLg: Math.round(16 * cornerScale * lookRadiusScale)
+    readonly property int radiusXs: Math.round(6 * cornerScale)
+    readonly property int radiusSm: Math.round(10 * cornerScale)
+    readonly property int radiusMd: Math.round(12 * cornerScale)
+    readonly property int radiusLg: Math.round(16 * cornerScale)
     readonly property int radiusPill: 999
     // Semantic radii. Every surface picks one of these, so a hover highlight
     // can never end up rounder or squarer than the thing it sits in, and a
@@ -64,8 +59,8 @@ Singleton {
     // One UI controls are capsules. The shell-corner setting only flattens
     // them: at the default 20 (cornerScale 1) they stay fully round, at 4 they
     // become the same gentle rounding as the panels.
-    // A look may keep them capsules at any corner setting (Looks.pillControls).
-    readonly property real controlRoundness: Looks.of(SettingsService.look).pillControls ? 1 : Math.min(1, cornerScale)
+    // Capsules up to the designed corners, squarer below (every look alike).
+    readonly property real controlRoundness: Math.min(1, cornerScale)
     function pillRadius(size) { return size / 2 * controlRoundness }
 
     readonly property int borderWidth: 1

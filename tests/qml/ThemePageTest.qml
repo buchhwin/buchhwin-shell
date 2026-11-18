@@ -4,6 +4,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "Harness.js" as T
+import "../../services/appearance/LookTemplateLogic.js" as LookTemplate
 import "../../shell/settings/pages"
 
 // Settings > Theme in the runner's sandbox: one card per look with a sketch
@@ -58,7 +59,7 @@ ShellRoot {
              "the Nothing card draws in Nothing's own colours")
         T.eq(String(looks[0].look.accent), "#8b6cf6", "the Default card in the chosen accent")
         T.eq(Colors.look, "default", "drawing a card switches nothing")
-        T.ok(swatches().length === Colors.accentSwatches.length && swatches().every(swatch => swatch.enabledState), "the swatches choose under Default")
+        T.ok(swatches().length === Colors.accentSwatches.length + 1 && swatches().every(swatch => swatch.enabledState), "the swatches and the Ink one choose")
 
         looks[1].choose()
         T.eq(SettingsService.look, "nothing", "a card chooses its look")
@@ -66,15 +67,16 @@ ShellRoot {
     }
 
     function underNothing() {
-        T.ok(Colors.accentFixed, "Nothing sets its own accent")
+        // Round 20: the card wrote its template; every value stays free.
+        T.eq([Colors.accentInk, Typography.digitStyle, Typography.captionMono, SettingsService.value("appearance.shellRadius")],
+             [true, "dots", true, 25], "the Nothing card sets the Ink accent, dots, mono small caps and rounder corners")
         const shown = swatches()
-        T.eq(shown.map(swatch => String(swatch.fill)), Colors.accentChoices, "the plain choices, no swatch for the ink")
-        T.ok(shown.every(swatch => !swatch.enabledState), "and none of them chooses")
-        shown[0].choose()
-        T.eq(SettingsService.accent, "#8b6cf6", "a click on a swatch changes nothing")
+        T.ok(shown.every(swatch => swatch.enabledState), "every swatch still chooses")
+        shown[1].choose()
+        T.eq([Colors.accentInk, SettingsService.accent], [false, Colors.accentSwatches[0]], "a swatch under Nothing is the accent now")
         T.eq(cards().map(card => card.chosen), [false, true], "the Nothing card is the chosen one now")
 
-        SettingsService.set("appearance.look", "default")
+        SettingsService.setAll(LookTemplate.settingsFor("default"))
         T.finish("ThemePageTest")
     }
 }

@@ -9,6 +9,7 @@
 .import "notch/NotchLogic.js" as NotchLogic
 .import "power/PowerSourceLogic.js" as PowerSourceLogic
 .import "settings/RemovedLogic.js" as Removed
+.import "appearance/LookTemplateLogic.js" as LookTemplate
 
 // Pure layout operations shared by LayoutService and the unit tests.
 var ANCHORS = ["left", "center", "right"]
@@ -318,7 +319,7 @@ function withState(config, name, state) {
 // user's choice was gone. Every step passes a tree it has nothing to do with
 // through unchanged.
 function migrateSettings(tree) {
-    return NotchLogic.migrate(PowerSourceLogic.migrate(Removed.migrate(tree)))
+    return LookTemplate.migrate(NotchLogic.migrate(PowerSourceLogic.migrate(Removed.migrate(tree))))
 }
 
 // A state's or a shipped profile's settings as the leaves a switch writes:
