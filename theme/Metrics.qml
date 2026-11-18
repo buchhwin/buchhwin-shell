@@ -363,6 +363,8 @@ Singleton {
     readonly property int levelThickness: 44
     readonly property int levelLength: 112
     readonly property int levelLengthLarge: 160
+    // One hour's dot in the day-progress widget.
+    readonly property int dayProgressDot: 8
     // A look's card on the Theme page: a sketch of a panel under a notch pill.
     readonly property int lookPreviewHeight: 92
     readonly property int lookPreviewNotch: 18

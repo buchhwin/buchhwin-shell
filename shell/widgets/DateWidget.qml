@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import qs.theme
 import qs.services
+import qs.shell.components
 import "../../services/appearance/DateFormat.js" as DateFormat
 
 Item {
@@ -25,15 +26,57 @@ Item {
     // widget placed there is handed its colours instead of the theme's.
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
+    // Black under it (the notch): the weekend's red takes its on-dark ink.
+    property bool onDark: false
 
-    implicitWidth: vertical ? stack.implicitWidth : label.implicitWidth
-    implicitHeight: vertical ? stack.implicitHeight : label.implicitHeight
+    // The look's date card (Typography.digitStyle "dots", a medium or large
+    // cell lying across): the day's number large in dots, the weekday above
+    // it at the right - in the danger ink on a weekend, as a calendar marks
+    // Sundays - and the month as a small caption under it.
+    readonly property bool cardFace: !vertical && Typography.digitStyle === "dots" && (sizeClass === "medium" || sizeClass === "large")
+    readonly property bool weekend: clock.date.getDay() === 0 || clock.date.getDay() === 6
+    implicitWidth: vertical ? stack.implicitWidth : cardFace ? card.implicitWidth : label.implicitWidth
+    implicitHeight: vertical ? stack.implicitHeight : cardFace ? card.implicitHeight : label.implicitHeight
 
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
+    Column {
+        id: card
+        visible: root.cardFace
+        spacing: Metrics.spaceXs
+        Text {
+            anchors.right: parent.right
+            text: SettingsService.locale.toString(clock.date, "ddd")
+            color: root.weekend ? (root.onDark ? Colors.dangerOnDark : Colors.danger) : root.mutedTextColor
+            font.family: Typography.labelFamily
+            font.pixelSize: Typography.captionSize * root.scaleFactor
+            font.weight: Typography.semibold
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: Typography.captionTracking
+            textFormat: Text.PlainText
+            renderType: Typography.renderType
+        }
+        DigitText {
+            text: SettingsService.locale.toString(clock.date, "d")
+            color: root.textColor
+            pixelSize: (root.sizeClass === "large" ? Typography.dateCardLarge : Typography.dateCard) * root.scaleFactor
+            gapRatio: Typography.dotGapHeavy
+        }
+        Text {
+            text: SettingsService.locale.toString(clock.date, "MMMM")
+            color: root.mutedTextColor
+            font.family: Typography.labelFamily
+            font.pixelSize: Typography.captionSize * root.scaleFactor
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: Typography.captionTracking
+            textFormat: Text.PlainText
+            renderType: Typography.renderType
+        }
+    }
+
     Text {
         id: label
-        visible: !root.vertical
+        visible: !root.vertical && !root.cardFace
         text: DateFormat.date(clock.date, SettingsService.locale, (root.sizeClass === "small" || root.sizeClass === "icon") ? "short" : "long", SettingsService.dateOrder, SettingsService.shortDateNumbers)
         color: root.textColor
         font.family: Typography.family

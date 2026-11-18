@@ -15,6 +15,9 @@ Singleton {
     readonly property real dotCapHeight: 0.7
     readonly property real dotGap: 0.22
     readonly property real dotGapHeavy: 0.14
+    // A date card's day number (DateWidget under a dot look).
+    readonly property int dateCard: size(52)
+    readonly property int dateCardLarge: size(72)
     // Font families are user settings (Settings > Appearance).
     readonly property string family: SettingsService.fontFamily.length ? SettingsService.fontFamily : "Inter Variable"
     readonly property string monoFamily: SettingsService.monoFontFamily.length ? SettingsService.monoFontFamily : "JetBrains Mono"
