@@ -19,8 +19,9 @@ Item {
     property int horizontalAlignment: Text.AlignLeft
     property real lineHeight: 1
     property int elide: Text.ElideNone
-    // The matrix's dot gap (Typography.dotGap; dotGapHeavy for big numbers).
-    property real gapRatio: Typography.dotGap
+    // The matrix's dot gap: heavier dots for a big number (a clock across a
+    // card), whose thin dots read as a grey pattern rather than digits.
+    property real gapRatio: pixelSize >= Typography.headlineSize ? Typography.dotGapHeavy : Typography.dotGap
     // Always plain, as its Text is: markup in a string is never rendered
     // (and a check that holds every text of a widget to it can ask).
     readonly property int textFormat: Text.PlainText

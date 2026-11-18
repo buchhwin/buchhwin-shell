@@ -84,6 +84,9 @@ GridLayout {
                     height: Metrics.lookPreviewNotch
                     radius: height / 2
                     color: Colors.notch
+                    // A hairline, so the pill shows on a black panel too.
+                    border.width: Metrics.borderWidth
+                    border.color: Colors.notchFieldBorder
                     ShellText {
                         id: clockText
                         anchors.centerIn: parent
