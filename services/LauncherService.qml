@@ -238,9 +238,9 @@ Singleton {
         title: page.title, keywords: page.keywords, page: page.id, icon: page.icon
     })).concat([
         // Deep links to a section inside a page, which the page list cannot name.
-        { title: "Cursor", keywords: "cursor pointer macos breeze mauszeiger zeiger", page: "appearance", icon: "󰇀" },
-        { title: "Panel color & transparency", keywords: "panel background color colour transparency opacity windows control center pills hintergrund farbe transparenz deckkraft", page: "appearance", icon: "󰏘" },
-        { title: "Window borders & gaps", keywords: "border gaps window fensterrahmen rahmen abstand fenster", page: "appearance", icon: "󰕮" },
+        { title: "Cursor", keywords: "cursor pointer macos breeze mauszeiger zeiger", page: "appearance", section: "Cursor", icon: "󰇀" },
+        { title: "Panel color & transparency", keywords: "panel background color colour transparency opacity windows control center pills hintergrund farbe transparenz deckkraft", page: "appearance", section: "Panels", icon: "󰏘" },
+        { title: "Window borders & gaps", keywords: "border gaps window fensterrahmen rahmen abstand fenster", page: "appearance", section: "Windows & effects", icon: "󰕮" },
     ])
 
     // Let the launcher close before the screen is captured.
@@ -395,7 +395,7 @@ Singleton {
             .sort((a, b) => b.score - a.score)
             .map(entry => ({ kind: "settings", key: "settings:" + entry.item.page + ":" + entry.item.title,
                              title: entry.item.title, subtitle: "Settings", icon: entry.item.icon,
-                             run: () => PanelService.open("settings", { page: entry.item.page }) }))
+                             run: () => PanelService.open("settings", { page: entry.item.page, section: entry.item.section || "" }) }))
     }
 
     // ---- the web ------------------------------------------------------------

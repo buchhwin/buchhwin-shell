@@ -87,7 +87,7 @@ ColumnLayout {
                 }
                 ShellButton {
                     icon: Icons.folder; text: "Open folder"; compact: true
-                    onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close() }
+                    onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close("settings") }
                 }
             }
         }
@@ -189,7 +189,7 @@ ColumnLayout {
                 spacing: Metrics.spaceSm
                 ShellButton {
                     icon: Icons.modify; text: "Choose folder …"; compact: true
-                    onClicked: { PanelService.close(); WallpaperService.chooseFolder() }
+                    onClicked: { PanelService.close("settings"); WallpaperService.chooseFolder() }
                 }
                 ShellButton {
                     visible: !WallpaperService.folderIsDefault
@@ -291,7 +291,7 @@ ColumnLayout {
             + (WallpaperService.slideshowSource === "chosen" ? " The tick picks an image for the slideshow." : "")
 
         RowLayout {
-            ShellButton { icon: Icons.add; text: "Add images …"; compact: true; onClicked: { PanelService.close(); WallpaperService.importImages() } }
+            ShellButton { icon: Icons.add; text: "Add images …"; compact: true; onClicked: { PanelService.close("settings"); WallpaperService.importImages() } }
         }
 
         // The picker has had a keyboard since it was built - arrows to move,

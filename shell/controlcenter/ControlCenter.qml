@@ -154,7 +154,7 @@ ShellPanel {
                 icon: Icons.settings; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Settings"
                 onClicked: {
                     const target = Quick.settingsPage(root.page)
-                    if (target.length) PanelService.open("settings", { page: target })
+                    if (target.length) PanelService.open("settings", { page: target, section: Quick.settingsSection(root.page) })
                     else PanelService.open("settings")
                 }
             }

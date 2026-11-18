@@ -55,13 +55,16 @@ Singleton {
         function onLoadedChanged() { root.noteStart() }
     }
     function restartForIcons() {
-        if (!iconRestartWanted || iconRestarting || PanelService.active !== "") return
+        // Settings, where the icons are chosen, is a window and not the
+        // active panel (round 20): it would be closed under the user's hand.
+        if (!iconRestartWanted || iconRestarting || PanelService.active !== "" || PanelService.settingsOpen) return
         iconRestarting = true
         restartShell()
     }
     Connections {
         target: PanelService
         function onActiveChanged() { if (PanelService.active === "") Qt.callLater(root.restartForIcons) }
+        function onSettingsOpenChanged() { if (!PanelService.settingsOpen) Qt.callLater(root.restartForIcons) }
     }
     // KDE takes the shell's theme, as its own icon settings would set it.
     function setKdeIconTheme(name) {

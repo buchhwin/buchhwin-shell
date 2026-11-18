@@ -53,6 +53,16 @@ LAUNCHER = re.compile(r'\{ title: "[^"]+", keywords: "[^"]*", page: "(\w+)"')
 WIDGET = re.compile(r'action: "settings", actionArgs: \{ page: "(\w+)"(?:, section: "([^"]+)")?')
 
 problems = []
+# An old id opens the section of its own file (ALIAS_SECTIONS, round 21): that
+# title must be there, and the id must be an alias at all.
+alias_sections = re.search(r"const ALIAS_SECTIONS = \{([^}]*)\}", nav)
+for alias, section in re.findall(r'(\w+): "([^"]+)"', alias_sections.group(1) if alias_sections else ""):
+    if not aliases or alias not in re.findall(r"(\w+):", aliases.group(1)):
+        problems.append("ALIAS_SECTIONS: %r is no alias" % alias)
+    elif section not in section_titles(alias):
+        problems.append("ALIAS_SECTIONS: %r is not a title of %s" % (section, page_file(alias).name))
+if not alias_sections:
+    problems.append("ALIAS_SECTIONS did not read")
 for path in sorted(list((ROOT / "shell").rglob("*.qml")) + list((ROOT / "services").rglob("*.qml"))
                    + list((ROOT / "services").rglob("*.js")) + [ROOT / "shell.qml"]):
     text = path.read_text(encoding="utf-8")

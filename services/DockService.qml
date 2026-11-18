@@ -118,6 +118,9 @@ Singleton {
     // names its desktop (`entryHint`, DockLogic.citrixEntryFor), and with the
     // badges on a web app's carries its unread count (`badge`). Only those
     // windows' titles are read, so another window's new title rebuilds nothing.
+    // The shell's own windows (Settings, round 20) are not apps of the dock:
+    // the @settings pin shows Settings running, and the window drew a second,
+    // unknown icon beside it.
     readonly property var windows: enabled ? Hyprland.toplevels.values.map(toplevel => {
         const cls = classOf(toplevel)
         return {
@@ -131,7 +134,7 @@ Singleton {
             entryHint: Logic.isCitrixSession(cls) ? Logic.citrixEntryFor(toplevel.title, citrixEntries) : "",
             badge: badgesOn && Badges.isWebApp(cls) ? Badges.titleBadge(toplevel.title) : 0
         }
-    }).filter(window => window.address.length) : []
+    }).filter(window => window.address.length && window.appClass !== "org.quickshell") : []
     // The window with the focus, from Hyprland's own record: the toplevels'
     // `activated` stayed false for every window in the nested checks, so a
     // click on the active app focused the window it was already on. And only
@@ -282,8 +285,8 @@ Singleton {
     readonly property int pinnedCount: items.filter(item => item.pinned).length
     readonly property int runningCount: items.filter(item => runningOf(item)).length
 
-    // The shell's Settings has no window of its own: it is running and in
-    // front while its panel is open. Read by each icon for itself, as is
+    // The shell's Settings is running and in front while it is open (its
+    // window is left out of `windows`). Read by each icon for itself, as is
     // which app is in front: a panel opened or closed and a focus change then
     // rebuild no app, and only the icons that change hear of it.
     readonly property bool settingsOpen: enabled && PanelService.settingsOpen

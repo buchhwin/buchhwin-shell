@@ -17,6 +17,10 @@ Singleton {
     property bool settingsOpen: false
     property var settingsArgs: ({})
     property int settingsSerial: 0
+    // The panel Settings was opened over (`openOver`, the welcome tour's
+    // "Choose city"): it comes back when Settings closes, as it did when
+    // Settings was a panel.
+    property var settingsReturnTo: null
 
     // How many frames each panel's last open animation was drawn in. Counts
     // only, for `editor get`: a 220 ms open at 60 Hz is about thirteen, and a
@@ -177,7 +181,15 @@ Singleton {
     function open(panelId, options) {
         if (panelId === "settings") {
             demand("settings")
-            settingsArgs = options || {}
+            const opts = Object.assign({}, options || {})
+            const back = opts.returnTo || null
+            delete opts.returnTo
+            // The panel it is opened from goes (round 21): its scrim and its
+            // keyboard grab stayed over the new window - Settings opened dim,
+            // under the card, and took no typing until a click.
+            if (active.length) close()
+            settingsReturnTo = back
+            settingsArgs = opts
             settingsSerial++
             settingsOpen = true
             return true
@@ -230,7 +242,14 @@ Singleton {
     }
 
     function close(panelId) {
-        if (panelId === "settings") { settingsOpen = false; return }
+        if (panelId === "settings") {
+            if (!settingsOpen) return
+            settingsOpen = false
+            const back = settingsReturnTo
+            settingsReturnTo = null
+            if (back && canOpen(back.panel)) open(back.panel, back.args)
+            return
+        }
         // An open still waiting for its panel is closed as well.
         if (pending && (panelId === undefined || pending.panel === panelId)) pending = null
         if (panelId === undefined || active === panelId) {

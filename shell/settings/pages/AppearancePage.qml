@@ -408,7 +408,7 @@ GridLayout {
                 compact: true
                 onClicked: {
                     Quickshell.execDetached([Paths.script("launch-terminal.sh"), "--hold", "--title", "macOS cursor install", "--", Paths.script("install-cursor-macos.sh")])
-                    PanelService.close()
+                    PanelService.close("settings")
                 }
             }
             ShellButton { icon: Icons.refresh; compact: true; variant: "ghost"; toolTip: "Refresh"; onClicked: AppearanceService.refreshCursorThemes() }

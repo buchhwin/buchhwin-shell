@@ -60,6 +60,13 @@ const GROUPS = [
 // their old ids - IPC `settings open appearance`, deep links, the launcher -
 // open the page that holds them now, whose search words carry theirs.
 const ALIASES = { appearance: "theme", widgets: "bar", defaultApps: "installed", autostart: "installed", accounts: "calendar" }
+// And the section of the page they became (round 21): Default apps sit
+// under the whole program list, and a link to them landed at its top.
+const ALIAS_SECTIONS = { widgets: "Desktop widgets", defaultApps: "Default apps", autostart: "Apps at login", accounts: "KDE PIM" }
+
+function aliasSection(id) {
+    return ALIAS_SECTIONS[id] || ""
+}
 
 // The sections a page opens with (round 20): what most visits are for. Any
 // other section with much in it is a title to open; a page not named here

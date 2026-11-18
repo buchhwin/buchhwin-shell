@@ -41,7 +41,7 @@ ColumnLayout {
                 icon: Icons.lock
                 variant: "accent"
                 compact: true
-                onClicked: { PanelService.close(); SessionService.run("lock") }
+                onClicked: { PanelService.close("settings"); SessionService.run("lock") }
             }
         }
     }

@@ -59,7 +59,7 @@ ColumnLayout {
             spacing: Metrics.spaceSm
             ShellButton {
                 icon: Icons.arrange; text: "Edit layout"; variant: "accent"
-                onClicked: { PanelService.close(); LayoutService.editTarget = "widgets"; LayoutService.editMode = true }
+                onClicked: { PanelService.close("settings"); LayoutService.editTarget = "widgets"; LayoutService.editMode = true }
             }
             ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
         }

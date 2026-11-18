@@ -114,6 +114,13 @@ var SETTINGS_PAGES = {
     network: "network", bluetooth: "bluetooth", audio: "audio", power: "power",
     dnd: "notifications", drives: "desktop", tray: "autostart"
 }
+// And the section there, for a page that holds more than the detail page's
+// subject (round 21: Drives sit at the bottom of Desktop extras).
+var SETTINGS_SECTIONS = { drives: "Drives" }
+function settingsSection(page) {
+    const key = String(page || "")
+    return Object.prototype.hasOwnProperty.call(SETTINGS_SECTIONS, key) ? SETTINGS_SECTIONS[key] : ""
+}
 function settingsPage(page) {
     const key = String(page || "")
     return Object.prototype.hasOwnProperty.call(SETTINGS_PAGES, key) ? SETTINGS_PAGES[key] : ""

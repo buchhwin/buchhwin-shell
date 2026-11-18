@@ -194,8 +194,8 @@ ColumnLayout {
         RowLayout {
             spacing: Metrics.spaceSm
             ShellButton {
-                trailingIcon: Icons.forward; text: "Appearance"; compact: true
-                onClicked: PanelService.open("settings", { page: "appearance" })
+                trailingIcon: Icons.forward; text: "Theme"; compact: true
+                onClicked: PanelService.open("settings", { page: "theme" })
             }
             ShellButton {
                 trailingIcon: Icons.forward; text: "Animations"; compact: true

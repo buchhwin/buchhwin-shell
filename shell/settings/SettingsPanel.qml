@@ -33,19 +33,14 @@ FloatingWindow {
         SettingsService.setAll({ "desktop.settingsWidth": Math.round(width), "desktop.settingsHeight": Math.round(height) })
     // Closed by the compositor (Super + Q, the window's close).
     onClosed: PanelService.close("settings")
-    Shortcut {
-        sequences: [StandardKey.Cancel]
-        enabled: root.visible
-        onActivated: PanelService.close("settings")
-    }
     // The panels' surface: their colour and transparency, so it reads as
     // the shell's (Hyprland blurs what is behind it, as behind any window).
+    // Square and without a border of its own (round 21): Hyprland rounds and
+    // borders it as every window. The panel's radius inside the window's
+    // smaller one left transparent, blurred corners - a light seam.
     Rectangle {
         anchors.fill: parent
-        radius: Metrics.radiusPanel
         color: Colors.panelFor("settings")
-        border.width: Metrics.borderWidth
-        border.color: Colors.panelBorder
     }
     property string page: "theme"
     property string search: ""
@@ -168,6 +163,7 @@ FloatingWindow {
     function openPage(asked, section, filter) {
         // An old page's id opens the page that holds it now (Nav.ALIASES).
         if (typeof asked === "string" && Nav.pageById(asked)) choosePage(Nav.pageById(asked).id)
+        if ((typeof section !== "string" || !section.length) && typeof asked === "string") section = Nav.aliasSection(asked)
         askedFilter = typeof filter === "string" ? filter : ""
         Qt.callLater(applyFilter)
         if (typeof section === "string" && section.length) {
@@ -301,315 +297,330 @@ FloatingWindow {
         function onSettingsSerialChanged() { if (root.wanted) root.openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section, PanelService.settingsArgs.filter) }
     }
 
-    RowLayout {
+    // The window is its own: it needs a tooltip layer of its own (round 21 -
+    // ShellPanel brought one, and since Settings became a window no "i" and
+    // no button tip showed), and Escape is taken here, after it has passed
+    // the focused control: a Shortcut fired before the search field, a
+    // select's open list or a field's draft could take it, and closed the
+    // whole window instead.
+    ToolTipLayer { id: tips; z: 100 }
+    FocusScope {
+        id: keyScope
         anchors.fill: parent
-        anchors.margins: Metrics.panelPadding
-        spacing: Metrics.spaceXl
+        focus: true
+        readonly property Item toolTipLayer: tips
+        Keys.onEscapePressed: PanelService.close("settings")
 
-        ColumnLayout {
-            Layout.preferredWidth: Metrics.settingsSidebarWidth
-            Layout.maximumWidth: Metrics.settingsSidebarWidth
-            Layout.fillWidth: false
-            Layout.fillHeight: true
-            spacing: Metrics.spaceSm
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: Metrics.panelPadding
+            spacing: Metrics.spaceXl
 
-            // The panels' header at their size, so "Settings" is as large as
-            // "Control center". The gear stays: this heads a list of pages,
-            // each with its icon, rather than a page.
-            PanelHeader {
-                Layout.fillWidth: true
-                Layout.bottomMargin: Metrics.spaceXs
-                icon: Icons.settings
-                title: "Settings"
-            }
-
-            ShellTextField {
-                focusOnTab: false
-                id: searchInput
-                Layout.fillWidth: true
-                icon: Icons.search
-                placeholder: "Search settings …"
-                // The list filters on every keystroke; the page follows after
-                // a pause. Selecting on each character replaced the page each
-                // time, and a page is destroyed and built again when it is
-                // replaced - its radios flickered and its scans (Bluetooth,
-                // Wi-Fi) started over per letter typed.
-                onTextChanged: {
-                    root.search = text
-                    selectTimer.restart()
-                }
-                onAccepted: root.selectFirstMatch()
-                // Up/Down walk the visible pages; headings are skipped. A
-                // selection still waiting on the timer lands first, so the
-                // step starts from the match and not from the page before.
-                Keys.onUpPressed: event => root.stepPage(-1, event.isAutoRepeat)
-                Keys.onPressed: event => {
-                    if (!(event.modifiers & Qt.AltModifier)) return
-                    if (event.key === Qt.Key_Left) { root.goBack(); event.accepted = true }
-                    else if (event.key === Qt.Key_Right) { root.goForward(); event.accepted = true }
-                }
-                Keys.onDownPressed: event => root.stepPage(1, event.isAutoRepeat)
-                Timer { id: selectTimer; interval: 200; onTriggered: root.selectFirstMatch() }
-            }
-
-            // The page list scrolls when it is taller than the panel (small or
-            // scaled screens); title and search stay in place.
-            //
-            // Its rows fade out at an edge the list goes on past, instead of
-            // ending in a straight cut: the groups' cards were cut square
-            // right under the search field. Only while there
-            // is more to scroll to, so a list that fits draws as it always
-            // did, without a layer.
-            Flickable {
-                id: sidebarFlick
-                Layout.fillWidth: true
+            ColumnLayout {
+                Layout.preferredWidth: Metrics.settingsSidebarWidth
+                Layout.maximumWidth: Metrics.settingsSidebarWidth
+                Layout.fillWidth: false
                 Layout.fillHeight: true
-                contentHeight: sidebarColumn.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                onHeightChanged: root.revealPage()
-                ScrollFeel { view: sidebarFlick }
-                readonly property bool moreAbove: contentY > 0
-                readonly property bool moreBelow: contentY + height < contentHeight - 1
-                layer.enabled: root.shown && height > 0 && (moreAbove || moreBelow)
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: sidebarFade
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
+                spacing: Metrics.spaceSm
+
+                // The panels' header at their size, so "Settings" is as large as
+                // "Control center". The gear stays: this heads a list of pages,
+                // each with its icon, rather than a page.
+                PanelHeader {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: Metrics.spaceXs
+                    icon: Icons.settings
+                    title: "Settings"
                 }
 
-                // Dense rows, so more of the 27 pages fit at the default size:
-                // at a control's height (44 px) and 8 px apart, about a third
-                // of them did, and Devices, Apps and System were always below
-                // the fold. A row is a small control's height now, its group's
-                // rows 2 px apart on the one card; a heading keeps its air.
-                ColumnLayout {
-                    id: sidebarColumn
-                    width: sidebarFlick.width
-                    spacing: Metrics.spaceXxs
+                ShellTextField {
+                    focusOnTab: false
+                    id: searchInput
+                    Layout.fillWidth: true
+                    icon: Icons.search
+                    placeholder: "Search settings …"
+                    // The list filters on every keystroke; the page follows after
+                    // a pause. Selecting on each character replaced the page each
+                    // time, and a page is destroyed and built again when it is
+                    // replaced - its radios flickered and its scans (Bluetooth,
+                    // Wi-Fi) started over per letter typed.
+                    onTextChanged: {
+                        root.search = text
+                        selectTimer.restart()
+                    }
+                    onAccepted: root.selectFirstMatch()
+                    // Up/Down walk the visible pages; headings are skipped. A
+                    // selection still waiting on the timer lands first, so the
+                    // step starts from the match and not from the page before.
+                    Keys.onUpPressed: event => root.stepPage(-1, event.isAutoRepeat)
+                    Keys.onPressed: event => {
+                        if (!(event.modifiers & Qt.AltModifier)) return
+                        if (event.key === Qt.Key_Left) { root.goBack(); event.accepted = true }
+                        else if (event.key === Qt.Key_Right) { root.goForward(); event.accepted = true }
+                    }
+                    Keys.onDownPressed: event => root.stepPage(1, event.isAutoRepeat)
+                    Timer { id: selectTimer; interval: 200; onTriggered: root.selectFirstMatch() }
+                }
 
-                    Repeater {
-                        id: sidebarRepeater
-                        // Keyed by strings (Nav.rowKey): a row stays while its
-                        // key does, and a keystroke builds nothing.
-                        model: ScriptModel { values: root.rowKeys }
-                        Item {
-                            id: sidebarRow
-                            required property string modelData
-                            required property int index
-                            readonly property var row: root.rowByKey[modelData] || root.blankRow
-                            readonly property bool heading: row.kind === "heading"
-                            Layout.fillWidth: true
-                            // Headings get space above them, less for the first,
-                            // and a little below, over their group's card.
-                            implicitHeight: heading ? headingLabel.implicitHeight + (index > 0 ? Metrics.spaceLg : Metrics.spaceXs) + Metrics.spaceXs
-                                : Metrics.controlHeightSm + Metrics.spaceXxs
+                // The page list scrolls when it is taller than the panel (small or
+                // scaled screens); title and search stay in place.
+                //
+                // Its rows fade out at an edge the list goes on past, instead of
+                // ending in a straight cut: the groups' cards were cut square
+                // right under the search field. Only while there
+                // is more to scroll to, so a list that fits draws as it always
+                // did, without a layer.
+                Flickable {
+                    id: sidebarFlick
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentHeight: sidebarColumn.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    onHeightChanged: root.revealPage()
+                    ScrollFeel { view: sidebarFlick }
+                    readonly property bool moreAbove: contentY > 0
+                    readonly property bool moreBelow: contentY + height < contentHeight - 1
+                    layer.enabled: root.shown && height > 0 && (moreAbove || moreBelow)
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: sidebarFade
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1.0
+                    }
 
-                            SectionLabel {
-                                id: headingLabel
-                                visible: sidebarRow.heading
-                                anchors.left: parent.left
-                                anchors.bottom: parent.bottom
-                                anchors.leftMargin: Metrics.spaceMd
-                                anchors.bottomMargin: Metrics.spaceXs
-                                text: sidebarRow.heading ? sidebarRow.row.title : ""
-                            }
-                            // A page: its icon in a circle and its name, the
-                            // chosen one on a capsule (round 20, plainer).
-                            Rectangle {
-                                id: pageRow
-                                visible: !sidebarRow.heading
-                                anchors.fill: parent
-                                readonly property bool chosen: !sidebarRow.heading && sidebarRow.row.id === root.selectedPage
-                                radius: height / 2
-                                color: chosen ? Colors.surface2 : pageMouse.containsMouse ? Colors.hover : "transparent"
-                                Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                                Accessible.role: Accessible.Button
-                                Accessible.name: sidebarRow.row.title
-                                RowLayout {
+                    // Dense rows, so more of the 27 pages fit at the default size:
+                    // at a control's height (44 px) and 8 px apart, about a third
+                    // of them did, and Devices, Apps and System were always below
+                    // the fold. A row is a small control's height now, its group's
+                    // rows 2 px apart on the one card; a heading keeps its air.
+                    ColumnLayout {
+                        id: sidebarColumn
+                        width: sidebarFlick.width
+                        spacing: Metrics.spaceXxs
+
+                        Repeater {
+                            id: sidebarRepeater
+                            // Keyed by strings (Nav.rowKey): a row stays while its
+                            // key does, and a keystroke builds nothing.
+                            model: ScriptModel { values: root.rowKeys }
+                            Item {
+                                id: sidebarRow
+                                required property string modelData
+                                required property int index
+                                readonly property var row: root.rowByKey[modelData] || root.blankRow
+                                readonly property bool heading: row.kind === "heading"
+                                Layout.fillWidth: true
+                                // Headings get space above them, less for the first,
+                                // and a little below, over their group's card.
+                                implicitHeight: heading ? headingLabel.implicitHeight + (index > 0 ? Metrics.spaceLg : Metrics.spaceXs) + Metrics.spaceXs
+                                    : Metrics.controlHeightSm + Metrics.spaceXxs
+
+                                SectionLabel {
+                                    id: headingLabel
+                                    visible: sidebarRow.heading
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: Metrics.spaceMd
+                                    anchors.bottomMargin: Metrics.spaceXs
+                                    text: sidebarRow.heading ? sidebarRow.row.title : ""
+                                }
+                                // A page: its icon in a circle and its name, the
+                                // chosen one on a capsule (round 20, plainer).
+                                Rectangle {
+                                    id: pageRow
+                                    visible: !sidebarRow.heading
                                     anchors.fill: parent
-                                    anchors.leftMargin: Metrics.spaceXs
-                                    anchors.rightMargin: Metrics.spaceMd
-                                    spacing: Metrics.spaceMd
-                                    Rectangle {
-                                        implicitWidth: Metrics.settingsNavIcon
-                                        implicitHeight: Metrics.settingsNavIcon
-                                        radius: width / 2
-                                        color: pageRow.chosen ? Colors.accentFill : Colors.surface2
-                                        ShellIcon {
-                                            anchors.centerIn: parent
-                                            glyph: sidebarRow.heading ? "" : sidebarRow.row.icon
-                                            size: Metrics.iconXs
-                                            color: pageRow.chosen ? Colors.accentFillText : Colors.text
+                                    readonly property bool chosen: !sidebarRow.heading && sidebarRow.row.id === root.selectedPage
+                                    radius: height / 2
+                                    color: chosen ? Colors.surface2 : pageMouse.containsMouse ? Colors.hover : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: sidebarRow.row.title
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: Metrics.spaceXs
+                                        anchors.rightMargin: Metrics.spaceMd
+                                        spacing: Metrics.spaceMd
+                                        Rectangle {
+                                            implicitWidth: Metrics.settingsNavIcon
+                                            implicitHeight: Metrics.settingsNavIcon
+                                            radius: width / 2
+                                            color: pageRow.chosen ? Colors.accentFill : Colors.surface2
+                                            ShellIcon {
+                                                anchors.centerIn: parent
+                                                glyph: sidebarRow.heading ? "" : sidebarRow.row.icon
+                                                size: Metrics.iconXs
+                                                color: pageRow.chosen ? Colors.accentFillText : Colors.text
+                                            }
+                                        }
+                                        ShellText {
+                                            Layout.fillWidth: true
+                                            text: sidebarRow.heading ? "" : sidebarRow.row.title
+                                            elide: Text.ElideRight
                                         }
                                     }
-                                    ShellText {
-                                        Layout.fillWidth: true
-                                        text: sidebarRow.heading ? "" : sidebarRow.row.title
-                                        elide: Text.ElideRight
+                                    MouseArea {
+                                        id: pageMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (sidebarRow.row.id.length) root.choosePage(sidebarRow.row.id)
                                     }
                                 }
-                                MouseArea {
-                                    id: pageMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (sidebarRow.row.id.length) root.choosePage(sidebarRow.row.id)
-                                }
                             }
                         }
+
+                        // Where the list would be: an empty sidebar under a search
+                        // reads as the panel having broken, not as no match.
+                        EmptyState {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Metrics.spaceLg
+                            visible: root.search.length > 0 && root.rows.length === 0
+                            icon: Icons.search
+                            title: "No settings match"
+                        }
                     }
+                }
 
-                    // Where the list would be: an empty sidebar under a search
-                    // reads as the panel having broken, not as no match.
-                    EmptyState {
-                        Layout.fillWidth: true
-                        Layout.topMargin: Metrics.spaceLg
-                        visible: root.search.length > 0 && root.rows.length === 0
-                        icon: Icons.search
-                        title: "No settings match"
+                // The sidebar's mask: opaque, with a ramp to nothing along an edge
+                // that has more beyond it. Never drawn itself (and so not laid out).
+                Rectangle {
+                    id: sidebarFade
+                    visible: false
+                    width: sidebarFlick.width
+                    height: sidebarFlick.height
+                    layer.enabled: sidebarFlick.layer.enabled
+                    readonly property real ramp: height > 0 ? Math.min(0.5, Metrics.listEdgeFade / height) : 0
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: sidebarFlick.moreAbove ? "transparent" : Colors.maskShown }
+                        GradientStop { position: sidebarFade.ramp; color: Colors.maskShown }
+                        GradientStop { position: 1 - sidebarFade.ramp; color: Colors.maskShown }
+                        GradientStop { position: 1; color: sidebarFlick.moreBelow ? "transparent" : Colors.maskShown }
                     }
                 }
             }
 
-            // The sidebar's mask: opaque, with a ramp to nothing along an edge
-            // that has more beyond it. Never drawn itself (and so not laid out).
-            Rectangle {
-                id: sidebarFade
-                visible: false
-                width: sidebarFlick.width
-                height: sidebarFlick.height
-                layer.enabled: sidebarFlick.layer.enabled
-                readonly property real ramp: height > 0 ? Math.min(0.5, Metrics.listEdgeFade / height) : 0
-                gradient: Gradient {
-                    GradientStop { position: 0; color: sidebarFlick.moreAbove ? "transparent" : Colors.maskShown }
-                    GradientStop { position: sidebarFade.ramp; color: Colors.maskShown }
-                    GradientStop { position: 1 - sidebarFade.ramp; color: Colors.maskShown }
-                    GradientStop { position: 1; color: sidebarFlick.moreBelow ? "transparent" : Colors.maskShown }
-                }
-            }
-        }
+            Rectangle { Layout.fillHeight: true; implicitWidth: Metrics.borderWidth; color: Colors.border }
 
-        Rectangle { Layout.fillHeight: true; implicitWidth: Metrics.borderWidth; color: Colors.border }
-
-        // The page and, under it, whatever the page wants to keep in view.
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 0
-
-            // Back and forward, fixed over the page (round 20). Their row is
-            // also where the card is taken to move it: the page under it
-            // scrolls and took the press, so a drag up there did nothing on
-            // the right half; the row's empty part leaves it to the strip.
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceXs
-                ShellButton {
-                    focusOnTab: false
-                    icon: Icons.back; compact: true; variant: "ghost"
-                    enabledState: root.backPages.length > 0
-                    toolTip: "Back"
-                    onClicked: root.goBack()
-                }
-                ShellButton {
-                    focusOnTab: false
-                    icon: Icons.forward; compact: true; variant: "ghost"
-                    enabledState: root.forwardPages.length > 0
-                    toolTip: "Forward"
-                    onClicked: root.goForward()
-                }
-                Item { Layout.fillWidth: true }
-            }
-
-            Flickable {
-                id: contentFlick
+            // The page and, under it, whatever the page wants to keep in view.
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentHeight: pageColumn.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollFeel { view: contentFlick }
+                spacing: 0
 
-                ColumnLayout {
-                    id: pageColumn
-                    width: contentFlick.width
-                    spacing: Metrics.panelGap
+                // Back and forward, fixed over the page (round 20). Their row is
+                // also where the card is taken to move it: the page under it
+                // scrolls and took the press, so a drag up there did nothing on
+                // the right half; the row's empty part leaves it to the strip.
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Metrics.spaceXs
+                    ShellButton {
+                        focusOnTab: false
+                        icon: Icons.back; compact: true; variant: "ghost"
+                        enabledState: root.backPages.length > 0
+                        toolTip: "Back"
+                        onClicked: root.goBack()
+                    }
+                    ShellButton {
+                        focusOnTab: false
+                        icon: Icons.forward; compact: true; variant: "ghost"
+                        enabledState: root.forwardPages.length > 0
+                        toolTip: "Forward"
+                        onClicked: root.goForward()
+                    }
+                    Item { Layout.fillWidth: true }
+                }
 
-                    // The page's head: its icon in a circle and its name,
-                    // nothing more (round 20); it scrolls away with the page.
-                    ShellCard {
-                        Layout.fillWidth: true
-                        implicitHeight: headColumn.implicitHeight + Metrics.spaceXl * 2
-                        ColumnLayout {
-                            id: headColumn
-                            anchors.centerIn: parent
-                            spacing: Metrics.spaceMd
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                implicitWidth: Metrics.settingsHeadIcon
-                                implicitHeight: Metrics.settingsHeadIcon
-                                radius: width / 2
-                                color: Colors.surface2
-                                ShellIcon {
-                                    anchors.centerIn: parent
-                                    glyph: root.current.icon || ""
-                                    size: Metrics.iconLg
-                                    color: Colors.accentForeground
+                Flickable {
+                    id: contentFlick
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentHeight: pageColumn.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollFeel { view: contentFlick }
+
+                    ColumnLayout {
+                        id: pageColumn
+                        width: contentFlick.width
+                        spacing: Metrics.panelGap
+
+                        // The page's head: its icon in a circle and its name,
+                        // nothing more (round 20); it scrolls away with the page.
+                        ShellCard {
+                            Layout.fillWidth: true
+                            implicitHeight: headColumn.implicitHeight + Metrics.spaceXl * 2
+                            ColumnLayout {
+                                id: headColumn
+                                anchors.centerIn: parent
+                                spacing: Metrics.spaceMd
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    implicitWidth: Metrics.settingsHeadIcon
+                                    implicitHeight: Metrics.settingsHeadIcon
+                                    radius: width / 2
+                                    color: Colors.surface2
+                                    ShellIcon {
+                                        anchors.centerIn: parent
+                                        glyph: root.current.icon || ""
+                                        size: Metrics.iconLg
+                                        color: Colors.accentForeground
+                                    }
+                                }
+                                ShellText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: root.current.title
+                                    role: "headline"
+                                    font.weight: Typography.semibold
                                 }
                             }
-                            ShellText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: root.current.title
-                                role: "headline"
-                                font.weight: Typography.semibold
-                            }
+                        }
+
+                        // Panels hide instead of closing, and the page stays with the
+                        // panel: unloaded on every close, each open paid the first
+                        // layout and first render of a 400-600 item page again (a
+                        // 101 ms worst frame in the real session, against 17 ms for
+                        // the dashboard, which keeps its content). What a page
+                        // starts - scans, discovery, trackers, previews - it stops
+                        // through PageActivity, which follows the window rather
+                        // than the page's lifetime.
+                        Loader {
+                            id: pageLoader
+                            Layout.fillWidth: true
+                            active: root.pageKept
+                            // The page that is shown, never a raw name: `current`
+                            // is always one of Nav.PAGES.
+                            source: "pages/" + root.current.id.charAt(0).toUpperCase() + root.current.id.slice(1) + "Page.qml"
+                            onLoaded: { root.applyFilter(); root.openFirstSection(item) }
+                            // A page chosen while Settings is open fades in
+                            // instead of swapping in one frame (Full motion only).
+                            PageFade { target: pageLoader; key: root.page; live: root.visible }
                         }
                     }
-
-                    // Panels hide instead of closing, and the page stays with the
-                    // panel: unloaded on every close, each open paid the first
-                    // layout and first render of a 400-600 item page again (a
-                    // 101 ms worst frame in the real session, against 17 ms for
-                    // the dashboard, which keeps its content). What a page
-                    // starts - scans, discovery, trackers, previews - it stops
-                    // through PageActivity, which follows the window rather
-                    // than the page's lifetime.
-                    Loader {
-                        id: pageLoader
-                        Layout.fillWidth: true
-                        active: root.pageKept
-                        // The page that is shown, never a raw name: `current`
-                        // is always one of Nav.PAGES.
-                        source: "pages/" + root.current.id.charAt(0).toUpperCase() + root.current.id.slice(1) + "Page.qml"
-                        onLoaded: { root.applyFilter(); root.openFirstSection(item) }
-                        // A page chosen while Settings is open fades in
-                        // instead of swapping in one frame (Full motion only).
-                        PageFade { target: pageLoader; key: root.page; live: root.visible }
-                    }
                 }
-            }
 
-            // A page may keep an action bar in view by declaring
-            // `property Component footer`. Everything on a settings page
-            // scrolls, down to the page title - which is right for a title and
-            // wrong for an Apply button: on Displays you changed a resolution
-            // near the top and then had to scroll to the very end to apply it.
-            //
-            // It sits outside the Flickable, so it never covers the content;
-            // the scroll area is simply shorter while a footer is there.
-            //
-            // Hidden while it holds nothing: a Loader keeps the height of the
-            // item it last held, so after Displays (the one page with a
-            // footer) every other page ended 64 px short of the panel, over an
-            // empty band.
-            Loader {
-                Layout.fillWidth: true
-                Layout.topMargin: sourceComponent ? Metrics.panelGap : 0
-                visible: item !== null
-                readonly property var page: pageLoader.item
-                sourceComponent: page && page.footer ? page.footer : null
+                // A page may keep an action bar in view by declaring
+                // `property Component footer`. Everything on a settings page
+                // scrolls, down to the page title - which is right for a title and
+                // wrong for an Apply button: on Displays you changed a resolution
+                // near the top and then had to scroll to the very end to apply it.
+                //
+                // It sits outside the Flickable, so it never covers the content;
+                // the scroll area is simply shorter while a footer is there.
+                //
+                // Hidden while it holds nothing: a Loader keeps the height of the
+                // item it last held, so after Displays (the one page with a
+                // footer) every other page ended 64 px short of the panel, over an
+                // empty band.
+                Loader {
+                    Layout.fillWidth: true
+                    Layout.topMargin: sourceComponent ? Metrics.panelGap : 0
+                    visible: item !== null
+                    readonly property var page: pageLoader.item
+                    sourceComponent: page && page.footer ? page.footer : null
+                }
             }
         }
     }

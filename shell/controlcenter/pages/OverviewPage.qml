@@ -333,7 +333,7 @@ ColumnLayout {
             showChevron: true
             leavesPanel: true
             onToggled: value => ScreenEffectsService.setFilterOn(value)
-            onDetailsRequested: PanelService.open("settings", { page: "appearance" })
+            onDetailsRequested: PanelService.open("settings", { page: "appearance", section: "Color filter" })
         }
     }
 

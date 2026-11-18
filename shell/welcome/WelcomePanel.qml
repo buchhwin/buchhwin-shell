@@ -125,7 +125,7 @@ ShellPanel {
         interval: Animations.welcomeDelay
         running: AppearanceService.realSession && SettingsService.loaded
             && !SettingsService.value("onboarding.completed")
-        onTriggered: if (!PanelService.active.length) PanelService.open("welcome")
+        onTriggered: if (!PanelService.active.length && !PanelService.settingsOpen) PanelService.open("welcome")
     }
     // Closing it counts as done, however it was closed - but stepping aside to
     // demonstrate a step is not closing it.

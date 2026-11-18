@@ -205,6 +205,26 @@ ShellRoot {
                 T.eq([PanelService.isOpen("settings"), PanelService.toggle("settings"), PanelService.isOpen("settings")], [true, undefined, false],
                      "toggle and isOpen know it")
                 PanelService.close()
+                // Round 21: a panel that opens Settings goes, or its scrim and
+                // its keyboard grab stayed over the new window.
+                PanelService.open("controlCenter")
+                PanelService.open("settings", { page: "about" })
+                T.eq([PanelService.active, PanelService.settingsOpen, PanelService.settingsArgs.page], ["", true, "about"],
+                     "opened from a panel: the panel closes")
+                PanelService.close("settings")
+                T.eq([PanelService.active, PanelService.settingsOpen], ["", false], "and does not come back on its own")
+                // Opened over one (the welcome tour's "Choose city"), Settings
+                // hands back to it as it closes.
+                PanelService.open("controlCenter", { page: "audio" })
+                PanelService.openOver("settings", { page: "calendar" }, { step: 2 })
+                T.eq([PanelService.active, PanelService.settingsOpen, PanelService.settingsArgs.returnTo], ["", true, undefined],
+                     "openOver: the panel steps aside, Settings gets no returnTo of its own")
+                PanelService.close("settings")
+                T.eq([PanelService.active, PanelService.args.page, PanelService.args.step, PanelService.settingsOpen],
+                     ["controlCenter", "audio", 2, false], "closing Settings reopens the panel with its arguments")
+                PanelService.close("settings")
+                T.eq(PanelService.active, "controlCenter", "a second close of a closed Settings changes nothing")
+                PanelService.close()
                 T.finish("PanelServiceTest")
                 running = false
                 break
