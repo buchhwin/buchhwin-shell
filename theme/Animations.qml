@@ -105,6 +105,8 @@ Singleton {
     // A digit fades in over part of the roll, so the swap reads as one move.
     readonly property int lockDigitFade: Math.round(lockDigit * 0.6)
     readonly property int lockStagger: Math.round(120 * factor)
+    // One list row after the next as a list comes in (the simple launcher).
+    readonly property int stagger: Math.round(22 * factor)
     readonly property int lockDigit: travel(460)
     readonly property int lockExit: travel(380)
     readonly property int lockPop: travel(180)

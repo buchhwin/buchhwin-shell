@@ -311,6 +311,13 @@ Singleton {
     readonly property int timeFieldWidth: 84
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
+    // The launcher's simple style (round 20): a fixed card, seven rows of an
+    // icon tile, a name and what it is.
+    readonly property int launcherSimpleWidth: 600
+    readonly property int launcherSimpleRows: 7
+    readonly property int launcherSimpleRow: 62
+    readonly property int launcherSimpleTile: 46
+    readonly property int launcherSimpleMark: 3
     // A popup whose list is the point (Wi-Fi, Bluetooth): wide, the list in
     // two columns, rather than a tall narrow card (round 20).
     readonly property int popupWideWidth: 620

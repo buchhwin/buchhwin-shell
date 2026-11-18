@@ -33,7 +33,11 @@ ShellPanel {
     // them. It used to be always on, on the reasoning that the launcher had no
     // arrange mode to put it behind. It has one now, and a permanent accent
     // dot on the corner was reported as a bug before that reasoning expired.
-    resizable: true
+    // Settings > Launcher > Style: "simple" (round 20, the user's picture: a
+    // search line over one list of apps, nothing else) or the arranged
+    // "grid" of blocks. Both run on the same query, results and keys.
+    readonly property bool simple: SettingsService.value("desktop.launcherStyle") !== "grid"
+    resizable: !simple
     gripShown: root.editing
     sizeBounds: ({ minWidth: Metrics.launcherMinWidth,
                    maxWidth: Metrics.launcherMaxWidth,
@@ -45,8 +49,8 @@ ShellPanel {
                                                 sizeBounds)
     onResized: (width, height) => SettingsService.setAll({ "desktop.launcherWidth": Math.round(width),
                                                            "desktop.launcherHeight": Math.round(height) })
-    cardWidth: sizing ? dragWidth : box.width
-    cardHeight: sizing ? dragHeight : (box.height > 0 ? box.height : Metrics.launcherFactoryHeight)
+    cardWidth: simple ? Metrics.launcherSimpleWidth : sizing ? dragWidth : box.width
+    cardHeight: simple ? -1 : sizing ? dragHeight : (box.height > 0 ? box.height : Metrics.launcherFactoryHeight)
     scrimColor: Colors.scrim
 
     property string query: ""
@@ -118,6 +122,25 @@ ShellPanel {
         PanelService.close("launcher")
         if (alternate && entry.alternate) entry.alternate()
         else entry.run()
+    }
+
+    // The field's keys, for the grid's search block and the simple style's.
+    function handleKey(event) {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+        event.accepted = true
+        if (event.key === Qt.Key_Down && ctrl) root.cycleCategory(1)
+        else if (event.key === Qt.Key_Up && ctrl) root.cycleCategory(-1)
+        else if (event.key === Qt.Key_Down) root.move(1)
+        else if (event.key === Qt.Key_Up) root.move(-1)
+        else if (event.key === Qt.Key_PageDown) root.move(8)
+        else if (event.key === Qt.Key_PageUp) root.move(-8)
+        else if (event.key === Qt.Key_Home && ctrl) root.selectedIndex = 0
+        else if (event.key === Qt.Key_End && ctrl) root.selectedIndex = Math.max(0, root.results.length - 1)
+        else if (event.key === Qt.Key_Tab) root.cycleMode(1)
+        else if (event.key === Qt.Key_Backtab) root.cycleMode(-1)
+        else if (event.key === Qt.Key_P && ctrl) root.togglePin()
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.run(ctrl)
+        else event.accepted = false
     }
 
     function move(delta) {
@@ -202,9 +225,16 @@ ShellPanel {
     readonly property real gridUnit:
         (gridRoom - Metrics.spaceMd * (gridRows - 1)) / gridRows
 
+    Loader {
+        width: parent.width
+        active: root.simple
+        sourceComponent: SimpleLauncher { launcher: root }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: Metrics.panelGap
+        visible: !root.simple
 
         ArrangeArea {
             id: grid
@@ -235,7 +265,7 @@ ShellPanel {
             // ones, because this Repeater hears of a new list before the area
             // does; a kept block glides the same way from where it stands.
             Repeater {
-                model: ScriptModel { values: root.blocks.map(block => block.id) }
+                model: ScriptModel { values: root.simple ? [] : root.blocks.map(block => block.id) }
                 LauncherSlot {
                     required property string modelData
                     required property int index
@@ -384,23 +414,7 @@ ShellPanel {
                 icon: root.mode.id === "apps" ? Icons.search : root.mode.icon
                 placeholder: root.mode.id === "apps" ? "Search …" : root.mode.label + " …"
                 onTextChanged: { root.query = text; root.selectedIndex = 0 }
-                onKeyPressed: event => {
-                    const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
-                    event.accepted = true
-                    if (event.key === Qt.Key_Down && ctrl) root.cycleCategory(1)
-                    else if (event.key === Qt.Key_Up && ctrl) root.cycleCategory(-1)
-                    else if (event.key === Qt.Key_Down) root.move(1)
-                    else if (event.key === Qt.Key_Up) root.move(-1)
-                    else if (event.key === Qt.Key_PageDown) root.move(8)
-                    else if (event.key === Qt.Key_PageUp) root.move(-8)
-                    else if (event.key === Qt.Key_Home && ctrl) root.selectedIndex = 0
-                    else if (event.key === Qt.Key_End && ctrl) root.selectedIndex = Math.max(0, root.results.length - 1)
-                    else if (event.key === Qt.Key_Tab) root.cycleMode(1)
-                    else if (event.key === Qt.Key_Backtab) root.cycleMode(-1)
-                    else if (event.key === Qt.Key_P && ctrl) root.togglePin()
-                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.run(ctrl)
-                    else event.accepted = false
-                }
+                onKeyPressed: event => root.handleKey(event)
             }
 
             // The way in, the way the control center and the dashboard do it.

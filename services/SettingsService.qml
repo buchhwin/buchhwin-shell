@@ -128,6 +128,8 @@ Singleton {
             // The launcher's own size, pulled from the grip on its corner.
             // 0 means "never dragged" and it takes the width it is designed at.
             "launcherWidth": 0,
+            // "simple": a search line over one list; "grid": the arranged blocks.
+            "launcherStyle": "simple",
             "launcherHeight": 0,
             // The dashboard's world clock (shell/dashboard/WorldClockCard.qml):
             // its places as tz names, one comma-string ("Europe/London,
@@ -704,6 +706,7 @@ Singleton {
         "commandWidgets.three.interval": [5, 10, 30, 60, 300, 900, 3600],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
+        "desktop.launcherStyle": ["simple", "grid"],
         "notch.clickAction": ["dashboard", "expand"],
         "notch.osdStyle": ["ring", "bar"],
         "notch.panelOrigin": ["below", "notch"],

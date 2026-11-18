@@ -27,6 +27,24 @@ ColumnLayout {
         }
     }
 
+    // Simple (round 20): a search line over one list. Grid: the arranged
+    // blocks, with the categories, the pins and the mode switch.
+    SettingsSection {
+        Layout.fillWidth: true
+        title: "Look"
+        SettingRow {
+            Layout.fillWidth: true
+            label: "Style"
+            hint: "Simple is one list under the search; Grid is the arranged blocks."
+            SegmentedControl {
+                Layout.fillWidth: true
+                current: SettingsService.value("desktop.launcherStyle") === "grid" ? "grid" : "simple"
+                options: [{ value: "simple", label: "Simple" }, { value: "grid", label: "Grid" }]
+                onSelected: value => SettingsService.set("desktop.launcherStyle", value)
+            }
+        }
+    }
+
     SettingsSection {
         Layout.fillWidth: true
         title: "Modes"

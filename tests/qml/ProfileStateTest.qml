@@ -88,7 +88,7 @@ ShellRoot {
             bluetooth: ["batteryWarning"],
             calendar: ["enabled", "eventColor", "eventHint", "hintMinutes"],
             desktop: ["autoModeBattery", "autoModeDesk", "autoModeRoad", "autoProfile", "clockIndicators", "dashboardHeight", "dashboardWidth", "launcherHeight",
-                      "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
+                      "launcherStyle", "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
             dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "position", "previews",
                    "runningOn", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
             emoji: ["tone"],
