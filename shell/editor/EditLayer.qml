@@ -73,8 +73,19 @@ Variants {
             // the bar's. One at a time. An off dock is switched on to be
             // edited: asking to edit it is asking to see it. A pick of the
             // target in use switches nothing, and takes no step.
+            // The panels that arrange themselves in place, by the flag that
+            // puts each into its arrange mode: a pick closes the editor and
+            // opens the panel arranging - the two are Overlay surfaces with
+            // the keyboard, never both at once (pitfall 188).
+            readonly property var panelTargets: ({ controlCenter: "quickEditing", dashboard: "dashboardEditing", launcher: "launcherEditing" })
             function chooseTarget(value) {
                 if (value === editing) return
+                if (panelTargets[value] !== undefined) {
+                    LayoutService.editMode = false
+                    PanelService.open(value)
+                    LayoutService[panelTargets[value]] = true
+                    return
+                }
                 selection = []
                 selectBar("", -1)
                 if (value === "dock") {
@@ -549,7 +560,13 @@ Variants {
                                   { value: "pills", label: "Bar", icon: "󰘔" },
                                   { value: "notch", label: "Notch", icon: "󱂩" },
                                   { value: "dock", label: "Dock", icon: Icons.dock,
-                                    toolTip: editorRoot.dockOff ? "Switches the dock on to edit it" : "" }]
+                                    toolTip: editorRoot.dockOff ? "Switches the dock on to edit it" : "" },
+                                  { value: "controlCenter", label: "Control center", icon: "󰕮",
+                                    toolTip: "Opens the control center to arrange its tiles" },
+                                  { value: "dashboard", label: "Dashboard", icon: "󰃭",
+                                    toolTip: "Opens the dashboard to arrange its cards" },
+                                  { value: "launcher", label: "Launcher", icon: Icons.search,
+                                    toolTip: "Opens the launcher to arrange its blocks" }]
                         onSelected: value => editorRoot.chooseTarget(value)
                     }
                     ShellButton {
