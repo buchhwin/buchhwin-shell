@@ -8,8 +8,6 @@ import qs.shell.components
 import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
 import "../../../services/settings/SwatchLogic.js" as Swatch
 import "../../../services/appearance/LookTemplateLogic.js" as LookTemplate
-import "../../../services/LayoutLogic.js" as LayoutLogic
-import "../../../services/profile/ProfileLogic.js" as Profile
 
 // Settings > Theme: the look (theme/Looks.js - the shell's whole character,
 // a setting of the profile), then what works inside any look: dark or
@@ -163,89 +161,6 @@ GridLayout {
                 spacing: Metrics.spaceXs
                 ShellText { Layout.fillWidth: true; text: card.look.title; elide: Text.ElideRight }
                 ShellIcon { visible: card.chosen; glyph: Icons.check; size: Metrics.iconSm; color: Colors.accentForeground }
-            }
-        }
-    }
-
-    // Settings opens here: the profiles first, as big cards in their own
-    // look (round 20) - choosing one is choosing the whole desktop, before
-    // any list of options.
-    function profileLook(name) {
-        if (name === LayoutService.activeProfile) return Colors.look
-        const state = LayoutLogic.stateOf(LayoutService.config, name)
-        const appearance = state && state.settings && state.settings.appearance
-        return appearance && appearance.look ? appearance.look : "default"
-    }
-    SettingsSection {
-        Layout.fillWidth: true
-        Layout.columnSpan: root.columns
-        Layout.alignment: Qt.AlignTop
-        title: "Profile"
-        hint: "The whole desktop at once; each keeps its own settings"
-        Flow {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: LayoutService.profileNames
-                ShellCard {
-                    id: profileCard
-                    required property string modelData
-                    readonly property var look: Colors.lookPreview(root.profileLook(modelData))
-                    readonly property bool chosen: LayoutService.activeProfile === modelData
-                    level: 2
-                    interactive: true
-                    highlighted: chosen
-                    hovered: profileMouse.containsMouse
-                    pressed: profileMouse.pressed && profileMouse.containsMouse
-                    implicitWidth: Metrics.profileCardWidth
-                    implicitHeight: profileColumn.implicitHeight + Metrics.spaceMd * 2
-                    Accessible.role: Accessible.Button
-                    Accessible.name: LayoutService.profileLabelOf(modelData)
-                    ColumnLayout {
-                        id: profileColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: Metrics.spaceMd
-                        spacing: Metrics.spaceSm
-                        // The profile's look: its panel with its ink and accent.
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: Metrics.lookPreviewHeight / 2
-                            radius: Metrics.radiusMd
-                            color: profileCard.look.panel
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.margins: Metrics.spaceSm
-                                spacing: Metrics.spaceSm
-                                ShellIcon { glyph: Profile.profileIcon(); size: Metrics.iconMd; color: profileCard.look.text }
-                                Item { Layout.fillWidth: true }
-                                Rectangle {
-                                    implicitWidth: Metrics.iconSm; implicitHeight: Metrics.iconSm
-                                    radius: width / 2
-                                    color: profileCard.look.accent
-                                }
-                            }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            ShellText { Layout.fillWidth: true; text: LayoutService.profileLabelOf(profileCard.modelData); role: "bodyLarge"; elide: Text.ElideRight }
-                            ShellIcon { visible: profileCard.chosen; glyph: Icons.check; size: Metrics.iconSm; color: Colors.accentForeground }
-                        }
-                        ShellText {
-                            Layout.fillWidth: true
-                            text: LayoutService.desktopSummary(profileCard.modelData)
-                            role: "small"; muted: true; elide: Text.ElideRight
-                        }
-                    }
-                    MouseArea {
-                        id: profileMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: LayoutService.setActiveProfile(profileCard.modelData)
-                    }
-                }
             }
         }
     }
