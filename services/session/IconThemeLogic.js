@@ -23,6 +23,38 @@ function wanted(surfaceDark) {
     return surfaceDark ? DARK_PANELS : LIGHT_PANELS
 }
 
+// The icon theme kdeglobals names ([Icons] Theme), as start-shell.sh reads it:
+// "" when the file or the key is not there.
+function kdeTheme(text) {
+    const lines = String(text === undefined || text === null ? "" : text).split("\n")
+    let inIcons = false
+    for (const raw of lines) {
+        const line = raw.trim()
+        if (line.startsWith("[")) { inIcons = line === "[Icons]"; continue }
+        if (inIcons && line.startsWith("Theme=")) return line.slice(6).trim()
+    }
+    return ""
+}
+
+// The theme start-shell.sh would pick now: the shell's own setting, else
+// KDE's, else by the panels.
+function picked(setting, kde, surfaceDark) {
+    const own = String(setting === undefined || setting === null ? "" : setting)
+    if (own.length) return own
+    const theirs = String(kde === undefined || kde === null ? "" : kde)
+    return theirs.length ? theirs : wanted(Boolean(surfaceDark))
+}
+
+// Whether the shell should start again for its icons (round 20): only after
+// the shell's own setting changed since it started (`atStart`), and only
+// when that gives another theme than the running one - so nothing done in
+// KDE restarts the shell, and a theme start-shell.sh cannot honour never
+// restarts it in a loop.
+function restartWanted(running, setting, atStart, kde, surfaceDark) {
+    if (String(setting) === String(atStart)) return false
+    return picked(setting, kde, surfaceDark) !== String(running === undefined || running === null ? "" : running)
+}
+
 // True when a restart would give the shell other icons: the panels chose
 // the running theme, and they want the other one now. A theme of the user's
 // own (kdeglobals) is theirs whatever the panels are, and so is one the

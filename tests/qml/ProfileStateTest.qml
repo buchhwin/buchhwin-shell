@@ -81,7 +81,7 @@ ShellRoot {
         // A mode's? ProfileLogic.MODE_SCOPED.
         const profileOwned = {
             appearance: ["accent", "accentFromWallpaper", "appsAccent", "appsFollowTheme", "appsRestoreOnLogout",
-                         "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "dateOrder", "fontFamily", "fontScale",
+                         "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "dateOrder", "fontFamily", "fontScale", "iconTheme",
                          "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners", "shortDateNumbers",
                          "statusColors", "theme"],
             audio: ["micKeyAll"],

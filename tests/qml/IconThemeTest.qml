@@ -29,6 +29,16 @@ ShellRoot {
              [false, false, false], "a theme the script does not pick by brightness: never stale")
         T.eq(I.stale("breeze-dark", 1, false), true, "the marker as a number reads the same")
 
+        // Round 20: the shell's own theme, KDE's, and when a restart is due.
+        T.eq(I.kdeTheme("[General]\nTheme=x\n[Icons]\nTheme=YAMIS\n[KDE]\n"), "YAMIS", "kdeglobals' [Icons] Theme, not another group's")
+        T.eq([I.kdeTheme(""), I.kdeTheme(undefined), I.kdeTheme("[Icons]\nOther=1\n")], ["", "", ""], "no file or no key is no theme")
+        T.eq([I.picked("Papirus", "YAMIS", true), I.picked("", "YAMIS", true), I.picked("", "", true), I.picked("", "", false)],
+             ["Papirus", "YAMIS", "breeze-dark", "breeze"], "the shell's own first, then KDE's, then by the panels")
+        T.eq(I.restartWanted("YAMIS", "", "", "Papirus", true), false, "a change in KDE alone never restarts the shell")
+        T.eq(I.restartWanted("YAMIS", "breeze", "", "YAMIS", true), true, "choosing another theme in the shell does")
+        T.eq(I.restartWanted("breeze", "breeze", "", "YAMIS", true), false, "not when it is already running (after the restart)")
+        T.eq(I.restartWanted("YAMIS", "", "breeze", "YAMIS", true), false, "back to Like KDE with KDE's running: nothing to do")
+        T.eq(I.restartWanted("breeze", "", "breeze", "YAMIS", true), true, "back to Like KDE with another one running: restart")
         T.finish("IconThemeTest")
     }
 }

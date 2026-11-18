@@ -62,7 +62,7 @@ ShellRoot {
     // or the key that asks for it (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
                                   InputService, ClipboardService, AdaptiveService, NightLightService, AutostartService,
-                                  DrivesService, ShortcutService, GestureService, UpdatesService, AppThemeService,
+                                  DrivesService, ShortcutService, GestureService, UpdatesService, AppThemeService, SessionService,
                                   LocationService, MinimizeService]
     // A color filter chosen before is put back at the start; without one the
     // zoom and filter service is not made until a key or a panel asks for it.

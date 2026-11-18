@@ -18,6 +18,10 @@ Singleton {
             // The look (theme/Looks.js): "default", or "nothing" - black and
             // white, dot-matrix digits, rounder corners. A profile's.
             "look": "default",
+            // The shell's icon theme (a folder under the icon directories);
+            // "" is KDE's ([Icons] Theme), else by the panels. Read once by
+            // start-shell.sh: a change restarts the shell (SessionService).
+            "iconTheme": "",
             // KDE/GTK apps follow the theme (AppThemeService, real session only).
             "appsFollowTheme": false,
             // KDE apps use the shell accent (AppThemeService, real session only).

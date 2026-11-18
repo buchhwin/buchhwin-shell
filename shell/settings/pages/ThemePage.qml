@@ -1,3 +1,5 @@
+import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
@@ -20,6 +22,24 @@ GridLayout {
     // (Colors.accentSwatches), so there is always a chosen swatch. A look that
     // makes the ink its accent offers the choices alone: its white is no swatch.
     readonly property var accents: Colors.accentFixed ? Colors.accentChoices : Colors.accentSwatches
+    // The installed icon themes, as KDE's settings find them (icon-themes.py),
+    // read when the page opens; "Like KDE" first.
+    property var iconThemes: []
+    readonly property var iconOptions: [{ value: "", label: "Like KDE" }].concat(iconThemes)
+    function iconLabel(name) {
+        const entry = iconThemes.find(theme => theme.value === name)
+        return entry ? entry.label : name
+    }
+    PageActivity {
+        onOpened: if (!iconProc.running) iconProc.running = true
+    }
+    Process {
+        id: iconProc
+        command: [Paths.script("icon-themes.py")]
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.iconThemes = JSON.parse(text) } catch (error) { root.iconThemes = [] } }
+        }
+    }
     readonly property var fontFamilies: {
         const seen = {}
         return Qt.fontFamilies().filter(name => !name.startsWith(".") && !seen[name] && (seen[name] = true))
@@ -197,6 +217,44 @@ GridLayout {
             role: "small"; muted: true; wrapMode: Text.Wrap
         }
         // Qt reads the icon theme once, when the shell starts, and
+        // The shell's icons and KDE's are each their own (round 20); the
+        // same list as KDE's, and either takes the other's with one click.
+        SettingRow {
+            Layout.fillWidth: true
+            label: "Icons"
+            hint: "The shell's icon pack. Changing it restarts the shell once Settings closes."
+            ShellSelect {
+                Layout.fillWidth: true
+                options: root.iconOptions
+                current: SessionService.iconThemeSetting
+                onSelected: value => SettingsService.set("appearance.iconTheme", value)
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Metrics.spaceSm
+            visible: kdeTakes.visible || shellTakes.visible
+            ShellText {
+                Layout.fillWidth: true
+                text: "KDE uses " + (SessionService.kdeIconTheme.length ? root.iconLabel(SessionService.kdeIconTheme) : "its default")
+                role: "small"; muted: true; elide: Text.ElideRight
+            }
+            ShellButton {
+                id: shellTakes
+                visible: SessionService.kdeIconTheme.length > 0 && SessionService.iconThemeSetting.length > 0
+                    && SessionService.iconThemeSetting !== SessionService.kdeIconTheme
+                compact: true; variant: "surface"
+                text: "Use KDE's"
+                onClicked: SettingsService.set("appearance.iconTheme", SessionService.kdeIconTheme)
+            }
+            ShellButton {
+                id: kdeTakes
+                visible: SessionService.iconThemeSetting.length > 0 && SessionService.iconThemeSetting !== SessionService.kdeIconTheme
+                compact: true; variant: "surface"
+                text: "Set in KDE"
+                onClicked: SessionService.setKdeIconTheme(SessionService.iconThemeSetting)
+            }
+        }
         // scripts/start-shell.sh picks it by the panels' brightness: after a
         // switch some app icons keep the old theme's ink (light grey on
         // light cards) until a restart (SessionService.iconThemeStale).
