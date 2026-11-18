@@ -815,7 +815,7 @@ function sanitizeBuiltinProfile(data, id) {
         const value = sourceApps[category]
         if (typeof value === "string" && /^[A-Za-z0-9._-]+\.desktop$/.test(value)) apps[category] = value
     }
-    return {
+    const profile = {
         id: key,
         label: label,
         modes: sanitizeProfile({ modes: data.modes }).modes,
@@ -825,6 +825,10 @@ function sanitizeBuiltinProfile(data, id) {
         settings: data.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : {},
         defaultApps: apps
     }
+    // A profile that ships its dock (the dock on, its zones and pins):
+    // applyBuiltinLayout takes it; one without keeps the default dock.
+    if (data.dock && typeof data.dock === "object" && !Array.isArray(data.dock)) profile.dock = sanitizeDock(data.dock)
+    return profile
 }
 
 // Which built-in profile a profile is, or "".
@@ -884,7 +888,7 @@ function applyBuiltinLayout(config, data) {
     if (!data || typeof data !== "object") return sanitize(next)
     next.notch = copyNotch(data.notch || defaultNotch())
     next.lock = sanitizeLock(JSON.parse(JSON.stringify(data.lock || defaultLock())))
-    // A shipped profile without a dock of its own (both, so far) has the
+    // A shipped profile without a dock of its own (Default, buchhwin) has the
     // default one - and its settings the dock off (completeLeaves).
     next.dock = data.dock && typeof data.dock === "object" ? sanitizeDock(data.dock) : defaultDock()
     const shipped = sanitizeNotchPresets(data.notchPresets)

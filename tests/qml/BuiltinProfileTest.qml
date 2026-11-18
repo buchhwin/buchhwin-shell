@@ -176,6 +176,16 @@ ShellRoot {
         T.eq([raw.modes.work.screens, raw.modes.docked.widgets], [[], []], "their widgets come from the templates on the first entry")
         T.eq(L.sanitizeBuiltinProfile({ label: "x" }, "x"), null, "a file without modes is nothing to add")
         T.eq(L.sanitizeBuiltinProfile(raw, "Not A Slug"), null, "nor is one under an id that is not a profile name")
+        // A profile may ship its dock (round 19, the nothing profile): taken
+        // through sanitizeDock and into the layout; one without has none and
+        // gets the default dock - Default's and buchhwin's files carry none.
+        T.eq([raw.dock, rawDefault.dock, shipped.dock], [undefined, undefined, undefined], "Default and buchhwin ship no dock")
+        const withDock = L.sanitizeBuiltinProfile({ modes: {}, dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }],
+                                                                         pins: ["@files", "x.desktop"] } }, "z")
+        T.eq(withDock.dock.pins, ["@files", "x"], "a shipped dock keeps its pins (as the dock writes them, without .desktop)")
+        T.eq(L.applyBuiltinLayout(L.sanitize({}), withDock).dock.pins, ["@files", "x"], "and the layout takes it")
+        T.eq(L.applyBuiltinLayout(L.sanitize({}), L.sanitizeBuiltinProfile(raw, "buchhwin")).dock, L.defaultDock(),
+             "a profile without one gets the default dock")
         T.eq(L.sanitizeBuiltinProfile({ modes: {}, defaultApps: { terminal: "../evil.desktop", files: "x" } }, "y").defaultApps,
              {}, "a default app is a desktop id or nothing")
 

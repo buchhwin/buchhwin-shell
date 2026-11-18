@@ -64,11 +64,28 @@ DROP = {
     "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
     "notifications.keepHistory",
     "desktop.worldClocks", "commandWidgets",
-    # A shipped profile has the dock off (the default dock and dock.* at
-    # their defaults, ProfileLogic.completeLeaves): the dock is switched on
-    # by whoever wants it, in the profile they want it in.
-    "dock",
 }
+# A profile ships its dock only where the dock is on: then its settings and
+# its layout (the zones and the pins) go with it - the pins as desktop ids
+# and the dock's own tokens, never a path or a Citrix id. A profile with the
+# dock off ships none of it, and the dock stays at its defaults there
+# (ProfileLogic.completeLeaves) - Default and buchhwin as before.
+DOCK_TOKENS = {"@files", "@terminal", "@browser", "@settings"}
+DESKTOP_ID = re.compile(r"^[A-Za-z0-9._-]+(\.desktop)?$")
+
+
+def dock_layout(dock):
+    """The layout's dock as a shipped profile may carry it: its zones as they
+    are (pill ids and item types only) and the pins that name no path."""
+    if not isinstance(dock, dict):
+        return None
+    shipped = {zone: dock[zone] for zone in ("left", "center", "right") if isinstance(dock.get(zone), list)}
+    pins = [pin for pin in dock.get("pins") or [] if isinstance(pin, str)
+            and (pin in DOCK_TOKENS or (DESKTOP_ID.match(pin) and not CITRIX.search(pin)))]
+    shipped["pins"] = pins
+    return shipped
+
+
 # Folders that are kept, home-relative.
 PATHS = {"wallpaper.folder", "wallpaper.slideshowFolder"}
 # Pictures chosen by name: shipped empty (see above), wherever they are.
@@ -234,7 +251,7 @@ def main(argv=None):
         return 1
     # The settings, notch and lock screen in use belong to the active profile;
     # any other keeps its own in its state.
-    notch, lock = layout.get("notch") or {}, layout.get("lock") or {}
+    notch, lock, dock = layout.get("notch") or {}, layout.get("lock") or {}, layout.get("dock")
     if name != active:
         state = source.get("state")
         if not isinstance(state, dict) or not isinstance(state.get("settings"), dict):
@@ -244,8 +261,13 @@ def main(argv=None):
         settings = state["settings"]
         notch = state.get("notch") or notch
         lock = state.get("lock") or lock
+        dock = state.get("dock")
     label = source.get("label") if isinstance(source.get("label"), str) and source.get("label").strip() else args.name
 
+    shipped_settings = settings_of(settings, home)
+    docked = isinstance(shipped_settings.get("dock"), dict) and shipped_settings["dock"].get("enabled") is True
+    if not docked:
+        shipped_settings.pop("dock", None)
     profile = {
         "configVersion": 1,
         "id": args.name,
@@ -254,9 +276,11 @@ def main(argv=None):
         "notch": notch,
         "notchPresets": layout.get("notchPresets") or [],
         "lock": lock,
-        "settings": settings_of(settings, home),
+        "settings": shipped_settings,
         "defaultApps": default_apps(config),
     }
+    if docked and dock_layout(dock) is not None:
+        profile["dock"] = dock_layout(dock)
     fastfetch = fastfetch_files(config)
     if fastfetch:
         profile["fastfetch"] = {"config": "fastfetch.jsonc", "logo": fastfetch[1]}

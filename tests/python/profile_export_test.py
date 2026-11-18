@@ -188,6 +188,30 @@ with tempfile.TemporaryDirectory() as temp:
     check((out / "saturn.txt").read_text(encoding="utf-8") == "  ( o )\n", "the logo is written beside it")
     check(str(home) not in (out / "profile.json").read_text(encoding="utf-8"), "the home directory appears nowhere")
 
+    check("dock" not in profile and "dock" not in profile["settings"], "the dock off: no dock shipped, its settings stay defaults")
+
+    # ---- a profile with the dock on ships it -------------------------------------
+    docked_settings = dict(settings, dock={"enabled": True, "visibility": "hidden", "iconSize": 48, "screens": ["DP-1"]})
+    docked_layout = dict(layout, dock={
+        "left": [], "right": [],
+        "center": [{"id": "dock-apps", "items": [{"type": "apps", "options": {}}]}],
+        "pins": ["@files", "org.kde.dolphin.desktop", str(home / "bin" / "tool.desktop"),
+                 "Citrix_subscribed_XenApp 7.x.RDS-Example $S1-2", 42]})
+    write_json(shell / "settings.json", docked_settings)
+    write_json(shell / "layout.json", docked_layout)
+    docked_out = base / "docked"
+    status, answer = run("--name", "docked", "--out", str(docked_out))
+    check(status == 0, "a docked profile exports: %r" % answer)
+    shipped = json.loads((docked_out / "profile.json").read_text(encoding="utf-8"))
+    check(shipped["settings"].get("dock") == {"enabled": True, "visibility": "hidden", "iconSize": 48},
+          "the dock's settings go with it, the screens it is on are this machine's")
+    check(shipped.get("dock", {}).get("center") == docked_layout["dock"]["center"], "and its zones")
+    check(shipped.get("dock", {}).get("pins") == ["@files", "org.kde.dolphin.desktop"],
+          "its pins as tokens and desktop ids - no path, no Citrix id, nothing that is no name")
+    check(str(home) not in (docked_out / "profile.json").read_text(encoding="utf-8"), "the home directory appears nowhere")
+    write_json(shell / "settings.json", settings)
+    write_json(shell / "layout.json", layout)
+
     # ---- --dry-run writes nothing ----------------------------------------------
     dry = base / "dry"
     status, answer = run("--out", str(dry), "--dry-run")
