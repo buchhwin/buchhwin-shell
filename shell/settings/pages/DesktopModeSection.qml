@@ -21,11 +21,6 @@ SettingsSection {
                   { value: "none", label: "None", icon: Icons.arrange }]
         onSelected: value => LayoutService.setDesktopMode(value)
     }
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Metrics.spaceSm
-        ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
-    }
     ShellText {
         visible: LayoutService.readOnly
         Layout.fillWidth: true

@@ -12,7 +12,7 @@ import "../services/power/EffectsLogic.js" as EffectsLogic
 Singleton {
     // Full runs as Reduced while the lighter effects on battery are on
     // (Settings > Power); the stored mode stays the user's.
-    readonly property string mode: EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true)
+    readonly property string mode: EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true || SettingsService.focusMotion === true)
     // The mode decides the rhythm, the speed setting scales it. `factor` is a
     // *duration* multiplier, so a faster speed divides it: at 2x an animation
     // takes half as long.

@@ -322,28 +322,6 @@ ColumnLayout {
         }
     }
 
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: GestureService.touchpadShown
-        title: "Touchpad gestures"
-        // Where they are changed is an explanation; with no gestures on, the
-        // line is the card's only content and stays in sight.
-        hint: GestureService.rows.length ? "Change them in Settings > Input." : ""
-        description: GestureService.rows.length ? "" : "Off. Turn them on in Settings > Input."
-
-        Repeater {
-            model: GestureService.rows
-            SettingRow {
-                id: gestureRow
-                required property var modelData
-                Layout.fillWidth: true
-                Layout.minimumHeight: Metrics.controlHeight
-                labelFills: true
-                label: gestureRow.modelData.action
-                ShellText { text: gestureRow.modelData.label; muted: true }
-            }
-        }
-    }
 
     SettingsSection {
         Layout.fillWidth: true

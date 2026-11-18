@@ -21,20 +21,6 @@ ColumnLayout {
             options: [{ value: "off", label: "Off" }, { value: "1h", label: "1 hour" }, { value: "tomorrow", label: "Until tomorrow" }, { value: "manual", label: "Indefinitely" }]
             onSelected: value => NotificationService.setDnd(value)
         }
-        // Beside the choice it belongs to, and a label that fits its column:
-        // "“Until tomorrow” ends at" under Popups wrapped over two lines.
-        SettingRow {
-            label: "Ends at"
-            hint: "When “Until tomorrow” turns Do Not Disturb off"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.value("notifications.dndTomorrowHour"))
-                // "06:00" or "6:00 AM", as the clock is set.
-                options: [6, 7, 8].map(hour => ({ value: String(hour),
-                    label: TimeFormat.time(new Date(2000, 0, 1, hour, 0), SettingsService.twelveHourClock, ":") }))
-                onSelected: value => SettingsService.set("notifications.dndTomorrowHour", parseInt(value))
-            }
-        }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true

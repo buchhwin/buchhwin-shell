@@ -166,41 +166,31 @@ ColumnLayout {
                 }
             }
         }
-        SettingRow {
-            label: "Events"
-            hint: "Listed when the overview is wide enough for a list"
-            visible: NotchService.wide && NotchService.shows("events")
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.value("notch.eventCount"))
-                options: [{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }]
-                onSelected: value => LayoutService.changeNotch("notch.eventCount", Number(value))
-            }
-        }
 
         // The notch *is* the display, instead of opening a surface below it.
-        // One switch per kind on purpose: a volume bar in the notch with
-        // notifications still under it is an ordinary thing to want.
+        // One row of three chips (round 21: they were three switch rows),
+        // each still its own: a volume bar in the notch with notifications
+        // still under it is an ordinary thing to want.
         SettingRow {
             Layout.fillWidth: true
-            labelFills: true
-            label: "Volume and brightness in the notch"
-            hint: "The notch itself shows the level instead of a box below it"
-            ShellToggle { checked: SettingsService.value("notch.displayOsd"); onToggled: value => SettingsService.set("notch.displayOsd", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Notifications in the notch"
-            hint: "The newest one, in the notch instead of below it"
-            ShellToggle { checked: SettingsService.value("notch.displayNotifications"); onToggled: value => SettingsService.set("notch.displayNotifications", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Track changes in the notch"
-            hint: "A new song names itself for a few seconds. It has no other place to appear, so with this off nothing happens at all."
-            ShellToggle { checked: SettingsService.value("notch.displayMedia"); onToggled: value => SettingsService.set("notch.displayMedia", value) }
+            label: "Show in the notch"
+            hint: "What the notch shows itself instead of a box below it: the volume and brightness level, the newest notification, a new song for a few seconds"
+            Flow {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceSm
+                Repeater {
+                    model: [{ key: "notch.displayOsd", label: "Volume and brightness" },
+                            { key: "notch.displayNotifications", label: "Notifications" },
+                            { key: "notch.displayMedia", label: "Track changes" }]
+                    ChipButton {
+                        focusOnTab: true
+                        required property var modelData
+                        title: modelData.label
+                        active: SettingsService.value(modelData.key) === true
+                        onClicked: SettingsService.set(modelData.key, !active)
+                    }
+                }
+            }
         }
 
         NotchHoverRows { Layout.fillWidth: true }

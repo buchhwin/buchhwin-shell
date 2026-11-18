@@ -270,7 +270,9 @@ ShellPanel {
                     printErrors: false
                     onLoaded: face.uptime = Logic.uptimeSeconds(text())
                 }
-                Timer { interval: Animations.startMenuUptimeRefresh; running: true; repeat: true; onTriggered: uptimeFile.reload() }
+                // Only while the menu shows (round 21): it ran every minute
+                // for a menu nobody had opened.
+                Timer { interval: Animations.startMenuUptimeRefresh; running: root.shown; repeat: true; triggeredOnStart: true; onTriggered: uptimeFile.reload() }
 
                 // ---- what the keys and clicks do ------------------------------------
                 function entryAt(zone, index) {

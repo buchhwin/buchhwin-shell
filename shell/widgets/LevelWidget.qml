@@ -113,7 +113,8 @@ Item {
         property var carry: null
         onWheel: event => {
             carry = Wheel.step(carry, event.phase, event.angleDelta.y, event.pixelDelta.y)
-            if (carry.steps !== 0) root.apply(root.level + carry.steps * 0.05)
+            // A hundredth per notch, as every slider since round 20.
+            if (carry.steps !== 0) root.apply(root.level + carry.steps * 0.01)
         }
     }
 }

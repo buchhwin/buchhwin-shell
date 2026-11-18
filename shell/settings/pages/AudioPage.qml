@@ -210,25 +210,4 @@ ColumnLayout {
         }
     }
 
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Details"
-
-        SettingRow {
-            label: "Output device"
-            ShellText { Layout.fillWidth: true; text: AudioService.sink ? AudioService.label(AudioService.sink) : "–"; muted: true; wrapMode: Text.Wrap }
-        }
-        SettingRow {
-            label: "Channels"
-            ShellText { Layout.fillWidth: true; text: AudioService.sink && AudioService.sink.audio ? String(AudioService.sink.audio.channels.length) : "–"; muted: true }
-        }
-        SettingRow {
-            label: "Input device"
-            ShellText { Layout.fillWidth: true; text: AudioService.source ? AudioService.label(AudioService.source) : "–"; muted: true; wrapMode: Text.Wrap }
-        }
-        SettingRow {
-            label: "PipeWire name"
-            ShellText { Layout.fillWidth: true; text: AudioService.sink ? (AudioService.sink.name || "–") : "–"; role: "caption"; wrapMode: Text.WrapAnywhere }
-        }
-    }
 }

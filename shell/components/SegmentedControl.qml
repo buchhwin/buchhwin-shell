@@ -15,9 +15,21 @@ Item {
     property string style: "pill"
     // Compact: only the active segment shows its label, the others their icon.
     property bool compact: false
-    // The widest segment's own width, which every segment takes (only grows:
-    // read from the segments' implicit widths, which do not follow it).
+    // The widest segment's own width, which every segment takes: read from
+    // the segments' implicit widths (which do not follow it), and measured
+    // afresh when the options or the text size change (round 21: it only
+    // ever grew, so a row whose options got shorter kept wide segments and
+    // stacked under its label).
     property real widest: 0
+    function measureWidest() {
+        let most = 0
+        for (let i = 0; i < segmentRepeater.count; ++i) {
+            const item = segmentRepeater.itemAt(i)
+            if (item) most = Math.max(most, item.implicitWidth)
+        }
+        widest = most
+    }
+    onOptionsChanged: Qt.callLater(measureWidest)
     // Background corner radius; embedded controls match their container.
     property real backgroundRadius: Metrics.pillRadius(implicitHeight)
     property bool focusOnTab: true
@@ -123,6 +135,7 @@ Item {
         spacing: root.style === "pill" ? Metrics.spaceXs : 0
 
         Repeater {
+            id: segmentRepeater
             model: root.options
             delegate: Item {
                 id: segment
@@ -137,7 +150,7 @@ Item {
                 // Every segment as wide as the widest (round 20: each took its
                 // label's width plus a share, so no two rows looked alike).
                 Layout.preferredWidth: root.compact ? implicitWidth : root.widest
-                onImplicitWidthChanged: root.widest = Math.max(root.widest, implicitWidth)
+                onImplicitWidthChanged: Qt.callLater(root.measureWidest)
                 implicitWidth: segmentRow.implicitWidth + (root.compact ? Metrics.controlPaddingSm : Metrics.controlPadding) * 2
                 // Never shrink below the label: with a wide font the segments
                 // used to overlap ("5 min15 min30 min") instead of asking the

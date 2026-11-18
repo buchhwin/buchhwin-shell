@@ -103,10 +103,9 @@ ShellRoot {
         // ---- the surface ------------------------------------------------------
         // Settings, the one panel that can be dragged, mapped the whole screen
         // for its 980 x 680 card on every open; it needs it only for a drag.
-        T.eq(P.fullSurface(true, false, false), false, "a panel with a card, at rest: the card's surface, dragged or not")
-        T.eq(P.fullSurface(true, false, true), true, "dragged by its title: the screen, so it can go anywhere")
-        T.eq(P.fullSurface(true, true, false), true, "resized by its grip: the screen")
-        T.eq(P.fullSurface(false, false, false), true, "no card (the overview): the screen")
+        T.eq(P.fullSurface(true, false), false, "a panel with a card, at rest: the card's surface")
+        T.eq(P.fullSurface(true, true), true, "resized by its grip: the screen")
+        T.eq(P.fullSurface(false, false), true, "no card (the overview): the screen")
         // Settings centred on 1920 x 1200 and moved by (100, -50), the pad 56.
         const settings = { x: (1920 - 980) / 2 + 100, y: (1200 - 680) / 2 - 50, width: 980, height: 680 }
         const surface = P.cardSurface(settings, null, 56, 1920, 1200, false)

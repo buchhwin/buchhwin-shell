@@ -136,7 +136,6 @@ ShellRoot {
             osd.showMessage(LayoutService.desktopModeLabel, LayoutService.notchShown ? "󱂩" : LayoutService.barShown ? "󰘔" : Icons.arrange)
             return next
         }
-        function setMode(name: string): bool { return LayoutService.setDesktopMode(name) }
     }
 
     IpcHandler {
@@ -391,7 +390,21 @@ ShellRoot {
             PanelService.open("settings", page.length ? { page: page } : {})
             return true
         }
-        function toggle(): void { PanelService.toggle("settings") }
+        // Open on another workspace, Super+I brings it into view instead of
+        // closing a window nobody could see (round 21: Settings is a window,
+        // and Hyprland keeps it where it was opened).
+        function toggle(): void {
+            if (PanelService.settingsOpen) {
+                const window = Hyprland.toplevels.values.find(toplevel => toplevel.title === "Settings"
+                    && (toplevel.wayland ? toplevel.wayland.appId : (toplevel.lastIpcObject || {}).class) === "org.quickshell")
+                const here = HyprlandService.focusedWorkspace
+                if (window && window.workspace && here && window.workspace.id !== here.id) {
+                    HyprCompat.dispatch(HyprCompat.commands.focusWindow("0x" + String(window.address).replace(/^0x/, "")))
+                    return
+                }
+            }
+            PanelService.toggle("settings")
+        }
         function close(): void { PanelService.close("settings") }
         // Settings is a window of its own, not the active panel (round 20), so
         // `popup get` never names it: this says whether it is open.
@@ -1264,7 +1277,7 @@ ShellRoot {
         // Synthetic now-playing row for screenshots; controls stay disabled.
         function previewMedia(enabled: bool): void { NotchService.mediaPreview = enabled }
         function setOption(key: string, value: string): bool {
-            if (["fullscreen", "hoverMode", "clickAction", "middleAction", "rightAction", "panelOrigin", "osdStyle", "accentGlyphs"].indexOf(key) >= 0)
+            if (["fullscreen", "hoverMode", "clickAction", "middleAction", "rightAction", "panelOrigin", "accentGlyphs"].indexOf(key) >= 0)
                 return SettingsService.set("notch." + key, value)
             // Always on the screen, or hidden until the pointer reaches the edge: one undo step.
             if (key === "visibility") return SettingsService.allowed["notch.visibility"].indexOf(value) >= 0
@@ -1283,8 +1296,6 @@ ShellRoot {
             // The form (notch or pill), the editor's switch: one undo step.
             if (key === "shape") return SettingsService.allowed["notch.shape"].indexOf(value) >= 0
                 && LayoutService.changeNotch("notch.shape", value) !== false
-            // The switch this replaced, for scripts written against it.
-            if (key === "expandOnHover") return SettingsService.set("notch.hoverMode", value === "true" ? "hover" : "click")
             return false
         }
         // A built-in ("island") or saved preset, by id; one undo step.

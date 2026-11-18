@@ -91,7 +91,7 @@ Singleton {
     // two configuration files are checked against.
     function applyAnimations() {
         if (lockProcess) return
-        const mode = EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true)
+        const mode = EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true || SettingsService.focusMotion === true)
         const pace = Anim.pace(SettingsService.animationSpeed)
         const preset = SettingsService.animationPreset
         const styles = { windows: SettingsService.windowAnimation, workspaces: SettingsService.workspaceAnimation }
@@ -159,6 +159,7 @@ Singleton {
         function onWindowAnimationChanged() { debounce.restart() }
         function onWorkspaceAnimationChanged() { debounce.restart() }
         function onLightEffectsChanged() { debounce.restart() }
+        function onFocusMotionChanged() { debounce.restart() }
         function onXwaylandSharpChanged() { debounce.restart(); root.announceX11Sizes(true) }
         function onCursorThemeChanged() { root.applyCursor() }
         function onCursorSizeChanged() { root.applyCursor() }

@@ -303,17 +303,6 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Distance from the edge"
-            SegmentedControl {
-                enabledState: page.enabled && !DockService.attached
-                Layout.fillWidth: true
-                accessibleName: "Distance from the edge"
-                current: String(SettingsService.value("dock.margin"))
-                options: Logic.MARGINS.map(margin => ({ value: String(margin), label: margin === 0 ? "None" : margin + " px" }))
-                onSelected: value => SettingsService.set("dock.margin", Number(value))
-            }
-        }
-        SettingRow {
             visible: Quickshell.screens.length > 1
             label: "Show on"
             hint: "Which displays have a dock. With all of them ticked a new display gets one too. The last one cannot be unticked: switch the dock off instead."

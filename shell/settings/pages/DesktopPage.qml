@@ -110,32 +110,27 @@ ColumnLayout {
             label: "Volume and brightness indicator"
             hint: "Brief overlay at the bottom edge on key presses and changes"
         }
+        // One row of chips (round 21: four switch rows), each its own.
         SettingRow {
             Layout.fillWidth: true
-            labelFills: true
-            label: "Audio output changes"
-            hint: "The name of the output that plays now, after headphones are plugged in or connect"
-            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.output") === true; onToggled: value => SettingsService.set("toasts.output", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Charger plugged in or out"
-            hint: "With the battery's level"
-            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.charger") === true; onToggled: value => SettingsService.set("toasts.charger", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "VPN connects or disconnects"
-            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.vpn") === true; onToggled: value => SettingsService.set("toasts.vpn", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Caps Lock"
-            hint: "When it is turned on or off"
-            ShellToggle { enabledState: SettingsService.value("desktop.osd"); checked: SettingsService.value("toasts.capsLock") === true; onToggled: value => SettingsService.set("toasts.capsLock", value) }
+            label: "Messages for"
+            hint: "The output that plays now after headphones connect, the charger plugged in or out with the battery's level, a VPN connecting or disconnecting, Caps Lock turned on or off"
+            Flow {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceSm
+                Repeater {
+                    model: [{ key: "toasts.output", label: "Audio output" }, { key: "toasts.charger", label: "Charger" },
+                            { key: "toasts.vpn", label: "VPN" }, { key: "toasts.capsLock", label: "Caps Lock" }]
+                    ChipButton {
+                        focusOnTab: true
+                        required property var modelData
+                        title: modelData.label
+                        enabledState: SettingsService.value("desktop.osd") === true
+                        active: SettingsService.value(modelData.key) === true
+                        onClicked: SettingsService.set(modelData.key, !active)
+                    }
+                }
+            }
         }
     }
 
@@ -151,23 +146,19 @@ ColumnLayout {
             hint: "Entries that password managers mark as sensitive are not saved"
             ShellToggle { checked: SettingsService.value("clipboard.history"); onToggled: value => SettingsService.set("clipboard.history", value) }
         }
-        // Both off by default, which is how the history always behaved
-        // (ClipboardService: the wipe at logout, the age limit).
+        // One choice (round 21: "at logout" was a switch of its own beside
+        // it): never, at logout - also after a crash or a power cut, at the
+        // next login (ClipboardService) - or after an age.
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Forget the history at logout"
-            hint: "Also after a crash or a power cut, at the next login."
-            ShellToggle { checked: SettingsService.value("clipboard.forgetAtLogout") === true; onToggled: value => SettingsService.set("clipboard.forgetAtLogout", value) }
-        }
-        SettingRow {
-            label: "Forget entries after"
+            label: "Forget entries"
             ShellSelect {
                 Layout.fillWidth: true
-                options: [{ value: "0", label: "Never" }, { value: "1", label: "1 hour" }, { value: "8", label: "8 hours" },
-                          { value: "24", label: "1 day" }, { value: "168", label: "1 week" }]
-                current: String(SettingsService.value("clipboard.maxAgeHours"))
-                onSelected: value => SettingsService.set("clipboard.maxAgeHours", parseInt(value))
+                options: [{ value: "0", label: "Never" }, { value: "logout", label: "At logout" }, { value: "1", label: "After 1 hour" },
+                          { value: "8", label: "After 8 hours" }, { value: "24", label: "After 1 day" }, { value: "168", label: "After 1 week" }]
+                current: SettingsService.value("clipboard.forgetAtLogout") === true ? "logout" : String(SettingsService.value("clipboard.maxAgeHours"))
+                onSelected: value => SettingsService.setAll(value === "logout"
+                    ? { "clipboard.forgetAtLogout": true, "clipboard.maxAgeHours": 0 }
+                    : { "clipboard.forgetAtLogout": false, "clipboard.maxAgeHours": parseInt(value) })
             }
         }
         RowLayout {

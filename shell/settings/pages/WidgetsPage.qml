@@ -14,23 +14,6 @@ ColumnLayout {
     id: page
     spacing: Metrics.pageGap
 
-    readonly property int revision: LayoutService.revision
-    readonly property var typeOptions: WidgetRegistry.availableTypes()
-        .map(entry => ({ value: entry.name, label: entry.label }))
-        .sort((a, b) => a.label.localeCompare(b.label))
-
-    function label(entry) {
-        if (entry.members !== undefined)
-            return LayoutService.members(entry.id)
-                .map(member => (WidgetRegistry.type(member.type) || { label: member.type }).label).join(" · ")
-        return (WidgetRegistry.type(entry.type) || { label: entry.type }).label
-    }
-
-    function icon(entry) {
-        if (entry.members !== undefined) return Icons.group
-        return (WidgetRegistry.type(entry.type) || { icon: Icons.arrange }).icon
-    }
-
     // Every change here is one undo step and reaches layout.json, the way the
     // editor's own changes do (EditLogic.change) - and one that changes
     // nothing, the style or the visibility a widget has already, takes
@@ -81,13 +64,6 @@ ColumnLayout {
                 enabledState: !LayoutService.readOnly
                 onClicked: page.change(() => page.hiddenIds.forEach(id => LayoutService.updateItem(id, { visible: true })))
             }
-        }
-        ShellText {
-            visible: LayoutService.readOnly
-            Layout.fillWidth: true
-            text: "Layout is read-only: " + LayoutService.readOnlyReason
-            color: Colors.warning
-            wrapMode: Text.Wrap
         }
     }
 

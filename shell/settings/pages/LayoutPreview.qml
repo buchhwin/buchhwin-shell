@@ -4,16 +4,22 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import qs.shell.notch
 import "../../../services/notch/NotchLogic.js" as NotchLogic
 import "../../../services/LayoutLogic.js" as LayoutLogic
 
-// The bar's or the notch's layout, large, edited where it is shown (round 20:
-// "Bar & notch" are arranged in Settings, Super+Alt+E is for widgets only).
-// What is on it is drawn as its glyph in a big chip on the surface's own
-// colour - the notch black, the bar a panel. A click selects, a drag moves
-// (along its row, or to another cell of the overview's grid), × removes and
-// "+" adds from the catalogue. Every change is a LayoutService call, one
-// undo step each, as the editor's were.
+// The bar's or the notch's layout, edited where it is shown (round 20: "Bar &
+// notch" are arranged in Settings, Super+Alt+E is for widgets only).
+// The notch is the real one (round 21, the user: the preview's sizes and
+// glyphs were not the notch's, and its black slab and round chips were its
+// own): the notch's own strip and overview, drawn by their own files at
+// their own size on the notch's black body, hanging from a screen edge -
+// only made smaller where the page is narrower. The overview is arranged on
+// it in place, through a grid laid exactly over its own; the strip's items
+// are picked and moved in the row under it. The bar's pills are a row of
+// chips. A click selects, a drag moves, × removes and "+" adds from the
+// catalogue. Every change is a LayoutService call, one undo step each, as
+// the editor's were.
 ColumnLayout {
     id: root
     // "notch" or "bar".
@@ -90,105 +96,144 @@ ColumnLayout {
         onSelected: value => { root.zone = value; root.selected = ""; root.adding = false }
     }
 
-    // ---- the surface ----------------------------------------------------
-    Rectangle {
-        id: surface
-        // The strip is a capsule as wide as what it holds, as on screen;
-        // the overview and the bar take the row.
-        readonly property bool capsule: root.notch && root.zone === "collapsed"
-        Layout.fillWidth: !capsule
-        Layout.alignment: Qt.AlignHCenter
-        // Counted from the chips, not read from the Flow (whose width is
-        // bound to this).
-        Layout.preferredWidth: capsule ? Math.min(root.width, stripRow.implicitWidth + implicitHeight) : -1
-        implicitHeight: (capsule ? Metrics.layoutPreviewChip : root.notch ? grid.implicitHeight : row.implicitHeight) + Metrics.spaceLg * 2
-        radius: capsule ? height / 2 : Metrics.radiusCard
-        color: root.notch ? Colors.notch : Colors.surface2
-        readonly property color ink: root.notch ? Colors.notchText : Colors.text
-        readonly property color mutedInk: root.notch ? Colors.notchMutedText : Colors.mutedText
+    // ---- the notch, as it is ---------------------------------------------
+    // The screen's top edge as a hairline and the notch's body hanging from
+    // it: square at the top, rounded below - a capsule all round for the
+    // pill shape - in the size the notch has on screen.
+    Item {
+        id: stage
+        visible: root.notch
+        Layout.fillWidth: true
+        // Made smaller, never larger, where the page is narrower.
+        readonly property real fit: Math.min(1, width / Math.max(1, body.width))
+        implicitHeight: (body.height + Metrics.borderWidth) * fit
+        readonly property bool expanded: root.zone === "expanded"
+        readonly property real collapsedWidth: NotchLogic.collapsedWidth(realStrip.implicitWidth, NotchService.storedCollapsedWidth,
+                                                                       Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
+        readonly property int expandedWidth: NotchLogic.expandedSize(NotchService.expandedWidth, NotchService.storedExpandedHeight,
+            realOverview.implicitHeight, { minWidth: Metrics.notchMinExpandedWidth, maxWidth: Metrics.notchMaxExpandedWidth,
+                                           maxHeight: realOverview.implicitHeight, width: Metrics.notchExpandedWidth }).width
 
-        // The strip: one row, never wrapped, the capsule around it.
-        Row {
-            id: stripRow
-            visible: surface.capsule
-            anchors.centerIn: parent
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: ScriptModel { values: stripRow.visible ? root.items.map(item => item.id) : [] }
-                delegate: chip
-            }
-        }
-        // The bar: its pills in order, wrapped where the page is narrow.
-        Flow {
-            id: row
-            visible: !root.notch
-            anchors.centerIn: parent
-            width: root.width - Metrics.spaceLg * 2
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: ScriptModel { values: row.visible ? root.items.map(item => item.id) : [] }
-                delegate: chip
-            }
-        }
-        // The overview: the notch's grid, arranged as every grid is - a
-        // block taken and dropped, and sized by the dot at its corner
-        // (ArrangeArea, as the control center and the dashboard do).
-        ArrangeArea {
-            id: grid
-            visible: root.notch && root.zone === "expanded"
+        Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Metrics.spaceLg
-            columns: Math.max(1, NotchService.columns)
-            gap: Metrics.spaceSm
-            unit: Metrics.layoutPreviewRow
-            editing: visible
-            maxRows: Metrics.layoutPreviewRows
-            dragLayer: root
-            model: visible ? root.items.map(item => ({ id: item.id, w: item.w, h: item.h,
-                minW: LayoutLogic.notchMinSize(item.type).w, minH: LayoutLogic.notchMinSize(item.type).h })) : []
-            onCommitted: (id, index) => LayoutService.notchMoveTo(id, "expanded", index)
-            Repeater {
-                model: ScriptModel { values: grid.visible ? root.items.map(item => item.id) : [] }
-                ArrangeItem {
-                    id: cellItem
-                    required property string modelData
-                    readonly property var entry: root.items.find(item => item.id === modelData) || ({ id: modelData, label: "", icon: "" })
-                    readonly property bool chosen: root.selected === modelData
-                    itemId: modelData
-                    area: grid
-                    onResized: (w, h) => LayoutService.notchSetSize(cellItem.itemId, w, h)
-                    onTapped: root.selected = chosen ? "" : modelData
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Metrics.radiusMd
-                        color: cellItem.chosen ? Qt.rgba(surface.ink.r, surface.ink.g, surface.ink.b, 0.22) // style: the surface's ink as a tint
-                            : Qt.rgba(surface.ink.r, surface.ink.g, surface.ink.b, 0.08) // style: as above
-                        border.width: cellItem.chosen ? Metrics.borderWidth * 2 : 0
-                        border.color: surface.ink
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: Metrics.spaceXxs
-                            ShellIcon { Layout.alignment: Qt.AlignHCenter; glyph: cellItem.entry.icon || Icons.grid; size: Metrics.iconLg; color: surface.ink }
-                            ShellText {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.maximumWidth: cellItem.width - Metrics.spaceSm
-                                text: cellItem.entry.label; role: "caption"; color: surface.mutedInk; elide: Text.ElideRight
-                            }
+            height: Metrics.borderWidth
+            color: Colors.border
+        }
+        Item {
+            id: body
+            y: Metrics.borderWidth
+            x: (stage.width - width * stage.fit) / 2
+            width: stage.expanded ? stage.expandedWidth : stage.collapsedWidth
+            height: stage.expanded ? realOverview.implicitHeight : NotchService.bodyHeight
+            scale: stage.fit
+            transformOrigin: Item.TopLeft
+            readonly property real radius: NotchService.pill
+                ? NotchLogic.pillRadius(height, NotchService.drawnBodyRadius, Metrics.notchExpandedRadius, stage.expanded)
+                : stage.expanded ? Metrics.notchExpandedRadius : NotchLogic.collapsedRadius(NotchService.drawnBodyRadius, height)
+            // The body: rounded all round, and for the notch a square top
+            // laid over the upper half.
+            Rectangle { anchors.fill: parent; radius: body.radius; color: Colors.notch }
+            Rectangle {
+                visible: !NotchService.pill
+                width: parent.width
+                height: Math.min(body.radius, parent.height / 2)
+                color: Colors.notch
+            }
+
+            // The strip, the notch's own file at the notch's own size step.
+            NotchStrip {
+                id: realStrip
+                visible: !stage.expanded
+                anchors.centerIn: parent
+                scaleFactor: NotchService.sizeScale
+            }
+            // The overview, the notch's own file. Nothing in it is a control
+            // here: the grid laid over it takes every click.
+            NotchOverview {
+                id: realOverview
+                visible: stage.expanded
+                notch: null
+                width: stage.expandedWidth
+            }
+            // Arranged in place: a grid of the overview's own measures over
+            // its body (NotchOverview's ArrangeArea), each cell a frame to
+            // take, drop and size by its corner dot.
+            ArrangeArea {
+                id: grid
+                visible: stage.expanded
+                x: Metrics.notchExpandedPadding
+                y: Metrics.notchExpandedPadding
+                width: stage.expandedWidth - Metrics.notchExpandedPadding * 2
+                columns: Math.max(1, NotchService.columns)
+                gap: Metrics.notchColumnGap
+                unit: Metrics.notchGridUnit
+                editing: visible
+                maxRows: Metrics.layoutPreviewRows
+                dragLayer: body
+                model: visible ? root.items.map(item => ({ id: item.id, w: item.w, h: item.h,
+                    minW: LayoutLogic.notchMinSize(item.type).w, minH: LayoutLogic.notchMinSize(item.type).h })) : []
+                onCommitted: (id, index) => LayoutService.notchMoveTo(id, "expanded", index)
+                Repeater {
+                    model: ScriptModel { values: grid.visible ? root.items.map(item => item.id) : [] }
+                    ArrangeItem {
+                        id: cellItem
+                        required property string modelData
+                        readonly property var entry: root.items.find(item => item.id === modelData) || ({ id: modelData, label: "", icon: "" })
+                        readonly property bool chosen: root.selected === modelData
+                        itemId: modelData
+                        area: grid
+                        // A frame has no height of its own; the area places
+                        // only what reports one (as NotchOverview's cells do).
+                        contentHeight: 1
+                        onResized: (w, h) => LayoutService.notchSetSize(cellItem.itemId, w, h)
+                        onTapped: root.selected = chosen ? "" : modelData
+                        // Over the real block: nothing but a frame, the
+                        // notch's ink, when it is the chosen one.
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Metrics.notchFieldRadius
+                            color: "transparent"
+                            border.width: cellItem.chosen ? Metrics.borderWidth * 2 : 0
+                            border.color: Colors.notchText
+                        }
+                        ShellButton {
+                            z: 5
+                            visible: cellItem.chosen
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: -Metrics.spaceXs
+                            icon: Icons.close; compact: true; variant: "surface"
+                            toolTip: "Remove"
+                            onClicked: root.remove(cellItem.entry)
                         }
                     }
-                    ShellButton {
-                        z: 5
-                        visible: cellItem.chosen
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: -Metrics.spaceXs
-                        icon: Icons.close; compact: true; variant: "surface"
-                        toolTip: "Remove"
-                        onClicked: root.remove(cellItem.entry)
-                    }
                 }
+            }
+        }
+    }
+
+    // ---- the chips: the bar's pills, the strip's items --------------------
+    Rectangle {
+        id: surface
+        visible: !root.notch || root.zone === "collapsed"
+        Layout.fillWidth: true
+        implicitHeight: row.implicitHeight + (root.notch ? 0 : Metrics.spaceLg * 2)
+        radius: Metrics.radiusCard
+        // The strip's items sit on the page under the notch; the bar's pills
+        // on a panel, as the bar is one.
+        color: root.notch ? "transparent" : Colors.surface2
+        readonly property color ink: Colors.text
+        readonly property color mutedInk: Colors.mutedText
+
+        Flow {
+            id: row
+            anchors.centerIn: parent
+            width: parent.width - (root.notch ? 0 : Metrics.spaceLg * 2)
+            spacing: Metrics.spaceSm
+            Repeater {
+                model: ScriptModel { values: surface.visible ? root.items.map(item => item.id) : [] }
+                delegate: chip
             }
         }
     }
@@ -203,7 +248,7 @@ ColumnLayout {
             readonly property bool chosen: root.selected === modelData
             implicitWidth: Metrics.layoutPreviewChipWide
             implicitHeight: Metrics.layoutPreviewChip
-            radius: Metrics.radiusMd
+            radius: Metrics.radiusSm
             color: chosen ? Qt.rgba(surface.ink.r, surface.ink.g, surface.ink.b, 0.22) // style: the surface's ink as a tint
                 : chipMouse.containsMouse ? Qt.rgba(surface.ink.r, surface.ink.g, surface.ink.b, 0.12) // style: as above
                 : Qt.rgba(surface.ink.r, surface.ink.g, surface.ink.b, 0.06) // style: as above
@@ -244,7 +289,7 @@ ColumnLayout {
                 onActiveChanged: {
                     if (active) { root.selected = chipItem.modelData; return }
                     // Where it was let go: the item under the chip's centre.
-                    const container = surface.capsule ? stripRow : row
+                    const container = row
                     const centre = chipItem.mapToItem(container, chipItem.width / 2 + translation.x, chipItem.height / 2 + translation.y)
                     let best = chipItem.index, distance = Infinity
                     for (let at = 0; at < container.children.length; ++at) {

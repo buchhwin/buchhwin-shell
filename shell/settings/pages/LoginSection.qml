@@ -90,14 +90,19 @@ ColumnLayout {
             label: "Blur the background"
             hint: "Like the lock screen does"
         }
+        // One switch (round 21: an Accent and a Font row, each "the shell's
+        // or own"): on, the login screen takes the shell's accent and font;
+        // off, its own two below, starting from the shell's.
         SettingRow {
-            label: "Accent"
-            hint: "Behind the avatar initial and on a confirming power button"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: root.accent === "shell" ? "shell" : "custom"
-                options: [{ value: "shell", label: "Shell accent" }, { value: "custom", label: "Own color" }]
-                onSelected: value => SettingsService.set("login.accent", value === "shell" ? "shell" : SettingsService.accent)
+            Layout.fillWidth: true
+            labelFills: true
+            label: "Accent and font like the shell"
+            hint: "The accent is behind the avatar initial and on a confirming power button"
+            ShellToggle {
+                checked: root.accent === "shell" && root.font === "shell"
+                onToggled: value => SettingsService.setAll(value
+                    ? { "login.accent": "shell", "login.font": "shell" }
+                    : { "login.accent": SettingsService.accent, "login.font": SettingsService.fontFamily })
             }
         }
         // The installer copies only #rrggbb into the theme and dropped
@@ -129,15 +134,6 @@ ColumnLayout {
             role: "small"
             color: Colors.danger
             wrapMode: Text.Wrap
-        }
-        SettingRow {
-            label: "Font"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: root.font === "shell" ? "shell" : "custom"
-                options: [{ value: "shell", label: "Shell font" }, { value: "custom", label: "Own font" }]
-                onSelected: value => SettingsService.set("login.font", value === "shell" ? "shell" : SettingsService.fontFamily)
-            }
         }
         SettingRow {
             label: "Font family"

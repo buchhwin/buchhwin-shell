@@ -51,7 +51,7 @@ Item {
         root.moved(target)
         root.released(target)
     }
-    // Where `steps` wheel steps take the value: a twentieth of the range each,
+    // Where `steps` wheel steps take the value: a hundredth of the range each,
     // the way the wheel turned, and no further than either end. NaN for no
     // step at all.
     function wheelTarget(steps) {

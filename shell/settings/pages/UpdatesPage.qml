@@ -443,36 +443,4 @@ ColumnLayout {
         }
     }
 
-    // What the first start after an update says (scripts/updates-after-start.py,
-    // which start-shell.sh runs beside the shell and which reads both settings
-    // from settings.json when the shell starts).
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "After an update"
-        scope: "updates.coreCheck"
-        hint: "The first start after Quickshell or Hyprland changed watches the shell's log and IPC targets for a minute."
-
-        SettingRow {
-            // One line in the label column: the wrapped label put the
-            // hint's dot right over its second word.
-            label: "After a core update"
-            hint: "Problems tells only when the minute found some; Always also says that the shell started cleanly"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: UpdatesService.coreCheck
-                options: [{ value: "off", label: "Off" }, { value: "problems", label: "Problems" }, { value: "always", label: "Always" }]
-                onSelected: value => SettingsService.set("updates.coreCheck", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Name the shell's changes"
-            hint: "One quiet notification with up to ten commit subjects when the shell starts from a newer checkout, with a button to About"
-            ShellToggle {
-                checked: UpdatesService.whatsNew
-                onToggled: value => SettingsService.set("updates.whatsNew", value)
-            }
-        }
-    }
 }

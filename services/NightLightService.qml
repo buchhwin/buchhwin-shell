@@ -15,7 +15,11 @@ Singleton {
     readonly property string start: SettingsService.value("nightLight.start")
     readonly property string end: SettingsService.value("nightLight.end")
     readonly property bool scheduled: Logic.scheduleActive(start, end, clock.date)
-    readonly property var command: Logic.command(mode, temperature, WeatherService.lat, WeatherService.lon, scheduled)
+    // The weather's place only for "sun": read in any mode, it built the
+    // weather service (and the network one behind it) at every start for a
+    // night light that is off by default (round 21).
+    readonly property var command: Logic.command(mode, temperature, mode === "sun" ? WeatherService.lat : 0,
+                                                 mode === "sun" ? WeatherService.lon : 0, scheduled)
     readonly property bool active: command.length > 0
     readonly property bool running: gammastep.running
     readonly property bool sunNeedsLocation: mode === "sun" && !WeatherService.hasLocation
@@ -30,7 +34,9 @@ Singleton {
         else SettingsService.setAll({ "nightLight.lastMode": mode, "nightLight.mode": "off" })
     }
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
+    // Only the schedule asks the time: a minute's wakeup all session long for
+    // a night light that is off or on its own (round 21).
+    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking && root.mode === "schedule" }
 
     // Restart when the command changes (mode, temperature, location). `active`
     // may not be re-evaluated yet inside this handler, so the timer decides.

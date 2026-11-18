@@ -405,16 +405,6 @@ GridLayout {
             }
         }
         SettingRow {
-            label: "Small headings"
-            hint: "The small capitals over sections, in the interface or the monospace font"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: Typography.captionMono ? "mono" : "interface"
-                options: [{ value: "interface", label: "Interface" }, { value: "mono", label: "Monospace" }]
-                onSelected: value => SettingsService.set("appearance.labelFont", value)
-            }
-        }
-        SettingRow {
             label: "Text size"
             hint: "Scales every text in the shell; the settings window grows with it"
             SegmentedControl {
@@ -531,39 +521,6 @@ GridLayout {
                 current: AnimationLogic.workspaceStyle(SettingsService.workspaceAnimation)
                 options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }, { value: "bouncy", label: "Bouncy" }]
                 onSelected: value => SettingsService.set("appearance.workspaceAnimation", value)
-            }
-        }
-        SettingRow {
-            label: "Animation speed"
-            hint: "How fast the motion runs, on the desktop and in the shell alike - the springs included, which play the same curve faster or slower"
-            // The mode above chooses the character of the motion, this chooses
-            // its pace - and it drives the compositor's own animations too, so
-            // a window and the panel over it move at one rhythm. Off has
-            // nothing to pace.
-            ShellSlider {
-                slim: true
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode !== "off"
-                from: AnimationLogic.SPEED_MIN; to: AnimationLogic.SPEED_MAX
-                value: SettingsService.animationSpeed
-                // Snapped to twentieths: the difference between 1.00 and 1.03
-                // is not a difference anyone can see, and a stored 1.0374 only
-                // makes the file harder to read.
-                onReleased: value => SettingsService.set("appearance.animationSpeed",
-                    Math.round(value * 20) / 20)
-            }
-            // As wide as its longest reading, with even digits: "1.00x ·
-            // normal" is more than twice the 36 px the other values here get,
-            // and the slider changed length with every step.
-            ShellText {
-                id: paceLabel
-                readonly property real pace: SettingsService.animationSpeed
-                text: pace.toFixed(2) + "x · " + (pace < 0.9 ? "slow" : pace > 1.1 ? "fast" : "normal")
-                role: "small"; muted: true
-                font.features: { "tnum": 1 }
-                horizontalAlignment: Text.AlignRight
-                Layout.minimumWidth: Math.max(Metrics.iconXl, Math.ceil(paceWidest.advanceWidth))
-                TextMetrics { id: paceWidest; font: paceLabel.font; text: "0.00x · normal" }
             }
         }
     }

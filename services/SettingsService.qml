@@ -111,16 +111,10 @@ Singleton {
             // dragged", and the panel then follows the width its view asks for.
             "dashboardWidth": 0,
             "dashboardHeight": 0,
-            // Where the Settings window was dragged to, as an offset from
-            // where it places itself. 0 is "never moved", and it is an offset
-            // rather than a position so a different screen or a bar appearing
-            // moves it along instead of leaving it off the edge.
-            "settingsMoveX": 0,
-            // Settings' own size, pulled from the grip on its corner; 0 is
-            // the designed size (Metrics.settingsWidth/Height).
+            // Settings' own size as the window was last closed (Hyprland sizes
+            // it); 0 is the designed size (Metrics.settingsWidth/Height).
             "settingsWidth": 0,
             "settingsHeight": 0,
-            "settingsMoveY": 0,
             // The launcher's own size, pulled from the grip on its corner.
             // 0 means "never dragged" and it takes the width it is designed at.
             "launcherWidth": 0,
@@ -618,6 +612,11 @@ Singleton {
     // (services/power/EffectsLogic.js). A value of the running shell, never
     // written to the file: animationMode and blurStrength stay the user's.
     property bool lightEffects: false
+    // Focus's quieter motion (AdaptiveService, round 21): Full runs as
+    // Reduced while Focus is on, as for lightEffects. A value of the running
+    // shell too - Focus used to write Reduced into the settings, where a
+    // profile switch or a restart during Focus kept it for good.
+    property bool focusMotion: false
     // Named here rather than read through `value()` at the point of use,
     // because `AppearanceService` pushes Hyprland's options on the *signals*
     // of these properties: a setting with no property of its own changes

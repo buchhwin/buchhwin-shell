@@ -328,25 +328,23 @@ GridLayout {
                 onToggled: value => SettingsService.set("appearance.screenCorners", value)
             }
         }
+        // One slider (round 21: a switch and a width beside it): 0 is no
+        // border, and the width a border had is kept while it is off.
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Window borders"
-            ShellToggle {
-                checked: SettingsService.borderEnabled
-                onToggled: value => SettingsService.set("appearance.borderEnabled", value)
-            }
-        }
-        SettingRow {
-            label: "Border width"
             IntegerSlider {
+                id: borderSlider
                 Layout.fillWidth: true
-                from: 1; to: 8
-                enabledState: SettingsService.borderEnabled
-                value: SettingsService.borderSize
-                onPicked: value => SettingsService.set("appearance.borderSize", value)
+                from: 0; to: 8
+                value: SettingsService.borderEnabled ? SettingsService.borderSize : 0
+                onPicked: value => value === 0 ? SettingsService.set("appearance.borderEnabled", false)
+                    : SettingsService.setAll({ "appearance.borderEnabled": true, "appearance.borderSize": value })
             }
-            ShellText { text: SettingsService.borderSize + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            ShellText {
+                // The figure follows the drag, whole numbers only.
+                text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"
+                role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
+            }
         }
         SettingRow {
             label: "Gap between windows"

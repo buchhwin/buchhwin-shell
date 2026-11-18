@@ -48,7 +48,7 @@ ShellRoot {
               "input.kbVariant", "display.x11Scale", "display.xwaylandSharp", "onboarding.completed",
               "calendar.hiddenCalendars", "calendar.newEventCalendar", "colorPicker.history",
               "wallpaper.recentFolders", "configVersion",
-              "desktop.settingsMoveX", "desktop.settingsMoveY", "power.lockBeforeSleep", "power.lowBatteryLevel",
+              "power.lockBeforeSleep", "power.lowBatteryLevel",
               "power.battery.lidAction", "power.ac.suspendMinutes", "lock.fingerprint"].filter(P.isProfileSetting), [],
              "the machine's and the person's settings are global, power and the fingerprint reader too")
         T.ok(P.isProfileSetting("weather.unit") && P.isProfileSetting("input.repeatRate")

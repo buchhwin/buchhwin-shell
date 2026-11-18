@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Short front end for the shell's IPC, so a script or a shortcut can say
-#   buchhwin wallpaper next
+#   buchhwin controlCenter toggle
 # instead of
-#   quickshell --path ~/.local/share/buchhwin-shell ipc call wallpaper next
+#   quickshell --path ~/.local/share/buchhwin-shell ipc call controlCenter toggle
 #
 # It talks to the running session's shell. BUCHHWIN_SHELL_PATH overrides the
 # path, which is what a nested test session needs.

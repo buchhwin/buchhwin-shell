@@ -56,13 +56,6 @@ PanelWindow {
     readonly property real roomBelowTop: dockAnchored ? maxCardHeight
         : Math.max(0, Math.min(screenH - topOffset - bottomOffset, maxCardHeight))
     property color scrimColor: Colors.scrim
-    // A panel the user may drag by the strip along the top of its card.
-    // `moveX`/`moveY` are an offset from where the panel would otherwise sit,
-    // not an absolute position: a different screen, a bar appearing or the
-    // window changing size then moves the panel with it instead of stranding
-    // it off the edge. They are clamped so the card cannot leave the screen,
-    // which also means a drag that runs into an edge does not build up a debt
-    // to undo on the way back.
     // A panel the user may resize, by a grip on the bottom-left corner of its
     // card. The panel says what it may be resized to (`sizeBounds`), when the
     // grip is reachable (`gripShown`) and where the result is kept (`resized`);
@@ -80,14 +73,6 @@ PanelWindow {
     property real dragHeight: 0
     signal resized(real width, real height)
 
-    property bool movable: false
-    property real moveX: 0
-    property real moveY: 0
-    // Where a movable panel starts when it opens. A panel that remembers its
-    // place binds this to a setting and saves `moved`.
-    property real savedMoveX: 0
-    property real savedMoveY: 0
-    signal moved(real x, real y)
     property bool dismissOnOutsideClick: true
     property bool showCard: true
     // A panel casts a shadow so it reads as lifted off the desktop; one over a
@@ -258,7 +243,7 @@ PanelWindow {
     // for it while it is open. Dialogs in the middle of the screen, a panel
     // the user drags and the overview are left where they are.
     readonly property bool fromNotch: outOfNotch && !fromDock && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
-        && showCard && !movable && !barVertical
+        && showCard && !barVertical
         && (placement === "top-right" || placement === "top-center")
     readonly property int earSize: Metrics.notchExpandedEar
     // The card's colour along its top edge, which the ears continue.
@@ -355,16 +340,10 @@ PanelWindow {
     readonly property real screenW: screen ? screen.width : 0
     readonly property real screenH: screen ? screen.height : 0
     // `false` keeps the whole screen, as before (the overview, which draws
-    // the screen itself). A panel the user drags around by its title is
-    // compact too, until it is dragged (`dragged`, PanelPlaceLogic).
-    // A movable panel too (round 20 tried keeping Settings full-screen while
-    // open for its drag: every hover then repainted a 4K buffer and the whole
-    // desktop stuttered). It goes full-screen at the press instead (`mover`).
+    // the screen itself).
     property bool compactSurface: showCard
     // The surface goes full-screen while the card itself is being resized by
-    // its grip, so it can grow under the hand, and once the card has been
-    // dragged by its title, so it can go anywhere - for as long as the panel
-    // stays open. Only margins and size change, which a mapped layer surface
+    // its grip, so it can grow under the hand. Only margins and size change, which a mapped layer surface
     // takes; its anchors (top and left) never do.
     //
     // Not for arranging. The arrange mode and its drags stay inside the card
@@ -373,12 +352,7 @@ PanelWindow {
     // resized the mapped surface - 752 -> 1920 -> 752 -> 1920 px measured
     // nested on 15.10. - and the card jumped by its own offset for a frame
     // each time the arranging started or ended (pitfall 57).
-    readonly property bool fullSurface: Place.fullSurface(compactSurface, sizing, dragged)
-    // The title strip moved the card past the drag threshold since the panel
-    // opened (`mover`). A press and a double click alone leave it compact.
-    // Let go once the surface is gone (`shown` false), so the next open is
-    // compact again without resizing a mapped surface.
-    property bool dragged: false
+    readonly property bool fullSurface: Place.fullSurface(compactSurface, sizing)
     // A panel whose card changes height while it stays open - the control
     // center going from its overview to a detail page - keeps a surface as
     // tall as the screen and only as wide as the card. Resizing the mapped
@@ -408,10 +382,7 @@ PanelWindow {
             heldRect = Qt.rect(x0, y0, x1 - x0, y1 - y0)
     }
     onCompactRectChanged: holdRect()
-    onShownChanged: {
-        if (!shown) dragged = false
-        holdRect()
-    }
+    onShownChanged: holdRect()
     onScreenChanged: heldRect = compactRect
     // A panel built while it is already the active one (a lazy loader that
     // went off, came back and was opened within one turn) opens now: the
@@ -489,8 +460,6 @@ PanelWindow {
         // another and two scrims fading past each other is a visible
         // flicker. Saying how deep this one wants it is all that is left.
         PanelService.reportScrim(panelId, scrimColor, dismissOnOutsideClick, fromNotch)
-        // A panel that may be moved starts where it was left.
-        if (movable) { moveX = savedMoveX; moveY = savedMoveY }
         closeTimer.stop()
         shown = true
         progress.target = 1
@@ -765,16 +734,9 @@ PanelWindow {
             // "it starts on the left". `growing` is read instead of `width` so the
             // x binding does not depend on its own result.
             readonly property real growing: grow(window.fromWidth, targetWidth)
-            // Where it really sits: the place the panel would take, plus however
-            // far the user has dragged it, clamped into the screen.
-            readonly property real placedX: window.movable
-                ? Math.max(Metrics.screenMargin,
-                           Math.min(window.screenW - targetWidth - Metrics.screenMargin, targetX + window.moveX))
-                : targetX
-            readonly property real placedY: window.movable
-                ? Math.max(window.topOffset,
-                           Math.min(window.screenH - targetHeight - window.bottomOffset, targetY + window.moveY))
-                : targetY
+            // Where it really sits: the place the panel takes.
+            readonly property real placedX: targetX
+            readonly property real placedY: targetY
             // The height the card shows once it is open: the target, glided
             // to. A page change inside an open panel (the control center's
             // overview to its network page, the session menu's question, the
@@ -798,7 +760,7 @@ PanelWindow {
             // follows the hand.
             property real shownY: placedY
             Behavior on shownY {
-                enabled: window.glidesHeight && !mover.pressed
+                enabled: window.glidesHeight
                 SpringMotion { kind: "standard" }
             }
             width: growing
@@ -846,59 +808,6 @@ PanelWindow {
             }
 
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: event => event.accepted = false }
-
-            // Dragging a movable panel. The strip is below `body` (z 1), so
-            // anything the panel puts along its top keeps its own clicks; what is
-            // left up there is a title, which is text.
-            //
-            // The offset accumulates from the press point and is never re-based:
-            // the strip moves with the card, so once the card has followed the
-            // pointer the local position is back where the press was, and the next
-            // event's offset is again exactly what is still to move. Re-basing it
-            // on every event moves the card once and then stops.
-            MouseArea {
-                id: mover
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: Metrics.controlHeight
-                enabled: window.movable && window.showCard
-                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                property real fromX: 0
-                property real fromY: 0
-                property bool moving: false
-                // The surface takes the screen at the press, before any
-                // motion (round 20): flipped at the drag threshold it was
-                // resized under the moving pointer and the drag was lost.
-                // The card stays where it is on screen, so the press point
-                // holds; a click alone costs one resize and back.
-                onPressed: mouse => { fromX = mouse.x; fromY = mouse.y; window.dragged = true }
-                onPositionChanged: mouse => {
-                    if (!pressed) return
-                    // The surface takes the screen for the drag, once it is
-                    // one: a click on the title (or the double click that
-                    // puts the card back) leaves the compact surface alone.
-                    if (Math.abs(mouse.x - fromX) + Math.abs(mouse.y - fromY) < Metrics.dragThreshold && !moving) return
-                    moving = true
-                    window.moveX = card.placedX - card.targetX + (mouse.x - fromX)
-                    window.moveY = card.placedY - card.targetY + (mouse.y - fromY)
-                }
-                // Back to the card's own surface at its new place: a full
-                // screen kept for as long as the panel stays open repainted a
-                // 4K buffer for every hover in it.
-                onReleased: {
-                    if (moving) window.moved(window.moveX, window.moveY)
-                    moving = false
-                    window.dragged = false
-                }
-                onCanceled: { moving = false; window.dragged = false }
-                // Back to where the panel places itself.
-                onDoubleClicked: {
-                    window.moveX = 0
-                    window.moveY = 0
-                    window.moved(0, 0)
-                }
-            }
 
             Item {
                 id: body

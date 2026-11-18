@@ -130,18 +130,6 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("weather.unit", value)
             }
         }
-        SettingRow {
-            label: "Refresh"
-            // WeatherService.track: the dashboard, the weather widget and
-            // popup, the notch's overview and the lock screen.
-            hint: "Only while something shows the weather"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.value("weather.refreshMinutes"))
-                options: [{ value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
-                onSelected: value => SettingsService.set("weather.refreshMinutes", parseInt(value))
-            }
-        }
         RowLayout {
             ShellButton {
                 icon: Icons.refresh

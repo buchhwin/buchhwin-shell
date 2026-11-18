@@ -24,7 +24,9 @@ var REMOVED = ["assistant", "sharePicker", "recording", "autostart.workAtLogin",
                // Round 20: one transparency for every panel (appearance.panelOpacity).
                "panelOpacity", "notch.osdStyle",
                // Round 20: the command widgets are gone.
-               "commandWidgets"]
+               "commandWidgets",
+               // Round 21: Hyprland moves the Settings window.
+               "desktop.settingsMoveX", "desktop.settingsMoveY"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

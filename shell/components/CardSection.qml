@@ -94,13 +94,26 @@ ShellCard {
     }
     // The title's row opens and closes a collapsible section; the "i" in it
     // keeps its own hover (it is above this, in the column).
+    // And from the keyboard (round 21): a Tab stop that Space and Return
+    // open and close, named and stated for a screen reader - the rows of a
+    // closed section were out of the keyboard's reach.
     MouseArea {
+        id: foldArea
         visible: root.collapsible && root.title.length > 0
         x: 0; y: 0
         width: root.width
         height: root.padding + titleText.height + Metrics.spaceXs
         z: -1
         cursorShape: Qt.PointingHandCursor
+        activeFocusOnTab: visible
+        Accessible.role: Accessible.Button
+        Accessible.name: root.title
+        Accessible.description: root.expanded ? "Expanded" : "Collapsed"
+        Accessible.onPressAction: root.expanded = !root.expanded
+        Keys.onSpacePressed: root.expanded = !root.expanded
+        Keys.onReturnPressed: root.expanded = !root.expanded
+        Keys.onEnterPressed: root.expanded = !root.expanded
         onClicked: root.expanded = !root.expanded
+        FocusRing { active: foldArea.activeFocus; controlRadius: Metrics.radiusMd }
     }
 }

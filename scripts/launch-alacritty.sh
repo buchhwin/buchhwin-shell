@@ -45,7 +45,7 @@ settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
 opacity=0.8
 daemon=true
 # Both answers from one jq, apart by a unit separator (a tab is blank to
-# `read` and would swallow an empty field), as in launch-kitty.sh.
+# `read` and would swallow an empty field).
 if command -v jq >/dev/null 2>&1 && [[ -r $settings ]]; then
   if answers=$(jq -r '"\(.terminal.opacity // "")\u001f\(.terminal.alacrittyDaemon | if . == null then "" else tostring end)"' \
       "$settings" 2>/dev/null); then

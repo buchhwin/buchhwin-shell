@@ -233,15 +233,6 @@ function keep(before, after) {
     return JSON.stringify(before) === JSON.stringify(after) ? before : after
 }
 
-// The same one level down: each part of `after` that equals the one in
-// `before` is that one, and when every part is, `before` itself.
-function keepParts(before, after) {
-    if (!before || typeof before !== "object" || !after || typeof after !== "object" || Array.isArray(after)) return after
-    const result = {}
-    for (const key of Object.keys(after)) result[key] = keep(before[key], after[key])
-    return sameMembers(result, before) ? before : result
-}
-
 // Whether two objects hold the very same members under the same keys.
 function sameMembers(a, b) {
     const keys = Object.keys(a)

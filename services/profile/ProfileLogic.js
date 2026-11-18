@@ -99,7 +99,7 @@ var GLOBAL_SETTINGS = ["configVersion", "onboarding",
                        "input.sensitivity", "input.accelProfile", "input.mouseNaturalScroll",
                        "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
                        "input.disableWhileTyping",
-                       "desktop.settingsMoveX", "desktop.settingsMoveY", "desktop.settingsWidth", "desktop.settingsHeight",
+                       "desktop.settingsWidth", "desktop.settingsHeight",
                        "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens", "notch.size",
                        "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
                        "notifications.keepHistory", "desktop.worldClocks"]

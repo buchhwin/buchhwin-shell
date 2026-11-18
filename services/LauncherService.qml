@@ -338,14 +338,23 @@ Singleton {
         id: iconWarm
         interval: 250
         repeat: true
+        // A panel open stops it - it ticked four times a second all the
+        // while to do nothing - and its close starts it again (round 21).
         onTriggered: {
-            if (PanelService.active.length) return
+            if (PanelService.active.length) { stop(); return }
             if (!root.iconQueue.length) { stop(); return }
             const name = root.iconQueue[0]
             root.iconQueue = root.iconQueue.slice(1)
             // A plain object no binding reads: the queue's own bookkeeping.
             root.iconsAsked[name] = true
             root.iconSource(name)
+        }
+    }
+
+    Connections {
+        target: PanelService
+        function onActiveChanged() {
+            if (!PanelService.active.length && root.iconQueue.length && !iconWarm.running && !iconWarmDelay.running) iconWarm.start()
         }
     }
 

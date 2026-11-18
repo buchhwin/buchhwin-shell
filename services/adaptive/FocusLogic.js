@@ -69,17 +69,3 @@ function sessionAfterRestart(focusActive, hasRun) {
     return hasRun === true && focusActive !== true ? "drop" : "keep"
 }
 
-// Focus quiets the motion too (round 20: the one tap the gaming mode was):
-// entering it sets the animations to Reduced and remembers what they were;
-// leaving puts that back - unless the user changed them meanwhile, which is
-// theirs to keep. `saved` is "" while Focus holds no motion of its own.
-// Returns { mode, saved }; mode is null when nothing is to be set.
-function motionOnFocus(entering, current, saved) {
-    if (entering) {
-        if (current === "reduced" || current === "off") return { mode: null, saved: "" }
-        return { mode: "reduced", saved: current }
-    }
-    if (!saved || current !== "reduced") return { mode: null, saved: "" }
-    return { mode: saved, saved: "" }
-}
-

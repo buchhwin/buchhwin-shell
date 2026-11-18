@@ -24,10 +24,17 @@ if command -v jq >/dev/null 2>&1 && [[ -r $settings ]]; then
   theme=$(jq -r '.appearance.theme // "dark"' "$settings" 2>/dev/null) || theme=dark
   [[ -n $theme ]] || theme=dark
 fi
+# "auto" is what the shell shows now (by the clock or by the sun), which it
+# writes down as it changes; by the clock only when the shell has not.
 if [[ $theme == auto ]]; then
-  hour=$((10#$(date +%H)))
-  theme=light
-  (( hour >= 19 || hour < 7 )) && theme=dark
+  now="${XDG_STATE_HOME:-$HOME/.local/state}/buchhwin-shell/theme"
+  theme=""
+  [[ -r $now ]] && read -r theme <"$now"
+  if [[ $theme != light && $theme != dark ]]; then
+    hour=$((10#$(date +%H)))
+    theme=light
+    (( hour >= 19 || hour < 7 )) && theme=dark
+  fi
 fi
 
 configs=(--config "$project_dir/kitty/kitty.conf")
