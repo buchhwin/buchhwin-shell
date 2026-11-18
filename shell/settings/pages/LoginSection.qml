@@ -57,7 +57,7 @@ ColumnLayout {
         // clock, the date and the keyboard layout and nothing else. A lock
         // screen arranged with weather and a player shows neither here, and
         // that is not a bug to go looking for.
-        hint: "Follows the lock screen's design and order: the clock, the date and the keyboard layout. Its other blocks do not exist here."
+        hint: "Follows the lock screen's design and order: the clock, the date and the keyboard layout"
 
         SettingRow {
             label: "Wallpaper"
@@ -168,7 +168,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Apply to the login screen"
-        hint: "The greeter cannot read your settings, so the command copies them into its theme, which needs root. The undo brings back the previous theme and display manager; from a TTY, removing /etc/sddm.conf.d/buchhwin-theme.conf undoes it too."
+        hint: "The greeter cannot read your settings, so the command copies them into its theme, which needs root"
 
         // The copy button beside the command, as a code block has it: the
         // installer's absolute path wraps the line, and a button in a row of

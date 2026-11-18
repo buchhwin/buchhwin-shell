@@ -80,7 +80,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Health"
-        hint: "What this session and its packages still need. Steps with sudo are yours to run in a terminal; nothing here changes the system."
+        hint: "What this session and its packages still need"
 
         ListRow {
             focusOnTab: false

@@ -262,7 +262,7 @@ GridLayout {
             Layout.fillWidth: true
             path: "appearance.panelScrim"
             label: "Dim behind panels"
-            hint: "The rest of the screen darkens a little while a panel is open. One setting for all of them: they share a single scrim. It is the same in every mode."
+            hint: "The rest of the screen darkens a little while a panel is open"
         }
         SettingRow {
             label: "Blur"

@@ -27,7 +27,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "KDE PIM"
         description: AccountsService.summary
-        hint: "Accounts are added with KDE's own wizards; their calendars and contacts show in the dashboard. This shell never asks for a password and keeps no tokens."
+        hint: "Accounts are added with KDE's own wizards; their calendars and contacts show in the dashboard"
 
         ListRow {
             focusOnTab: false

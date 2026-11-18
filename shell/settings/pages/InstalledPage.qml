@@ -34,7 +34,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Installed programs"
-        hint: "Every program with a launcher entry, and where it came from. Uninstalling a package runs in a terminal window and asks for the administrator password there; a Flatpak of the system installation asks through polkit."
+        hint: "Every program with a launcher entry, and where it came from"
 
         ShellText {
             Layout.fillWidth: true

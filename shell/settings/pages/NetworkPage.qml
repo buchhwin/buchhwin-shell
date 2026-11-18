@@ -61,7 +61,7 @@ ColumnLayout {
             Layout.fillWidth: true
             path: "network.portalNotify"
             label: "Sign-in notice"
-            hint: "A notification when a network asks you to sign in first, as hotel, train and guest Wi-Fi do. The network popup has the button either way."
+            hint: "A notification when a network asks you to sign in first, as hotel, train and guest Wi-Fi do"
         }
         EmptyState {
             Layout.fillWidth: true

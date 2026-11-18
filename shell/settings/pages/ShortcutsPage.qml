@@ -101,7 +101,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Custom shortcuts"
-        hint: "Start an app, run a command or open a part of the shell with your own key combination. Saved in shortcuts.json and applied when the shell starts; the Hyprland config files stay unchanged."
+        hint: "Start an app, run a command or open a part of the shell with your own key combination"
 
         Repeater {
             model: ShortcutService.custom

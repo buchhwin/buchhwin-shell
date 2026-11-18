@@ -41,7 +41,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "KDE Connect"
         description: KdeConnectService.summary
-        hint: "Install the KDE Connect app on your phone (Google Play, F-Droid or the App Store) and open it in the same network. Pairing can start on either device."
+        hint: "Install the KDE Connect app on your phone (Google Play, F-Droid or the App Store) and open it in the same network"
 
         ListRow {
             focusOnTab: false

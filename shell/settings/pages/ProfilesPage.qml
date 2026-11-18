@@ -18,7 +18,7 @@ ColumnLayout {
         // them in the section's "i" rather than on every built-in card, where
         // it pushed the card's own buttons down. The shipped setup is the
         // layouts, the notch, the settings, the default apps and fastfetch.
-        hint: "A profile keeps everything - its desktop, the notch, panels, colors and all other settings - and switching brings them back. A built-in profile starts from its shipped setup the first time (after a backup) and keeps your changes; Restore settings brings the shipped one back."
+        hint: "A profile keeps everything - its desktop, the notch, panels, colors and all other settings - and switching brings them back"
 
         Repeater {
             model: LayoutService.profileNames

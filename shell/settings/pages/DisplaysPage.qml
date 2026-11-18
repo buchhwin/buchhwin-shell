@@ -512,7 +512,7 @@ ColumnLayout {
             Layout.fillWidth: true
             path: "display.ddc"
             label: "Brightness of external displays"
-            hint: "Over DDC/CI, with ddcutil: a slider for each display that answers, and the brightness keys act on the display with the focus. Asked once when a display is plugged in, never polled."
+            hint: "Over DDC/CI, with ddcutil: a slider for each display that answers, and the brightness keys act on the display with the focus"
         }
     }
 

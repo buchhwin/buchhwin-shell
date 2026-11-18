@@ -135,7 +135,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Save history"
-            hint: "Entries that password managers mark as sensitive are not saved. Passwords from programs that do not mark them are kept like any text."
+            hint: "Entries that password managers mark as sensitive are not saved"
             ShellToggle { checked: SettingsService.value("clipboard.history"); onToggled: value => SettingsService.set("clipboard.history", value) }
         }
         // Both off by default, which is how the history always behaved
@@ -185,7 +185,7 @@ ColumnLayout {
             Layout.fillWidth: true
             path: "terminal.alacrittyDaemon"
             label: "Fast new Alacritty windows (one Alacritty process)"
-            hint: "New windows open from one Alacritty that keeps running after the first, in about half the time. They share that process: if it crashes, all its windows go with it."
+            hint: "New windows open from one Alacritty that keeps running after the first, in about half the time"
         }
         // kitty's transparency is kitty/kitty.conf's; this one is laid over
         // the account's Alacritty configuration (scripts/launch-alacritty.sh).
@@ -210,7 +210,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Drives"
         scope: "drives.notify"
-        hint: "USB sticks, SD cards, external disks, encrypted volumes and MTP phones. Eject them in the control center before unplugging."
+        hint: "USB sticks, SD cards, external disks, encrypted volumes and MTP phones"
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
@@ -233,7 +233,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Warn when the system disk is almost full"
-            hint: "The disk the system and your files are on (/ and /home). Looks every 15 minutes and tells once, with a button to the System popup: below a tenth of the disk, at most 20 GiB and at least 5 GiB free"
+            hint: "The disk the system and your files are on (/ and /home)"
             ShellToggle { checked: DrivesService.lowSpaceEnabled; onToggled: value => SettingsService.set("drives.lowSpace", value) }
         }
     }

@@ -185,7 +185,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Volume and brightness in the notch"
-            hint: "The notch itself shows the level instead of a box below it. On a screen without a notch - widgets or bar mode, or a second monitor - it appears where it always did."
+            hint: "The notch itself shows the level instead of a box below it"
             ShellToggle { checked: SettingsService.value("notch.displayOsd"); onToggled: value => SettingsService.set("notch.displayOsd", value) }
         }
         SettingRow {
@@ -204,7 +204,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Notifications in the notch"
-            hint: "The newest one, in the notch instead of below it. The others wait; all of them are in the notification center either way."
+            hint: "The newest one, in the notch instead of below it"
             ShellToggle { checked: SettingsService.value("notch.displayNotifications"); onToggled: value => SettingsService.set("notch.displayNotifications", value) }
         }
         SettingRow {
@@ -271,7 +271,7 @@ ColumnLayout {
             // Not gated on the bar style: a floating row of pills may sit at
             // the bottom of the screen just as well as a continuous bar can.
             label: "Edge"
-            hint: "Left and right stand the bar on its side: its zones run from top to bottom, a pill stacks its items, and panels open beside it. Widgets there have room for an icon and little else."
+            hint: "Left and right stand the bar on its side: its zones run from top to bottom, a pill stacks its items, and panels open beside it"
             SegmentedControl {
                 Layout.fillWidth: true
                 current: page.bar.edge
@@ -319,7 +319,7 @@ ColumnLayout {
         }
         SettingRow {
             label: "Panels open"
-            hint: "Where a panel appears along the bar: under the widget that opened it, or always at the start, center or end - from a shortcut too. On a vertical bar these run from top to bottom."
+            hint: "Where a panel appears along the bar: under the widget that opened it, or always at the start, center or end - from a shortcut too"
             SegmentedControl {
                 Layout.fillWidth: true
                 current: page.bar.panelSpot

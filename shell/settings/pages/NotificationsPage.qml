@@ -119,7 +119,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Keep notifications across restarts"
-            hint: "The newest 50, without pictures or buttons, in a file only you can read. They show under Earlier. Turning it off deletes the file."
+            hint: "The newest 50, without pictures or buttons, in a file only you can read"
             ShellToggle { checked: SettingsService.value("notifications.keepHistory"); onToggled: value => SettingsService.set("notifications.keepHistory", value) }
         }
     }

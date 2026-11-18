@@ -290,7 +290,7 @@ GridLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Use the shell accent in apps"
-            hint: "KDE apps such as Dolphin use the accent for folder icons and selections. Plasma keeps its own colors: they are restored when you log out."
+            hint: "KDE apps such as Dolphin use the accent for folder icons and selections"
             ShellToggle {
                 checked: AppThemeService.accentEnabled
                 onToggled: value => SettingsService.set("appearance.appsAccent", value)
@@ -301,7 +301,7 @@ GridLayout {
             labelFills: true
             visible: AppThemeService.anyEnabled
             label: "Restore Plasma colors at logout"
-            hint: "Plasma gets its previous colors back when you log out of this session, or at its next login after a crash. Turning the options above off restores them right away."
+            hint: "Plasma gets its previous colors back when you log out of this session, or at its next login after a crash"
             ShellToggle {
                 checked: AppThemeService.restoreOnLogout
                 onToggled: value => SettingsService.set("appearance.appsRestoreOnLogout", value)
@@ -532,7 +532,7 @@ GridLayout {
         }
         SettingRow {
             label: "Animation speed"
-            hint: "How fast the motion runs, on the desktop and in the shell alike - the springs included, which play the same curve faster or slower. From half speed to double."
+            hint: "How fast the motion runs, on the desktop and in the shell alike - the springs included, which play the same curve faster or slower"
             // The mode above chooses the character of the motion, this chooses
             // its pace - and it drives the compositor's own animations too, so
             // a window and the panel over it move at one rhythm. Off has

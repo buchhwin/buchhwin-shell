@@ -74,7 +74,7 @@ ColumnLayout {
         scope: "autostart.system"
         // The entries in /etc/xdg/autostart and ~/.config/autostart that
         // apply to this session; the ones marked for Plasma alone stay off.
-        hint: "The system's own autostart entries, such as KDE Connect, calendar reminders and screen sharing for X11 apps; Plasma's own stay off. Takes effect at the next login."
+        hint: "The system's own autostart entries, such as KDE Connect, calendar reminders and screen sharing for X11 apps"
         SettingToggle {
             Layout.fillWidth: true
             path: "autostart.system"

@@ -434,7 +434,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Install shell updates automatically"
-            hint: "When a check finds the checkout behind its remote and clean, it is fast-forwarded and the shell restarts itself. System packages and Flatpaks are never touched."
+            hint: "When a check finds the checkout behind its remote and clean, it is fast-forwarded and the shell restarts itself"
             ShellToggle {
                 checked: UpdatesService.shellAuto
                 enabledState: UpdatesService.checkHours > 0

@@ -368,7 +368,7 @@ ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true
                 label: "Finger"
-                hint: "Settings steps aside while the system asks for your password. Place the finger on the reader several times, moving it slightly each time."
+                hint: "Settings steps aside while the system asks for your password"
                 ShellSelect {
                     Layout.fillWidth: true
                     options: FingerprintService.fingerOptions

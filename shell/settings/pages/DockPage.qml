@@ -90,7 +90,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Presets"
-        hint: "A whole dock at once: its layout and how it shows. Your pinned apps stay; change anything afterwards here or in the layout editor. Dock gets out of the way as soon as a window touches it; Taskbar is always there, with the status, notifications and the clock on the right; Nothing floats out of sight until the pointer reaches the edge."
+        hint: "A whole dock at once: its layout and how it shows"
 
         Repeater {
             model: LayoutService.builtinDockPresets
@@ -221,7 +221,7 @@ ColumnLayout {
         Layout.fillWidth: true
         // Not "Dock" a third time: the page and a preset are called that.
         title: "Behavior"
-        hint: "Your pinned and running apps at the screen edge, as a dock in the middle or a taskbar along the whole edge. It works beside the notch, the bar or the widgets."
+        hint: "Your pinned and running apps at the screen edge, as a dock in the middle or a taskbar along the whole edge"
 
         SettingRow {
             labelFills: true
@@ -234,7 +234,7 @@ ColumnLayout {
         }
         SettingRow {
             label: "Visibility"
-            hint: "Hide for windows: the dock goes away as soon as a window touches it and comes back at the screen edge or with the key. Always: windows keep clear of it. Edge or key: it only comes when you ask."
+            hint: "Hide for windows: the dock goes away as soon as a window touches it and comes back at the screen edge or with the key"
             SegmentedControl {
                 enabledState: page.enabled
                 Layout.fillWidth: true
@@ -343,20 +343,20 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Apps"
-        hint: "Right-click an app on the dock to pin or unpin it; drag a pin to move it, a running app among the pins to pin it. The start menu's pins are under Settings > Launcher."
+        hint: "Right-click an app on the dock to pin or unpin it; drag a pin to move it, a running app among the pins to pin it"
 
         SettingToggle {
             path: "dock.showRunning"
             enabledState: page.enabled
             label: "Running apps"
-            hint: "Apps with a window that are not pinned, after a line. Without them the dock shows only the pins, with dots for the ones running."
+            hint: "Apps with a window that are not pinned, after a line"
         }
         // With docks on more than one screen: every screen's running apps on
         // each, or each dock its own screen's - a taskbar per screen.
         SettingRow {
             visible: Quickshell.screens.length > 1 && SettingsService.value("dock.showRunning") !== false
             label: "Running apps of"
-            hint: "Every dock lists the running apps of all screens, or each lists only those with a window on its own screen. Pinned apps are on every dock either way."
+            hint: "Every dock lists the running apps of all screens, or each lists only those with a window on its own screen"
             SegmentedControl {
                 enabledState: page.enabled
                 Layout.fillWidth: true
@@ -401,13 +401,13 @@ ColumnLayout {
             path: "dock.previews"
             enabledState: page.enabled
             label: "Window previews"
-            hint: "The pointer resting on a running app shows its windows instead of its name. A click brings one to the front, a middle-click closes it."
+            hint: "The pointer resting on a running app shows its windows instead of its name"
         }
         SettingToggle {
             path: "dock.wheelVolume"
             enabledState: page.enabled
             label: "Volume under the wheel"
-            hint: "The wheel over a running app turns its sound up or down. A web app plays through its browser, so over it the wheel turns the browser's sound."
+            hint: "The wheel over a running app turns its sound up or down"
         }
         // Only for a dock that has the button; on one without it the choice
         // did nothing, and nothing said so. Layout's hint says how to get one.

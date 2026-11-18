@@ -53,7 +53,7 @@ ColumnLayout {
         // nowhere at all - and a switch beside the layout that decides the
         // same thing is two answers to one question, so the hint says where
         // that layout is changed.
-        hint: "What the switch beside the search field offers, in this order; Apps leads and does not move. App categories and the launcher's other blocks move with \u201cArrange the launcher\u201d in its header; Ctrl+Up and Ctrl+Down walk the categories."
+        hint: "What the switch beside the search field offers, in this order"
 
         // Keyed by mode id: Earlier and Later reorder LauncherService.modes,
         // a new list, and a Repeater over it built every row again - the
@@ -136,7 +136,7 @@ ColumnLayout {
         // takes the app off Start as well, so the page says so. In front of
         // the search field they are the one thing on a search surface that
         // does not compete with the results.
-        hint: "Shown in front of the search field while nothing is typed. The start menu's Pinned grid shows the same apps; the dock keeps pins of its own (Settings > Dock)."
+        hint: "Shown in front of the search field while nothing is typed"
 
         SettingToggle {
             Layout.fillWidth: true
@@ -229,7 +229,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Search results"
-        hint: "Besides apps and commands, a search lists what it finds of these, after the best app. Typed after $, a command runs: Enter starts it, Ctrl+Enter in a terminal."
+        hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
 
         SettingToggle {
             Layout.fillWidth: true
@@ -266,7 +266,7 @@ ColumnLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Fetch exchange rates"
-            hint: "Once a day, before a currency conversion: the European Central Bank's rates, over the network. Off, the rates qalc has are used and the answer says they are offline."
+            hint: "Once a day, before a currency conversion: the European Central Bank's rates, over the network"
             enabled: SettingsService.value("launcher.conversions")
             opacity: enabled ? 1 : Effects.disabledOpacity
             ShellToggle {
