@@ -109,16 +109,13 @@ var REDUCED = {
 // fewer than anybody can see. It applies to the bezier leaves; a spring has no
 // duration and is scaled in `curves()` instead.
 //
-// `presetName` (AnimationLogic.PRESETS) scales the timed leaves' durations
-// and says how far a window pops in; `styles` ({ windows, workspaces }) is
+// `presetName` (AnimationLogic.PRESETS) scales the timed leaves' durations;
+// `styles` ({ windows, workspaces }) is
 // how a window comes and goes and how workspaces change (Settings >
 // Appearance). Reduced's own overrides win over both.
 function styleOf(leaf, entry, shape, styles) {
     const wanted = styles || {}
-    if (leaf === "windows" || leaf === "windowsOut") {
-        const style = Anim.windowStyle(wanted.windows)
-        return style === "popin" ? "popin " + shape.popin + "%" : style
-    }
+    if (leaf === "windows" || leaf === "windowsOut") return Anim.windowHyprStyle(wanted.windows)
     if (leaf === "workspaces") return Anim.workspaceHyprStyle(wanted.workspaces)
     // The special workspace slides down; a fading workspace change fades it too.
     if (leaf === "specialWorkspace") return Anim.workspaceStyle(wanted.workspaces) === "fade" ? "fade" : entry.style
@@ -154,13 +151,19 @@ function entries(mode, speed, presetName, styles) {
 // (Settings > Theme > Workspaces: Bouncy) - a whole screen that overshoots on
 // every switch is a different thing from a window that pops in.
 var WORKSPACE_CURVES = ["buchhwinWorkspace", "buchhwinSpatialSlow"]
+// The same for windows (round 20): their springs keep the balanced shape and
+// take the bouncy one only under the Bouncy window style. With both lists the
+// preset shapes no compositor spring any more - it is the shell's panels'.
+var WINDOW_CURVES = ["buchhwinSpatial", "buchhwinSpatialFast"]
 
 function curves(mode, speed, presetName, styles) {
     const wanted = plan(mode)
     const scale = Anim.rate(speed === undefined ? 1 : speed) / (wanted.factor > 0 ? wanted.factor : 1)
     const workspaceShape = Anim.workspaceStyle((styles || {}).workspaces) === "bouncy" ? "bouncy" : "balanced"
-    return SPRINGS.map(curve => Anim.scaleSpring(
-        Anim.presetSpring(curve, WORKSPACE_CURVES.indexOf(curve.name) >= 0 ? workspaceShape : presetName), scale))
+    const windowShape = Anim.windowStyle((styles || {}).windows) === "bouncy" ? "bouncy" : "balanced"
+    const shapeOf = name => WORKSPACE_CURVES.indexOf(name) >= 0 ? workspaceShape
+        : WINDOW_CURVES.indexOf(name) >= 0 ? windowShape : presetName
+    return SPRINGS.map(curve => Anim.scaleSpring(Anim.presetSpring(curve, shapeOf(curve.name)), scale))
 }
 
 // The speed setting as the multiplier `entries` and `curves` take

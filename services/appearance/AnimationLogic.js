@@ -110,8 +110,11 @@ function presetOf(value) {
 }
 
 // How a window comes and goes, and how workspaces change, as Hyprland names
-// the styles. "popin" takes the preset's percentage.
-var WINDOW_STYLES = ["popin", "slide", "gnomed"]
+// the styles. "bouncy" is a pop-in on the bouncy spring, from further away -
+// the one way to have windows overshoot: the animation style is the shell's
+// own panels', not the windows' (round 20, the user: bouncy belongs to our
+// popups and Settings, not to every app that opens).
+var WINDOW_STYLES = ["popin", "slide", "gnomed", "bouncy"]
 // "bouncy" is a slide on the bouncy spring, whatever the preset is - the one
 // way to have workspaces overshoot (HyprAnimations.curves).
 var WORKSPACE_STYLES = ["slide", "slidefade", "fade", "bouncy"]
@@ -122,6 +125,13 @@ function windowStyle(value) {
 
 function workspaceStyle(value) {
     return WORKSPACE_STYLES.indexOf(value) >= 0 ? value : "slide"
+}
+
+// The window style as Hyprland names it: a bouncy window pops in further.
+function windowHyprStyle(value) {
+    const style = windowStyle(value)
+    if (style === "bouncy") return "popin " + PRESETS.bouncy.popin + "%"
+    return style === "popin" ? "popin " + PRESETS.balanced.popin + "%" : style
 }
 
 // The style as Hyprland names it: a bouncy change is a slide.

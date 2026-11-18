@@ -82,8 +82,15 @@ ShellRoot {
         T.ok(A.spring("standard", 1, "bouncy").damping < at1.damping && A.spring("standard", 1, "snappy").spring > at1.spring,
              "bouncy is damped less, snappy is stiffer")
         T.eq(A.presetOf("smooth").lengths > 1 && A.presetOf("snappy").lengths < 1, true, "smooth takes longer, snappy less")
-        const spatial = H.curves("full", 1, "bouncy").filter(c => c.name.indexOf("Spatial") >= 0 && H.WORKSPACE_CURVES.indexOf(c.name) < 0)
-        T.ok(spatial.length > 0 && spatial.every(c => ratio(c) >= 0.55 && ratio(c) < 0.85), "bouncy's spatial springs overshoot and still settle (ratio 0.55-0.85)")
+        // Round 20: the preset is the shell's panels'; the windows' springs
+        // overshoot only under the Bouncy window style.
+        const curveOf = (list, name) => list.find(c => c.name === name)
+        T.eq(H.WINDOW_CURVES.map(name => curveOf(H.curves("full", 1, "bouncy"), name)), H.WINDOW_CURVES.map(name => curveOf(H.curves("full", 1), name)),
+             "the bouncy preset leaves the windows' springs as written")
+        const spatial = H.curves("full", 1, "balanced", { windows: "bouncy" }).filter(c => H.WINDOW_CURVES.indexOf(c.name) >= 0)
+        T.ok(spatial.length === 2 && spatial.every(c => ratio(c) >= 0.55 && ratio(c) < 0.85), "the Bouncy window style overshoots and still settles (ratio 0.55-0.85)")
+        T.eq(curveOf(H.curves("full", 1, "balanced", { windows: "bouncy" }), "buchhwinWorkspace"), curveOf(H.curves("full", 1), "buchhwinWorkspace"),
+             "and leaves the workspace springs alone")
         // A workspace change is not the preset's (the user, 18.11.): its springs
         // stay as written under bouncy, and only the Bouncy workspace style
         // shapes them - under any preset.
@@ -96,7 +103,7 @@ ShellRoot {
         const bouncyWorkspaces = H.curves("full", 1, "balanced", { workspaces: "bouncy" })
         T.ok(H.WORKSPACE_CURVES.every(name => ratio(named(bouncyWorkspaces, name)) >= 0.55 && ratio(named(bouncyWorkspaces, name)) < 0.85),
              "the Bouncy workspace style overshoots them under balanced")
-        T.eq(named(bouncyWorkspaces, "buchhwinSpatial"), named(asWritten, "buchhwinSpatial"), "and leaves the windows' springs to the preset")
+        T.eq(named(bouncyWorkspaces, "buchhwinSpatial"), named(asWritten, "buchhwinSpatial"), "and leaves the windows' springs alone")
         T.eq(H.entries("full", 1, "bouncy", {}).find(e => e.leaf === "workspaces").spring, "buchhwinWorkspace", "workspaces move on their own spring")
         T.eq(H.entries("full", 1, "balanced", { workspaces: "bouncy" }).find(e => e.leaf === "workspaces").style, "slide", "a bouncy workspace change is a slide to Hyprland")
         T.eq([A.workspaceStyle("bouncy"), A.workspaceHyprStyle("bouncy"), A.workspaceHyprStyle("fade")], ["bouncy", "slide", "fade"], "the style and its Hyprland name")
@@ -106,7 +113,11 @@ ShellRoot {
         T.ok(["snappy", "smooth"].every(name => H.curves("full", 1, name).every(c => ratio(c) >= 0.85)), "snappy and smooth never ring")
         T.eq(JSON.stringify(H.curves("full", 1, "balanced")), JSON.stringify(H.curves("full", 1)), "balanced leaves the compositor's springs as written")
         const styled = styles => H.entries("full", 1, "bouncy", styles)
-        T.eq(styled({}).find(e => e.leaf === "windows").style, "popin 80%", "bouncy pops a window in from further away")
+        T.eq(styled({}).find(e => e.leaf === "windows").style, "popin 87%", "the bouncy preset pops a window in as balanced does")
+        T.eq(H.entries("full", 1, "balanced", { windows: "bouncy" }).find(e => e.leaf === "windows").style, "popin 80%",
+             "the Bouncy window style pops it in from further away")
+        T.eq([A.windowStyle("bouncy"), A.windowHyprStyle("bouncy"), A.windowHyprStyle("popin"), A.windowHyprStyle("slide")],
+             ["bouncy", "popin 80%", "popin 87%", "slide"], "the window style and its Hyprland name")
         T.eq(styled({ windows: "slide", workspaces: "slidefade" }).map(e => e.leaf === "windowsOut" || e.leaf === "workspaces" ? e.style : "").filter(s => s.length),
              ["slide", "slidefade"], "the window and workspace styles are the settings'")
         T.eq(styled({ workspaces: "fade" }).find(e => e.leaf === "specialWorkspace").style, "fade", "a fading workspace change fades the special one too")

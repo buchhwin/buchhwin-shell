@@ -410,12 +410,12 @@ GridLayout {
         }
         SettingRow {
             label: "Windows"
-            hint: "How a window comes and goes on the desktop"
+            hint: "How a window comes and goes. The animation style above is for the shell's own panels; Bouncy here lets windows overshoot too."
             SegmentedControl {
                 Layout.fillWidth: true
                 enabledState: SettingsService.animationMode === "full"
                 current: AnimationLogic.windowStyle(SettingsService.windowAnimation)
-                options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "gnomed", label: "Grow" }]
+                options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "gnomed", label: "Grow" }, { value: "bouncy", label: "Bouncy" }]
                 onSelected: value => SettingsService.set("appearance.windowAnimation", value)
             }
         }
