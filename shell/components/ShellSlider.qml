@@ -56,7 +56,8 @@ Item {
     // step at all.
     function wheelTarget(steps) {
         if (!steps) return NaN
-        return Math.max(from, Math.min(to, value + steps * (to - from) / 20))
+        // A hundredth per notch, as the arrows (round 20: 5 % was too coarse).
+        return Math.max(from, Math.min(to, value + steps * (to - from) / 100))
     }
     // What the events of one turn of the wheel left over: a step is a notch
     // of it, however finely the wheel slices it (WheelLogic.js). One step per

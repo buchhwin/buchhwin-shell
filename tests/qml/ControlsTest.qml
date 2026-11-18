@@ -325,7 +325,7 @@ ShellRoot {
         T.eq(root.slid.length, 6, "a disabled slider moves nothing")
         level.enabledState = true
         level.value = 0.5
-        T.eq([level.wheelTarget(1), level.wheelTarget(-1)], [0.55, 0.45], "a wheel step is a twentieth either way")
+        T.eq([level.wheelTarget(1), level.wheelTarget(-1)], [0.51, 0.49], "a wheel step is a hundredth either way")
         T.ok(isNaN(level.wheelTarget(0)), "no step is no target")
         level.value = 1
         T.eq(level.wheelTarget(1), 1, "and none past the end")
@@ -338,13 +338,13 @@ ShellRoot {
         root.slid = []
         const eighths = [0, 1, 2, 3, 4, 5, 6, 7].map(() => level.wheel(withCtrl(Qt.NoScrollPhase, 15, 0)))
         T.eq(eighths, [true, true, true, true, true, true, true, true], "a fine wheel's eighths are the slider's")
-        T.eq(root.slid, ["moved 0.55", "released 0.55"], "and eight of them are one step, not eight")
+        T.eq(root.slid, ["moved 0.51", "released 0.51"], "and eight of them are one step, not eight")
         root.slid = []
         T.eq(level.wheel({ phase: Qt.ScrollUpdate, angleDelta: Qt.point(0, -100), pixelDelta: Qt.point(0, -8), modifiers: 0 }),
              false, "a swipe without Ctrl goes on to the page")
         T.eq(level.wheel(withCtrl(Qt.ScrollBegin, 0, 0)), false, "a swipe's begin always goes on")
         T.eq(level.wheel(withCtrl(Qt.ScrollUpdate, -480, -40)), true, "a swipe under Ctrl is the slider's")
-        T.eq(root.slid, ["moved 0.45", "released 0.45"], "one step for 40 px of travel")
+        T.eq(root.slid, ["moved 0.49", "released 0.49"], "one step for 40 px of travel")
         level.wheelCarry = null
         const fillOf = slider => root.find(slider, child => child instanceof Rectangle && child.parent !== slider)
         const levelTrack = fillOf(level).parent

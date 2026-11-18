@@ -559,11 +559,16 @@ ColumnLayout {
                         fillColor: PowerService.charging ? Colors.positiveFill
                             : PowerService.low ? Colors.danger : Colors.accentFill
                     }
-                    DigitText {
+                    // The figure as brightness and audio write theirs (round
+                    // 20: dot digits here and the font beside it read as two
+                    // different things).
+                    ShellText {
                         visible: PowerService.hasBattery
+                        Layout.minimumWidth: Metrics.iconXl
+                        horizontalAlignment: Text.AlignRight
                         text: PowerService.percent + "%"
-                        pixelSize: Typography.smallSize
-                        color: Colors.mutedText
+                        role: "small"; muted: true
+                        font.features: { "tnum": 1 }
                     }
                 }
                 // The volume and brightness sliders' capsule, shown only.

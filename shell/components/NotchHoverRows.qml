@@ -85,12 +85,14 @@ ColumnLayout {
     SettingRow {
         Layout.fillWidth: true
         label: "Size"
-        hint: "The notch and everything in its strip, larger or smaller"
+        hint: "How tall the notch is, in pixels, everything in its strip with it"
+        // In pixels, as a cursor's size is chosen (the user, round 20): the
+        // body's height at each step; the default is the preset's own.
         SegmentedControl {
             Layout.fillWidth: true
             current: NotchService.size
-            options: [{ value: "small", label: "Small" }, { value: "default", label: "Default" },
-                      { value: "large", label: "Large" }, { value: "xlarge", label: "Extra large" }]
+            options: NotchLogic.SIZE_NAMES.map(name => ({ value: name,
+                label: String(Math.round(NotchService.storedBodyHeight * NotchLogic.sizeScale(name))) }))
             onSelected: value => root.set("size", value)
         }
     }
