@@ -129,6 +129,9 @@ ShellPanel {
         PanelHeader {
             id: header
             Layout.fillWidth: true
+            // The corner's small panel has no header on its front (round 22):
+            // its one button leads to the whole control center.
+            visible: !root.corner || root.page.length > 0
             showBack: root.page.length > 0
             onBackPressed: root.page = ""
             title: root.page === "network" ? "Network"

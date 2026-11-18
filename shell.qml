@@ -39,6 +39,7 @@ import "services/display/DisplayLogic.js" as DisplayLogic
 import "services/dock/DockLogic.js" as DockLogic
 import "services/ipc/IpcLogic.js" as IpcLogic
 import "services/settings/SettingsNavLogic.js" as SettingsNav
+import "services/desktop/HotCornerLogic.js" as HotCorner
 
 ShellRoot {
     id: root
@@ -295,6 +296,14 @@ ShellRoot {
             return true
         }
         function open(): void { PanelService.open("controlCenter") }
+        // As the hot corner opens it, on the focused screen (round 22: its
+        // small panel, for a check that cannot push a pointer into a corner).
+        function openCorner(): void {
+            const name = HyprlandService.focusedMonitorName
+            const screen = Quickshell.screens.find(item => item.name === name) || Quickshell.screens[0]
+            if (screen) PanelService.open("controlCenter", HotCorner.openArgs(screen.name, screen.width, screen.height,
+                                                                              Metrics.hotCornerSize, Metrics.screenMargin))
+        }
         function close(): void { PanelService.close("controlCenter") }
         // Arranging the tiles, the same as the pencil in the header.
         function arrange(on: bool): void { LayoutService.quickEditing = on }

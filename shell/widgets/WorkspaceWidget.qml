@@ -137,10 +137,13 @@ Grid {
                 // the pointer it takes the full ink - the capsule's hover
                 // tint (15 % white) made a dot vanish exactly where it was
                 // pointed at.
-                // Bars: the active one in the full ink, the occupied ones
-                // muted, the empty ones fainter still (as Nothing draws them).
-                color: slot.bar ? (slot.current || pipMouse.containsMouse ? root.textColor : root.mutedTextColor)
-                    : slot.current ? root.levelFill
+                // The active one is the accent in every style - dots, pills,
+                // numbers and bars, the bar's glow with it (round 22, the
+                // user); under the Ink swatch that is the ink. Bars: the
+                // occupied ones muted, the empty ones fainter still (as
+                // Nothing draws them).
+                color: slot.current ? root.levelFill
+                    : slot.bar ? (pipMouse.containsMouse ? root.textColor : root.mutedTextColor)
                     : slot.labelled ? (pipMouse.containsMouse ? root.fillHoverColor : root.fillColor)
                     : pipMouse.containsMouse ? root.textColor : root.mutedTextColor
                 opacity: slot.current || slot.modelData.occupied ? 1 : Effects.mutedOpacity
