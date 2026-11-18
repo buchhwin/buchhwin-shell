@@ -50,22 +50,14 @@ PopupPanel {
                 }
             }
 
-            // The battery's bar is as thick here as on the control center's
-            // tile (`progressTrack`, the level bars' token), and it turns red at
-            // the same level as everywhere else. Charging is the green or the
-            // accent (Settings > Power > Status colors).
-            Rectangle {
+            // The battery as the control center shows it: the sliders'
+            // capsule (LevelBar), red at the same level as everywhere else.
+            // Charging is the green or the accent (Settings > Power > Status colors).
+            LevelBar {
                 Layout.fillWidth: true
-                implicitHeight: Metrics.progressTrack
-                radius: height / 2
-                color: Colors.track
-                Rectangle {
-                    width: parent.width * PowerService.percent / 100
-                    height: parent.height
-                    radius: parent.radius
-                    color: PowerService.charging ? Colors.positiveFill
-                        : PowerService.low ? Colors.danger : Colors.accentFill
-                }
+                level: PowerService.percent / 100
+                fillColor: PowerService.charging ? Colors.positiveFill
+                    : PowerService.low ? Colors.danger : Colors.accentFill
             }
 
             RowLayout {

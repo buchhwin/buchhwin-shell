@@ -551,22 +551,13 @@ ColumnLayout {
                         role: "small"; muted: true; elide: Text.ElideRight
                         visible: !compact
                     }
-                    Item {
+                    LevelBar {
                         Layout.fillWidth: true
                         visible: compact && PowerService.hasBattery
-                        implicitHeight: Metrics.progressTrack
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: height / 2
-                            color: Colors.track
-                            Rectangle {
-                                width: parent.width * PowerService.percent / 100
-                                height: parent.height
-                                radius: parent.radius
-                                color: PowerService.charging ? Colors.positiveFill
-                                    : PowerService.low ? Colors.danger : Colors.accentFill
-                            }
-                        }
+                        compact: true
+                        level: PowerService.percent / 100
+                        fillColor: PowerService.charging ? Colors.positiveFill
+                            : PowerService.low ? Colors.danger : Colors.accentFill
                     }
                     DigitText {
                         visible: PowerService.hasBattery
@@ -575,25 +566,13 @@ ColumnLayout {
                         color: Colors.mutedText
                     }
                 }
-                Item {
+                // The volume and brightness sliders' capsule, shown only.
+                LevelBar {
                     Layout.fillWidth: true
                     visible: !compact && PowerService.hasBattery
-                    implicitHeight: Metrics.sliderHandle + Metrics.spaceXs
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Metrics.progressTrack
-                        radius: height / 2
-                        color: Colors.track
-                        Rectangle {
-                            width: parent.width * PowerService.percent / 100
-                            height: parent.height
-                            radius: parent.radius
-                            color: PowerService.charging ? Colors.positiveFill
-                                : PowerService.low ? Colors.danger : Colors.accentFill
-                        }
-                    }
+                    level: PowerService.percent / 100
+                    fillColor: PowerService.charging ? Colors.positiveFill
+                        : PowerService.low ? Colors.danger : Colors.accentFill
                 }
             }
         }
