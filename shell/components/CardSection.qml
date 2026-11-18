@@ -29,6 +29,11 @@ ShellCard {
     // beside the 16/16 of every other card (the privacy popup). A card padded
     // for plain content keeps the title on that content's edge.
     property real titleInset: padding < Metrics.spaceMd ? Metrics.spaceLg : padding
+    // A section whose title opens and closes it, as Windows' settings do
+    // (round 20, Settings' sections): a chevron after the title, the body
+    // shown only while `expanded`.
+    property bool collapsible: false
+    property bool expanded: true
     default property alias content: body.data
     implicitHeight: column.implicitHeight + root.padding * 2
 
@@ -47,6 +52,9 @@ ShellCard {
             Layout.leftMargin: Math.max(0, root.titleInset - root.padding)
             Layout.rightMargin: Math.max(0, root.titleInset - root.padding)
             Layout.topMargin: Math.max(0, root.titleInset - root.padding)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceSm
             ShellText {
                 id: titleText
                 readonly property real lineHeight: lineCount > 0 ? contentHeight / lineCount : implicitHeight
@@ -62,12 +70,34 @@ ShellCard {
                     y: Math.max(0, Math.round((titleText.lineHeight - implicitHeight) / 2))
                 }
             }
+            ShellIcon {
+                visible: root.collapsible
+                glyph: Icons.collapse
+                // Down while closed, up while open.
+                rotation: root.expanded ? 180 : 0
+                Behavior on rotation { enabled: Animations.motionEnabled; NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                size: Metrics.iconXs
+                color: Colors.mutedText
+            }
+            }
             ShellText { text: root.description; muted: true; visible: text.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap }
         }
         ColumnLayout {
             id: body
             Layout.fillWidth: true
+            visible: !root.collapsible || root.expanded
             spacing: root.spacing
         }
+    }
+    // The title's row opens and closes a collapsible section; the "i" in it
+    // keeps its own hover (it is above this, in the column).
+    MouseArea {
+        visible: root.collapsible && root.title.length > 0
+        x: 0; y: 0
+        width: root.width
+        height: root.padding + titleText.height + Metrics.spaceXs
+        z: -1
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.expanded = !root.expanded
     }
 }

@@ -11,4 +11,8 @@ CardSection {
     // wall of small print. Empty, or a setting of the profile, says nothing.
     property string scope: ""
     hintNote: !section.scope.length ? "" : LayoutService.scopeNote(section.scope)
+    // Opened and closed by its title, as Windows' settings (round 20).
+    // Open by itself; Settings closes all but a page's first as the page
+    // loads (SettingsPanel.openFirstSection), and a link opens its section.
+    collapsible: title.length > 0
 }

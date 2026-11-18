@@ -184,10 +184,26 @@ ShellPanel {
         }
         return null
     }
+    // A page opens on its first section; the others are titles to open
+    // (round 20).
+    function openFirstSection(item) {
+        // A page found by a search shows everything: what was searched for
+        // may be in any of its sections.
+        const sections = collapsibles(item, [])
+        sections.forEach((section, index) => section.expanded = index === 0 || root.search.length > 0)
+    }
+    function collapsibles(item, found) {
+        if (!item) return found
+        if (item.collapsible === true && item.scope !== undefined) found.push(item)
+        for (const child of item.children) collapsibles(child, found)
+        return found
+    }
     function revealSection() {
         if (!askedSection.length || !pageLoader.item || contentFlick.height <= 0) return false
         const section = findSection(pageLoader.item, askedSection)
         if (!section || section.height <= 0) return false
+        // A link to a section opens it.
+        if (section.collapsible) section.expanded = true
         const top = section.mapToItem(contentFlick.contentItem, 0, 0).y - Metrics.spaceLg
         const maxY = Math.max(0, contentFlick.contentHeight - contentFlick.height)
         contentFlick.contentY = Math.max(0, Math.min(maxY, top))
@@ -534,7 +550,7 @@ ShellPanel {
                         // The page that is shown, never a raw name: `current`
                         // is always one of Nav.PAGES.
                         source: "pages/" + root.current.id.charAt(0).toUpperCase() + root.current.id.slice(1) + "Page.qml"
-                        onLoaded: root.applyFilter()
+                        onLoaded: { root.applyFilter(); root.openFirstSection(item) }
                         // A page chosen while Settings is open fades in
                         // instead of swapping in one frame (Full motion only).
                         PageFade { target: pageLoader; key: root.page; live: root.openProgress === 1 }
