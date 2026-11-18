@@ -227,12 +227,18 @@ ShellPanel {
 
     Loader {
         width: parent.width
+        // Its height said, or a Loader with a width alone stays 0 tall.
+        height: item ? item.implicitHeight : 0
         active: root.simple
         sourceComponent: SimpleLauncher { launcher: root }
     }
 
+    // Hidden in the simple style and no height then: the card follows its
+    // content there (cardHeight -1), and a column filling the room the panel
+    // grants made it as tall as the screen.
     ColumnLayout {
-        anchors.fill: parent
+        width: parent.width
+        height: root.simple ? 0 : parent.height
         spacing: Metrics.panelGap
         visible: !root.simple
 

@@ -139,7 +139,7 @@ ColumnLayout {
                 }
                 SequentialAnimation {
                     id: entrance
-                    PauseAnimation { duration: row.index * Animations.stagger }
+                    PauseAnimation { duration: Math.max(0, row.index) * Animations.stagger }
                     ParallelAnimation {
                         NumberAnimation { target: row; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easingEnter }
                         NumberAnimation { target: row; property: "shift"; to: 0; duration: Animations.control; easing.type: Animations.easingEnter }
