@@ -51,6 +51,13 @@ ShellRoot {
              "Focus comes back after a restart only with its own Do Not Disturb still on")
         T.eq(N.dndOwner("manual", F.OWNER), "focus", "and the owner's name is one state.json keeps")
 
+        // Round 20: Focus quiets the motion and gives it back.
+        T.eq(F.motionOnFocus(true, "full", ""), { mode: "reduced", saved: "full" }, "entering Focus: Reduced, Full remembered")
+        T.eq(F.motionOnFocus(false, "reduced", "full"), { mode: "full", saved: "" }, "leaving it: Full back")
+        T.eq(F.motionOnFocus(true, "reduced", ""), { mode: null, saved: "" }, "already Reduced: nothing to set or remember")
+        T.eq(F.motionOnFocus(true, "off", ""), { mode: null, saved: "" }, "Off stays Off")
+        T.eq(F.motionOnFocus(false, "full", "full"), { mode: null, saved: "" }, "changed meanwhile: the user's choice stays")
+        T.eq(F.motionOnFocus(false, "reduced", ""), { mode: null, saved: "" }, "nothing remembered (after a restart): Reduced stays")
         T.finish("FocusTest")
     }
 }

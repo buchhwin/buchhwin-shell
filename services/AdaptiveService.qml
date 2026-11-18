@@ -68,6 +68,11 @@ Singleton {
     // Focus owns the Do Not Disturb it turns on (FocusLogic.dndOnFocus), and
     // ending Focus turns off only that one.
     property bool focusActive: false
+    // The animation mode Focus replaced with Reduced, to put back as it ends;
+    // "" when Focus changed nothing (it was Reduced or Off already). Kept for
+    // the session only: a Focus that comes back after a restart leaves
+    // Reduced as it is when it ends - whose choice it was is not known then.
+    property string focusMotionSaved: ""
 
     function setFocus(active) {
         // Ending Focus by hand ends its session too: the countdown would
@@ -76,6 +81,10 @@ Singleton {
         if (active === focusActive) return
         const change = FocusLogic.dndOnFocus(active, NotificationService.dndBy, NotificationService.dndActive)
         if (change) NotificationService.setDnd(change.mode, change.by)
+        // And the motion: Reduced while Focus is on (FocusLogic.motionOnFocus).
+        const motion = FocusLogic.motionOnFocus(active, SettingsService.animationMode, focusMotionSaved)
+        if (motion.mode) SettingsService.set("appearance.animationMode", motion.mode)
+        focusMotionSaved = motion.saved
         focusActive = active
     }
 
