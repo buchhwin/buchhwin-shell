@@ -90,6 +90,7 @@ ColumnLayout {
             // Slow through 0 to fast: the fill runs from the middle, which
             // is libinput's own speed, to the knob on either side.
             ShellSlider {
+                compact: true
                 id: speedSlider
                 Layout.fillWidth: true
                 origin: 0.5
@@ -142,6 +143,7 @@ ColumnLayout {
             label: "Scroll speed"
             hint: "How far two fingers scroll. Apps with their own scrolling, such as browsers, still differ."
             ShellSlider {
+                compact: true
                 id: scrollSlider
                 Layout.fillWidth: true
                 from: 0.2

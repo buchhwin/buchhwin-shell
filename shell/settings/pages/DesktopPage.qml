@@ -193,6 +193,7 @@ ColumnLayout {
             label: "Transparency"
             hint: "Alacritty takes this transparency when it is your terminal (" + ShortcutService.keyHint("SUPER + RETURN", true) + ")"
             ShellSlider {
+                compact: true
                 Layout.fillWidth: true
                 from: 0.5; to: 1
                 value: SettingsService.value("terminal.opacity")

@@ -415,6 +415,7 @@ ColumnLayout {
                         spacing: Metrics.spaceMd
                         ShellIcon { glyph: "󰕾"; size: Metrics.iconSm; color: Colors.mutedText }
                         ShellSlider {
+                            compact: true
                             Layout.fillWidth: true
                             from: 0
                             to: 100

@@ -2,7 +2,8 @@ import QtQuick
 import qs.theme
 import "WheelLogic.js" as Wheel
 
-// One UI slider: a thick rounded track with a large round handle on top.
+// One slider: a thick capsule whose fill is the value (round 20, after
+// Nothing OS; `compact` in Settings rows).
 // value is normalized from `from` to `to`; `moved` fires while dragging so
 // services can apply the value (they debounce if needed).
 Item {
@@ -112,47 +113,57 @@ Item {
     Accessible.role: Accessible.Slider
     Accessible.name: root.accessibleName
     Accessible.description: Math.round(root.ratio * 100) + "%"
+    // The thinner capsule, for a slider in a Settings row.
+    property bool compact: false
+    readonly property real trackHeight: compact ? Metrics.sliderTrackCompact : Metrics.sliderTrack
     implicitWidth: Metrics.sliderWidth
-    implicitHeight: Metrics.sliderHandle + Metrics.spaceXs
+    implicitHeight: Math.max(trackHeight, Metrics.sliderHit)
     opacity: enabledState ? 1 : Effects.disabledOpacity
 
+    // One capsule: the track is the whole range, the fill the value. A level
+    // filling from the left end keeps its round start even at 0, so the
+    // capsule never looks empty and broken; a value with a middle fills from
+    // there to the value on either side.
     Rectangle {
         id: track
         anchors.verticalCenter: parent.verticalCenter
-        x: Metrics.sliderHandle / 2
-        width: parent.width - Metrics.sliderHandle
-        height: Metrics.sliderTrack
+        width: parent.width
+        height: root.trackHeight
         radius: height / 2
         color: mouse.containsMouse && root.enabledState ? Colors.trackHover : Colors.track
         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
         Rectangle {
             id: fill
+            readonly property bool fromStart: root.originRatio <= 0
+            readonly property real span: parent.width * Math.abs(root.shownRatio - root.originRatio)
             x: parent.width * Math.min(root.originRatio, root.shownRatio)
-            width: parent.width * Math.abs(root.shownRatio - root.originRatio)
+            width: fromStart ? Math.max(parent.height, span) : span
             height: parent.height
             radius: parent.radius
             color: mouse.containsMouse && root.enabledState ? Colors.accentFillHover : Colors.accentFill
             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
         }
-    }
 
-    Rectangle {
-        id: handle
-        width: Metrics.sliderHandle
-        height: Metrics.sliderHandle
-        radius: width / 2
-        anchors.verticalCenter: parent.verticalCenter
-        x: track.width * root.shownRatio
-        color: Colors.knob
-        border.width: Metrics.borderWidth
-        border.color: Colors.knobBorder
-        scale: root.pressed ? Effects.knobPressScale : 1
-        Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
+        // The value's end: a short upright stroke inside the fill, in the
+        // fill's own label ink. Longer while held.
+        Rectangle {
+            id: stroke
+            width: Metrics.sliderStroke
+            height: parent.height * (root.pressed ? 0.62 : 0.42)
+            radius: width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            x: Math.max(parent.height / 2 - width / 2,
+                        Math.min(parent.width - parent.height / 2 - width / 2,
+                                 parent.width * root.shownRatio - (root.shownRatio >= root.originRatio ? parent.height / 2 : -parent.height / 2) - width / 2))
+            color: Colors.labelOn(fill.color)
+            opacity: Effects.mutedOpacity
+            Behavior on height { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
+        }
 
-        // The handle carries the focus ring: it marks the slider the wheel
+        // The track carries the focus ring: it marks the slider the wheel
         // will move.
-        FocusRing { active: root.activeFocus; controlRadius: handle.radius }
+        FocusRing { active: root.activeFocus; controlRadius: track.radius }
     }
 
     MouseArea {

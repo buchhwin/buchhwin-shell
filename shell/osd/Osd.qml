@@ -437,7 +437,8 @@ PanelWindow {
                 id: track
                 visible: !window.isMessage
                 Layout.fillWidth: true
-                implicitHeight: Metrics.progressTrack
+                // The sliders' capsule (round 20: the 5 px line was too thin).
+                implicitHeight: Metrics.sliderTrackCompact
 
                 // A continuous track for a value that is continuous.
                 Rectangle {

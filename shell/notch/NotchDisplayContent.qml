@@ -61,7 +61,7 @@ Item {
         // lie that was already fixed once.
         Item {
             Layout.preferredWidth: Metrics.notchLevelWidth
-            Layout.preferredHeight: Metrics.meterHeight
+            Layout.preferredHeight: Metrics.notchLevelHeight
             Layout.alignment: Qt.AlignVCenter
             visible: display.levelled && !display.ringed
 

@@ -176,9 +176,21 @@ Singleton {
     readonly property int toggleWidth: 46
     readonly property int toggleHeight: 26
     readonly property int toggleKnob: 20
-    // One UI slider: thick track, large round handle that overlaps it.
-    readonly property int sliderTrack: 8
+    // One slider everywhere (round 20, after Nothing OS): a thick capsule
+    // whose fill is the value, its end marked by a short stroke - no knob.
+    // `compact` (Settings rows) is the thinner one. The pointer's target is
+    // never under sliderHit tall.
+    readonly property int sliderTrack: 24
+    readonly property int sliderTrackCompact: 16
+    readonly property int sliderStroke: 3
+    readonly property int sliderHit: 24
+    // The old knob's size: still the height of rows laid out beside sliders.
     readonly property int sliderHandle: 20
+    // A bar widget's level meter (volume, the system meters): thin, and not
+    // the slider's capsule.
+    readonly property int widgetMeterHeight: 8
+    // The OSD's level inside the notch strip: as thick as the strip allows.
+    readonly property int notchLevelHeight: 10
     // What a slider is worth when nothing tells it to fill its row.
     readonly property int sliderWidth: 160
     // Progress bars that are not sliders (battery, rain, OSD level). The

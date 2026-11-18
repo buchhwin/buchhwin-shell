@@ -548,6 +548,7 @@ ColumnLayout {
             label: "Transparency"
             hint: own ? "Its own value. The reset button goes back to the panels' default." : "The panels' default."
             ShellSlider {
+                compact: true
                 Layout.fillWidth: true
                 // To nothing at all: the apps on the wallpaper.
                 from: PanelStyleService.minOpacityFor("dock"); to: 1

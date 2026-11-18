@@ -65,6 +65,7 @@ ColumnLayout {
                 onClicked: AudioService.toggleMute(AudioService.sink)
             }
             ShellSlider {
+                compact: true
                 Layout.fillWidth: true
                 value: AudioService.volume
                 onMoved: value => AudioService.setVolume(AudioService.sink, value)
@@ -107,6 +108,7 @@ ColumnLayout {
                 onClicked: AudioService.toggleMute(AudioService.source)
             }
             ShellSlider {
+                compact: true
                 Layout.fillWidth: true
                 value: AudioService.micVolume
                 onMoved: value => AudioService.setVolume(AudioService.source, value)
@@ -117,10 +119,10 @@ ColumnLayout {
             label: "Level"
             hint: "Listens only while this page is open. Nothing is recorded, and it does not count as an app using the microphone."
             Item {
-                // Same horizontal inset as the slider track above.
+                // Same horizontal inset as the slider track above, which runs
+                // the slider's whole width.
                 Layout.fillWidth: true
-                Layout.leftMargin: Metrics.controlHeightSm + Metrics.spaceSm + Metrics.sliderHandle / 2
-                Layout.rightMargin: Metrics.sliderHandle / 2
+                Layout.leftMargin: Metrics.controlHeightSm + Metrics.spaceSm
                 implicitHeight: Metrics.controlHeightSm
 
                 Rectangle {

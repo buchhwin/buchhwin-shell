@@ -209,7 +209,7 @@ GridLayout {
         visible: root.showsMeter
         Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         implicitWidth: Metrics.widgetMeterWidth * root.scaleFactor
-        implicitHeight: Metrics.sliderTrack * root.scaleFactor
+        implicitHeight: Metrics.widgetMeterHeight * root.scaleFactor
         radius: height / 2
         color: root.trackColor
         Rectangle {

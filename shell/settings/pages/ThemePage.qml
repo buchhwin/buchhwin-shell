@@ -438,6 +438,7 @@ GridLayout {
             // a window and the panel over it move at one rhythm. Off has
             // nothing to pace.
             ShellSlider {
+                compact: true
                 Layout.fillWidth: true
                 enabledState: SettingsService.animationMode !== "off"
                 from: AnimationLogic.SPEED_MIN; to: AnimationLogic.SPEED_MAX
