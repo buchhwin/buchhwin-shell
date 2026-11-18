@@ -21,6 +21,9 @@ Item {
     // user's - a list, a single column.
     property bool resizable: area !== null && area.sized
     signal resized(int w, int h)
+    // A press let go without moving: a click on the item while arranging
+    // (Settings' layout preview selects with it).
+    signal tapped()
     // What the item is worth in height when it is at rest. The area collects
     // these and hands back a place; the two are separate properties on purpose,
     // because binding one to the other is a loop.
@@ -187,6 +190,7 @@ Item {
         }
         onReleased: {
             if (moved) item.area.finish()
+            else item.tapped()
             moved = false
         }
         onCanceled: {

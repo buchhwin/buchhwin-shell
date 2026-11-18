@@ -306,14 +306,15 @@ Singleton {
     readonly property int popupWidth: 380
     // Settings: the page head's icon circle, and how many pages Back remembers.
     readonly property int settingsHeadIcon: 64
-    // A profile's card on Settings' first page (Theme).
-    readonly property int profileCardWidth: 200
     // The circle behind a page's icon in Settings' sidebar.
     readonly property int settingsNavIcon: 28
     // A chip of Settings' bar and notch preview (LayoutPreview).
     readonly property int layoutPreviewChip: 72
     readonly property int layoutPreviewChipWide: 94
     readonly property int layoutPreviewOffer: 116
+    // The overview preview's grid: a row's height and how many rows it offers.
+    readonly property int layoutPreviewRow: 56
+    readonly property int layoutPreviewRows: 6
     // The editor's typed scale, in percent.
     readonly property int editorScaleField: 72
     readonly property int settingsHistory: 30
