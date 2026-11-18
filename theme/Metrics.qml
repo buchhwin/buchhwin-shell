@@ -490,6 +490,8 @@ Singleton {
     // The wired connection's drawn screen (NetworkWidget).
     readonly property int wiredGlyphWidth: 18
     readonly property int wiredGlyphHeight: 14
+    // A status widget's switch (WidgetSwitch): the settings' toggle at this share.
+    readonly property real widgetSwitchScale: 0.7
     // The two widths the notch used to be able to be. They are the default and
     // the ceiling now: the size itself is dragged, not picked.
     readonly property int notchExpandedWidth: 384
