@@ -19,7 +19,8 @@ Item {
     readonly property bool isGroup: item !== null && item.members !== undefined
     readonly property var entries: isGroup ? LayoutService.members(item.id) : (item ? [item] : [])
     readonly property string styleName: item ? item.style : "minimal"
-    readonly property real scaleFactor: item ? item.scale : 1
+    readonly property real scaleFactor: !item ? 1
+        : LayoutService.previewScale.id === item.id ? LayoutService.previewScale.scale : item.scale
     readonly property bool hovered: hover.hovered
     // False when every widget currently has nothing to show (no player, no
     // window). Counted from hasData instead of the measured width: a hidden

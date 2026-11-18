@@ -41,6 +41,10 @@ Singleton {
     // A write that fails says so once a start.
     property bool saveFailedWarned: false
     property bool editMode: false
+    // A widget's scale while the editor's slider is held (round 20: it moved
+    // only on release): { id, scale }, drawn by WidgetFrame and never
+    // written; the release stores it as one change.
+    property var previewScale: ({ id: "", scale: 1 })
     property var undoStack: []
     // The factory desktop (config/profiles/default.json): what a new profile
     // and a Reset start from. null until it is read.

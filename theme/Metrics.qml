@@ -314,6 +314,8 @@ Singleton {
     readonly property int layoutPreviewChip: 72
     readonly property int layoutPreviewChipWide: 94
     readonly property int layoutPreviewOffer: 116
+    // The editor's typed scale, in percent.
+    readonly property int editorScaleField: 72
     readonly property int settingsHistory: 30
     // The launcher's simple style (round 20): a fixed card, seven rows of an
     // icon tile, a name and what it is.

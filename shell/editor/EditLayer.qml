@@ -765,17 +765,37 @@ Variants {
                     visible: editorRoot.primary !== null
                     Layout.fillWidth: true
                     spacing: Metrics.spaceSm
+                    // Live while the slider is held (LayoutService.previewScale),
+                    // stored on release; or typed in percent and Enter.
+                    function storeScale(value) {
+                        const scale = Math.max(Metrics.widgetScaleMin, Math.min(Metrics.widgetScaleMax, Math.round(value * 100) / 100))
+                        LayoutService.previewScale = { id: "", scale: 1 }
+                        editorRoot.change(() => LayoutService.updateItem(editorRoot.primary.id, { scale: scale }))
+                    }
                     RowLayout {
                         SectionLabel { text: "Scale" }
                         Item { Layout.fillWidth: true }
-                        ShellText { text: editorRoot.primary ? Math.round(editorRoot.primary.scale * 100) + "%" : ""; role: "small" }
+                        ShellTextField {
+                            id: scaleField
+                            Layout.preferredWidth: Metrics.editorScaleField
+                            focusOnTab: false
+                            accessibleName: "Scale in percent"
+                            text: editorRoot.primary ? String(Math.round((LayoutService.previewScale.id === editorRoot.primary.id
+                                ? LayoutService.previewScale.scale : editorRoot.primary.scale) * 100)) : ""
+                            onAccepted: {
+                                const percent = parseFloat(text)
+                                if (editorRoot.primary && isFinite(percent)) parent.parent.storeScale(percent / 100)
+                            }
+                        }
+                        ShellText { text: "%"; role: "small"; muted: true }
                     }
                     ShellSlider {
                         Layout.fillWidth: true
                         from: Metrics.widgetScaleMin
                         to: Metrics.widgetScaleMax
                         value: editorRoot.primary ? editorRoot.primary.scale : 1
-                        onReleased: value => editorRoot.change(() => LayoutService.updateItem(editorRoot.primary.id, { scale: Math.round(value * 100) / 100 }))
+                        onMoved: value => { if (editorRoot.primary) LayoutService.previewScale = { id: editorRoot.primary.id, scale: value } }
+                        onReleased: value => parent.storeScale(value)
                     }
                 }
 
