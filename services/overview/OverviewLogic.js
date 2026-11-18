@@ -259,17 +259,6 @@ function matches(window, query) {
     return !q.length || window.title.toLowerCase().includes(q) || window.appClass.toLowerCase().includes(q)
 }
 
-// Windows in reading order (workspace, then left-to-right, top-to-bottom)
-// for keyboard navigation.
-function flatWindows(workspaces, query) {
-    const result = []
-    for (const workspace of workspaces)
-        workspace.windows.filter(window => matches(window, query))
-            .slice().sort((a, b) => a.y - b.y || a.x - b.x)
-            .forEach(window => result.push(Object.assign({ workspace: workspace.id }, window)))
-    return result
-}
-
 // Which workspace numbers the overview should show, from the ids that exist
 // and the setting. The same three answers the indicator gives, so the two
 // cannot disagree - which is the only reason this is not written twice.

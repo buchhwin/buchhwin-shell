@@ -330,10 +330,8 @@ for kept in QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=buchhwin-shell:Hyprland 
 done
 check '[[ $(cat "$calls.pwd" 2>/dev/null) == "$home" ]]' "in the home directory, not the caller's ($(cat "$calls.pwd" 2>/dev/null))"
 # A GIT_ASKPASS that is not VS Code's is the session's; a ZDOTDIR is the
-# window's only when it is a buchhwin checkout's (the session kitty) or VS
-# Code's in front of the user's own.
-mkdir -p "$sandbox/kitty-tree/scripts" "$sandbox/kitty-tree/zsh" "$sandbox/userzsh"
-printf '#!/bin/sh\n' > "$sandbox/kitty-tree/scripts/launch-kitty.sh"; chmod +x "$sandbox/kitty-tree/scripts/launch-kitty.sh"
+# window's only when it is VS Code's in front of the user's own.
+mkdir -p "$sandbox/userzsh"
 reload_env GIT_ASKPASS=/usr/bin/ksshaskpass ZDOTDIR="$sandbox/userzsh"
 check 'started_with GIT_ASKPASS=/usr/bin/ksshaskpass && started_with "ZDOTDIR=$sandbox/userzsh"' "the session's own GIT_ASKPASS and ZDOTDIR stay"
 # An agent's shell runs git without an editor (GIT_EDITOR=true): a terminal
@@ -369,10 +367,8 @@ done
 check 'started_with HL_INITIAL_WORKSPACE_TOKEN=hl' "and with Hyprland's own HL_INITIAL_WORKSPACE_TOKEN"
 check '! grep -q "^PATH=.*/work/.venv/bin" "$calls.env" && ! grep -q "^PATH=.*/opt/conda/bin" "$calls.env" && grep -q "^PATH=$bin:" "$calls.env"' \
   "and with PATH without the environments' bin directories ($(grep '^PATH=' "$calls.env" 2>/dev/null))"
-reload_env ZDOTDIR="$sandbox/kitty-tree/zsh"
-check 'started_without ZDOTDIR' "the session kitty's zsh profile does not"
 reload_env ZDOTDIR=/tmp/vscode-zsh USER_ZDOTDIR="$sandbox/userzsh"
-check 'started_without ZDOTDIR && started_without USER_ZDOTDIR' "nor VS Code's shell integration"
+check 'started_without ZDOTDIR && started_without USER_ZDOTDIR' "VS Code's shell integration does not"
 
 # ---- the shell found by its display ---------------------------------------------
 # A quickshell of the same path on another display (a nested session runs the

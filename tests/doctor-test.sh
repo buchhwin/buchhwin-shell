@@ -28,7 +28,7 @@ stub() { for name in "$@"; do printf '#!/bin/sh\nexit 0\n' > "$bin/$name"; chmod
 # python3 is only asked for the Akonadi bindings, and the real one would
 # answer for this machine (a Fedora with them installed): none here.
 printf '#!/bin/sh\nexit 1\n' > "$bin/python3"; chmod +x "$bin/python3"
-stub Hyprland hyprctl quickshell setpriv kitty zsh brightnessctl wpctl pw-metadata playerctl nmcli udevadm \
+stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl pw-metadata playerctl nmcli udevadm \
   jq swaylock curl gammastep checkupdates dnf5 zypper flatpak plasma-discover hyprland-dialog gtk-launch \
   fastfetch cmatrix cava xclip qalc
 # tesseract with the data $TESS_LANGS names (English by default): the
@@ -138,10 +138,10 @@ doctor arch BUS=
 check 'without a system bus nothing on it is called missing' 'has "skip     the system bus did not answer" && ! has "missing  power profiles" && ! has "missing  NetworkManager"'
 
 # What the session cannot start without fails the run.
-rm "$bin/kitty"
+rm "$bin/alacritty"
 doctor arch
-check 'a missing kitty fails the run' '[[ $rc -ne 0 ]] && has "missing  kitty"'
-stub kitty
+check 'a missing alacritty fails the run' '[[ $rc -ne 0 ]] && has "missing  alacritty"'
+stub alacritty
 rm -r "$qt6/qml/org/kde/akonadi"
 doctor arch
 check 'a missing QML module fails the run' '[[ $rc -ne 0 ]] && has "missing  Akonadi QML module org.kde.akonadi"'

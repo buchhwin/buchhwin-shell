@@ -90,8 +90,7 @@ ShellRoot {
         T.eq(S.describeExec("/opt/b/scripts/launch-terminal.sh \"/opt/my tools/top\" -d 1").title, "top in the terminal",
             "a quoted program path")
         T.eq(S.describeExec("/opt/b/scripts/launch-terminal.sh --hold").title, "Terminal", "options alone: still the terminal")
-        T.eq([S.describeExec("/opt/b/scripts/launch-alacritty.sh").title, S.describeExec("/opt/b/scripts/launch-kitty.sh").title],
-            ["Alacritty", "Kitty"], "the two terminals' own launchers by name")
+        T.eq(S.describeExec("/opt/b/scripts/launch-alacritty.sh").title, "Alacritty", "the terminal's own launcher by name")
         T.eq(S.describeExec("/opt/b/scripts/launch-default.sh terminal").title, "Terminal", "Super+Enter is still the terminal")
 
         T.eq([S.describeExec("quickshell --path /opt/b ipc call kbdBacklight up").title,

@@ -101,7 +101,7 @@ package_for() {
     *) printf '%s' "$1" ;;
   esac
 }
-for command_name in Hyprland hyprctl quickshell setpriv kitty zsh; do
+for command_name in Hyprland hyprctl quickshell setpriv alacritty zsh; do
   if command -v "$command_name" >/dev/null 2>&1; then
     printf 'ok       %s: %s\n' "$command_name" "$(command -v "$command_name")"
   else
@@ -148,14 +148,14 @@ if [[ -n $qs_path ]] && command -v readelf >/dev/null 2>&1; then
     printf 'ok       quickshell allocates with glibc malloc (start-shell.sh sets MALLOC_ARENA_MAX)\n'
   fi
 fi
-kitty --version 2>/dev/null || true
+alacritty --version 2>/dev/null || true
 zsh --version 2>/dev/null || true
 
 printf '\nProtected user configuration\n'
 for config_path in \
   "$HOME/.config/hypr" \
   "$HOME/.config/quickshell" \
-  "$HOME/.config/kitty" \
+  "$HOME/.config/alacritty" \
   "$HOME/.config/fastfetch" \
   "$HOME/.zshrc"; do
   if [[ -e "$config_path" ]]; then
@@ -281,7 +281,7 @@ if command -v fastfetch >/dev/null 2>&1; then
 else
   missing fastfetch "fastfetch (optional; $(distro_install_hint "$distro" fastfetch))"
 fi
-# Terminal extras (zsh/buchhwin.zsh wraps both): both from Fedora's and
+# Terminal extras: both from Fedora's and
 # Arch's repositories, only cava from Leap's. cava also draws the media popup's visualizer (Settings >
 # Audio > Media player). And xclip, which the clipboard bridge needs
 # to read what an X11 program copied - in every distribution's list.
@@ -307,11 +307,6 @@ if [[ ! -r /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga \
       || ! -r /usr/share/sounds/freedesktop/stereo/message-new-instant.oga ]]; then
   printf 'note     no freedesktop sound theme, so a timer'"'"'s alarm and notification sounds stay silent (%s)\n' \
     "$(distro_install_hint "$distro" sound-theme-freedesktop)"
-fi
-if [[ -r "$project_dir/zsh/.zshrc" ]]; then
-  printf 'ok       session zshrc: %s\n' "$project_dir/zsh/.zshrc"
-else
-  missing session-zshrc "session zshrc: $project_dir/zsh/.zshrc" required
 fi
 if [[ -r "$fastfetch_config" ]]; then
   printf 'present  %s\n' "$fastfetch_config"

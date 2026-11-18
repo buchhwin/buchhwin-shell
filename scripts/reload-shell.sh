@@ -238,14 +238,10 @@ if (( vscode_git )) && [[ -n ${GIT_ASKPASS+set} ]]; then caller_only+=(-u GIT_AS
 # agent is the caller.
 if [[ ${GIT_EDITOR-} == true ]]; then caller_only+=(-u GIT_EDITOR); fi
 if [[ -n ${CLAUDECODE+set} && -n ${COREPACK_ENABLE_AUTO_PIN+set} ]]; then caller_only+=(-u COREPACK_ENABLE_AUTO_PIN); fi
-# The zsh profile of a buchhwin checkout (launch-kitty.sh), or the one VS
-# Code's shell integration puts in front of the user's (USER_ZDOTDIR): the
-# window's, not the session's.
-if [[ -n ${ZDOTDIR:-} ]]; then
-  if [[ -x "$(dirname -- "$ZDOTDIR")/scripts/launch-kitty.sh" ]] \
-     || [[ -n ${USER_ZDOTDIR:-} && $ZDOTDIR != "$USER_ZDOTDIR" ]]; then
-    caller_only+=(-u ZDOTDIR)
-  fi
+# The zsh profile VS Code's shell integration puts in front of the user's
+# (USER_ZDOTDIR): the window's, not the session's.
+if [[ -n ${ZDOTDIR:-} && -n ${USER_ZDOTDIR:-} && $ZDOTDIR != "$USER_ZDOTDIR" ]]; then
+  caller_only+=(-u ZDOTDIR)
 fi
 # After every -u: env takes the first assignment as the end of its options.
 if [[ $shell_path != "$PATH" ]]; then caller_only+=("PATH=$shell_path"); fi

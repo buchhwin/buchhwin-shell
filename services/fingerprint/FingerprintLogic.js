@@ -200,13 +200,6 @@ function enrollLine(state, line) {
     return next
 }
 
-// Folds a whole output (several lines) into a fresh state.
-function enrollOutput(text, finger, stages, scanType) {
-    var state = enrollStart(finger, stages, scanType)
-    String(text || "").split("\n").forEach(function (line) { state = enrollLine(state, line) })
-    return state
-}
-
 // The process ended: keep a result, otherwise explain the exit.
 function enrollExited(state, exitCode, cancelled) {
     if (state.finished) return state

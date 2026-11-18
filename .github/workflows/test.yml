@@ -55,7 +55,6 @@ jobs:
           # the same order install/bootstrap.sh needs.
           dnf -y install dnf5-plugins
           dnf -y copr enable sachesi/hyprland
-          dnf -y copr enable atim/starship
           dnf -y config-manager addrepo --from-repofile=https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
           # dbus-daemon: dbus-run-session, for the services check.
           dnf -y install \
@@ -82,7 +81,7 @@ jobs:
             git config --global --add safe.directory "*"
             git config --global user.email ci@example.invalid
             git config --global user.name CI
-            # doctor.sh asks whether this machine can run the session - Kitty,
+            # doctor.sh asks whether this machine can run the session - Alacritty,
             # Brave, Dolphin. That is a fact about the machine, not about the
             # code, so the run says it skipped it rather than installing a
             # browser to satisfy a check.

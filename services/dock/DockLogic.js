@@ -98,21 +98,6 @@ function lastSegment(id) {
     return parts[parts.length - 1]
 }
 
-// Whether a desktop entry is the app of a window class. The class is what a
-// window says it is (Wayland's app id, or X11's class): the entry's id
-// (org.kde.dolphin), its StartupWMClass (crx_<app> for a web app under
-// XWayland, Code for VS Code), or the last part of a reverse-DNS name on
-// either side (dolphin, firefox for org.mozilla.firefox).
-function entryMatches(entry, cls) {
-    if (!entry || !cls) return false
-    const name = lower(cls)
-    const id = lower(entry.id)
-    const wm = lower(entry.startupClass)
-    if (!name.length || !id.length) return false
-    return name === id || (wm.length > 0 && name === wm)
-        || name === lower(lastSegment(entry.id)) || id === lower(lastSegment(cls))
-}
-
 // The app a window class belongs to: a pinned one first, in the pins' order
 // (two desktop files for one browser attach to the one that is pinned), then
 // what the lookup finds, else the class itself.
@@ -126,8 +111,11 @@ function resolve(cls, pins, lookup) {
 // again. The service keeps one for as long as its pins are the same list -
 // a new list comes with every change of the pins and every scan of the
 // desktop entries, which is what the lookup reads. The pins' names are
-// lowered once here rather than once per window and pin; the match is
-// entryMatches'.
+// lowered once here rather than once per window and pin. A pin is the app of
+// a class (Wayland's app id, or X11's class) by its id (org.kde.dolphin), its
+// StartupWMClass (crx_<app> for a web app under XWayland, Code for VS Code),
+// or the last part of a reverse-DNS name on either side (dolphin, firefox for
+// org.mozilla.firefox), whatever the case.
 //
 // `hint`: the entry a window says it is beyond its class - a Citrix session's
 // (citrixEntryFor), whose class is Wfica for every desktop. The pinned one of

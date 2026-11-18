@@ -215,7 +215,6 @@ function describeExec(arg) {
         const program = terminalProgram(match[1])
         return program.length ? titleOf(program + " in the terminal", "apps") : titleOf("Terminal")
     }
-    if (/launch-kitty\.sh\b/.test(text)) return titleOf("Kitty", "apps")
     if (/launch-alacritty\.sh\b/.test(text)) return titleOf("Alacritty", "apps")
     if (/launch-brave\.sh\b/.test(text)) return titleOf("Brave", "apps")
     if (/launch-chrome\.sh\b/.test(text)) return titleOf("Google Chrome", "apps")

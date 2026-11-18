@@ -43,17 +43,20 @@ ShellRoot {
         T.eq(D.optionValue("startOpens", "dashboard"), null, "nothing else")
 
         // ---- which app a window belongs to -------------------------------------------
+        // The match resolve() makes against a pin: the window's class against
+        // the entry's id, its StartupWMClass or a reverse-DNS name's last part.
+        const matches = (pin, cls) => { const found = D.resolve(cls, pin ? [pin] : [], null); return !!pin && !!found && found.entry === pin }
         const outlook = entry("brave-faolnafnngnfdaknnbpnkhgohbobgegn-Default", "Outlook (PWA)", "crx_faolnafnngnfdaknnbpnkhgohbobgegn")
-        T.ok(D.entryMatches(outlook, "brave-faolnafnngnfdaknnbpnkhgohbobgegn-Default"), "a web app by its Wayland app id")
-        T.ok(D.entryMatches(outlook, "crx_faolnafnngnfdaknnbpnkhgohbobgegn"), "and by its X11 class (StartupWMClass)")
-        T.ok(!D.entryMatches(outlook, "brave-browser"), "but the browser is not the web app")
-        T.ok(D.entryMatches(entry("org.mozilla.firefox"), "firefox"), "the last part of a reverse-DNS id")
-        T.ok(D.entryMatches(entry("firefox"), "org.mozilla.firefox"), "on either side")
-        T.ok(D.entryMatches(entry("com.discordapp.Discord", "", "discord"), "discord"), "a Flatpak through its WM class")
-        T.ok(D.entryMatches(entry("code", "", "Code"), "Code"), "a WM class in its own case")
-        T.ok(D.entryMatches(entry("Alacritty"), "alacritty"), "case does not matter")
-        T.ok(!D.entryMatches(entry("org.kde.dolphin"), ""), "an empty class matches nothing")
-        T.ok(!D.entryMatches(null, "x"), "no entry matches nothing")
+        T.ok(matches(outlook, "brave-faolnafnngnfdaknnbpnkhgohbobgegn-Default"), "a web app by its Wayland app id")
+        T.ok(matches(outlook, "crx_faolnafnngnfdaknnbpnkhgohbobgegn"), "and by its X11 class (StartupWMClass)")
+        T.ok(!matches(outlook, "brave-browser"), "but the browser is not the web app")
+        T.ok(matches(entry("org.mozilla.firefox"), "firefox"), "the last part of a reverse-DNS id")
+        T.ok(matches(entry("firefox"), "org.mozilla.firefox"), "on either side")
+        T.ok(matches(entry("com.discordapp.Discord", "", "discord"), "discord"), "a Flatpak through its WM class")
+        T.ok(matches(entry("code", "", "Code"), "Code"), "a WM class in its own case")
+        T.ok(matches(entry("Alacritty"), "alacritty"), "case does not matter")
+        T.ok(!matches(entry("org.kde.dolphin"), ""), "an empty class matches nothing")
+        T.ok(!matches(null, "x"), "no entry matches nothing")
         const brave = entry("brave-browser", "Brave")
         const braveFlatpak = entry("com.brave.Browser", "Brave (Flatpak)", "brave-browser")
         const lookup = cls => cls === "brave-browser" ? brave : cls === "org.kde.dolphin" ? entry("org.kde.dolphin", "Dolphin") : null

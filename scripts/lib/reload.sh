@@ -59,12 +59,12 @@ reload_for_changes() {
     fi
   fi
   # What the running shell never reads restarts nothing: the page's own files
-  # (.github/, LICENSE, the Markdown), the tests and installers, the zsh files
-  # and completion a terminal reads when it starts, and the units above.
+  # (.github/, LICENSE, the Markdown), the tests and installers, the zsh
+  # completion a terminal reads when it starts, and the units above.
   # scripts/ stays: the Bluetooth agent, the clipboard bridge and the KDE
   # Connect helper are started by the running shell from these files, and
   # only a restart starts them from the new ones.
-  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/sddm/|\.gitignore$|\.github/|LICENSE$|shell-completion/|zsh/|systemd/)' <<<"$changed"; then
+  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/sddm/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/)' <<<"$changed"; then
     printf 'No shell files changed; the shell keeps running.\n'
   elif ! hyprland_session >/dev/null; then
     # A deploy from Plasma (or from a terminal whose Hyprland has gone): no

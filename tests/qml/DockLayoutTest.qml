@@ -92,7 +92,6 @@ ShellRoot {
         T.eq(dock.pins.length, 5, "five pins")
         dock = L.dockUnpin(dock, "org.kde.kate.desktop")
         T.eq(dock.pins, fresh.pins, "unpinned by id, .desktop or not")
-        T.ok(L.dockPinned(fresh, "@terminal") && !L.dockPinned(fresh, "x"), "dockPinned")
         const full = L.sanitizeDock({ pins: Array.from({ length: L.DOCK_PIN_LIMIT }, (_, i) => "app" + i) })
         T.eq(L.dockPinAt(full, "more").pins, full.pins, "nothing new past the limit")
         T.eq(L.dockPinAt(full, "app5", 0).pins[0], "app5", "but a pinned one still moves")

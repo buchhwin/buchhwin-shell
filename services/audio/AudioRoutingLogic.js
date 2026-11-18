@@ -54,10 +54,6 @@ function applyLine(entries, line) {
     return next
 }
 
-function parseMetadata(text) {
-    return String(text || "").split("\n").reduce((entries, line) => applyLine(entries, line), {})
-}
-
 // Sinks are { id, name, serial }. Returns the node.name of the sink the
 // stream is routed to, or "" when it follows the default output (no entry,
 // "-1", or a target that no longer exists).
@@ -117,10 +113,6 @@ function outputOptions(sinks, defaultLabel) {
         if (sink && sink.name) options.push({ value: sink.name, label: sink.label || sink.name })
     }
     return options
-}
-
-function isMeterStream(name) {
-    return name === METER_NODE
 }
 
 // node.name of the media popup's visualizer (cava, services/media/

@@ -31,8 +31,8 @@
 # child, survives the caller and can be watched by its name. It starts with
 # the user manager's environment - the session's, which session-init.sh
 # imports - plus the display, the locale, the XDG directories and the zsh
-# profile of the caller (the session's zsh for kitty), which the manager may
-# not have or have otherwise.
+# profile of the caller (ZDOTDIR), which the manager may not have or have
+# otherwise.
 set -euo pipefail
 # The application gets the session's environment back, not the shell's own
 # settings (scripts/lib/app-env.sh). Without the file it runs as it did, and

@@ -7,20 +7,17 @@
 # first command.
 bootstrap_packages=(dnf5-plugins)
 
-# Hyprland is not in Fedora's repositories; Quickshell is. Neither is Starship,
-# the session's prompt - it was in this list from
-# the start and only ever resolved because the machine it was written on had
-# the Copr enabled already. A run against a fresh Fedora found it, which is
-# what that check is for. Brave ships its own repository, because the native
-# build is wanted rather than the Flatpak.
-repos=(sachesi/hyprland atim/starship)
+# Hyprland is not in Fedora's repositories; Quickshell is. Brave ships its own
+# repository, because the native build is wanted rather than the Flatpak.
+repos=(sachesi/hyprland)
 brave_repofile="https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo"
 
 core=(hyprland quickshell)
 
 packages=(
-  # terminal and prompt; zsh/.zshrc sources both plugins when they are there
-  kitty zsh starship fastfetch zsh-autosuggestions zsh-syntax-highlighting
+  # the terminal, the shell the completion is for (shell-completion/), and
+  # fastfetch, whose logo the start menu and the lock screen show
+  alacritty zsh fastfetch
   # the backends the shell drives
   brightnessctl wireplumber pipewire-utils playerctl NetworkManager
   # the alarm clock a timer rings with, and the notification sounds (pw-play)
@@ -75,7 +72,7 @@ extras=(
                               # NOT switched; system-install.sh --use-sddm does
                               # that, on purpose and separately)
   python3-kf6-kcoreaddons python3-kf6-kcalendarcore  # writing calendar events
-  cmatrix cava                # terminal extras that follow the shell accent
+  cmatrix cava                # terminal extras; cava draws the visualizer
 )
 
 # Without these, Super+B and Super+E point at nothing on a fresh system.

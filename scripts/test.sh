@@ -39,12 +39,8 @@ for script in "$project_dir"/scripts/*.sh "$project_dir"/install/*.sh \
   bash -n "$script"
 done
 sh -n "$project_dir/session/buchhwin-shell-session-wrapper"
-# Every terminal of the session sources buchhwin.zsh (through zsh/.zshrc, and
-# a personal .zshrc as shell.zsh): a slip there breaks every terminal's start.
-for script in "$project_dir/zsh/.zshrc" "$project_dir/zsh/buchhwin.zsh" "$project_dir/zsh/plasma.zshrc" \
-  "$project_dir/shell-completion/_buchhwin"; do
-  zsh -n "$script"
-done
+# The zsh completion of `buchhwin` (install.sh links it into site-functions).
+zsh -n "$project_dir/shell-completion/_buchhwin"
 sh -n "$project_dir/session/pam/buchhwin-lid-closed"
 
 printf '== Hyprland configuration\n'
@@ -188,7 +184,6 @@ printf '== Installers and session launcher\n'
 "$project_dir/tests/bootstrap-test.sh"
 "$project_dir/tests/build-hyprland-test.sh"
 "$project_dir/tests/sddm-theme-install-test.sh"
-"$project_dir/tests/plasma-terminal-test.sh"
 "$project_dir/tests/session-launcher-test.sh"
 "$project_dir/tests/deploy-test.sh"
 "$project_dir/tests/doctor-test.sh"
@@ -216,13 +211,13 @@ printf '== Lid installers\n'
 
 printf '== Environment\n'
 # doctor.sh asks whether **this machine** can run the session - Hyprland,
-# Quickshell, Kitty, the QML modules. That is a fact about the machine, not
+# Quickshell, Alacritty, the QML modules. That is a fact about the machine, not
 # about the code, so a container that only builds and tests says so rather
 # than installing a desktop to satisfy a check. Brave, Dolphin and the
 # backends are said, not failed (tests/doctor-test.sh holds doctor.sh itself
 # to that, on any machine).
 if [[ ${BUCHHWIN_SKIP_ENVIRONMENT:-0} == 1 ]]; then
-  note_skip 'Environment (doctor.sh checks a session host: Hyprland, Quickshell, Kitty; BUCHHWIN_SKIP_ENVIRONMENT=1)'
+  note_skip 'Environment (doctor.sh checks a session host: Hyprland, Quickshell, Alacritty; BUCHHWIN_SKIP_ENVIRONMENT=1)'
 else
   "$project_dir/scripts/doctor.sh" >/dev/null || { "$project_dir/scripts/doctor.sh"; exit 1; }
   printf 'doctor ok\n'

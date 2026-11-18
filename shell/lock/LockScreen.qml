@@ -615,9 +615,8 @@ Scope {
     }
 
     // The helper is asked only for a logo that can be a picture
-    // (LockLogic.logoMayBePicture). The file as fastfetch-image.py writes it
-    // is plain JSON; one with comments in it cannot be read here and is
-    // asked about as before.
+    // (LockLogic.logoMayBePicture). A plain-JSON file is read here; one with
+    // comments in it cannot be, and is asked about as before.
     property bool logoMayBePicture: false
     FileView {
         path: Paths.configDir + "/fastfetch.jsonc"

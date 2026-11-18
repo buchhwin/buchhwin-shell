@@ -81,7 +81,6 @@ ShellRoot {
         T.ok(g.planet <= 50 && g.planet === 0.4 * 100, "the planet in the middle, 0.4 of the height")
         T.near(g.ringA / g.planet, 2.35, "the ring 2.35 times the planet", 0.01)
         T.eq(S.saturnGeometry(354, 100).planet, 40, "a wider box: the height decides")
-        T.eq([S.saturnWidth(22), S.saturnWidth(0)], [39, 0], "the width for a height")
 
         // ---- all apps -----------------------------------------------------------------
         T.eq(["Ärger", "émail", "7-Zip", "", "zsh", "Ωmega"].map(S.letterOf), ["A", "E", "#", "#", "Z", "Ω"], "letters")

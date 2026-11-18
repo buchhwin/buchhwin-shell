@@ -25,7 +25,8 @@ ShellRoot {
               R.parseLine("delete property: id:90 key:target.object"), R.parseLine("")], [null, null, null, null], "other lines ignored")
         T.eq(R.parseLine("update: id:5 key:'k' value:'(null)' type:'(null)'").value, null, "null value")
 
-        const entries = R.parseMetadata(dump)
+        // A whole `pw-metadata` dump, folded line by line as the monitor does.
+        const entries = dump.split("\n").reduce((folded, line) => R.applyLine(folded, line), {})
         T.eq(Object.keys(entries).sort(), ["0", "90", "91", "92", "93", "94"], "subjects")
         T.eq(entries["94"]["media.title"].value, "it's got 'quotes'", "quotes inside values")
         T.eq(entries["91"]["target.object"].type, "", "(null) type")
@@ -68,7 +69,6 @@ ShellRoot {
 
         T.eq(R.outputOptions([{ name: "a", label: "Speaker" }, { name: "", label: "broken" }, { name: "b" }], "Default output"),
              [{ value: "", label: "Default output" }, { value: "a", label: "Speaker" }, { value: "b", label: "b" }], "selector options")
-        T.ok(R.isMeterStream("buchhwin-shell-level-meter") && !R.isMeterStream("pw-record"), "level meter stream")
         T.finish("AudioRoutingTest")
     }
 }

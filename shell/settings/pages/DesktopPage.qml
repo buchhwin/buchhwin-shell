@@ -184,8 +184,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Alacritty"
         hint: "Alacritty keeps its own configuration."
-        // kitty's transparency is kitty/kitty.conf's; this one is laid over
-        // the account's Alacritty configuration (scripts/launch-alacritty.sh).
+        // Laid over the account's Alacritty configuration (scripts/launch-alacritty.sh).
         SettingRow {
             label: "Transparency"
             hint: "Alacritty takes this transparency when it is your terminal (" + ShortcutService.keyHint("SUPER + RETURN", true) + ")"

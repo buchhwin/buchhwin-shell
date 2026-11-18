@@ -173,14 +173,14 @@ grep -q '^busctl --user --auto-start=no list' "$work/calls.log" || fail "start-s
 deployed=$(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD)
 
 # What the running shell never reads restarts nothing: the page's files, the
-# terminals' zsh files, the completion. A unit change reloads the user
+# terminals' zsh completion. A unit change reloads the user
 # manager instead (the shell never loads the units).
-mkdir -p "$dev/.github" "$dev/zsh" "$dev/systemd"
-echo "x" >> "$dev/.github/note.txt"; echo "# x" >> "$dev/zsh/buchhwin.zsh"; echo "x" >> "$dev/LICENSE"
+mkdir -p "$dev/.github" "$dev/shell-completion" "$dev/systemd"
+echo "x" >> "$dev/.github/note.txt"; echo "# x" >> "$dev/shell-completion/_buchhwin"; echo "x" >> "$dev/LICENSE"
 git -C "$dev" add -A && git -C "$dev" commit --quiet -m "chore: page and terminal files"
 : > "$work/calls.log"
 out=$(deploy --no-test)
-grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of .github/, zsh/ and LICENSE restarted the shell"
+grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of .github/, shell-completion/ and LICENSE restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
 echo "# x" >> "$dev/systemd/buchhwin-shell-session.target"
 git -C "$dev" commit --quiet -am "chore: a unit"

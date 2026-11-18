@@ -32,7 +32,7 @@ home="$sandbox/home"
 checkout="$home/.local/share/buchhwin-shell-stable"
 link="$home/.local/share/buchhwin-shell"
 mkdir -p "$checkout"
-for part in install session scripts scripts/lib shell-completion zsh systemd config session/xdg-desktop-portal; do
+for part in install session scripts scripts/lib shell-completion systemd config session/xdg-desktop-portal; do
   mkdir -p "$checkout/$part"
 done
 cp "$project_dir/install/install.sh" "$checkout/install/"
@@ -41,7 +41,7 @@ cp "$project_dir/scripts/lib/autostart-skip.sh" "$checkout/scripts/lib/"
 # The real one, not a stub: the checks below read its contents.
 cp "$project_dir/config/fastfetch.jsonc" "$checkout/config/"
 for file in session/buchhwin-shell-session scripts/buchhwin shell-completion/_buchhwin \
-  zsh/buchhwin.zsh systemd/buchhwin-shell-session.target \
+  systemd/buchhwin-shell-session.target \
   systemd/buchhwin-shell-autostart.target systemd/autostart-skip.conf \
   session/xdg-desktop-portal/buchhwin-shell-portals.conf; do
   : > "$checkout/$file"
@@ -65,8 +65,8 @@ if command -v systemd-escape >/dev/null 2>&1; then
 fi
 check '[[ $(readlink -f -- "$link") == "$checkout" ]]' 'the session link points at the checkout'
 
-# A machine with no dwl configuration gets the shipped one. Without it
-# zsh/buchhwin.zsh passes no --config at all and none of the session's
+# A machine with no dwl configuration gets the shipped one, whose logo the
+# start menu and the lock screen read; without it none of the session's
 # Fastfetch look applies, which is what a fresh install used to get.
 fastfetch="$XDG_CONFIG_HOME/buchhwin-shell/fastfetch.jsonc"
 check '[[ -r "$fastfetch" ]]' 'a fresh install has a Fastfetch configuration'
@@ -114,7 +114,7 @@ HOME="$xdghome" XDG_CONFIG_HOME="$sandbox/xdg/config" XDG_DATA_HOME="$sandbox/xd
   || { printf 'FAIL install: --apply with XDG dirs elsewhere exited non-zero\n'; cat "$sandbox/xdg.log"; exit 1; }
 check '[[ -L "$sandbox/xdg/config/systemd/user/buchhwin-shell-session.target" ]]' 'the systemd target goes under XDG_CONFIG_HOME'
 check '[[ -L "$sandbox/xdg/config/xdg-desktop-portal/buchhwin-shell-portals.conf" ]]' 'the portal configuration too'
-check '[[ -L "$sandbox/xdg/config/buchhwin-shell/shell.zsh" ]]' 'and the zsh fragment'
+check '[[ ! -e "$sandbox/xdg/config/buchhwin-shell/shell.zsh" ]]' 'and no zsh fragment (the terminal is the account'"'"'s own)'
 check '[[ -f "$sandbox/xdg/config/buchhwin-shell/layout.json" ]]' 'layout.json is created under XDG_CONFIG_HOME'
 check '[[ -r "$sandbox/xdg/config/buchhwin-shell/fastfetch.jsonc" ]]' 'the Fastfetch configuration too'
 check '[[ ! -e "$xdghome/.config" ]]' 'nothing is written to ~/.config when XDG_CONFIG_HOME is elsewhere'

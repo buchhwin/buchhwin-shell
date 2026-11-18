@@ -33,9 +33,10 @@ set -euo pipefail
 self=${BASH_SOURCE[0]}
 [[ $self == /* && ! -L $self ]] || self=$(readlink -f -- "$self")
 project_dir=${self%/*/*}
-# `--unit NAME` first, as for launch-kitty.sh: the window runs as a transient
-# user service of that name (scripts/launch-app.sh) - the terminals of
-# Settings > Updates, through scripts/launch-terminal.sh.
+# `--unit NAME` first: the window runs as a transient user service of that
+# name, outside the caller's process tree (scripts/launch-app.sh) - the
+# terminals of Settings > Updates, through scripts/launch-terminal.sh, whose
+# pacman must outlive a shell restart.
 unit_args=()
 if [[ ${1:-} == --unit ]]; then
   unit_args=(--unit "${2:?launch-alacritty: --unit needs a name}")

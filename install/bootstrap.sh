@@ -83,7 +83,7 @@ font_packages=()
 app_defaults=(
   "files:org.kde.dolphin.desktop"
   "browser:brave-browser.desktop"
-  "terminal:kitty.desktop"
+  "terminal:Alacritty.desktop"
   "video:vlc.desktop"
   "music:vlc.desktop"
   "pdf:org.kde.okular.desktop"
@@ -97,8 +97,8 @@ app_defaults=(
 # - "FiraCode Nerd Font Propo" is what the shell asks for by name
 #   (theme/Typography.qml); without it every glyph in the interface is an
 #   empty box, so this is not an extra.
-# - "JetBrainsMono Nerd Font" is the terminal face (kitty/kitty.conf,
-#   terminal/alacritty.toml).
+# - "JetBrainsMono Nerd Font" is the terminal face (Alacritty's, from the
+#   account's own configuration: prompt and Fastfetch glyphs).
 # Only the faces named are extracted: each archive holds a few hundred files.
 # One release, pinned and checked like the fetched binaries: every program
 # parses these files, and "latest" changes under the list - a release that

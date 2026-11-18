@@ -289,6 +289,12 @@ printf '[Default Applications]\ninode/directory=kitty-open.desktop;\n' > "$xdg/c
 step7_out=$(step7 files:org.kde.dolphin.desktop) || true
 check "kitty's helper as a choice is replaced ($step7_out)" \
   '[[ $step7_out == *"+ files     org.kde.dolphin.desktop"* ]] && grep -qx "inode/directory=org.kde.dolphin.desktop;" "$session_list"'
+# The session's terminal is Alacritty: the one step 7 names, and the one a
+# session without a choice gets (default-apps.py's fallback).
+check 'step 7 names Alacritty for the terminal' 'grep -qx "  \"terminal:Alacritty.desktop\"" "$script"'
+desktop_entry Alacritty.desktop Alacritty 'Categories=System;TerminalEmulator;'
+step7_out=$(step7 terminal:Alacritty.desktop) || true
+check "without a choice the terminal is Alacritty already ($step7_out)" '[[ $step7_out == *"terminal  keeps Alacritty.desktop"* ]]'
 
 # ---- what a system without Plasma needs -----------------------------------
 # Each of these came only through Plasma's own packages: without them a fresh
@@ -297,15 +303,15 @@ check "kitty's helper as a choice is replaced ($step7_out)" \
 # no emoji, no user directories, no power profiles and no NetworkManager
 # secret agent.
 for package in pipewire-audio pipewire-pulse qt6-imageformats bluez xdg-desktop-portal-gtk \
-  noto-fonts-emoji xdg-user-dirs power-profiles-daemon network-manager-applet plasma-nm; do
+  noto-fonts-emoji xdg-user-dirs power-profiles-daemon network-manager-applet plasma-nm alacritty; do
   check "Arch installs $package" 'grep -qx "$package" <<<"$arch_list"'
 done
 for package in qt6-qtimageformats bluez xdg-desktop-portal-gtk google-noto-color-emoji-fonts xdg-user-dirs \
-  network-manager-applet plasma-nm zsh-autosuggestions zsh-syntax-highlighting; do
+  network-manager-applet plasma-nm alacritty; do
   check "Fedora installs $package" 'grep -qx "$package" <<<"$fedora_list"'
 done
 for package in qt6-imageformats bluez xdg-desktop-portal-gtk google-noto-coloremoji-fonts xdg-user-dirs \
-  NetworkManager-applet plasma6-nm; do
+  NetworkManager-applet plasma6-nm alacritty; do
   check "Leap installs $package" 'grep -qx "$package" <<<"$leap_list"'
 done
 # Not in Leap 16.0's repo-oss: the run would stop at a name zypper cannot find.
@@ -427,9 +433,9 @@ provided() {   # provided MISSING OWNERS PACKAGE...: pkg_install_safe arch, --ap
     pkg_install_safe arch "$@"
   ) 2>&1
 }
-out=$(provided "kitty" "quickshell=quickshell-git" quickshell kitty) && provided_status=0 || provided_status=$?
+out=$(provided "alacritty" "quickshell=quickshell-git" quickshell alacritty) && provided_status=0 || provided_status=$?
 check "Arch installs only what nothing installed provides (status $provided_status: $out)" \
-  '[[ $provided_status -eq 0 && $out == *"RUN sudo pacman -S --needed kitty"* && $out != *"--needed quickshell"* ]]'
+  '[[ $provided_status -eq 0 && $out == *"RUN sudo pacman -S --needed alacritty"* && $out != *"--needed quickshell"* ]]'
 check 'and says which installed package stands in' '[[ $out == *"quickshell: quickshell-git is installed and provides it; left alone"* ]]'
 out=$(provided "" "pulse-native-provider=pulseaudio" pipewire-pulse) && provided_status=0 || provided_status=$?
 check "PipeWire's PulseAudio server is left out where PulseAudio runs (status $provided_status: $out)" \
@@ -438,7 +444,7 @@ check 'it is asked for by what it provides' 'grep -qx -- "-T pulse-native-provid
 out=$(provided "pulse-native-provider" "" pipewire-pulse) && provided_status=0 || provided_status=$?
 check "and installed where nothing provides a PulseAudio server (status $provided_status: $out)" \
   '[[ $out == *"RUN sudo pacman -S --needed pipewire-pulse"* ]]'
-out=$(provided "" "" kitty quickshell) && provided_status=0 || provided_status=$?
+out=$(provided "" "" alacritty quickshell) && provided_status=0 || provided_status=$?
 check "a list that is all installed installs nothing (status $provided_status: $out)" \
   '[[ $provided_status -eq 0 && $out != *RUN* && $out == *"every package on the list is installed already"* ]]'
 # A dry run where there is no pacman to ask (a preview on another system):
@@ -447,9 +453,9 @@ check "a list that is all installed installs nothing (status $provided_status: $
 nopacman_bin="$provides_bin/nopacman"
 mkdir -p "$nopacman_bin"
 ln -s "$(command -v grep)" "$nopacman_bin/grep"
-out=$( (apply=false; run() { printf 'RUN %s\n' "$*"; }; . "$lib"; PATH="$nopacman_bin"; pkg_install_safe arch kitty quickshell) 2>&1 ) || true
+out=$( (apply=false; run() { printf 'RUN %s\n' "$*"; }; . "$lib"; PATH="$nopacman_bin"; pkg_install_safe arch alacritty quickshell) 2>&1 ) || true
 check "without a pacman to ask, the dry run names the whole list ($out)" \
-  '[[ $out == *"RUN sudo pacman -S --needed kitty quickshell"* ]]'
+  '[[ $out == *"RUN sudo pacman -S --needed alacritty quickshell"* ]]'
 
 # ---- Leap: a Hyprland build that does not happen ---------------------------------
 # The build refuses while a session runs from its prefix (a re-run from the

@@ -414,9 +414,9 @@ Singleton {
             "securityKey": "auto"
         },
         "terminal": {
-            // The transparency of the session's terminals: kitty takes it from
-            // kitty/kitty.conf, Alacritty from scripts/launch-alacritty.sh, which
-            // reads this with jq and lays it over the account's own file.
+            // The transparency of the session's terminal: Alacritty takes it from
+            // scripts/launch-alacritty.sh, which reads this with jq and lays
+            // it over the account's own file.
             "opacity": 0.8,
             // A new Alacritty window comes from one running Alacritty
             // (`alacritty msg create-window` into an `alacritty --daemon`)

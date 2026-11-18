@@ -30,8 +30,8 @@ ShellRoot {
         T.near(model[2].aspect, 1920 / 1080, "rotated monitor aspect", 1e-9)
         T.eq([model[0].active, model[1].active, model[2].active], [true, false, true], "active workspaces per monitor")
         T.eq(model[2].monitor, "DP-1", "monitor name")
-        T.eq(O.flatWindows(model, "").map(w => w.title), ["Brave", "Kitty", "Notes"], "reading order")
-        T.eq(O.flatWindows(model, "KATE").map(w => w.title), ["Notes"], "search matches class case-insensitively")
+        T.eq([O.matches(model[2].windows[0], "KATE"), O.matches(model[0].windows[0], "KATE")], [true, false],
+             "search matches class case-insensitively")
         T.eq(O.nextFreeWorkspace(model), 4, "next free workspace")
         T.eq(O.nextFreeWorkspace(O.build([], monitors, [{ id: 2, monitorID: 0 }])), 1, "gaps are reused")
         T.eq(O.normalizeAddress("0xABC"), "abc", "address normalisation")

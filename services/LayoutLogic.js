@@ -1415,16 +1415,6 @@ function lowerToMost(item, most) {
     return item
 }
 
-function moveTile(kind, surface, id, delta) {
-    const next = copyTiles(kind, surface)
-    const index = findTile(kind, next, id)
-    const target = index + delta
-    if (index < 0 || target < 0 || target >= next[kind.zone].length) return next
-    const moved = next[kind.zone].splice(index, 1)[0]
-    next[kind.zone].splice(target, 0, moved)
-    return next
-}
-
 function moveTileTo(kind, surface, id, index) {
     const next = copyTiles(kind, surface)
     const from = findTile(kind, next, id)
@@ -1493,7 +1483,6 @@ function sanitizeQuick(quick) { return sanitizeTiles(QUICK, quick) }
 function quickItems(quick) { return tileItems(QUICK, quick) }
 function quickTypes(quick) { return tileTypes(QUICK, quick) }
 function setQuickTileSize(quick, id, w, h) { return setTileSize(QUICK, quick, id, w, h) }
-function moveQuickTile(quick, id, delta) { return moveTile(QUICK, quick, id, delta) }
 function moveQuickTileTo(quick, id, index) { return moveTileTo(QUICK, quick, id, index) }
 function removeQuickTile(quick, id) { return removeTile(QUICK, quick, id) }
 function addQuickTile(quick, type, alsoKnown) { return addTile(QUICK, quick, type, alsoKnown) }
@@ -1641,10 +1630,6 @@ function dockHasType(dock, type) {
     if (!dock || typeof dock !== "object") return false
     return ["left", "center", "right"].some(zone => Array.isArray(dock[zone]) && dock[zone].some(pill =>
         pill && Array.isArray(pill.items) && pill.items.some(item => item && item.type === type)))
-}
-
-function dockPinned(dock, pin) {
-    return copyDock(dock).pins.indexOf(String(pin || "").replace(/\.desktop$/, "")) >= 0
 }
 
 // Dock presets (config/dock-presets/*.json): its options in settings.json

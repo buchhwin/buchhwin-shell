@@ -15,10 +15,9 @@ brave_repofile=""
 core=(hyprland quickshell xdg-desktop-portal-hyprland)
 
 packages=(
-  # terminal and prompt
-  kitty zsh starship fastfetch
-  # zsh/.zshrc sources both; Arch keeps them under /usr/share/zsh/plugins
-  zsh-autosuggestions zsh-syntax-highlighting
+  # the terminal, the shell the completion is for (shell-completion/), and
+  # fastfetch, whose logo the start menu and the lock screen show
+  alacritty zsh fastfetch
   # the backends the shell drives; pw-metadata is in pipewire, pw-record (the
   # level meter in Settings > Audio) in pipewire-audio, which also carries
   # the ALSA devices WirePlumber finds the sound cards through - without it a
@@ -90,7 +89,7 @@ extras=(
   hyprland-guiutils           # Hyprland's own dialogs
   sddm                        # the login screen theme (the display manager is
                               # NOT switched); Arch's sddm is the Qt 6 build
-  cmatrix cava                # terminal extras that follow the shell accent
+  cmatrix cava                # terminal extras; cava draws the visualizer
 )
 
 app_packages=(dolphin vlc okular gwenview ark)

@@ -78,7 +78,7 @@ On Arch, Settings › Updates shows the Arch news to read before an upgrade, mar
 | Distribution | Notes |
 | --- | --- |
 | **Arch Linux** | Everything comes from the official repositories. Brave comes from the AUR (`brave-bin`, through paru or yay). Bluetooth needs `sudo systemctl enable --now bluetooth` once. |
-| **Fedora 44** | Hyprland and Starship come from Coprs (`sachesi/hyprland`, `atim/starship`) and Brave from its RPM repository. Quickshell is Fedora's own package, a 0.2.1 snapshot from February 2026 (the shell is made on 0.3). |
+| **Fedora 44** | Hyprland comes from a Copr (`sachesi/hyprland`) and Brave from its RPM repository. Quickshell is Fedora's own package, a 0.2.1 snapshot from February 2026 (the shell is made on 0.3). |
 | **openSUSE Leap 16.0** | Quickshell comes from OBS. Hyprland 0.56 is built from pinned sources into `~/.local/opt/buchhwin-hyprland`, and `install/build-hyprland-leap.sh --remove --apply` removes it again. A later 16.x is untried and needs `--distro opensuse-leap`. |
 
 Re-running is safe. Derivatives such as EndeavourOS or CachyOS need `--distro arch`.
@@ -90,13 +90,13 @@ Re-running is safe. Derivatives such as EndeavourOS or CachyOS need `--distro ar
 | `--skip-fonts` | leave fonts alone: no font packages, no Nerd Fonts download |
 | `--distro NAME` | `arch`, `fedora` or `opensuse-leap` instead of detecting it |
 
-The default apps it sets (Brave, Dolphin, kitty, VLC, Okular, Gwenview, Ark) apply to
+The default apps it sets (Brave, Dolphin, Alacritty, VLC, Okular, Gwenview, Ark) apply to
 this session only. Plasma keeps its own.
 
 </details>
 
 <details>
-<summary><b>Step by step, login theme, Plasma terminal</b></summary>
+<summary><b>Step by step, login theme</b></summary>
 
 <br>
 
@@ -123,11 +123,6 @@ sudo ./install/system-install.sh --sddm-theme              # wallpaper from your
 sudo ./install/system-install.sh --sddm-theme --use-sddm   # also make SDDM the display manager
 sudo ./install/system-install.sh --sddm-theme-remove       # undo
 ```
-
-**Plasma terminal:** `./install/plasma-terminal.sh --apply` gives Plasma the same kitty,
-zsh and Starship setup and backs up existing files. A file that is a symlink (a dotfiles
-checkout) is kept, and so is Plasma's terminal when its KDE files are links; `--force`
-replaces them.
 
 </details>
 

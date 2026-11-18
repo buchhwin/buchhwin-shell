@@ -56,7 +56,6 @@ links=(
   "$link_dir/session/buchhwin-shell-session:$HOME/.local/bin/buchhwin-shell-session"
   "$link_dir/scripts/buchhwin:$HOME/.local/bin/buchhwin"
   "$link_dir/shell-completion/_buchhwin:$data_home/zsh/site-functions/_buchhwin"
-  "$link_dir/zsh/buchhwin.zsh:$config_home/buchhwin-shell/shell.zsh"
   "$link_dir/systemd/buchhwin-shell-session.target:$config_home/systemd/user/buchhwin-shell-session.target"
   "$link_dir/systemd/buchhwin-shell-autostart.target:$config_home/systemd/user/buchhwin-shell-autostart.target"
   "$link_dir/session/xdg-desktop-portal/buchhwin-shell-portals.conf:$config_home/xdg-desktop-portal/buchhwin-shell-portals.conf"
@@ -80,8 +79,7 @@ fastfetch_source="$config_home/buchhwin-dwl/fastfetch.jsonc"
 fastfetch_target="$config_home/buchhwin-shell/fastfetch.jsonc"
 # What a machine without a dwl configuration gets. Shipped rather than copied,
 # so a fresh install has the greeting the session was designed around instead
-# of Fastfetch's own defaults - `zsh/buchhwin.zsh` only passes --config when
-# this file exists, so without it nothing here applies at all.
+# of Fastfetch's own defaults: the start menu and the lock screen read its logo.
 fastfetch_default="$link_dir/config/fastfetch.jsonc"
 
 if ! $apply; then
@@ -137,11 +135,6 @@ systemctl --user daemon-reload 2>/dev/null \
 
 # The completion only loads when zsh looks in the user's site-functions. Say so
 # instead of editing the user's .zshrc.
-# The wrappers reach a personal .zshrc only when it sources the fragment.
-if [[ -r "$HOME/.zshrc" ]] && ! grep -q 'buchhwin-shell/shell.zsh' "$HOME/.zshrc"; then
-  printf 'For fastfetch, cmatrix and cava in the shell accent, add this line to ~/.zshrc:\n  source %s\n' \
-    "$config_home/buchhwin-shell/shell.zsh"
-fi
 
 completion_dir="$data_home/zsh/site-functions"
 zsh_fpath=$(zsh -c "print -l \$fpath" 2>/dev/null) || zsh_fpath=""
@@ -173,5 +166,5 @@ else
   printf 'No Fastfetch configuration found; Fastfetch uses its defaults.\n'
 fi
 
-printf 'Global Kitty settings were not changed; the session uses %s directly.\n' "$link_dir/kitty/kitty.conf"
+printf 'The terminal is Alacritty with your own configuration; nothing of it was changed.\n'
 printf 'Install the SDDM entry separately with: sudo %s/install/system-install.sh\n' "$project_dir"

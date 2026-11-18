@@ -54,7 +54,7 @@ ShellRoot {
         const swipe = F.enrollLine(F.enrollStart("left-thumb", 0, "swipe"), "Enroll result: enroll-stage-passed")
         T.eq(swipe.message, "Swipe your finger again (1)", "swipe without a stage count")
 
-        const done = F.enrollOutput(enrollSample.text(), "right-index-finger", 8, "press")
+        const done = root.enrollOutput(enrollSample.text(), "right-index-finger", 8, "press")
         T.eq([done.phase, done.success, done.finished, done.stage, done.retries], ["done", true, true, 8, 3], "synthetic enrollment completes")
         T.eq(done.message, "Enrolled. This finger now unlocks the lock screen.", "completed message")
         T.eq(F.progress(done), 1, "full progress")
@@ -78,12 +78,12 @@ ShellRoot {
         T.eq([duplicate.phase, duplicate.error, duplicate.success], ["failed", true, false], "duplicate fails")
         T.eq(F.enrollLine(state, "Enroll result: enroll-failed").message, "Enrollment failed. Try again.", "failed message")
 
-        const denied = F.enrollOutput(deniedSample.text(), "right-index-finger", 8, "press")
+        const denied = root.enrollOutput(deniedSample.text(), "right-index-finger", 8, "press")
         T.eq([denied.phase, denied.error], ["failed", true], "polkit denial fails")
         T.eq(denied.message, "Permission was denied. Confirm the password dialog to change fingerprints.", "polkit denial message")
-        T.eq(F.enrollOutput("failed to claim device: GDBus.Error:net.reactivated.Fprint.Error.AlreadyInUse: Device was already claimed", "right-thumb", 8, "press").message,
+        T.eq(root.enrollOutput("failed to claim device: GDBus.Error:net.reactivated.Fprint.Error.AlreadyInUse: Device was already claimed", "right-thumb", 8, "press").message,
              "The fingerprint reader is busy. Close other fingerprint apps and try again.", "busy reader")
-        T.eq(F.enrollOutput("Impossible to enroll: GDBus.Error:net.reactivated.Fprint.Error.NoSuchDevice: No devices available", "right-thumb", 8, "press").message,
+        T.eq(root.enrollOutput("Impossible to enroll: GDBus.Error:net.reactivated.Fprint.Error.NoSuchDevice: No devices available", "right-thumb", 8, "press").message,
              "No fingerprint reader found", "no reader while enrolling")
 
         // Process exit
@@ -201,6 +201,13 @@ ShellRoot {
 
     // `grep -H "" buchhwin-lock system-auth` as the shell reads it on Arch;
     // null leaves a file out.
+    // A whole enrollment's output folded line by line, as the service reads it.
+    function enrollOutput(text, finger, stages, scanType) {
+        let state = F.enrollStart(finger, stages, scanType)
+        String(text || "").split("\n").forEach(line => { state = F.enrollLine(state, line) })
+        return state
+    }
+
     function read(lock, system) {
         const prefix = (path, text) => text === null ? ""
             : text.replace(/\n$/, "").split("\n").map(line => path + ":" + line).join("\n") + "\n"

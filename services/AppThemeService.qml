@@ -41,10 +41,6 @@ Singleton {
     readonly property bool dark: Logic.effectiveDark(SettingsService.theme, clock.hours,
                                                      SunService.ready ? SunService.night : null)
     readonly property string statePath: Paths.stateDir + "/apptheme.json"
-    // Light or dark as the shell has it now, for the terminals it starts
-    // (scripts/launch-kitty.sh, round 21): with "auto" they guessed by the
-    // clock and ignored the sun, so kitty could be light under a dark shell.
-    readonly property string themeNowPath: Paths.stateDir + "/theme"
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Paths.home + "/.config"
     readonly property string autostartPath: configHome + "/autostart/" + Logic.AUTOSTART_NAME
     readonly property string autostartText: Logic.autostartEntry(Paths.script("apptheme-restore.py"))
@@ -82,10 +78,7 @@ Singleton {
     onEnabledChanged: schedule()
     onAccentEnabledChanged: schedule()
     onAccentChanged: if (accentEnabled) schedule()
-    onDarkChanged: {
-        themeNow.write()
-        if (enabled) schedule()
-    }
+    onDarkChanged: if (enabled) schedule()
     onRestoreOnLogoutChanged: schedule()
     Connections {
         target: SettingsService
@@ -153,18 +146,6 @@ Singleton {
         }
         queue = next.commands
         runNext()
-    }
-
-    FileView {
-        id: themeNow
-        path: root.themeNowPath
-        blockLoading: true
-        printErrors: false
-        function write() {
-            const text = (root.dark ? "dark" : "light") + "\n"
-            if (themeNow.text() !== text) themeNow.setText(text)
-        }
-        Component.onCompleted: write()
     }
 
     function writeState(next) {

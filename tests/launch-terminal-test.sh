@@ -3,8 +3,8 @@ set -euo pipefail
 # scripts/launch-terminal.sh: a command in the session's terminal (Settings >
 # Default apps), with each terminal's own words for holding the window, its
 # title and the command; in the foreground, through launch-app.sh (the
-# session's environment, a scope or --unit's service), and kitty when nothing
-# is set or the terminal is missing. Stub terminals record what they get; the
+# session's environment, a scope or --unit's service), and Alacritty when
+# nothing is set or the terminal is missing. Stub terminals record what they get; the
 # default comes from scripts/lib/default-terminal.sh - the real default-apps.py
 # where bash cannot be sure - over a sandboxed XDG tree.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
@@ -51,7 +51,6 @@ term() {
   chmod +x "$bin/$name"
 }
 term alacritty -e
-term kitty
 term konsole -e
 term foot --
 term wezterm --
@@ -140,13 +139,6 @@ if [[ -x $sys/setsid ]]; then
   term alacritty -e
 fi
 
-use kitty.desktop
-entry kitty.desktop kitty
-run --unit buchhwin-flatpak-update --hold --title "Flatpak update" -- flatpak update --user -y
-check "got kitty --config '$project_dir/kitty/kitty.conf' -o shell=zsh --hold --title 'Flatpak update' flatpak update --user -y" \
-  "kitty through launch-kitty.sh: its config, --hold, --title, the command ($(shown))"
-check 'grep -q -- "--unit=buchhwin-flatpak-update " "$calls"' "as the unit"
-
 use org.kde.konsole.desktop
 run --hold --title Monitor -- htop -d 10
 check 'got konsole --nofork --hold -p tabtitle=Monitor -e htop -d 10' "Konsole: --nofork, --hold, the tab title, -e ($(shown))"
@@ -226,22 +218,26 @@ check '[[ $status -eq 0 ]] && grep -q "^done z$" "$sandbox/out" && ! grep -q "Pr
 RUN=1 run --hold-on-error -- sh -c 'echo failed; exit 5'
 check '[[ $status -eq 5 ]] && grep -q "^failed$" "$sandbox/out" && grep -q "\[exit status 5\] Press Enter to close this window." "$sandbox/out"' \
   "a failure keeps the window with its status (status $status: $(tr "\n" " " < "$sandbox/out"))"
-use kitty.desktop
+use Alacritty.desktop
 run --hold-on-error --title "System upgrade" -- paru -Syu
 check '! grep -qx -- "--hold" "$argv" && grep -qx -- "-c" "$argv" && [[ $(tail -n 2 "$argv" | tr "\n" " ") == "paru -Syu " ]]' \
-  "kitty: the wrapper instead of its own --hold ($(shown))"
+  "Alacritty: the wrapper instead of its own --hold ($(shown))"
 
-# ---- kitty when there is nothing else -------------------------------------------
-rm -f -- "$data/applications/kitty.desktop" "$config/buchhwin-shell-xdg-terminals.list"
+# ---- Alacritty when there is nothing else ---------------------------------------
+rm -f -- "$config/buchhwin-shell-xdg-terminals.list"
 run --hold -- htop
-check "got kitty --config '$project_dir/kitty/kitty.conf' -o shell=zsh --hold htop" "nothing chosen: kitty ($(shown))"
+check 'got alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true --hold -e htop && scope_of Alacritty' "nothing chosen: Alacritty, by its entry ($(shown))"
+mv "$data/applications/Alacritty.desktop" "$sandbox/Alacritty.desktop.kept"
+run --hold -- htop
+check 'got alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true --hold -e htop' "nothing chosen and no Alacritty entry: still Alacritty ($(shown))"
+mv "$sandbox/Alacritty.desktop.kept" "$data/applications/Alacritty.desktop"
 use org.example.Boxed.desktop
 run -- htop
-check "got kitty --config '$project_dir/kitty/kitty.conf' -o shell=zsh htop" "a Flatpak's terminal: kitty ($(shown))"
+check 'got alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true -e htop' "a Flatpak's terminal: Alacritty ($(shown))"
 use org.kde.konsole.desktop
 rm -f -- "$bin/konsole"
 run -- htop
-check "got kitty --config '$project_dir/kitty/kitty.conf' -o shell=zsh htop" "the chosen terminal not installed: kitty ($(shown))"
+check 'got alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true -e htop' "the chosen terminal not installed: Alacritty ($(shown))"
 term konsole -e
 # The terminal is found in bash; Python only answers what bash cannot be sure
 # of, an id with a dash that may be a directory (org/example/dashed.desktop).
@@ -257,18 +253,21 @@ run -- htop
 check 'grep -q "^python3 .*default-apps.py get terminal" "$calls"' "a dashed id is asked of default-apps.py ($(grep "^python3" "$calls"))"
 rm -f -- "$sys/python3"
 run -- htop
-check "got kitty --config '$project_dir/kitty/kitty.conf' -o shell=zsh htop" "no python3 to ask: kitty ($(shown))"
+check 'got alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true -e htop' "no python3 to ask: Alacritty ($(shown))"
 mv "$sandbox/python3.kept" "$sys/python3"
 rm -rf -- "$data/applications/org"
-# launch-default.sh's terminal without a default: the same answer.
+# launch-default.sh's terminal without a default (none chosen, no Alacritty
+# entry): the same answer, through launch-terminal.sh.
 rm -f -- "$config/buchhwin-shell-xdg-terminals.list"
+mv "$data/applications/Alacritty.desktop" "$sandbox/Alacritty.desktop.kept"
 : > "$calls"; rm -f -- "$argv"
 status=0; "$project_dir/scripts/launch-default.sh" terminal </dev/null >/dev/null 2>&1 || status=$?
-check "[[ \$status -eq 0 ]] && got kitty --config '$project_dir/kitty/kitty.conf' -o shell=zsh" \
+mv "$sandbox/Alacritty.desktop.kept" "$data/applications/Alacritty.desktop"
+check '[[ $status -eq 0 ]] && got alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true' \
   "launch-default.sh without a default terminal goes through launch-terminal.sh ($(shown))"
 
 # ---- the application's environment ----------------------------------------------
-# launch-app.sh's restore reaches every terminal, not only kitty and Alacritty.
+# launch-app.sh's restore reaches every terminal, not only Alacritty.
 use org.kde.konsole.desktop
 env -u QT_QPA_PLATFORMTHEME QS_ICON_THEME=breeze-dark MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0 \
   MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray BUCHHWIN_ICON_THEME_AUTO=1 \

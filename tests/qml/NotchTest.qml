@@ -387,17 +387,6 @@ ShellRoot {
         T.eq(["bodyHeight", "bodyRadius", "bodyPadding"].map(key => SettingsService.defaultOf("notch." + key)),
              [islandBody.bodyHeight, islandBody.bodyRadius, islandBody.bodyPadding], "and so are the settings' defaults")
 
-        // The Height row stores whole pixels inside the range on release, and
-        // nothing - no undo step - for a release on the stored value.
-        T.eq(N.bodyChange("bodyHeight", 30.4, 34), 30, "whole pixels")
-        T.eq(N.bodyChange("bodyHeight", 33.6, 34), null, "a release that rounds to the stored height is no change")
-        T.eq([N.bodyChange("bodyHeight", 12, 34), N.bodyChange("bodyHeight", 99, 34)], [24, 64], "inside the range")
-        T.eq(N.bodyChange("bodyHeight", 40, 34), 40, "the old Island height is still a choice")
-        T.eq([N.bodyChange("bodyHeight", "x", 34), N.bodyChange("bodyHeight", null, 34), N.bodyChange("bodyHeight", "", 34)],
-             [null, null, null], "not a number is nothing to store")
-        T.eq(N.bodyChange("bodyHeight", 24, undefined), 24, "a height without a stored one is a change")
-        T.eq([N.bodyChange("openDelay", 300, 150), N.bodyChange("toString", 30, 34)], [null, null],
-             "only the body keys")
         T.eq(N.migrate({ notch: { expandOnHover: false, reserve: true } }).notch, { reserve: true, hoverMode: "click" },
              "expandOnHover off becomes click")
         T.eq(N.migrate({ notch: { expandOnHover: true, hoverMode: "off" } }).notch, { hoverMode: "off" },

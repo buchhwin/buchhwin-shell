@@ -58,20 +58,6 @@ function sentence(parts) {
     return list.slice(0, -1).join(", ") + " and " + list[list.length - 1]
 }
 
-// The machine's settings as a phrase, from `globals` (GLOBAL_SETTINGS unless
-// a test hands its own), each label once.
-function machineSettings(globals) {
-    const labels = []
-    for (const entry of globals || Profile.GLOBAL_SETTINGS) {
-        const label = labelFor(entry)
-        if (label && labels.indexOf(label) < 0) labels.push(label)
-    }
-    // In the table's order rather than the list's, so the words read the
-    // same whichever order the list grows in.
-    const order = MACHINE_LABELS.map(item => item.label)
-    return sentence(labels.sort((a, b) => order.indexOf(a) - order.indexOf(b)))
-}
-
 // The note under a section or beside a control for the setting at `path`:
 // the same in every profile, or "" for a setting that simply belongs to the
 // profile, which is what every setting does unless it says otherwise.

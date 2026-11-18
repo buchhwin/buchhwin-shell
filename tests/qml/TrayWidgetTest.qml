@@ -8,11 +8,6 @@ import "../../services/tray/TrayLogic.js" as Tray
 // the widget sits in, placed as wlr-layer-shell places it.
 ShellRoot {
     Component.onCompleted: {
-        const items = [{ id: "kdeconnect", status: Tray.PASSIVE }, { id: "steam", status: Tray.ACTIVE },
-                       { id: "nm-applet", status: Tray.ACTIVE }, { id: "citrix", status: Tray.NEEDS_ATTENTION }, null]
-        T.eq(Tray.shownIds(items, ["nm-applet"]), ["steam", "citrix"],
-             "not the passive ones, not the hidden ones")
-        T.eq(Tray.shownIds([], []), [], "no apps, no icons")
         T.eq([Tray.attention(Tray.NEEDS_ATTENTION), Tray.attention(Tray.ACTIVE)], [true, false], "the dot")
         T.eq([Tray.label({ id: "a", title: "B", tooltipTitle: "C" }), Tray.label({ id: "a", title: "B" }),
               Tray.label({ id: "a" }), Tray.label(null)], ["C", "B", "a", ""], "an app by its tooltip, title or id")

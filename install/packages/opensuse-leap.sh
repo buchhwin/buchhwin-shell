@@ -25,10 +25,9 @@ brave_repofile="https://brave-browser-rpm-release.s3.brave.com/brave-browser.rep
 core=(quickshell)
 
 packages=(
-  # terminal and prompt. Not zsh-autosuggestions and zsh-syntax-highlighting,
-  # which zsh/.zshrc sources where they are: Leap 16.0's repo-oss has
-  # neither, only the shells: OBS project does.
-  kitty zsh starship fastfetch
+  # the terminal, the shell the completion is for (shell-completion/), and
+  # fastfetch, whose logo the start menu and the lock screen show
+  alacritty zsh fastfetch
   # the backends the shell drives
   brightnessctl wireplumber pipewire-tools playerctl NetworkManager
   # the alarm clock a timer rings with, and the notification sounds (pw-play)

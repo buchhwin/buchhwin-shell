@@ -8,7 +8,7 @@
 # The rule is default-apps.py's (terminal_default, InstalledApps):
 #   - the first line of $XDG_CONFIG_HOME/buchhwin-shell-xdg-terminals.list
 #     that names an installed entry, comments and blank lines skipped;
-#   - else kitty.desktop when it is installed, else nothing;
+#   - else Alacritty.desktop when it is installed, else nothing;
 #   - installed: the first data directory that has applications/<id> decides,
 #     and its [Desktop Entry] must be an application (Type= missing or
 #     Application) that is not Hidden=true - a hidden entry there hides a good
@@ -72,9 +72,9 @@ default_terminal() {
       esac
     done <"$list"
   fi
-  state=0; default_terminal_entry kitty.desktop || state=$?
+  state=0; default_terminal_entry Alacritty.desktop || state=$?
   case $state in
-    0) printf 'kitty.desktop\n' ;;
+    0) printf 'Alacritty.desktop\n' ;;
     1) printf '\n' ;;
     *) return 2 ;;
   esac

@@ -90,12 +90,12 @@ check '[[ $status -eq 0 && $out == started && ${#unit_name} -le 255 && $unit_nam
 # A user manager without its socket - a container, a login without one: the
 # command runs as it is, with systemd-run on PATH.
 : > "$calls"
-out=$(XDG_RUNTIME_DIR="$sandbox/no-manager" "$project_dir/scripts/launch-app.sh" kitty printf alone)
+out=$(XDG_RUNTIME_DIR="$sandbox/no-manager" "$project_dir/scripts/launch-app.sh" Alacritty printf alone)
 check '[[ $out == alone ]] && ! grep -q "^systemd-run" "$calls"' "no manager socket: the command runs without a unit"
 # No systemd-run anywhere: the command runs as it is.
 mkdir -p "$sandbox/min"; ln -s /usr/bin/printf "$sandbox/min/printf" 2>/dev/null || true
 : > "$calls"
-out=$(PATH="$sandbox/min" /bin/bash "$project_dir/scripts/launch-app.sh" kitty printf plain)
+out=$(PATH="$sandbox/min" /bin/bash "$project_dir/scripts/launch-app.sh" Alacritty printf plain)
 check '[[ $out == plain && ! -s $calls ]]' "without systemd-run the command simply runs"
 # Citrix Workspace: daemons an earlier start left behind are looked for
 # first (scripts/citrix-locks.py --before-start, here a python3 that only
@@ -163,10 +163,10 @@ check 'grep -qx "QT_QPA_PLATFORMTHEME=kde" "$sandbox/environ" && ! grep -qE "^(M
 : > "$calls"
 env -u QT_QPA_PLATFORMTHEME "${shell_env[@]}" WAYLAND_DISPLAY=wayland-7 ZDOTDIR=/z XDG_CONFIG_HOME=/c \
   LANG=en_US.UTF-8 LC_TIME=de_DE.UTF-8 \
-  "$project_dir/scripts/launch-app.sh" --unit buchhwin-upgrade kitty printf 'ran %s' unit > "$sandbox/out.txt"
+  "$project_dir/scripts/launch-app.sh" --unit buchhwin-upgrade Alacritty printf 'ran %s' unit > "$sandbox/out.txt"
 run_line=$(grep "^systemd-run" "$calls" | head -1)
 check '[[ $(cat "$sandbox/out.txt") == "ran unit" ]]' "the command runs as the service"
-check '[[ $run_line == "systemd-run --user --quiet --collect --slice=app.slice --unit=buchhwin-upgrade --description=kitty (buchhwin-shell) "* ]] && [[ $run_line != *--scope* ]]' \
+check '[[ $run_line == "systemd-run --user --quiet --collect --slice=app.slice --unit=buchhwin-upgrade --description=Alacritty (buchhwin-shell) "* ]] && [[ $run_line != *--scope* ]]' \
   "a transient service of that name, not a scope ($run_line)"
 check '[[ $run_line == *"--setenv=WAYLAND_DISPLAY=wayland-7 "* && $run_line == *"--setenv=ZDOTDIR=/z "* && $run_line == *"--setenv=XDG_CONFIG_HOME=/c "* ]]' \
   "with the caller's display, zsh profile and XDG dirs"
@@ -180,42 +180,15 @@ check '[[ $run_line == *" -- printf ran %s unit" ]]' "and the command after --"
 # the compositor's BUCHHWIN_NESTED_MODE.
 : > "$calls"
 env -u QT_QPA_PLATFORMTHEME "${shell_env[@]}" BUCHHWIN_NESTED=1 BUCHHWIN_NESTED_MODE=1920x1200 XDG_CONFIG_HOME=/n/config \
-  "$project_dir/scripts/launch-app.sh" --unit buchhwin-upgrade kitty true
+  "$project_dir/scripts/launch-app.sh" --unit buchhwin-upgrade Alacritty true
 run_line=$(grep "^systemd-run" "$calls" | head -1)
 check '[[ $run_line == *"--setenv=BUCHHWIN_NESTED=1 "* && $run_line == *"--setenv=BUCHHWIN_NESTED_MODE=1920x1200 "* && $run_line == *"--setenv=XDG_CONFIG_HOME=/n/config "* ]]' \
   "a nested session's unit keeps the marks its stop finds it by ($run_line)"
-# launch-kitty.sh hands --unit on, with its own configuration intact.
-stub kitty
-: > "$calls"
-XDG_CONFIG_HOME="$sandbox/kitty-cfg" "$project_dir/scripts/launch-kitty.sh" --unit buchhwin-flatpak-update --hold flatpak update
-run_line=$(grep "^systemd-run" "$calls" | head -1)
-check '[[ $run_line == *"--unit=buchhwin-flatpak-update "* && $run_line == *" -- kitty --config $project_dir/kitty/kitty.conf "*"-o shell=zsh --hold flatpak update" ]]' \
-  "launch-kitty.sh --unit runs kitty as that unit ($run_line)"
-check '[[ $run_line == *"--setenv=ZDOTDIR=$project_dir/zsh "* ]]' "with the session's zsh profile"
-: > "$calls"
-XDG_CONFIG_HOME="$sandbox/kitty-cfg" "$project_dir/scripts/launch-kitty.sh" --hold true
-check 'grep -qE "^systemd-run --user --scope .*--unit=app-buchhwin-kitty-[0-9]+\.scope -- kitty " "$calls"' "without --unit kitty keeps its scope"
-check '! grep -q "colors-light.conf" "$calls"' "no settings: kitty is dark"
-# The light theme, read by jq.
-mkdir -p "$sandbox/kitty-light/buchhwin-shell"
-printf '{ "appearance": { "theme": "light" } }\n' \
-  > "$sandbox/kitty-light/buchhwin-shell/settings.json"
-stub kitty 'printf "ZDOTDIR=%s\n" "${ZDOTDIR:-}" >> "'"$calls"'"'
-: > "$calls"
-ZDOTDIR=/elsewhere XDG_CONFIG_HOME="$sandbox/kitty-light" "$project_dir/scripts/launch-kitty.sh"
-check 'grep -q -- "--config $project_dir/terminal/colors-light.conf" "$calls" && grep -qx "ZDOTDIR=$project_dir/zsh" "$calls"' \
-  "light theme: the light colours, and the session's zsh over the caller's ZDOTDIR ($(tr '\n' ' ' < "$calls"))"
-printf '{ "appearance": { "theme": "dark" } }\n' > "$sandbox/kitty-light/buchhwin-shell/settings.json"
-: > "$calls"
-XDG_CONFIG_HOME="$sandbox/kitty-light" "$project_dir/scripts/launch-kitty.sh"
-check '! grep -q "colors-light.conf" "$calls" && grep -qx "ZDOTDIR=$project_dir/zsh" "$calls"' \
-  "dark: the session's zsh ($(tr '\n' ' ' < "$calls"))"
-stub kitty
 # No user manager: still out of the caller's tree (setsid), and nothing waits.
 mkdir -p "$sandbox/min2"
 for tool in sh setsid; do ln -sf "$(command -v "$tool")" "$sandbox/min2/$tool"; done
 rm -f "$sandbox/unit-ran"
-status=0; PATH="$sandbox/min2" /bin/bash "$project_dir/scripts/launch-app.sh" --unit buchhwin-upgrade kitty \
+status=0; PATH="$sandbox/min2" /bin/bash "$project_dir/scripts/launch-app.sh" --unit buchhwin-upgrade Alacritty \
   sh -c 'echo ran > "$1"' sh "$sandbox/unit-ran" || status=$?
 for _ in {1..20}; do [[ -s $sandbox/unit-ran ]] && break; sleep 0.05; done
 check '[[ $status -eq 0 && -s $sandbox/unit-ran ]]' "without a user manager --unit still runs the command (status $status)"
@@ -454,7 +427,7 @@ if command -v jq >/dev/null 2>&1; then
 fi
 check 'grep -q "Alacritty.desktop) exec \"\$project_dir/scripts/launch-alacritty.sh\"" "$project_dir/scripts/launch-default.sh"' \
   "the session's default terminal goes through it"
-# --unit first, as for kitty: Settings > Updates' terminal when Alacritty is
+# --unit first: Settings > Updates' terminal when Alacritty is
 # the session's (scripts/launch-terminal.sh, tests/launch-terminal-test.sh).
 : > "$calls"
 XDG_CONFIG_HOME="$sandbox/alacritty-none" "$project_dir/scripts/launch-alacritty.sh" --unit buchhwin-upgrade --hold -e true

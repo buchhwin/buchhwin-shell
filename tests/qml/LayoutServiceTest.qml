@@ -273,7 +273,7 @@ ShellRoot {
             T.eq(LayoutService.undoStack.length, steps, "and neither takes a step")
             const citrix = "Citrix_subscribed_XenApp 7.x.RDS-Sample $S101-255"
             T.eq(LayoutService.dockPin(citrix), true, "a Citrix app is pinned")
-            T.ok(LayoutService.dockPinned(citrix), "and is on the dock")
+            T.ok(LayoutService.dockLayout.pins.indexOf(citrix) >= 0, "and is on the dock")
 
             T.eq(LayoutService.pillAdd("bar", "center", "apps", ""), false, "the dock's apps are not put on the bar")
             T.eq(LayoutService.barAddPill("center", "start", ""), false, "nor its start button")

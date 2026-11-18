@@ -7,9 +7,9 @@ set -euo pipefail
 #
 # The shell's own terminals (Settings > Updates, the cursor install) and the
 # launcher's Terminal=true entries (htop, btop …) open here, in whichever
-# terminal the session uses: they were kitty whatever Default apps said, and
-# the launcher's ran with no terminal at all. Each terminal has its own words
-# for the same three things - the command, a window title, and keeping the
+# terminal the session uses: they were one fixed terminal whatever Default
+# apps said, and the launcher's ran with no terminal at all. Each terminal has
+# its own words for the same three things - the command, a window title, and keeping the
 # window open once the command has ended (--hold) - and one without a word for
 # holding gets a wrapper that waits for Enter. --hold-on-error keeps the
 # window only when the command failed: a finished upgrade closes its window,
@@ -23,14 +23,14 @@ set -euo pipefail
 # Settings > Updates watches (--unit) would then end with pacman still on
 # screen. Alacritty does that too, on purpose, for everything but --unit
 # (its daemon, scripts/launch-alacritty.sh): nothing else here waits for the
-# window. Everything starts through scripts/launch-app.sh - kitty and
-# Alacritty through their own launchers, which end there - so the terminal
+# window. Everything starts through scripts/launch-app.sh - Alacritty through
+# its own launcher, which ends there - so the terminal
 # gets the session's environment rather than the shell's own settings
 # (scripts/lib/app-env.sh), and a scope named after its entry or, with
 # --unit, a user service of that name.
 #
-# Nothing set, or the chosen terminal not installed: kitty, which the session
-# ships with.
+# Nothing set, or the chosen terminal not installed: Alacritty, the session's
+# terminal.
 # The path as it was called, resolved only when this file itself is a link
 # (as in launch-default.sh): two processes and two subshells less per start.
 self=${BASH_SOURCE[0]}
@@ -143,7 +143,6 @@ fi
 case $desktop_id in
   "") program="" ;;
   Alacritty.desktop) program=alacritty ;;
-  kitty.desktop) program=kitty ;;
   org.kde.konsole.desktop) program=konsole ;;
   foot.desktop | footclient.desktop | org.codeberg.dnkl.foot.desktop | org.codeberg.dnkl.footclient.desktop) program=foot ;;
   org.wezfurlong.wezterm.desktop) program=wezterm ;;
@@ -156,8 +155,8 @@ esac
 case ${program##*/} in
   # A Flatpak's terminal sees neither the one-shot script nor the host's
   # programs, and `flatpak run` takes no -e.
-  "" | flatpak) kind=kitty ;;
-  alacritty | kitty | konsole | ghostty | gnome-terminal) kind=${program##*/} ;;
+  "" | flatpak) kind=alacritty ;;
+  alacritty | konsole | ghostty | gnome-terminal) kind=${program##*/} ;;
   # footclient needs a running server and returns while the window is
   # still open: foot itself is the same terminal in a process of its own.
   foot | footclient) kind=foot; program=${program%client} ;;
@@ -165,22 +164,18 @@ case ${program##*/} in
   xterm | uxterm) kind=xterm ;;
   *) kind=other ;;
 esac
-# kitty and Alacritty start through their launchers, by name.
-if [[ $kind == alacritty ]]; then program=alacritty; fi
-if [[ $kind != kitty ]] && ! command -v "$program" >/dev/null 2>&1; then
-  kind=kitty
+# Alacritty starts through its launcher, by name; any other terminal that is
+# not installed gives way to it.
+if [[ $kind != alacritty ]] && ! command -v "$program" >/dev/null 2>&1; then
+  kind=alacritty
 fi
+if [[ $kind == alacritty ]]; then program=alacritty; fi
 app_id=${desktop_id%.desktop}
 unit_args=()
 if [[ -n $unit ]]; then unit_args=(--unit "$unit"); fi
 app=("$project_dir/scripts/launch-app.sh" "${unit_args[@]}" "$app_id")
 
 case $kind in
-  kitty)
-    run=("$project_dir/scripts/launch-kitty.sh" "${unit_args[@]}")
-    if $hold; then run+=(--hold); fi
-    if [[ -n $title ]]; then run+=(--title "$title"); fi
-    run+=("$@") ;;
   alacritty)
     run=("$project_dir/scripts/launch-alacritty.sh" "${unit_args[@]}")
     if $hold; then run+=(--hold); fi

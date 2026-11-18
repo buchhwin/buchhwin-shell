@@ -16,16 +16,6 @@ var PASSIVE = 0
 var ACTIVE = 1
 var NEEDS_ATTENTION = 2
 
-// Passive is the item's own word for "nothing to see right now" (a phone
-// that is not connected, an updater with nothing to do): the widget leaves
-// it out, as every desktop's tray does, and the control center's page still
-// lists it. `items` are { id, status } descriptors.
-function shownIds(items, hiddenIds) {
-    const hidden = hiddenIds || []
-    return (items || []).filter(item => item && hidden.indexOf(item.id) < 0 && item.status !== PASSIVE)
-        .map(item => item.id)
-}
-
 function attention(status) {
     return status === NEEDS_ATTENTION
 }

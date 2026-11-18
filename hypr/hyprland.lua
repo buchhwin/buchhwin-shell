@@ -10,7 +10,7 @@ local nested = os.getenv("BUCHHWIN_NESTED") == "1"
 local nestedMode = os.getenv("BUCHHWIN_NESTED_MODE") or "1920x1200"
 local nestedScale = os.getenv("BUCHHWIN_NESTED_SCALE") or "1"
 
--- Default apps from Settings > Default Apps (Kitty, Brave and Dolphin otherwise).
+-- Default apps from Settings > Default Apps (Alacritty, Brave and Dolphin otherwise).
 local terminal = projectPath .. "/scripts/launch-default.sh terminal"
 local browser = projectPath .. "/scripts/launch-default.sh browser"
 local fileManager = projectPath .. "/scripts/launch-default.sh files"

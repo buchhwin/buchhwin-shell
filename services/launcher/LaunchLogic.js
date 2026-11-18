@@ -10,7 +10,7 @@
 // of the command, so terminal entries and the like inherited the shell's two
 // malloc arenas, Mesa without its threads and no Plasma look (16.10.). The
 // entry's working directory (Path=) goes along, as execute() passed it. An
-// override is a session launcher (launch-brave.sh, launch-kitty.sh …), which
+// override is a session launcher (launch-brave.sh, launch-alacritty.sh …), which
 // ends in launch-app.sh itself.
 //
 // A Terminal=true entry (htop, btop …) runs in the session's terminal
@@ -73,7 +73,7 @@ function launchContext(app, overrides, script) {
 
 // A desktop action (DesktopEntry.actions: "New Window", "New Incognito
 // Window", a web app's "New message" …): its own command line, started the
-// way its entry is. An entry with a session launcher (Alacritty, kitty)
+// way its entry is. An entry with a session launcher (Alacritty, Brave)
 // keeps it when the action runs the entry's own program, with the action's
 // arguments after it; anything else the action runs goes the usual way.
 function actionContext(app, action, overrides, script) {

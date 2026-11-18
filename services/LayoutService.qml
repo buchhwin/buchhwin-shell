@@ -152,7 +152,6 @@ Singleton {
     }
     function dockPin(pin, index) { return changeDockLayout(Logic.dockPinAt, pin, index) }
     function dockUnpin(pin) { return changeDockLayout(Logic.dockUnpin, pin) }
-    function dockPinned(pin) { return Logic.dockPinned(dockLayout, pin) }
     // Whether the dock would take this id as a pin at all (LayoutLogic.
     // dockPinName): a menu offers "Pin to dock" switched off for one it would
     // refuse, rather than a row that does nothing.

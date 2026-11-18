@@ -564,17 +564,6 @@ function collapsedRadius(radius, height) {
     return Math.min(r, h / 2)
 }
 
-// What a release of a body slider stores for `key`: whole pixels inside the
-// key's range, or null when that is the number stored already - a click on
-// the knob that moved nothing is no change, and takes no undo step.
-function bodyChange(key, value, stored) {
-    const range = Object.prototype.hasOwnProperty.call(BODY_RANGES, key) ? BODY_RANGES[key] : null
-    // Number(null) and Number("") are 0, which would clamp to the minimum.
-    const size = v => v === null || v === undefined || v === "" ? null : bodySize(v, range, null)
-    const number = range === null ? null : size(value)
-    return number === null || number === size(stored) ? null : number
-}
-
 // settings.json from before hoverMode: expandOnHover false meant "a click
 // opens it". The old key is dropped either way; SettingsService would drop it
 // as unknown anyway, and this keeps what it meant.

@@ -186,11 +186,6 @@ function saturnGeometry(width, height) {
     }
 }
 
-// The width the Saturn needs for a height, in its own proportions.
-function saturnWidth(height) {
-    return Math.round(Math.max(0, Number(height) || 0) * SATURN.width / SATURN.height)
-}
-
 // ---- every app, A to Z --------------------------------------------------------
 // The letter an app is filed under: its name's first letter without accents
 // (Ärger under A, émail under E), "#" for a digit or a sign, a letter of

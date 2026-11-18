@@ -236,7 +236,7 @@ def terminal_default(apps):
         desktop_id = line.strip()
         if desktop_id and not desktop_id.startswith("#") and desktop_id in apps:
             return desktop_id, "session"
-    return ("kitty.desktop" if "kitty.desktop" in apps else ""), "system"
+    return ("Alacritty.desktop" if "Alacritty.desktop" in apps else ""), "system"
 
 
 def candidates(kind, mimes, apps):

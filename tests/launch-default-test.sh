@@ -16,7 +16,7 @@ tree="$sandbox/tree"; calls="$sandbox/calls.log"
 mkdir -p "$tree/scripts/lib"
 cp "$project_dir/scripts/launch-default.sh" "$project_dir/scripts/default-apps.py" "$tree/scripts/"
 cp "$project_dir/scripts/lib/default-terminal.sh" "$tree/scripts/lib/"
-for name in launch-alacritty.sh launch-kitty.sh launch-terminal.sh launch-app.sh launch-brave.sh launch-chrome.sh \
+for name in launch-alacritty.sh launch-terminal.sh launch-app.sh launch-brave.sh launch-chrome.sh \
     launch-chromium-browser.sh; do
   printf '#!/bin/sh\nprintf "%%s %%s\\n" "%s" "$*" >> "%s"\n' "$name" "$calls" > "$tree/scripts/$name"
   chmod +x "$tree/scripts/$name"
@@ -49,30 +49,30 @@ same() {
   check '[[ $status -eq 0 && $mine == "$theirs" ]]' "$1: bash says '$mine' (status $status), default-apps.py '$theirs'"
 }
 
-reset_tree; entry "$data" Alacritty.desktop; entry "$sysdata" kitty.desktop; use Alacritty.desktop
+reset_tree; entry "$data" foot.desktop; entry "$sysdata" Alacritty.desktop; use foot.desktop
 same "the chosen terminal"
-reset_tree; entry "$sysdata" kitty.desktop
-same "nothing chosen: kitty"
+reset_tree; entry "$sysdata" Alacritty.desktop
+same "nothing chosen: Alacritty"
 reset_tree
-same "nothing chosen and no kitty: none"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$sysdata" foot.desktop; use '# a comment' '' '  ' missing.desktop foot.desktop
+same "nothing chosen and no Alacritty: none"
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$sysdata" foot.desktop; use '# a comment' '' '  ' missing.desktop foot.desktop
 same "comments, blanks and a missing entry are passed over"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$data" foot.desktop 'Hidden=true'; entry "$sysdata" foot.desktop; use foot.desktop
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$data" foot.desktop 'Hidden=true'; entry "$sysdata" foot.desktop; use foot.desktop
 same "a hidden entry hides a good copy further down"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$data" foot.desktop 'Type=Link'; use foot.desktop
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$data" foot.desktop 'Type=Link'; use foot.desktop
 same "a link is no application"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$data" foot.desktop 'Type=Application' 'Type=Link'; use foot.desktop
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$data" foot.desktop 'Type=Application' 'Type=Link'; use foot.desktop
 same "the first value of a key counts"
-reset_tree; entry "$sysdata" kitty.desktop; printf '[Other]\nType=Application\n' > "$data/applications/foot.desktop"; use foot.desktop
+reset_tree; entry "$sysdata" Alacritty.desktop; printf '[Other]\nType=Application\n' > "$data/applications/foot.desktop"; use foot.desktop
 same "no [Desktop Entry] group: not installed"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$data" foot.desktop '  Hidden = true  '; use foot.desktop
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$data" foot.desktop '  Hidden = true  '; use foot.desktop
 same "keys and values are trimmed"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$data" foot.desktop; printf 'foot.desktop' > "$config/buchhwin-shell-xdg-terminals.list"
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$data" foot.desktop; printf 'foot.desktop' > "$config/buchhwin-shell-xdg-terminals.list"
 same "a last line without a newline"
-reset_tree; entry "$sysdata" kitty.desktop; entry "$sysdata" foot; use foot
+reset_tree; entry "$sysdata" Alacritty.desktop; entry "$sysdata" foot; use foot
 same "an id without .desktop is not one"
 reset_tree; entry "$data" Alacritty.desktop; mkdir -p "$config/buchhwin-shell-xdg-terminals.list"
-same "an unreadable list: kitty or nothing"
+same "an unreadable list: Alacritty or nothing"
 # A dash may be a directory: org/kde/konsole.desktop is org-kde-konsole.desktop.
 reset_tree; mkdir -p "$data/applications/org/kde"; entry "$data" org/kde/konsole.desktop; use org-kde-konsole.desktop
 status=0; bash_answer >/dev/null || status=$?
@@ -131,9 +131,9 @@ reset_tree; entry "$data" Alacritty.desktop; use Alacritty.desktop
 : > "$calls"; bash "$tree/scripts/launch-default.sh" terminal -e htop
 check 'grep -qx "launch-alacritty.sh -e htop" "$calls" && ! grep -q "^python3" "$calls"' \
   "Super+Enter reaches Alacritty's launcher without Python ($(tr '\n' ' ' < "$calls"))"
-reset_tree; entry "$sysdata" kitty.desktop
+reset_tree; entry "$sysdata" Alacritty.desktop
 : > "$calls"; bash "$tree/scripts/launch-default.sh" terminal
-check 'grep -qx "launch-kitty.sh " "$calls" && ! grep -q "^python3" "$calls"' "kitty when nothing is chosen ($(tr '\n' ' ' < "$calls"))"
+check 'grep -qx "launch-alacritty.sh " "$calls" && ! grep -q "^python3" "$calls"' "Alacritty when nothing is chosen ($(tr '\n' ' ' < "$calls"))"
 reset_tree
 : > "$calls"; bash "$tree/scripts/launch-default.sh" terminal
 check 'grep -qx "launch-terminal.sh " "$calls" && ! grep -q "^python3" "$calls"' "no terminal at all: launch-terminal.sh decides ($(tr '\n' ' ' < "$calls"))"

@@ -37,10 +37,7 @@ ShellRoot {
              ["dnd"], "a pill without a tile is dropped")
 
         // ---- moving ---------------------------------------------------------
-        T.eq(types(L.moveQuickTile(two, "b", -1)), ["media", "wifi"], "a tile moves one place up")
-        T.eq(types(L.moveQuickTile(two, "a", -1)), ["wifi", "media"], "the first tile cannot move further up")
-        T.eq(types(L.moveQuickTile(two, "b", 1)), ["wifi", "media"], "the last cannot move further down")
-        T.eq(types(L.moveQuickTile(two, "nope", 1)), ["wifi", "media"], "an unknown tile changes nothing")
+        T.eq(types(L.moveQuickTileTo(two, "nope", 0)), ["wifi", "media"], "an unknown tile changes nothing")
         const three = L.addQuickTile(two, "battery")
         T.eq(types(L.moveQuickTileTo(three, "a", 2)), ["media", "battery", "wifi"], "dropped on the last place")
         T.eq(types(L.moveQuickTileTo(three, "a", 99)), ["media", "battery", "wifi"], "an index past the end is the end")
@@ -60,7 +57,7 @@ ShellRoot {
         // Operations never touch what they were given.
         L.addQuickTile(two, "battery")
         L.removeQuickTile(two, "a")
-        L.moveQuickTile(two, "b", -1)
+        L.moveQuickTileTo(two, "b", 0)
         T.eq(types(two), ["wifi", "media"], "the original list is never changed")
 
         // ---- the catalogue ---------------------------------------------------

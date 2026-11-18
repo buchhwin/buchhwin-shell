@@ -126,7 +126,7 @@ Singleton {
         return !category || !category.keys.length || category.keys.some(key => (app.categories || []).indexOf(key) >= 0)
     }
 
-    // App launch overrides keep session integration (KWallet, Zsh profile).
+    // App launch overrides keep session integration (KWallet, the terminal opacity).
     readonly property var appOverrides: ({
         "brave-browser": "launch-brave.sh",
         "com.brave.Browser": "launch-brave.sh",
@@ -134,8 +134,7 @@ Singleton {
         "com.google.Chrome": "launch-chrome.sh",
         "chromium-browser": "launch-chromium-browser.sh",
         "chromium": "launch-chromium-browser.sh",
-        "Alacritty": "launch-alacritty.sh",
-        "kitty": "launch-kitty.sh"
+        "Alacritty": "launch-alacritty.sh"
     })
 
     // Sentence case, and what follows a colon is a value, so it starts small

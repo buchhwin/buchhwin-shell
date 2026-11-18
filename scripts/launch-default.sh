@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Start the session's default application for a category (Settings > Default
 # Apps): browser (Super+B), files (Super+E), terminal (Super+Enter). The
-# Chromium browsers (Brave, Chrome, Chromium), Kitty and Alacritty keep their
-# session launchers (KWallet, Zsh profile, the terminal opacity), Dolphin
+# Chromium browsers (Brave, Chrome, Chromium) and Alacritty keep their
+# session launchers (KWallet, the terminal opacity), Dolphin
 # starts by its program, anything else through gtk-launch. Without a
 # default terminal, scripts/launch-terminal.sh decides, as it does for the
 # shell's own terminals.
@@ -41,7 +41,6 @@ case $desktop_id in
   brave-browser.desktop | com.brave.Browser.desktop) exec "$project_dir/scripts/launch-brave.sh" "$@" ;;
   google-chrome.desktop | com.google.Chrome.desktop) exec "$project_dir/scripts/launch-chrome.sh" "$@" ;;
   chromium-browser.desktop | chromium.desktop) exec "$project_dir/scripts/launch-chromium-browser.sh" "$@" ;;
-  kitty.desktop) exec "$project_dir/scripts/launch-kitty.sh" "$@" ;;
   Alacritty.desktop) exec "$project_dir/scripts/launch-alacritty.sh" "$@" ;;
   # Dolphin by its program: gtk-launch would load GTK and connect to the
   # display only to start it.

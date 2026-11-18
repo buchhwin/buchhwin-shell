@@ -200,14 +200,6 @@ Singleton {
         onTriggered: root.checkSource()
     }
 
-    function cycleProfile() {
-        const order = hasPerformance
-            ? [PowerProfile.PowerSaver, PowerProfile.Balanced, PowerProfile.Performance]
-            : [PowerProfile.PowerSaver, PowerProfile.Balanced]
-        const index = order.indexOf(profile)
-        setProfile(order[(index + 1) % order.length])
-    }
-
     // ---- Lighter effects on battery ----------------------------------------
     // Settings > Power, per source: "light" turns the blur off and Full motion
     // into Reduced while that source applies (EffectsLogic). Nothing stored

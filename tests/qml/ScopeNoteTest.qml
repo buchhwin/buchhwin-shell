@@ -55,16 +55,6 @@ ShellRoot {
         T.eq(S.labelFor("input.repeatRate"), null, "the keys' repeat is a profile's")
         T.eq(S.labelFor("appearance.accent"), null, "a profile setting has no machine label")
 
-        // The list as the page reads it today: each label once, in the table's
-        // order, and the lid and fingerprint among them - the dock's and the
-        // notch's screens no longer (a profile's since round 21).
-        const today = S.machineSettings()
-        T.ok(today.indexOf("power and the lid") >= 0 && today.indexOf("fingerprint unlock") >= 0
-             && today.indexOf("which screens show the dock") < 0 && today.indexOf("the calendars shown") >= 0,
-             "the sentence names what moved to the machine: " + today)
-        T.eq(S.machineSettings(["power", "weather.lat", "weather.lon", "configVersion", "input.kbLayout"]),
-             "the weather place, the keyboard layout and power and the lid", "in the table's order, each once")
-        T.eq(S.machineSettings(["lock.fingerprint"]), "fingerprint unlock", "one alone")
         T.eq(S.sentence([]), "", "nothing")
         T.eq(S.sentence(["a", "b"]), "a and b", "two")
         T.eq(S.sentence(["a", "", "b", "c"]), "a, b and c", "three, an empty one dropped")
