@@ -73,6 +73,14 @@ FloatingWindow {
             stop()
         }
     }
+    // The kept page goes first when the window does (round 21). A window
+    // hides without destroying what it holds, so a page kept after Settings
+    // closed was still there at the shell's exit, and the rows a Repeater made
+    // re-ran their bindings in contexts already let go - "Unable to assign
+    // [undefined]", once per row (About's nine, Apps' ten), which failed the
+    // deploy's smoke. Let go here, the page is destroyed while it is whole.
+    // (Qt.application's aboutToQuit comes too late for it.)
+    Component.onDestruction: pageKept = false
     function pendingEdits(item) {
         if (!item) return false
         if (item.objectName === "shellTextField" && Fields.holdsDraft(item)) return true

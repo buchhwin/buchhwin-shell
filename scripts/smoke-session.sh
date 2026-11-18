@@ -448,6 +448,17 @@ fi
 # (a kept sandbox keeps the Taskbar's layout; the deploy's starts fresh).
 if [[ ${1:-} == --nested ]]; then
   ipc_call() { quickshell ipc --path "$config_path" call "$@" 2>/dev/null || true; }
+  # Settings is a window, not the active panel (pitfall 202): `popup get`
+  # never names it, so it is asked for itself.
+  settings_is() {
+    local want=$1 state=""
+    for _ in {1..30}; do
+      state=$(ipc_call settings isOpen)
+      [[ $state == "$want" ]] && break
+      sleep 0.1
+    done
+    printf '%s' "$state"
+  }
   popup_is() {
     local want=$1 state=""
     for _ in {1..30}; do
@@ -552,14 +563,14 @@ if [[ ${1:-} == --nested ]]; then
     case $page in network | bluetooth | audio) continue ;; esac
     if [[ $(ipc_call settings open "$page") != true ]]; then not_opened+=("settings $page"); continue; fi
     if (( first )); then
-      [[ $(popup_is settings) == settings ]] || not_opened+=("settings")
+      [[ $(settings_is true) == true ]] || not_opened+=("settings")
       first=0
     fi
     walked=$(( walked + 1 ))
     sleep 0.3
   done
   ipc_call settings close >/dev/null
-  [[ -z $(popup_is "") ]] || not_opened+=("settings (did not close)")
+  [[ $(settings_is false) == false ]] || not_opened+=("settings (did not close)")
   (( walked >= 10 )) || not_opened+=("settings pages (only $walked found in SettingsNavLogic.js)")
   first=1
   for page in audio dnd power drives tray; do

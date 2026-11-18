@@ -393,6 +393,9 @@ ShellRoot {
         }
         function toggle(): void { PanelService.toggle("settings") }
         function close(): void { PanelService.close("settings") }
+        // Settings is a window of its own, not the active panel (round 20), so
+        // `popup get` never names it: this says whether it is open.
+        function isOpen(): bool { return PanelService.isOpen("settings") }
     }
 
     IpcHandler {
