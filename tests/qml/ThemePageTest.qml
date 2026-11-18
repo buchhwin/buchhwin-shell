@@ -30,8 +30,11 @@ ShellRoot {
         return out
     }
     function cards() { return walk(loader.item, item => item.hasOwnProperty("lookId"), []) }
+    // The accent's swatches: Ink and the colours. The page holds Appearance
+    // since round 20, whose panel colours are swatches too.
     function swatches() {
         return walk(loader.item, item => item.hasOwnProperty("fill") && item.hasOwnProperty("enabledState") && item.hasOwnProperty("selected"), [])
+            .filter(swatch => swatch.label === "Ink" || Colors.accentSwatches.indexOf(String(swatch.fill)) >= 0)
     }
 
     Timer {

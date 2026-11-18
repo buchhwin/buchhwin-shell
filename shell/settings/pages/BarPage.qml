@@ -645,4 +645,7 @@ ColumnLayout {
             }
         }
     }
+
+    // The widgets on the desktop, beside the bar and the notch (round 20).
+    WidgetsPage { Layout.fillWidth: true }
 }

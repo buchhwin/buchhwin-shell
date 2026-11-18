@@ -136,7 +136,8 @@ ShellPanel {
     // title over an empty body, logged a load error, and the bad name stuck
     // for every later open.
     function openPage(asked, section, filter) {
-        if (typeof asked === "string" && Nav.pageById(asked)) choosePage(asked)
+        // An old page's id opens the page that holds it now (Nav.ALIASES).
+        if (typeof asked === "string" && Nav.pageById(asked)) choosePage(Nav.pageById(asked).id)
         askedFilter = typeof filter === "string" ? filter : ""
         Qt.callLater(applyFilter)
         if (typeof section === "string" && section.length) {

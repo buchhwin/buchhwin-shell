@@ -5,7 +5,7 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 26, "all pages listed")
+        T.eq(N.PAGES.length, 21, "all pages listed (round 20: five live inside others)")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
@@ -28,20 +28,20 @@ ShellRoot {
         // The battery: the laptop's (Power), a phone's (KDE Connect), a headset's
         // (Bluetooth) and the automatic mode's target on battery (Profiles).
         T.eq(N.pageIds(N.rows("akku")), ["bluetooth", "kdeConnect", "power"], "keywords from different groups")
-        T.eq(N.pageIds(N.rows("konten")), ["accounts"], "German keyword finds the accounts page")
+        T.eq(N.pageIds(N.rows("konten")), ["calendar"], "German keyword finds the accounts, on the calendar's page")
         T.eq(N.rows("#connectivity").length, 0, "no match gives no rows")
-        T.eq(N.pageIds(N.rows("programs")), ["installed", "defaultApps", "autostart", "updates"], "group title matches its pages")
+        T.eq(N.pageIds(N.rows("programs")), ["installed", "updates"], "group title matches its pages")
         T.eq(N.pageIds(N.rows("devices")), ["bluetooth", "kdeConnect", "displays", "audio", "input", "power"],
              "the Devices group, and the phone page with its own lists of devices")
         // Words of the pages' own sections and rows, and of their subtitles
         // (the search used to read only titles and keywords).
         const found = [["refresh rate", "displays"], ["idle", "power"], ["hotspot", "network"], ["vrr", "displays"],
-                       ["natural scrolling", "input"], ["night light", "appearance"], ["nachtlicht", "appearance"],
+                       ["natural scrolling", "input"], ["night light", "theme"], ["nachtlicht", "theme"],
                        ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"], ["dot matrix", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
                        ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["fullscreen", "bar"], ["fullscreen", "notifications"],
-                       ["mute", "notifications"], ["border width", "appearance"], ["shape", "bar"], ["pille", "bar"]]
+                       ["mute", "notifications"], ["border width", "theme"], ["shape", "bar"], ["pille", "bar"]]
         T.eq(found.filter(entry => N.pageIds(N.rows(entry[0])).indexOf(entry[1]) < 0).map(entry => entry[0]), [],
              "each control's own words find its page")
         T.eq(N.pageIds(N.rows("hotspot")), ["network"], "a subtitle word finds its page and no other")
@@ -49,10 +49,10 @@ ShellRoot {
              ["Look", "Desktop", "Connectivity", "Devices", "Programs", "System"],
              "sidebar sections in their order")
         T.eq(N.step(all, "kdeConnect", 1), "displays", "Connectivity follows Desktop, nothing in between")
-        T.eq(N.step(all, "calendar", 1), "accounts", "Calendar sits next to Accounts, where its calendars come from")
+        T.eq(N.step(all, "calendar", 1), "about", "About closes the list, after the calendar and its accounts")
         T.eq(N.pageIds(N.rows("login screen")), ["lockScreen"], "the login screen is on the lock screen's page")
         T.eq(N.pageIds(N.rows("wetter")), ["calendar"], "and the weather on the calendar's")
-        T.eq(N.step(all, "widgets", 1), "dock", "the dock follows the widgets")
+        T.eq(N.step(all, "bar", 1), "dock", "the dock follows Bar & notch, which holds the widgets")
         T.eq(N.step(all, "dock", 1), "desktop", "and the desktop extras follow it")
         T.eq(N.pageIds(N.rows("taskleiste")), ["dock"], "German finds the dock")
         T.eq(N.pageIds(N.rows("dock")), ["dock"], "dock finds the dock")
@@ -75,7 +75,7 @@ ShellRoot {
         // Page titles are sentence case, like the section titles under them,
         // and the search ignores case, so the old spelling still finds them.
         const renamed = [["lockScreen", "Lock screen", "Lock Screen"],
-                         ["defaultApps", "Default apps", "Default Apps"], ["desktop", "Desktop extras", "Desktop Extras"],
+                         ["installed", "Apps", "APPS"], ["desktop", "Desktop extras", "Desktop Extras"],
                          ["bar", "Bar & notch", "Bar & Notch"]]
         T.eq(renamed.map(entry => N.pageById(entry[0]).title), renamed.map(entry => entry[1]), "page titles are sentence case")
         T.ok(renamed.every(entry => N.pageIds(N.rows(entry[2])).indexOf(entry[0]) >= 0), "the Title Case spelling still finds each page")
@@ -86,13 +86,14 @@ ShellRoot {
         T.eq(N.rows("", groups, pages).map(row => row.kind), ["heading", "page"], "unknown ids and empty groups are skipped")
         T.eq(N.ungroupedPages(groups, pages), ["y"], "ungrouped page is reported")
 
-        T.eq([N.step(all, "theme", 1), N.step(all, "appearance", 1)], ["appearance", "wallpaper"], "down to the next page")
+        T.eq(N.step(all, "theme", 1), "wallpaper", "down to the next page")
         T.eq(N.step(all, "lockScreen", 1), "profiles", "down skips the heading")
         T.eq(N.step(all, "wallpaper", 1), "lockScreen",
              "the lock screen, with the login screen on its page, closes the Look group")
         T.eq(N.step(all, "profiles", 1), "bar", "Bar & notch comes right after Profiles: both shipped profiles run the notch")
-        T.eq(N.step(all, "bar", 1), "widgets", "Widgets follows Bar & notch")
-        T.eq(N.pageIds(N.rows("widgets")), ["widgets"], "searching for widgets finds the widget page")
+        T.eq(N.pageIds(N.rows("widgets")).indexOf("bar") >= 0, true, "searching for widgets finds Bar & notch, which holds them")
+        T.eq([N.pageById("appearance").id, N.pageById("widgets").id, N.pageById("defaultApps").id, N.pageById("autostart").id, N.pageById("accounts").id],
+             ["theme", "bar", "installed", "installed", "calendar"], "an old page id opens the page that holds it now")
         T.eq(N.step(all, "profiles", -1), "lockScreen", "up skips the heading")
         T.eq(N.step(all, "theme", -1), "theme", "up stops at the first page")
         T.eq(N.step(all, "about", 1), "about", "down stops at the last page")

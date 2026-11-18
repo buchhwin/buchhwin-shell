@@ -93,13 +93,20 @@ def labels(path):
     return found
 
 
+# The pages that live inside another (SettingsNavLogic.ALIASES).
+ABSORBED = {"appearance", "widgets", "defaultApps", "autostart", "accounts"}
+
+
 def sections(path):
     """The files of their own a page places (`CommandWidgetsSection {`): QML
     files beside the pages that are not pages themselves."""
     found = []
     for name in re.findall(r"^\s*([A-Z]\w*)\s*\{", path.read_text(encoding="utf-8"), re.M):
         part = PAGES / (name + ".qml")
-        if not name.endswith("Page") and part.exists() and part not in found:
+        # A page that lives inside another since round 20 (AppearancePage in
+        # ThemePage) is searched as part of its host, like a section file.
+        embedded = name.endswith("Page") and (name[0].lower() + name[1:-4]) in ABSORBED
+        if (not name.endswith("Page") or embedded) and part.exists() and part not in found:
             found.append(part)
     return found
 

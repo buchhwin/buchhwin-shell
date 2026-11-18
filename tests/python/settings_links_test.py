@@ -20,6 +20,11 @@ PAGES_DIR = ROOT / "shell" / "settings" / "pages"
 nav = (ROOT / "services" / "settings" / "SettingsNavLogic.js").read_text(encoding="utf-8")
 pages_block = nav[nav.index("PAGES = ["):nav.index("GROUPS = [")]
 page_ids = set(re.findall(r'^\s*\{ id: "(\w+)"', pages_block, re.M))
+# Old ids of pages that live inside another since round 20 open their host
+# (SettingsNavLogic.ALIASES); a link may still name them, with a section of
+# the absorbed page's own file.
+aliases = re.search(r"const ALIASES = \{([^}]*)\}", nav)
+page_ids |= set(re.findall(r"(\w+):", aliases.group(1))) if aliases else set()
 if len(page_ids) < 10:
     print("settings_links_test: the page list did not read (%d pages)" % len(page_ids))
     sys.exit(1)

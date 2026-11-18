@@ -145,4 +145,8 @@ ColumnLayout {
             }
         }
     }
+
+    // Default apps and Autostart live here since round 20: one Apps page.
+    DefaultAppsPage { Layout.fillWidth: true }
+    AutostartPage { Layout.fillWidth: true }
 }

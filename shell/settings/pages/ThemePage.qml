@@ -564,4 +564,8 @@ GridLayout {
             }
         }
     }
+
+    // Appearance lives here since round 20 (fewer pages): panels, corners,
+    // animations and the rest of how the shell looks.
+    AppearancePage { Layout.fillWidth: true; Layout.columnSpan: root.columns }
 }
