@@ -138,6 +138,22 @@ Rectangle {
                 if (field && field.inputActiveFocus) field.savedText = field.text
             }
             onTextEdited: root.edited = true
+            // A caret that stands still (round 21). Qt's blinks twice a
+            // second, and every blink redrew the whole window - Settings is a
+            // window the size of half a 4K screen, and Hyprland blurred behind
+            // it again each time: 44 wakeups a second with the pointer still,
+            // which the user felt as everything lagging while Settings was
+            // open, typing or not. Its own caret is cut at once (TextInput
+            // turns it on with every focus), and this one is drawn instead.
+            onCursorVisibleChanged: if (cursorVisible) cursorVisible = false
+            Rectangle {
+                visible: input.activeFocus && !input.readOnly
+                x: input.cursorRectangle.x
+                y: input.cursorRectangle.y
+                width: Math.max(1, Metrics.borderWidth)
+                height: input.cursorRectangle.height
+                color: input.color
+            }
             Keys.onPressed: event => root.keyPressed(event)
             Keys.onDeletePressed: event => {
                 if (text.length) { event.accepted = false; return }

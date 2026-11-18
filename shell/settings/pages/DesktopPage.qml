@@ -83,6 +83,19 @@ ColumnLayout {
         }
     }
 
+    // The hot corner (round 21, ScreenCorners): resting the pointer in the
+    // bottom right corner opens the control center there.
+    SettingsSection {
+        Layout.fillWidth: true
+        title: "Screen corner"
+        SettingToggle {
+            Layout.fillWidth: true
+            path: "desktop.hotCorner"
+            label: "Control center in the bottom right corner"
+            hint: "Rest the pointer in the corner for a moment and the control center opens there, in one column. It closes when the pointer leaves it."
+        }
+    }
+
     // The indicator at the bottom edge (Osd.qml) and the short messages for
     // state changes it can show (OsdLogic): each message off unless turned
     // on here, and none while the indicator is off. The indicator's switch

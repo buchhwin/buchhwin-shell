@@ -66,7 +66,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: LayoutService.desktopMode === "none"
         title: "No bar or notch"
-        hint: "The desktop shows only its widgets. The pills are kept and come back with the Bar mode."
+        hint: "The desktop shows only its widgets. The pills are kept and come back when the bar is on again."
         ShellButton {
             icon: Icons.arrange; text: "Open widgets"
             onClicked: PanelService.open("settings", { page: "widgets" })
@@ -79,7 +79,7 @@ ColumnLayout {
         // Which of the notch's displays wins is said once, for the three
         // switches below that put something in it: the newer one, because a
         // key you just pressed must show what it did.
-        hint: "Hover the notch for the time, weather, events, media and status; hotkey panels open below it. Applies to every mode of this profile."
+        hint: "Hover the notch for the time, weather, events, media and status; hotkey panels open below it."
             + "\n\nWhile the overview is open, what would show in the notch appears below it. When two ask at once the newer one wins."
         visible: LayoutService.notchShown
 
@@ -373,7 +373,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Workspaces"
-        hint: "Which workspaces the workspace pill, the widget and the window overview show. Applies to every mode of this profile."
+        hint: "Which workspaces the workspace pill, the widget and the window overview show."
 
         SettingRow {
             Layout.fillWidth: true

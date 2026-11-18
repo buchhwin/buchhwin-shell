@@ -303,7 +303,7 @@ ColumnLayout {
             visible: PowerService.hasBattery && SettingsService.defaultOf("power.battery.effects") !== undefined
             label: "Lighter effects"
             hint: (page.source === "battery" ? "On battery" : "Plugged in")
-                + ", the blur is off and Full motion runs as Reduced. Settings > Appearance and Theme keep your own choice for the rest of the time"
+                + ", the blur is off and Full motion runs as Reduced. Settings > Theme keeps your own choice for the rest of the time"
             ShellToggle {
                 checked: page.sourceValue("effects") === "light"
                 onToggled: value => page.setSourceValue("effects", value ? "light" : "keep")

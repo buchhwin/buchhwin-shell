@@ -609,7 +609,7 @@ Singleton {
             if (!root.linkBusy) return
             linker.running = false
             root.linkGeneration += 1
-            root.linkFailed("The calendar helper did not finish. Check Settings > Accounts before trying again.")
+            root.linkFailed("The calendar helper did not finish. Check Settings > Calendar & weather before trying again.")
             root.linkState = ""
         }
     }

@@ -601,6 +601,11 @@ Singleton {
     // The strip at the screen edge that still takes the pointer while the
     // dock is hidden.
     readonly property int dockEdgeStrip: 2
+    // The hot corner's square at the bottom right that takes the pointer
+    // (ScreenCorners), and the control center's width when it opens there:
+    // its narrowest, which is one column of tiles (ArrangeLogic.columnsFor).
+    readonly property int hotCornerSize: 4
+    readonly property int quickCornerWidth: controlCenterMinWidth
     // The name above an icon: its line and the gap to the body. The surface
     // is this much thicker so the label never resizes it (pitfall 57).
     readonly property int dockLabelHeight: 28

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 import qs.services
+import "../../services/desktop/HotCornerLogic.js" as Hot
 
 // Rounds the corners of the screen itself, like a laptop display with a
 // rounded bezel. Two click-through strips per screen, one along the top edge
@@ -31,6 +32,12 @@ import qs.services
 // with a fullscreen client, 353 ms of Hyprland's GPU time per second with the
 // corners and 207 without. Unmapped, not transparent: it is the mapped
 // surface that costs, and an unmapped strip gives back its render thread too.
+//
+// The bottom strip also holds the hot corner (round 21): a square of
+// Metrics.hotCornerSize at its right end takes the pointer, and resting there
+// opens the control center in that corner (HotCornerLogic). No window of its
+// own for it - the strip is there anyway - and nothing runs while the pointer
+// is elsewhere: a hover starts a one-shot timer, leaving stops it.
 Variants {
     id: corners
     model: Quickshell.screens
@@ -47,6 +54,12 @@ Variants {
         // Asked of this scope's own screen, and of nothing the corners set
         // themselves, so mapping or unmapping a strip never changes the answer.
         readonly property bool shown: radius > 0 && !corners.coveredOn(modelData)
+        // The hot corner: on in Settings and an outer corner of the layout -
+        // between two screens the pointer goes on instead of stopping. The
+        // bottom strip is there for it even with the rounding off.
+        readonly property bool hot: SettingsService.value("desktop.hotCorner") === true
+            && Hot.outerCorner(modelData, Quickshell.screens)
+        readonly property bool bottomShown: (radius > 0 || hot) && !corners.coveredOn(modelData)
 
         // One wedge, drawn inside a strip: `square` is the square corner of
         // the screen, `from`/`to` the two points on the edges where the arc
@@ -81,7 +94,8 @@ Variants {
         // One strip: the screen's width, the radius tall, along one edge.
         component CornerStrip: PanelWindow {
             screen: screenScope.modelData
-            visible: screenScope.shown
+            property bool mapped: screenScope.shown
+            visible: mapped
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             implicitHeight: screenScope.radius
@@ -108,14 +122,63 @@ Variants {
             }
         }
         CornerStrip {
+            id: bottomStrip
             anchors { bottom: true; left: true; right: true }
+            mapped: screenScope.bottomShown
+            implicitHeight: Math.max(screenScope.radius, screenScope.hot ? Metrics.hotCornerSize : 0)
+            // Input only in the hot corner's square, and none without it.
+            mask: screenScope.hot ? hotRegion : noInput
+            property Region noInput: Region {}
+            property Region hotRegion: Region { item: hotArea }
+            // Set once a dwell opened the panel; the pointer has to leave the
+            // corner before it can open again, or closing the panel with the
+            // pointer still there would open it straight away.
+            property bool armed: true
             Wedge {
                 anchors.right: parent.right
+                anchors.bottom: parent.bottom
                 square: Qt.point(radius, radius); from: Qt.point(0, radius); to: Qt.point(radius, 0)
             }
             Wedge {
                 anchors.left: parent.left
+                anchors.bottom: parent.bottom
                 square: Qt.point(0, radius); from: Qt.point(0, 0); to: Qt.point(radius, radius)
+            }
+            Item {
+                id: hotArea
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                width: Metrics.hotCornerSize
+                height: Metrics.hotCornerSize
+            }
+            // On the whole surface, the mask keeping it to the square: a
+            // handler on the small item alone never saw the pointer (the
+            // notch's strip, testing.md pitfall 100).
+            Item {
+                anchors.fill: parent
+                HoverHandler {
+                    id: cornerHover
+                    enabled: screenScope.hot
+                    onHoveredChanged: {
+                        if (hovered) { dwell.restart(); return }
+                        dwell.stop()
+                        bottomStrip.armed = true
+                    }
+                }
+            }
+            Timer {
+                id: dwell
+                interval: Animations.hotCornerDelay
+                onTriggered: {
+                    if (!Hot.mayOpen({ enabled: screenScope.hot, hovered: cornerHover.hovered, armed: bottomStrip.armed,
+                                       panelOpen: PanelService.active.length > 0, editing: LayoutService.editMode,
+                                       fullscreen: corners.coveredOn(screenScope.modelData) }))
+                        return
+                    bottomStrip.armed = false
+                    const screen = screenScope.modelData
+                    PanelService.open("controlCenter", Hot.openArgs(screen.name, screen.width, screen.height,
+                                                                    Metrics.hotCornerSize, Metrics.screenMargin))
+                }
             }
         }
     }

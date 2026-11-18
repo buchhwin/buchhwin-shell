@@ -153,7 +153,13 @@ FloatingWindow {
         }
         openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section, PanelService.settingsArgs.filter)
         Qt.callLater(revealPage)
-        Qt.callLater(searchInput.focusInput)
+        // The window takes the keys, not the search field (round 21): a
+        // field with the focus blinks its cursor, and every blink redrew the
+        // whole window - and Hyprland its blur behind it - twice a second for
+        // as long as Settings was open (44 wakeups/s against 3, nested; the
+        // user felt it as everything lagging slightly). Typing still searches:
+        // the first character hands over to the field (keyScope below).
+        Qt.callLater(() => keyScope.forceActiveFocus())
     }
     // A page asked for by name (`buchhwin settings open PAGE`, a link from
     // another panel). Only a page Settings has: the name used to go straight
@@ -310,6 +316,16 @@ FloatingWindow {
         focus: true
         readonly property Item toolTipLayer: tips
         Keys.onEscapePressed: PanelService.close("settings")
+        // Type to search: a character nothing focused took goes to the search
+        // field, which takes the focus from there.
+        Keys.onPressed: event => {
+            if (searchInput.inputActiveFocus || event.text.length !== 1 || event.text.trim().length === 0
+                || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                || event.text.charCodeAt(0) < 32 || event.text.charCodeAt(0) === 127) return
+            searchInput.focusInput()
+            searchInput.text += event.text
+            event.accepted = true
+        }
 
         RowLayout {
             anchors.fill: parent

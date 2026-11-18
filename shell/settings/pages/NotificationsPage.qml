@@ -46,7 +46,7 @@ ColumnLayout {
             labelFills: true
             label: "Mute automatically while a game is focused"
             // HyprlandService.gameActive: a Steam game or gamescope in front.
-            hint: "A Steam game or gamescope in front. The Gaming mode turns Do Not Disturb on by itself; Profiles sets that for each mode."
+            hint: "A Steam game or gamescope in front."
             ShellToggle { checked: SettingsService.value("notifications.suppressGames"); onToggled: value => SettingsService.set("notifications.suppressGames", value) }
         }
         // NotificationService.screenShares: a share through the portal

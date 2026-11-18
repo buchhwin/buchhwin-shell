@@ -225,7 +225,7 @@ Item {
 
         ShellText {
             Layout.fillWidth: true
-            text: "A fixed element at the top center: the time, and a small overview on hover. Applies to every mode of this profile."
+            text: "A fixed element at the top center: the time, and a small overview on hover."
             role: "small"; muted: true; wrapMode: Text.Wrap
         }
 

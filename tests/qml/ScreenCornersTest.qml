@@ -66,8 +66,16 @@ ShellRoot {
                      "the corners ask the dock's and the notch's question, per screen")
                 T.ok(source.indexOf("readonly property bool shown: radius > 0 && !corners.coveredOn(modelData)") >= 0,
                      "of their own scope's screen, and shown only while it is not covered")
-                T.eq(source.split("visible: screenScope.shown").length - 1, 1,
-                     "the one strip component maps by that and nothing else")
+                T.eq(source.split("property bool mapped: screenScope.shown").length - 1, 1,
+                     "the one strip component maps by that")
+                T.eq(source.split("visible: mapped").length - 1, 1, "and by nothing else")
+                // The bottom strip also holds the hot corner (round 21): it is
+                // there for it with the rounding off, never over a fullscreen
+                // window, and takes input only while the corner is on.
+                T.ok(source.indexOf("readonly property bool bottomShown: (radius > 0 || hot) && !corners.coveredOn(modelData)") >= 0,
+                     "the bottom strip: the rounding or the hot corner, and never over a fullscreen window")
+                T.eq(source.split("mapped: screenScope.bottomShown").length - 1, 1, "the bottom strip maps by that")
+                T.ok(source.indexOf("mask: screenScope.hot ? hotRegion : noInput") >= 0, "input only in the hot corner's square")
                 T.eq(source.indexOf("visible: screenScope.radius > 0"), -1,
                      "not by the radius alone, which kept them over a fullscreen window")
 

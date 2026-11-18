@@ -45,7 +45,7 @@ Singleton {
     // light, or why it cannot.
     readonly property string summary: {
         if (!bySun) return ""
-        if (!known) return "Needs a weather place: Settings > Weather"
+        if (!known) return "Needs a weather place: Settings > Calendar & weather"
         if (polar === "day") return "The sun does not set here today"
         if (polar === "night") return "The sun does not rise here today"
         if (!sunrise || !sunset) return ""

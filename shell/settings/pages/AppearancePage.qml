@@ -101,7 +101,7 @@ GridLayout {
         ShellText {
             Layout.fillWidth: true
             visible: NightLightService.sunNeedsLocation
-            text: "Sunset and sunrise use the weather location. Set it under Weather."
+            text: "Sunset and sunrise use the weather location. Set it under Calendar & weather."
             role: "small"; color: Colors.warning; wrapMode: Text.Wrap
         }
     }
@@ -322,7 +322,7 @@ GridLayout {
             Layout.fillWidth: true
             labelFills: true
             label: "Round the screen corners"
-            hint: "The display itself takes the window rounding, like a laptop bezel. It is the same in every mode."
+            hint: "The display itself takes the window rounding, like a laptop bezel."
             ShellToggle {
                 checked: AppearanceService.screenCorners
                 onToggled: value => SettingsService.set("appearance.screenCorners", value)

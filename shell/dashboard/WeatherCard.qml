@@ -73,7 +73,7 @@ ColumnLayout {
                 : root.status === "noLocation" ? "No location set"
                 : root.status === "error" ? "Weather is unavailable"
                 : "Loading weather …"
-            description: root.status === "disabled" ? "Settings > Weather"
+            description: root.status === "disabled" ? "Settings > Calendar & weather"
                 : root.status === "error" ? "Retrying the next time you open this"
                 : root.status !== "noLocation" ? ""
                 : LocationService.detecting ? "Asking ipinfo.io …"

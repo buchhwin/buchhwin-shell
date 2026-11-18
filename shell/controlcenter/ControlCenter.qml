@@ -41,13 +41,21 @@ ShellPanel {
     // Its pages differ in height; the surface stays put while they switch
     // (see ShellPanel.stableSurfaceHeight).
     stableSurfaceHeight: true
-    gripShown: LayoutService.quickEditing && root.page.length === 0
+    gripShown: LayoutService.quickEditing && root.page.length === 0 && !root.corner
     onResized: (width, height) => LayoutService.quickResize(width, height)
-    cardWidth: sizing ? dragWidth : box.width
+    // Opened from the hot corner (ScreenCorners, round 21): at the bottom
+    // right in one column - its narrowest width, which the tile grid lays out
+    // in one column of itself - out of the corner rather than the notch or a
+    // bar's pill, without dimming, and closed once the pointer has left it.
+    readonly property bool corner: openArgs.corner === true
+    outOfNotch: !corner
+    followBarSpot: !corner
+    scrimColor: corner ? "transparent" : Colors.scrim
+    cardWidth: corner ? Metrics.quickCornerWidth : sizing ? dragWidth : box.width
     // The dragged height belongs to the overview. Every detail page used to
     // inherit it, so a short page left a dead area and a panel shrunk to fit
     // eight tiles had permanently shrunk the network page's scroll region.
-    cardHeight: page.length ? -1 : sizing ? dragHeight : box.height
+    cardHeight: page.length || corner ? -1 : sizing ? dragHeight : box.height
     property string page: ""
     // The overview is kept once it has been built. It was most of what an
     // open cost - some 1600 objects made in the open's own turn, before the
@@ -59,6 +67,19 @@ ShellPanel {
     // The detail pages are still built per visit and let go on close, so
     // their scans and discovery stop. `false` builds the overview on every
     // open again.
+    // The corner's way out: the pointer leaving the card, or never coming
+    // into it after the corner opened it. Escape and a click outside close it
+    // as any panel.
+    Timer {
+        id: cornerLeave
+        onTriggered: if (root.corner && root.wanted && !root.cardHovered) PanelService.close("controlCenter")
+    }
+    onCardHoveredChanged: {
+        if (!corner || !wanted) return
+        if (cardHovered) { cornerLeave.stop(); return }
+        cornerLeave.interval = Animations.hotCornerLeaveDelay
+        cornerLeave.restart()
+    }
     property bool keepOverview: true
     property bool overviewBuilt: false
 
@@ -71,7 +92,12 @@ ShellPanel {
             // nmcli again for an answer it already had.
             NetworkService.refreshIfStale()
             MprisService.trackers += 1
+            if (PanelService.args.corner === true) {
+                cornerLeave.interval = Animations.hotCornerFirstLeaveDelay
+                cornerLeave.restart()
+            }
         } else {
+            cornerLeave.stop()
             MprisService.trackers = Math.max(0, MprisService.trackers - 1)
         }
     }
@@ -139,7 +165,7 @@ ShellPanel {
             }
             ShellButton {
                 focusOnTab: false
-                visible: root.page.length === 0
+                visible: root.page.length === 0 && !root.corner
                 icon: Icons.arrange
                 variant: LayoutService.quickEditing ? "accent" : "ghost"
                 iconSize: Metrics.iconMd
@@ -179,7 +205,7 @@ ShellPanel {
             // binding loop. The floor is one grid row, so the body can never
             // compute to nothing.
             maxHeight: Math.max(Metrics.quickGridUnit,
-                (root.cardHeight > 0 ? root.cardTargetHeight : root.roomBelowTop)
+                (root.cardHeight > 0 ? root.cardTargetHeight : root.corner ? root.maxCardHeight : root.roomBelowTop)
                 - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
 
             // The overview, kept between opens (keepOverview) and hidden

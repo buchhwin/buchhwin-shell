@@ -236,6 +236,14 @@ Singleton {
     readonly property int dockRevealDelay: 180
     readonly property int dockHideDelay: 450
     readonly property int dockCoverDelay: 150
+    // The hot corner (round 21): how long the pointer rests in the bottom
+    // right corner before the control center opens there - long enough that
+    // a pointer passing through opens nothing - and how long the panel stays
+    // after the pointer left it, or never came into it after it opened.
+    // Waits, not motion: not scaled.
+    readonly property int hotCornerDelay: 300
+    readonly property int hotCornerLeaveDelay: 400
+    readonly property int hotCornerFirstLeaveDelay: 1200
     // The windows are read again this long after the last compositor event,
     // and every this long while a floating window - which moves without an
     // event - could come over a dock or leave it (DockLogic.needsPoll).

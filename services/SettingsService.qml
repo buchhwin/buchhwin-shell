@@ -99,6 +99,9 @@ Singleton {
         },
         "desktop": {
             "clockIndicators": true,
+            // The pointer resting in a screen's bottom right corner opens the
+            // control center there, in one column (round 21; ScreenCorners).
+            "hotCorner": true,
             "osd": true,
             // The control center's own size, dragged from the corner of the
             // panel while its tiles are being arranged. 0 means "not set yet".
