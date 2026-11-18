@@ -399,7 +399,11 @@ PanelWindow {
         color: Colors.pillFor("osd")
         border.width: Metrics.borderWidth
         border.color: Colors.pillBorder
-        opacity: window.showing ? 1 : 0
+        // Only while this window shows it: with the notch holding the level
+        // the card faded in unseen, and as the level went the window came up
+        // for the card's fade-out - a second slider under the notch for a
+        // second (round 20).
+        opacity: window.showing && !window.inNotch ? 1 : 0
         scale: Animations.motionEnabled ? (window.showing ? 1 : Effects.hoverScaleFrom) : 1
         Behavior on opacity { NumberAnimation { duration: window.showing ? Animations.popupOpen : Animations.popupClose; easing.type: window.showing ? Animations.easingEnter : Animations.easingExit } }
         Behavior on scale { NumberAnimation { duration: Animations.popupOpen; easing.type: Animations.easingEnter } }
