@@ -928,7 +928,9 @@ const NOTCH_EXPANDED_DEFAULT = ["clock", "weather", "media", "events", "status"]
 // else - a widget - is a small readout and starts at one cell.
 const NOTCH_SIZES = { clock: { w: 2, h: 2 }, weather: { w: 2, h: 2 },
                       media: { w: 2, h: 2, minW: 2, minH: 2 }, events: { w: 2, h: 2, minH: 2 },
-                      status: { w: 4, h: 1 } }
+                      status: { w: 4, h: 1 },
+                      // The level sliders lie, as every slider (round 20).
+                      volumeLevel: { w: 2, h: 1 }, brightnessLevel: { w: 2, h: 1 } }
 
 // A widget starts two rows tall rather than one. One row is the smallest cell
 // the grid has, and a widget that lands on it has room for a glyph and nothing

@@ -6,8 +6,8 @@ import "Harness.js" as T
 import "../../shell/widgets"
 
 // The level widgets (volume and brightness sliders): the registry hands the
-// target over in `options`, the capsule stands by default and lies down when
-// asked, a large one is longer, and the value is a share from below.
+// target over in `options`, the capsule lies like every slider (round 20)
+// and stands only when asked, a large one is longer, and the value is a share.
 ShellRoot {
     id: root
     property int waits: 0
@@ -21,6 +21,7 @@ ShellRoot {
             LevelWidget { id: brightness; instance: ({ options: WidgetRegistry.types.brightnessLevel.options }); sizeClass: "large" }
             LevelWidget { id: lying; instance: ({ options: { target: "volume", vertical: false } }); availableWidth: 90 }
             LevelWidget { id: unknown; instance: ({ options: { target: "nonsense" } }) }
+            LevelWidget { id: standing; instance: ({ options: { target: "volume", vertical: true } }) }
         }
     }
 
@@ -32,8 +33,10 @@ ShellRoot {
                  "the target from the registry's options; anything else is the volume")
             T.eq([WidgetRegistry.types.volumeLevel.file, WidgetRegistry.types.brightnessLevel.file], ["LevelWidget.qml", "LevelWidget.qml"],
                  "one file for both")
-            T.ok(volume.standing && volume.implicitHeight > volume.implicitWidth, "a capsule standing up")
-            T.ok(brightness.implicitHeight > volume.implicitHeight, "a large one is longer")
+            T.ok(!volume.standing && volume.implicitWidth > volume.implicitHeight, "a capsule lying, as every slider")
+            T.eq(volume.implicitHeight, Metrics.sliderTrack, "as thick as the sliders")
+            T.ok(brightness.implicitWidth > volume.implicitWidth, "a large one is longer")
+            T.ok(standing.standing && standing.implicitHeight > standing.implicitWidth, "standing only where asked")
             T.ok(!lying.standing && lying.implicitWidth > lying.implicitHeight && lying.implicitWidth <= 90,
                  "lying down when asked, inside the room it is given")
             // The sandbox reads the machine's backlight (sysfs is not

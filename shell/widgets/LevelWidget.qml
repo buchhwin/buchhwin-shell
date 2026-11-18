@@ -30,7 +30,8 @@ Item {
 
     readonly property var options: instance && instance.options ? instance.options : ({})
     readonly property string target: options.target === "brightness" ? "brightness" : "volume"
-    readonly property bool standing: options.vertical !== false
+    // Lying, as every other slider (round 20); standing only where asked.
+    readonly property bool standing: options.vertical === true
     readonly property bool hasData: target === "volume" ? AudioService.sink !== null : BrightnessService.available
     readonly property real level: target === "volume" ? AudioService.volume : BrightnessService.value
     readonly property bool muted: target === "volume" && AudioService.muted
@@ -45,7 +46,8 @@ Item {
     }
 
     readonly property real length: (sizeClass === "large" ? Metrics.levelLengthLarge : Metrics.levelLength) * scaleFactor
-    readonly property real thickness: Metrics.levelThickness * scaleFactor
+    // Standing it is the thick capsule; lying, the sliders' 24 px.
+    readonly property real thickness: (standing ? Metrics.levelThickness : Metrics.sliderTrack) * scaleFactor
     implicitWidth: standing ? thickness : (availableWidth > 0 ? Math.min(length * 1.6, availableWidth) : length * 1.6)
     implicitHeight: standing ? (availableHeight > 0 ? Math.min(length, availableHeight) : length) : thickness
 
@@ -82,7 +84,7 @@ Item {
             x: root.standing ? (track.width - width) / 2 : Metrics.spaceSm
             y: root.standing ? track.height - height - Metrics.spaceSm : (track.height - height) / 2
             glyph: root.glyph
-            size: Metrics.iconSm * root.scaleFactor
+            size: (root.standing ? Metrics.iconSm : Metrics.iconXs) * root.scaleFactor
             color: Colors.textOn(root.muted ? root.mutedTextColor : root.textColor)
         }
         DigitText {

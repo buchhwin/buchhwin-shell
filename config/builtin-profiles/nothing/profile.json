@@ -429,8 +429,8 @@
             "type": "volumeLevel",
             "display": "full",
             "size": "small",
-            "w": 1,
-            "h": 2,
+            "w": 2,
+            "h": 1,
             "options": {}
           }
         ]
@@ -442,8 +442,8 @@
             "type": "brightnessLevel",
             "display": "full",
             "size": "small",
-            "w": 1,
-            "h": 2,
+            "w": 2,
+            "h": 1,
             "options": {}
           }
         ]
