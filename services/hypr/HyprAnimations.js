@@ -22,6 +22,7 @@ var SPRINGS = [
     { name: "buchhwinSpatialFast", mass: 1, stiffness: 700, dampening: 50 },   // 0.94
     { name: "buchhwinSpatial", mass: 1, stiffness: 380, dampening: 34 },       // 0.87
     { name: "buchhwinSpatialSlow", mass: 1, stiffness: 200, dampening: 26 },   // 0.92
+    { name: "buchhwinWorkspace", mass: 1, stiffness: 380, dampening: 34 },     // 0.87
     { name: "buchhwinEffectsFast", mass: 1, stiffness: 3200, dampening: 113 }, // 1.00
     { name: "buchhwinEffects", mass: 1, stiffness: 1400, dampening: 75 },      // 1.00
     { name: "buchhwinEffectsSlow", mass: 1, stiffness: 700, dampening: 53 }    // 1.00
@@ -56,7 +57,7 @@ var BASE = [
     // A plain slide: `slidefade` blends every window of both workspaces for
     // the whole switch, and on two 4K outputs that cost 14-18 frames over
     // 20 ms in eight switches; `slide` cost 0-1 (measured 2026-10-13).
-    { leaf: "workspaces", speed: 2.2, spring: "buchhwinSpatial", bezier: "buchhwinFast", style: "slide" },
+    { leaf: "workspaces", speed: 2.2, spring: "buchhwinWorkspace", bezier: "buchhwinFast", style: "slide" },
     { leaf: "specialWorkspace", speed: 2.0, spring: "buchhwinSpatialSlow", bezier: "buchhwinFast", style: "slidevert" },
     { leaf: "border", speed: 2.0, spring: "buchhwinEffectsSlow", bezier: "buchhwinFast", style: "" },
     // Off in every mode: a border that cycles its hue forever is motion with
@@ -118,7 +119,7 @@ function styleOf(leaf, entry, shape, styles) {
         const style = Anim.windowStyle(wanted.windows)
         return style === "popin" ? "popin " + shape.popin + "%" : style
     }
-    if (leaf === "workspaces") return Anim.workspaceStyle(wanted.workspaces)
+    if (leaf === "workspaces") return Anim.workspaceHyprStyle(wanted.workspaces)
     // The special workspace slides down; a fading workspace change fades it too.
     if (leaf === "specialWorkspace") return Anim.workspaceStyle(wanted.workspaces) === "fade" ? "fade" : entry.style
     return entry.style
@@ -146,10 +147,20 @@ function entries(mode, speed, presetName, styles) {
 // means stiffer by scale² and damped by scale, which is the same motion
 // played faster. Reduced is faster again, the way its durations are shorter.
 // The preset shapes the spatial springs first (AnimationLogic.presetSpring).
-function curves(mode, speed, presetName) {
+//
+// A workspace change is not the preset's: the springs the workspace leaves
+// animate with (WORKSPACE_CURVES) keep the balanced shape whatever the preset
+// is, and take the bouncy one only when the workspace style asks for it
+// (Settings > Theme > Workspaces: Bouncy) - a whole screen that overshoots on
+// every switch is a different thing from a window that pops in.
+var WORKSPACE_CURVES = ["buchhwinWorkspace", "buchhwinSpatialSlow"]
+
+function curves(mode, speed, presetName, styles) {
     const wanted = plan(mode)
     const scale = Anim.rate(speed === undefined ? 1 : speed) / (wanted.factor > 0 ? wanted.factor : 1)
-    return SPRINGS.map(curve => Anim.scaleSpring(Anim.presetSpring(curve, presetName), scale))
+    const workspaceShape = Anim.workspaceStyle((styles || {}).workspaces) === "bouncy" ? "bouncy" : "balanced"
+    return SPRINGS.map(curve => Anim.scaleSpring(
+        Anim.presetSpring(curve, WORKSPACE_CURVES.indexOf(curve.name) >= 0 ? workspaceShape : presetName), scale))
 }
 
 // The speed setting as the multiplier `entries` and `curves` take

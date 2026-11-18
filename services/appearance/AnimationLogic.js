@@ -112,7 +112,9 @@ function presetOf(value) {
 // How a window comes and goes, and how workspaces change, as Hyprland names
 // the styles. "popin" takes the preset's percentage.
 var WINDOW_STYLES = ["popin", "slide", "gnomed"]
-var WORKSPACE_STYLES = ["slide", "slidefade", "fade"]
+// "bouncy" is a slide on the bouncy spring, whatever the preset is - the one
+// way to have workspaces overshoot (HyprAnimations.curves).
+var WORKSPACE_STYLES = ["slide", "slidefade", "fade", "bouncy"]
 
 function windowStyle(value) {
     return WINDOW_STYLES.indexOf(value) >= 0 ? value : "popin"
@@ -120,6 +122,12 @@ function windowStyle(value) {
 
 function workspaceStyle(value) {
     return WORKSPACE_STYLES.indexOf(value) >= 0 ? value : "slide"
+}
+
+// The style as Hyprland names it: a bouncy change is a slide.
+function workspaceHyprStyle(value) {
+    const style = workspaceStyle(value)
+    return style === "bouncy" ? "slide" : style
 }
 
 // { spring, damping, mass, epsilon } for SpringAnimation at a pace, in a
@@ -137,7 +145,7 @@ function spring(kind, pace, presetName) {
 // stiffness and damping, the effects family stays as written.
 function presetSpring(curve, presetName) {
     const shape = presetOf(presetName)
-    if (curve.name.indexOf("Spatial") < 0) return curve
+    if (curve.name.indexOf("Spatial") < 0 && curve.name !== "buchhwinWorkspace") return curve
     return { name: curve.name, mass: curve.mass,
              stiffness: Math.round(curve.stiffness * shape.stiffness * 10) / 10,
              dampening: Math.round(curve.dampening * shape.damping * 10) / 10 }

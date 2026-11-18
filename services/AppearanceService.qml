@@ -87,7 +87,7 @@ Singleton {
         HyprCompat.configure(Commands.animationMode(Anim.entries(mode, pace, preset, styles),
                                                    Anim.enabled(mode),
                                                    Anim.pointerAnimated(mode),
-                                                   Anim.curves(mode, pace, preset)))
+                                                   Anim.curves(mode, pace, preset, styles)))
     }
 
     // Settings > Displays > "Sharp X11 applications" makes XWayland draw in

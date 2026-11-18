@@ -82,8 +82,25 @@ ShellRoot {
         T.ok(A.spring("standard", 1, "bouncy").damping < at1.damping && A.spring("standard", 1, "snappy").spring > at1.spring,
              "bouncy is damped less, snappy is stiffer")
         T.eq(A.presetOf("smooth").lengths > 1 && A.presetOf("snappy").lengths < 1, true, "smooth takes longer, snappy less")
-        const spatial = H.curves("full", 1, "bouncy").filter(c => c.name.indexOf("Spatial") >= 0)
-        T.ok(spatial.every(c => ratio(c) >= 0.55 && ratio(c) < 0.85), "bouncy's spatial springs overshoot and still settle (ratio 0.55-0.85)")
+        const spatial = H.curves("full", 1, "bouncy").filter(c => c.name.indexOf("Spatial") >= 0 && H.WORKSPACE_CURVES.indexOf(c.name) < 0)
+        T.ok(spatial.length > 0 && spatial.every(c => ratio(c) >= 0.55 && ratio(c) < 0.85), "bouncy's spatial springs overshoot and still settle (ratio 0.55-0.85)")
+        // A workspace change is not the preset's (the user, 18.11.): its springs
+        // stay as written under bouncy, and only the Bouncy workspace style
+        // shapes them - under any preset.
+        const named = (list, name) => list.find(c => c.name === name)
+        const asWritten = H.curves("full", 1, "balanced")
+        T.eq(H.WORKSPACE_CURVES.map(name => named(H.curves("full", 1, "bouncy"), name)), H.WORKSPACE_CURVES.map(name => named(asWritten, name)),
+             "the bouncy preset leaves the workspace springs as written")
+        T.eq(H.WORKSPACE_CURVES.map(name => named(H.curves("full", 1, "snappy", { workspaces: "slide" }), name)), H.WORKSPACE_CURVES.map(name => named(asWritten, name)),
+             "and so does every other preset")
+        const bouncyWorkspaces = H.curves("full", 1, "balanced", { workspaces: "bouncy" })
+        T.ok(H.WORKSPACE_CURVES.every(name => ratio(named(bouncyWorkspaces, name)) >= 0.55 && ratio(named(bouncyWorkspaces, name)) < 0.85),
+             "the Bouncy workspace style overshoots them under balanced")
+        T.eq(named(bouncyWorkspaces, "buchhwinSpatial"), named(asWritten, "buchhwinSpatial"), "and leaves the windows' springs to the preset")
+        T.eq(H.entries("full", 1, "bouncy", {}).find(e => e.leaf === "workspaces").spring, "buchhwinWorkspace", "workspaces move on their own spring")
+        T.eq(H.entries("full", 1, "balanced", { workspaces: "bouncy" }).find(e => e.leaf === "workspaces").style, "slide", "a bouncy workspace change is a slide to Hyprland")
+        T.eq([A.workspaceStyle("bouncy"), A.workspaceHyprStyle("bouncy"), A.workspaceHyprStyle("fade")], ["bouncy", "slide", "fade"], "the style and its Hyprland name")
+        T.eq(H.entries("reduced", 1, "balanced", { workspaces: "bouncy" }).find(e => e.leaf === "workspaces").style, "fade", "Reduced still fades a bouncy workspace change")
         T.ok(H.curves("full", 1, "bouncy").filter(c => c.name.indexOf("Effects") >= 0).every(c => ratio(c) >= 0.99),
              "and its fades stay critically damped")
         T.ok(["snappy", "smooth"].every(name => H.curves("full", 1, name).every(c => ratio(c) >= 0.85)), "snappy and smooth never ring")

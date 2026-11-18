@@ -680,7 +680,7 @@ Singleton {
         "appearance.look": ["default", "nothing"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
         "appearance.windowAnimation": ["popin", "slide", "gnomed"],
-        "appearance.workspaceAnimation": ["slide", "slidefade", "fade"],
+        "appearance.workspaceAnimation": ["slide", "slidefade", "fade", "bouncy"],
         "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
         "dock.position": ["bottom", "left", "right"],

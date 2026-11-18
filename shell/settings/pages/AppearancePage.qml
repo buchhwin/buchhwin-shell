@@ -595,7 +595,7 @@ GridLayout {
                 Layout.fillWidth: true
                 enabledState: SettingsService.animationMode === "full"
                 current: AnimationLogic.workspaceStyle(SettingsService.workspaceAnimation)
-                options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }]
+                options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }, { value: "bouncy", label: "Bouncy" }]
                 onSelected: value => SettingsService.set("appearance.workspaceAnimation", value)
             }
         }
