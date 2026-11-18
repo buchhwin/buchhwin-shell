@@ -49,7 +49,7 @@ Singleton {
                   sizes: ["small", "medium", "large"], action: "dashboard", available: true,
                   defaults: { anchorX: "right", x: 0.985, y: 0.1, size: "small", style: "minimal" } },
         // How far the day has gone: 24 dots, one an hour, and what is left.
-        "dayProgress": { label: "Day progress", icon: "󰔟", category: "time", file: "DayProgressWidget.qml",
+        "dayProgress": { label: "Day progress", icon: "󱑎", category: "time", file: "DayProgressWidget.qml",
                          sizes: ["small", "medium"], action: "", available: true,
                          defaults: { anchorX: "right", x: 0.985, y: 0.3, size: "medium", style: "card" } },
         "battery": { label: "Battery", icon: "󰁹", category: "system", file: "BatteryWidget.qml",
