@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
 import QtQuick
+import qs.theme
 import "bluetooth/BluetoothLogic.js" as Logic
 import "bluetooth/DeviceBatteryLogic.js" as DeviceBattery
 import "lock/LockLogic.js" as LockLogic
@@ -273,7 +274,7 @@ Singleton {
         if (icon.includes("mouse")) return "󰍽"
         if (icon.includes("phone")) return "󰏲"
         if (icon.includes("gaming") || icon.includes("joystick")) return "󰊴"
-        if (icon.includes("computer")) return "󰟀"
+        if (icon.includes("computer")) return Icons.computer
         return "󰂯"
     }
 
