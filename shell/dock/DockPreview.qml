@@ -136,16 +136,25 @@ PanelWindow {
                         color: "transparent"
                         opacity: cardItem.minimized ? Effects.mutedOpacity : 1
 
-                        ScreencopyView {
-                            id: capture
+                        // A capture of its own per app and window, made anew
+                        // when the pointer moves to another app (round 20):
+                        // a ScreencopyView handed another source kept the
+                        // last frame of the one before until its next frame,
+                        // and every app showed the previous app's window.
+                        Loader {
+                            id: captureLoader
                             anchors.fill: parent
-                            captureSource: cardItem.toplevel ? cardItem.toplevel.wayland : null
-                            constraintSize: Qt.size(width, height)
-                            live: window.showing
+                            readonly property string key: DockService.previewKey + "/" + cardItem.modelData.address
+                            onKeyChanged: { active = false; active = true }
+                            sourceComponent: ScreencopyView {
+                                captureSource: cardItem.toplevel ? cardItem.toplevel.wayland : null
+                                constraintSize: Qt.size(width, height)
+                                live: window.showing
+                            }
                         }
                         ShellIcon {
                             anchors.centerIn: parent
-                            visible: !capture.hasContent
+                            visible: !captureLoader.item || !captureLoader.item.hasContent
                             glyph: Icons.window
                             size: Metrics.iconLg
                             color: Colors.mutedText
