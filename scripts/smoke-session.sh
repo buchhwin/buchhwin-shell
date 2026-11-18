@@ -334,6 +334,10 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         printf 'ok       Super+D opens the launcher, Escape closes it\n'
       else
         printf 'failed   Super+D (open: %s, after Escape: %s)\n' "${opened:-none}" "${shut:-none}"
+        printf 'DIAG clients: %s\n' "$(hyprctl -j clients | jq -c '[.[] | {class, title, focusHistoryID, floating, workspace: .workspace.name, monitor}]')"
+        printf 'DIAG active: %s\n' "$(hyprctl -j activewindow | jq -c '{class, title}')"
+        printf 'DIAG layers: %s\n' "$(hyprctl -j layers | jq -c '[.. | objects | select(.namespace?) | .namespace] | unique')"
+        printf 'DIAG cursor: %s  monitors: %s\n' "$(hyprctl cursorpos)" "$(hyprctl -j monitors | jq -c '[.[] | {name, focused}]')"
         status=1
       fi
       # Escape on a control center page goes back to its overview and keeps
