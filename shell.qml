@@ -355,6 +355,10 @@ ShellRoot {
             if (!isFinite(speed) || speed < AnimationLogic.SPEED_MIN || speed > AnimationLogic.SPEED_MAX) return false
             return SettingsService.set("appearance.animationSpeed", Math.round(speed * 20) / 20)
         }
+        // The character of the motion: balanced, snappy, bouncy or smooth, for the active mode.
+        function setAnimationPreset(name: string): bool {
+            return AnimationLogic.PRESET_NAMES.indexOf(name) >= 0 && SettingsService.set("appearance.animationPreset", name)
+        }
         function setTheme(theme: string): bool { return SettingsService.set("appearance.theme", theme) }
         // The theme's automatic switching and what the sun says now - no
         // times and no place (they would tell where the user is).

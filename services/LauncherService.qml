@@ -183,6 +183,11 @@ Singleton {
         { title: "Displays: external only", keywords: "display monitor projector beamer external only second screen bildschirm nur extern", icon: "\u{f0379}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("external")) } },
         { title: "Animations: full", keywords: "animation full fast animationen voll schnell", icon: "󰓅", run: () => SettingsService.set("appearance.animationMode", "full") },
         { title: "Animations: reduced", keywords: "animation reduced motion animationen reduziert", icon: "󰾆", run: () => SettingsService.set("appearance.animationMode", "reduced") },
+        // The character of the motion (AnimationLogic.PRESETS), for the mode in use.
+        { title: "Animations: balanced", keywords: "animation style balanced preset animationen ausgewogen", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "balanced") },
+        { title: "Animations: snappy", keywords: "animation style snappy quick preset animationen knackig", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "snappy") },
+        { title: "Animations: bouncy", keywords: "animation style bouncy spring preset animationen federnd", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "bouncy") },
+        { title: "Animations: smooth", keywords: "animation style smooth slow preset animationen sanft", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "smooth") },
         { title: "Toggle Night Light", keywords: "night light blue light warm nachtlicht nachtmodus blaulicht", icon: Icons.nightLight, run: () => NightLightService.toggle() },
         { title: "Focus: on", keywords: "focus concentration quiet widgets fokus konzentration ruhe", icon: Icons.focus, run: () => AdaptiveService.setFocus(true) },
         { title: "Focus: off", keywords: "focus concentration fokus konzentration", icon: Icons.focus, run: () => AdaptiveService.setFocus(false) },

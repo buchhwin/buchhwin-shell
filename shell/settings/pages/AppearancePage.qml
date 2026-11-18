@@ -566,6 +566,40 @@ GridLayout {
             }
         }
         SettingRow {
+            label: "Animation style"
+            hint: "Balanced is the shell as tuned. Snappy is stiffer and shorter. Bouncy lets windows, knobs and the notch overshoot a little and settle. Smooth is soft and unhurried. Fades never bounce."
+            SegmentedControl {
+                Layout.fillWidth: true
+                enabledState: SettingsService.animationMode !== "off"
+                current: AnimationLogic.preset(SettingsService.animationPreset)
+                options: [{ value: "balanced", label: "Balanced" }, { value: "snappy", label: "Snappy" },
+                          { value: "bouncy", label: "Bouncy" }, { value: "smooth", label: "Smooth" }]
+                onSelected: value => SettingsService.set("appearance.animationPreset", value)
+            }
+        }
+        SettingRow {
+            label: "Windows"
+            hint: "How a window comes and goes on the desktop"
+            SegmentedControl {
+                Layout.fillWidth: true
+                enabledState: SettingsService.animationMode === "full"
+                current: AnimationLogic.windowStyle(SettingsService.windowAnimation)
+                options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "gnomed", label: "Grow" }]
+                onSelected: value => SettingsService.set("appearance.windowAnimation", value)
+            }
+        }
+        SettingRow {
+            label: "Workspaces"
+            hint: "How a workspace change moves. Slide alone is the cheapest on two 4K screens."
+            SegmentedControl {
+                Layout.fillWidth: true
+                enabledState: SettingsService.animationMode === "full"
+                current: AnimationLogic.workspaceStyle(SettingsService.workspaceAnimation)
+                options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }]
+                onSelected: value => SettingsService.set("appearance.workspaceAnimation", value)
+            }
+        }
+        SettingRow {
             label: "Animation speed"
             hint: "How fast the motion runs, on the desktop and in the shell alike - the springs included, which play the same curve faster or slower. From half speed to double."
             // The mode above chooses the character of the motion, this chooses

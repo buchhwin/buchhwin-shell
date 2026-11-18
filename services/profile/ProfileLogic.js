@@ -45,6 +45,7 @@ var MODE_NAMES = ["minimal", "work", "gaming", "laptop", "docked"]
 // mode means it for all of them.
 var MODE_SCOPED_GROUP = "appearance"
 var MODE_SCOPED = ["blurStrength", "panelOpacity", "animationMode", "animationSpeed",
+                   "animationPreset", "windowAnimation", "workspaceAnimation",
                    "windowRadius", "shellRadius", "borderEnabled", "borderSize",
                    "gapsIn", "gapsOut"]
 

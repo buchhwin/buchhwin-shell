@@ -84,6 +84,7 @@ PERSONAL = {"launcher.searchUrl"}
 CITRIX = re.compile(r"Citrix_")
 # The appearance a mode owns travels with the modes (ProfileLogic.MODE_SCOPED).
 MODE_SCOPED = {"blurStrength", "panelOpacity", "animationMode", "animationSpeed", "windowRadius",
+               "animationPreset", "windowAnimation", "workspaceAnimation",
                "shellRadius", "borderEnabled", "borderSize", "gapsIn", "gapsOut"}
 
 COORDINATE = re.compile(r"[-+]?\d{1,3}\.\d{3,}\s*[,;]\s*[-+]?\d{1,3}\.\d{3,}")

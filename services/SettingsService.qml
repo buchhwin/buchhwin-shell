@@ -44,6 +44,14 @@ Singleton {
             // compositor's. 1 is the designed speed; the mode above still
             // decides whether things move at all and how far.
             "animationSpeed": 1.0,
+            // The character of the motion (AnimationLogic.PRESETS: balanced
+            // is the session as tuned, snappy, bouncy, smooth), how a window
+            // comes and goes and how workspaces change - Hyprland's style
+            // names (AnimationLogic.WINDOW_STYLES, WORKSPACE_STYLES). A mode's
+            // own, like the mode and the speed.
+            "animationPreset": "balanced",
+            "windowAnimation": "popin",
+            "workspaceAnimation": "slide",
             "windowRadius": 16,
             "shellRadius": 20,
             // Rounds the screen's own corners, like a laptop bezel. The radius
@@ -602,6 +610,9 @@ Singleton {
     readonly property string fontFamily: value("appearance.fontFamily")
     readonly property string monoFontFamily: value("appearance.monoFontFamily")
     readonly property string animationMode: value("appearance.animationMode")
+    readonly property string animationPreset: value("appearance.animationPreset")
+    readonly property string windowAnimation: value("appearance.windowAnimation")
+    readonly property string workspaceAnimation: value("appearance.workspaceAnimation")
     // Lighter effects on battery (Settings > Power): PowerService sets this
     // while the power source's set asks for them, and Animations and
     // AppearanceService run reduced motion and no blur for it
@@ -662,6 +673,9 @@ Singleton {
         "appearance.statusColors": ["status", "accent"],
         "wallpaper.order": ["sequential", "random"],
         "notch.hoverMode": ["hover", "click", "off"],
+        "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
+        "appearance.windowAnimation": ["popin", "slide", "gnomed"],
+        "appearance.workspaceAnimation": ["slide", "slidefade", "fade"],
         "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
         "dock.position": ["bottom", "left", "right"],

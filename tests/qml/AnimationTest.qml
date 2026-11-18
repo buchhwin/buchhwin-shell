@@ -74,6 +74,29 @@ ShellRoot {
         T.ok(H.curves("reduced", 1)[0].stiffness > H.curves("full", 1)[0].stiffness, "Reduced is quicker, springs too")
         T.ok(H.SPRINGS.every(c => c.dampening / (2 * Math.sqrt(c.stiffness * c.mass)) >= 0.85),
              "no spring rings: every damping ratio is 0.85 or more")
+
+        // ---- the presets ---------------------------------------------------
+        T.eq([A.preset("bouncy"), A.preset("ringing"), A.preset(undefined)], ["bouncy", "balanced", "balanced"], "an unknown preset is balanced")
+        T.eq(A.spring("standard", 1, "balanced"), at1, "balanced is the table as written")
+        T.eq(A.spring("standard", 1), A.spring("standard", 1, "balanced"), "and so is no preset at all")
+        T.ok(A.spring("standard", 1, "bouncy").damping < at1.damping && A.spring("standard", 1, "snappy").spring > at1.spring,
+             "bouncy is damped less, snappy is stiffer")
+        T.eq(A.presetOf("smooth").lengths > 1 && A.presetOf("snappy").lengths < 1, true, "smooth takes longer, snappy less")
+        const spatial = H.curves("full", 1, "bouncy").filter(c => c.name.indexOf("Spatial") >= 0)
+        T.ok(spatial.every(c => ratio(c) >= 0.55 && ratio(c) < 0.85), "bouncy's spatial springs overshoot and still settle (ratio 0.55-0.85)")
+        T.ok(H.curves("full", 1, "bouncy").filter(c => c.name.indexOf("Effects") >= 0).every(c => ratio(c) >= 0.99),
+             "and its fades stay critically damped")
+        T.ok(["snappy", "smooth"].every(name => H.curves("full", 1, name).every(c => ratio(c) >= 0.85)), "snappy and smooth never ring")
+        T.eq(JSON.stringify(H.curves("full", 1, "balanced")), JSON.stringify(H.curves("full", 1)), "balanced leaves the compositor's springs as written")
+        const styled = styles => H.entries("full", 1, "bouncy", styles)
+        T.eq(styled({}).find(e => e.leaf === "windows").style, "popin 80%", "bouncy pops a window in from further away")
+        T.eq(styled({ windows: "slide", workspaces: "slidefade" }).map(e => e.leaf === "windowsOut" || e.leaf === "workspaces" ? e.style : "").filter(s => s.length),
+             ["slide", "slidefade"], "the window and workspace styles are the settings'")
+        T.eq(styled({ workspaces: "fade" }).find(e => e.leaf === "specialWorkspace").style, "fade", "a fading workspace change fades the special one too")
+        T.eq(H.entries("reduced", 1, "bouncy", { windows: "slide" }).find(e => e.leaf === "workspaces").style, "fade", "Reduced's own overrides win")
+        T.eq(H.entries("full", 1, "smooth").find(e => e.leaf === "fadeIn").speed, Math.round(1.2 * 1.3 * 100) / 100, "smooth stretches the timed leaves")
+        T.eq([A.windowStyle("gnomed"), A.windowStyle("x"), A.workspaceStyle("slidefade"), A.workspaceStyle("slidevert")],
+             ["gnomed", "popin", "slidefade", "slide"], "styles Hyprland knows, and the defaults for anything else")
         T.eq(H.entries("full", 2).filter(e => e.leaf === "windows")[0].speed, 1, "the bezier stand-in at 2x")
         T.eq(H.entries("off", 2).every(e => e.enabled === false), true, "Off enables nothing")
         const borderangle = H.entries("full", 2).filter(e => e.leaf === "borderangle")[0]

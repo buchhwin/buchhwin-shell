@@ -107,18 +107,36 @@ var REDUCED = {
 // shell would keep its frames while the compositor rushed a window through
 // fewer than anybody can see. It applies to the bezier leaves; a spring has no
 // duration and is scaled in `curves()` instead.
-function entries(mode, speed) {
+//
+// `presetName` (AnimationLogic.PRESETS) scales the timed leaves' durations
+// and says how far a window pops in; `styles` ({ windows, workspaces }) is
+// how a window comes and goes and how workspaces change (Settings >
+// Appearance). Reduced's own overrides win over both.
+function styleOf(leaf, entry, shape, styles) {
+    const wanted = styles || {}
+    if (leaf === "windows" || leaf === "windowsOut") {
+        const style = Anim.windowStyle(wanted.windows)
+        return style === "popin" ? "popin " + shape.popin + "%" : style
+    }
+    if (leaf === "workspaces") return Anim.workspaceStyle(wanted.workspaces)
+    // The special workspace slides down; a fading workspace change fades it too.
+    if (leaf === "specialWorkspace") return Anim.workspaceStyle(wanted.workspaces) === "fade" ? "fade" : entry.style
+    return entry.style
+}
+
+function entries(mode, speed, presetName, styles) {
     const wanted = plan(mode)
     const pace = Anim.rate(speed === undefined ? 1 : speed)
+    const shape = Anim.presetOf(presetName)
     return BASE.map(entry => {
         const change = mode === "reduced" ? REDUCED[entry.leaf] || {} : {}
         return {
             leaf: entry.leaf,
             enabled: wanted.enabled && !entry.off && change.enabled !== false,
-            speed: Math.max(0.1, Math.round(Anim.travelSpeed(entry.speed, wanted.factor / pace, wanted.moving) * 100) / 100),
+            speed: Math.max(0.1, Math.round(Anim.travelSpeed(entry.speed, wanted.factor * shape.lengths / pace, wanted.moving) * 100) / 100),
             spring: change.spring !== undefined ? change.spring : entry.spring,
             bezier: entry.bezier,
-            style: change.style !== undefined ? change.style : entry.style
+            style: change.style !== undefined ? change.style : styleOf(entry.leaf, entry, shape, styles)
         }
     })
 }
@@ -127,10 +145,11 @@ function entries(mode, speed) {
 // leaf's `speed`, so the pace is put into the spring: faster by `scale`
 // means stiffer by scale² and damped by scale, which is the same motion
 // played faster. Reduced is faster again, the way its durations are shorter.
-function curves(mode, speed) {
+// The preset shapes the spatial springs first (AnimationLogic.presetSpring).
+function curves(mode, speed, presetName) {
     const wanted = plan(mode)
     const scale = Anim.rate(speed === undefined ? 1 : speed) / (wanted.factor > 0 ? wanted.factor : 1)
-    return SPRINGS.map(curve => Anim.scaleSpring(curve, scale))
+    return SPRINGS.map(curve => Anim.scaleSpring(Anim.presetSpring(curve, presetName), scale))
 }
 
 // The speed setting as the multiplier `entries` and `curves` take

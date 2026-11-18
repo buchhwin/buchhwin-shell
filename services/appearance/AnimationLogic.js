@@ -84,13 +84,63 @@ var SPRINGS = {
     notch: { spring: 5, damping: 0.5 }
 }
 
-// { spring, damping, mass, epsilon } for SpringAnimation at a pace.
-function spring(kind, pace) {
+// ---- presets ---------------------------------------------------------------
+// The character of the motion, on both sides of the session: how stiff the
+// springs are and how hard they are damped, how long the timed animations
+// take (`lengths`, a factor on every duration), and how far a window pops in. `balanced` is the table as written -
+// the session as it was tuned; `snappy` is stiffer, firmer and shorter;
+// `bouncy` softens the damping so a window, a knob and the notch overshoot
+// and settle; `smooth` is soft, firm and unhurried. The effects springs (the
+// fades) stay critically damped in every preset: a cross-fade has nothing to
+// overshoot. The pace slider scales whichever preset is on, as before.
+var PRESETS = {
+    balanced: { stiffness: 1, damping: 1, lengths: 1, popin: 87 },
+    snappy: { stiffness: 1.6, damping: 1.3, lengths: 0.8, popin: 92 },
+    bouncy: { stiffness: 0.9, damping: 0.62, lengths: 1, popin: 80 },
+    smooth: { stiffness: 0.6, damping: 0.85, lengths: 1.3, popin: 75 }
+}
+var PRESET_NAMES = ["balanced", "snappy", "bouncy", "smooth"]
+
+function preset(value) {
+    return PRESETS[value] !== undefined ? value : "balanced"
+}
+
+function presetOf(value) {
+    return PRESETS[preset(value)]
+}
+
+// How a window comes and goes, and how workspaces change, as Hyprland names
+// the styles. "popin" takes the preset's percentage.
+var WINDOW_STYLES = ["popin", "slide", "gnomed"]
+var WORKSPACE_STYLES = ["slide", "slidefade", "fade"]
+
+function windowStyle(value) {
+    return WINDOW_STYLES.indexOf(value) >= 0 ? value : "popin"
+}
+
+function workspaceStyle(value) {
+    return WORKSPACE_STYLES.indexOf(value) >= 0 ? value : "slide"
+}
+
+// { spring, damping, mass, epsilon } for SpringAnimation at a pace, in a
+// preset (balanced when none is named).
+function spring(kind, pace, presetName) {
     const base = SPRINGS[kind] || SPRINGS.standard
+    const shape = presetOf(presetName)
     const s = rate(pace)
-    return { spring: Math.round(base.spring * s * s * 100) / 100,
-             damping: Math.min(1, Math.round(base.damping * s * 100) / 100),
+    return { spring: Math.round(base.spring * shape.stiffness * s * s * 100) / 100,
+             damping: Math.min(1, Math.round(base.damping * shape.damping * s * 100) / 100),
              mass: 1, epsilon: 0.25 }
+}
+
+// A Hyprland spring in a preset: the spatial family takes the preset's
+// stiffness and damping, the effects family stays as written.
+function presetSpring(curve, presetName) {
+    const shape = presetOf(presetName)
+    if (curve.name.indexOf("Spatial") < 0) return curve
+    return { name: curve.name, mass: curve.mass,
+             stiffness: Math.round(curve.stiffness * shape.stiffness * 10) / 10,
+             dampening: Math.round(curve.dampening * shape.damping * 10) / 10 }
 }
 
 // A Hyprland spring curve at a scale (the same rule, in its own units).

@@ -19,7 +19,10 @@ Singleton {
     readonly property real modeFactor: mode === "off" ? 0 : mode === "reduced" ? 0.6 : 1
     // The slider's value times the base pace (AnimationLogic.BASE_PACE).
     readonly property real speed: Logic.pace(SettingsService.animationSpeed)
-    readonly property real factor: modeFactor / speed
+    // The character of the motion (Settings > Appearance; AnimationLogic.PRESETS):
+    // the springs' stiffness and damping, and a factor on the timed durations.
+    readonly property string preset: Logic.preset(SettingsService.animationPreset)
+    readonly property real factor: modeFactor * Logic.presetOf(preset).lengths / speed
     readonly property bool motionEnabled: mode === "full"
     readonly property bool enabled: factor > 0
 
@@ -44,9 +47,9 @@ Singleton {
     // duration cannot. Three of them (AnimationLogic.SPRINGS), scaled by the
     // speed setting; shell/components/SpringMotion.qml is the animation that
     // uses them. Only in Full: Reduced and Off jump to the new place.
-    readonly property var springFast: Logic.spring("fast", speed)
-    readonly property var springStandard: Logic.spring("standard", speed)
-    readonly property var springSlow: Logic.spring("slow", speed)
+    readonly property var springFast: Logic.spring("fast", speed, preset)
+    readonly property var springStandard: Logic.spring("standard", speed, preset)
+    readonly property var springSlow: Logic.spring("slow", speed, preset)
     function spring(kind) { return kind === "fast" ? springFast : kind === "slow" ? springSlow : springStandard }
 
     // **No travel here is below six frames** - see `travel()` above. At 60 Hz a
@@ -171,7 +174,7 @@ Singleton {
     readonly property int notchContentFade: Math.round(190 * factor)
     readonly property int notchMorph: travel(260)
     // 5 at the designed pace, scaled like the other springs.
-    readonly property var notchSpringParams: Logic.spring("notch", speed)
+    readonly property var notchSpringParams: Logic.spring("notch", speed, preset)
     readonly property real notchSpring: notchSpringParams.spring
     // 0.3 rang the shape for a quarter of a second after it had arrived; the
     // notch is the most expensive thing the shell draws, so every extra
@@ -188,7 +191,8 @@ Singleton {
     // OutCubic, not OutQuint: the fifth power puts nine tenths of the distance
     // in the first third of the time, which is the same complaint again in a
     // different shape.
-    readonly property int easingEnter: Easing.OutCubic
+    // The bouncy preset lands with a hint of overshoot, as its springs do.
+    readonly property int easingEnter: preset === "bouncy" ? Easing.OutBack : Easing.OutCubic
     readonly property int easingExit: Easing.InQuad
     // One UI's control curve: fast start, soft landing with a hint of spring.
     readonly property int easingControl: Easing.OutBack

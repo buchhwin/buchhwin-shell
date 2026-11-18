@@ -82,10 +82,12 @@ Singleton {
         if (lockProcess) return
         const mode = EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true)
         const pace = Anim.pace(SettingsService.animationSpeed)
-        HyprCompat.configure(Commands.animationMode(Anim.entries(mode, pace),
+        const preset = SettingsService.animationPreset
+        const styles = { windows: SettingsService.windowAnimation, workspaces: SettingsService.workspaceAnimation }
+        HyprCompat.configure(Commands.animationMode(Anim.entries(mode, pace, preset, styles),
                                                    Anim.enabled(mode),
                                                    Anim.pointerAnimated(mode),
-                                                   Anim.curves(mode, pace)))
+                                                   Anim.curves(mode, pace, preset)))
     }
 
     // Settings > Displays > "Sharp X11 applications" makes XWayland draw in
@@ -142,6 +144,9 @@ Singleton {
         function onGapsOutChanged() { debounce.restart() }
         function onAnimationModeChanged() { debounce.restart() }
         function onAnimationSpeedChanged() { debounce.restart() }
+        function onAnimationPresetChanged() { debounce.restart() }
+        function onWindowAnimationChanged() { debounce.restart() }
+        function onWorkspaceAnimationChanged() { debounce.restart() }
         function onLightEffectsChanged() { debounce.restart() }
         function onXwaylandSharpChanged() { debounce.restart(); root.announceX11Sizes(true) }
         function onCursorThemeChanged() { root.applyCursor() }
