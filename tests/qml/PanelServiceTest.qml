@@ -187,17 +187,23 @@ ShellRoot {
                 T.ok(PanelService.screen !== null, "a screen either way")
                 PanelService.close()
 
-                // ---- a lazy panel with no feature: Settings ----------------------------------
+                // ---- Settings, a window of its own (round 20) ----------------------------------
                 T.eq([PanelService.isPresent("settings"), root.settingsBuilt], [false, 0], "Settings is not built at the start")
                 T.eq(PanelService.open("settings", { page: "about" }), true, "opening it asks for it")
-                T.eq([root.settingsBuilt, root.state()], [1, ["", false]], "built at once, open a turn later")
+                T.eq([root.settingsBuilt, PanelService.settingsOpen, PanelService.settingsArgs.page, root.state()], [1, true, "about", ["", false]],
+                     "built at once and open on its page, with no panel and no scrim")
+                PanelService.open("controlCenter")
+                T.eq([PanelService.settingsOpen, PanelService.active], [true, "controlCenter"], "a panel opens beside it and closes nothing")
+                PanelService.close()
+                T.eq(PanelService.settingsOpen, true, "closing the panels leaves it open")
                 break
             case 7:
-                T.eq([root.state(), PanelService.args.page], [["settings", true], "about"], "it opens on its page")
-                PanelService.close("settings")
+                const serial = PanelService.settingsSerial
                 PanelService.open("settings", { page: "network" })
-                T.eq([root.settingsBuilt, root.state(), PanelService.args.page], [1, ["settings", true], "network"],
-                     "kept: the next open is at once, with no second build")
+                T.eq([root.settingsBuilt, PanelService.settingsArgs.page, PanelService.settingsSerial], [1, "network", serial + 1],
+                     "open again: the page it asks for, with no second build")
+                T.eq([PanelService.isOpen("settings"), PanelService.toggle("settings"), PanelService.isOpen("settings")], [true, undefined, false],
+                     "toggle and isOpen know it")
                 PanelService.close()
                 T.finish("PanelServiceTest")
                 running = false

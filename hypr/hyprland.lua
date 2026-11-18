@@ -537,6 +537,15 @@ hl.window_rule({
     center = true,
     pin = true,
 })
+-- The shell's Settings is a window of its own (round 20): floating and centred
+-- when it opens, then moved and sized as any window. Keep it the same as in
+-- windowrules.conf.
+hl.window_rule({
+    name = "buchhwin-settings",
+    match = { class = "^(org\\.quickshell|quickshell)$", title = "^(Settings)$" },
+    float = true,
+    center = true,
+})
 -- Helper windows that must keep running but never show (list shared with the
 -- shell in services/hypr/HiddenWindows.js). xwaylandvideobridge (KDE autostart)
 -- otherwise opens a black, uncloseable window on workspace 1.

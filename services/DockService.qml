@@ -286,7 +286,7 @@ Singleton {
     // front while its panel is open. Read by each icon for itself, as is
     // which app is in front: a panel opened or closed and a focus change then
     // rebuild no app, and only the icons that change hear of it.
-    readonly property bool settingsOpen: enabled && PanelService.active === "settings"
+    readonly property bool settingsOpen: enabled && PanelService.settingsOpen
     function runningOf(item) {
         return !!item && (item.special === "settings" ? settingsOpen : item.running === true)
     }

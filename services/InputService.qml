@@ -32,7 +32,7 @@ Singleton {
     }
     Connections {
         target: PanelService
-        function onActiveChanged() { if (PanelService.active === "settings") root.loadLayouts() }
+        function onSettingsOpenChanged() { if (PanelService.settingsOpen) root.loadLayouts() }
     }
 
     property string applied: ""

@@ -9,6 +9,14 @@ Singleton {
     id: root
     property string active: ""
     property var args: ({})
+    // Settings is a window of its own (round 20, the user: moved and sized by
+    // Hyprland like any window), not a panel: it opens beside whatever panel
+    // is up, takes no scrim and is not closed by another panel opening.
+    // `settingsSerial` counts the opens, so an open while it is up still
+    // turns to the page asked for.
+    property bool settingsOpen: false
+    property var settingsArgs: ({})
+    property int settingsSerial: 0
 
     // How many frames each panel's last open animation was drawn in. Counts
     // only, for `editor get`: a 220 ms open at 60 Hz is about thirteen, and a
@@ -167,6 +175,13 @@ Singleton {
     }
 
     function open(panelId, options) {
+        if (panelId === "settings") {
+            demand("settings")
+            settingsArgs = options || {}
+            settingsSerial++
+            settingsOpen = true
+            return true
+        }
         if (!canOpen(panelId)) {
             if (lazyPanels.indexOf(panelId) < 0) return false
             // Set before the demand: a LazyLoader builds its item at once
@@ -215,6 +230,7 @@ Singleton {
     }
 
     function close(panelId) {
+        if (panelId === "settings") { settingsOpen = false; return }
         // An open still waiting for its panel is closed as well.
         if (pending && (panelId === undefined || pending.panel === panelId)) pending = null
         if (panelId === undefined || active === panelId) {
@@ -234,11 +250,11 @@ Singleton {
     }
 
     function toggle(panelId, options) {
-        if (active === panelId) close(panelId)
+        if (isOpen(panelId)) close(panelId)
         else open(panelId, options)
     }
 
     function isOpen(panelId) {
-        return active === panelId
+        return panelId === "settings" ? settingsOpen : active === panelId
     }
 }

@@ -7,37 +7,46 @@ import qs.services
 import qs.shell.components
 import "pages"
 import "../../services/settings/SettingsNavLogic.js" as Nav
-import "../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../services/settings/SettingsFieldLogic.js" as Fields
 
 // Settings app (Super+I): sidebar with search, content pages on the right.
-ShellPanel {
+// A window of its own (round 20, the user): Hyprland moves it with Super +
+// left button and sizes it with Super + right, as any window - the panel's
+// own drag strip and corner grip stuttered and got lost. It opens floating
+// and centred (the "buchhwin-settings" window rule), sized as it was last
+// closed; Escape or the window's close shuts it (PanelService.settingsOpen).
+FloatingWindow {
     id: root
-    keyForward: searchInput
-    panelId: "settings"
-    placement: "center"
-    // Sized by the grip on its corner like the launcher and the control
-    // center (round 20). Super + right button cannot: Settings is a layer of
-    // the shell, and Hyprland keeps that bind for windows.
-    resizable: true
-    gripShown: true
-    sizeBounds: ({ minWidth: Metrics.settingsMinWidth, maxWidth: Math.max(Metrics.settingsMinWidth, screenW - Metrics.screenMargin * 2),
-                   width: Metrics.settingsWidth, minHeight: Metrics.settingsMinHeight, room: roomBelowTop })
-    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.settingsWidth"),
-                                                SettingsService.value("desktop.settingsHeight"), sizeBounds)
-    onResized: (width, height) => SettingsService.setAll({ "desktop.settingsWidth": Math.round(width),
-                                                           "desktop.settingsHeight": Math.round(height) })
-    cardWidth: sizing ? dragWidth : box.width
-    cardHeight: sizing ? dragHeight : (box.height > 0 ? box.height : Metrics.settingsHeight)
-    scrimColor: Colors.scrim
-    // Dragged by the strip along the top of the card - the "Settings" title on
-    // the left and the page title on the right, neither of which is a control.
-    // A double click on it puts the window back in the middle.
-    movable: true
-    savedMoveX: SettingsService.value("desktop.settingsMoveX")
-    savedMoveY: SettingsService.value("desktop.settingsMoveY")
-    onMoved: (x, y) => SettingsService.setAll({ "desktop.settingsMoveX": Math.round(x),
-                                                "desktop.settingsMoveY": Math.round(y) })
+    title: "Settings"
+    // PanelService's name for it (its loader, `settings open PAGE`).
+    readonly property string panelId: "settings"
+    visible: PanelService.settingsOpen
+    color: "transparent"
+    implicitWidth: SettingsService.value("desktop.settingsWidth") > 0 ? SettingsService.value("desktop.settingsWidth") : Metrics.settingsWidth
+    implicitHeight: SettingsService.value("desktop.settingsHeight") > 0 ? SettingsService.value("desktop.settingsHeight") : Metrics.settingsHeight
+    minimumSize: Qt.size(Metrics.settingsMinWidth, Metrics.settingsMinHeight)
+    // What the page code reads from the panel it used to be.
+    readonly property bool wanted: PanelService.settingsOpen
+    readonly property bool shown: visible
+    // The size it was left at is where it opens next time.
+    onVisibleChanged: if (!visible && width > 0 && height > 0)
+        SettingsService.setAll({ "desktop.settingsWidth": Math.round(width), "desktop.settingsHeight": Math.round(height) })
+    // Closed by the compositor (Super + Q, the window's close).
+    onClosed: PanelService.close("settings")
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: root.visible
+        onActivated: PanelService.close("settings")
+    }
+    // The panels' surface: their colour and transparency, so it reads as
+    // the shell's (Hyprland blurs what is behind it, as behind any window).
+    Rectangle {
+        anchors.fill: parent
+        radius: Metrics.radiusPanel
+        color: Colors.panelFor("settings")
+        border.width: Metrics.borderWidth
+        border.color: Colors.panelBorder
+    }
     property string page: "theme"
     property string search: ""
     // Once a page has been shown it stays while the panel comes and goes: see
@@ -139,8 +148,9 @@ ShellPanel {
             searchInput.text = ""
             selectTimer.stop()
         }
-        openPage(PanelService.args.page, PanelService.args.section, PanelService.args.filter)
+        openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section, PanelService.settingsArgs.filter)
         Qt.callLater(revealPage)
+        Qt.callLater(searchInput.focusInput)
     }
     // A page asked for by name (`buchhwin settings open PAGE`, a link from
     // another panel). Only a page Settings has: the name used to go straight
@@ -280,11 +290,12 @@ ShellPanel {
     onFocusedItemChanged: if (focusedItem) revealFocus(focusedItem)
     Connections {
         target: PanelService
-        function onArgsChanged() { if (root.wanted) root.openPage(PanelService.args.page, PanelService.args.section, PanelService.args.filter) }
+        function onSettingsSerialChanged() { if (root.wanted) root.openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section, PanelService.settingsArgs.filter) }
     }
 
     RowLayout {
         anchors.fill: parent
+        anchors.margins: Metrics.panelPadding
         spacing: Metrics.spaceXl
 
         ColumnLayout {
@@ -567,7 +578,7 @@ ShellPanel {
                         onLoaded: { root.applyFilter(); root.openFirstSection(item) }
                         // A page chosen while Settings is open fades in
                         // instead of swapping in one frame (Full motion only).
-                        PageFade { target: pageLoader; key: root.page; live: root.openProgress === 1 }
+                        PageFade { target: pageLoader; key: root.page; live: root.visible }
                     }
                 }
             }
