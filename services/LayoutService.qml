@@ -731,7 +731,20 @@ Singleton {
         if (dropAgendaCards()) touched = true
         if (dropLauncherCategories()) touched = true
         if (seedNotchSize()) touched = true
+        if (seedScreens()) touched = true
         if (touched) save()
+    }
+
+    // dock.screens and notch.screens are a profile's since round 21: each
+    // stored profile gets the screens the session uses now, once (round 22),
+    // rather than "" - every screen - on its next entry.
+    function seedScreens() {
+        if (Logic.hasAdopted(config, "screensPerProfile")) return false
+        config = Logic.sanitize(Logic.seedProfileKeys(config, { "dock.screens": SettingsService.value("dock.screens"),
+                                                                "notch.screens": SettingsService.value("notch.screens") },
+                                                      "screensPerProfile"))
+        revision++
+        return true
     }
 
     // notch.size is a profile's since round 22: each stored profile gets the
@@ -1292,7 +1305,11 @@ Singleton {
     function duplicateProfile(name, label) {
         if (readOnly) return ""
         beginProfileChange()
-        const state = name === activeProfile && SettingsService.loaded ? currentState() : null
+        // A built-in profile without a state of its own (never entered, or
+        // forgotten by Restore) is copied with its shipped setup (round 22),
+        // as entering it would have set it up; the one in use as it is now.
+        const shipped = waitingForShipped(name) ? Logic.shippedState(builtinProfiles[Logic.builtinOf(config, name)]) : null
+        const state = shipped ? shipped : name === activeProfile && SettingsService.loaded ? currentState() : null
         const step = Logic.duplicateProfile(config, name, label, state)
         config = step.config
         revision++

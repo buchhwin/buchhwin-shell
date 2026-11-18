@@ -98,118 +98,120 @@ ColumnLayout {
             title: "Slideshow"
             hint: "Changes the wallpaper automatically."
 
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "Slideshow"
-                ShellToggle { checked: WallpaperService.slideshow; onToggled: value => SettingsService.set("wallpaper.slideshow", value) }
-            }
-            SettingRow {
-                label: "Interval"
-                SegmentedControl {
+            lazyBody: ColumnLayout {
+                SettingRow {
                     Layout.fillWidth: true
-                    current: String(WallpaperService.intervalMinutes)
-                    options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "60 min" }]
-                    onSelected: value => SettingsService.set("wallpaper.intervalMinutes", parseInt(value))
+                    labelFills: true
+                    label: "Slideshow"
+                    ShellToggle { checked: WallpaperService.slideshow; onToggled: value => SettingsService.set("wallpaper.slideshow", value) }
                 }
-            }
-            SettingRow {
-                label: "Order"
-                SegmentedControl {
+                SettingRow {
+                    label: "Interval"
+                    SegmentedControl {
+                        Layout.fillWidth: true
+                        current: String(WallpaperService.intervalMinutes)
+                        options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "60 min" }]
+                        onSelected: value => SettingsService.set("wallpaper.intervalMinutes", parseInt(value))
+                    }
+                }
+                SettingRow {
+                    label: "Order"
+                    SegmentedControl {
+                        Layout.fillWidth: true
+                        current: WallpaperService.order
+                        options: [{ value: "sequential", label: "In order" }, { value: "random", label: "Random" }]
+                        onSelected: value => SettingsService.set("wallpaper.order", value)
+                    }
+                }
+                SettingRow {
+                    label: "Uses"
+                    SegmentedControl {
+                        Layout.fillWidth: true
+                        current: WallpaperService.slideshowSource
+                        options: [{ value: "all", label: "All images" },
+                                  { value: "favourites", label: "Favorites" },
+                                  { value: "chosen", label: "Chosen" }]
+                            // Only offered where there is a folder to stay inside.
+                            .concat(WallpaperService.groups.length ? [{ value: "folder", label: "One folder" }] : [])
+                        onSelected: value => SettingsService.set("wallpaper.slideshowSource", value)
+                    }
+                }
+                SettingRow {
+                    visible: WallpaperService.slideshowSource === "folder"
+                    label: "Folder"
+                    hint: "The subfolders of the wallpaper folder. Make a folder, put wallpapers in it, and the rotation can stay inside it."
+                    ShellSelect {
+                        Layout.fillWidth: true
+                        options: WallpaperService.groups.map(name => ({ value: name, label: name }))
+                        current: WallpaperService.slideshowFolder
+                        placeholder: "Pick a folder"
+                        onSelected: value => SettingsService.set("wallpaper.slideshowFolder", value)
+                    }
+                }
+                ShellText {
                     Layout.fillWidth: true
-                    current: WallpaperService.order
-                    options: [{ value: "sequential", label: "In order" }, { value: "random", label: "Random" }]
-                    onSelected: value => SettingsService.set("wallpaper.order", value)
+                    visible: WallpaperService.slideshowSource === "folder"
+                    text: WallpaperService.poolIsFallback
+                        ? "That folder has no images, so the slideshow uses every one."
+                        : WallpaperService.pool.length + " images in " + (WallpaperService.slideshowFolder.length
+                            ? WallpaperService.slideshowFolder : "the wallpaper folder itself")
+                    role: "small"; muted: true; wrapMode: Text.Wrap
                 }
-            }
-            SettingRow {
-                label: "Uses"
-                SegmentedControl {
+                // The fallback has always been there; it used to be silent, which
+                // is why a rotation narrowed to nothing looked broken rather than
+                // empty.
+                ShellText {
                     Layout.fillWidth: true
-                    current: WallpaperService.slideshowSource
-                    options: [{ value: "all", label: "All images" },
-                              { value: "favourites", label: "Favorites" },
-                              { value: "chosen", label: "Chosen" }]
-                        // Only offered where there is a folder to stay inside.
-                        .concat(WallpaperService.groups.length ? [{ value: "folder", label: "One folder" }] : [])
-                    onSelected: value => SettingsService.set("wallpaper.slideshowSource", value)
+                    visible: WallpaperService.slideshowSource === "chosen"
+                    text: WallpaperService.poolIsFallback
+                        ? "Nothing chosen yet, so the slideshow uses every image. Tick images below."
+                        : WallpaperService.slideshowCount + " of " + WallpaperService.images.length + " images in the slideshow"
+                    role: "small"; muted: true; wrapMode: Text.Wrap
                 }
-            }
-            SettingRow {
-                visible: WallpaperService.slideshowSource === "folder"
-                label: "Folder"
-                hint: "The subfolders of the wallpaper folder. Make a folder, put wallpapers in it, and the rotation can stay inside it."
-                ShellSelect {
+                ShellText {
                     Layout.fillWidth: true
-                    options: WallpaperService.groups.map(name => ({ value: name, label: name }))
-                    current: WallpaperService.slideshowFolder
-                    placeholder: "Pick a folder"
-                    onSelected: value => SettingsService.set("wallpaper.slideshowFolder", value)
+                    visible: WallpaperService.slideshowSource === "favourites" && WallpaperService.poolIsFallback
+                    text: "No favorites yet, so the slideshow uses every image."
+                    role: "small"; muted: true; wrapMode: Text.Wrap
                 }
-            }
-            ShellText {
-                Layout.fillWidth: true
-                visible: WallpaperService.slideshowSource === "folder"
-                text: WallpaperService.poolIsFallback
-                    ? "That folder has no images, so the slideshow uses every one."
-                    : WallpaperService.pool.length + " images in " + (WallpaperService.slideshowFolder.length
-                        ? WallpaperService.slideshowFolder : "the wallpaper folder itself")
-                role: "small"; muted: true; wrapMode: Text.Wrap
-            }
-            // The fallback has always been there; it used to be silent, which
-            // is why a rotation narrowed to nothing looked broken rather than
-            // empty.
-            ShellText {
-                Layout.fillWidth: true
-                visible: WallpaperService.slideshowSource === "chosen"
-                text: WallpaperService.poolIsFallback
-                    ? "Nothing chosen yet, so the slideshow uses every image. Tick images below."
-                    : WallpaperService.slideshowCount + " of " + WallpaperService.images.length + " images in the slideshow"
-                role: "small"; muted: true; wrapMode: Text.Wrap
-            }
-            ShellText {
-                Layout.fillWidth: true
-                visible: WallpaperService.slideshowSource === "favourites" && WallpaperService.poolIsFallback
-                text: "No favorites yet, so the slideshow uses every image."
-                role: "small"; muted: true; wrapMode: Text.Wrap
-            }
-            ShellText {
-                Layout.fillWidth: true
-                text: "Folder: " + WallpaperService.folder + " · " + WallpaperService.images.length + " images"
-                    + (WallpaperService.folderIsDefault ? " (default)" : "")
-                // Wrap between words and elide in the middle of the path, so a
-                // long folder name never breaks mid-word.
-                role: "small"; muted: true; wrapMode: Text.Wrap
-                elide: Text.ElideMiddle; maximumLineCount: 2
-            }
-            // Subfolders of the chosen folder become the picker's chips; the
-            // last few folders stay one click away.
-            Flow {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                ShellButton {
-                    icon: Icons.modify; text: "Choose folder …"; compact: true
-                    onClicked: { PanelService.close("settings"); WallpaperService.chooseFolder() }
+                ShellText {
+                    Layout.fillWidth: true
+                    text: "Folder: " + WallpaperService.folder + " · " + WallpaperService.images.length + " images"
+                        + (WallpaperService.folderIsDefault ? " (default)" : "")
+                    // Wrap between words and elide in the middle of the path, so a
+                    // long folder name never breaks mid-word.
+                    role: "small"; muted: true; wrapMode: Text.Wrap
+                    elide: Text.ElideMiddle; maximumLineCount: 2
                 }
-                ShellButton {
-                    visible: !WallpaperService.folderIsDefault
-                    icon: Icons.reset; text: "Default folder"; compact: true
-                    onClicked: WallpaperService.useDefaultFolder()
+                // Subfolders of the chosen folder become the picker's chips; the
+                // last few folders stay one click away.
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Metrics.spaceSm
+                    ShellButton {
+                        icon: Icons.modify; text: "Choose folder …"; compact: true
+                        onClicked: { PanelService.close("settings"); WallpaperService.chooseFolder() }
+                    }
+                    ShellButton {
+                        visible: !WallpaperService.folderIsDefault
+                        icon: Icons.reset; text: "Default folder"; compact: true
+                        onClicked: WallpaperService.useDefaultFolder()
+                    }
                 }
-            }
-            // Chips rather than a select: a select steps through its options
-            // on the arrow keys, and stepping here switched the folder.
-            Flow {
-                Layout.fillWidth: true
-                visible: WallpaperService.recentFolders.length > 0
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: WallpaperService.recentFolders
-                    ChipButton {
-                        focusOnTab: true
-                        required property string modelData
-                        title: modelData
-                        onClicked: WallpaperService.setFolder(SettingsService.expandHome(modelData))
+                // Chips rather than a select: a select steps through its options
+                // on the arrow keys, and stepping here switched the folder.
+                Flow {
+                    Layout.fillWidth: true
+                    visible: WallpaperService.recentFolders.length > 0
+                    spacing: Metrics.spaceSm
+                    Repeater {
+                        model: WallpaperService.recentFolders
+                        ChipButton {
+                            focusOnTab: true
+                            required property string modelData
+                            title: modelData
+                            onClicked: WallpaperService.setFolder(SettingsService.expandHome(modelData))
+                        }
                     }
                 }
             }
@@ -341,6 +343,41 @@ ColumnLayout {
             }
             onCurrentChanged: if (activeFocus) revealCurrent()
 
+            // Only the tiles near the page's view carry their picture (round
+            // 22): each is a decoded thumbnail, a layer and a mask effect of
+            // its own, and a folder of several hundred kept as many textures
+            // and draw calls for as long as the page was kept - the page's
+            // Flickable culls nothing. Near is a screen above and below the
+            // view, in whole rows, so a scroll changes it only row by row.
+            // Without a scrolling page around it (a test), every tile is near.
+            property Item flick: null
+            property real viewTop: 0
+            property real viewBottom: -1
+            readonly property real rowStep: tileHeight + rowSpacing
+            function findFlick() {
+                let item = grid.parent
+                while (item && (item.contentY === undefined || item.contentItem === undefined)) item = item.parent
+                flick = item
+                updateView()
+            }
+            function updateView() {
+                if (!flick) { viewTop = 0; viewBottom = Number.MAX_VALUE; return }
+                if (flick.height <= 0 || rowStep <= 0) return
+                const top = flick.contentY - grid.mapToItem(flick.contentItem, 0, 0).y
+                viewTop = Math.floor((top - flick.height) / rowStep) * rowStep
+                viewBottom = Math.ceil((top + flick.height * 2) / rowStep) * rowStep
+            }
+            // Once the page stands in its Flickable; a timer of its own goes
+            // with the grid, where a callLater outlived a page let go at once.
+            Timer { interval: 0; running: true; onTriggered: grid.findFlick() }
+            onRowStepChanged: updateView()
+            Connections {
+                target: grid.flick
+                function onContentYChanged() { grid.updateView() }
+                function onContentHeightChanged() { grid.updateView() }
+                function onHeightChanged() { grid.updateView() }
+            }
+
             // Arriving from Tab lands on the image the chosen display already
             // shows, not on the first of several hundred - and shows it once
             // the panel has scrolled to the grid as a whole.
@@ -397,11 +434,14 @@ ColumnLayout {
 
             Repeater {
                 id: thumbs
-                model: root.shownImages
+                // Keyed by path: a rescan of the folder keeps the tiles of the
+                // pictures still there (pitfall 75).
+                model: ScriptModel { values: root.shownImages }
                 Rectangle {
                     id: thumb
                     required property string modelData
                     required property int index
+                    readonly property bool near: y + height >= grid.viewTop && y <= grid.viewBottom
                     readonly property bool active: modelData === root.targetPath
                     readonly property bool focused: grid.activeFocus && grid.current === index
                     Layout.fillWidth: true
@@ -409,26 +449,33 @@ ColumnLayout {
                     radius: Metrics.radiusInner
                     color: Colors.surface2
                     // RoundedImage's picture with the grid's shared mask: the
-                    // layer crops it to the tile, the mask rounds it.
-                    Image {
-                        id: picture
+                    // layer crops it to the tile, the mask rounds it. Only
+                    // while the tile is near the view (above).
+                    Loader {
                         anchors.fill: parent
                         anchors.margins: thumb.active ? grid.activeInset : 0
-                        visible: false
-                        asynchronous: true
-                        fillMode: Image.PreserveAspectCrop
-                        // The picker's cached thumbnail, the same file.
-                        source: WallpaperService.thumbFor(thumb.modelData) || Logic.folderUrl(thumb.modelData)
-                        sourceSize.width: 320
-                        layer.enabled: true
-                    }
-                    MultiEffect {
-                        anchors.fill: picture
-                        source: picture
-                        maskEnabled: true
-                        maskSource: thumb.active ? activeMask : tileMask
-                        maskThresholdMin: 0.5
-                        maskSpreadAtMin: 1.0
+                        active: thumb.near
+                        sourceComponent: Item {
+                            Image {
+                                id: picture
+                                anchors.fill: parent
+                                visible: false
+                                asynchronous: true
+                                fillMode: Image.PreserveAspectCrop
+                                // The picker's cached thumbnail, the same file.
+                                source: WallpaperService.thumbFor(thumb.modelData) || Logic.folderUrl(thumb.modelData)
+                                sourceSize.width: 320
+                                layer.enabled: true
+                            }
+                            MultiEffect {
+                                anchors.fill: picture
+                                source: picture
+                                maskEnabled: true
+                                maskSource: thumb.active ? activeMask : tileMask
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1.0
+                            }
+                        }
                     }
                     Rectangle {
                         anchors.fill: parent

@@ -60,6 +60,10 @@ ColumnLayout {
         }
         ShellTextField {
             id: filterField
+            // A search, not a draft (round 22): a typed filter kept the page,
+            // its rows and icons, for half an hour after Settings closed
+            // instead of a minute (SettingsFieldLogic.holdsDraft).
+            property bool scratch: true
             Layout.fillWidth: true
             icon: Icons.search
             placeholder: "Filter by name, package or source …"

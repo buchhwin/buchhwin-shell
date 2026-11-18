@@ -48,6 +48,9 @@ ShellRoot {
         loader.active = false
         loader.sourceComponent = component
         loader.active = true
+        // The sections built once opened (round 22, CardSection.lazyBody)
+        // opened, as Settings opens them for a link or a search.
+        walk(loader.item, item => { if (item.lazyBody) item.expanded = true; return false }, [])
     }
 
     // Displays: Right on the chosen monitor's Scale control changes the

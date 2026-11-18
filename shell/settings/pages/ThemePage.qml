@@ -8,6 +8,7 @@ import qs.shell.components
 import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
 import "../../../services/settings/SwatchLogic.js" as Swatch
 import "../../../services/appearance/LookTemplateLogic.js" as LookTemplate
+import "../../../services/settings/IconThemeCache.js" as IconThemeCache
 
 // Settings > Theme: the look (theme/Looks.js - the shell's whole character,
 // a setting of the profile), then what works inside any look: dark or
@@ -27,28 +28,23 @@ GridLayout {
     // makes the ink its accent offers the choices alone: its white is no swatch.
     readonly property var accents: Colors.accentSwatches
     // The installed icon themes, as KDE's settings find them (icon-themes.py),
-    // read when the page opens; "Like KDE" first.
-    property var iconThemes: []
+    // read once a session and again when the Icons select opens
+    // (IconThemeCache, round 22); "Like KDE" first.
+    property var iconThemes: IconThemeCache.themes
     readonly property var iconOptions: [{ value: "", label: "Like KDE" }].concat(iconThemes)
     function iconLabel(name) {
         const entry = iconThemes.find(theme => theme.value === name)
         return entry ? entry.label : name
     }
-    PageActivity {
-        onOpened: if (!iconProc.running) iconProc.running = true
-    }
+    function readIconThemes() { if (!iconProc.running) iconProc.running = true }
+    Component.onCompleted: if (!IconThemeCache.text.length) readIconThemes()
     Process {
         id: iconProc
         command: [Paths.script("icon-themes.py")]
-        property string lastText: ""
         stdout: StdioCollector {
             // The same list as last time changes nothing: a new array would
-            // rebuild the Icons select on every open (round 22).
-            onStreamFinished: {
-                if (text === iconProc.lastText) return
-                iconProc.lastText = text
-                try { root.iconThemes = JSON.parse(text) } catch (error) { root.iconThemes = [] }
-            }
+            // rebuild the Icons select.
+            onStreamFinished: if (IconThemeCache.take(text)) root.iconThemes = IconThemeCache.themes
         }
     }
     readonly property var fontFamilies: {
@@ -129,13 +125,17 @@ GridLayout {
                         role: "caption"
                         color: card.look.notchText
                     }
-                    DotDigits {
+                    // Made only for a look with dots (round 22): a hidden dot
+                    // matrix was some hundred items on the default card.
+                    Loader {
                         id: clockDots
                         anchors.centerIn: parent
-                        visible: card.look.digits === "dots"
-                        text: "12:34"
-                        size: Metrics.lookPreviewClock
-                        color: card.look.notchText
+                        active: card.look.digits === "dots"
+                        sourceComponent: DotDigits {
+                            text: "12:34"
+                            size: Metrics.lookPreviewClock
+                            color: card.look.notchText
+                        }
                     }
                 }
                 Column {
@@ -240,6 +240,8 @@ GridLayout {
             ShellSelect {
                 Layout.fillWidth: true
                 options: root.iconOptions
+                // A theme installed since shows once the list opens.
+                onExpandedChanged: if (expanded) root.readIconThemes()
                 current: SessionService.iconThemeSetting
                 onSelected: value => SettingsService.set("appearance.iconTheme", value)
             }
@@ -370,45 +372,47 @@ GridLayout {
         title: "Font"
         hint: "Interface font and monospace font of the shell"
 
-        SettingRow {
-            label: "Interface"
-            ShellSelect {
-                Layout.fillWidth: true
-                options: root.fontFamilies
-                current: SettingsService.fontFamily
-                previewFonts: true
-                onSelected: value => SettingsService.set("appearance.fontFamily", value)
+        lazyBody: ColumnLayout {
+            SettingRow {
+                label: "Interface"
+                ShellSelect {
+                    Layout.fillWidth: true
+                    options: root.fontFamilies
+                    current: SettingsService.fontFamily
+                    previewFonts: true
+                    onSelected: value => SettingsService.set("appearance.fontFamily", value)
+                }
             }
-        }
-        SettingRow {
-            label: "Monospace"
-            ShellSelect {
-                Layout.fillWidth: true
-                options: root.fontFamilies
-                current: SettingsService.monoFontFamily
-                previewFonts: true
-                onSelected: value => SettingsService.set("appearance.monoFontFamily", value)
+            SettingRow {
+                label: "Monospace"
+                ShellSelect {
+                    Layout.fillWidth: true
+                    options: root.fontFamilies
+                    current: SettingsService.monoFontFamily
+                    previewFonts: true
+                    onSelected: value => SettingsService.set("appearance.monoFontFamily", value)
+                }
             }
-        }
-        SettingRow {
-            label: "Digits"
-            hint: "Clocks and readouts in the font, or as a dot matrix"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: Typography.digitStyle
-                options: [{ value: "text", label: "Font" }, { value: "dots", label: "Dots" }]
-                onSelected: value => SettingsService.set("appearance.digits", value)
+            SettingRow {
+                label: "Digits"
+                hint: "Clocks and readouts in the font, or as a dot matrix"
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: Typography.digitStyle
+                    options: [{ value: "text", label: "Font" }, { value: "dots", label: "Dots" }]
+                    onSelected: value => SettingsService.set("appearance.digits", value)
+                }
             }
-        }
-        SettingRow {
-            label: "Text size"
-            hint: "Scales every text in the shell; the settings window grows with it"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.value("appearance.fontScale"))
-                options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" },
-                          { value: "1.1", label: "Large" }, { value: "1.25", label: "Larger" }]
-                onSelected: value => SettingsService.set("appearance.fontScale", Number(value))
+            SettingRow {
+                label: "Text size"
+                hint: "Scales every text in the shell; the settings window grows with it"
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: String(SettingsService.value("appearance.fontScale"))
+                    options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" },
+                              { value: "1.1", label: "Large" }, { value: "1.25", label: "Larger" }]
+                    onSelected: value => SettingsService.set("appearance.fontScale", Number(value))
+                }
             }
         }
     }
@@ -421,102 +425,104 @@ GridLayout {
         // The mode's own, like the window effects on Appearance.
         scope: "appearance.animationMode"
 
-        // The lighter effects on battery (Settings > Power) run Full motion
-        // as Reduced while their power source applies; the choice here stays.
-        ShellText {
-            Layout.fillWidth: true
-            visible: SettingsService.lightEffects === true
-            text: "Lighter effects are on (Settings > Power): Full motion runs as Reduced"
-            role: "small"; muted: true
-            wrapMode: Text.Wrap
-        }
-        SettingRow {
-            label: "Animations"
-            hint: "Full animates everything. Reduced keeps the fades and drops the movement, including a dragged window following the pointer. Off stops them entirely."
-            SegmentedControl {
+        lazyBody: ColumnLayout {
+            // The lighter effects on battery (Settings > Power) run Full motion
+            // as Reduced while their power source applies; the choice here stays.
+            ShellText {
                 Layout.fillWidth: true
-                current: SettingsService.animationMode
-                // Three, not four. Fast and Normal differed in a duration
-                // factor and nothing else, which is exactly what the slider
-                // below does - the two were a choice between a thing and
-                // itself. Reduced and Off stay because they turn movement off
-                // rather than shortening it, and no pace can say that.
-                options: [
-                    { value: "full", label: "Full" },
-                    { value: "reduced", label: "Reduced" }, { value: "off", label: "Off" }
-                ]
-                onSelected: value => SettingsService.set("appearance.animationMode", value)
+                visible: SettingsService.lightEffects === true
+                text: "Lighter effects are on (Settings > Power): Full motion runs as Reduced"
+                role: "small"; muted: true
+                wrapMode: Text.Wrap
             }
-        }
-        SettingRow {
-            label: "Animation style"
-            hint: "Balanced is the shell as tuned. Snappy is stiffer and shorter. Bouncy lets windows, knobs and the notch overshoot a little and settle - a workspace change stays calm unless Workspaces says Bouncy too. Smooth is soft and unhurried. Fades never bounce."
-            SegmentedControl {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode !== "off"
-                current: AnimationLogic.preset(SettingsService.animationPreset)
-                options: [{ value: "balanced", label: "Balanced" }, { value: "snappy", label: "Snappy" },
-                          { value: "bouncy", label: "Bouncy" }, { value: "smooth", label: "Smooth" }]
-                onSelected: value => SettingsService.set("appearance.animationPreset", value)
+            SettingRow {
+                label: "Animations"
+                hint: "Full animates everything. Reduced keeps the fades and drops the movement, including a dragged window following the pointer. Off stops them entirely."
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: SettingsService.animationMode
+                    // Three, not four. Fast and Normal differed in a duration
+                    // factor and nothing else, which is exactly what the slider
+                    // below does - the two were a choice between a thing and
+                    // itself. Reduced and Off stay because they turn movement off
+                    // rather than shortening it, and no pace can say that.
+                    options: [
+                        { value: "full", label: "Full" },
+                        { value: "reduced", label: "Reduced" }, { value: "off", label: "Off" }
+                    ]
+                    onSelected: value => SettingsService.set("appearance.animationMode", value)
+                }
             }
-        }
-        // The style, seen: a knob that runs from one end of its track to the
-        // other on the shell's own spring whenever the style or the pace
-        // changes, and again on a click.
-        Rectangle {
-            id: motionSample
-            Layout.fillWidth: true
-            implicitHeight: Metrics.controlHeight
-            radius: height / 2
-            color: Colors.surface2
-            border.width: Metrics.borderWidth
-            border.color: Colors.borderInner
-            property bool atEnd: false
-            function play() { atEnd = !atEnd }
-            Accessible.role: Accessible.Button
-            Accessible.name: "Play the animation style"
-            Accessible.onPressAction: play()
-            Connections {
-                target: SettingsService
-                function onAnimationPresetChanged() { motionSample.play() }
-                function onAnimationSpeedChanged() { motionSample.play() }
+            SettingRow {
+                label: "Animation style"
+                hint: "Balanced is the shell as tuned. Snappy is stiffer and shorter. Bouncy lets windows, knobs and the notch overshoot a little and settle - a workspace change stays calm unless Workspaces says Bouncy too. Smooth is soft and unhurried. Fades never bounce."
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    enabledState: SettingsService.animationMode !== "off"
+                    current: AnimationLogic.preset(SettingsService.animationPreset)
+                    options: [{ value: "balanced", label: "Balanced" }, { value: "snappy", label: "Snappy" },
+                              { value: "bouncy", label: "Bouncy" }, { value: "smooth", label: "Smooth" }]
+                    onSelected: value => SettingsService.set("appearance.animationPreset", value)
+                }
             }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                enabled: Animations.motionEnabled
-                onClicked: motionSample.play()
-            }
+            // The style, seen: a knob that runs from one end of its track to the
+            // other on the shell's own spring whenever the style or the pace
+            // changes, and again on a click.
             Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                x: motionSample.atEnd ? motionSample.width - width - Metrics.spaceXs : Metrics.spaceXs
-                width: motionSample.height * 2 - Metrics.spaceXs * 2
-                height: motionSample.height - Metrics.spaceXs * 2
+                id: motionSample
+                Layout.fillWidth: true
+                implicitHeight: Metrics.controlHeight
                 radius: height / 2
-                color: Colors.accentFill
-                Behavior on x { enabled: Animations.motionEnabled; SpringMotion {} }
+                color: Colors.surface2
+                border.width: Metrics.borderWidth
+                border.color: Colors.borderInner
+                property bool atEnd: false
+                function play() { atEnd = !atEnd }
+                Accessible.role: Accessible.Button
+                Accessible.name: "Play the animation style"
+                Accessible.onPressAction: play()
+                Connections {
+                    target: SettingsService
+                    function onAnimationPresetChanged() { motionSample.play() }
+                    function onAnimationSpeedChanged() { motionSample.play() }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    enabled: Animations.motionEnabled
+                    onClicked: motionSample.play()
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: motionSample.atEnd ? motionSample.width - width - Metrics.spaceXs : Metrics.spaceXs
+                    width: motionSample.height * 2 - Metrics.spaceXs * 2
+                    height: motionSample.height - Metrics.spaceXs * 2
+                    radius: height / 2
+                    color: Colors.accentFill
+                    Behavior on x { enabled: Animations.motionEnabled; SpringMotion {} }
+                }
             }
-        }
-        SettingRow {
-            label: "Windows"
-            hint: "How a window comes and goes. The animation style above is for the shell's own panels; Bouncy here lets windows overshoot too."
-            SegmentedControl {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode === "full"
-                current: AnimationLogic.windowStyle(SettingsService.windowAnimation)
-                options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "gnomed", label: "Grow" }, { value: "bouncy", label: "Bouncy" }]
-                onSelected: value => SettingsService.set("appearance.windowAnimation", value)
+            SettingRow {
+                label: "Windows"
+                hint: "How a window comes and goes. The animation style above is for the shell's own panels; Bouncy here lets windows overshoot too."
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    enabledState: SettingsService.animationMode === "full"
+                    current: AnimationLogic.windowStyle(SettingsService.windowAnimation)
+                    options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "gnomed", label: "Grow" }, { value: "bouncy", label: "Bouncy" }]
+                    onSelected: value => SettingsService.set("appearance.windowAnimation", value)
+                }
             }
-        }
-        SettingRow {
-            label: "Workspaces"
-            hint: "How a workspace change moves. Bouncy slides on the bouncy spring whatever the style above is. Slide alone is the cheapest on two 4K screens."
-            SegmentedControl {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode === "full"
-                current: AnimationLogic.workspaceStyle(SettingsService.workspaceAnimation)
-                options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }, { value: "bouncy", label: "Bouncy" }]
-                onSelected: value => SettingsService.set("appearance.workspaceAnimation", value)
+            SettingRow {
+                label: "Workspaces"
+                hint: "How a workspace change moves. Bouncy slides on the bouncy spring whatever the style above is. Slide alone is the cheapest on two 4K screens."
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    enabledState: SettingsService.animationMode === "full"
+                    current: AnimationLogic.workspaceStyle(SettingsService.workspaceAnimation)
+                    options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }, { value: "bouncy", label: "Bouncy" }]
+                    onSelected: value => SettingsService.set("appearance.workspaceAnimation", value)
+                }
             }
         }
     }

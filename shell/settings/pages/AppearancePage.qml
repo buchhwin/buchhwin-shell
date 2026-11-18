@@ -70,39 +70,41 @@ GridLayout {
         hint: "Warmer colors in the evening are easier on the eyes"
         description: NightLightService.summary
 
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: SettingsService.value("nightLight.mode")
-            options: [{ value: "off", label: "Off" }, { value: "manual", label: "Always" }, { value: "schedule", label: "Schedule" }, { value: "sun", label: "Sunset" }]
-            onSelected: value => SettingsService.set("nightLight.mode", value)
-        }
-        SettingRow {
-            label: "Color temperature"
+        lazyBody: ColumnLayout {
             SegmentedControl {
                 Layout.fillWidth: true
-                current: String(SettingsService.value("nightLight.temperature"))
-                options: [{ value: "5000", label: "Low" }, { value: "4000", label: "Medium" }, { value: "3200", label: "Strong" }]
-                onSelected: value => SettingsService.set("nightLight.temperature", parseInt(value))
+                current: SettingsService.value("nightLight.mode")
+                options: [{ value: "off", label: "Off" }, { value: "manual", label: "Always" }, { value: "schedule", label: "Schedule" }, { value: "sun", label: "Sunset" }]
+                onSelected: value => SettingsService.set("nightLight.mode", value)
             }
-        }
-        SettingRow {
-            visible: SettingsService.value("nightLight.mode") === "schedule"
-            label: "Hours"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("nightLight.start") + "-" + SettingsService.value("nightLight.end")
-                options: [{ value: "19:00-07:00", label: "19–7" }, { value: "20:00-07:00", label: "20–7" }, { value: "21:00-06:00", label: "21–6" }, { value: "22:00-07:00", label: "22–7" }]
-                onSelected: value => {
-                    SettingsService.set("nightLight.start", value.split("-")[0])
-                    SettingsService.set("nightLight.end", value.split("-")[1])
+            SettingRow {
+                label: "Color temperature"
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: String(SettingsService.value("nightLight.temperature"))
+                    options: [{ value: "5000", label: "Low" }, { value: "4000", label: "Medium" }, { value: "3200", label: "Strong" }]
+                    onSelected: value => SettingsService.set("nightLight.temperature", parseInt(value))
                 }
             }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            visible: NightLightService.sunNeedsLocation
-            text: "Sunset and sunrise use the weather location. Set it under Calendar & weather."
-            role: "small"; color: Colors.warning; wrapMode: Text.Wrap
+            SettingRow {
+                visible: SettingsService.value("nightLight.mode") === "schedule"
+                label: "Hours"
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: SettingsService.value("nightLight.start") + "-" + SettingsService.value("nightLight.end")
+                    options: [{ value: "19:00-07:00", label: "19–7" }, { value: "20:00-07:00", label: "20–7" }, { value: "21:00-06:00", label: "21–6" }, { value: "22:00-07:00", label: "22–7" }]
+                    onSelected: value => {
+                        SettingsService.set("nightLight.start", value.split("-")[0])
+                        SettingsService.set("nightLight.end", value.split("-")[1])
+                    }
+                }
+            }
+            ShellText {
+                Layout.fillWidth: true
+                visible: NightLightService.sunNeedsLocation
+                text: "Sunset and sunrise use the weather location. Set it under Calendar & weather."
+                role: "small"; color: Colors.warning; wrapMode: Text.Wrap
+            }
         }
     }
 
@@ -261,110 +263,112 @@ GridLayout {
         // Most of these are the mode's own; the two that are not say so.
         scope: "appearance.blurStrength"
 
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "appearance.panelScrim"
-            label: "Dim behind panels"
-            hint: "The rest of the screen darkens a little while a panel is open"
-        }
-        SettingRow {
-            label: "Blur"
-            ShellSlider {
-                slim: true
+        lazyBody: ColumnLayout {
+            SettingToggle {
                 Layout.fillWidth: true
-                value: SettingsService.blurStrength
-                onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
+                path: "appearance.panelScrim"
+                label: "Dim behind panels"
+                hint: "The rest of the screen darkens a little while a panel is open"
             }
-            ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
-        }
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "appearance.blurWindowsBehind"
-            label: "Blur shows the windows behind"
-            hint: "A translucent window blurs what is under it instead of only the wallpaper; costs graphics power while things move"
-        }
-        // The lighter effects on battery (Settings > Power) take the blur and
-        // Full motion away while their power source applies; the values here
-        // stay the user's and are back the moment it no longer does.
-        ShellText {
-            Layout.fillWidth: true
-            visible: SettingsService.lightEffects === true
-            text: "Lighter effects are on (Settings > Power): no blur, and Full motion runs as Reduced (Settings > Theme)"
-            role: "small"; muted: true
-            wrapMode: Text.Wrap
-        }
-        // The pixel sliders below take whole steps (IntegerSlider): the
-        // slider's own step is a twentieth of the range, and rounded it went
-        // nowhere on Border width and unevenly on the gaps.
-        SettingRow {
-            label: "Window corners"
-            hint: "App windows"
-            IntegerSlider {
+            SettingRow {
+                label: "Blur"
+                ShellSlider {
+                    slim: true
+                    Layout.fillWidth: true
+                    value: SettingsService.blurStrength
+                    onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
+                }
+                ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            }
+            SettingToggle {
                 Layout.fillWidth: true
-                from: 0; to: 32
-                value: SettingsService.windowRadius
-                onPicked: value => SettingsService.set("appearance.windowRadius", value)
+                path: "appearance.blurWindowsBehind"
+                label: "Blur shows the windows behind"
+                hint: "A translucent window blurs what is under it instead of only the wallpaper; costs graphics power while things move"
             }
-            ShellText { text: SettingsService.windowRadius + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
-        }
-        SettingRow {
-            label: "Shell corners"
-            hint: "Panels, popups, cards and buttons"
-            IntegerSlider {
-                Layout.fillWidth: true
-                from: 0; to: 32
-                value: SettingsService.value("appearance.shellRadius")
-                onPicked: value => SettingsService.set("appearance.shellRadius", value)
-            }
-            ShellText { text: SettingsService.value("appearance.shellRadius") + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Round the screen corners"
-            hint: "The display itself takes the window rounding, like a laptop bezel."
-            ShellToggle {
-                checked: AppearanceService.screenCorners
-                onToggled: value => SettingsService.set("appearance.screenCorners", value)
-            }
-        }
-        // One slider (round 21: a switch and a width beside it): 0 is no
-        // border, and the width a border had is kept while it is off.
-        SettingRow {
-            label: "Window borders"
-            IntegerSlider {
-                id: borderSlider
-                Layout.fillWidth: true
-                from: 0; to: 8
-                value: SettingsService.borderEnabled ? SettingsService.borderSize : 0
-                onPicked: value => value === 0 ? SettingsService.set("appearance.borderEnabled", false)
-                    : SettingsService.setAll({ "appearance.borderEnabled": true, "appearance.borderSize": value })
-            }
+            // The lighter effects on battery (Settings > Power) take the blur and
+            // Full motion away while their power source applies; the values here
+            // stay the user's and are back the moment it no longer does.
             ShellText {
-                // The figure follows the drag, whole numbers only.
-                text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"
-                role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
-            }
-        }
-        SettingRow {
-            label: "Gap between windows"
-            IntegerSlider {
                 Layout.fillWidth: true
-                from: 0; to: 30
-                value: SettingsService.gapsIn
-                onPicked: value => SettingsService.set("appearance.gapsIn", value)
+                visible: SettingsService.lightEffects === true
+                text: "Lighter effects are on (Settings > Power): no blur, and Full motion runs as Reduced (Settings > Theme)"
+                role: "small"; muted: true
+                wrapMode: Text.Wrap
             }
-            ShellText { text: SettingsService.gapsIn + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
-        }
-        SettingRow {
-            label: "Gap to screen edge"
-            IntegerSlider {
+            // The pixel sliders below take whole steps (IntegerSlider): the
+            // slider's own step is a twentieth of the range, and rounded it went
+            // nowhere on Border width and unevenly on the gaps.
+            SettingRow {
+                label: "Window corners"
+                hint: "App windows"
+                IntegerSlider {
+                    Layout.fillWidth: true
+                    from: 0; to: 32
+                    value: SettingsService.windowRadius
+                    onPicked: value => SettingsService.set("appearance.windowRadius", value)
+                }
+                ShellText { text: SettingsService.windowRadius + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            }
+            SettingRow {
+                label: "Shell corners"
+                hint: "Panels, popups, cards and buttons"
+                IntegerSlider {
+                    Layout.fillWidth: true
+                    from: 0; to: 32
+                    value: SettingsService.value("appearance.shellRadius")
+                    onPicked: value => SettingsService.set("appearance.shellRadius", value)
+                }
+                ShellText { text: SettingsService.value("appearance.shellRadius") + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            }
+            SettingRow {
                 Layout.fillWidth: true
-                from: 0; to: 60
-                value: SettingsService.gapsOut
-                onPicked: value => SettingsService.set("appearance.gapsOut", value)
+                labelFills: true
+                label: "Round the screen corners"
+                hint: "The display itself takes the window rounding, like a laptop bezel."
+                ShellToggle {
+                    checked: AppearanceService.screenCorners
+                    onToggled: value => SettingsService.set("appearance.screenCorners", value)
+                }
             }
-            ShellText { text: SettingsService.gapsOut + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            // One slider (round 21: a switch and a width beside it): 0 is no
+            // border, and the width a border had is kept while it is off.
+            SettingRow {
+                label: "Window borders"
+                IntegerSlider {
+                    id: borderSlider
+                    Layout.fillWidth: true
+                    from: 0; to: 8
+                    value: SettingsService.borderEnabled ? SettingsService.borderSize : 0
+                    onPicked: value => value === 0 ? SettingsService.set("appearance.borderEnabled", false)
+                        : SettingsService.setAll({ "appearance.borderEnabled": true, "appearance.borderSize": value })
+                }
+                ShellText {
+                    // The figure follows the drag, whole numbers only.
+                    text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"
+                    role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
+                }
+            }
+            SettingRow {
+                label: "Gap between windows"
+                IntegerSlider {
+                    Layout.fillWidth: true
+                    from: 0; to: 30
+                    value: SettingsService.gapsIn
+                    onPicked: value => SettingsService.set("appearance.gapsIn", value)
+                }
+                ShellText { text: SettingsService.gapsIn + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            }
+            SettingRow {
+                label: "Gap to screen edge"
+                IntegerSlider {
+                    Layout.fillWidth: true
+                    from: 0; to: 60
+                    value: SettingsService.gapsOut
+                    onPicked: value => SettingsService.set("appearance.gapsOut", value)
+                }
+                ShellText { text: SettingsService.gapsOut + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            }
         }
     }
 

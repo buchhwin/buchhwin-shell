@@ -115,6 +115,8 @@ ShellRoot {
         // The custom search address on the Launcher page: one without %s,
         // left with Tab, is not stored over the working one; it stays as a
         // draft until fixed.
+        // Web search builds its rows once it is opened (round 22, lazy).
+        root.find(launcherPage, item => { if (item.lazyBody) item.expanded = true; return false })
         const searchField = root.find(launcherPage, item => item.storedText !== undefined
             && item.placeholder === "https://example.org/search?q=%s")
         T.ok(searchField !== null, "the Launcher page has its address field")

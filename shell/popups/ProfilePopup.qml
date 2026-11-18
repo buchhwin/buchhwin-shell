@@ -23,7 +23,9 @@ PopupPanel {
 
         ScrollList {
             Layout.fillWidth: true
-            title: "Profile"
+            // "Switch to", not "Profile" a second time right under the
+            // heading that says it (round 22).
+            title: "Switch to"
             Repeater {
                 model: LayoutService.profileNames
                 ListRow {

@@ -59,104 +59,106 @@ ColumnLayout {
         // that is not a bug to go looking for.
         hint: "Follows the lock screen's design and order: the clock, the date and the keyboard layout"
 
-        SettingRow {
-            label: "Wallpaper"
-            // Until the command runs, the login screen keeps the copy it has,
-            // which is why one changed long ago can look as though it cannot
-            // be changed at all.
-            hint: "Copied into the installed theme by the command under Apply. Until it runs, the login screen keeps its old copy."
-            ShellSelect {
-                Layout.fillWidth: true
-                current: SettingsService.value("login.wallpaper")
-                placeholder: "Same as the desktop"
-                options: [{ value: "", label: "Same as the desktop" }]
-                    .concat(WallpaperService.images.map(path => ({
-                        value: path, label: WallpaperLogic.displayName(path)
-                    })))
-                onSelected: value => SettingsService.set("login.wallpaper", value)
-            }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            visible: root.installedAt.length > 0
-            text: "The login screen is showing a copy made on " + root.installedAt + "."
-            role: "caption"
-            muted: true
-            wrapMode: Text.Wrap
-        }
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "login.blur"
-            label: "Blur the background"
-            hint: "Like the lock screen does"
-        }
-        // One switch (round 21: an Accent and a Font row, each "the shell's
-        // or own"): on, the login screen takes the shell's accent and font;
-        // off, its own two below, starting from the shell's.
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Accent and font like the shell"
-            hint: "The accent is behind the avatar initial and on a confirming power button"
-            ShellToggle {
-                checked: root.accent === "shell" && root.font === "shell"
-                onToggled: value => SettingsService.setAll(value
-                    ? { "login.accent": "shell", "login.font": "shell" }
-                    : { "login.accent": SettingsService.accent, "login.font": SettingsService.fontFamily })
-            }
-        }
-        // The installer copies only #rrggbb into the theme and dropped
-        // anything else without a word, the greeter keeping its default: the
-        // field takes a hex color (a short one is written out), says so
-        // otherwise, and stores nothing it would drop.
-        SettingRow {
-            label: "Accent color"
-            visible: root.accent !== "shell"
-            StoredTextField {
-                id: accentField
-                Layout.fillWidth: true
-                icon: "󰏘"
-                placeholder: "#4f8ff7" // style: an example in a placeholder, not a colour the shell uses
-                storedText: root.accent === "shell" ? "" : root.accent
-                error: text.trim().length > 0 && !PanelStyleService.normalizeHex(text).length
-                onCommit: value => {
-                    const hex = PanelStyleService.normalizeHex(value)
-                    if (hex.length) SettingsService.set("login.accent", hex)
+        lazyBody: ColumnLayout {
+            SettingRow {
+                label: "Wallpaper"
+                // Until the command runs, the login screen keeps the copy it has,
+                // which is why one changed long ago can look as though it cannot
+                // be changed at all.
+                hint: "Copied into the installed theme by the command under Apply. Until it runs, the login screen keeps its old copy."
+                ShellSelect {
+                    Layout.fillWidth: true
+                    current: SettingsService.value("login.wallpaper")
+                    placeholder: "Same as the desktop"
+                    options: [{ value: "", label: "Same as the desktop" }]
+                        .concat(WallpaperService.images.map(path => ({
+                            value: path, label: WallpaperLogic.displayName(path)
+                        })))
+                    onSelected: value => SettingsService.set("login.wallpaper", value)
                 }
             }
-        }
-        // Also for a value stored before the field checked it ("teal", "#4f8",
-        // an empty one), which the installer drops just the same.
-        ShellText {
-            Layout.fillWidth: true
-            visible: root.accent !== "shell" && (accentField.error || !/^#[0-9a-fA-F]{6}$/.test(root.accent))
-            text: "Enter a hex color like #4f8ff7 or #48f; the login screen takes nothing else."
-            role: "small"
-            color: Colors.danger
-            wrapMode: Text.Wrap
-        }
-        SettingRow {
-            label: "Font family"
-            visible: root.font !== "shell"
-            ShellSelect {
+            ShellText {
                 Layout.fillWidth: true
-                options: root.fontFamilies
-                current: root.font
-                previewFonts: true
-                onSelected: value => SettingsService.set("login.font", value)
+                visible: root.installedAt.length > 0
+                text: "The login screen is showing a copy made on " + root.installedAt + "."
+                role: "caption"
+                muted: true
+                wrapMode: Text.Wrap
             }
-        }
-        SettingRow {
-            label: "Date"
-            hint: "Above the clock"
-            SegmentedControl {
+            SettingToggle {
                 Layout.fillWidth: true
-                current: SettingsService.value("login.dateFormat")
-                options: [{ value: "dddd, d MMMM", label: "Friday, 18 September" },
-                          { value: "dddd, d MMM", label: "Friday, 18 Sept" },
-                          { value: "d MMMM yyyy", label: "18 September 2026" },
-                          { value: "dd.MM.yyyy", label: "18.09.2026" }]
-                onSelected: value => SettingsService.set("login.dateFormat", value)
+                path: "login.blur"
+                label: "Blur the background"
+                hint: "Like the lock screen does"
+            }
+            // One switch (round 21: an Accent and a Font row, each "the shell's
+            // or own"): on, the login screen takes the shell's accent and font;
+            // off, its own two below, starting from the shell's.
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                label: "Accent and font like the shell"
+                hint: "The accent is behind the avatar initial and on a confirming power button"
+                ShellToggle {
+                    checked: root.accent === "shell" && root.font === "shell"
+                    onToggled: value => SettingsService.setAll(value
+                        ? { "login.accent": "shell", "login.font": "shell" }
+                        : { "login.accent": SettingsService.accent, "login.font": SettingsService.fontFamily })
+                }
+            }
+            // The installer copies only #rrggbb into the theme and dropped
+            // anything else without a word, the greeter keeping its default: the
+            // field takes a hex color (a short one is written out), says so
+            // otherwise, and stores nothing it would drop.
+            SettingRow {
+                label: "Accent color"
+                visible: root.accent !== "shell"
+                StoredTextField {
+                    id: accentField
+                    Layout.fillWidth: true
+                    icon: "󰏘"
+                    placeholder: "#4f8ff7" // style: an example in a placeholder, not a colour the shell uses
+                    storedText: root.accent === "shell" ? "" : root.accent
+                    error: text.trim().length > 0 && !PanelStyleService.normalizeHex(text).length
+                    onCommit: value => {
+                        const hex = PanelStyleService.normalizeHex(value)
+                        if (hex.length) SettingsService.set("login.accent", hex)
+                    }
+                }
+            }
+            // Also for a value stored before the field checked it ("teal", "#4f8",
+            // an empty one), which the installer drops just the same.
+            ShellText {
+                Layout.fillWidth: true
+                visible: root.accent !== "shell" && (accentField.error || !/^#[0-9a-fA-F]{6}$/.test(root.accent))
+                text: "Enter a hex color like #4f8ff7 or #48f; the login screen takes nothing else."
+                role: "small"
+                color: Colors.danger
+                wrapMode: Text.Wrap
+            }
+            SettingRow {
+                label: "Font family"
+                visible: root.font !== "shell"
+                ShellSelect {
+                    Layout.fillWidth: true
+                    options: root.fontFamilies
+                    current: root.font
+                    previewFonts: true
+                    onSelected: value => SettingsService.set("login.font", value)
+                }
+            }
+            SettingRow {
+                label: "Date"
+                hint: "Above the clock"
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: SettingsService.value("login.dateFormat")
+                    options: [{ value: "dddd, d MMMM", label: "Friday, 18 September" },
+                              { value: "dddd, d MMM", label: "Friday, 18 Sept" },
+                              { value: "d MMMM yyyy", label: "18 September 2026" },
+                              { value: "dd.MM.yyyy", label: "18.09.2026" }]
+                    onSelected: value => SettingsService.set("login.dateFormat", value)
+                }
             }
         }
     }

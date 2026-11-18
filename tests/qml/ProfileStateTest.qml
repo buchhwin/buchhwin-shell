@@ -62,6 +62,22 @@ ShellRoot {
                  "the seed is marked once, and the input is left alone")
             T.eq(L.withAdopted(seeded, "notchSizePerProfile").filter(n => n === "notchSizePerProfile").length, 1,
                  "and the marker is not doubled")
+            // Round 22: the dock's and the notch's screens, seeded the same way.
+            const screens = L.seedProfileKeys({ profiles: {
+                a: { state: { settings: { dock: { screens: "DP-1" } } } },
+                b: { state: { settings: {} } },
+                d: {} } }, { "dock.screens": "eDP-1", "notch.screens": "eDP-1" }, "screensPerProfile")
+            T.eq([screens.profiles.a.state.settings.dock.screens, screens.profiles.a.state.settings.notch.screens,
+                  screens.profiles.b.state.settings.dock.screens, screens.profiles.b.state.settings.notch.screens, screens.profiles.d.state],
+                 ["DP-1", "eDP-1", "eDP-1", "eDP-1", undefined],
+                 "screens seeded into stored states that lack them, a profile's own kept, none without a state")
+            T.ok(L.hasAdopted(screens, "screensPerProfile"), "and marked once")
+            // Round 22: a built-in profile never entered is duplicated with its shipped setup.
+            const shipped = L.shippedState({ settings: { appearance: { accent: "#abcdef" }, weather: { lat: 1 } },
+                                             notch: L.defaultNotch(), lock: null })
+            T.eq([shipped.settings.appearance.accent, shipped.settings.weather === undefined || shipped.settings.weather.lat === undefined],
+                 ["#abcdef", true], "the shipped state holds the profile's settings and not the machine's")
+            T.ok(shipped.notch !== null && shipped.dock !== null && shipped.lock !== null, "and a notch, a dock and a lock screen")
             // A monitor's own wallpaper is the profile's (round 22).
             T.eq(L.sanitizeProfileState({ settings: {}, wallpaperScreens: { "DP-1": "/w/a.png", "bad name": "/w/b.png",
                                                                              "HDMI-A-1": "relative.png", "eDP-1": "/w/c.txt" } })

@@ -79,6 +79,21 @@ ShellRoot {
         T.eq([Colors.accentInk, SettingsService.accent], [false, Colors.accentSwatches[0]], "a swatch under Nothing is the accent now")
         T.eq(cards().map(card => card.chosen), [false, true], "the Nothing card is the chosen one now")
 
+        // Round 22: a folded section (Font) holds no rows until it is first
+        // opened, then keeps them while folded again.
+        const font = walk(loader.item, item => item.title === "Font" && item.lazyBody !== undefined, [])[0]
+        const rows = () => walk(font, item => item.label !== undefined && item.labelFills !== undefined, []).length
+        T.ok(font && font.lazyBody !== null && !font.expanded && font.collapsible, "Font is a lazy section, folded")
+        T.eq(rows(), 0, "and holds no rows while never opened")
+        font.expanded = true
+        const opened = rows()
+        T.ok(opened >= 4, "opened, it builds its rows (" + opened + ")")
+        font.expanded = false
+        T.eq(rows(), opened, "and keeps them folded again")
+        T.ok(walk(loader.item, item => item.lookId === "default", [])[0] !== undefined
+             && walk(walk(loader.item, item => item.lookId === "default", [])[0], item => item.gapRatio !== undefined && item.size !== undefined, []).length === 0,
+             "the Default look card builds no dot matrix")
+
         SettingsService.setAll(LookTemplate.settingsFor("default"))
         T.finish("ThemePageTest")
     }

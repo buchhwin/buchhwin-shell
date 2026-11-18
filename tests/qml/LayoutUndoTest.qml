@@ -20,6 +20,30 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        // ---- where a step undoes (round 22) ---------------------------------
+        {
+            const desk = { label: "D", widgets: [], groups: [], screens: [], bar: { left: [] }, quick: [{ id: "q1" }] }
+            const config = { activeProfile: "d", profiles: { d: desk }, notch: { collapsed: [] }, dock: {}, lock: {} }
+            const notchNow = { "notch.shape": "notch", "desktop.quickWidth": 0 }
+            const value = key => key === "dock.enabled" ? true : undefined
+            const stepOf = change => JSON.stringify(Object.assign({ config: { notch: config.notch, dock: config.dock, lock: config.lock },
+                desktop: { profile: "d", value: L.desktopPart(desk) }, notch: notchNow }, change))
+            T.eq(L.undoPlaces(JSON.parse(stepOf({})), config, "d", notchNow, value), [], "a step that matches what is there undoes nothing")
+            const quickStep = stepOf({ desktop: { profile: "d", value: Object.assign(L.desktopPart(desk), { quick: [] }) } })
+            T.eq(L.undoPlaces(JSON.parse(quickStep), config, "d", notchNow, value), ["quick"], "a control center tile change is the quick place's")
+            T.eq([L.undoesOnly([quickStep], "notch", config, "d", notchNow, value), L.undoesOnly([quickStep], "quick", config, "d", notchNow, value)],
+                 [false, true], "so the notch's Undo leaves it, the control center's would take it")
+            const notchStep = stepOf({ config: { notch: { collapsed: [{ id: "x" }] }, dock: {}, lock: {} },
+                                       notch: { "notch.shape": "pill", "desktop.quickWidth": 0 } })
+            T.ok(L.undoesOnly([quickStep, notchStep], "notch", config, "d", notchNow, value), "a notch layout and option step is the notch's")
+            const lockStep = stepOf({ config: { notch: config.notch, dock: {}, lock: { cells: [] } } })
+            T.eq(L.undoesOnly([lockStep], ["notch", "bar"], config, "d", notchNow, value), false, "a lock screen step is no Bar & notch step")
+            const barStep = stepOf({ desktop: { profile: "d", value: Object.assign(L.desktopPart(desk), { bar: { left: [{ id: "p" }] } }) } })
+            T.ok(L.undoesOnly([barStep], "bar", config, "d", notchNow, value), "a pill change is the bar's")
+            T.eq(L.undoPlaces({ config: { profiles: {} } }, config, "d", notchNow, value), ["profiles"], "a profile step is the profiles'")
+            T.eq(L.undoesOnly([], "notch", config, "d", notchNow, value), false, "an empty stack undoes nothing")
+        }
+
         // ---- the profiles' states -------------------------------------------
         const mine = { settings: { appearance: { accent: "#123456" } }, notch: null, lock: null }
         const applied = { settings: { appearance: { accent: "#654321" } }, notch: null, lock: null }

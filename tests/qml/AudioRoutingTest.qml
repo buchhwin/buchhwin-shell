@@ -69,6 +69,15 @@ ShellRoot {
 
         T.eq(R.outputOptions([{ name: "a", label: "Speaker" }, { name: "", label: "broken" }, { name: "b" }], "Default output"),
              [{ value: "", label: "Default output" }, { value: "a", label: "Speaker" }, { value: "b", label: "b" }], "selector options")
+
+        // What counts as a microphone in use (round 22)
+        T.eq([R.isMonitorCapture({ "stream.capture.sink": "true" }), R.isMonitorCapture({ "stream.capture.sink": true }),
+              R.isMonitorCapture({ "target.object": "alsa_output.pci.analog-stereo.monitor" }),
+              R.isMonitorCapture({ "node.target": "test_null_sink.monitor" })],
+             [true, true, true, true], "a recording of an output is no microphone")
+        T.eq([R.isMonitorCapture({ "stream.capture.sink": "false", "target.object": "alsa_input.usb-headset" }),
+              R.isMonitorCapture({}), R.isMonitorCapture(undefined), R.isMonitorCapture({ "target.object": "monitorish" })],
+             [false, false, false, false], "a microphone, and a stream not bound yet, are")
         T.finish("AudioRoutingTest")
     }
 }

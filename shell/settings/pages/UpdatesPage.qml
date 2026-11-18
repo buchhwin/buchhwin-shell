@@ -178,171 +178,173 @@ ColumnLayout {
         title: "System packages"
         hint: DistroService.packagesDescription
 
-        // Arch: the news newer than the installed packages, above the
-        // button that upgrades them - the ones that ask for a manual step
-        // say so before the upgrade, not after it.
-        ShellCard {
-            Layout.fillWidth: true
-            visible: UpdatesService.news.length > 0
-            implicitHeight: newsColumn.implicitHeight + Metrics.spaceMd * 2
-            ColumnLayout {
-                id: newsColumn
-                anchors.fill: parent
-                anchors.margins: Metrics.spaceMd
-                spacing: Metrics.spaceXs
-                ShellText {
-                    Layout.fillWidth: true
-                    text: UpdatesService.news.length === 1 ? "An Arch news item to read before the upgrade"
-                        : UpdatesService.news.length + " Arch news items to read before the upgrade"
-                    wrapMode: Text.Wrap
-                }
-                Repeater {
-                    model: UpdatesService.news
-                    ColumnLayout {
-                        id: newsItem
-                        required property var modelData
+        lazyBody: ColumnLayout {
+            // Arch: the news newer than the installed packages, above the
+            // button that upgrades them - the ones that ask for a manual step
+            // say so before the upgrade, not after it.
+            ShellCard {
+                Layout.fillWidth: true
+                visible: UpdatesService.news.length > 0
+                implicitHeight: newsColumn.implicitHeight + Metrics.spaceMd * 2
+                ColumnLayout {
+                    id: newsColumn
+                    anchors.fill: parent
+                    anchors.margins: Metrics.spaceMd
+                    spacing: Metrics.spaceXs
+                    ShellText {
                         Layout.fillWidth: true
-                        spacing: 0
-                        // The date as the shell writes dates (Settings > Desktop
-                        // extras > Clock), not as the feed has it.
-                        readonly property var day: /^\d{4}-\d{2}-\d{2}$/.test(String(modelData.date || ""))
-                            ? new Date(Number(modelData.date.slice(0, 4)), Number(modelData.date.slice(5, 7)) - 1, Number(modelData.date.slice(8, 10)))
-                            : null
-                        ShellText {
+                        text: UpdatesService.news.length === 1 ? "An Arch news item to read before the upgrade"
+                            : UpdatesService.news.length + " Arch news items to read before the upgrade"
+                        wrapMode: Text.Wrap
+                    }
+                    Repeater {
+                        model: UpdatesService.news
+                        ColumnLayout {
+                            id: newsItem
+                            required property var modelData
                             Layout.fillWidth: true
-                            text: (newsItem.day ? DateFormat.date(newsItem.day, SettingsService.locale, "short", SettingsService.dateOrder,
-                                                                SettingsService.shortDateNumbers) : modelData.date) + " · " + modelData.title
-                            role: "small"
-                            wrapMode: Text.Wrap
+                            spacing: 0
+                            // The date as the shell writes dates (Settings > Desktop
+                            // extras > Clock), not as the feed has it.
+                            readonly property var day: /^\d{4}-\d{2}-\d{2}$/.test(String(modelData.date || ""))
+                                ? new Date(Number(modelData.date.slice(0, 4)), Number(modelData.date.slice(5, 7)) - 1, Number(modelData.date.slice(8, 10)))
+                                : null
+                            ShellText {
+                                Layout.fillWidth: true
+                                text: (newsItem.day ? DateFormat.date(newsItem.day, SettingsService.locale, "short", SettingsService.dateOrder,
+                                                                    SettingsService.shortDateNumbers) : modelData.date) + " · " + modelData.title
+                                role: "small"
+                                wrapMode: Text.Wrap
+                            }
+                            ShellText { Layout.fillWidth: true; visible: text.length > 0; text: modelData.summary; role: "caption"; muted: true; wrapMode: Text.Wrap }
                         }
-                        ShellText { Layout.fillWidth: true; visible: text.length > 0; text: modelData.summary; role: "caption"; muted: true; wrapMode: Text.Wrap }
+                    }
+                    ShellButton {
+                        // It leaves the panel for the browser (not one more page).
+                        trailingIcon: Icons.leavesPanel
+                        text: "Read on archlinux.org"
+                        compact: true
+                        onClicked: UpdatesService.openNews()
                     }
                 }
-                ShellButton {
-                    // It leaves the panel for the browser (not one more page).
-                    trailingIcon: Icons.leavesPanel
-                    text: "Read on archlinux.org"
-                    compact: true
-                    onClicked: UpdatesService.openNews()
+            }
+
+            // Arch: the upgrade replaces a package built on this machine (a
+            // hyprland with the shell's cursor patch) - said above the button,
+            // shown whether or not the list is open.
+            ShellCard {
+                Layout.fillWidth: true
+                visible: UpdatesService.localBuildNote.length > 0
+                implicitHeight: localBuildText.implicitHeight + Metrics.spaceMd * 2
+                ShellText {
+                    id: localBuildText
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: Metrics.spaceMd
+                    text: UpdatesService.localBuildNote
+                    wrapMode: Text.Wrap
                 }
             }
-        }
 
-        // Arch: the upgrade replaces a package built on this machine (a
-        // hyprland with the shell's cursor patch) - said above the button,
-        // shown whether or not the list is open.
-        ShellCard {
-            Layout.fillWidth: true
-            visible: UpdatesService.localBuildNote.length > 0
-            implicitHeight: localBuildText.implicitHeight + Metrics.spaceMd * 2
+            ListRow {
+                level: 1
+                Layout.fillWidth: true
+                icon: "󰏗"
+                active: UpdatesService.packages.length > 0
+                title: !UpdatesService.result.packagesKnown ? "Not checked yet"
+                    : UpdatesService.packages.length ? UpdatesService.packages.length + (UpdatesService.packages.length === 1 ? " package" : " packages")
+                    : "No package updates"
+                subtitle: UpdatesService.securityCount > 0
+                    ? UpdatesService.securityCount + (UpdatesService.securityCount === 1 ? " security update" : " security updates")
+                    : UpdatesService.result.packagesCached ? "Cached data" : ""
+                onClicked: if (UpdatesService.packages.length) UpdatesService.packagesExpanded = !UpdatesService.packagesExpanded
+                Row {
+                    spacing: Metrics.spaceSm
+                    ShellButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        icon: "󰏔"
+                        text: !DistroService.upgradesInTerminal ? "Install in Discover"
+                            : UpdatesService.upgrading ? "Upgrading …" : "Upgrade in terminal"
+                        compact: true
+                        variant: UpdatesService.packages.length ? "accent" : "surface"
+                        // The terminal upgrade only runs in the session and once at
+                        // a time, like "Update Flatpaks" and "Update the shell";
+                        // Discover opens from anywhere.
+                        enabledState: !DistroService.upgradesInTerminal
+                            || UpdatesService.actionsAllowed && !UpdatesService.upgrading
+                        toolTip: !DistroService.upgradesInTerminal || UpdatesService.actionsAllowed
+                            ? "" : "Only available in the buchhwin-shell session"
+                        onClicked: UpdatesService.installSystem()
+                    }
+                    ShellIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: UpdatesService.packages.length > 0
+                        glyph: UpdatesService.packagesExpanded ? Icons.collapse : Icons.forward
+                        size: Metrics.iconXs
+                        color: Colors.mutedText
+                    }
+                }
+            }
+            Repeater {
+                model: UpdatesService.packagesExpanded ? UpdatesService.packages : []
+                UpdateRow {
+                    required property var modelData
+                    icon: "󰏗"
+                    title: modelData.name
+                    subtitle: UpdatesService.packageSubtitle(modelData)
+                    security: modelData.security
+                    badge: UpdatesService.severityLabel(modelData)
+                    core: UpdatesService.coreKind(modelData)
+                }
+            }
             ShellText {
-                id: localBuildText
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: Metrics.spaceMd
-                text: UpdatesService.localBuildNote
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: UpdatesService.coreNote
+                role: "caption"
                 wrapMode: Text.Wrap
             }
-        }
 
-        ListRow {
-            level: 1
-            Layout.fillWidth: true
-            icon: "󰏗"
-            active: UpdatesService.packages.length > 0
-            title: !UpdatesService.result.packagesKnown ? "Not checked yet"
-                : UpdatesService.packages.length ? UpdatesService.packages.length + (UpdatesService.packages.length === 1 ? " package" : " packages")
-                : "No package updates"
-            subtitle: UpdatesService.securityCount > 0
-                ? UpdatesService.securityCount + (UpdatesService.securityCount === 1 ? " security update" : " security updates")
-                : UpdatesService.result.packagesCached ? "Cached data" : ""
-            onClicked: if (UpdatesService.packages.length) UpdatesService.packagesExpanded = !UpdatesService.packagesExpanded
-            Row {
-                spacing: Metrics.spaceSm
-                ShellButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "󰏔"
-                    text: !DistroService.upgradesInTerminal ? "Install in Discover"
-                        : UpdatesService.upgrading ? "Upgrading …" : "Upgrade in terminal"
-                    compact: true
-                    variant: UpdatesService.packages.length ? "accent" : "surface"
-                    // The terminal upgrade only runs in the session and once at
-                    // a time, like "Update Flatpaks" and "Update the shell";
-                    // Discover opens from anywhere.
-                    enabledState: !DistroService.upgradesInTerminal
-                        || UpdatesService.actionsAllowed && !UpdatesService.upgrading
-                    toolTip: !DistroService.upgradesInTerminal || UpdatesService.actionsAllowed
-                        ? "" : "Only available in the buchhwin-shell session"
-                    onClicked: UpdatesService.installSystem()
-                }
-                ShellIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: UpdatesService.packages.length > 0
-                    glyph: UpdatesService.packagesExpanded ? Icons.collapse : Icons.forward
-                    size: Metrics.iconXs
-                    color: Colors.mutedText
-                }
-            }
-        }
-        Repeater {
-            model: UpdatesService.packagesExpanded ? UpdatesService.packages : []
-            UpdateRow {
-                required property var modelData
-                icon: "󰏗"
-                title: modelData.name
-                subtitle: UpdatesService.packageSubtitle(modelData)
-                security: modelData.security
-                badge: UpdatesService.severityLabel(modelData)
-                core: UpdatesService.coreKind(modelData)
-            }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            visible: text.length > 0
-            text: UpdatesService.coreNote
-            role: "caption"
-            wrapMode: Text.Wrap
-        }
-
-        // Arch: what earlier upgrades left beside the system's own
-        // configuration. Merging is the user's, in a terminal.
-        ShellCard {
-            Layout.fillWidth: true
-            visible: UpdatesService.pacnew.length > 0
-            implicitHeight: pacnewColumn.implicitHeight + Metrics.spaceMd * 2
-            ColumnLayout {
-                id: pacnewColumn
-                anchors.fill: parent
-                anchors.margins: Metrics.spaceMd
-                spacing: Metrics.spaceXs
-                ShellText {
-                    Layout.fillWidth: true
-                    text: UpdatesService.pacnewNote
-                    wrapMode: Text.Wrap
-                }
-                Repeater {
-                    model: UpdatesService.pacnew
+            // Arch: what earlier upgrades left beside the system's own
+            // configuration. Merging is the user's, in a terminal.
+            ShellCard {
+                Layout.fillWidth: true
+                visible: UpdatesService.pacnew.length > 0
+                implicitHeight: pacnewColumn.implicitHeight + Metrics.spaceMd * 2
+                ColumnLayout {
+                    id: pacnewColumn
+                    anchors.fill: parent
+                    anchors.margins: Metrics.spaceMd
+                    spacing: Metrics.spaceXs
                     ShellText {
-                        required property string modelData
                         Layout.fillWidth: true
-                        text: modelData
-                        role: "caption"
-                        muted: true
-                        font.family: Typography.monoFamily
-                        elide: Text.ElideMiddle
+                        text: UpdatesService.pacnewNote
+                        wrapMode: Text.Wrap
                     }
-                }
-                ShellText {
-                    Layout.fillWidth: true
-                    text: UpdatesService.pacdiffCommand
-                    font.family: Typography.monoFamily
-                    wrapMode: Text.Wrap
-                }
-                ShellButton {
-                    icon: Icons.copy
-                    text: "Copy command"
-                    onClicked: Quickshell.clipboardText = UpdatesService.pacdiffCommand
+                    Repeater {
+                        model: UpdatesService.pacnew
+                        ShellText {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            text: modelData
+                            role: "caption"
+                            muted: true
+                            font.family: Typography.monoFamily
+                            elide: Text.ElideMiddle
+                        }
+                    }
+                    ShellText {
+                        Layout.fillWidth: true
+                        text: UpdatesService.pacdiffCommand
+                        font.family: Typography.monoFamily
+                        wrapMode: Text.Wrap
+                    }
+                    ShellButton {
+                        icon: Icons.copy
+                        text: "Copy command"
+                        onClicked: Quickshell.clipboardText = UpdatesService.pacdiffCommand
+                    }
                 }
             }
         }

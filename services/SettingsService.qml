@@ -776,7 +776,7 @@ Singleton {
         const choices = allowed[path]
         if (choices && choices.indexOf(newValue) < 0) return false
         if (unchanged(path, newValue)) return true
-        const next = sanitized()
+        const next = nextDocument([path])
         put(next, path, newValue)
         data = next
         if (loaded) scheduleWrite(next)
@@ -820,6 +820,7 @@ Singleton {
         for (const path of paths) put(next, path, earlyValues[path])
         earlyValues = ({})
         data = next
+        dataSanitized = true
         scheduleWrite(next)
     }
 
@@ -911,13 +912,41 @@ Singleton {
             if (!unchanged(path, newValue)) written.push(path)
         }
         if (!written.length) return taken
-        const next = sanitized()
+        const next = nextDocument(written)
         for (const path of written) put(next, path, values[path])
         data = next
         if (loaded) scheduleWrite(next)
         else written.forEach(path => keepEarly(path, lookup(next, path)))
         for (const path of written) settingChanged(path, lookup(next, path))
         return true
+    }
+
+    // The document a write starts from. The first write after a load
+    // rebuilds it from the defaults (sanitized: what the file held that this
+    // version does not know goes); every later one copies only the groups on
+    // the way to the keys it changes and shares the rest (round 22): the full
+    // rebuild ran value() on all ~240 settings for each toggle. `data` is
+    // never changed in place either way - a binding holding a group of the
+    // old document keeps it as it was.
+    property bool dataSanitized: false
+    function nextDocument(paths) {
+        if (!dataSanitized) {
+            dataSanitized = true
+            return sanitized()
+        }
+        const next = Object.assign({}, data)
+        for (const path of paths) {
+            const parts = path.split(".")
+            let node = next
+            let old = data
+            for (let i = 0; i < parts.length - 1; ++i) {
+                old = old ? old[parts[i]] : undefined
+                // A group copied once per write, even for two keys in it.
+                if (node[parts[i]] === old) node[parts[i]] = Object.assign({}, old)
+                node = node[parts[i]]
+            }
+        }
+        return next
     }
 
     // Rebuild the document from defaults so unknown or malformed keys are dropped.
@@ -962,6 +991,7 @@ Singleton {
             // The same chain runs on a profile's stored settings and on a
             // shipped profile's when one is entered.
             data = text.trim().length ? LayoutLogic.migrateSettings(JSON.parse(text)) : defaults
+            dataSanitized = false
         } catch (error) {
             if (loaded) {
                 console.warn("buchhwin-shell: settings file unreadable, keeping current settings:", error)
@@ -974,6 +1004,7 @@ Singleton {
             console.warn("buchhwin-shell: settings unreadable, using defaults (kept as settings.json.bad):", error)
             unreadableBackup.running = true
             data = defaults
+            dataSanitized = false
         }
         applyEarly()
         loaded = true

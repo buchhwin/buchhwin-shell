@@ -41,6 +41,7 @@ ColumnLayout {
             Layout.preferredWidth: Metrics.controlHeightSm
             Layout.preferredHeight: Metrics.iconMd
             Image {
+                id: appIcon
                 anchors.centerIn: parent
                 width: Metrics.iconMd
                 height: Metrics.iconMd
@@ -48,6 +49,15 @@ ColumnLayout {
                 sourceSize.width: Metrics.iconMd * 2
                 sourceSize.height: Metrics.iconMd * 2
                 visible: status === Image.Ready
+            }
+            // An app without an icon (Citrix's audio engine, pw-cat) gets the
+            // generic one, not an empty slot (round 22).
+            ShellIcon {
+                anchors.centerIn: parent
+                visible: appIcon.status !== Image.Ready
+                glyph: Icons.apps
+                size: Metrics.iconMd
+                color: Colors.mutedText
             }
         }
         ShellText { Layout.fillWidth: true; text: AudioService.streamLabel(root.node); role: "small"; elide: Text.ElideRight }

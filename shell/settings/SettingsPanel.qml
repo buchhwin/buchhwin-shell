@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -28,19 +29,55 @@ FloatingWindow {
     // What the page code reads from the panel it used to be.
     readonly property bool wanted: PanelService.settingsOpen
     readonly property bool shown: visible
-    // The size it was left at is where it opens next time.
-    onVisibleChanged: if (!visible && width > 0 && height > 0)
+    // The size it was left at is where it opens next time - its floating
+    // size only (round 22): closed fullscreen (Super+F) or tiled, that size
+    // came back as the next floating window, as large as a 4K screen and
+    // centred on a laptop's.
+    onVisibleChanged: if (!visible && width > 0 && height > 0 && freeSized(toplevel()))
         SettingsService.setAll({ "desktop.settingsWidth": Math.round(width), "desktop.settingsHeight": Math.round(height) })
+    // This window as Hyprland lists it (as shell.qml's Super+I finds it).
+    function toplevel() {
+        return Hyprland.toplevels.values.find(window => window.title === "Settings"
+            && (window.wayland ? window.wayland.appId : (window.lastIpcObject || {}).class) === "org.quickshell") || null
+    }
+    function freeSized(window) {
+        if (!window) return true
+        if (window.wayland && (window.wayland.fullscreen || window.wayland.maximized)) return false
+        return (window.lastIpcObject || {}).floating !== false
+    }
+    // Whether the window is seen: its workspace is the one a screen shows
+    // (round 22). A FloatingWindow left open on another workspace stays
+    // "visible", and the pages' scans and polls ran on for as long as it was
+    // left there (PageActivity reads this). Let go ten seconds after it went
+    // out of sight, so a glance at another workspace does not restart a Wi-Fi
+    // scan or Bluetooth discovery; back at once when it is seen again.
+    // Unknown (no Hyprland, no record yet, a special workspace) is seen.
+    readonly property var hyprWindow: visible ? toplevel() : null
+    readonly property bool workspaceShown: {
+        const workspace = hyprWindow ? hyprWindow.workspace : null
+        if (!workspace || workspace.id < 0 || !workspace.monitor || !workspace.monitor.activeWorkspace) return true
+        return workspace.monitor.activeWorkspace.id === workspace.id
+    }
+    property bool inSight: true
+    onWorkspaceShownChanged: {
+        if (workspaceShown) { sightTimer.stop(); inSight = true }
+        else sightTimer.restart()
+    }
+    Timer { id: sightTimer; interval: 10000; onTriggered: root.inSight = root.workspaceShown }
     // Closed by the compositor (Super + Q, the window's close).
     onClosed: PanelService.close("settings")
-    // The panels' surface: their colour and transparency, so it reads as
-    // the shell's (Hyprland blurs what is behind it, as behind any window).
+    // The panels' surface, so it reads as the shell's.
     // Square and without a border of its own (round 21): Hyprland rounds and
     // borders it as every window. The panel's radius inside the window's
     // smaller one left transparent, blurred corners - a light seam.
+    // Opaque since round 22, the user's choice after a nested measurement:
+    // translucent, Hyprland blurred all of a nearly screen-sized window on
+    // every frame (page switches 15-16 of 284 frames over 16 ms and 30 % GPU,
+    // opaque 3-4 and 17 %). The panels' colour without their transparency;
+    // the window rule says opaque and no blur (hyprland.lua, windowrules.conf).
     Rectangle {
         anchors.fill: parent
-        color: Colors.panelFor("settings")
+        color: Colors.panelHex
     }
     property string page: "theme"
     property string search: ""
@@ -236,8 +273,14 @@ FloatingWindow {
         if (!askedSection.length || !pageLoader.item || contentFlick.height <= 0) return false
         const section = findSection(pageLoader.item, askedSection)
         if (!section || section.height <= 0) return false
-        // A link to a section opens it.
-        if (section.collapsible) section.expanded = true
+        // A link to a section opens it, and is scrolled to on the next try,
+        // once its rows are laid out (a lazy one builds them as it opens):
+        // scrolled at once, the page was still as short as with it folded,
+        // and a section near the end was not brought to the top.
+        if (section.collapsible && !section.expanded) {
+            section.expanded = true
+            return false
+        }
         const top = section.mapToItem(contentFlick.contentItem, 0, 0).y - Metrics.spaceLg
         const maxY = Math.max(0, contentFlick.contentHeight - contentFlick.height)
         contentFlick.contentY = Math.max(0, Math.min(maxY, top))
@@ -251,7 +294,12 @@ FloatingWindow {
     // The first page the search leaves visible becomes the page.
     function selectFirstMatch() {
         selectTimer.stop()
-        if (visiblePageIds.length) choosePage(visiblePageIds[0])
+        if (!visiblePageIds.length) return
+        // The page shown already is not loaded again, and its sections
+        // stayed folded over what was searched for (round 22: "night light"
+        // on Theme): they open here as on a page that loads.
+        if (visiblePageIds[0] === page && root.search.length) openFirstSection(pageLoader.item)
+        choosePage(visiblePageIds[0])
     }
     // A selection the timer has not made yet, made now.
     function settleSearch() {

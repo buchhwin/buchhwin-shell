@@ -78,13 +78,18 @@ ShellRoot {
             T.eq(tiles.length, 40, "a tile per picture")
             T.ok(grid.y + grid.height > flick.height, "the grid is taller than the view")
 
-            // One layer per tile, and two masks for them all.
+            // One layer per tile near the view, and two masks for them all
+            // (round 22: a tile far from the view carries no picture).
             const layered = root.walk(grid, item => item.layer && item.layer.enabled, [])
-            T.eq(layered.length, tiles.length + 2, "each tile carries its picture's layer and no mask of its own")
+            const near = tiles.filter(tile => tile.near)
+            T.eq(layered.length, near.length + 2, "each tile near the view carries its picture's layer and no mask of its own")
+            T.ok(near.length > 0 && near.length < tiles.length, "the tiles far below the view carry none (" + near.length + " of " + tiles.length + ")")
+            T.ok(near.every(tile => tile.index < tiles.length / 2), "the near ones are the first")
 
             // Tab arrives: the panel would show the grid's end; the tile the
             // ring is on is what shows.
             flick.contentY = flick.contentHeight - flick.height
+            T.ok(tiles[tiles.length - 1].near, "scrolled to the end, the last tiles are near")
             grid.forceActiveFocus()
             arrived.start()
         }

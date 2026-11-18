@@ -206,52 +206,54 @@ ColumnLayout {
         hint: "Swipe with three or four fingers. Switching workspaces follows your fingers; panels open when the swipe ends."
         readonly property bool gesturesOn: SettingsService.value("gestures.enabled")
 
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Use gestures"
-            ShellToggle { checked: gestureSection.gesturesOn; onToggled: value => SettingsService.set("gestures.enabled", value) }
-        }
-
-        Repeater {
-            model: gestureSection.gesturesOn ? GestureService.slots : []
+        lazyBody: ColumnLayout {
             SettingRow {
-                id: slotRow
-                required property var modelData
                 Layout.fillWidth: true
-                label: modelData.label
-                SegmentedControl {
+                labelFills: true
+                label: "Use gestures"
+                ShellToggle { checked: gestureSection.gesturesOn; onToggled: value => SettingsService.set("gestures.enabled", value) }
+            }
+
+            Repeater {
+                model: gestureSection.gesturesOn ? GestureService.slots : []
+                SettingRow {
+                    id: slotRow
+                    required property var modelData
                     Layout.fillWidth: true
-                    visible: slotRow.modelData.horizontal === true
-                    current: SettingsService.value("gestures." + slotRow.modelData.key)
-                    options: GestureService.horizontalActions
-                    onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
-                }
-                ShellSelect {
-                    Layout.fillWidth: true
-                    visible: slotRow.modelData.horizontal !== true
-                    current: SettingsService.value("gestures." + slotRow.modelData.key)
-                    options: GestureService.actions
-                    onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
+                    label: modelData.label
+                    SegmentedControl {
+                        Layout.fillWidth: true
+                        visible: slotRow.modelData.horizontal === true
+                        current: SettingsService.value("gestures." + slotRow.modelData.key)
+                        options: GestureService.horizontalActions
+                        onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
+                    }
+                    ShellSelect {
+                        Layout.fillWidth: true
+                        visible: slotRow.modelData.horizontal !== true
+                        current: SettingsService.value("gestures." + slotRow.modelData.key)
+                        options: GestureService.actions
+                        onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
+                    }
                 }
             }
-        }
 
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: gestureSection.gesturesOn
-            label: "Natural swipe direction"
-            hint: "Workspaces move with your fingers, like natural scrolling"
-            ShellToggle { checked: SettingsService.value("gestures.naturalSwipe"); onToggled: value => SettingsService.set("gestures.naturalSwipe", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: gestureSection.gesturesOn
-            label: "Create a new workspace at the end"
-            hint: "Swiping past the last workspace opens an empty one"
-            ShellToggle { checked: SettingsService.value("gestures.createNew"); onToggled: value => SettingsService.set("gestures.createNew", value) }
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                visible: gestureSection.gesturesOn
+                label: "Natural swipe direction"
+                hint: "Workspaces move with your fingers, like natural scrolling"
+                ShellToggle { checked: SettingsService.value("gestures.naturalSwipe"); onToggled: value => SettingsService.set("gestures.naturalSwipe", value) }
+            }
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                visible: gestureSection.gesturesOn
+                label: "Create a new workspace at the end"
+                hint: "Swiping past the last workspace opens an empty one"
+                ShellToggle { checked: SettingsService.value("gestures.createNew"); onToggled: value => SettingsService.set("gestures.createNew", value) }
+            }
         }
     }
 }

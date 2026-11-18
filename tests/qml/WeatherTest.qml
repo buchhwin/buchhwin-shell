@@ -82,7 +82,9 @@ ShellRoot {
         T.eq(W.condition(12345, true).label, "Unknown", "unknown code")
 
         // Parsing
-        const now = new Date(2026, 2, 10, 14, 45)
+        // 14:45 at the place (the fixture's utc_offset_seconds, +1 h), as an
+        // instant: the machine's own zone does not matter (round 22).
+        const now = new Date(Date.UTC(2026, 2, 10, 13, 45))
         const model = W.parseForecast(forecast.text(), now)
         T.eq(model.current.temperature, 8.4, "current temperature")
         T.eq(model.current.feelsLike, 5.9, "feels like")
@@ -99,7 +101,18 @@ ShellRoot {
         T.eq(model.daily[6].max, null, "missing values become null")
         T.eq(model.daily[6].label, "Unknown", "unknown daily code")
         T.eq(W.sampleHours(model.hourly, 3, 8).map(hour => hour.time.getHours()), [14, 17, 20, 23, 2, 5, 8, 11], "three-hour samples")
-        T.eq(W.upcomingHours(model.hourly, new Date(2026, 2, 10, 20, 10))[0].time.getHours(), 20, "cached hours age out")
+        T.eq(W.upcomingHours(model.hourly, new Date(Date.UTC(2026, 2, 10, 19, 10)), model.utcOffset)[0].time.getHours(), 20, "cached hours age out")
+        // A place six hours behind UTC+1: its strip starts at its own hour
+        // (round 22), not at the machine's.
+        const away = JSON.parse(forecast.text())
+        away.utc_offset_seconds = -5 * 3600
+        const awayModel = W.parseForecast(away, new Date(Date.UTC(2026, 2, 10, 13, 45)))
+        T.eq(awayModel.hourly[0].time.getHours(), 8, "a place in another zone starts at its hour")
+        T.eq(awayModel.hourly[0].at, Date.UTC(2026, 2, 10, 13, 0), "and the hour is a real instant")
+        T.eq(W.upcomingHours(awayModel.hourly, new Date(Date.UTC(2026, 2, 10, 15, 30)), awayModel.utcOffset)[0].time.getHours(), 10,
+             "its cached hours age by its clock")
+        T.eq(W.upcomingHours([{ time: new Date(2026, 2, 10, 20, 0) }, { time: new Date(2026, 2, 10, 21, 0) }],
+                             new Date(2026, 2, 10, 20, 10), undefined).length, 2, "a cache from before keeps the machine's clock")
 
         T.throwsError(() => W.parseForecast("{not json"), "broken json")
         T.throwsError(() => W.parseForecast({ error: true, reason: "x" }), "provider error")
@@ -111,6 +124,10 @@ ShellRoot {
         T.eq(cached.updated.getTime(), now.getTime(), "cache timestamp")
         T.ok(cached.model.hourly[0].time instanceof Date && cached.model.hourly[0].time.getHours() === 14, "cached hour dates revived")
         T.ok(cached.model.daily[0].sunset instanceof Date, "cached daily dates revived")
+        T.eq(JSON.parse(W.toCache(model, now, "k")).model.hourly[0].time, "2026-03-10T14:00", "kept as the place's wall clock")
+        T.eq(cached.model.hourly[0].at, model.hourly[0].at, "with its instant")
+        T.eq(W.fromCache(JSON.stringify({ version: 1, key: "k", updated: 0, model: { hourly: [{ time: "2026-03-10T13:00:00.000Z" }], daily: [] } }))
+             .model.hourly[0].time.getTime(), Date.UTC(2026, 2, 10, 13, 0), "an older cache's instants still read")
         T.throwsError(() => W.fromCache(JSON.stringify({ version: 2 })), "unknown cache version")
 
         // Geocoding

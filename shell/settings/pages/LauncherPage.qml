@@ -231,57 +231,59 @@ ColumnLayout {
         title: "Search results"
         hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
 
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "launcher.windows"
-            label: "Open windows"
-            hint: "Enter switches to the window, on whichever workspace it is"
-        }
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "launcher.codeFolders"
-            label: "VS Code folders"
-            hint: "The folders VS Code opened last and those under ~/git, opened in the editor; Ctrl+Enter opens the folder"
-        }
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "launcher.recentFiles"
-            label: "Recent files"
-            hint: "What your applications opened lately; Ctrl+Enter opens the folder"
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Unit and currency conversions"
-            hint: "10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone"
-            ShellToggle {
-                checked: SettingsService.value("launcher.conversions")
-                onToggled: value => {
-                    SettingsService.set("launcher.conversions", value)
-                    if (value) LauncherService.checkQalc()
+        lazyBody: ColumnLayout {
+            SettingToggle {
+                Layout.fillWidth: true
+                path: "launcher.windows"
+                label: "Open windows"
+                hint: "Enter switches to the window, on whichever workspace it is"
+            }
+            SettingToggle {
+                Layout.fillWidth: true
+                path: "launcher.codeFolders"
+                label: "VS Code folders"
+                hint: "The folders VS Code opened last and those under ~/git, opened in the editor; Ctrl+Enter opens the folder"
+            }
+            SettingToggle {
+                Layout.fillWidth: true
+                path: "launcher.recentFiles"
+                label: "Recent files"
+                hint: "What your applications opened lately; Ctrl+Enter opens the folder"
+            }
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                label: "Unit and currency conversions"
+                hint: "10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone"
+                ShellToggle {
+                    checked: SettingsService.value("launcher.conversions")
+                    onToggled: value => {
+                        SettingsService.set("launcher.conversions", value)
+                        if (value) LauncherService.checkQalc()
+                    }
                 }
             }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Fetch exchange rates"
-            hint: "Once a day, before a currency conversion: the European Central Bank's rates, over the network"
-            enabled: SettingsService.value("launcher.conversions")
-            opacity: enabled ? 1 : Effects.disabledOpacity
-            ShellToggle {
-                checked: SettingsService.value("launcher.exchangeRates")
-                onToggled: value => SettingsService.set("launcher.exchangeRates", value)
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                label: "Fetch exchange rates"
+                hint: "Once a day, before a currency conversion: the European Central Bank's rates, over the network"
+                enabled: SettingsService.value("launcher.conversions")
+                opacity: enabled ? 1 : Effects.disabledOpacity
+                ShellToggle {
+                    checked: SettingsService.value("launcher.exchangeRates")
+                    onToggled: value => SettingsService.set("launcher.exchangeRates", value)
+                }
             }
-        }
-        // Installing needs root, so the page only says what to run.
-        ShellText {
-            Layout.fillWidth: true
-            visible: SettingsService.value("launcher.conversions") === true && LauncherService.qalcMissing
-            text: "Conversions need qalc. " + DistroService.installHint("qalc")
-            role: "small"
-            color: Colors.warning
-            wrapMode: Text.Wrap
+            // Installing needs root, so the page only says what to run.
+            ShellText {
+                Layout.fillWidth: true
+                visible: SettingsService.value("launcher.conversions") === true && LauncherService.qalcMissing
+                text: "Conversions need qalc. " + DistroService.installHint("qalc")
+                role: "small"
+                color: Colors.warning
+                wrapMode: Text.Wrap
+            }
         }
     }
 
@@ -290,55 +292,57 @@ ColumnLayout {
         title: "Web search"
         hint: "Type ? followed by what you are looking for. An address you type is offered as “Open” without a prefix."
 
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Search with"
-            ShellSelect {
+        lazyBody: ColumnLayout {
+            SettingRow {
                 Layout.fillWidth: true
-                options: Web.engines.map(entry => ({ value: entry.value, label: entry.label }))
-                current: root.engine
-                onSelected: value => SettingsService.set("launcher.searchEngine", value)
-            }
-        }
-
-        SettingRow {
-            Layout.fillWidth: true
-            visible: root.engine === "custom"
-            label: "Address"
-            hint: "Put %s where the search term belongs"
-            // Stored on Return or on leaving the field, and Escape never
-            // empties the setting (StoredTextField). An address the launcher
-            // cannot search with is not stored: it stays in the field as a
-            // draft with its error under it, where before it replaced a
-            // working one and "?query" quietly offered nothing.
-            StoredTextField {
-                id: urlField
-                Layout.fillWidth: true
-                storedText: root.template
-                placeholder: "https://example.org/search?q=%s"
-                error: Web.customError(text).length > 0
-                onCommit: value => {
-                    if (!Web.customError(value).length) SettingsService.set("launcher.searchUrl", value)
+                label: "Search with"
+                ShellSelect {
+                    Layout.fillWidth: true
+                    options: Web.engines.map(entry => ({ value: entry.value, label: entry.label }))
+                    current: root.engine
+                    onSelected: value => SettingsService.set("launcher.searchEngine", value)
                 }
             }
-        }
 
-        ShellText {
-            Layout.fillWidth: true
-            visible: root.engine === "custom" && Web.customError(urlField.text).length > 0
-            text: Web.customError(urlField.text)
-            role: "small"
-            color: Colors.danger
-            wrapMode: Text.Wrap
-        }
+            SettingRow {
+                Layout.fillWidth: true
+                visible: root.engine === "custom"
+                label: "Address"
+                hint: "Put %s where the search term belongs"
+                // Stored on Return or on leaving the field, and Escape never
+                // empties the setting (StoredTextField). An address the launcher
+                // cannot search with is not stored: it stays in the field as a
+                // draft with its error under it, where before it replaced a
+                // working one and "?query" quietly offered nothing.
+                StoredTextField {
+                    id: urlField
+                    Layout.fillWidth: true
+                    storedText: root.template
+                    placeholder: "https://example.org/search?q=%s"
+                    error: Web.customError(text).length > 0
+                    onCommit: value => {
+                        if (!Web.customError(value).length) SettingsService.set("launcher.searchUrl", value)
+                    }
+                }
+            }
 
-        ShellText {
-            Layout.fillWidth: true
-            visible: Web.searchUrl("example", root.engine, root.template).length > 0
-            text: "Example: ?example opens " + Web.searchUrl("example", root.engine, root.template)
-            role: "small"
-            muted: true
-            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            ShellText {
+                Layout.fillWidth: true
+                visible: root.engine === "custom" && Web.customError(urlField.text).length > 0
+                text: Web.customError(urlField.text)
+                role: "small"
+                color: Colors.danger
+                wrapMode: Text.Wrap
+            }
+
+            ShellText {
+                Layout.fillWidth: true
+                visible: Web.searchUrl("example", root.engine, root.template).length > 0
+                text: "Example: ?example opens " + Web.searchUrl("example", root.engine, root.template)
+                role: "small"
+                muted: true
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            }
         }
     }
 

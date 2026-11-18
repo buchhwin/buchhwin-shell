@@ -275,6 +275,21 @@ function sanitizeProfileState(state) {
     }
 }
 
+// A built-in profile's shipped setup as a state (round 22), for a copy of one
+// that was never entered (or was forgotten by Restore) and so has no state of
+// its own: the copy is a plain profile, which keeps what is set on its first
+// entry, and it came out with the settings, notch, dock and lock screen of
+// whatever profile was in use - not "a copy of this profile, settings
+// included". What only the apply script does (a drawn wallpaper, default
+// apps) is not in it. `data` is LayoutService.builtinProfiles[id].
+function shippedState(data) {
+    if (!data || typeof data !== "object") return null
+    const settings = data.settings && typeof data.settings === "object" ? JSON.parse(JSON.stringify(data.settings)) : {}
+    return sanitizeProfileState({ settings: migrateSettings(settings), notch: data.notch || defaultNotch(),
+                                  dock: data.dock && typeof data.dock === "object" ? data.dock : defaultDock(),
+                                  lock: data.lock || defaultLock() })
+}
+
 // A wallpaper of a single monitor (wallpapers.json `screens`) is a profile's
 // since round 22: the profile's wallpaper is, and a monitor's own picture
 // kept across a switch covered the new profile's on that monitor. Connector
@@ -431,6 +446,57 @@ function undoSettings(step, keys) {
     for (const key of Object.keys(own))
         if (own[key] !== undefined && own[key] !== null) restored[key] = own[key]
     return restored
+}
+
+// Where undoing a step would change something, from what it would put back
+// against what is there now (round 22): "notch", "bar", "dock", "lock",
+// "widgets", "quick", "dashboard", "launcher", "settings", "profiles". The
+// Undo buttons in Settings (Bar & notch, Desktop widgets) pop the one shared
+// stack, and with no question asked they undid a control center or lock
+// screen edit made elsewhere; they offer it now only while the step on top
+// is their own place's. `notchNow` is LayoutService.notchSnapshot() - the
+// settings every step carries - and `settingsNow(key)` a setting's value.
+const UNDO_DESKTOP_PLACES = { widgets: "widgets", groups: "widgets", screens: "widgets", desktopMode: "bar", bar: "bar",
+                              quick: "quick", dashboard: "dashboard", launcher: "launcher" }
+function undoPlaces(step, config, activeProfile, notchNow, settingsNow) {
+    if (!step || typeof step !== "object") return []
+    const places = []
+    const add = place => { if (places.indexOf(place) < 0) places.push(place) }
+    const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b)
+    const saved = step.config && typeof step.config === "object" ? step.config : {}
+    const current = config && typeof config === "object" ? config : {}
+    if (saved.profiles) return ["profiles"]
+    for (const key of ["notch", "dock", "lock"])
+        if (saved[key] !== undefined && !same(saved[key], current[key])) add(key)
+    const part = step.desktop && typeof step.desktop === "object" ? step.desktop : null
+    if (part && part.profile !== activeProfile) add("profiles")
+    else if (part && part.value && typeof part.value === "object") {
+        const now = desktopPart(desktopOf(current, activeProfile))
+        for (const key of DESKTOP_KEYS)
+            if (part.value[key] !== undefined && !same(part.value[key], now[key])) add(UNDO_DESKTOP_PLACES[key] || "widgets")
+    }
+    const carried = step.notch && typeof step.notch === "object" ? step.notch : {}
+    const notchValues = notchNow && typeof notchNow === "object" ? notchNow : {}
+    for (const key of Object.keys(carried)) {
+        if (same(carried[key], notchValues[key])) continue
+        add(key.indexOf("notch.") === 0 ? "notch" : key.indexOf("desktop.quick") === 0 ? "quick"
+            : key.indexOf("desktop.dashboard") === 0 ? "dashboard" : "settings")
+    }
+    const own = step.settings && typeof step.settings === "object" ? step.settings : {}
+    for (const key of Object.keys(own))
+        if (typeof settingsNow === "function" && !same(own[key], settingsNow(key))) add(key.indexOf("dock.") === 0 ? "dock" : "settings")
+    return places
+}
+
+// Whether the step on top of `stack` (LayoutService.undoStack, JSON strings)
+// undoes a change of `place` and nothing else - and anything at all.
+function undoesOnly(stack, place, config, activeProfile, notchNow, settingsNow) {
+    if (!Array.isArray(stack) || !stack.length) return false
+    let step = null
+    try { step = JSON.parse(stack[stack.length - 1]) } catch (error) { return false }
+    const places = undoPlaces(step, config, activeProfile, notchNow, settingsNow)
+    const wanted = Array.isArray(place) ? place : [place]
+    return places.length > 0 && places.every(name => wanted.indexOf(name) >= 0)
 }
 
 // What the profile in use gets once per start (LayoutService.settleActiveState):
@@ -792,16 +858,34 @@ function withAdopted(config, name) {
 // there. A profile that already has one is left alone; one without a stored
 // state is built from its template when entered, as before.
 function seedNotchSize(config, size) {
+    return seedProfileKeys(config, { "notch.size": size }, "notchSizePerProfile")
+}
+
+// The same for any setting that moves from the machine to the profiles
+// (round 22): `values` by path, as the session has them now, written into
+// every stored state that lacks them, once (`marker`). dock.screens and
+// notch.screens became a profile's in round 21 (89a7fe7) without it, and the
+// first entry into a profile stored before filled them with "" - every
+// screen - over the user's one-display limit.
+function seedProfileKeys(config, values, marker) {
     const next = JSON.parse(JSON.stringify(config || {}))
     const profiles = next.profiles && typeof next.profiles === "object" ? next.profiles : {}
+    const paths = Object.keys(values || {})
     for (const name of Object.keys(profiles)) {
         const state = profiles[name] && profiles[name].state
         if (!state || !state.settings || typeof state.settings !== "object") continue
-        const notch = state.settings.notch && typeof state.settings.notch === "object"
-            ? state.settings.notch : (state.settings.notch = {})
-        if (notch.size === undefined) notch.size = size
+        for (const path of paths) {
+            if (values[path] === undefined) continue
+            const parts = path.split(".")
+            let node = state.settings
+            for (let i = 0; i < parts.length - 1; ++i) {
+                if (!node[parts[i]] || typeof node[parts[i]] !== "object") node[parts[i]] = {}
+                node = node[parts[i]]
+            }
+            if (node[parts[parts.length - 1]] === undefined) node[parts[parts.length - 1]] = values[path]
+        }
     }
-    next.adopted = withAdopted(next, "notchSizePerProfile")
+    next.adopted = withAdopted(next, marker)
     return next
 }
 
@@ -1278,10 +1362,13 @@ const LAUNCHER = {
 // surfaces, one set of operations: the notch and the bar each grew their own
 // copy before this existed, and a third would have been the third bug.
 // A tile that is not in the list is simply not shown; the picker adds it back.
+// In the built-in Default profile's order (round 22): the 1-wide microphone
+// right before the 2-wide fingerprint left half of a row empty in a fresh or
+// reset control center, and a fresh Default differed from the built-in one.
 const QUICK = {
     zone: "quick",
-    defaults: ["wifi", "bluetooth", "vpn", "dnd", "microphone", "fingerprint", "brightness",
-               "battery", "media", "audio", "drives", "phone", "shortcuts"],
+    defaults: ["wifi", "bluetooth", "vpn", "dnd", "fingerprint", "brightness",
+               "battery", "audio", "media", "microphone", "drives", "phone", "shortcuts"],
     sizeOf: QuickLogic.size,
     leastOf: QuickLogic.minSize,
     knows: QuickLogic.isKnown

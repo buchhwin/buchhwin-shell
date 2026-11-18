@@ -15,6 +15,10 @@ ShellRoot {
         const fresh = L.defaultQuick()
         T.eq(types(fresh).length, 13, "every tile is on a fresh panel")
         T.eq(types(fresh)[0], "wifi", "Wi-Fi comes first")
+        // Round 22: the built-in Default profile's order - the microphone
+        // after media, not before the wide fingerprint tile (half a row empty).
+        T.eq(types(fresh), ["wifi", "bluetooth", "vpn", "dnd", "fingerprint", "brightness", "battery", "audio", "media",
+                            "microphone", "drives", "phone", "shortcuts"], "in the built-in Default profile's order")
         T.ok(types(fresh).every(type => Q.isKnown(type)), "every default tile is in the catalogue")
         T.eq(fresh.quick.map(pill => pill.items.length), types(fresh).map(() => 1), "one tile per pill")
 

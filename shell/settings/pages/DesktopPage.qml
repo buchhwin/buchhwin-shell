@@ -207,30 +207,32 @@ ColumnLayout {
         title: "Drives"
         scope: "drives.notify"
         hint: "USB sticks, SD cards, external disks, encrypted volumes and MTP phones"
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Notify when a drive is connected"
-            ShellToggle { checked: SettingsService.value("drives.notify"); onToggled: value => SettingsService.set("drives.notify", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Open automatically"
-            hint: "Mount new drives and show them in the file manager (encrypted volumes still ask for the passphrase)"
-            ShellToggle { checked: SettingsService.value("drives.autoOpen"); onToggled: value => SettingsService.set("drives.autoOpen", value) }
-        }
-        ShellButton {
-            visible: DrivesService.drives.length > 0 || DrivesService.phones.length > 0
-            icon: "󰋊"; text: "Show drives"
-            onClicked: PanelService.open("controlCenter", { page: "drives" })
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Warn when the system disk is almost full"
-            hint: "The disk the system and your files are on (/ and /home)"
-            ShellToggle { checked: DrivesService.lowSpaceEnabled; onToggled: value => SettingsService.set("drives.lowSpace", value) }
+        lazyBody: ColumnLayout {
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                label: "Notify when a drive is connected"
+                ShellToggle { checked: SettingsService.value("drives.notify"); onToggled: value => SettingsService.set("drives.notify", value) }
+            }
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                label: "Open automatically"
+                hint: "Mount new drives and show them in the file manager (encrypted volumes still ask for the passphrase)"
+                ShellToggle { checked: SettingsService.value("drives.autoOpen"); onToggled: value => SettingsService.set("drives.autoOpen", value) }
+            }
+            ShellButton {
+                visible: DrivesService.drives.length > 0 || DrivesService.phones.length > 0
+                icon: "󰋊"; text: "Show drives"
+                onClicked: PanelService.open("controlCenter", { page: "drives" })
+            }
+            SettingRow {
+                Layout.fillWidth: true
+                labelFills: true
+                label: "Warn when the system disk is almost full"
+                hint: "The disk the system and your files are on (/ and /home)"
+                ShellToggle { checked: DrivesService.lowSpaceEnabled; onToggled: value => SettingsService.set("drives.lowSpace", value) }
+            }
         }
     }
 

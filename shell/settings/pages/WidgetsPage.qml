@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../editor/EditLogic.js" as EditLogic
+import "../../../services/LayoutLogic.js" as LayoutLogic
 
 // The widgets on the wallpaper: one list per display with style, visibility
 // and removal. They show beside the bar or the notch, whichever the desktop
@@ -21,6 +22,20 @@ ColumnLayout {
     // memory only: the desktop followed at once, and the next restart brought
     // the old state back, with no undo.
     function change(callback) { EditLogic.change(LayoutService, callback) }
+    // Undo here undoes a widget change only (round 22, as on the notch's and
+    // the bar's previews, LayoutLogic.undoesOnly): it popped whatever was on
+    // the shared stack, a control center or lock screen edit made elsewhere.
+    property bool undoable: false
+    function readUndo() {
+        undoable = LayoutLogic.undoesOnly(LayoutService.undoStack, "widgets", LayoutService.config,
+                                          LayoutService.activeProfile, LayoutService.notchSnapshot(), key => SettingsService.value(key))
+    }
+    Connections {
+        target: LayoutService
+        function onUndoStackChanged() { Qt.callLater(page.readUndo) }
+        function onRevisionChanged() { Qt.callLater(page.readUndo) }
+    }
+    Component.onCompleted: readUndo()
     // The widgets switched off, on every display.
     readonly property var hiddenIds: {
         const ids = []
@@ -44,7 +59,11 @@ ColumnLayout {
                 icon: Icons.arrange; text: "Edit layout"; variant: "accent"
                 onClicked: { PanelService.close("settings"); LayoutService.editTarget = "widgets"; LayoutService.editMode = true }
             }
-            ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
+            ShellButton {
+                icon: Icons.undo; text: "Undo"
+                enabledState: page.undoable && !LayoutService.readOnly
+                onClicked: if (page.undoable) LayoutService.undo()
+            }
         }
         // No list per display here (round 20: it did not help the page):
         // the widgets are arranged on the desktop. What is switched off - an

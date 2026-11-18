@@ -160,6 +160,18 @@ ShellRoot {
             T.eq([root.dataChanges, root.settingChanges], [root.changesBefore, signals],
                  "fires no dataChanged and no settingChanged")
             T.eq(SettingsService.pendingText, pending, "and queues no write")
+
+            // Round 22: a write copies only the group it changes; the old
+            // document stays as it was, the other groups are shared.
+            const before = SettingsService.data
+            SettingsService.set("workspaces.count", 6)
+            T.ok(SettingsService.data !== before && SettingsService.data.workspaces !== before.workspaces,
+                 "a write is a new document with a new group")
+            T.eq(before.workspaces.count, 5, "and leaves the old one as it was")
+            T.ok(SettingsService.data.appearance === before.appearance, "the groups it does not touch are shared")
+            T.eq(SettingsService.value("workspaces.count"), 6, "the value is the new one")
+            SettingsService.set("workspaces.count", 5)
+            root.dataBefore = SettingsService.data
             root.phase = 3
             outside.running = true
         }

@@ -13,7 +13,16 @@ Item {
     id: root
     // Takes no room in the page's column; layouts skip invisible items.
     visible: false
-    readonly property bool active: QsWindow.window !== null && QsWindow.window.visible
+    // Seen, not only shown (round 22): Settings is a window now, and it stays
+    // "visible" on another workspace or behind other windows - Bluetooth
+    // discovery, Wi-Fi scans and the accounts poll ran for as long as it was
+    // left open there. The window says whether its workspace is on a screen
+    // (SettingsPanel.inSight); a window without that says nothing against it.
+    // `wanted` narrows it to a part of the page: Calendar's accounts only
+    // while their section is open.
+    property bool wanted: true
+    readonly property bool active: wanted && QsWindow.window !== null && QsWindow.window.visible
+        && QsWindow.window.inSight !== false
     signal opened()
     signal closed()
     property bool open: false

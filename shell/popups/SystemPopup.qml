@@ -20,8 +20,32 @@ PopupPanel {
     footerGlyph: "󰄪"
     onFooterClicked: SystemStatsService.openMonitor()
     // Across, not down (round 21, the user): the meters, the sensors and the
-    // busiest processes side by side, each card as tall as its own content.
+    // busiest processes side by side, the three equally tall (round 22).
     cardWidth: Metrics.popupSystemWidth
+
+    // Three cards of one height (round 22, the user: "schöner, damit
+    // alles passt und gleich hoch ist"): the tallest one's content sets
+    // it, each card starts with a heading row of the same height at the
+    // same inset, and the rows of a shorter card spread over the height
+    // (fillBody, each row's fillHeight) instead of leaving a hole under
+    // it. The sensors and the processes keep one row pitch.
+    component StatCard: CardSection {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.preferredWidth: 1
+        fillBody: true
+        spacing: Metrics.spaceSm
+    }
+    component Heading: RowLayout {
+        id: headingRow
+        property string text: ""
+        property bool figures: false
+        Layout.fillWidth: true
+        spacing: Metrics.spaceSm
+        SectionLabel { Layout.fillWidth: true; text: headingRow.text }
+        SectionLabel { visible: headingRow.figures; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "CPU" }
+        SectionLabel { visible: headingRow.figures; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "Mem" }
+    }
 
     body: RowLayout {
         id: stats
@@ -45,11 +69,17 @@ PopupPanel {
             SystemStatsService.untrackNetwork()
         }
 
-        CardSection {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            Layout.alignment: Qt.AlignTop
-            SystemMeters { Layout.fillWidth: true }
+        StatCard {
+            Heading { text: "Usage" }
+            // The three meters spread over the card's height, as the rows
+            // beside them: a layout cannot stretch them, it can only space
+            // them out over the height it is given.
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                implicitHeight: meters.implicitHeight
+                SystemMeters { id: meters; anchors.fill: parent }
+            }
         }
 
         // One line per reading the machine has: a laptop without a fan
@@ -76,94 +106,90 @@ PopupPanel {
             return rows
         }
 
-        CardSection {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            Layout.alignment: Qt.AlignTop
+        StatCard {
             visible: stats.sensorRows.length > 0
-            spacing: Metrics.spaceXs
             // Named as the processes' card is: under the meters, "CPU 39°"
             // and "Disk 29°" read as the meters' "CPU 1%" and "Disk 38%" again.
-            SectionLabel { Layout.fillWidth: true; text: "Sensors" }
+            Heading { text: "Sensors" }
             // A row per reading, kept by position: the list is new on every
             // tick, and its length changes only when a reading comes or goes.
-            Repeater {
-                model: stats.sensorRows.length
-                RowLayout {
-                    id: sensor
-                    required property int index
-                    readonly property var entry: stats.sensorRows[index] || ({ glyph: "", label: "", value: "", extra: "", level: "" })
-                    Layout.fillWidth: true
-                    spacing: Metrics.spaceSm
-                    ShellIcon {
-                        glyph: sensor.entry.glyph
-                        size: Metrics.iconSm
-                        color: sensor.entry.level === "danger" ? Colors.danger : sensor.entry.level === "warning" ? Colors.warning : Colors.mutedText
-                    }
-                    ShellText { Layout.fillWidth: true; text: sensor.entry.label }
-                    ShellText {
-                        visible: sensor.entry.extra.length > 0
-                        text: sensor.entry.extra
-                        role: "small"; muted: true
-                        font.features: { "tnum": 1 }
-                    }
-                    ShellText {
-                        Layout.minimumWidth: Metrics.statColumnWidth
-                        horizontalAlignment: Text.AlignRight
-                        text: sensor.entry.value
-                        font.features: { "tnum": 1 }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+                Repeater {
+                    model: stats.sensorRows.length
+                    RowLayout {
+                        id: sensor
+                        required property int index
+                        readonly property var entry: stats.sensorRows[index] || ({ glyph: "", label: "", value: "", extra: "", level: "" })
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredHeight: Metrics.controlHeightSm
+                        spacing: Metrics.spaceSm
+                        ShellIcon {
+                            glyph: sensor.entry.glyph
+                            size: Metrics.iconSm
+                            color: sensor.entry.level === "danger" ? Colors.danger : sensor.entry.level === "warning" ? Colors.warning : Colors.mutedText
+                        }
+                        ShellText { Layout.fillWidth: true; text: sensor.entry.label; elide: Text.ElideRight }
+                        ShellText {
+                            visible: sensor.entry.extra.length > 0
+                            text: sensor.entry.extra
+                            role: "small"; muted: true
+                            font.features: { "tnum": 1 }
+                        }
+                        ShellText {
+                            Layout.minimumWidth: Metrics.statColumnWidth
+                            horizontalAlignment: Text.AlignRight
+                            text: sensor.entry.value
+                            font.features: { "tnum": 1 }
+                        }
                     }
                 }
             }
         }
 
-        CardSection {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            Layout.alignment: Qt.AlignTop
-            spacing: Metrics.spaceXxs
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Metrics.spaceSm
-                Layout.rightMargin: Metrics.spaceSm
-                SectionLabel { Layout.fillWidth: true; text: "Processes" }
-                SectionLabel { Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "CPU" }
-                SectionLabel { Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "Mem" }
-            }
+        StatCard {
+            Heading { text: "Processes"; figures: true }
             EmptyState {
                 Layout.fillWidth: true
-                Layout.leftMargin: Metrics.spaceSm
+                Layout.fillHeight: true
                 visible: SystemStatsService.processes.length === 0
                 row: true
                 icon: Icons.busy
                 title: "Measuring …"
             }
-            Repeater {
-                model: SystemStatsService.processes
-                RowLayout {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Metrics.spaceSm
-                    Layout.rightMargin: Metrics.spaceSm
-                    Layout.preferredHeight: Metrics.controlHeightSm
-                    ShellText { Layout.fillWidth: true; text: modelData.name; role: "small" }
-                    ShellText {
-                        Layout.minimumWidth: Metrics.statColumnWidth
-                        horizontalAlignment: Text.AlignRight
-                        // The whole machine's share, as the CPU meter above
-                        // gives it: the process figure is per CPU, so one busy
-                        // process read 54.8 % beside "CPU 5 %".
-                        text: Logic.processShare(modelData.cpu, stats.cpus).toFixed(1) + "%"
-                        role: "small"; muted: true
-                        font.features: { "tnum": 1 }
-                    }
-                    ShellText {
-                        Layout.minimumWidth: Metrics.statColumnWidth
-                        horizontalAlignment: Text.AlignRight
-                        text: modelData.memory.toFixed(1) + "%"
-                        role: "small"; muted: true
-                        font.features: { "tnum": 1 }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: SystemStatsService.processes.length > 0
+                spacing: 0
+                Repeater {
+                    model: SystemStatsService.processes
+                    RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredHeight: Metrics.controlHeightSm
+                        spacing: Metrics.spaceSm
+                        ShellText { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight }
+                        ShellText {
+                            Layout.preferredWidth: Metrics.statColumnWidth
+                            horizontalAlignment: Text.AlignRight
+                            // The whole machine's share, as the CPU meter
+                            // gives it: the process figure is per CPU, so one
+                            // busy process read 54.8 % beside "CPU 5 %".
+                            text: Logic.processShare(modelData.cpu, stats.cpus).toFixed(1) + "%"
+                            font.features: { "tnum": 1 }
+                        }
+                        ShellText {
+                            Layout.preferredWidth: Metrics.statColumnWidth
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData.memory.toFixed(1) + "%"
+                            muted: true
+                            font.features: { "tnum": 1 }
+                        }
                     }
                 }
             }

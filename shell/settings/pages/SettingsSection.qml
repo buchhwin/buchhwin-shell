@@ -17,5 +17,6 @@ CardSection {
     // loads (SettingsPanel.openFirstSection), and a link opens its section.
     // Only a section with much in it (round 20: a fold around one or two
     // rows, as on Updates, was one more thing to open, not less to read).
-    collapsible: title.length > 0 && contentCount >= Metrics.settingsFoldFrom
+    // A lazy one (CardSection.lazyBody, round 22) is one to open by itself.
+    collapsible: title.length > 0 && (lazyBody !== null || contentCount >= Metrics.settingsFoldFrom)
 }

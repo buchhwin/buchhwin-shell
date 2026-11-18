@@ -141,6 +141,12 @@ ShellRoot {
         T.eq(Ddc.nextJob(false, [ready]), null, "nothing to do")
         T.eq(Ddc.nextJob(false, null), null, "nothing known")
 
+        // The backlight among several entries (round 22)
+        T.eq(Ddc.backlightDevice("raw intel_backlight\nfirmware acpi_video0\n"), "acpi_video0", "firmware before raw")
+        T.eq(Ddc.backlightDevice("raw nvidia_0\nplatform nvidia_wmi_ec_backlight"), "nvidia_wmi_ec_backlight", "platform before raw")
+        T.eq(Ddc.backlightDevice("raw amdgpu_bl1"), "amdgpu_bl1", "the one there is")
+        T.eq(Ddc.backlightDevice("raw b_bl\nraw a_bl"), "a_bl", "by name among equals")
+        T.eq([Ddc.backlightDevice(""), Ddc.backlightDevice("raw"), Ddc.backlightDevice("raw ../x")], ["", "", ""], "none, and nothing odd")
         T.finish("DdcTest")
     }
 }

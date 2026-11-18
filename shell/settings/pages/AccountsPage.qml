@@ -13,7 +13,13 @@ ColumnLayout {
     id: root
     spacing: Metrics.pageGap
 
+    // Only while the KDE PIM section is open (round 22): Accounts lives on
+    // Calendar & weather since round 20, and every visit there - the
+    // weather's links, the tour's Choose city - ran the accounts snapshot
+    // and a busctl poll every 10 s for a section that opens folded. A link
+    // to it (`accounts`) opens it.
     PageActivity {
+        wanted: pimSection.expanded
         onOpened: AccountsService.track()
         onClosed: AccountsService.untrack()
     }
@@ -24,6 +30,7 @@ ColumnLayout {
     }
 
     SettingsSection {
+        id: pimSection
         Layout.fillWidth: true
         title: "KDE PIM"
         description: AccountsService.summary

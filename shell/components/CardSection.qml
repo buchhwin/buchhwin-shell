@@ -33,7 +33,24 @@ ShellCard {
     // (round 20, Settings' sections): a chevron after the title, the body
     // shown only while `expanded`.
     property bool collapsible: false
-    property bool expanded: true
+    // A section that opens folded and is built only once it is first opened
+    // (round 22, the user: Settings still lagged): its rows as one item
+    // (`lazyBody: ColumnLayout { ... }`), made the first time the section
+    // opens and kept from then on. A page's folded sections held a few
+    // hundred items each that were built, bound and re-evaluated on every
+    // settings write without ever being seen. It starts closed; Settings
+    // opens it by a search, a link or a click, as any other.
+    property Component lazyBody: null
+    property bool expanded: lazyBody === null
+    // Kept from the first opening on (set here, not from the Loader's own
+    // onLoaded, which re-ran its `active` while it was being set).
+    onExpandedChanged: if (expanded && lazyBody !== null) lazyLoader.kept = true
+    // The body takes the card's whole height when a layout makes the card
+    // taller than its content (round 22: the system popup's three cards
+    // stand equally tall, and their rows spread instead of leaving a hole
+    // under the shorter ones). The content says how it spreads (its
+    // Layout.fillHeight).
+    property bool fillBody: false
     // How many things the card holds (a Repeater counts with its rows), for
     // a caller that opens and closes only a card with much in it.
     readonly property int contentCount: body.children.length
@@ -45,6 +62,7 @@ ShellCard {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.bottom: root.fillBody ? parent.bottom : undefined
         anchors.margins: root.padding
         spacing: root.spacing
 
@@ -88,8 +106,20 @@ ShellCard {
         ColumnLayout {
             id: body
             Layout.fillWidth: true
-            visible: !root.collapsible || root.expanded
+            Layout.fillHeight: root.fillBody
+            visible: root.lazyBody === null && (!root.collapsible || root.expanded)
             spacing: root.spacing
+        }
+        // The lazy body: nothing until the section first opens, then kept
+        // (`kept`), so folding it again is as cheap as before.
+        Loader {
+            id: lazyLoader
+            property bool kept: false
+            Layout.fillWidth: true
+            visible: root.lazyBody !== null && (!root.collapsible || root.expanded)
+            active: root.lazyBody !== null && (kept || !root.collapsible || root.expanded)
+            sourceComponent: root.lazyBody
+            onLoaded: if (item.spacing !== undefined) item.spacing = Qt.binding(() => root.spacing)
         }
     }
     // The title's row opens and closes a collapsible section; the "i" in it

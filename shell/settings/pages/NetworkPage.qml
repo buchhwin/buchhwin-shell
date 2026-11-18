@@ -265,25 +265,27 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Details"
 
-        SettingRow {
-            label: "Status"
-            ShellText { Layout.fillWidth: true; text: NetworkService.summary; muted: true }
-        }
-        SettingRow {
-            label: "Wi-Fi network"
-            ShellText { Layout.fillWidth: true; text: NetworkService.current ? NetworkService.current.name : "–"; muted: true }
-        }
-        SettingRow {
-            label: "Ethernet"
-            ShellText { Layout.fillWidth: true; text: NetworkService.wiredConnected ? "Connected" : "Not connected"; muted: true }
-        }
-        SettingRow {
-            label: "IP address"
-            ShellText { Layout.fillWidth: true; text: NetworkService.address.length ? NetworkService.address : "–"; muted: true }
-        }
-        SettingRow {
-            label: "Active VPN"
-            ShellText { Layout.fillWidth: true; text: NetworkService.activeVpns.length ? NetworkService.activeVpns.map(item => item.name).join(", ") : "–"; muted: true }
+        lazyBody: ColumnLayout {
+            SettingRow {
+                label: "Status"
+                ShellText { Layout.fillWidth: true; text: NetworkService.summary; muted: true }
+            }
+            SettingRow {
+                label: "Wi-Fi network"
+                ShellText { Layout.fillWidth: true; text: NetworkService.current ? NetworkService.current.name : "–"; muted: true }
+            }
+            SettingRow {
+                label: "Ethernet"
+                ShellText { Layout.fillWidth: true; text: NetworkService.wiredConnected ? "Connected" : "Not connected"; muted: true }
+            }
+            SettingRow {
+                label: "IP address"
+                ShellText { Layout.fillWidth: true; text: NetworkService.address.length ? NetworkService.address : "–"; muted: true }
+            }
+            SettingRow {
+                label: "Active VPN"
+                ShellText { Layout.fillWidth: true; text: NetworkService.activeVpns.length ? NetworkService.activeVpns.map(item => item.name).join(", ") : "–"; muted: true }
+            }
         }
     }
 }

@@ -64,6 +64,25 @@ ColumnLayout {
         : Object.keys(WidgetRegistry.types).filter(type => !WidgetRegistry.isDockOnly(type))
             .map(type => ({ type: type, label: WidgetRegistry.types[type].label, icon: WidgetRegistry.types[type].icon }))
 
+    // Undo here undoes a change here (round 22): the step on top of the one
+    // shared stack, only while it is this preview's place's - the notch (its
+    // layout and options) or the bar (its pills and the desktop mode). It
+    // used to pop whatever was on top: a control center or lock screen edit
+    // made elsewhere went back without a word. Read once the stack or the
+    // layout has settled, not as a binding: one over the notch's settings
+    // ran again on every settings write anywhere.
+    property bool undoable: false
+    function readUndo() {
+        undoable = LayoutLogic.undoesOnly(LayoutService.undoStack, notch ? "notch" : "bar", LayoutService.config,
+                                          LayoutService.activeProfile, LayoutService.notchSnapshot(), key => SettingsService.value(key))
+    }
+    Connections {
+        target: LayoutService
+        function onUndoStackChanged() { Qt.callLater(root.readUndo) }
+        function onRevisionChanged() { Qt.callLater(root.readUndo) }
+    }
+    Component.onCompleted: readUndo()
+
     // A cell of the real notch overview by its item id (its ArrangeItem).
     function findCell(item, id) {
         if (!item) return null
@@ -118,11 +137,19 @@ ColumnLayout {
         readonly property real fit: Math.min(1, width / Math.max(1, body.width))
         implicitHeight: (body.height + Metrics.borderWidth) * fit
         readonly property bool expanded: root.zone === "expanded"
-        readonly property real collapsedWidth: NotchLogic.collapsedWidth(realStrip.implicitWidth, NotchService.storedCollapsedWidth,
+        // The real strip and overview are made only for the shape on show,
+        // and only for a notch preview that is seen (round 22): the bar's
+        // preview and the notch's in bar mode built both, hidden, with every
+        // widget the notch holds - the overview's calendar demand started
+        // KDE's calendar backend for a page about the bar.
+        readonly property bool built: root.notch && root.visible
+        readonly property real overviewHeight: realOverview.item ? realOverview.item.implicitHeight : 0
+        readonly property real collapsedWidth: NotchLogic.collapsedWidth(realStrip.item ? realStrip.item.implicitWidth : 0, NotchService.storedCollapsedWidth,
                                                                        Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
+        // The width does not depend on the overview's height.
         readonly property int expandedWidth: NotchLogic.expandedSize(NotchService.expandedWidth, NotchService.storedExpandedHeight,
-            realOverview.implicitHeight, { minWidth: Metrics.notchMinExpandedWidth, maxWidth: Metrics.notchMaxExpandedWidth,
-                                           maxHeight: realOverview.implicitHeight, width: Metrics.notchExpandedWidth }).width
+            overviewHeight, { minWidth: Metrics.notchMinExpandedWidth, maxWidth: Metrics.notchMaxExpandedWidth,
+                              maxHeight: overviewHeight, width: Metrics.notchExpandedWidth }).width
 
         Rectangle {
             anchors.left: parent.left
@@ -135,7 +162,7 @@ ColumnLayout {
             y: Metrics.borderWidth
             x: (stage.width - width * stage.fit) / 2
             width: stage.expanded ? stage.expandedWidth : stage.collapsedWidth
-            height: stage.expanded ? realOverview.implicitHeight : NotchService.bodyHeight
+            height: stage.expanded ? stage.overviewHeight : NotchService.bodyHeight
             scale: stage.fit
             transformOrigin: Item.TopLeft
             readonly property real radius: NotchService.pill
@@ -152,19 +179,18 @@ ColumnLayout {
             }
 
             // The strip, the notch's own file at the notch's own size step.
-            NotchStrip {
+            Loader {
                 id: realStrip
-                visible: !stage.expanded
+                active: stage.built && !stage.expanded
                 anchors.centerIn: parent
-                scaleFactor: NotchService.sizeScale
+                sourceComponent: NotchStrip { scaleFactor: NotchService.sizeScale }
             }
             // The overview, the notch's own file. Nothing in it is a control
             // here: the grid laid over it takes every click.
-            NotchOverview {
+            Loader {
                 id: realOverview
-                visible: stage.expanded
-                notch: null
-                width: stage.expandedWidth
+                active: stage.built && stage.expanded
+                sourceComponent: NotchOverview { notch: null; width: stage.expandedWidth }
             }
             // Arranged in place: a grid of the overview's own measures over
             // its body (NotchOverview's ArrangeArea), each cell a frame to
@@ -205,11 +231,15 @@ ColumnLayout {
                         // under it. The cells of the real overview are found
                         // by their item id, again whenever its list changes.
                         property Item realCell: null
-                        function findReal() { realCell = root.findCell(realOverview, modelData) }
+                        function findReal() { realCell = root.findCell(realOverview.item, modelData) }
                         Component.onCompleted: Qt.callLater(findReal)
                         Connections {
                             target: NotchService
                             function onExpandedItemsChanged() { Qt.callLater(cellItem.findReal) }
+                        }
+                        Connections {
+                            target: realOverview
+                            function onItemChanged() { Qt.callLater(cellItem.findReal) }
                         }
                         ShaderEffectSource {
                             anchors.fill: parent
@@ -373,8 +403,8 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         ShellButton {
             icon: Icons.undo; text: "Undo"; compact: true; variant: "ghost"
-            enabledState: LayoutService.undoStack.length > 0
-            onClicked: LayoutService.undo()
+            enabledState: root.undoable && !LayoutService.readOnly
+            onClicked: if (root.undoable) LayoutService.undo()
         }
     }
     // The catalogue: big glyphs with their names.
