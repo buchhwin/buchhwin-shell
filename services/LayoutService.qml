@@ -1779,6 +1779,10 @@ Singleton {
         const cursor = result.cursor && typeof result.cursor === "object" ? result.cursor : {}
         if (cursor.installed !== true || cursor.theme !== values["appearance.cursorTheme"])
             delete values["appearance.cursorTheme"]
+        // A wallpaper the profile has drawn (profile-apply.py, once, into the
+        // state directory): its own, where the shipped file names none.
+        if (typeof result.wallpaper === "string" && result.wallpaper.length && !String(values["wallpaper.path"] || "").length)
+            values["wallpaper.path"] = result.wallpaper
         if (Object.keys(values).length) SettingsService.setAll(values)
         config = Logic.applyBuiltinLayout(config, data)
         // What was applied is the profile's state from now on: it keeps the
