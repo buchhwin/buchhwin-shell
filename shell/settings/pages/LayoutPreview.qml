@@ -31,7 +31,10 @@ ColumnLayout {
     function notchEntries(list) {
         return list.map(item => {
             const entry = NotchService.entry(item.type)
-            return { id: item.id, type: item.type, label: entry.label, icon: entry.icon, w: item.w || 1, h: item.h || 1, zone: root.zone }
+            // The strip is one row: an item's grid size is the overview's.
+            const grid = root.zone === "expanded"
+            return { id: item.id, type: item.type, label: entry.label, icon: entry.icon,
+                     w: grid ? item.w || 1 : 1, h: grid ? item.h || 1 : 1, zone: root.zone }
         })
     }
     function barEntries() {
@@ -89,19 +92,37 @@ ColumnLayout {
     // ---- the surface ----------------------------------------------------
     Rectangle {
         id: surface
-        Layout.fillWidth: true
-        implicitHeight: (root.notch && root.zone === "expanded" ? grid.implicitHeight : row.implicitHeight) + Metrics.spaceLg * 2
-        radius: root.notch && root.zone === "collapsed" ? height / 2 : Metrics.radiusCard
+        // The strip is a capsule as wide as what it holds, as on screen;
+        // the overview and the bar take the row.
+        readonly property bool capsule: root.notch && root.zone === "collapsed"
+        Layout.fillWidth: !capsule
+        Layout.alignment: Qt.AlignHCenter
+        // Counted from the chips, not read from the Flow (whose width is
+        // bound to this).
+        Layout.preferredWidth: capsule ? Math.min(root.width, stripRow.implicitWidth + implicitHeight) : -1
+        implicitHeight: (capsule ? Metrics.layoutPreviewChip : root.notch ? grid.implicitHeight : row.implicitHeight) + Metrics.spaceLg * 2
+        radius: capsule ? height / 2 : Metrics.radiusCard
         color: root.notch ? Colors.notch : Colors.surface2
         readonly property color ink: root.notch ? Colors.notchText : Colors.text
         readonly property color mutedInk: root.notch ? Colors.notchMutedText : Colors.mutedText
 
-        // The strip or the bar: one row, the bar's zones apart.
+        // The strip: one row, never wrapped, the capsule around it.
+        Row {
+            id: stripRow
+            visible: surface.capsule
+            anchors.centerIn: parent
+            spacing: Metrics.spaceSm
+            Repeater {
+                model: ScriptModel { values: stripRow.visible ? root.items.map(item => item.id) : [] }
+                delegate: chip
+            }
+        }
+        // The bar: its pills in order, wrapped where the page is narrow.
         Flow {
             id: row
-            visible: !(root.notch && root.zone === "expanded")
+            visible: !root.notch
             anchors.centerIn: parent
-            width: Math.min(implicitWidth, parent.width - Metrics.spaceLg * 2)
+            width: root.width - Metrics.spaceLg * 2
             spacing: Metrics.spaceSm
             Repeater {
                 model: ScriptModel { values: row.visible ? root.items.map(item => item.id) : [] }
@@ -181,7 +202,7 @@ ColumnLayout {
                 onActiveChanged: {
                     if (active) { root.selected = chipItem.modelData; return }
                     // Where it was let go: the item under the chip's centre.
-                    const container = root.notch && root.zone === "expanded" ? grid : row
+                    const container = surface.capsule ? stripRow : root.notch ? grid : row
                     const centre = chipItem.mapToItem(container, chipItem.width / 2 + translation.x, chipItem.height / 2 + translation.y)
                     let best = chipItem.index, distance = Infinity
                     for (let at = 0; at < container.children.length; ++at) {
