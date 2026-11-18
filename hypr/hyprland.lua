@@ -153,6 +153,11 @@ hl.config({
         -- The same for a window resized by dragging its border or SUPER+right.
         animate_manual_resizes = true,
     },
+    -- A tiled window taken with SUPER + left button stays held where it was
+    -- grabbed. Hyprland's default centres it on the pointer as it lifts out,
+    -- so a window taken by its top edge jumped down and the drop landed in
+    -- another slot than the one aimed at (round 20).
+    binds = { drag_center_window = false },
     input = {
         kb_layout = "de",
         follow_mouse = 1,
