@@ -58,10 +58,12 @@ ShellRoot {
         T.eq(root.border, 4, "a wheel notch moves one too")
         for (let i = 0; i < 10; ++i) borderSlider.Keys.rightPressed(null)
         T.eq(root.border, 8, "and the keys stop at the end")
+        // An arrow is a hundredth of the range (round 20), which a whole-
+        // number slider takes as one unit.
         gapSlider.Keys.rightPressed(null)
-        T.eq(root.gaps, 7, "Gap between windows: Right moves two")
+        T.eq(root.gaps, 6, "Gap between windows: Right moves one")
         gapSlider.Keys.leftPressed(null)
-        T.eq(root.gaps, 5, "and Left the same two back")
+        T.eq(root.gaps, 5, "and Left the one back")
 
         // A drag: the slider was pressed while it moved.
         const before = root.picks
