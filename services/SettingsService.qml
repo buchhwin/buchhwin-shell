@@ -15,6 +15,9 @@ Singleton {
         "configVersion": 1,
         "appearance": {
             "theme": "dark",
+            // The look (theme/Looks.js): "default", or "nothing" - black and
+            // white, dot-matrix digits, rounder corners. A profile's.
+            "look": "default",
             // KDE/GTK apps follow the theme (AppThemeService, real session only).
             "appsFollowTheme": false,
             // KDE apps use the shell accent (AppThemeService, real session only).
@@ -607,6 +610,7 @@ Singleton {
 
     readonly property string theme: value("appearance.theme")
     readonly property string accent: value("appearance.accent")
+    readonly property string look: value("appearance.look")
     readonly property string fontFamily: value("appearance.fontFamily")
     readonly property string monoFontFamily: value("appearance.monoFontFamily")
     readonly property string animationMode: value("appearance.animationMode")
@@ -673,6 +677,7 @@ Singleton {
         "appearance.statusColors": ["status", "accent"],
         "wallpaper.order": ["sequential", "random"],
         "notch.hoverMode": ["hover", "click", "off"],
+        "appearance.look": ["default", "nothing"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
         "appearance.windowAnimation": ["popin", "slide", "gnomed"],
         "appearance.workspaceAnimation": ["slide", "slidefade", "fade"],

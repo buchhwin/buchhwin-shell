@@ -128,7 +128,9 @@ Item {
         }
     }
 
-    Text {
+    // A DigitText, not a Text: the look may draw the time as a dot matrix
+    // (a stacked two-line time stays a font either way).
+    DigitText {
         id: time
         // Centred clocks shift right by half the indicator width so time and
         // hints are centred together.
@@ -142,15 +144,11 @@ Item {
         text: root.stacked
             ? TimeFormat.hour(clock.date, SettingsService.twelveHourClock) + "\n" + TimeFormat.minute(clock.date)
             : root.inGroup ? TimeFormat.time(clock.date, SettingsService.twelveHourClock, ":")
-            : TimeFormat.time(clock.date, SettingsService.twelveHourClock, " : ")
+            : TimeFormat.time(clock.date, SettingsService.twelveHourClock, " : ")
         color: root.textColor
-        font.family: Typography.family
-        font.pixelSize: root.timeSize
-        font.weight: root.inGroup ? Typography.semibold : Typography.clockWeight
-        font.letterSpacing: root.inGroup ? Typography.pillClockTracking : 0
-        font.features: { "tnum": 1 }
-        textFormat: Text.PlainText
-        renderType: Typography.renderType
+        pixelSize: root.timeSize
+        weight: root.inGroup ? Typography.semibold : Typography.clockWeight
+        letterSpacing: root.inGroup ? Typography.pillClockTracking : 0
     }
 
     Text {

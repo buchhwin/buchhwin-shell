@@ -4,9 +4,13 @@ import QtQuick
 import qs.services
 import "../services/appearance/ContrastLogic.js" as Contrast
 import "../services/appearance/AppThemeLogic.js" as AppTheme
+import "Looks.js" as Looks
 
-// Dark and light palettes. Components only use these tokens.
+// Dark and light palettes, in the look the profile chose (theme/Looks.js).
+// Components only use these tokens.
 Singleton {
+    readonly property string look: Looks.look(SettingsService.look)
+    readonly property var lookValues: Looks.of(look)
     // The theme: what the apps follow (AppThemeService asks the same rule),
     // what the desktop behind everything is and what the Dark mode switch
     // says. "auto" is dark from 19:00 to 07:00, or from sunset to sunrise at
@@ -23,7 +27,10 @@ Singleton {
 
     SystemClock { id: clock; precision: SystemClock.Hours; enabled: WallClock.ticking }
 
-    readonly property color accent: /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7"
+    // The swatch (or the wallpaper's colour), unless the look makes the ink
+    // its accent (Looks.accentFor: Nothing is white on black, black on white).
+    readonly property color accent: Looks.accentFor(look, /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7", surfaceDark)
+    readonly property bool accentFixed: lookValues.accentPolicy === "ink"
     // Text and icons on the raw accent (an avatar's disc, a handle in the
     // editor). Buttons, badges and today on a panel are on accentFill and
     // take accentFillText below. The labels are body text (13-14 px), so
@@ -42,7 +49,7 @@ Singleton {
     // ---- What the inks are measured on ---------------------------------
     // The panel colour as written, without its opacity.
     readonly property string panelHex: PanelStyleService.customColor ? PanelStyleService.color
-        : surfaceDark ? "#13161d" : "#f8f9fb"
+        : surfaceDark ? lookValues.panelDark : lookValues.panelLight
     // The panel the inks are measured on. A light one at its least opacity
     // (PanelStyleLogic.LIGHT_MIN_OPACITY) over black: the darkest a light
     // panel gets, so what reads there reads over any wallpaper. A dark one as
@@ -59,7 +66,7 @@ Singleton {
     // What accent text, accent lines and event colours are made readable
     // against. Light: the card above. Dark: a card on a dark translucent
     // panel, the value the dark theme has always been tuned on.
-    readonly property color contrastBase: surfaceDark ? "#1a1d25" : cardBase
+    readonly property color contrastBase: surfaceDark ? lookValues.contrastBaseDark : cardBase
 
     // Accent as text or icon on panels and cards: the accent with its
     // lightness moved until it reaches 4.5:1 on `contrastBase`. Dark keeps
@@ -120,7 +127,7 @@ Singleton {
         return accentChoices.indexOf(current) >= 0 ? accentChoices : accentChoices.concat([current])
     }
 
-    readonly property color background: dark ? "#0d0f14" : "#eef0f4"
+    readonly property color background: dark ? lookValues.backgroundDark : lookValues.backgroundLight
     // Panel backgrounds: the theme colour or the panel colour chosen in
     // Settings > Appearance, with the opacity of the window group
     // (PanelStyleService: ShellPanel ids or group keys such as "widgets"),
@@ -212,17 +219,17 @@ Singleton {
     readonly property color focusRing: accentLine
     readonly property color focusHalo: Qt.rgba(accentLine.r, accentLine.g, accentLine.b, surfaceDark ? 0.32 : 0.28)
 
-    readonly property color text: surfaceDark ? "#eceef2" : "#1b1e25"
+    readonly property color text: surfaceDark ? lookValues.textDark : lookValues.textLight
     // The second line: these greys, moved until they reach 4.5:1 on a card
     // and on a card inside it. Dark keeps #9ba2ae; light comes to #505662 on
     // the theme's panel (the #5b6270 it was had 3.5:1 on a card at the
     // default opacity over a dark teal wallpaper, 2.8:1 over black).
-    readonly property color mutedText: Contrast.readableOnAll(surfaceDark ? "#9ba2ae" : "#5b6270",
+    readonly property color mutedText: Contrast.readableOnAll(surfaceDark ? lookValues.mutedDark : lookValues.mutedLight,
         [String(contrastBase), String(cardBase), String(innerBase)])
     // For marks, not words: 3:1 on the same surfaces - enough for a glyph or
     // a dot, short of the 4.5:1 text needs. Text and placeholders take
     // mutedText.
-    readonly property color subtleText: Contrast.readableOnAll(surfaceDark ? "#6c7380" : "#717784",
+    readonly property color subtleText: Contrast.readableOnAll(surfaceDark ? lookValues.subtleDark : lookValues.subtleLight,
         [String(contrastBase), String(cardBase), String(innerBase)], Contrast.LARGE_RATIO)
 
     // Dark lines on light surfaces read weaker than light lines on dark ones,
@@ -337,7 +344,7 @@ Singleton {
     // ones a little on the theme's light panel.
     readonly property color successHue: surfaceDark ? "#62d394" : "#178048"
     readonly property color warningHue: surfaceDark ? "#f2b84b" : "#95600e"
-    readonly property color dangerHue: surfaceDark ? "#f07171" : "#c53030"
+    readonly property color dangerHue: surfaceDark ? lookValues.dangerDark : lookValues.dangerLight
     readonly property color success: Contrast.readable(String(successHue), String(contrastBase))
     readonly property color warning: Contrast.readable(String(warningHue), String(contrastBase))
     // Success on surfaces that stay dark in both themes (notch, lock screen).
@@ -347,7 +354,7 @@ Singleton {
     // Danger on the same surfaces: a low battery in the notch's status block.
     // The dark theme's danger, 7.3:1 on black; the light theme's would be
     // 3.8:1 there and change with the theme on a surface that does not.
-    readonly property color dangerOnDark: "#f07171"
+    readonly property color dangerOnDark: lookValues.dangerDark
     // Warning on the same surfaces: the microphone in use, a busy CPU, Do
     // Not Disturb on the strip. The dark theme's warning, 11:1 on black; the
     // light theme's is made for light panels and is 4:1 there.
@@ -367,7 +374,8 @@ Singleton {
     // close to the low red or a warning's amber; the glyph still tells them
     // apart (a bolt against an empty battery), and that pairing is the
     // user's to choose.
-    readonly property bool statusInAccent: SettingsService.value("appearance.statusColors") === "accent"
+    // The look may decide it too: Nothing's good state is its white.
+    readonly property bool statusInAccent: SettingsService.value("appearance.statusColors") === "accent" || lookValues.statusInAccent === true
     // As a glyph or a word on panels and cards: both choices reach 4.5:1
     // there (`success`, `accentForeground`).
     readonly property color positive: statusInAccent ? accentForeground : success
@@ -395,7 +403,7 @@ Singleton {
     // Notch (desktop mode "notch"): pure black like a MacBook notch in both
     // themes, so its text is always light.
     readonly property color notch: "#000000"
-    readonly property color notchText: "#f5f5f7"
+    readonly property color notchText: lookValues.notchText
     readonly property color notchMutedText: Qt.rgba(1, 1, 1, 0.58)
     // A glyph that is there but off - no connection, a muted speaker - about
     // 3.6:1 on black, the most a mark can lose and still be one. The muted ink

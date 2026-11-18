@@ -2,8 +2,13 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import qs.services
+import "Looks.js" as Looks
 
 Singleton {
+    // The look's typography (theme/Looks.js): how digits are drawn - "text"
+    // in the interface font, or "dots" as a dot matrix (DigitText, DotDigits)
+    // - and how far small upper-case labels are tracked.
+    readonly property string digitStyle: Looks.of(SettingsService.look).digits
     // Font families are user settings (Settings > Appearance).
     readonly property string family: SettingsService.fontFamily.length ? SettingsService.fontFamily : "Inter Variable"
     readonly property string monoFamily: SettingsService.monoFontFamily.length ? SettingsService.monoFontFamily : "JetBrains Mono"
@@ -70,7 +75,7 @@ Singleton {
     readonly property int clockWeight: Font.Light
 
     // Letter spacing for small upper-case section labels.
-    readonly property real captionTracking: 1.4
+    readonly property real captionTracking: Looks.of(SettingsService.look).captionTracking
     readonly property real clockTracking: 1.0
     readonly property real pillClockTracking: 0.3
     // Notch: small semibold time when collapsed, large light time expanded.

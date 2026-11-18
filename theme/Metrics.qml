@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import qs.services
+import "Looks.js" as Looks
 
 Singleton {
     readonly property int spaceXxs: 2
@@ -18,10 +19,14 @@ Singleton {
 
     // Corner radii scale with Settings > Appearance > Shell corners (20 = default).
     readonly property real cornerScale: Math.max(0, Math.min(32, SettingsService.value("appearance.shellRadius"))) / 20
-    readonly property int radiusXs: Math.round(6 * cornerScale)
-    readonly property int radiusSm: Math.round(10 * cornerScale)
-    readonly property int radiusMd: Math.round(12 * cornerScale)
-    readonly property int radiusLg: Math.round(16 * cornerScale)
+    // The look's own rounding on top of the slider's (theme/Looks.js): only
+    // the ladder takes it - the notch's ears and body keep the slider's scale,
+    // so a look does not move the notch's geometry.
+    readonly property real lookRadiusScale: Looks.of(SettingsService.look).radiusScale
+    readonly property int radiusXs: Math.round(6 * cornerScale * lookRadiusScale)
+    readonly property int radiusSm: Math.round(10 * cornerScale * lookRadiusScale)
+    readonly property int radiusMd: Math.round(12 * cornerScale * lookRadiusScale)
+    readonly property int radiusLg: Math.round(16 * cornerScale * lookRadiusScale)
     readonly property int radiusPill: 999
     // Semantic radii. Every surface picks one of these, so a hover highlight
     // can never end up rounder or squarer than the thing it sits in, and a

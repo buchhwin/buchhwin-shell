@@ -370,18 +370,15 @@ ShellPanel {
                 anchors.top: parent.top
                 height: Math.max(implicitHeight, parent.height)
                 spacing: 0
-                // Raw Text, not ShellText: the clock needs tabular figures so
-                // the digits do not shift every minute.
-                Text {
+                // A DigitText, not ShellText: the clock needs tabular figures
+                // so the digits do not shift every minute, and the look may
+                // draw it as a dot matrix.
+                DigitText {
                     text: TimeFormat.time(clock.date, SettingsService.twelveHourClock, " : ")
                     color: Colors.text
-                    textFormat: Text.PlainText
-                    font.family: Typography.family
-                    font.pixelSize: clockBody.tiny ? Typography.headlineSize
+                    pixelSize: clockBody.tiny ? Typography.headlineSize
                         : clockBody.compact ? Typography.displaySize : Typography.dashboardClockSize
-                    font.weight: Typography.light
-                    font.features: { "tnum": 1 }
-                    renderType: Typography.renderType
+                    weight: Typography.light
                 }
                 ShellText {
                     Layout.fillWidth: true

@@ -207,16 +207,12 @@ Item {
     // The notch's own time: tabular, tracked, at the notch's size.
     Component {
         id: timePart
-        Text {
+        DigitText {
             text: Logic.timeText(clock.date, SettingsService.twelveHourClock)
             color: Colors.notchText
-            font.family: Typography.family
-            font.pixelSize: Typography.notchTimeSize * root.scaleFactor
-            font.weight: Typography.semibold
-            font.letterSpacing: Typography.pillClockTracking
-            font.features: { "tnum": 1 }
-            textFormat: Text.PlainText
-            renderType: Typography.renderType
+            pixelSize: Typography.notchTimeSize * root.scaleFactor
+            weight: Typography.semibold
+            letterSpacing: Typography.pillClockTracking
         }
     }
 

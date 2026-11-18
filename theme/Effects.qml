@@ -3,6 +3,7 @@ import Quickshell
 import QtQuick
 import qs.services
 import "../services/appearance/ContrastLogic.js" as Contrast
+import "Looks.js" as Looks
 
 Singleton {
     // Default panel opacity (live while the Settings slider is dragged).
@@ -44,7 +45,8 @@ Singleton {
     readonly property int elevation3Offset: 14
     // A large surface is not one flat fill: a barely visible top-to-bottom
     // gradient gives it a direction without reading as a gradient.
-    readonly property real sheenTop: Colors.surfaceDark ? 0.032 : 0
+    // A look may want its panels flat (Nothing: black is black).
+    readonly property real sheenTop: Colors.surfaceDark && Looks.of(SettingsService.look).sheen ? 0.032 : 0
     readonly property real sheenBottom: 0.0
     // The lock backdrop is a tiny capture; this smooths it when scaled up.
     readonly property int lockBlurMax: 64

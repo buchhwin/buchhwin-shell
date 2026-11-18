@@ -1,0 +1,54 @@
+import QtQuick
+import qs.theme
+import "../../services/appearance/DotGlyphLogic.js" as Dots
+
+// A number on screen - a time, a level, a temperature - as text in the
+// interface font, or as a dot matrix when the look draws its digits that way
+// (Typography.digitStyle, theme/Looks.js). Takes what the Text took, so a
+// clock is one line whichever way it is drawn; a text the matrix cannot draw
+// (a 12-hour "PM", a second line) stays a font. The dots stand as tall as
+// the font's capitals, so the two sizes read alike.
+Item {
+    id: root
+    property string text: ""
+    property color color: Colors.text
+    property real pixelSize: Typography.bodySize
+    property int weight: Typography.regular
+    property string family: Typography.family
+    property real letterSpacing: 0
+    property int horizontalAlignment: Text.AlignLeft
+    property real lineHeight: 1
+
+    readonly property bool dots: Typography.digitStyle === "dots" && Dots.drawable(text)
+    // What a Text calls contentWidth: the drawn width, whatever `width` is.
+    readonly property real contentWidth: dots ? matrix.implicitWidth : label.contentWidth
+    implicitWidth: dots ? matrix.implicitWidth : label.implicitWidth
+    implicitHeight: dots ? label.implicitHeight : label.implicitHeight
+
+    Text {
+        id: label
+        visible: !root.dots
+        width: root.width > 0 ? root.width : implicitWidth
+        text: root.text
+        color: root.color
+        font.family: root.family
+        font.pixelSize: root.pixelSize
+        font.weight: root.weight
+        font.letterSpacing: root.letterSpacing
+        font.features: { "tnum": 1 }
+        horizontalAlignment: root.horizontalAlignment
+        lineHeight: root.lineHeight
+        textFormat: Text.PlainText
+        renderType: Typography.renderType
+    }
+    DotDigits {
+        id: matrix
+        visible: root.dots
+        text: root.dots ? root.text : ""
+        color: root.color
+        size: Math.round(root.pixelSize * 0.7)
+        anchors.verticalCenter: parent.verticalCenter
+        x: root.horizontalAlignment === Text.AlignHCenter ? Math.round((root.width - implicitWidth) / 2)
+            : root.horizontalAlignment === Text.AlignRight ? root.width - implicitWidth : 0
+    }
+}

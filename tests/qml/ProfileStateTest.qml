@@ -82,7 +82,7 @@ ShellRoot {
         const profileOwned = {
             appearance: ["accent", "accentFromWallpaper", "appsAccent", "appsFollowTheme", "appsRestoreOnLogout",
                          "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "dateOrder", "fontFamily", "fontScale",
-                         "locale", "monoFontFamily", "panelColor", "panelScrim", "screenCorners", "shortDateNumbers",
+                         "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners", "shortDateNumbers",
                          "statusColors", "theme"],
             audio: ["micKeyAll"],
             bluetooth: ["batteryWarning"],
