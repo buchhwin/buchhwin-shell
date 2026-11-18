@@ -2,17 +2,20 @@
   "configVersion": 1,
   "id": "classic",
   "label": "Classic",
-  "description": "Only the time; on hover the overview with weather, music, events and status.",
+  "description": "Only the time; on hover the time, the status, music and events.",
   "collapsed": [
     "clock"
   ],
   "expanded": [
-    "clock",
     {
-      "type": "weather",
-      "options": {
-        "hideEmpty": true
-      }
+      "type": "clock",
+      "w": 2,
+      "h": 1
+    },
+    {
+      "type": "status",
+      "w": 2,
+      "h": 1
     },
     {
       "type": "media",
@@ -20,8 +23,7 @@
         "hideEmpty": true
       }
     },
-    "events",
-    "status"
+    "events"
   ],
   "options": {
     "shape": "notch",

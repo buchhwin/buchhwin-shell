@@ -447,10 +447,20 @@ ShellRoot {
         T.ok(classic !== null && classic.label === "Classic", "the Classic preset file reads")
         T.eq(L.notchTypes(classic.layout, "collapsed"), ["clock"], "Classic strip: the time alone")
         T.eq(L.notchTypes(classic.layout, "expanded")[0], "clock", "Classic opens on the time and date")
-        T.eq(L.notchTypes(classic.layout, "expanded"), L.notchTypes(L.defaultNotch(), "expanded"),
-             "and its overview is the default notch's: weather, music, events and status")
-        T.eq(L.notchItems(classic.layout, "expanded").map(item => [item.w, item.h]), sizes(fresh),
-             "at the default notch's sizes")
+        // Round 20, calmer: four columns by three rows - the time and the
+        // status over music and events; the weather is the dashboard's.
+        T.eq(L.notchTypes(classic.layout, "expanded"), ["clock", "status", "media", "events"],
+             "and its overview: the time and the status, music and events")
+        T.eq(L.notchItems(classic.layout, "expanded").map(item => [item.w, item.h]), [[2, 1], [2, 1], [2, 2], [2, 2]],
+             "in a 4 x 3 grid")
+        // Every shipped notch stays calm: five things in its strip at most,
+        // an overview of no more than 4 x 3 cells.
+        const pill = L.sanitizeNotchPreset(JSON.parse(pillFile.text()), true)
+        for (const preset of [island, classic, pill]) {
+            const cells = L.notchItems(preset.layout, "expanded").reduce((sum, item) => sum + item.w * item.h, 0)
+            T.ok(L.notchTypes(preset.layout, "collapsed").length <= 5 && cells <= 12,
+                 preset.label + ": strip of " + L.notchTypes(preset.layout, "collapsed").length + ", overview of " + cells + " cells")
+        }
         T.eq(classic.options.hoverMode, "hover", "Classic opens on hover")
         T.eq([classic.options.shape, classic.options.expandedWidth, classic.options.eventCount], ["notch", 0, 2],
              "hanging from the edge, at the default width, two events")
@@ -613,7 +623,7 @@ ShellRoot {
         T.eq(L.notchItems(island.layout, "expanded").filter(item => item.options.hideEmpty === true).map(item => item.type), ["media"],
              "Island lets its music card go while nothing plays")
         T.eq(L.notchItems(classic.layout, "expanded").filter(item => item.options.hideEmpty === true).map(item => item.type),
-             ["weather", "media"], "Classic its weather without a forecast and its music")
+             ["media"], "Classic its music")
 
         // ---- a page turns back ------------------------------------------------
         T.ok(N.SWIPE.returnMs >= 1000 && N.SWIPE.returnMs > N.SWIPE.idleMs,

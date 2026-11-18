@@ -372,20 +372,20 @@
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 2,
+            "h": 1,
             "options": {}
           }
         ]
       },
       {
-        "id": "notch-weather-2",
+        "id": "notch-status-5",
         "items": [
           {
-            "type": "weather",
+            "type": "status",
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 2,
+            "h": 1,
             "options": {}
           }
         ]
@@ -412,19 +412,6 @@
             "size": "small",
             "w": 2,
             "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-status-5",
-        "items": [
-          {
-            "type": "status",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 1,
             "options": {}
           }
         ]
