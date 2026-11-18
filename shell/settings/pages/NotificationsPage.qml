@@ -59,13 +59,6 @@ ColumnLayout {
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
-            label: "Pop up on another screen instead"
-            hint: "With a fullscreen window on one screen, notifications pop up on a screen without one rather than waiting."
-            ShellToggle { checked: SettingsService.value("notifications.fullscreenElsewhere"); onToggled: value => SettingsService.set("notifications.fullscreenElsewhere", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Summary when Do Not Disturb ends"
             hint: "And when the automatic muting ends: one notice says how many came meanwhile, with Show."
             ShellToggle { checked: SettingsService.value("notifications.missedSummary"); onToggled: value => SettingsService.set("notifications.missedSummary", value) }

@@ -229,7 +229,6 @@ PanelWindow {
     // widget that passes its rect in openArgs. `morph: false` is the escape
     // hatch for a panel where the grow does not read well.
     property bool morph: true
-    readonly property bool cardHovered: cardHover.hovered
     readonly property real originX: argNumber("originX")
     readonly property real originY: argNumber("originY")
     readonly property real originWidth: argNumber("originWidth")
@@ -672,9 +671,6 @@ PanelWindow {
             // it by walking up its own parents - the layer itself lives on the
             // overlay, which is a sibling of the card and unclipped.
             readonly property Item toolTipLayer: tips
-            // Whether the pointer is over the card (`cardHovered`): the
-            // control center opened from the hot corner closes once it left.
-            HoverHandler { id: cardHover }
             // The size and place the panel settles at. The card itself may be
             // smaller while it grows out of what opened it.
             readonly property real targetWidth: Math.min(window.cardWidth, window.screenW - Metrics.screenMargin * 2)

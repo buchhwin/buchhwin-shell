@@ -268,6 +268,16 @@ Singleton {
         }
     }
 
+    // Out of the way of a window that is about to open - a KDE dialog, a file
+    // picker, an app (round 21): the open panel holds the keyboard and the
+    // Settings window floats over tiled windows, so a dialog opened under
+    // either was unusable. Both go; the caller's page comes back on its own
+    // where it says so.
+    function stepAside() {
+        if (active.length) close()
+        close("settings")
+    }
+
     function toggle(panelId, options) {
         if (isOpen(panelId)) close(panelId)
         else open(panelId, options)

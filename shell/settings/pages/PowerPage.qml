@@ -250,17 +250,6 @@ ColumnLayout {
                 onSelected: value => page.setSourceValue("suspendMinutes", parseInt(value))
             }
         }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: BrightnessService.available
-            label: "Dim before screen off"
-            hint: "Lowers the laptop brightness 30 seconds before the screen turns off"
-            ShellToggle {
-                checked: page.sourceValue("dimBeforeScreenOff")
-                onToggled: value => page.setSourceValue("dimBeforeScreenOff", value)
-            }
-        }
     }
 
     SettingsSection {

@@ -168,12 +168,6 @@ ColumnLayout {
                     role: "small"; muted: true
                 }
             }
-            SettingToggle {
-                Layout.fillWidth: true
-                path: "audio.micKeyAll"
-                label: "Mute key mutes every microphone"
-                hint: "Also one an app opened besides the selected input. Pressed again, it turns back on the ones it muted."
-            }
         }
     }
 

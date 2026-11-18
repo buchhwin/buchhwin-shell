@@ -299,17 +299,6 @@ GridLayout {
                 onToggled: value => SettingsService.set("appearance.appsAccent", value)
             }
         }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: AppThemeService.anyEnabled
-            label: "Restore Plasma colors at logout"
-            hint: "Plasma gets its previous colors back when you log out of this session, or at its next login after a crash"
-            ShellToggle {
-                checked: AppThemeService.restoreOnLogout
-                onToggled: value => SettingsService.set("appearance.appsRestoreOnLogout", value)
-            }
-        }
         ShellText {
             Layout.fillWidth: true
             visible: AppThemeService.statusText.length > 0

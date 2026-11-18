@@ -325,7 +325,6 @@ Variants {
             if (!active) {
                 hoverExpanded = false
                 openTimer.stop()
-                closeTimer.stop()
             }
             reportPlace()
         }
@@ -470,19 +469,50 @@ Variants {
             onTriggered: if (Logic.hoverMayOpen(hover.hovered, window.swiped, PanelService.active.length > 0, window.holdsHover))
                 window.hoverExpanded = true
         }
-        Timer {
-            id: closeTimer
-            interval: NotchService.closeDelay
-            // Leaving undoes what the hover did, not what somebody else did.
-            // The layout editor holds the notch open through `forcedScreens`,
-            // and it covers the notch with its own surface - so opening the
-            // editor while the notch was hovered sends a leave, and clearing
-            // the forced screen here closed the very thing being arranged.
-            onTriggered: if (!hover.hovered) {
-                window.hoverExpanded = false
-                if (!NotchService.arranging) NotchService.collapse(window.screenName)
+        // The click that closes the overview (round 21, the user: not leaving
+        // it, a click anywhere). While the overview is open the notch's screen
+        // gets a surface that takes every click but the notch's own: the
+        // notch's shape, where it rests, is cut out of it, so the notch keeps
+        // its hover and its clicks. Made when the overview opens and gone
+        // when it closes - nothing mapped otherwise. Not while the editor
+        // arranges the notch (it holds it open) or a panel is open (that
+        // closes the overview anyway and catches its own clicks).
+        readonly property bool catching: wantExpanded && !NotchService.arranging && PanelService.active.length === 0
+        LazyLoader {
+            active: window.catching
+            PanelWindow {
+                id: catcher
+                screen: window.modelData
+                color: "transparent"
+                exclusionMode: ExclusionMode.Ignore
+                anchors { top: true; bottom: true; left: true; right: true }
+                WlrLayershell.namespace: "buchhwin-notch-catcher"
+                WlrLayershell.layer: window.fullscreenShown ? WlrLayer.Overlay : WlrLayer.Top
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                // The notch's window is centred at the top edge; its resting
+                // shape (maskArea) is the hole.
+                mask: Region {
+                    x: 0; y: 0; width: catcher.width; height: catcher.height
+                    Region {
+                        intersection: Intersection.Subtract
+                        x: Math.round((catcher.width - window.width) / 2 + maskArea.x)
+                        y: Math.round(maskArea.y)
+                        width: maskArea.width
+                        height: maskArea.height
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onPressed: {
+                        window.hoverExpanded = false
+                        openTimer.stop()
+                        NotchService.collapse(window.screenName)
+                    }
+                }
             }
         }
+
         Timer {
             id: contentTimer
             interval: Animations.notchContentDelay
@@ -705,14 +735,14 @@ Variants {
                         // On a revealed notch the pointer holds it; a hidden
                         // one is reached through its strip alone.
                         if (window.revealed) window.armed = true
-                        closeTimer.stop()
                         pageReturn.stop()
                         if (NotchService.expandOnHover && !window.hoverExpanded) openTimer.restart()
                     } else {
                         if (!stripHover.hovered) window.armed = false
                         window.swiped = false
                         openTimer.stop()
-                        closeTimer.restart()
+                        // Leaving no longer closes the overview (round 21,
+                        // the user): a click anywhere else does (`catcher`).
                         if (window.page !== 0) pageReturn.restart()
                     }
                 }

@@ -95,7 +95,7 @@ Singleton {
     // Plasma look, none of the shell's own settings) and a unit of their own.
     function openApp() {
         Quickshell.execDetached([Paths.script("launch-app.sh"), "org.kde.kdeconnect.app", "kdeconnect-app"])
-        PanelService.close()
+        PanelService.stepAside()
     }
 
     function previewDevices() {
@@ -141,8 +141,8 @@ Singleton {
         if (!argv) return
         Quickshell.execDetached([Paths.script("launch-app.sh"), "org.kde.kdeconnect.sms"].concat(argv))
         say("Opening Messages for " + item.name + " …", false)
-        // A window of its own, which would open under Settings (pitfall 6).
-        PanelService.close()
+        // A window of its own, which would open under Settings.
+        PanelService.stepAside()
     }
 
     function toggleNotifications(item) {
@@ -206,7 +206,7 @@ Singleton {
         const argv = Logic.command("browse", item.id)
         if (!argv) return
         enqueue(argv, "browse", item.name)
-        PanelService.close()
+        PanelService.stepAside()
     }
 
     function dismissNotification(item, note) {
@@ -226,7 +226,7 @@ Singleton {
         pickProc.command = [Paths.script("launch-app.sh"), "org.kde.kdialog",
                             "kdialog", "--title", "Send files to " + item.name, "--multiple", "--separate-output",
                             "--getopenfilename", Paths.home]
-        PanelService.close()
+        PanelService.stepAside()
         pickProc.running = true
     }
 

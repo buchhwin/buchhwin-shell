@@ -55,7 +55,7 @@ ShellRoot {
             T.ok(loader.item !== null, "the page loads")
             const words = texts()
             for (const label of ["Mute automatically while sharing the screen", "Not muted in fullscreen",
-                                 "Pop up on another screen instead", "Summary when Do Not Disturb ends", "Play a sound",
+                                 "Summary when Do Not Disturb ends", "Play a sound",
                                  "Keep notifications across restarts"])
                 T.ok(words.indexOf(label) >= 0, "the page has \"" + label + "\"")
             T.eq([SettingsService.value("notifications.suppressSharing"), SettingsService.value("notifications.fullscreenExceptions"),

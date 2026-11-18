@@ -512,6 +512,9 @@ hl.layer_rule({ name = "buchhwin-wallpaper", match = { namespace = "^(buchhwin-w
 hl.layer_rule({ name = "buchhwin-notch-noblur", match = { namespace = "^(buchhwin-notch)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-corners-noblur", match = { namespace = "^(buchhwin-screencorners)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-scrim-noblur", match = { namespace = "^(buchhwin-scrim)$" }, blur = false })
+-- The notch's click catcher: the whole screen, transparent, while its
+-- overview is open (shell/notch/Notch.qml) - blurred it would blur everything.
+hl.layer_rule({ name = "buchhwin-notch-catcher-noblur", match = { namespace = "^(buchhwin-notch-catcher)$" }, blur = false })
 -- Surfaces that animate themselves: every ShellPanel and PopupPanel (the
 -- card fades and morphs, and the surface stays mapped until that close has
 -- finished - `closeTimer` in shell/components/ShellPanel.qml), the switcher

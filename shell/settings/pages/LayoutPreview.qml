@@ -64,6 +64,16 @@ ColumnLayout {
         : Object.keys(WidgetRegistry.types).filter(type => !WidgetRegistry.isDockOnly(type))
             .map(type => ({ type: type, label: WidgetRegistry.types[type].label, icon: WidgetRegistry.types[type].icon }))
 
+    // A cell of the real notch overview by its item id (its ArrangeItem).
+    function findCell(item, id) {
+        if (!item) return null
+        if (item.itemId === id && item.area !== undefined && item !== null) return item
+        for (const kid of (item.children || [])) {
+            const found = findCell(kid, id)
+            if (found) return found
+        }
+        return null
+    }
     function remove(entry) {
         if (notch) LayoutService.notchRemove(entry.id)
         else LayoutService.barRemovePill(entry.id)
@@ -188,8 +198,27 @@ ColumnLayout {
                         contentHeight: 1
                         onResized: (w, h) => LayoutService.notchSetSize(cellItem.itemId, w, h)
                         onTapped: root.selected = chosen ? "" : modelData
-                        // Over the real block: nothing but a frame, the
-                        // notch's ink, when it is the chosen one.
+                        // The real block, drawn here as a live picture of
+                        // itself (round 21, the user: a drag showed nothing
+                        // moving): the cell carries it while it is taken,
+                        // dropped or sized, and the block itself is hidden
+                        // under it. The cells of the real overview are found
+                        // by their item id, again whenever its list changes.
+                        property Item realCell: null
+                        function findReal() { realCell = root.findCell(realOverview, modelData) }
+                        Component.onCompleted: Qt.callLater(findReal)
+                        Connections {
+                            target: NotchService
+                            function onExpandedItemsChanged() { Qt.callLater(cellItem.findReal) }
+                        }
+                        ShaderEffectSource {
+                            anchors.fill: parent
+                            sourceItem: cellItem.realCell
+                            hideSource: true
+                            live: true
+                            visible: sourceItem !== null
+                        }
+                        // And a frame, the notch's ink, on the chosen one.
                         Rectangle {
                             anchors.fill: parent
                             radius: Metrics.notchFieldRadius

@@ -92,7 +92,7 @@ ColumnLayout {
             Layout.fillWidth: true
             path: "desktop.hotCorner"
             label: "Control center in the bottom right corner"
-            hint: "Rest the pointer in the corner for a moment and the control center opens there, in one column. It closes when the pointer leaves it."
+            hint: "Rest the pointer in the corner for a moment and the control center opens there, in one column. A click beside it closes it."
         }
     }
 
@@ -183,14 +183,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Alacritty"
-        scope: "terminal.alacrittyDaemon"
         hint: "Alacritty keeps its own configuration."
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "terminal.alacrittyDaemon"
-            label: "Fast new Alacritty windows (one Alacritty process)"
-            hint: "New windows open from one Alacritty that keeps running after the first, in about half the time"
-        }
         // kitty's transparency is kitty/kitty.conf's; this one is laid over
         // the account's Alacritty configuration (scripts/launch-alacritty.sh).
         SettingRow {

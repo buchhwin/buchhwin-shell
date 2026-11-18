@@ -354,7 +354,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       printf 'skip     keys (tool cannot build)\n'
       skipped=1
     fi
-    # Notch mode: hovering the notch expands it, leaving collapses it again.
+    # Notch mode: hovering the notch expands it; leaving keeps it open and a
+    # click anywhere else closes it (round 21, the notch's catcher surface).
     previous_mode=$(quickshell ipc --path "$config_path" call bar get | jq -r '.mode')
     quickshell ipc --path "$config_path" call bar setMode notch >/dev/null
     # Until the notch on the test output says it is there: a fixed 0.6 s was
@@ -388,17 +389,20 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     fi
     pointer_at "$centre" "$bottom" || true
     leave_readings=$pointer_readings
-    left=""
+    sleep 1
+    left=$(notch_state)
+    "$project_dir/scripts/nested-pointer" click "$centre" "$bottom" >/dev/null 2>&1 || true
+    clicked=""
     for _ in {1..30}; do
       sleep 0.1
-      left=$(notch_state)
-      [[ $left == false ]] && break
+      clicked=$(notch_state)
+      [[ $clicked == false ]] && break
     done
-    if [[ $hovered == true && $left == false ]]; then
-      printf 'ok       notch expands on hover and collapses after leaving\n'
+    if [[ $hovered == true && $left == true && $clicked == false ]]; then
+      printf 'ok       notch expands on hover, stays as the pointer leaves, closes on a click elsewhere\n'
     else
-      printf 'failed   notch hover (hovered: %s, after leaving: %s; cursor at %s, then %s)\n' \
-        "$hovered" "$left" "$hover_readings" "$leave_readings"
+      printf 'failed   notch hover (hovered: %s, after leaving: %s, after a click: %s; cursor at %s, then %s)\n' \
+        "$hovered" "$left" "$clicked" "$hover_readings" "$leave_readings"
       status=1
     fi
     # Auto-hide: the notch reserves nothing and is gone until the pointer
@@ -417,6 +421,9 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       [[ $came == true ]] && break
     done
     pointer_at "$centre" "$bottom" || true
+    # The overview the hover opened stays until a click (round 21).
+    sleep 0.5
+    "$project_dir/scripts/nested-pointer" click "$centre" "$bottom" >/dev/null 2>&1 || true
     went=""
     for _ in {1..40}; do
       sleep 0.1

@@ -480,13 +480,10 @@ Singleton {
     readonly property int signalBarWidth: 3
     readonly property int signalBarMin: 4
     readonly property int signalBarStep: 2
-    readonly property int batteryGlyphWidth: 20
-    readonly property int batteryGlyphHeight: 11
     readonly property int batteryGlyphNub: 2
-    // The drawn battery capsule (BatteryCapsule) and its charging bolt.
+    // The drawn battery (BatteryCapsule): its case.
     readonly property int batteryCapsuleWidth: 22
     readonly property int batteryCapsuleHeight: 12
-    readonly property int batteryBoltWidth: 7
     // The wired connection's drawn screen (NetworkWidget).
     readonly property int wiredGlyphWidth: 18
     readonly property int wiredGlyphHeight: 14

@@ -225,6 +225,12 @@ ShellRoot {
                 PanelService.close("settings")
                 T.eq(PanelService.active, "controlCenter", "a second close of a closed Settings changes nothing")
                 PanelService.close()
+                // A dialog about to open: the panel and the Settings window both
+                // go out of its way (stepAside, round 21).
+                PanelService.open("settings", { page: "about" })
+                PanelService.open("controlCenter")
+                PanelService.stepAside()
+                T.eq([PanelService.active, PanelService.settingsOpen], ["", false], "stepAside: the panel and Settings go")
                 T.finish("PanelServiceTest")
                 running = false
                 break

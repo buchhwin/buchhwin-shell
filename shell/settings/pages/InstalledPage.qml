@@ -30,6 +30,12 @@ ColumnLayout {
     // stay (pitfall 76) - an armed Uninstall survives the refresh behind it.
     readonly property var shownApps: Logic.filterApps(InstalledService.apps, "", showConsole, tool)
     readonly property var visibleIds: Logic.filterApps(shownApps, query, true, tool).map(app => app.id)
+    // The first rows only, until asked for all or searched (round 21): a row
+    // per installed program, each with its icon, was hundreds of rows built
+    // at once and kept while the page was.
+    property bool showAll: false
+    readonly property int firstRows: 40
+    readonly property var listedIds: showAll || query.length ? visibleIds : visibleIds.slice(0, firstRows)
 
     SettingsSection {
         Layout.fillWidth: true
@@ -96,7 +102,7 @@ ColumnLayout {
         }
 
         Repeater {
-            model: ScriptModel { values: page.visibleIds }
+            model: ScriptModel { values: page.listedIds }
             ListRow {
                 id: row
                 required property string modelData
@@ -143,6 +149,13 @@ ColumnLayout {
                     }
                 }
             }
+        }
+        // The rest of the list, on request.
+        ShellButton {
+            visible: page.listedIds.length < page.visibleIds.length
+            text: "Show all " + page.visibleIds.length + " programs"
+            variant: "ghost"
+            onClicked: page.showAll = true
         }
     }
 

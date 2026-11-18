@@ -133,7 +133,7 @@ Singleton {
         : Portal.networkName(current ? current.name : "", wiredConnected)
 
     function openPortal() {
-        PanelService.close()
+        PanelService.stepAside()
         if (portalPreview) {
             console.info("buchhwin-shell: network: sign-in page (preview, nothing opened)")
             return
@@ -244,7 +244,7 @@ Singleton {
     function openShare(share) {
         if (!Share.openable(share, vpnUp)) return
         Quickshell.execDetached([Paths.script("launch-default.sh"), "files", share.point])
-        PanelService.close()
+        PanelService.stepAside()
     }
     Process {
         id: sharesProc
@@ -399,7 +399,7 @@ Singleton {
         // Through launch-app.sh: the session's environment (the Plasma look,
         // none of the shell's own settings) and a unit of its own.
         Quickshell.execDetached([Paths.script("launch-app.sh"), "kcm_networkmanagement", "kcmshell6", "kcm_networkmanagement"])
-        PanelService.close()
+        PanelService.stepAside()
     }
 
     // ---- VPN switches (VpnLogic) ---------------------------------------------
@@ -571,14 +571,14 @@ Singleton {
         wgProc.running = true
         return true
     }
-    // A wg-quick file picked with kdialog. The settings panel closes first
-    // (a dialog under a panel with the keyboard is unusable) and opens again
-    // on its network page with the answer.
+    // A wg-quick file picked with kdialog. Settings steps aside first (a
+    // dialog under it is unusable) and opens again on its network page with
+    // the answer.
     function wgImport() {
         if (wgProc.running || wgPick.running) return
         wgError = ""
         wgNotice = ""
-        PanelService.close()
+        PanelService.stepAside()
         wgPick.running = true
     }
     function wgDelete(uuid) {

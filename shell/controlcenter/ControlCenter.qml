@@ -46,7 +46,8 @@ ShellPanel {
     // Opened from the hot corner (ScreenCorners, round 21): at the bottom
     // right in one column - its narrowest width, which the tile grid lays out
     // in one column of itself - out of the corner rather than the notch or a
-    // bar's pill, without dimming, and closed once the pointer has left it.
+    // bar's pill, without dimming. A click beside it closes it, as any panel
+    // (the user: not the pointer leaving it).
     readonly property bool corner: openArgs.corner === true
     outOfNotch: !corner
     followBarSpot: !corner
@@ -67,19 +68,6 @@ ShellPanel {
     // The detail pages are still built per visit and let go on close, so
     // their scans and discovery stop. `false` builds the overview on every
     // open again.
-    // The corner's way out: the pointer leaving the card, or never coming
-    // into it after the corner opened it. Escape and a click outside close it
-    // as any panel.
-    Timer {
-        id: cornerLeave
-        onTriggered: if (root.corner && root.wanted && !root.cardHovered) PanelService.close("controlCenter")
-    }
-    onCardHoveredChanged: {
-        if (!corner || !wanted) return
-        if (cardHovered) { cornerLeave.stop(); return }
-        cornerLeave.interval = Animations.hotCornerLeaveDelay
-        cornerLeave.restart()
-    }
     property bool keepOverview: true
     property bool overviewBuilt: false
 
@@ -92,12 +80,7 @@ ShellPanel {
             // nmcli again for an answer it already had.
             NetworkService.refreshIfStale()
             MprisService.trackers += 1
-            if (PanelService.args.corner === true) {
-                cornerLeave.interval = Animations.hotCornerFirstLeaveDelay
-                cornerLeave.restart()
-            }
         } else {
-            cornerLeave.stop()
             MprisService.trackers = Math.max(0, MprisService.trackers - 1)
         }
     }

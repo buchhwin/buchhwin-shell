@@ -177,10 +177,9 @@ Singleton {
         actionProc.command = Logic.wrap(argv)
         actionProc.running = true
         say(action === "sync" ? "Synchronizing …" : action === "configure" ? "Opening the settings dialog …" : "Removing …", false)
-        // The agent's dialog is a window, and Settings is a panel above every
-        // window with the keyboard (testing.md pitfall 6): it steps aside, as
-        // it does for KDE's network editor. The answer waits on the page.
-        if (action === "configure") PanelService.close()
+        // The agent's dialog is a window of its own: Settings steps aside
+        // (PanelService.stepAside). The answer waits on the page.
+        if (action === "configure") PanelService.stepAside()
     }
 
     function sync(item) {
@@ -268,8 +267,8 @@ Singleton {
         say("The KDE wizard is opening. This list refreshes on its own.", false)
         refreshSoon.restart()
         // The wizard asks for logins in a window of its own, which would open
-        // under Settings and its keyboard grab; Settings steps aside.
-        PanelService.close()
+        // under Settings; Settings steps aside.
+        PanelService.stepAside()
     }
 
     // ---- preview --------------------------------------------------------------
