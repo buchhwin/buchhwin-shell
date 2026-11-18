@@ -67,6 +67,9 @@ Singleton {
     // Blurred glow layers render at this share of their size: the blur hides
     // the missing detail and the layer is redrawn on every animated frame.
     readonly property real glowResolution: 0.5
+    // The active workspace bar's glow ("bars"): a soft halo in its own ink.
+    readonly property real workspaceGlowBlur: 0.7
+    readonly property real workspaceGlowOpacity: 0.95
     // Media popup: the cover, blurred and faint, tints the card behind it.
     readonly property int mediaBackdropBlur: 64
     // As strong as the worst cover allows - white behind the light ink of a

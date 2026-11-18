@@ -22,7 +22,7 @@ BLACK = (0, 0, 0)
 RED = (0xD7, 0x19, 0x21)
 # Greys of the matrix, dark to light: the dots are a texture, not a picture.
 # Dark enough that text over the desktop stays the brightest thing on it.
-GREYS = [(0x1A, 0x1A, 0x1A), (0x26, 0x26, 0x26), (0x33, 0x33, 0x33), (0x40, 0x40, 0x40)]
+GREYS = [(0x16, 0x16, 0x16), (0x20, 0x20, 0x20), (0x2B, 0x2B, 0x2B), (0x36, 0x36, 0x36)]
 # Dots per screen height; the pitch follows from it.
 ROWS = 54
 SUPERSAMPLE = 2
@@ -40,7 +40,7 @@ def ring_weight(distance, radius, width):
 def dots(width, height):
     """Every dot as (x, y, radius, colour), in the picture's own pixels."""
     pitch = height / ROWS
-    full = pitch * 0.42
+    full = pitch * 0.38
     cols = int(width / pitch) + 2
     # Two half rings: a large one rising from the bottom left, a smaller one
     # hanging from the top right; a level band across the lower third.

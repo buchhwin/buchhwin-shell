@@ -35,7 +35,9 @@ var TABLE = {
         radiusScale: 1, digits: "text", sheen: true, captionTracking: 1.4,
         // Controls as the corner setting makes them; on tiles the tint; small
         // caps in the interface font; the lock clock a touch see-through.
-        pillControls: false, solidOn: false, captionMono: false, lockClockAlpha: 0.94
+        pillControls: false, solidOn: false, captionMono: false, lockClockAlpha: 0.94,
+        // A floating notch pill without a line around it.
+        pillOutline: false
     },
     nothing: {
         title: "Nothing",
@@ -53,7 +55,10 @@ var TABLE = {
         // Every control a capsule whatever the corner setting, a tile that is
         // on filled solid (white on black), small caps in the monospace font,
         // and the lock clock pure white.
-        pillControls: true, solidOn: true, captionMono: true, lockClockAlpha: 1
+        pillControls: true, solidOn: true, captionMono: true, lockClockAlpha: 1,
+        // A floating notch pill keeps a hairline: black on its own black
+        // wallpaper it was there only by what it carried.
+        pillOutline: true
     }
 }
 

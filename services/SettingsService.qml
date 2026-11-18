@@ -707,7 +707,7 @@ Singleton {
                               "clipboard", "mediaPopup", "playPause", "overview"],
         "wallpaper.slideshowSource": ["all", "favourites", "chosen", "folder"],
         "workspaces.mode": ["open", "gapless", "fixed"],
-        "workspaces.style": ["numbers", "dots", "pills", "activeDot"],
+        "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
         "notch.fullscreen": ["hide", "show"],
         "notch.dockDuplicates": ["keep", "hide"],
         "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],

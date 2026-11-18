@@ -134,6 +134,8 @@ ShellRoot {
         T.eq([W.showsLabel("numbers", plain), W.showsLabel("numbers", here)], [true, true], "numbers writes every one")
         T.eq([W.showsLabel("dots", plain), W.showsLabel("dots", here)], [false, false], "dots writes none of them")
         T.eq([W.showsLabel("pills", plain), W.showsLabel("pills", here)], [false, false], "pills writes none of them either")
+        T.eq([W.showsLabel("bars", plain), W.showsLabel("bars", here), W.normalizeStyle("bars")], [false, false, "bars"],
+             "bars writes none of them, and is a style of its own")
         T.eq([W.showsLabel("activeDot", plain), W.showsLabel("activeDot", here)], [true, false],
              "a dot for the one you are on, numbers for the ones you could go to")
 

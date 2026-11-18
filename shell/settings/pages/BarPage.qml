@@ -419,12 +419,12 @@ ColumnLayout {
         }
         SettingRow {
             label: "Style"
-            hint: "Numbers: each pip shows its number. Dots: plain pips, yours filled. Pills: narrow capsules, yours wider. Dot for the active one: a dot where you are, numbers everywhere else. A workspace you have named keeps its name in every style."
+            hint: "Numbers: each pip shows its number. Dots: plain pips, yours filled. Pills: narrow capsules, yours wider. Dot for the active one: a dot where you are, numbers everywhere else. Bars: short bars, yours a glowing capsule. A workspace you have named keeps its name in every style."
             SegmentedControl {
                 Layout.fillWidth: true
                 current: SettingsService.value("workspaces.style")
                 options: [{ value: "numbers", label: "Numbers" }, { value: "dots", label: "Dots" }, { value: "pills", label: "Pills" },
-                          { value: "activeDot", label: "Dot for the active one" }]
+                          { value: "activeDot", label: "Dot for the active one" }, { value: "bars", label: "Bars" }]
                 onSelected: value => SettingsService.set("workspaces.style", value)
             }
         }

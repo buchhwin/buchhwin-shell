@@ -18,7 +18,9 @@ var MODES = ["open", "gapless", "fixed"]
 //   activeDot  the active one is a dot and the rest keep their numbers, so
 //              where you are reads at a glance and where you could go is still
 //              named
-var STYLES = ["numbers", "dots", "pills", "activeDot"]
+//   bars       none of them do: short lying bars, the active one stretched
+//              into a capsule that glows - Nothing's strip
+var STYLES = ["numbers", "dots", "pills", "activeDot", "bars"]
 
 function normalizeStyle(style) {
     return STYLES.indexOf(style) >= 0 ? style : "numbers"
@@ -35,6 +37,7 @@ function showsLabel(style, entry) {
     switch (normalizeStyle(style)) {
     case "dots": return false
     case "pills": return false
+    case "bars": return false
     case "activeDot": return !item.active
     default: return true
     }

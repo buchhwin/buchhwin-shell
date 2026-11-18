@@ -2017,7 +2017,7 @@
             "w": 1,
             "h": 2,
             "options": {
-              "style": "dots",
+              "style": "bars",
               "mode": "open"
             }
           }
@@ -2314,7 +2314,7 @@
     },
     "workspaces": {
       "mode": "open",
-      "style": "numbers",
+      "style": "bars",
       "count": 5,
       "perMonitor": true
     },

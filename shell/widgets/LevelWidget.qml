@@ -22,6 +22,9 @@ Item {
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
     property real availableWidth: -1
+    // The cell's height where the surface says it (the notch overview): a
+    // standing capsule fills it rather than overflowing a short one.
+    property real availableHeight: -1
     // The groove: the theme's on a panel, the notch hands its own over.
     property color trackColor: Colors.track
 
@@ -44,7 +47,7 @@ Item {
     readonly property real length: (sizeClass === "large" ? Metrics.levelLengthLarge : Metrics.levelLength) * scaleFactor
     readonly property real thickness: Metrics.levelThickness * scaleFactor
     implicitWidth: standing ? thickness : (availableWidth > 0 ? Math.min(length * 1.6, availableWidth) : length * 1.6)
-    implicitHeight: standing ? length : thickness
+    implicitHeight: standing ? (availableHeight > 0 ? Math.min(length, availableHeight) : length) : thickness
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Slider

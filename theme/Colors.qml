@@ -458,6 +458,9 @@ Singleton {
     // slightly raised surface so they read as two boxes, not two columns.
     readonly property color notchField: Qt.rgba(1, 1, 1, 0.06)
     readonly property color notchFieldBorder: Qt.rgba(1, 1, 1, 0.08)
+    // The hairline around a floating notch pill, where the look draws one
+    // (Looks.pillOutline): transparent otherwise.
+    readonly property color notchPillOutline: lookValues.pillOutline ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
     readonly property color notchButton: Qt.rgba(1, 1, 1, 0.14)
     readonly property color notchCoverFallback: Qt.rgba(1, 1, 1, 0.1)
     // The frame around a pill or a dock group in the layout editor

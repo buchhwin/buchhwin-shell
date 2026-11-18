@@ -805,6 +805,10 @@ Item {
                     // and clipped by the field as before.
                     if (item.availableWidth !== undefined)
                         item.availableWidth = Qt.binding(() => Math.max(0, widgetBox.width - Metrics.notchFieldPadding * 2))
+                    // And its height, for a widget that grows with it (a
+                    // standing slider fills its cell, never past it).
+                    if (item.availableHeight !== undefined)
+                        item.availableHeight = Qt.binding(() => Math.max(0, widgetBox.height - Metrics.notchFieldPadding * 2))
                 }
             }
             // The size the cell was pulled to, not a fixed "small". Eleven

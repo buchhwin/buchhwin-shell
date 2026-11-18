@@ -423,6 +423,11 @@ Singleton {
     // Workspace style "pills": narrow standing capsules, the active one
     // wider, in a slot narrower than a dot's so five of them stay a short
     // row (a pitch of slot + spaceXs). The island's strip.
+    // "bars": lying bars, the active one a capsule three times as long.
+    readonly property int workspaceBarHeight: 6
+    readonly property int workspaceBarWidth: 6
+    readonly property int workspaceBarActiveWidth: 18
+    readonly property int workspaceBarGap: 5
     readonly property int workspacePillWidth: 5
     readonly property int workspacePillActiveWidth: 10
     readonly property int workspacePillHeight: 14

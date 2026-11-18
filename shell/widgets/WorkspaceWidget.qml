@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import QtQuick.Effects
 import qs.theme
 import qs.services
 import qs.shell.components
@@ -100,9 +101,12 @@ Grid {
             readonly property bool labelled: Logic.showsLabel(root.style, modelData)
             // "pills": a standing capsule instead of a dot, in a narrower slot.
             readonly property bool pill: !labelled && root.style === "pills"
+            // "bars": a lying bar, the active one a long glowing capsule.
+            readonly property bool bar: !labelled && root.style === "bars"
             readonly property real unit: Metrics.iconMd + Metrics.spaceXs
             implicitHeight: slot.unit * root.scaleFactor
-            implicitWidth: Math.max(pip.width, (slot.pill ? Metrics.workspacePillSlot : Metrics.iconMd) * root.scaleFactor)
+            implicitWidth: slot.bar ? pip.width + Metrics.workspaceBarGap * root.scaleFactor
+                : Math.max(pip.width, (slot.pill ? Metrics.workspacePillSlot : Metrics.iconMd) * root.scaleFactor)
 
             Rectangle {
                 id: pip
@@ -124,18 +128,43 @@ Grid {
                                                       Metrics.workspaceLabelMax * root.scaleFactor)))
                     : slot.pill
                     ? (slot.current ? Metrics.workspacePillActiveWidth : Metrics.workspacePillWidth) * root.scaleFactor
+                    : slot.bar
+                    ? (slot.current ? Metrics.workspaceBarActiveWidth : Metrics.workspaceBarWidth) * root.scaleFactor
                     : (slot.current ? Metrics.iconSm : Metrics.iconXs) * root.scaleFactor
-                height: slot.labelled ? slot.height : slot.pill ? Metrics.workspacePillHeight * root.scaleFactor : width
+                height: slot.labelled ? slot.height : slot.pill ? Metrics.workspacePillHeight * root.scaleFactor
+                    : slot.bar ? Metrics.workspaceBarHeight * root.scaleFactor : width
                 radius: Math.min(width, height) / 2
                 // A bare dot takes the muted ink the surface hands over: the
                 // theme's surface tint vanished on the notch's black. Under
                 // the pointer it takes the full ink - the capsule's hover
                 // tint (15 % white) made a dot vanish exactly where it was
                 // pointed at.
-                color: slot.current ? root.levelFill
+                // Bars: the active one in the full ink, the occupied ones
+                // muted, the empty ones fainter still (as Nothing draws them).
+                color: slot.bar ? (slot.current || pipMouse.containsMouse ? root.textColor : root.mutedTextColor)
+                    : slot.current ? root.levelFill
                     : slot.labelled ? (pipMouse.containsMouse ? root.fillHoverColor : root.fillColor)
                     : pipMouse.containsMouse ? root.textColor : root.mutedTextColor
                 opacity: slot.current || slot.modelData.occupied ? 1 : Effects.mutedOpacity
+                // The bars' one motion: the active capsule stretching out and
+                // the one left shrinking, short and timed. The other styles
+                // keep no width animation (the frame cost below).
+                Behavior on width {
+                    enabled: slot.bar && Animations.motionEnabled
+                    NumberAnimation { duration: Animations.control; easing.type: Easing.OutCubic }
+                }
+                // A soft halo in the capsule's own ink, on the active bar only:
+                // a layer of a few pixels, drawn again only when it changes.
+                layer.enabled: slot.bar && slot.current
+                layer.effect: MultiEffect {
+                    autoPaddingEnabled: true
+                    shadowEnabled: true
+                    shadowColor: pip.color
+                    shadowBlur: Effects.workspaceGlowBlur
+                    shadowOpacity: Effects.workspaceGlowOpacity
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: 0
+                }
                 // No spring on the width. It never ran while the pips were
                 // rebuilt on every switch, and once they were kept it did -
                 // and redrawing the notch for every frame of a workspace
