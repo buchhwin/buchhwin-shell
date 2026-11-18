@@ -366,15 +366,48 @@ ShellPanel {
                                 anchors.bottomMargin: Metrics.spaceXs
                                 text: sidebarRow.heading ? sidebarRow.row.title : ""
                             }
-                            ListRow {
-                                focusOnTab: false
+                            // A page: its icon in a circle and its name, the
+                            // chosen one on a capsule (round 20, plainer).
+                            Rectangle {
+                                id: pageRow
                                 visible: !sidebarRow.heading
-                                level: 1
                                 anchors.fill: parent
-                                icon: sidebarRow.heading ? "" : sidebarRow.row.icon
-                                title: sidebarRow.heading ? "" : sidebarRow.row.title
-                                selected: !sidebarRow.heading && sidebarRow.row.id === root.selectedPage
-                                onClicked: if (sidebarRow.row.id.length) root.choosePage(sidebarRow.row.id)
+                                readonly property bool chosen: !sidebarRow.heading && sidebarRow.row.id === root.selectedPage
+                                radius: height / 2
+                                color: chosen ? Colors.surface2 : pageMouse.containsMouse ? Colors.hover : "transparent"
+                                Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                                Accessible.role: Accessible.Button
+                                Accessible.name: sidebarRow.row.title
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Metrics.spaceXs
+                                    anchors.rightMargin: Metrics.spaceMd
+                                    spacing: Metrics.spaceMd
+                                    Rectangle {
+                                        implicitWidth: Metrics.settingsNavIcon
+                                        implicitHeight: Metrics.settingsNavIcon
+                                        radius: width / 2
+                                        color: pageRow.chosen ? Colors.accentFill : Colors.surface2
+                                        ShellIcon {
+                                            anchors.centerIn: parent
+                                            glyph: sidebarRow.heading ? "" : sidebarRow.row.icon
+                                            size: Metrics.iconXs
+                                            color: pageRow.chosen ? Colors.accentFillText : Colors.text
+                                        }
+                                    }
+                                    ShellText {
+                                        Layout.fillWidth: true
+                                        text: sidebarRow.heading ? "" : sidebarRow.row.title
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                                MouseArea {
+                                    id: pageMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (sidebarRow.row.id.length) root.choosePage(sidebarRow.row.id)
+                                }
                             }
                         }
                     }
