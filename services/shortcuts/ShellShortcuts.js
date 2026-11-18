@@ -13,7 +13,7 @@
 var APPID = "buchhwin"
 
 var ACTIONS = [
-    "editor toggle", "desktop cycleMode", "mode cycle", "profile toggle", "shortcuts toggleSheet",
+    "editor toggle", "desktop cycleMode", "profile cycle", "profile toggle", "shortcuts toggleSheet",
     "launcher toggle", "controlCenter toggle", "settings toggle", "notifications toggle",
     "dashboard toggle", "powerMenu toggle", "overview toggle", "wallpaperPicker toggle",
     "colorPicker pick", "switcher next", "switcher previous", "switcher confirm",

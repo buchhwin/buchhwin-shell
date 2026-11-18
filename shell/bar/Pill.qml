@@ -51,7 +51,7 @@ Rectangle {
     // opening panels.
     readonly property bool editing: surface === "dock"
         ? LayoutService.editMode && LayoutService.editTarget === "dock"
-        : LayoutService.editMode && LayoutService.barShown && LayoutService.editTarget !== "dock"
+        : LayoutService.editMode && LayoutService.barShown && LayoutService.editTarget === "bar"
     readonly property bool selected: editing && LayoutService.editorSelection === pill.id
     // Which surface holds this pill: the bar, or the dock (shell/dock/Dock.qml,
     // the same pills on another layer). A dock's pill edits with the dock,

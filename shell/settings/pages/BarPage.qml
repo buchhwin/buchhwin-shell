@@ -64,9 +64,9 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        visible: LayoutService.widgetsShown
-        title: "The bar is hidden"
-        hint: "Widgets mode shows the widgets on the wallpaper instead of the bar. The pills are kept and come back with the Bar mode."
+        visible: LayoutService.desktopMode === "none"
+        title: "No bar or notch"
+        hint: "The desktop shows only its widgets. The pills are kept and come back with the Bar mode."
         ShellButton {
             icon: Icons.arrange; text: "Open widgets"
             onClicked: PanelService.open("settings", { page: "widgets" })

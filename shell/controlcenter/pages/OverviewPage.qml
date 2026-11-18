@@ -83,7 +83,7 @@ ColumnLayout {
     // The tiles glide only once the panel is in. ArrangeArea draws its first
     // placement in place for as long as a panel takes to open - but only
     // when the area itself appears, and a kept page never disappears: what
-    // changed while the panel was closed (another mode's tiles, another
+    // changed while the panel was closed (another profile's tiles, another
     // screen's width) would glide into place on every open instead.
     property bool settled: false
     Timer {

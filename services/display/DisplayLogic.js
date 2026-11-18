@@ -541,30 +541,6 @@ function isPanel(name, internalName) {
     return String(name) === String(internalName)
 }
 
-// The automatic Laptop / Docked mode. The panel counts as there whenever
-// the laptop has one, on or off: with the lid shut at the dock the shell
-// switches it off (lidPlan), it drops out of the enabled screens, and a
-// check built on those alone saw a desktop, suggested nothing and left the
-// mode on "laptop" (and the Auto switch hidden). `screenNames` are the
-// enabled outputs, `internalName` the panel DisplayService knows of, which
-// `hyprctl monitors all` lists disabled or not.
-function hasInternalPanel(screenNames, internalName) {
-    const names = Array.isArray(screenNames) ? screenNames.map(String) : []
-    return String(internalName || "").length > 0 || names.some(isInternal)
-}
-
-function externalCount(screenNames, internalName) {
-    const internal = String(internalName || "")
-    return (Array.isArray(screenNames) ? screenNames.map(String) : [])
-        .filter(name => name !== internal && !isInternal(name)).length
-}
-
-// "" on a machine without a panel: desktops keep their mode.
-function suggestedMode(screenNames, internalName) {
-    if (!hasInternalPanel(screenNames, internalName)) return ""
-    return externalCount(screenNames, internalName) > 0 ? "docked" : "laptop"
-}
-
 // Persistence: saved settings per monitor, keyed by the connector name it was
 // last kept on.
 //

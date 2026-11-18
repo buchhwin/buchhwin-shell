@@ -25,7 +25,7 @@ GridLayout {
     // behaviour off and was never set anywhere, so it is gone.)
     property string hint: ""
     // A setting path whose scope is said in the same bubble after the hint:
-    // "The same in every profile" or the mode's own - the line it used to be
+    // "The same in every profile" - the line it used to be
     // under a control is gone (SettingsSection says it for a whole section).
     property string scope: ""
     readonly property string scopeNote: !scope.length ? "" : LayoutService.scopeNote(scope)

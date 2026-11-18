@@ -1,70 +1,15 @@
 .pragma library
 
-// Two levels, and the words for them.
+// What a profile is, and which settings belong to one.
 //
-// A **mode** is what the desktop is set to right now: minimal, work, gaming,
-// laptop or docked. A **profile** holds its own five modes. The layout file
-// called the five "profiles" until v3 and the user never did - they are modes,
-// and this file is where both words are defined.
-//
-// What the mode key does, and what it does to the automatic mode:
-//
-// The decision, taken with the user: cycling by hand turns the automatic
-// switching **off**, because otherwise the choice silently reverts the next
-// time a monitor is plugged in - AdaptiveService watches the suggestion and
-// the flag, never the active mode, so a mode chosen by hand sticks right
-// up until it does not. A delayed surprise is worse than an immediate one.
-// Landing back on one of the two modes the automatic switching itself picks
-// turns it on again, so the automatic behaviour is reachable from the key
-// rather than only from Settings, and the OSD says so either way.
-//
-// It is a function with a test rather than three lines at the call site
-// because "what does the key do from each of five states, twice round" is
-// exactly what a test is for and exactly what a nested session cannot show.
-
-// The two modes AdaptiveService chooses between on its own. They may not be
-// renamed or removed anywhere, because this list points at them by name.
-var AUTOMATIC = ["laptop", "docked"]
-
-// The five modes every profile has, in the order the key cycles through them.
-var MODE_NAMES = ["minimal", "work", "gaming", "laptop", "docked"]
-
-// ---- which settings belong to a mode ---------------------------------------
-// The one place that says it. A setting listed here is stored per mode and
-// re-applied when the mode is entered; everything else is one choice for the
-// whole session.
-//
-// They are all in the `appearance` group, and that is not a coincidence: what
-// differs between a laptop on battery and a docked desktop is how heavy the
-// interface is allowed to look, not which theme or which font it uses. So the
-// list is leaf names inside that one group, and `modeScopedPath` makes the
-// full setting path.
-//
-// Deliberately **not** here: theme, accent, fonts, cursor and locale. Those
-// describe the session, not the mode, and a user who changes the accent in one
-// mode means it for all of them.
-var MODE_SCOPED_GROUP = "appearance"
-var MODE_SCOPED = ["blurStrength", "panelOpacity", "animationMode", "animationSpeed",
-                   "animationPreset", "windowAnimation", "workspaceAnimation",
-                   "windowRadius", "shellRadius", "borderEnabled", "borderSize",
-                   "gapsIn", "gapsOut"]
-
-function modeScopedPath(leaf) {
-    return MODE_SCOPED_GROUP + "." + String(leaf || "")
-}
-
-// The leaf a full setting path names, or "" when the path is not mode-scoped.
-function modeScopedLeaf(path) {
-    const text = String(path || "")
-    const prefix = MODE_SCOPED_GROUP + "."
-    if (text.indexOf(prefix) !== 0) return ""
-    const leaf = text.slice(prefix.length)
-    return MODE_SCOPED.indexOf(leaf) >= 0 ? leaf : ""
-}
-
-function isModeScoped(path) {
-    return modeScopedLeaf(path).length > 0
-}
+// A **profile** is one whole desktop and everything set with it: its widgets,
+// which surface it shows (the bar, the notch or neither), the bar, the quick
+// panel, the dashboard, the launcher, the notch, the dock, the lock screen
+// and every setting that is not this machine's (LayoutService, `state`). Until
+// round 20 a profile held five **modes** - minimal, work, gaming, laptop and
+// docked - each a desktop of its own with its own appearance, and the shell
+// switched between two of them by itself. The user found that more than they
+// ever used, and a profile is one desktop again (config/migrations/v3_to_v4.js).
 
 // ---- cycling ---------------------------------------------------------------
 
@@ -80,83 +25,14 @@ function nextIn(current, list) {
     return all[(all.indexOf(String(current || "")) + 1) % all.length]
 }
 
-function nextMode(current, list) {
-    return nextIn(current, list)
-}
-
-// The profile key cycles the level above. It has no automatic half: nothing
-// switches a profile on its own, so there is no flag to settle.
+// The profile key (Super+Alt+P) cycles through the user's profiles. Nothing
+// switches a profile on its own.
 function nextProfile(current, list) {
     return nextIn(current, list)
 }
 
-// Whether automatic switching should be on once this mode is chosen: it is
-// one of the modes the switching itself picks - `automatic`
-// (AutoModeLogic.owned, the user's targets), the shipped two when left out.
-function autoAfter(mode, automatic) {
-    const owned = Array.isArray(automatic) && automatic.length ? automatic : AUTOMATIC
-    return owned.indexOf(String(mode || "")) >= 0
-}
-
-// Everything the mode key does, from what it can see. `null` when there is
-// nothing to cycle through, so the caller can leave the OSD alone.
-function cycleMode(current, list, wasAuto, automatic) {
-    const mode = nextMode(current, list)
-    if (!mode.length) return null
-    const auto = autoAfter(mode, automatic)
-    return { mode: mode, auto: auto, autoChanged: auto !== Boolean(wasAuto) }
-}
-
-// What the OSD says. The automatic half only when the key changed it: a line
-// that says the same thing every time is noise, which is the note the user
-// made about the arrange row. The same for Do Not Disturb (`dnd`, from
-// dndChange): a mode that turns it on says so, and so does leaving it, since
-// no strip shows a bell and notifications going quiet - or coming back - is
-// otherwise something only their absence tells.
-function osdText(label, step, dnd) {
-    const parts = [String(label || "")]
-    if (step && step.autoChanged) parts.push("automatic " + (step.auto ? "on" : "off"))
-    if (dnd && dnd.dndOn) parts.push("Do Not Disturb")
-    else if (dnd && dnd.dndOff) parts.push("notifications back")
-    return parts.join(" · ")
-}
-
-// What a switch into `mode` did to Do Not Disturb, from NotificationService's
-// `{ active, by }` before and after it: on by that mode (it found it off, or
-// took it over from the mode left), or off with the mode that owned it. The
-// user's own Do Not Disturb is neither - a switch does not touch it.
-function dndChange(before, after, mode) {
-    const was = before || {}
-    const now = after || {}
-    const dndOn = now.active === true && String(now.by || "") === String(mode || "") && String(mode || "").length > 0
-        && !(was.active === true && was.by === now.by)
-    const dndOff = was.active === true && String(was.by || "").length > 0 && now.active !== true
-    return { dndOn: dndOn, dndOff: dndOff }
-}
-
-// A mode's own name and glyph. Both were written out at each call site; the
-// glyphs describe what a mode is for, so they live here rather than in Icons,
-// which names actions.
-function label(name, templates) {
-    const key = String(name || "")
-    const template = templates && templates[key] ? templates[key] : null
-    return template && template.label ? template.label : key
-}
-
-// A profile is a set of modes, not one of them, so it gets a glyph of its own
-// rather than borrowing whichever mode happens to be active.
 function profileIcon() {
     return "\u{f05d2}" // Icons.profile
-}
-
-function icon(name) {
-    switch (String(name || "")) {
-    case "gaming": return "󰊴"
-    case "laptop": return "󰌢"
-    case "docked": return "󰍹"
-    case "work": return "󰃖"
-    }
-    return "󰥔"
 }
 
 // ---- naming a profile ------------------------------------------------------
@@ -179,8 +55,8 @@ function uniqueName(text, taken) {
 }
 
 // ---- which settings belong to a profile --------------------------------------
-// A profile keeps everything the user sets (LayoutService, `state`): its five
-// modes, the notch, the lock screen and every setting - except the ones below,
+// A profile keeps everything the user sets (LayoutService, `state`): its
+// desktop, the notch, the lock screen and every setting - except the ones below,
 // which describe this machine or this person rather than a look, and are one
 // value whatever profile is in use. The one place that says it; the export
 // (scripts/profile-export.py, DROP) leaves out at least these, and a test
@@ -233,14 +109,11 @@ function isGlobalSetting(path) {
     return GLOBAL_SETTINGS.some(entry => text === entry || text.indexOf(entry + ".") === 0)
 }
 
-// What a profile keeps and a switch restores: neither global nor one of the
-// leaves a mode owns. Those belong to the five modes, which carry their own
-// `appearance` and apply it themselves (LayoutService.applyModeSettings);
-// written by a profile as well, the active mode would take the values over
-// through `settingChanged` and the other four would not, which is the leak
-// MODE_SCOPED exists to prevent.
+// What a profile keeps and a switch restores: every setting that is not the
+// machine's. The appearance the modes used to own (blur, opacity, motion,
+// corners, gaps) is an ordinary profile setting since round 20.
 function isProfileSetting(path) {
-    return String(path || "").length > 0 && !isModeScoped(path) && !isGlobalSetting(path)
+    return String(path || "").length > 0 && !isGlobalSetting(path)
 }
 
 // ---- a profile's settings, and a built-in profile's ---------------------------

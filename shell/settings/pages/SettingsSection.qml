@@ -8,8 +8,7 @@ import qs.shell.components
 CardSection {
     id: section
     // A setting path of this section, whose scope is said in the title's "i"
-    // after the section's own hint: the mode's own ("Kept for this mode
-    // (Docked)"), or the same in every profile. It used to be a line of its
+    // after the section's own hint: the same in every profile. It used to be a line of its
     // own under the description, and with the descriptions it made the pages a
     // wall of small print. Empty, or a setting of the profile, says nothing.
     property string scope: ""

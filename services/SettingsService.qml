@@ -62,8 +62,7 @@ Singleton {
             // The character of the motion (AnimationLogic.PRESETS: balanced
             // is the session as tuned, snappy, bouncy, smooth), how a window
             // comes and goes and how workspaces change - Hyprland's style
-            // names (AnimationLogic.WINDOW_STYLES, WORKSPACE_STYLES). A mode's
-            // own, like the mode and the speed.
+            // names (AnimationLogic.WINDOW_STYLES, WORKSPACE_STYLES).
             "animationPreset": "balanced",
             "windowAnimation": "popin",
             "workspaceAnimation": "slide",
@@ -112,13 +111,6 @@ Singleton {
         "desktop": {
             "clockIndicators": true,
             "osd": true,
-            "autoProfile": false,
-            // Where "Choose the mode automatically" goes (AutoModeLogic.js): at
-            // the desk, on the road, and on the road off the charger ("" = as
-            // on the road). Shipped as the switching always behaved.
-            "autoModeDesk": "docked",
-            "autoModeRoad": "laptop",
-            "autoModeBattery": "",
             // The control center's own size, dragged from the corner of the
             // panel while its tiles are being arranged. 0 means "not set yet".
             "quickWidth": 0,
@@ -686,9 +678,6 @@ Singleton {
         "appearance.clockFormat": ["locale", "24", "12"],
         "appearance.dateOrder": ["locale", "dayMonth", "monthDay"],
         "appearance.autoTheme": ["clock", "sun"],
-        "desktop.autoModeDesk": ["minimal", "work", "gaming", "laptop", "docked"],
-        "desktop.autoModeRoad": ["minimal", "work", "gaming", "laptop", "docked"],
-        "desktop.autoModeBattery": ["", "minimal", "work", "gaming", "laptop", "docked"],
         "appearance.animationMode": ["full", "reduced", "off"],
         "appearance.statusColors": ["status", "accent"],
         "wallpaper.order": ["sequential", "random"],
@@ -788,14 +777,11 @@ Singleton {
         return stored
     }
 
-    // A setting was written. There was no change signal at all before this, and
-    // LayoutService needs one: a setting a mode owns has to land in the mode
-    // that is active while it is changed, wherever in the shell that happens.
-    // It fires per key, after the write, for `setAll` too.
+    // A setting was written, per key, after the write, for `setAll` too.
     signal settingChanged(string path, var value)
 
-    // The value a setting starts at, which is also what a fresh profile's modes
-    // get: the factory state of a setting is its default.
+    // The value a setting starts at: the factory state of a setting is its
+    // default.
     function defaultOf(path) {
         return lookup(defaults, path)
     }
@@ -820,13 +806,10 @@ Singleton {
 
     // A value that is set already is no change: no new `data` (which would
     // run every value() binding in the shell again), no write and no
-    // settingChanged. Undo hands all its keys back at once, a profile or
-    // mode switch writes what it holds, and most of that is what is set.
-    // Before the file is in it still counts as a change: an early value is
-    // laid over the file once it is read, and the file may hold another.
-    // One consequence: a mode-scoped leaf set to what it already shows (a
-    // template's effect, a default) is not stored in the mode either - the
-    // mode hands out that same value the next time it is entered.
+    // settingChanged. Undo hands all its keys back at once, a profile switch
+    // writes what it holds, and most of that is what is set. Before the file
+    // is in it still counts as a change: an early value is laid over the file
+    // once it is read, and the file may hold another.
     function unchanged(path, newValue) {
         return loaded && value(path) === newValue
     }
@@ -839,7 +822,7 @@ Singleton {
     }
 
     // Changes asked for before settings.json has been read - an IPC call or
-    // a key at login, a mode's settings - are live at once and kept here,
+    // a key at login - are live at once and kept here,
     // then put on top of the file once it is in. Written straight away they
     // were the defaults plus that one change, over the user's whole file.
     property var earlyValues: ({})

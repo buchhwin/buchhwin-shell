@@ -5,13 +5,13 @@ import qs.services
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings > Profiles, "Do Not Disturb in this mode": the real page in a
-// window that is never shown (PageActivity never runs its openers), over
-// LayoutService in the runner's sandbox. The switch reads the mode in use as
-// it ships - off in Default's minimal - and toggling it is the mode's own
-// choice (LayoutService.setModeDnd; ModeEntryTest has what that does to Do
-// Not Disturb). Under the lock screen's shell id: NotificationService runs no
-// notification server there (pitfall 82).
+// Settings > Profiles: the real page in a window that is never shown
+// (PageActivity never runs its openers), over LayoutService in the runner's
+// sandbox. A card per profile, each with the line about its desktop, and
+// nothing left of the five modes it showed until round 20 - no mode switch,
+// no automatic switching, no "Do Not Disturb in this mode". Under the lock
+// screen's shell id: NotificationService runs no notification server there
+// (pitfall 82).
 ShellRoot {
     id: root
     FloatingWindow {
@@ -27,6 +27,9 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
+    function texts(item) {
+        return walk(item, child => typeof child.text === "string" && child.text.length > 0, []).map(child => child.text)
+    }
 
     property int waits: 0
     Timer {
@@ -36,24 +39,26 @@ ShellRoot {
         onTriggered: {
             root.waits += 1
             const there = LayoutService.loaded && LayoutService.stateSettled && !LayoutService.builtinApplying.length
-                && LayoutService.templates[LayoutService.activeMode] !== undefined
+                && LayoutService.template !== null
             if (!there && root.waits < 300) return
             stop()
-            T.ok(there, "the layout and the mode's template are in")
+            T.ok(there, "the layout and the template are in")
             page.active = true
-            const rows = root.walk(page.item, item => item.label === "Do Not Disturb in this mode", [])
-            T.eq(rows.length, 1, "the page has the switch")
-            const toggle = rows.length ? root.walk(rows[0], item => item.checked !== undefined && item.toggled !== undefined, [])[0] : null
-            T.ok(!!toggle, "with a toggle in it")
-            if (toggle) {
-                const mode = LayoutService.activeMode
-                T.eq([mode, toggle.checked], ["minimal", false], "as the mode ships: Default's minimal leaves Do Not Disturb alone")
-                toggle.toggled(true)
-                T.eq([LayoutService.modeDnd(mode), toggle.checked], [true, true], "switched on, the mode's choice and the switch")
-                T.eq(LayoutService.modeConfig().dnd, true, "kept in the mode")
-                toggle.toggled(false)
-                T.eq([LayoutService.modeDnd(mode), toggle.checked], [false, false], "and off again")
-            }
+            const shown = root.texts(page.item)
+            const labels = root.walk(page.item, item => typeof item.label === "string" && item.label.length > 0, [])
+                .map(item => item.label)
+            T.ok(LayoutService.profileNames.length >= 1, "there is a profile to show: " + LayoutService.profileNames)
+            for (const name of LayoutService.profileNames)
+                T.ok(shown.indexOf(LayoutService.desktopSummary(name)) >= 0,
+                     "the card of " + name + " says what its desktop shows: " + LayoutService.desktopSummary(name))
+            T.ok(shown.some(text => text.indexOf("Desktop mode: ") === 0), "the profile in use names its desktop mode")
+            T.ok(!shown.some(text => /\bmodes?\b/i.test(text) && text.indexOf("Desktop mode") < 0),
+                 "and nothing on the page speaks of modes: " + shown.filter(text => /\bmodes?\b/i.test(text)))
+            T.ok(labels.indexOf("Do Not Disturb in this mode") < 0 && labels.indexOf("Choose the mode automatically") < 0,
+                 "no mode's Do Not Disturb and no automatic switching")
+            T.eq(LayoutService.desktopSummary(LayoutService.activeProfile),
+                 LayoutService.desktopModeLabel === "None" ? "No bar or notch" : LayoutService.desktopModeLabel,
+                 "a profile without widgets is summed up by its surface alone")
             T.finish("ProfilesPageTest")
         }
     }

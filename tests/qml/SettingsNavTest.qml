@@ -27,7 +27,7 @@ ShellRoot {
         T.eq(N.rows("  WiFi ").length, 2, "search ignores case and outer spaces")
         // The battery: the laptop's (Power), a phone's (KDE Connect), a headset's
         // (Bluetooth) and the automatic mode's target on battery (Profiles).
-        T.eq(N.pageIds(N.rows("akku")), ["profiles", "bluetooth", "kdeConnect", "power"], "keywords from different groups")
+        T.eq(N.pageIds(N.rows("akku")), ["bluetooth", "kdeConnect", "power"], "keywords from different groups")
         T.eq(N.pageIds(N.rows("konten")), ["accounts"], "German keyword finds the accounts page")
         T.eq(N.rows("#connectivity").length, 0, "no match gives no rows")
         T.eq(N.pageIds(N.rows("programs")), ["installed", "defaultApps", "autostart", "updates"], "group title matches its pages")
@@ -55,7 +55,7 @@ ShellRoot {
         T.eq(N.step(all, "widgets", 1), "dock", "the dock follows the widgets")
         T.eq(N.step(all, "dock", 1), "desktop", "and the desktop extras follow it")
         T.eq(N.pageIds(N.rows("taskleiste")), ["dock"], "German finds the dock")
-        T.eq(N.pageIds(N.rows("dock")), ["profiles", "dock"], "dock finds the dock and the profiles' docked mode")
+        T.eq(N.pageIds(N.rows("dock")), ["dock"], "dock finds the dock")
         T.eq(N.pageIds(N.rows("dashboard")), ["calendar"], "the old group name still finds the calendar and weather page")
         // The launcher's pins are the start menu's Pinned grid too; the dock
         // keeps its own (and its Start button setting).

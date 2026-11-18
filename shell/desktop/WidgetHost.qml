@@ -2,10 +2,11 @@ import Quickshell
 import QtQuick
 import qs.services
 
-// Creates the desktop widget surfaces for every screen and placement - only
-// while widgets are shown at all; hidden ones were built and kept anyway.
+// Creates the desktop widget surfaces for every screen and placement. They
+// show beside the bar or the notch, whichever the desktop mode is; a screen
+// without widgets has no surface at all.
 Variants {
-    model: LayoutService.widgetsShown ? Quickshell.screens : []
+    model: Quickshell.screens
 
     Scope {
         id: screenScope

@@ -1,2001 +1,312 @@
 {
-  "configVersion": 1,
+  "configVersion": 2,
   "id": "nothing",
   "label": "Nothing",
-  "modes": {
-    "minimal": {
-      "widgets": [
-        {
-          "id": "date-nothing",
-          "type": "date",
-          "screen": "*",
-          "anchorX": "right",
-          "x": 0.985,
-          "y": 0.04,
-          "scale": 1,
-          "size": "medium",
-          "style": "card",
-          "visible": true,
-          "group": "",
-          "options": {}
-        },
-        {
-          "id": "weather-nothing",
-          "type": "weather",
-          "screen": "*",
-          "anchorX": "right",
-          "x": 0.985,
-          "y": 0.2,
-          "scale": 1,
-          "size": "medium",
-          "style": "card",
-          "visible": true,
-          "group": "",
-          "options": {}
-        },
-        {
-          "id": "dayProgress-nothing",
-          "type": "dayProgress",
-          "screen": "*",
-          "anchorX": "right",
-          "x": 0.985,
-          "y": 0.34,
-          "scale": 1,
-          "size": "medium",
-          "style": "card",
-          "visible": true,
-          "group": "",
-          "options": {}
-        },
-        {
-          "id": "nowPlaying-nothing",
-          "type": "nowPlaying",
-          "screen": "*",
-          "anchorX": "right",
-          "x": 0.985,
-          "y": 0.44,
-          "scale": 1,
-          "size": "medium",
-          "style": "card",
-          "visible": true,
-          "group": "",
-          "options": {}
-        },
-        {
-          "id": "clock-nothing",
-          "type": "clock",
-          "screen": "*",
-          "anchorX": "left",
-          "x": 0.02,
-          "y": 0.04,
-          "scale": 1,
-          "size": "large",
-          "style": "minimal",
-          "visible": true,
-          "group": "",
-          "options": {}
-        }
-      ],
-      "groups": [],
-      "screens": [],
-      "desktopMode": "widgets",
-      "bar": {
-        "reserve": true,
-        "fullscreen": "hide",
-        "scale": 1,
-        "style": "pills",
-        "position": "floating",
-        "edge": "top",
-        "panelSpot": "widget",
-        "notificationSpot": "widget",
-        "screens": [],
-        "left": [
+  "widgets": [],
+  "groups": [],
+  "screens": [],
+  "desktopMode": "notch",
+  "bar": {
+    "reserve": true,
+    "fullscreen": "hide",
+    "scale": 1,
+    "style": "pills",
+    "position": "floating",
+    "edge": "top",
+    "panelSpot": "widget",
+    "notificationSpot": "widget",
+    "screens": [],
+    "left": [
+      {
+        "id": "pill-1",
+        "items": [
           {
-            "id": "pill-1",
-            "items": [
-              {
-                "type": "nowPlaying",
-                "display": "icon",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "center": [
-          {
-            "id": "pill-2",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "right": [
-          {
-            "id": "pill-4",
-            "items": [
-              {
-                "type": "volume",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-3",
-            "items": [
-              {
-                "type": "network",
-                "display": "icon",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
+            "type": "nowPlaying",
+            "display": "icon",
+            "size": "small",
+            "w": 1,
+            "h": 1,
+            "options": {}
           }
         ]
-      },
-      "quick": {
-        "quick": [
-          {
-            "id": "quick-1",
-            "items": [
-              {
-                "type": "wifi",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-2",
-            "items": [
-              {
-                "type": "bluetooth",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-3",
-            "items": [
-              {
-                "type": "vpn",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-4",
-            "items": [
-              {
-                "type": "dnd",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-7",
-            "items": [
-              {
-                "type": "brightness",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-8",
-            "items": [
-              {
-                "type": "battery",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-9",
-            "items": [
-              {
-                "type": "media",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-10",
-            "items": [
-              {
-                "type": "audio",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-11",
-            "items": [
-              {
-                "type": "drives",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-12",
-            "items": [
-              {
-                "type": "phone",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-13",
-            "items": [
-              {
-                "type": "shortcuts",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "dashboard": {
-        "dashboard": [
-          {
-            "id": "dashboard-1",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-2",
-            "items": [
-              {
-                "type": "weather",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 4,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-3",
-            "items": [
-              {
-                "type": "calendar",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-4",
-            "items": [
-              {
-                "type": "events",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "launcher": {
-        "launcher": [
-          {
-            "id": "launcher-1",
-            "items": [
-              {
-                "type": "search",
-                "display": "full",
-                "size": "small",
-                "w": 4,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-5",
-            "items": [
-              {
-                "type": "results",
-                "display": "full",
-                "size": "small",
-                "w": 4,
-                "h": 7,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "appearance": {
-        "blurStrength": 0,
-        "panelOpacity": 1,
-        "animationMode": "full",
-        "animationSpeed": 1,
-        "windowRadius": 12,
-        "shellRadius": 20,
-        "borderEnabled": true,
-        "borderSize": 1,
-        "gapsIn": 6,
-        "gapsOut": 12,
-        "animationPreset": "snappy",
-        "windowAnimation": "popin",
-        "workspaceAnimation": "slide"
       }
-    },
-    "work": {
-      "widgets": [],
-      "groups": [],
-      "screens": [],
-      "desktopMode": "notch",
-      "bar": {
-        "reserve": true,
-        "fullscreen": "hide",
-        "scale": 1,
-        "style": "pills",
-        "position": "floating",
-        "edge": "top",
-        "panelSpot": "widget",
-        "notificationSpot": "widget",
-        "screens": [],
-        "left": [
+    ],
+    "center": [
+      {
+        "id": "pill-2",
+        "items": [
           {
-            "id": "pill-1",
-            "items": [
-              {
-                "type": "workspace",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-2",
-            "items": [
-              {
-                "type": "activeWindow",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "center": [
-          {
-            "id": "pill-3",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "right": [
-          {
-            "id": "pill-4",
-            "items": [
-              {
-                "type": "nowPlaying",
-                "display": "icon",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-5",
-            "items": [
-              {
-                "type": "network",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "volume",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "battery",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-6",
-            "items": [
-              {
-                "type": "notificationIndicator",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "quickPanel",
-                "display": "icon",
-                "options": {}
-              }
-            ]
+            "type": "clock",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 1,
+            "options": {}
           }
         ]
-      },
-      "quick": {
-        "quick": [
-          {
-            "id": "quick-1",
-            "items": [
-              {
-                "type": "wifi",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-2",
-            "items": [
-              {
-                "type": "bluetooth",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-3",
-            "items": [
-              {
-                "type": "vpn",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-4",
-            "items": [
-              {
-                "type": "dnd",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-5",
-            "items": [
-              {
-                "type": "microphone",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-6",
-            "items": [
-              {
-                "type": "fingerprint",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-7",
-            "items": [
-              {
-                "type": "brightness",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-8",
-            "items": [
-              {
-                "type": "battery",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-9",
-            "items": [
-              {
-                "type": "media",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-10",
-            "items": [
-              {
-                "type": "audio",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-11",
-            "items": [
-              {
-                "type": "drives",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-12",
-            "items": [
-              {
-                "type": "phone",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-13",
-            "items": [
-              {
-                "type": "shortcuts",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "dashboard": {
-        "dashboard": [
-          {
-            "id": "dashboard-1",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-2",
-            "items": [
-              {
-                "type": "weather",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 4,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-3",
-            "items": [
-              {
-                "type": "calendar",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-4",
-            "items": [
-              {
-                "type": "events",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "launcher": {
-        "launcher": [
-          {
-            "id": "launcher-1",
-            "items": [
-              {
-                "type": "search",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-2",
-            "items": [
-              {
-                "type": "modes",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-3",
-            "items": [
-              {
-                "type": "pinned",
-                "display": "full",
-                "size": "small",
-                "w": 4,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-4",
-            "items": [
-              {
-                "type": "categories",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 6,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-5",
-            "items": [
-              {
-                "type": "results",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 6,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "appearance": {
-        "blurStrength": 0,
-        "panelOpacity": 1,
-        "animationMode": "full",
-        "animationSpeed": 1,
-        "windowRadius": 12,
-        "shellRadius": 20,
-        "borderEnabled": true,
-        "borderSize": 1,
-        "gapsIn": 6,
-        "gapsOut": 12,
-        "animationPreset": "snappy",
-        "windowAnimation": "popin",
-        "workspaceAnimation": "slide"
       }
-    },
-    "gaming": {
-      "widgets": [],
-      "groups": [],
-      "screens": [],
-      "desktopMode": "notch",
-      "bar": {
-        "reserve": true,
-        "fullscreen": "hide",
-        "scale": 1,
-        "style": "pills",
-        "position": "floating",
-        "edge": "top",
-        "panelSpot": "widget",
-        "notificationSpot": "widget",
-        "screens": [],
-        "left": [
+    ],
+    "right": [
+      {
+        "id": "pill-4",
+        "items": [
           {
-            "id": "pill-1",
-            "items": [
-              {
-                "type": "workspace",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "center": [
-          {
-            "id": "pill-2",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "right": [
-          {
-            "id": "pill-3",
-            "items": [
-              {
-                "type": "network",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "battery",
-                "display": "icon",
-                "options": {}
-              }
-            ]
+            "type": "volume",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 1,
+            "options": {}
           }
         ]
       },
-      "quick": {
-        "quick": [
+      {
+        "id": "pill-3",
+        "items": [
           {
-            "id": "quick-1",
-            "items": [
-              {
-                "type": "wifi",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-2",
-            "items": [
-              {
-                "type": "bluetooth",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-3",
-            "items": [
-              {
-                "type": "vpn",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-4",
-            "items": [
-              {
-                "type": "dnd",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-5",
-            "items": [
-              {
-                "type": "microphone",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-6",
-            "items": [
-              {
-                "type": "fingerprint",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-7",
-            "items": [
-              {
-                "type": "brightness",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-8",
-            "items": [
-              {
-                "type": "battery",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-9",
-            "items": [
-              {
-                "type": "media",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-10",
-            "items": [
-              {
-                "type": "audio",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-11",
-            "items": [
-              {
-                "type": "drives",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-12",
-            "items": [
-              {
-                "type": "phone",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-13",
-            "items": [
-              {
-                "type": "shortcuts",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
+            "type": "network",
+            "display": "icon",
+            "size": "small",
+            "w": 1,
+            "h": 1,
+            "options": {}
           }
         ]
-      },
-      "dashboard": {
-        "dashboard": [
-          {
-            "id": "dashboard-1",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-2",
-            "items": [
-              {
-                "type": "weather",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 4,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-3",
-            "items": [
-              {
-                "type": "calendar",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-4",
-            "items": [
-              {
-                "type": "events",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "launcher": {
-        "launcher": [
-          {
-            "id": "launcher-1",
-            "items": [
-              {
-                "type": "search",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-2",
-            "items": [
-              {
-                "type": "modes",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-3",
-            "items": [
-              {
-                "type": "pinned",
-                "display": "full",
-                "size": "small",
-                "w": 4,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-4",
-            "items": [
-              {
-                "type": "categories",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 6,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-5",
-            "items": [
-              {
-                "type": "results",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 6,
-                "options": {}
-              }
-            ]
-          }
-        ]
-      },
-      "appearance": {
-        "blurStrength": 0,
-        "panelOpacity": 1,
-        "animationMode": "reduced",
-        "animationSpeed": 1,
-        "windowRadius": 12,
-        "shellRadius": 20,
-        "borderEnabled": true,
-        "borderSize": 1,
-        "gapsIn": 6,
-        "gapsOut": 12,
-        "animationPreset": "snappy",
-        "windowAnimation": "popin",
-        "workspaceAnimation": "slide"
       }
-    },
-    "laptop": {
-      "widgets": [],
-      "groups": [],
-      "screens": [],
-      "desktopMode": "notch",
-      "bar": {
-        "reserve": true,
-        "fullscreen": "hide",
-        "scale": 0.9,
-        "style": "bar",
-        "position": "attached",
-        "edge": "top",
-        "panelSpot": "widget",
-        "notificationSpot": "widget",
-        "screens": [],
-        "left": [
+    ]
+  },
+  "quick": {
+    "quick": [
+      {
+        "id": "quick-1",
+        "items": [
           {
-            "id": "pill-1",
-            "items": [
-              {
-                "type": "workspace",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "center": [
-          {
-            "id": "pill-2",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "right": [
-          {
-            "id": "pill-3",
-            "items": [
-              {
-                "type": "network",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "volume",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "battery",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-4",
-            "items": [
-              {
-                "type": "notificationIndicator",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "quickPanel",
-                "display": "icon",
-                "options": {}
-              }
-            ]
+            "type": "wifi",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
           }
         ]
       },
-      "quick": {
-        "quick": [
+      {
+        "id": "quick-2",
+        "items": [
           {
-            "id": "quick-1",
-            "items": [
-              {
-                "type": "wifi",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-2",
-            "items": [
-              {
-                "type": "bluetooth",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-3",
-            "items": [
-              {
-                "type": "vpn",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-4",
-            "items": [
-              {
-                "type": "dnd",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-5",
-            "items": [
-              {
-                "type": "microphone",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-6",
-            "items": [
-              {
-                "type": "fingerprint",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-7",
-            "items": [
-              {
-                "type": "brightness",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-8",
-            "items": [
-              {
-                "type": "battery",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-9",
-            "items": [
-              {
-                "type": "media",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-10",
-            "items": [
-              {
-                "type": "audio",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-11",
-            "items": [
-              {
-                "type": "drives",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-12",
-            "items": [
-              {
-                "type": "phone",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-13",
-            "items": [
-              {
-                "type": "shortcuts",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
+            "type": "bluetooth",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
           }
         ]
       },
-      "dashboard": {
-        "dashboard": [
+      {
+        "id": "quick-3",
+        "items": [
           {
-            "id": "dashboard-1",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-2",
-            "items": [
-              {
-                "type": "weather",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 4,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-3",
-            "items": [
-              {
-                "type": "calendar",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-4",
-            "items": [
-              {
-                "type": "events",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
+            "type": "vpn",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
           }
         ]
       },
-      "launcher": {
-        "launcher": [
+      {
+        "id": "quick-4",
+        "items": [
           {
-            "id": "launcher-1",
-            "items": [
-              {
-                "type": "search",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-2",
-            "items": [
-              {
-                "type": "modes",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-3",
-            "items": [
-              {
-                "type": "pinned",
-                "display": "full",
-                "size": "small",
-                "w": 4,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-4",
-            "items": [
-              {
-                "type": "categories",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 6,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-5",
-            "items": [
-              {
-                "type": "results",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 6,
-                "options": {}
-              }
-            ]
+            "type": "dnd",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
           }
         ]
       },
-      "appearance": {
-        "blurStrength": 0,
-        "panelOpacity": 1,
-        "animationMode": "full",
-        "animationSpeed": 1,
-        "windowRadius": 12,
-        "shellRadius": 20,
-        "borderEnabled": true,
-        "borderSize": 1,
-        "gapsIn": 6,
-        "gapsOut": 12,
-        "animationPreset": "snappy",
-        "windowAnimation": "popin",
-        "workspaceAnimation": "slide"
+      {
+        "id": "quick-7",
+        "items": [
+          {
+            "type": "brightness",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-8",
+        "items": [
+          {
+            "type": "battery",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-9",
+        "items": [
+          {
+            "type": "media",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 5,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-10",
+        "items": [
+          {
+            "type": "audio",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 5,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-11",
+        "items": [
+          {
+            "type": "drives",
+            "display": "full",
+            "size": "small",
+            "w": 2,
+            "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-12",
+        "items": [
+          {
+            "type": "phone",
+            "display": "full",
+            "size": "small",
+            "w": 2,
+            "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-13",
+        "items": [
+          {
+            "type": "shortcuts",
+            "display": "full",
+            "size": "small",
+            "w": 2,
+            "h": 2,
+            "options": {}
+          }
+        ]
       }
-    },
-    "docked": {
-      "widgets": [],
-      "groups": [],
-      "screens": [],
-      "desktopMode": "notch",
-      "bar": {
-        "reserve": true,
-        "fullscreen": "hide",
-        "scale": 1,
-        "style": "pills",
-        "position": "floating",
-        "edge": "top",
-        "panelSpot": "widget",
-        "notificationSpot": "widget",
-        "screens": [],
-        "left": [
+    ]
+  },
+  "dashboard": {
+    "dashboard": [
+      {
+        "id": "dashboard-1",
+        "items": [
           {
-            "id": "pill-1",
-            "items": [
-              {
-                "type": "workspace",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-2",
-            "items": [
-              {
-                "type": "activeWindow",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "center": [
-          {
-            "id": "pill-3",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "options": {}
-              },
-              {
-                "type": "date",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          }
-        ],
-        "right": [
-          {
-            "id": "pill-4",
-            "items": [
-              {
-                "type": "weather",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-5",
-            "items": [
-              {
-                "type": "nowPlaying",
-                "display": "icon",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-6",
-            "items": [
-              {
-                "type": "network",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "volume",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "battery",
-                "display": "full",
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "pill-7",
-            "items": [
-              {
-                "type": "notificationIndicator",
-                "display": "icon",
-                "options": {}
-              },
-              {
-                "type": "quickPanel",
-                "display": "icon",
-                "options": {}
-              }
-            ]
+            "type": "clock",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
           }
         ]
       },
-      "quick": {
-        "quick": [
+      {
+        "id": "dashboard-2",
+        "items": [
           {
-            "id": "quick-1",
-            "items": [
-              {
-                "type": "wifi",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-2",
-            "items": [
-              {
-                "type": "bluetooth",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-3",
-            "items": [
-              {
-                "type": "vpn",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-4",
-            "items": [
-              {
-                "type": "dnd",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-5",
-            "items": [
-              {
-                "type": "microphone",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-6",
-            "items": [
-              {
-                "type": "fingerprint",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-7",
-            "items": [
-              {
-                "type": "brightness",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-8",
-            "items": [
-              {
-                "type": "battery",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-9",
-            "items": [
-              {
-                "type": "media",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-10",
-            "items": [
-              {
-                "type": "audio",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-11",
-            "items": [
-              {
-                "type": "drives",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-12",
-            "items": [
-              {
-                "type": "phone",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "quick-13",
-            "items": [
-              {
-                "type": "shortcuts",
-                "display": "full",
-                "size": "small",
-                "w": 2,
-                "h": 2,
-                "options": {}
-              }
-            ]
+            "type": "weather",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 4,
+            "options": {}
           }
         ]
       },
-      "dashboard": {
-        "dashboard": [
+      {
+        "id": "dashboard-3",
+        "items": [
           {
-            "id": "dashboard-1",
-            "items": [
-              {
-                "type": "clock",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 2,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-2",
-            "items": [
-              {
-                "type": "weather",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 4,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-3",
-            "items": [
-              {
-                "type": "calendar",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 5,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "dashboard-4",
-            "items": [
-              {
-                "type": "events",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 3,
-                "options": {}
-              }
-            ]
+            "type": "calendar",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 5,
+            "options": {}
           }
         ]
       },
-      "launcher": {
-        "launcher": [
+      {
+        "id": "dashboard-4",
+        "items": [
           {
-            "id": "launcher-1",
-            "items": [
-              {
-                "type": "search",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-2",
-            "items": [
-              {
-                "type": "modes",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-3",
-            "items": [
-              {
-                "type": "pinned",
-                "display": "full",
-                "size": "small",
-                "w": 4,
-                "h": 1,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-4",
-            "items": [
-              {
-                "type": "categories",
-                "display": "full",
-                "size": "small",
-                "w": 1,
-                "h": 6,
-                "options": {}
-              }
-            ]
-          },
-          {
-            "id": "launcher-5",
-            "items": [
-              {
-                "type": "results",
-                "display": "full",
-                "size": "small",
-                "w": 3,
-                "h": 6,
-                "options": {}
-              }
-            ]
+            "type": "events",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 3,
+            "options": {}
           }
         ]
-      },
-      "appearance": {
-        "blurStrength": 0,
-        "panelOpacity": 1,
-        "animationMode": "full",
-        "animationSpeed": 1,
-        "windowRadius": 12,
-        "shellRadius": 20,
-        "borderEnabled": true,
-        "borderSize": 1,
-        "gapsIn": 6,
-        "gapsOut": 12,
-        "animationPreset": "snappy",
-        "windowAnimation": "popin",
-        "workspaceAnimation": "slide"
       }
-    }
+    ]
+  },
+  "launcher": {
+    "launcher": [
+      {
+        "id": "launcher-1",
+        "items": [
+          {
+            "type": "search",
+            "display": "full",
+            "size": "small",
+            "w": 4,
+            "h": 1,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "launcher-5",
+        "items": [
+          {
+            "type": "results",
+            "display": "full",
+            "size": "small",
+            "w": 4,
+            "h": 7,
+            "options": {}
+          }
+        ]
+      }
+    ]
   },
   "notch": {
     "collapsed": [
@@ -2251,7 +562,19 @@
       "digits": "dots",
       "labelFont": "mono",
       "accentInk": true,
-      "shellRadius": 25
+      "shellRadius": 25,
+      "blurStrength": 0,
+      "panelOpacity": 1,
+      "animationMode": "full",
+      "animationSpeed": 1,
+      "windowRadius": 12,
+      "borderEnabled": true,
+      "borderSize": 1,
+      "gapsIn": 6,
+      "gapsOut": 12,
+      "animationPreset": "snappy",
+      "windowAnimation": "popin",
+      "workspaceAnimation": "slide"
     },
     "panelOpacity": {
       "settings": 1,
@@ -2272,7 +595,6 @@
     "desktop": {
       "clockIndicators": true,
       "osd": true,
-      "autoProfile": false,
       "quickWidth": 0,
       "quickHeight": 0,
       "dashboardWidth": 900,

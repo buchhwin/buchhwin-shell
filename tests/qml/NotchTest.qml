@@ -301,8 +301,8 @@ ShellRoot {
              "or away when the overview has it, and the strip gets its time back")
 
         // The whole layout carries it, without a version bump.
-        const config = L.sanitize({ configVersion: 3, profiles: {} })
-        T.eq(config.configVersion, 3, "adding the notch does not move the layout version")
+        const config = L.sanitize({ configVersion: 4, profiles: {} })
+        T.eq(config.configVersion, 4, "adding the notch does not move the layout version")
         T.eq(types(config.notch, "collapsed"), ["clock"], "a file without a notch gets the default")
         const stored = L.sanitize({ configVersion: 3, profiles: {},
                                     notch: { collapsed: [{ id: "x", items: [{ type: "date" }] }], expanded: [] } })

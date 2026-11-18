@@ -4,21 +4,21 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The one desktop mode selector, shown on the Widgets and the Bar page.
-// Exactly one surface is active; every mode of the profile keeps its own, so
-// switching back restores the widgets or pills that were set up before.
+// The one desktop mode selector, on the Bar page. At most one surface is
+// active, and the desktop widgets show beside it; switching back restores
+// the pills or the notch that were set up before.
 SettingsSection {
     id: section
     title: "Desktop mode"
-    hint: "One at a time, for the active mode: widgets on the wallpaper, a bar along one edge, or a notch at the top center. "
+    hint: "One at a time: a bar along one edge, a notch at the top center, or neither. "
         + ShortcutService.keyHint("SUPER + ALT + E", true) + " edits them by hand."
 
     SegmentedControl {
         Layout.fillWidth: true
         current: LayoutService.desktopMode
-        options: [{ value: "widgets", label: "Widgets", icon: Icons.arrange },
-                  { value: "pills", label: "Bar", icon: "󰘔" },
-                  { value: "notch", label: "Notch", icon: "󱂩" }]
+        options: [{ value: "pills", label: "Bar", icon: "󰘔" },
+                  { value: "notch", label: "Notch", icon: "󱂩" },
+                  { value: "none", label: "None", icon: Icons.arrange }]
         onSelected: value => LayoutService.setDesktopMode(value)
     }
     RowLayout {

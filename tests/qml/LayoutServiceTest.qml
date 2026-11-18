@@ -4,7 +4,6 @@ import QtQuick
 import qs.services
 import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
-import "../../services/profile/ProfileLogic.js" as P
 
 // LayoutService itself, against the runner's sandboxed XDG_CONFIG_HOME: a
 // missing layout.json loads as an empty, writable layout; two edits in one
@@ -18,18 +17,16 @@ import "../../services/profile/ProfileLogic.js" as P
 // options: settings, but changed where an undo is within reach (the editor,
 // Bar & notch), so `changeNotch` takes an undo step and `undo` brings them
 // back. And its own write, read back by the file's watch, is not loaded again.
-// Then a mode switch undone, and an automatic one that is no undo step (its
-// widgets kept by the undo). Then the dock: a preset undone with its
+// Then a desktop mode undone. Then the dock: a preset undone with its
 // options, a change that changes nothing takes no step, and the dock's own
 // pieces stay on the dock, once. Then the cost of an edit: what is written is
 // the config as it is, an edit tells only what it changed (the notch, the
-// dock and the lock screen hear nothing of a bar edit, a mode switch or a
-// mode-scoped setting), a value the mode has already is no write, a mode
-// asked for again is no step, a switch writes only the settings that differ,
-// and a step is the one mode, not the whole layout. Then undo and a mode's
-// appearance: an unrelated Ctrl+Z keeps the gaps set since, and undoing a
-// Reset puts the old ones back on screen too. Last, layout.json is the
-// user's alone (0600).
+// dock and the lock screen hear nothing of a bar edit), an appearance setting
+// is no layout edit at all since the modes went, the profile in use asked
+// for again is no step, and a step is the one desktop, not the whole layout.
+// Then undo and the appearance: an unrelated Ctrl+Z keeps the gaps set
+// since, and a Reset undone brings the profile's desktop back. Last,
+// layout.json is the user's alone (0600).
 ShellRoot {
     id: root
     property int waits: 0
@@ -73,7 +70,7 @@ ShellRoot {
     }
 
     function activeBar(document) {
-        return document.profiles[LayoutService.activeProfile].modes[LayoutService.activeMode].bar
+        return document.profiles[LayoutService.activeProfile].bar
     }
 
     Timer {
@@ -206,61 +203,26 @@ ShellRoot {
             T.eq(LayoutService.changeNotch("notch.hoverMode", SettingsService.value("notch.hoverMode")), true, "a notch option set to its own value")
             T.eq(LayoutService.setBarOption("scale", LayoutService.bar.scale), true, "a bar option set to its own value")
             T.eq(LayoutService.undoStack.length, same, "take no undo step")
-            modeUndo.start()
+            desktopUndo.start()
         }
     }
 
-    // A mode switch undone is a switch back, with the mode's own appearance:
-    // it used to restore the name only, and the gaps, blur and animations of
-    // the mode undone stayed. An automatic switch (a monitor plugged in)
-    // takes no step, and undoing the edit before it keeps the mode the
-    // machine chose. Not into gaming here: its template turns Do Not Disturb
-    // on, and this test runs NotificationService nowhere - ModeEntryTest
-    // switches into it, with the notification server off.
+    // The desktop mode is a layout edit like the rest: one step, and undo
+    // brings the surface back. The widgets show beside any of the three.
     Timer {
-        id: modeUndo
+        id: desktopUndo
         interval: 50
         onTriggered: {
-            const first = LayoutService.activeMode
-            const others = LayoutService.modeNames.filter(name => name !== first && name !== "gaming")
-            SettingsService.set("appearance.gapsOut", 7)
-            T.eq(L.modeConfig(LayoutService.config, LayoutService.activeProfile, first).appearance.gapsOut, 7,
-                 "a mode-scoped setting belongs to the mode in use")
-            T.eq(LayoutService.setActiveMode(others[0]), true, "into a second mode")
-            T.eq(L.modeConfig(LayoutService.config, LayoutService.activeProfile, others[0]).desktopMode,
-                 ({ work: "pills", laptop: "pills", docked: "pills", minimal: "notch" })[others[0]],
-                 "a mode used for the first time takes its surface from its template")
-            SettingsService.set("appearance.gapsOut", 3)
+            const first = LayoutService.desktopMode
+            const other = first === "none" ? "pills" : "none"
             const depth = LayoutService.undoStack.length
+            T.eq(LayoutService.setDesktopMode(other), true, "another desktop mode")
+            T.eq([LayoutService.desktopMode, LayoutService.undoStack.length], [other, depth + 1], "is set, in one step")
+            T.eq(L.desktopOf(LayoutService.config, LayoutService.activeProfile).desktopMode, other, "on the profile in use")
+            T.eq(LayoutService.shows.widgets, true, "and the widgets show with it")
+            T.eq(LayoutService.setDesktopMode("widgets"), false, "the old \"widgets\" is no desktop mode to set")
             LayoutService.undo()
-            T.eq(LayoutService.activeMode, first, "undo of the switch switches back")
-            T.eq(SettingsService.value("appearance.gapsOut"), 7, "with that mode's own appearance")
-            T.eq(LayoutService.undoStack.length, depth - 1, "in one step")
-
-            const edge = L.modeConfig(LayoutService.config, LayoutService.activeProfile, first).bar.edge
-            const steps = LayoutService.undoStack.length
-            T.eq(LayoutService.setBarOption("edge", edge === "top" ? "bottom" : "top"), true, "an edit")
-            T.eq(LayoutService.setActiveMode(others[1], true), true, "then an automatic switch")
-            T.eq(LayoutService.undoStack.length, steps + 1, "which takes no step of its own")
-            // The machine's mode was first used after the step: its widgets
-            // were materialized since, and the step's config has none.
-            const machine = L.modeConfig(LayoutService.config, LayoutService.activeProfile, others[1])
-            const screensThen = machine.screens.slice()
-            const widgetsThen = machine.widgets.length
-            LayoutService.undo()
-            T.eq(LayoutService.activeMode, others[1], "undo takes the edit back and keeps the mode the machine chose")
-            T.eq(L.modeConfig(LayoutService.config, LayoutService.activeProfile, first).bar.edge, edge,
-                 "the edit is undone in the mode it was made in")
-            const machineAfter = L.modeConfig(LayoutService.config, LayoutService.activeProfile, others[1])
-            T.eq(machineAfter.screens, screensThen, "and the machine's mode keeps its screens")
-            T.eq(machineAfter.widgets.length, widgetsThen, "and its widgets on them (" + widgetsThen + ")")
-
-            // The user's switch, then the machine's: undoing the user's must
-            // not take the machine's mode away again.
-            T.eq(LayoutService.setActiveMode(first), true, "a switch of the user's")
-            T.eq(LayoutService.setActiveMode(others[2], true), true, "then the machine's")
-            LayoutService.undo()
-            T.eq(LayoutService.activeMode, others[2], "undoing the user's switch keeps the mode the machine chose since")
+            T.eq([LayoutService.desktopMode, LayoutService.undoStack.length], [first, depth], "undo brings the first back")
             dockSteps.start()
         }
     }
@@ -326,15 +288,6 @@ ShellRoot {
         }
     }
 
-    function stored(leaf) {
-        return (L.modeConfig(LayoutService.config, LayoutService.activeProfile, LayoutService.activeMode).appearance || {})[leaf]
-    }
-    function modeScoped() {
-        const values = {}
-        for (const leaf of P.MODE_SCOPED) values[leaf] = SettingsService.value(P.modeScopedPath(leaf))
-        return values
-    }
-
     // What an edit costs and whom it tells.
     Timer {
         id: editCost
@@ -344,9 +297,9 @@ ShellRoot {
             T.eq(LayoutService.pendingText, JSON.stringify(L.sanitize(LayoutService.config), null, 2) + "\n",
                  "the text written is the config as it is, checked once")
             const step = JSON.parse(LayoutService.undoStack[LayoutService.undoStack.length - 1])
-            T.eq([("profiles" in step.config), Object.keys(step.modes.list), step.modes.profile],
-                 [false, [LayoutService.activeMode], LayoutService.activeProfile],
-                 "its undo step holds the mode in use, not the whole layout")
+            T.eq([("profiles" in step.config), step.desktop.profile, step.desktop.value.desktopMode],
+                 [false, LayoutService.activeProfile, LayoutService.desktopMode],
+                 "its undo step holds the desktop in use, not the whole layout")
             T.ok(LayoutService.undoStack[LayoutService.undoStack.length - 1].length < JSON.stringify(LayoutService.undoConfig()).length,
                  "and is smaller than the whole layout")
 
@@ -355,39 +308,24 @@ ShellRoot {
             T.eq([root.heard.bar || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0, root.heard.quick || 0],
                  [1, 0, 0, 0, 0], "a bar edit tells the bar, and not the notch, the dock, the lock screen or the tiles")
 
+            // The blur, the gaps and the animations were a mode's until round
+            // 20 and every change of them an edit of the layout. They are
+            // ordinary settings now.
             root.listen()
             const blur = SettingsService.value("appearance.blurStrength") === 0.25 ? 0.35 : 0.25
-            SettingsService.set("appearance.blurStrength", blur)
-            T.eq(root.stored("blurStrength"), blur, "a mode-scoped setting is stored in the mode in use")
-            T.eq([root.heard.bar || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
-                 [0, 0, 0, 0], "and tells no surface")
             const revision = LayoutService.revision
             const text = LayoutService.pendingText
             SettingsService.set("appearance.blurStrength", blur)
             T.eq([LayoutService.revision, LayoutService.pendingText === text], [revision, true],
-                 "the value the mode has already is no change and no write")
+                 "an appearance setting is no layout edit and no layout write")
+            T.eq([root.heard.bar || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
+                 [0, 0, 0, 0], "and tells no surface")
 
             const depth = LayoutService.undoStack.length
             root.listen()
-            T.eq(LayoutService.setActiveMode(LayoutService.activeMode), true, "the mode in use asked for again")
-            T.eq([LayoutService.undoStack.length, root.settingPaths.length], [depth, 0], "takes no step and writes no setting")
-
-            const from = LayoutService.activeMode
-            const to = LayoutService.modeNames.filter(name => name !== from && name !== "gaming")[0]
-            const beforeSwitch = root.modeScoped()
-            root.listen()
-            T.eq(LayoutService.setActiveMode(to), true, "a switch")
-            const afterSwitch = root.modeScoped()
-            T.eq(root.settingPaths.slice().sort(),
-                 P.MODE_SCOPED.filter(leaf => beforeSwitch[leaf] !== afterSwitch[leaf]).map(leaf => P.modeScopedPath(leaf)).sort(),
-                 "writes only the settings that differ between the two modes")
-            T.eq([root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0], [0, 0, 0],
-                 "and tells neither the notch, the dock nor the lock screen")
-            root.listen()
-            T.eq(LayoutService.setActiveMode(from), true, "and back")
-            T.eq(root.settingPaths.length, P.MODE_SCOPED.filter(leaf => beforeSwitch[leaf] !== afterSwitch[leaf]).length,
-                 "with the same settings back")
-            T.eq(root.modeScoped(), beforeSwitch, "as they were")
+            T.eq(LayoutService.setActiveProfile(LayoutService.activeProfile), true, "the profile in use asked for again")
+            T.eq([LayoutService.undoStack.length, root.settingPaths.length, LayoutService.revision], [depth, 0, revision],
+                 "takes no step, writes no setting and changes nothing")
 
             // Several widgets removed at once (the editor's selection): one edit.
             const screen = Quickshell.screens.length ? Quickshell.screens[0].name : "screen-a"
@@ -401,33 +339,33 @@ ShellRoot {
         }
     }
 
-    // A mode-scoped setting takes no step of its own, and an unrelated Ctrl+Z
-    // put back the gaps the mode had before it: the screen kept the new ones,
-    // the file the old, and the next time the mode was entered the change was
-    // gone. And a Reset undone put the old gaps in the file but left the
-    // reset's on screen.
+    // An appearance setting takes no step, and an unrelated Ctrl+Z leaves it
+    // as it was set since. A Reset of a profile is a step of the profile
+    // level, and undone it brings the profile's desktop back.
     Timer {
         id: appearanceUndo
         interval: 50
         onTriggered: {
-            const mode = LayoutService.activeMode
             SettingsService.set("appearance.gapsOut", 5)
             // An edge the bar is not at: one it has already takes no step.
             T.eq(LayoutService.setBarOption("edge", LayoutService.bar.edge === "top" ? "bottom" : "top"), true, "an edit")
             SettingsService.set("appearance.gapsOut", 13)
             LayoutService.undo()
-            T.eq([root.stored("gapsOut"), SettingsService.value("appearance.gapsOut")], [13, 13],
-                 "undoing it keeps the gaps set since, in the file and on screen")
-            const other = LayoutService.modeNames.filter(name => name !== mode && name !== "gaming")[0]
-            LayoutService.setActiveMode(other)
-            LayoutService.setActiveMode(mode)
-            T.eq(SettingsService.value("appearance.gapsOut"), 13, "and the mode comes back with them")
+            T.eq(SettingsService.value("appearance.gapsOut"), 13, "undoing it keeps the gaps set since")
 
-            T.eq(LayoutService.resetProfile(LayoutService.activeProfile, mode), true, "Reset of the mode in use")
-            const reset = SettingsService.value("appearance.gapsOut")
+            // A profile of the user's, not in use: its Reset is the
+            // template's desktop, and starts no shipped setup.
+            const name = LayoutService.addProfile("Studio")
+            T.eq(name, "studio", "a profile of the user's")
+            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "notch", "made from the template: the notch")
+            LayoutService.config = L.edit(LayoutService.config, name, desktop => { desktop.desktopMode = "pills" })
+            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "pills", "changed")
+            T.eq(LayoutService.resetProfile(name), true, "Reset")
+            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "notch", "back to the template's desktop")
+            T.eq(SettingsService.value("appearance.gapsOut"), 13, "and the settings in use stay")
             LayoutService.undo()
-            T.eq([root.stored("gapsOut"), SettingsService.value("appearance.gapsOut")], [13, 13],
-                 "undone, its gaps are back in the file and on screen (the reset's were " + reset + ")")
+            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "pills", "undone, its desktop is back")
+            T.eq(LayoutService.desktopSummary(name), "Bar", "as the line under its card says")
             fileMode.running = true
         }
     }

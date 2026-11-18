@@ -2,7 +2,8 @@
 
 // Settings of features the shell no longer has - the assistant, the share
 // picker, screen recording, the session apps and the terminal page's
-// generated prompt and kitty look (round 19) - are dropped from settings.json
+// generated prompt and kitty look (round 19), the automatic mode switching
+// (round 20) - are dropped from settings.json
 // and from a profile's stored state as they are read
 // (LayoutLogic.migrateSettings). SettingsService drops an unknown key on its
 // next write anyway; a state in layout.json is written back as it was and
@@ -18,7 +19,8 @@ var REMOVED = ["assistant", "sharePicker", "recording", "autostart.workAtLogin",
                "terminal.gitStatus", "terminal.python", "terminal.nodejs", "terminal.docker",
                "terminal.commandDuration", "terminal.jobs", "terminal.time", "terminal.twoLine", "terminal.newline",
                "terminal.directoryDepth", "terminal.durationMin", "terminal.timeFormat", "terminal.fastfetchOnStart",
-               "terminal.imageSize", "terminal.previewGit", "terminal.personalShell"]
+               "terminal.imageSize", "terminal.previewGit", "terminal.personalShell",
+               "desktop.autoProfile", "desktop.autoModeDesk", "desktop.autoModeRoad", "desktop.autoModeBattery"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

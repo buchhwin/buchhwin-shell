@@ -146,8 +146,8 @@ ShellRoot {
             { id: "r", items: [{ type: "results", w: 4, h: 6 }] }] })
         T.eq(L.launcherItems(tall2).map(item => [item.type, item.w, item.h]), [["search", 4, 2], ["results", 4, 6]],
              "a search field written two rows tall loads at two")
-        T.eq(L.launcherTypes(L.emptyMode().launcher), ["search", "modes", "pinned", "categories", "results"],
-             "a mode nobody has touched carries the default launcher, like its other surfaces")
+        T.eq(L.launcherTypes(L.emptyDesktop().launcher), ["search", "modes", "pinned", "categories", "results"],
+             "a desktop nobody has touched carries the default launcher, like its other surfaces")
 
         // A file written while the launcher stacked its blocks had them under
         // `stack`, with no sizes at all. There is nothing to recover from that
@@ -158,14 +158,13 @@ ShellRoot {
         T.eq(L.launcherTypes(stacked), ["search", "modes", "pinned", "categories", "results"],
             "a layout from the stacked version comes back as the default")
 
-        // ---- and the mode carries it ------------------------------------
+        // ---- and the profile carries it ---------------------------------
 
-        const mode = L.sanitize({ profiles: { default: { modes: { laptop: { desktopMode: "widgets" } } } },
-                                  activeProfile: "default", activeMode: "laptop" })
-        const laptop = mode.profiles.default.modes.laptop
-        T.eq(L.launcherTypes(laptop.launcher), ["search", "modes", "pinned", "categories", "results"],
-            "a mode without a launcher is given the default one")
-        T.eq(laptop.desktopMode, "widgets", "and keeps what it did say")
+        const config = L.sanitize({ profiles: { default: { desktopMode: "pills" } }, activeProfile: "default" })
+        const plain = config.profiles.default
+        T.eq(L.launcherTypes(plain.launcher), ["search", "modes", "pinned", "categories", "results"],
+            "a profile without a launcher is given the default one")
+        T.eq(plain.desktopMode, "pills", "and keeps what it did say")
 
         T.finish("LauncherLayoutTest")
     }

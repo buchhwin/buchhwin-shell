@@ -24,7 +24,7 @@ ShellRoot {
         const setFocus = active => {
             if (!active) s.runs = Timer.withoutRun(s.runs, "focus")
             if (active === s.focus) return
-            setDnd(F.dndOnFocus(active, s.dnd.by, s.dnd.active, "work", {}))
+            setDnd(F.dndOnFocus(active, s.dnd.by, s.dnd.active))
             s.focus = active
         }
         for (const step of steps) {

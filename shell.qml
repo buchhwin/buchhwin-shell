@@ -55,7 +55,7 @@ ShellRoot {
     // a singleton is made when something names it, and this list names them.
     // The notification server; the look sent to Hyprland; idle handling and
     // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the automatic mode; night light; autostart; drive
+    // history; the wallpaper's accent and Focus; night light; autostart; drive
     // notifications; the custom shortcuts and the touchpad gestures; the
     // update check; apps following the theme; the weather place by IP;
     // minimized windows coming back. Every other service waits for the panel
@@ -128,7 +128,7 @@ ShellRoot {
         id: desktopIpc
         target: "desktop"
         // The desktop mode had no key of its own: it could only be changed in
-        // Settings or through three launcher commands.
+        // Settings or through three launcher commands. Bar, notch, neither.
         function cycleMode(): string {
             const modes = LayoutService.desktopModes
             const next = modes[(modes.indexOf(LayoutService.desktopMode) + 1) % modes.length]
@@ -1347,74 +1347,32 @@ ShellRoot {
     }
 
     IpcHandler {
-        // The five: minimal, work, gaming, laptop and docked. This is what
-        // `profile` did before v3; `profile` is the level above now, and
-        // `profile cycle` stays as an alias so nothing that exists breaks.
-        id: modeIpc
-        target: "mode"
-        function set(name: string): bool { return LayoutService.setActiveMode(name) }
-        function get(): string { return LayoutService.activeMode }
-        function list(): string { return LayoutService.modeNames.join(" ") }
-        // There are five modes and, until this key, none at all: they could
-        // only be changed in Settings, in the editor or from the launcher.
-        // Cycling by hand also settles the automatic mode - see ProfileLogic,
-        // the rule is the user's.
-        function cycle(): string { return root.cycleMode() }
-    }
-
-    // Everything the mode key does, in one place: the IPC target above and the
-    // `profile cycle` alias below both call it, and `Super+Alt+P` goes through
-    // the alias.
-    function cycleMode(): string {
-        const step = Profile.cycleMode(LayoutService.activeMode, LayoutService.modeNames,
-                                       SettingsService.value("desktop.autoProfile"), AdaptiveService.autoOwned)
-        // Do Not Disturb before the switch: a mode can turn it on, and leaving
-        // it off again, and nothing else on screen says so.
-        const dndBefore = { active: NotificationService.dndActive, by: NotificationService.dndBy }
-        if (!step || !LayoutService.setActiveMode(step.mode)) return LayoutService.activeMode
-        if (step.autoChanged) SettingsService.set("desktop.autoProfile", step.auto)
-        const dnd = Profile.dndChange(dndBefore, { active: NotificationService.dndActive, by: NotificationService.dndBy },
-                                      step.mode)
-        osd.showMessage(Profile.osdText(Profile.label(step.mode, LayoutService.templates), step, dnd),
-                        Profile.icon(step.mode))
-        return step.mode
-    }
-
-    IpcHandler {
-        // The level above: a profile holds its own five modes. Adding,
-        // duplicating, renaming, removing and resetting are here too, because a
-        // profile is the one thing in the layout file with no fixed set of
-        // names - it is the user's list.
+        // The profiles. Adding, duplicating, renaming, removing and resetting
+        // are here too, because a profile is the one thing in the layout file
+        // with no fixed set of names - it is the user's list.
         id: profileIpc
         target: "profile"
         function set(name: string): bool { return LayoutService.setActiveProfile(name) }
         function get(): string { return LayoutService.activeProfile }
-        // Where the automatic switching goes and where it would go now: mode
-        // names only.
-        function automatic(): string {
-            return JSON.stringify({ on: SettingsService.value("desktop.autoProfile") === true, targets: AdaptiveService.autoTargets,
-                                    suggested: AdaptiveService.suggestedMode, mode: LayoutService.activeMode,
-                                    laptop: AdaptiveService.hasInternal })
-        }
         function list(): string { return LayoutService.profileNames.join(" ") }
-        // `Super+P`. The two levels small enough to be a key.
+        // `Super+P`.
         function toggle(): void { PanelService.toggle("profilePopup") }
         function add(label: string): string { return LayoutService.addProfile(label) }
         function duplicate(name: string, label: string): string { return LayoutService.duplicateProfile(name, label) }
         function rename(name: string, label: string): bool { return LayoutService.renameProfile(name, label) }
         function remove(name: string): bool { return LayoutService.removeProfile(name) }
-        // With no mode named, all five of them. A built-in profile resets to
-        // the modes it shipped with, and with all five to its shipped state.
-        function reset(name: string, mode: string): bool { return LayoutService.resetProfile(name, mode) }
+        // Back to the template's desktop; a built-in profile to the desktop
+        // and the state it shipped with.
+        function reset(name: string): bool { return LayoutService.resetProfile(name) }
         // A built-in profile's shipped state again, without switching to it:
         // in use, its settings, notch, lock screen, default apps and fastfetch
         // at once, after a backup; otherwise the next time it is entered.
         // Takes the built-in id or the profile's name; anything else is
         // refused there.
         function restore(name: string): bool { return LayoutService.applyBuiltin(name) }
-        // The alias. `Super+Alt+P` has always been the mode key and still is.
-        function cycle(): string { return root.cycleMode() }
-        function cycleProfile(): string {
+        // `Super+Alt+P`: the next profile, as the mode key cycled the modes
+        // until round 20.
+        function cycle(): string {
             const names = LayoutService.profileNames
             const next = Profile.nextProfile(LayoutService.activeProfile, names)
             if (!next.length || !LayoutService.setActiveProfile(next)) return LayoutService.activeProfile
@@ -1516,7 +1474,7 @@ ShellRoot {
     // two processes a key press used to start. Touchpad swipes that open a
     // panel send one too (GestureLogic, `gestures run <name>`).
     readonly property var shortcutTargets: ({
-        editor: editorIpc, desktop: desktopIpc, mode: modeIpc, profile: profileIpc, shortcuts: shortcutsIpc,
+        editor: editorIpc, desktop: desktopIpc, profile: profileIpc, shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,

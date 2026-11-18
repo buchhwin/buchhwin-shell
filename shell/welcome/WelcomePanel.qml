@@ -54,8 +54,8 @@ ShellPanel {
         },
         {
             icon: Icons.arrange, title: "Make it yours",
-            text: "The layout editor arranges the desktop: widgets on the wallpaper, a bar of pills at the top, or a notch. Drag what you see, where you see it. "
-                + ShortcutService.keyHint("SUPER + ALT + P", true) + " switches between five modes - minimal, work, gaming, laptop and desk - each a desktop of its own.",
+            text: "The layout editor arranges the desktop: widgets on the wallpaper, and a bar of pills at the top or a notch. Drag what you see, where you see it. "
+                + ShortcutService.keyHint("SUPER + ALT + P", true) + " switches to your next profile, each a desktop and settings of its own.",
             keys: ShortcutService.keyHintParts("SUPER + ALT + E"), action: "editor"
         },
         {

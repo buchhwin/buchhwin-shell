@@ -62,9 +62,9 @@ Singleton {
     property bool clearing: false
     property string dndMode: "off"
     property real dndUntil: 0
-    // Whose Do Not Disturb this is: the name of the mode that turned it on
-    // (gaming; LayoutLogic.dndOnModeChange), which turns it off again when it
-    // is left. "" for the user's own - any change made anywhere else.
+    // Whose Do Not Disturb this is: "focus" while Focus turned it on
+    // (FocusLogic), which turns it off again when it ends. "" for the user's
+    // own - any change made anywhere else.
     property string dndBy: ""
     // Per-app rules ({ "<app key>": "mute" | "critical" | "always" }). They
     // live in state.json beside DND rather than in settings.json, which holds
@@ -129,9 +129,9 @@ Singleton {
     // clock shows it.
     readonly property string dndLabel: Logic.dndLabel(dndMode, dndUntil, dndBy, now, SettingsService.twelveHourClock)
 
-    // `by` only from a mode switch (LayoutService.modeDndTransition); every
-    // other caller - the tiles, the launcher, IPC, the focus mode - leaves it
-    // out, and the Do Not Disturb set is the user's.
+    // `by` only from Focus (AdaptiveService.setFocus); every other caller -
+    // the tiles, the launcher, IPC - leaves it out, and the Do Not Disturb set
+    // is the user's.
     function setDnd(mode, by) {
         const current = Date.now()
         let until = 0
@@ -141,8 +141,6 @@ Singleton {
         dndMode = mode
         dndUntil = until
         dndBy = Logic.dndOwner(mode, by)
-        // Any change answers what a reboot asked (`resumeModeDnd`).
-        dndEndedBy = ""
         now = Date.now()
         saveState()
         scheduleExpiry()
@@ -255,7 +253,7 @@ Singleton {
     // ---- what came while it was quiet -----------------------------------------
     //
     // "3 notifications - Came in while Do Not Disturb was on", once, when Do
-    // Not Disturb or the automatic muting ends - leaving gaming, the hour run
+    // Not Disturb or the automatic muting ends - Focus over, the hour run
     // out, the share or the video over - with "Show" opening the centre.
     // Settings > Notifications, off by default. Counted only while it is on:
     // the ones that would have popped up and were held back, of which the
@@ -469,12 +467,6 @@ Singleton {
     // works them out.
     function ruleRows() { return Logic.ruleRows(appRules, history, root.describe) }
 
-    // The mode whose manual Do Not Disturb this boot's start ended, until the
-    // mode in use has been asked (`resumeModeDnd`); "" otherwise.
-    property string dndEndedBy: ""
-    // A `resumeModeDnd` that came before the state was read.
-    property string pendingResume: ""
-
     function loadState() {
         let migratedNow = false
         try {
@@ -487,20 +479,20 @@ Singleton {
             // after a restart. A *timed* one is a promise about the clock
             // instead - "until six tomorrow" means six tomorrow whether or not
             // the machine slept in between - so those two are left alone.
-            // A mode's own is the mode's promise, not the session's: it comes
-            // back while that mode is still in use (`resumeModeDnd`).
+            // One a mode owned (gaming's, before round 20) is released
+            // (Logic.dndAtBoot) and written back off.
             const restored = Logic.dndAtBoot(dnd.mode, dnd.by, dnd.boot, bootId)
             dndMode = restored.mode
             dndUntil = Number(dnd.until) || 0
             dndBy = restored.by
-            dndEndedBy = restored.ended
+            if (String(dnd.by || "").length && restored.by !== dnd.by && restored.mode === "off") migratedNow = true
             const rules = parsed.appRules || {}
             const clean = {}
             for (const key in rules) if (Logic.isRule(rules[key])) clean[key] = rules[key]
             // A browser's rule from before its sites were apps of their own
             // goes to Teams and Outlook as well, once (Source.migrateRules).
             const migrated = Source.migrateRules(clean, parsed.rulesVersion)
-            migratedNow = migrated.version !== (Number(parsed.rulesVersion) || 0)
+            migratedNow = migratedNow || migrated.version !== (Number(parsed.rulesVersion) || 0)
             appRules = migrated.rules
             rulesVersion = migrated.version
             const sounds = parsed.appSounds || {}
@@ -510,7 +502,6 @@ Singleton {
         } catch (error) {
             dndMode = "off"
             dndBy = ""
-            dndEndedBy = ""
             appRules = ({})
             rulesVersion = Source.RULES_VERSION
             appSounds = ({})
@@ -520,7 +511,6 @@ Singleton {
             dndMode = earlyState.mode
             dndUntil = earlyState.until
             dndBy = earlyState.by || ""
-            dndEndedBy = ""
             appRules = Object.assign({}, appRules, earlyState.rules)
             appSounds = Object.assign({}, appSounds, earlyState.sounds || {})
             earlyState = null
@@ -530,30 +520,6 @@ Singleton {
         if (migratedNow) Qt.callLater(saveState)
         now = Date.now()
         scheduleExpiry()
-        // Its setDnd writes the file: not from inside the load either.
-        if (pendingResume.length) Qt.callLater(root.resumePending)
-    }
-
-    // Asked once by LayoutService with the mode in use, once the layout has
-    // been read: a manual Do Not Disturb that this boot's start ended is that
-    // mode's again while the mode is still the one in use, owner and all, so
-    // leaving it ends it as before. Any change of Do Not Disturb made before
-    // it asks answers the question instead. True when it turned it on.
-    function resumeModeDnd(mode) {
-        if (!stateLoaded) {
-            pendingResume = String(mode || "")
-            return false
-        }
-        const owner = dndEndedBy
-        dndEndedBy = ""
-        if (!owner.length || owner !== mode || dndActive) return false
-        setDnd("manual", owner)
-        return true
-    }
-    function resumePending() {
-        const mode = pendingResume
-        pendingResume = ""
-        if (mode.length) resumeModeDnd(mode)
     }
 
     // The clock read again: at the expiry, and once a minute while a timed

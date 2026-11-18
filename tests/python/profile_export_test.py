@@ -41,9 +41,9 @@ def run(*argv):
     return status, json.loads(lines[-1]) if lines else {}
 
 
-def js_list(name):
-    """The strings of `var NAME = [...]` in services/profile/ProfileLogic.js."""
-    text = (ROOT / "services" / "profile" / "ProfileLogic.js").read_text(encoding="utf-8")
+def js_list(name, source=None):
+    """The strings of `var NAME = [...]` in services/profile/ProfileLogic.js (or `source`)."""
+    text = (source or ROOT / "services" / "profile" / "ProfileLogic.js").read_text(encoding="utf-8")
     match = re.search(r"^var " + name + r" = \[(.*?)\]", text, re.S | re.M)
     return re.findall(r'"([^"]+)"', match.group(1)) if match else []
 
@@ -73,7 +73,8 @@ for entry in global_settings:
     check(module.dropped(entry) and module.dropped(entry + ".leaf"),
           "the export drops %s (and what is under it), as ProfileLogic.GLOBAL_SETTINGS does" % entry)
 check(not module.dropped("displayX") and not module.dropped("notch.displayOsd"), "a group is matched whole")
-check(set(js_list("MODE_SCOPED")) == module.MODE_SCOPED, "the mode-scoped leaves are ProfileLogic.MODE_SCOPED")
+check(js_list("DESKTOP_KEYS", ROOT / "services" / "LayoutLogic.js") == list(module.DESKTOP),
+      "the desktop's fields are LayoutLogic.DESKTOP_KEYS")
 
 # The shipped profiles themselves: edited by hand as well as written by the
 # export, and a global setting in one is set on every machine that uses it.
@@ -120,10 +121,9 @@ with tempfile.TemporaryDirectory() as temp:
         "lock": {"fingerprint": "on", "showAvatar": True},
     }
     layout = {
-        "configVersion": 3, "activeProfile": "default", "activeMode": "work",
-        "profiles": {"default": {"label": "Default", "modes": {
-            "work": {"widgets": [], "groups": [], "screens": ["DP-1"], "desktopMode": "notch",
-                     "appearance": {"blurStrength": 0.9, "gapsIn": 3}}}}},
+        "configVersion": 4, "activeProfile": "default",
+        "profiles": {"default": {"label": "Default", "widgets": [], "groups": [], "screens": ["DP-1"],
+                                 "desktopMode": "notch", "bar": {"left": []}}},
         "notch": {"collapsed": [], "expanded": []}, "notchPresets": [], "lock": {"lock": []},
     }
     write_json(shell / "settings.json", settings)
@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory() as temp:
     status, answer = run("--name", "test", "--out", str(out))
     check(status == 0 and answer.get("ok") is True, "a clean setup exports: %r" % answer)
     profile = json.loads((out / "profile.json").read_text(encoding="utf-8"))
-    check(profile["id"] == "test" and profile["configVersion"] == 1, "under the name asked for, with a configVersion")
+    check(profile["id"] == "test" and profile["configVersion"] == 2, "under the name asked for, with a configVersion")
     weather = profile["settings"]["weather"]
     check("lat" not in weather and "lon" not in weather and "locationName" not in weather,
           "the place and its coordinates are dropped")
@@ -158,8 +158,8 @@ with tempfile.TemporaryDirectory() as temp:
     check("onboarding" not in profile["settings"] and "colorPicker" not in profile["settings"],
           "onboarding and the colour history are dropped")
     check("configVersion" not in profile["settings"], "settings.json's own version is not a setting")
-    check("blurStrength" not in profile["settings"]["appearance"] and "gapsIn" not in profile["settings"]["appearance"],
-          "the mode-scoped appearance travels with the modes, not with the settings")
+    check(profile["settings"]["appearance"].get("blurStrength") == 0.9 and profile["settings"]["appearance"].get("gapsIn") == 3,
+          "the blur and the gaps are settings like the rest since the modes went")
     check(profile["settings"]["appearance"]["accent"] == "#50e2cb", "the accent is a setting")
     check(profile["settings"]["appearance"]["accentFromWallpaper"] is False,
           "as it is set: taken from the wallpaper, it would be another machine's first image's")
@@ -178,7 +178,8 @@ with tempfile.TemporaryDirectory() as temp:
     check(profile["settings"]["lock"] == {"showAvatar": True}, "and so is the fingerprint reader, the rest of the lock screen is not")
     check("autoLocate" not in weather, "asking where this machine is goes with the place")
     check(profile["label"] == "Default", "the label is the profile's own")
-    check(profile["modes"]["work"]["appearance"] == {"blurStrength": 0.9, "gapsIn": 3}, "the modes keep their appearance")
+    check("modes" not in profile and profile["desktopMode"] == "notch" and profile["screens"] == ["DP-1"]
+          and profile["bar"] == {"left": []}, "the desktop's fields at the top, as the profile has them")
     check(profile["defaultApps"] == {"terminal": "Alacritty.desktop", "files": "org.kde.dolphin.desktop"},
           "the session's terminal and file manager")
     check(profile.get("fastfetch") == {"config": "fastfetch.jsonc", "logo": "saturn.txt"}, "fastfetch named")
@@ -249,8 +250,8 @@ with tempfile.TemporaryDirectory() as temp:
                            "wallpaper": {"path": str(home / "Pictures" / "other.webp")}},
               "notch": {"collapsed": [{"id": "n1", "items": [{"type": "clock"}]}], "expanded": []},
               "lock": {"lock": [{"id": "l1", "items": [{"type": "clock"}]}]}}
-    two = dict(layout, profiles=dict(layout["profiles"], studio={"label": "Studio", "modes": {}, "state": stored},
-                                     bare={"label": "Bare", "modes": {}}))
+    two = dict(layout, profiles=dict(layout["profiles"], studio={"label": "Studio", "desktopMode": "pills", "state": stored},
+                                     bare={"label": "Bare", "desktopMode": "pills"}))
     write_json(shell / "layout.json", two)
     write_json(shell / "settings.json", settings)
     status, answer = run("--name", "studio", "--profile", "studio", "--out", str(base / "studio"))
@@ -264,6 +265,13 @@ with tempfile.TemporaryDirectory() as temp:
     status, answer = run("--profile", "bare", "--out", str(base / "bare"))
     check(status == 1 and "no state" in answer.get("error", "") and not (base / "bare").exists(),
           "one that keeps no state yet is refused rather than given the settings in use: %r" % answer)
+
+    # ---- a layout from before v4 ------------------------------------------------
+    write_json(shell / "layout.json", dict(layout, configVersion=3, activeMode="work",
+                                           profiles={"default": {"label": "Default", "modes": {"work": {}}}}))
+    status, answer = run("--out", str(base / "old"))
+    check(status == 1 and "before v4" in answer.get("error", "") and not (base / "old").exists(),
+          "a layout with modes is refused until the shell has migrated it: %r" % answer)
 
     # ---- nothing to export -----------------------------------------------------
     write_json(shell / "layout.json", dict(layout, activeProfile="gone", profiles={}))

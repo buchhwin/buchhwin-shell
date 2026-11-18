@@ -1,0 +1,73 @@
+{
+  "configVersion": 3,
+  "activeProfile": "default",
+  "activeMode": "work",
+  "profiles": {
+    "default": {
+      "label": "Default",
+      "builtin": "default",
+      "modes": {
+        "minimal": {
+          "widgets": [
+            { "id": "clock-DP-1", "type": "clock", "screen": "DP-1", "anchorX": "right", "x": 0.98, "y": 0.02,
+              "scale": 1, "size": "small", "style": "minimal", "visible": true, "group": "", "options": {} }
+          ],
+          "groups": [], "screens": ["DP-1"], "desktopMode": "widgets",
+          "appearance": { "gapsIn": 2 }
+        },
+        "work": {
+          "widgets": [
+            { "id": "clock-DP-1", "type": "clock", "screen": "DP-1", "anchorX": "right", "x": 0.9, "y": 0.1,
+              "scale": 1, "size": "small", "style": "card", "visible": true, "group": "group-DP-1", "options": {} },
+            { "id": "date-DP-1", "type": "date", "screen": "DP-1", "anchorX": "right", "x": 0.9, "y": 0.2,
+              "scale": 1, "size": "small", "style": "card", "visible": true, "group": "group-DP-1", "options": {} }
+          ],
+          "groups": [
+            { "id": "group-DP-1", "screen": "DP-1", "anchorX": "right", "x": 0.9, "y": 0.1,
+              "scale": 1, "style": "capsule", "visible": true, "members": ["clock-DP-1", "date-DP-1"] }
+          ],
+          "screens": ["DP-1", "HDMI-A-1"],
+          "desktopMode": "pills",
+          "bar": {
+            "reserve": true, "fullscreen": "hide", "scale": 1, "style": "bar", "position": "attached",
+            "edge": "top", "panelSpot": "end", "notificationSpot": "widget", "screens": [],
+            "left": [{ "id": "pill-1", "items": [{ "type": "workspace", "display": "full", "size": "small", "w": 1, "h": 1, "options": {} }] }],
+            "center": [{ "id": "pill-2", "items": [{ "type": "clock", "display": "full", "size": "medium", "w": 1, "h": 1, "options": {} }] }],
+            "right": []
+          },
+          "quick": { "quick": [{ "id": "quick-1", "items": [{ "type": "wifi", "display": "full", "size": "small", "w": 2, "h": 1, "options": {} }] }] },
+          "appearance": { "blurStrength": 0.25, "gapsIn": 3, "gapsOut": 7, "animationMode": "reduced" },
+          "dnd": true
+        }
+      },
+      "state": {
+        "settings": { "appearance": { "accent": "#123456", "theme": "dark" }, "bar": { "visibility": "always" } },
+        "notch": { "collapsed": [{ "id": "notch-1", "items": [{ "type": "clock" }] }], "expanded": [] }
+      }
+    },
+    "studio": {
+      "label": "Studio",
+      "modes": {
+        "minimal": {
+          "widgets": [], "groups": [], "screens": ["DP-1"], "desktopMode": "notch",
+          "appearance": { "blurStrength": 0.75, "windowRadius": 4 }
+        }
+      },
+      "state": { "settings": { "appearance": { "accent": "#abcdef", "blurStrength": 0.1 } } }
+    },
+    "fresh": { "label": "Fresh", "modes": {} },
+    "nothing": {
+      "label": "Nothing",
+      "builtin": "nothing",
+      "modes": {
+        "work": { "widgets": [], "groups": [], "screens": [], "desktopMode": "notch", "appearance": { "panelOpacity": 1 } },
+        "gaming": { "widgets": [], "groups": [], "screens": [], "desktopMode": "pills" }
+      }
+    }
+  },
+  "notch": { "collapsed": [{ "id": "notch-1", "items": [{ "type": "clock" }] }], "expanded": [] },
+  "notchPresets": [],
+  "dock": { "left": [], "center": [], "right": [], "pins": ["@files"] },
+  "lock": { "lock": [] },
+  "adopted": ["modeAppearance", "dashboardAgenda", "profileState"]
+}

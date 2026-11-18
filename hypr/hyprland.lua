@@ -273,9 +273,9 @@ hl.bind(keyFor("SUPER + B"), exec(browser), { description = "Web browser" })
 hl.bind(keyFor("SUPER + E"), exec(fileManager), { description = "File manager" })
 hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
 hl.bind(keyFor("SUPER + ALT + E"), shell("editor toggle"), { description = "Layout editor" })
-hl.bind(keyFor("SUPER + ALT + D"), shell("desktop cycleMode"), { description = "Desktop mode: widgets, bar, notch" })
-hl.bind(keyFor("SUPER + ALT + P"), shell("mode cycle"), { description = "Mode: minimal, work, gaming, laptop, desk" })
-hl.bind(keyFor("SUPER + P"), shell("profile toggle"), { description = "Profiles and modes" })
+hl.bind(keyFor("SUPER + ALT + D"), shell("desktop cycleMode"), { description = "Desktop mode: bar, notch, none" })
+hl.bind(keyFor("SUPER + ALT + P"), shell("profile cycle"), { description = "Next profile" })
+hl.bind(keyFor("SUPER + P"), shell("profile toggle"), { description = "Profiles" })
 -- The display switcher (laptop only, duplicate, extend, external only), and
 -- the projector key, which moves on to the next choice while it is open.
 hl.bind(keyFor("SUPER + SHIFT + P"), shell("displays toggleSwitcher"), { description = "Display switcher" })

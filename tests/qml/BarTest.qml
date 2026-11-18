@@ -10,8 +10,8 @@ ShellRoot {
         return { left: describe("left"), center: describe("center"), right: describe("right") }
     }
 
-    // A layout file has two levels since v3; the bar belongs to a mode.
-    function mode(config, name) { return L.modeConfig(config, "default", name) }
+    // The bar belongs to a profile's desktop.
+    function mode(config, name) { return L.desktopOf(config, name) }
 
     Component.onCompleted: {
         // Defaults and sanitizing
@@ -44,47 +44,48 @@ ShellRoot {
         T.eq(L.sanitizeBar({ edge: "sideways" }).edge, "top", "an edge nobody knows is the top")
         T.eq(L.copyBar(L.sanitizeBar({ edge: "bottom" })).edge, "bottom", "operations keep the edge")
         T.eq(L.addPill(L.sanitizeBar({ edge: "bottom" }), "left", "clock").edge, "bottom", "editing pills keeps it too")
-        T.eq(mode(L.sanitize({ profiles: { default: { modes: { work: { bar: { edge: "bottom", left: [], center: [], right: [] } } } } } }), "work")
-             .bar.edge, "bottom", "and a mode carries it")
+        T.eq(mode(L.sanitize({ profiles: { work: { bar: { edge: "bottom", left: [], center: [], right: [] } } } }), "work")
+             .bar.edge, "bottom", "and a profile carries it")
         T.eq([L.sanitizeBar({ style: "bar", position: "attached" }).style, L.sanitizeBar({ style: "bar", position: "attached" }).position], ["bar", "attached"], "style and position kept")
         T.eq([L.sanitizeBar({ style: "island", position: 3 }).style, L.sanitizeBar({ style: "island", position: 3 }).position], ["pills", "floating"], "unknown style and position fall back")
         T.eq(L.copyBar(L.sanitizeBar({ style: "bar", position: "attached" })).position, "attached", "operations keep the style")
         T.eq(L.addPill(L.sanitizeBar({ style: "bar" }), "left", "clock").style, "bar", "editing pills keeps the bar style")
-        T.eq(mode(L.sanitize({ profiles: { default: { modes: { work: { desktopMode: "pills", bar: { style: "bar", position: "attached", left: [], center: [], right: [] } } } } } }), "work").bar.position, "attached", "a mode keeps the bar position")
+        T.eq(mode(L.sanitize({ profiles: { work: { desktopMode: "pills", bar: { style: "bar", position: "attached", left: [], center: [], right: [] } } } }), "work").bar.position, "attached", "a profile keeps the bar position")
         T.eq(L.sanitizeBar({ left: [{ id: "m", items: [{ type: "nowPlaying", display: "expanded" }] }] }).left[0].items[0].display, "expanded", "expanded display kept")
         T.eq(shape(L.sanitizeBar({ left: [], center: [], right: [] })), { left: [], center: [], right: [] }, "an emptied bar stays empty")
 
-        // Mode integration. The stored field was called `mode` until v3 and is
+        // Profile integration. The stored field was called `mode` until v3 and is
         // read either way, so a hand-restored file still works.
-        const config = L.sanitize({ activeMode: "work", profiles: { default: { modes: {
-            work: { widgets: [], groups: [], desktopMode: "pills" }, minimal: { mode: "weird" } } } } })
+        const config = L.sanitize({ profiles: {
+            work: { widgets: [], groups: [], desktopMode: "pills" }, minimal: { mode: "weird" } } })
         T.eq(mode(config, "work").desktopMode, "pills", "desktop mode kept")
-        T.eq(mode(config, "minimal").desktopMode, "widgets", "an unknown desktop mode falls back to widgets")
+        T.eq(mode(config, "minimal").desktopMode, "notch", "an unknown desktop mode falls back to the template's, the notch")
         T.eq(shape(mode(config, "minimal").bar), shape(L.defaultBar()), "missing bar gets defaults")
-        const notchConfig = L.sanitize({ profiles: { default: { modes: { work: { desktopMode: "notch",
-            bar: { left: [{ id: "x", items: [{ type: "battery" }] }], center: [], right: [] } } } } } })
+        const notchConfig = L.sanitize({ profiles: { work: { desktopMode: "notch",
+            bar: { left: [{ id: "x", items: [{ type: "battery" }] }], center: [], right: [] } } } })
         T.eq(mode(notchConfig, "work").desktopMode, "notch", "notch mode kept")
         T.eq(shape(mode(notchConfig, "work").bar).left, ["battery"], "custom pills kept in notch mode")
 
-        // Exactly one surface per mode
-        T.eq(L.DESKTOP_MODES, ["widgets", "pills", "notch"], "three exclusive modes, no \"both\"")
-        T.eq(L.desktopModeShows("widgets"), { widgets: true, bar: false, notch: false }, "widgets mode")
-        T.eq(L.desktopModeShows("pills"), { widgets: false, bar: true, notch: false }, "pills mode shows only the bar")
-        T.eq(L.desktopModeShows("notch"), { widgets: false, bar: false, notch: true }, "notch mode shows only the notch")
-        T.eq(L.desktopModeShows(undefined), { widgets: true, bar: false, notch: false }, "unknown mode like widgets")
-        T.ok(L.DESKTOP_MODES.every(mode => Object.keys(L.desktopModeShows(mode)).filter(key => L.desktopModeShows(mode)[key]).length === 1),
-             "every mode shows exactly one surface")
+        // At most one surface per desktop mode, and the widgets beside any
+        T.eq(L.DESKTOP_MODES, ["pills", "notch", "none"], "three exclusive modes, no \"both\", no \"widgets\"")
+        T.eq(L.desktopModeShows("none"), { widgets: true, bar: false, notch: false }, "none shows the widgets alone")
+        T.eq(L.desktopModeShows("pills"), { widgets: true, bar: true, notch: false }, "pills mode shows the bar and the widgets")
+        T.eq(L.desktopModeShows("notch"), { widgets: true, bar: false, notch: true }, "notch mode shows the notch and the widgets")
+        T.eq(L.desktopModeShows(undefined), { widgets: true, bar: false, notch: true }, "unknown mode like the template's notch")
+        T.ok(L.DESKTOP_MODES.every(mode => !(L.desktopModeShows(mode).bar && L.desktopModeShows(mode).notch)),
+             "no mode shows both the bar and the notch")
+        T.eq(L.desktopModeName("widgets"), "none", "a stored \"widgets\" migrates to none")
 
         // Migration of the removed "both" mode
         T.eq(L.desktopModeName("both"), "pills", "\"both\" migrates to the bar")
         T.eq([L.desktopModeName("pills"), L.desktopModeName("notch"), L.desktopModeName("island"), L.desktopModeName(undefined)],
-             ["pills", "notch", "widgets", "widgets"], "known modes kept, unknown ones fall back")
+             ["pills", "notch", "notch", "notch"], "known modes kept, unknown ones fall back")
         T.eq(L.desktopModeShows("both"), L.desktopModeShows("pills"), "an old \"both\" layout shows the bar")
-        T.eq([L.desktopModeLabel("widgets"), L.desktopModeLabel("pills"), L.desktopModeLabel("notch"), L.desktopModeLabel("both")],
-             ["Widgets", "Bar", "Notch", "Bar"], "mode labels")
-        const legacy = L.sanitize({ profiles: { default: { modes: { work: { desktopMode: "both",
+        T.eq([L.desktopModeLabel("none"), L.desktopModeLabel("pills"), L.desktopModeLabel("notch"), L.desktopModeLabel("both")],
+             ["None", "Bar", "Notch", "Bar"], "mode labels")
+        const legacy = L.sanitize({ profiles: { work: { desktopMode: "both",
             widgets: [{ id: "w", type: "clock", screen: "S" }],
-            bar: { left: [{ id: "p", items: [{ type: "battery" }] }], center: [], right: [] } } } } } })
+            bar: { left: [{ id: "p", items: [{ type: "battery" }] }], center: [], right: [] } } } })
         T.eq(mode(legacy, "work").desktopMode, "pills", "stored \"both\" migrates on load")
         T.eq(mode(legacy, "work").widgets.length, 1, "the widgets of a \"both\" layout survive")
         T.eq(shape(mode(legacy, "work").bar).left, ["battery"], "the pills of a \"both\" layout survive")

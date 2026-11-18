@@ -79,10 +79,10 @@ ShellRoot {
 
         // The two surfaces are the same surface: their ids never collide and
         // neither one's operations reach into the other.
-        const config = L.sanitize({ configVersion: 3, profiles: { default: { modes: { minimal: {} } } } })
-        const mode = L.modeConfig(config, "default", "minimal")
+        const config = L.sanitize({ configVersion: 4, profiles: { default: {} } })
+        const mode = L.desktopOf(config, "default")
         T.ok(mode.dashboard !== undefined && mode.quick !== undefined,
-             "a mode carries both surfaces")
+             "a profile's desktop carries both surfaces")
         T.eq(types(mode.dashboard), types(d), "the dashboard is filled in like the tiles are")
         T.ok(L.dashboardItems(mode.dashboard).every(card => card.id.indexOf("dashboard-") === 0),
              "and its ids are its own")

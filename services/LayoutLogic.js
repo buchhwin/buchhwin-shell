@@ -24,14 +24,19 @@ function sizeScale(size) {
 }
 var SCALE_MIN = 0.7
 var SCALE_MAX = 2.0
-// Desktop modes, exactly one at a time: floating widgets, the top bar (pill
-// or bar style) or a notch at the top centre (time only, a small overview on
-// hover).
-var DESKTOP_MODES = ["widgets", "pills", "notch"]
+// Desktop modes, exactly one at a time: the top bar (pill or bar style), a
+// notch at the top centre (time only, a small overview on hover) or neither.
+// Widgets are not one of them since round 20: they are desktop widgets of
+// their own, shown beside whichever of the three is chosen.
+var DESKTOP_MODES = ["pills", "notch", "none"]
 // Desktop mode names of older layouts. "both" showed widgets and the bar
-// together; it becomes the bar and keeps every widget and pill in the mode.
-var LEGACY_DESKTOP_MODES = { both: "pills" }
-var DESKTOP_MODE_LABELS = { widgets: "Widgets", pills: "Bar", notch: "Notch" }
+// together; it becomes the bar and keeps every widget and pill. "widgets"
+// was the desktop with nothing but its widgets, which "none" is now.
+var LEGACY_DESKTOP_MODES = { both: "pills", widgets: "none" }
+var DESKTOP_MODE_LABELS = { pills: "Bar", notch: "Notch", none: "None" }
+// What a profile without a desktop mode of its own shows: the template's
+// (config/profiles/default.json).
+var DEFAULT_DESKTOP_MODE = "notch"
 var ZONES = ["left", "center", "right"]
 // Pill item looks: full, icon (compact) and expanded (only some widgets
 // draw more, e.g. media with artist and controls; others treat it as full).
@@ -51,16 +56,17 @@ var GRID_MAX_H = 6
 var FULLSCREEN = ["hide", "show"]
 
 // A stored mode name as one of DESKTOP_MODES: legacy names migrate, unknown ones
-// become "widgets".
+// become the default.
 function desktopModeName(mode) {
     const migrated = LEGACY_DESKTOP_MODES[mode] || mode
-    return DESKTOP_MODES.indexOf(migrated) >= 0 ? migrated : "widgets"
+    return DESKTOP_MODES.indexOf(migrated) >= 0 ? migrated : DEFAULT_DESKTOP_MODE
 }
 
-// Which desktop surface a mode shows; exactly one of the three is true.
+// Which desktop surface a mode shows: the bar, the notch or neither. The
+// widgets show in every one.
 function desktopModeShows(mode) {
     const name = desktopModeName(mode)
-    return { widgets: name === "widgets", bar: name === "pills", notch: name === "notch" }
+    return { widgets: true, bar: name === "pills", notch: name === "notch" }
 }
 
 function desktopModeLabel(mode) {
@@ -133,42 +139,27 @@ function sanitizeGroup(group) {
     }
 }
 
-// ---- profiles and modes ----------------------------------------------------
-// Two levels. A **mode** is one of the five the user switches between -
-// minimal, work, gaming, laptop, docked - and holds a whole desktop: widgets,
-// groups, screens, which surface it shows, the bar, the quick panel, the
-// dashboard and the appearance it wants. A **profile** holds its own five of
-// them. `ProfileLogic` defines both words and which settings a mode owns.
-var MODE_NAMES = Profile.MODE_NAMES
+// ---- profiles ---------------------------------------------------------------
+// A **profile** is one whole desktop: widgets, groups, the screens they have
+// been made for, which surface it shows, the bar, the quick panel, the
+// dashboard and the launcher - its fields, at the top of the profile beside
+// its label - and everything else set with it in its `state`. Until round 20
+// it held five modes of these (config/migrations/v3_to_v4.js); `ProfileLogic`
+// says which settings a profile keeps.
 var DEFAULT_PROFILE = "default"
 var DEFAULT_PROFILE_LABEL = "Default"
+// The fields of a profile that are its desktop: what an edit changes, what
+// an undo step of one holds and what a Reset brings back.
+var DESKTOP_KEYS = ["widgets", "groups", "screens", "desktopMode", "bar", "quick", "dashboard", "launcher"]
 
-// A mode nobody has touched yet. It is what `modeConfig` hands back for a mode
-// that is not in the file, so every reader gets a whole object rather than a
-// hole - and it is not written anywhere, so a mode stays absent until the first
-// edit or the first materialize from its template.
-function emptyMode() {
-    return { widgets: [], groups: [], screens: [], desktopMode: "widgets", bar: defaultBar(),
-             quick: defaultQuick(), dashboard: defaultDashboard(), launcher: defaultLauncher(),
-             appearance: {} }
+// A desktop nobody has touched: the template's surface, no widgets.
+function emptyDesktop() {
+    return { widgets: [], groups: [], screens: [], desktopMode: DEFAULT_DESKTOP_MODE, bar: defaultBar(),
+             quick: defaultQuick(), dashboard: defaultDashboard(), launcher: defaultLauncher() }
 }
 
-// The settings this mode owns, from the one list in ProfileLogic. Values are
-// only kept when they are primitives and the key is on that list, so the file
-// can never smuggle a setting into a mode that the mode is not allowed to set.
-function sanitizeAppearance(appearance) {
-    const result = {}
-    if (!appearance || typeof appearance !== "object") return result
-    for (const leaf of Profile.MODE_SCOPED) {
-        const value = appearance[leaf]
-        if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
-            result[leaf] = value
-    }
-    return result
-}
-
-function sanitizeMode(mode) {
-    const source = mode && typeof mode === "object" ? mode : {}
+function sanitizeDesktop(desktop) {
+    const source = desktop && typeof desktop === "object" ? desktop : {}
     const widgets = (Array.isArray(source.widgets) ? source.widgets : [])
         .filter(widget => widget && widget.id !== undefined && widget.type !== undefined && widget.screen !== undefined)
         .map(sanitizeWidget)
@@ -181,48 +172,40 @@ function sanitizeMode(mode) {
     const groupIds = groups.map(group => group.id)
     for (const widget of widgets)
         if (widget.group.length && groupIds.indexOf(widget.group) < 0) widget.group = ""
-    const result = {
+    return {
         widgets: widgets,
         groups: groups,
         screens: (Array.isArray(source.screens) ? source.screens : []).map(String),
-        // `mode` was this field's name until v3, when the thing holding it
-        // became a mode itself. The migration renames it; reading both keeps a
-        // hand-edited or hand-restored file working.
+        // `mode` was this field's name until v3. The migrations rename it;
+        // reading both keeps a hand-edited or hand-restored file working.
         desktopMode: desktopModeName(source.desktopMode !== undefined ? source.desktopMode : source.mode),
         bar: sanitizeBar(source.bar),
         quick: sanitizeQuick(source.quick),
         dashboard: sanitizeDashboard(source.dashboard),
-        // A mode written before the launcher had a layout simply gets the
+        // A desktop written before the launcher had a layout simply gets the
         // default, the way one without a `quick` does - so no version bump and
         // no migration step, the same as `bar.screens` the round before.
-        launcher: sanitizeLauncher(source.launcher),
-        appearance: sanitizeAppearance(source.appearance)
+        launcher: sanitizeLauncher(source.launcher)
     }
-    // Whether entering it turns Do Not Disturb on (modeDnd), once the mode
-    // has a choice of its own: a mode without one keeps its template's, and
-    // a file from before the choice reads back exactly as it was.
-    if (typeof source.dnd === "boolean") result.dnd = source.dnd
+}
+
+// The desktop part of a profile, on its own.
+function desktopPart(profile) {
+    const result = {}
+    for (const key of DESKTOP_KEYS) if (profile && profile[key] !== undefined) result[key] = profile[key]
     return result
 }
 
 // `previous` is this profile in the config the caller started from, already
-// sanitized (see sanitize): a mode or a state still shared with it is taken
-// over unchecked, and one that comes out the same is that one.
+// sanitized (see sanitize): a desktop or a state still shared with it is
+// taken over unchecked, and one that comes out the same is that one.
 function sanitizeProfile(profile, previous) {
     const source = profile && typeof profile === "object" ? profile : {}
-    const modes = source.modes && typeof source.modes === "object" ? source.modes : {}
     const old = previous && typeof previous === "object" ? previous : null
-    const oldModes = old && old.modes ? old.modes : {}
-    const result = { label: typeof source.label === "string" && source.label.length ? source.label : "",
-                     modes: {} }
-    // Only the five: a mode name the shell has no template for has nothing to
-    // switch to it and nothing to reset it from.
-    for (const name of MODE_NAMES) {
-        if (modes[name] === undefined) continue
-        result.modes[name] = oldModes[name] !== undefined && modes[name] === oldModes[name]
-            ? oldModes[name] : keepParts(oldModes[name], sanitizeMode(modes[name]))
-    }
-    if (old && sameMembers(result.modes, oldModes)) result.modes = oldModes
+    const result = { label: typeof source.label === "string" && source.label.length ? source.label : "" }
+    const shared = old && DESKTOP_KEYS.every(key => source[key] === old[key])
+    const desktop = shared ? old : sanitizeDesktop(source)
+    for (const key of DESKTOP_KEYS) result[key] = shared ? old[key] : keep(old ? old[key] : undefined, desktop[key])
     // Which shipped profile this is (config/builtin-profiles/<id>), so it can
     // be told from a profile of the user's that happens to carry the same
     // name. Only written when set: the user's own profiles stay as they were.
@@ -241,7 +224,7 @@ function sanitizeProfile(profile, previous) {
 // The config is never changed in place: every change is a new object, handed
 // to LayoutService.config. A QML property given the very object it holds does
 // not notify, so a part that came out the same as before is handed back as
-// the object it was - and the notch, the dock and every mode's bar are not
+// the object it was - and the notch, the dock and every profile's bar are not
 // re-read on every screen for an edit somewhere else.
 
 // `after`, or `before` when the two say the same.
@@ -267,8 +250,8 @@ function sameMembers(a, b) {
 }
 
 // ---- a profile's own state ---------------------------------------------------
-// What a profile keeps beside its five modes: every setting that is a
-// profile's (ProfileLogic.isProfileSetting - not the machine's, not a mode's),
+// What a profile keeps beside its desktop: every setting that is a
+// profile's (ProfileLogic.isProfileSetting - not the machine's),
 // the notch and the lock screen. LayoutService stores it when a profile is
 // left and puts it back when the profile is entered again, so switching
 // brings back the panel colour and the notch as well as the layouts.
@@ -371,7 +354,7 @@ function knownSettings(leaves, defaultOf, allowed, valueOf) {
 // its step was handed - the one that step's change took away: a profile
 // removed (back now), or a built-in one Reset while another was in use (its
 // state dropped so the next entry brings the shipped setup; undone, the
-// user's own comes back with its modes). Changes and returns `stepConfig`,
+// user's own comes back with its desktop). Changes and returns `stepConfig`,
 // the step's own parsed copy.
 function withUndoStates(stepConfig, config, handed) {
     const kept = handed && typeof handed === "object" ? handed : {}
@@ -390,14 +373,13 @@ function withUndoStates(stepConfig, config, handed) {
 // profile) holds the whole layout without the states (LayoutService.
 // undoConfig); the stored states, the saved notch presets and the one-shot
 // markers are the config's at hand (withUndoStates and the lines below). Any
-// other step holds only what an edit can change - which mode was in use, that
-// mode and the one a switch went to (`modes.list`, null for one that was not
-// there yet), and the global surfaces (notch, dock, lock screen) - and is
-// laid over the config at hand: every other mode, every profile and every
-// state stays as it is now. A step of the whole layout per edit was 26 KB
-// with two profiles (19.10.), thirty steps deep, for a change to one pill.
-// Changes `step.config` of the step's own parsed copy; the rest of `config`
-// is shared, not changed.
+// other step holds only what an edit can change - the desktop of the profile
+// in use (`desktop`: its name and its desktop fields) and the global
+// surfaces (notch, dock, lock screen) - and is laid over the config at hand:
+// every other profile and every state stays as it is now. A step of the
+// whole layout per edit was 26 KB with two profiles (19.10.), thirty steps
+// deep, for a change to one pill. Changes `step.config` of the step's own
+// parsed copy; the rest of `config` is shared, not changed.
 function undoTarget(step, config) {
     const saved = step && step.config && typeof step.config === "object" ? step.config : {}
     const current = config && typeof config === "object" ? config : {}
@@ -408,72 +390,13 @@ function undoTarget(step, config) {
         return saved
     }
     const next = Object.assign({}, current, { profiles: Object.assign({}, current.profiles || {}) })
-    for (const key of ["activeMode", "notch", "dock", "lock"])
+    for (const key of ["notch", "dock", "lock"])
         if (saved[key] !== undefined) next[key] = saved[key]
-    const part = step && step.modes && typeof step.modes === "object" ? step.modes : {}
+    const part = step && step.desktop && typeof step.desktop === "object" ? step.desktop : {}
     const profile = typeof part.profile === "string" ? next.profiles[part.profile] : undefined
-    if (profile && part.list && typeof part.list === "object") {
-        const modes = Object.assign({}, profile.modes || {})
-        for (const name of Object.keys(part.list)) {
-            if (part.list[name]) modes[name] = part.list[name]
-            else delete modes[name]
-        }
-        next.profiles[part.profile] = Object.assign({}, profile, { modes: modes })
-    }
+    if (profile && part.value && typeof part.value === "object")
+        next.profiles[part.profile] = Object.assign({}, profile, desktopPart(part.value))
     return next
-}
-
-// The appearance every mode has now (`current`), on the config an undo step
-// brought back. A mode-scoped setting takes no undo step of its own - it is
-// changed in Settings, from the launcher, anywhere - so a Ctrl+Z in the editor
-// put back the gaps a mode had before an unrelated drag, while the gaps on
-// screen stayed: the next time the mode was entered, the user's change was
-// gone. Only a mode in both configs; one the step's own change replaced
-// (`owned`, { profile: [mode, ...] } - a Reset) keeps the step's, which is
-// what undoing it is for. Shares every other part with `config`. A mode's
-// Do Not Disturb choice (`dnd`, modeDnd) is set the same way, without a step,
-// and is kept the same way.
-function withCurrentAppearance(config, current, owned) {
-    const mine = owned && typeof owned === "object" ? owned : {}
-    const profiles = config && config.profiles ? config.profiles : {}
-    let nextProfiles = null
-    for (const name of Object.keys(profiles)) {
-        const now = modesOf(current, name)
-        const modes = profiles[name].modes || {}
-        const skip = Array.isArray(mine[name]) ? mine[name] : []
-        let nextModes = null
-        for (const mode of Object.keys(modes)) {
-            if (!now[mode] || skip.indexOf(mode) >= 0) continue
-            const appearance = now[mode].appearance || {}
-            const sameLook = keep(appearance, modes[mode].appearance) === appearance
-            if (sameLook && now[mode].dnd === modes[mode].dnd) continue
-            if (!nextModes) nextModes = Object.assign({}, modes)
-            const kept = Object.assign({}, modes[mode], { appearance: sameLook ? modes[mode].appearance : appearance })
-            if (typeof now[mode].dnd === "boolean") kept.dnd = now[mode].dnd
-            else delete kept.dnd
-            nextModes[mode] = kept
-        }
-        if (!nextModes) continue
-        if (!nextProfiles) nextProfiles = Object.assign({}, profiles)
-        nextProfiles[name] = Object.assign({}, profiles[name], { modes: nextModes })
-    }
-    return nextProfiles ? Object.assign({}, config, { profiles: nextProfiles }) : config
-}
-
-// The mode an undo step leaves in use. Every step holds the mode that was in
-// use when it was taken, but only the step of a switch the user made
-// (`modeSwitch`) takes the mode back. Any other keeps the mode in use now: it
-// differs from the step's only after an automatic switch (a monitor plugged
-// in), which takes no step - the machine chose that mode, and undoing an edit
-// made before it must not switch back under the user's hands. The same holds
-// for the user's switch once the machine has switched again since: the mode
-// it went to (`modeSwitch.to`) is no longer in use, and switching back to the
-// one before it would leave a docked laptop in Laptop.
-function modeAfterUndo(step, current) {
-    const switched = step && step.modeSwitch && step.config && typeof step.config.activeMode === "string"
-    if (!switched) return current
-    const to = step.modeSwitch.to
-    return typeof to === "string" && to.length && to !== current ? current : step.config.activeMode
 }
 
 // The settings an undo step puts back: the ones every step carries (`keys`,
@@ -490,74 +413,6 @@ function undoSettings(step, keys) {
     for (const key of Object.keys(own))
         if (own[key] !== undefined && own[key] !== null) restored[key] = own[key]
     return restored
-}
-
-// Do Not Disturb across a switch from mode `from` to mode `to` - by hand,
-// automatic or undone. A mode whose template turns it on (gaming's
-// `effects.dnd`) does so only when it finds it off, and then it is the
-// mode's (`by`, kept by NotificationService): leaving that mode turns it off
-// again, or hands it to the mode entered when that one turns it on too. One
-// the user set, or changed since the mode set it (any other change clears
-// `by`), is theirs and stays; so does one a mode found on. Entering with it
-// on already changes nothing - a running "1 hour" stays an hour. null leaves
-// it as it is; else `{ mode, by }` for NotificationService.setDnd.
-function dndOnModeChange(by, active, from, to, toEffects) {
-    if (from === to) return null
-    const wanted = turnsDndOn(toEffects) ? toEffects.dnd : ""
-    const owner = typeof by === "string" ? by : ""
-    if (active && owner.length && owner === from)
-        return wanted.length ? { mode: wanted, by: to } : { mode: "off", by: "" }
-    if (!active && wanted.length) return { mode: wanted, by: to }
-    return null
-}
-
-// Whether a mode's template turns Do Not Disturb on (`effects.dnd`, as
-// gaming's does). Only such a mode ever owns it (dndOnModeChange), so a switch
-// between two others has nothing to ask NotificationService - and a unit test
-// switching modes does not start the session's notification server.
-function turnsDndOn(effects) {
-    return !!(effects && typeof effects.dnd === "string" && effects.dnd.length && effects.dnd !== "off")
-}
-
-// The Do Not Disturb a mode turns on as it is entered, "" for none: its
-// template's (gaming's "manual", nothing for the other four), unless the mode
-// has a choice of its own (`dnd`, Settings > Profiles "Do Not Disturb in this
-// mode") - on takes the template's kind or else "manual", off is none.
-function modeDnd(mode, effects) {
-    const shipped = turnsDndOn(effects) ? effects.dnd : ""
-    if (!mode || typeof mode.dnd !== "boolean") return shipped
-    return mode.dnd ? (shipped.length ? shipped : "manual") : ""
-}
-
-// A mode's effects as dndOnModeChange and FocusLogic.dndOnFocus read them,
-// with the mode's own choice in them.
-function modeDndEffects(mode, effects) {
-    return Object.assign({}, effects || {}, { dnd: modeDnd(mode, effects) || "off" })
-}
-
-// Whether a mode of this name can own Do Not Disturb: its template turns it
-// on, or a profile's mode of that name chose to. Between two modes that
-// cannot there is nothing to ask (turnsDndOn's reason). Every profile counts,
-// not only the one in use: a profile switch keeps the mode, and with it a
-// Do Not Disturb that mode owns.
-function modeMayOwnDnd(config, name, effects) {
-    if (turnsDndOn(effects)) return true
-    const profiles = config && config.profiles ? config.profiles : {}
-    return Object.keys(profiles).some(profile => {
-        const mode = (profiles[profile].modes || {})[String(name)]
-        return !!mode && mode.dnd === true
-    })
-}
-
-// Do Not Disturb when the mode in use changes its choice (`wanted`, from
-// modeDnd): turned on, as entering the mode would - on and the mode's,
-// unless it is on already; turned off, the mode's own goes, and one the user
-// set stays. null leaves it; else `{ mode, by }` as dndOnModeChange.
-function dndOnModeChoice(by, active, mode, wanted) {
-    const owner = typeof by === "string" ? by : ""
-    const name = String(mode || "")
-    if (String(wanted || "").length) return active ? null : { mode: String(wanted), by: name }
-    return active && owner.length && owner === name ? { mode: "off", by: "" } : null
 }
 
 // What the profile in use gets once per start (LayoutService.settleActiveState):
@@ -588,24 +443,24 @@ function restoreStateLayout(config, state, previous) {
     return sanitize(next, previous)
 }
 
-// Rebuild a v3 layout from whitelisted primitive fields only.
+// Rebuild a v4 layout from whitelisted primitive fields only.
 //
 // `previous`, when given, is the config `config` was made from: a result of
 // this function, never changed in place since. A part of `config` that is
-// still one of previous's own objects - a profile, a mode or a state an edit
-// did not touch - is taken over as it is rather than checked again, and every
-// part that comes out the same as before is the previous object (see keep).
-// The result is the one a whole check would give; an edit of one pill used
-// to copy and check every profile's state and every mode.
+// still one of previous's own objects - a profile, a desktop or a state an
+// edit did not touch - is taken over as it is rather than checked again, and
+// every part that comes out the same as before is the previous object (see
+// keep). The result is the one a whole check would give; an edit of one
+// pill used to copy and check every profile's state and every desktop.
 function sanitize(config, previous) {
     const before = previous && typeof previous === "object" ? previous : {}
     // The notch, the dock and the lock screen at the top level are the ones
     // of the profile in use - each profile keeps its own copies in its state
     // (restoreStateLayout puts them back) - and the notch presets and the
     // adoption markers are global.
-    // A file without one of them simply gets the default, the way a mode without a
-    // `quick` does, so no version bump and no migration step is needed.
-    const result = { configVersion: 3, activeProfile: DEFAULT_PROFILE, activeMode: MODE_NAMES[0],
+    // A file without one of them simply gets the default, the way a profile
+    // without a `quick` does, so no version bump and no migration step is needed.
+    const result = { configVersion: 4, activeProfile: DEFAULT_PROFILE,
                      profiles: {}, notch: defaultNotch(), notchPresets: [], dock: defaultDock(), lock: defaultLock(), adopted: [] }
     if (!config || typeof config !== "object") return result
     // A part shared with `previous` is previous's; any other is checked.
@@ -620,8 +475,6 @@ function sanitize(config, previous) {
     result.lock = part("lock", lock => lock ? sanitizeLock(lock) : defaultLock())
     if (typeof config.activeProfile === "string" && config.activeProfile.length)
         result.activeProfile = config.activeProfile
-    if (typeof config.activeMode === "string" && MODE_NAMES.indexOf(config.activeMode) >= 0)
-        result.activeMode = config.activeMode
     const profiles = config.profiles && typeof config.profiles === "object" ? config.profiles : {}
     const oldProfiles = before.profiles && typeof before.profiles === "object" ? before.profiles : {}
     for (const name of Object.keys(profiles)) {
@@ -630,16 +483,16 @@ function sanitize(config, previous) {
     }
     // A file with no profile at all still has one to be in, and the active
     // profile always names a profile that exists - otherwise every read falls
-    // through to `emptyMode` and the user's desktop is simply gone.
+    // through to `emptyDesktop` and the user's desktop is simply gone.
     if (!Object.keys(result.profiles).length)
-        result.profiles[DEFAULT_PROFILE] = { label: DEFAULT_PROFILE_LABEL, modes: {} }
+        result.profiles[DEFAULT_PROFILE] = sanitizeProfile({ label: DEFAULT_PROFILE_LABEL })
     if (!result.profiles[result.activeProfile])
         result.activeProfile = Object.keys(result.profiles)[0]
     if (before.profiles && sameMembers(result.profiles, oldProfiles)) result.profiles = oldProfiles
     return result
 }
 
-// ---- reading the two levels ------------------------------------------------
+// ---- reading profiles ---------------------------------------------------------
 
 function profileNames(config) {
     return Object.keys(config && config.profiles ? config.profiles : {})
@@ -650,95 +503,86 @@ function profileLabel(config, name) {
     return profile && profile.label ? profile.label : String(name || "")
 }
 
-// The modes of one profile, always an object.
-function modesOf(config, profileName) {
+// The desktop of one profile: the profile itself, which carries every
+// desktop field once sanitized. A profile that is not in the file reads as
+// an empty desktop rather than as nothing at all.
+function desktopOf(config, profileName) {
     const profile = config && config.profiles ? config.profiles[String(profileName)] : null
-    return profile && profile.modes ? profile.modes : {}
-}
-
-// The configuration of one mode of one profile. A mode that is not in the file
-// reads as an empty one rather than as nothing at all.
-function modeConfig(config, profileName, modeName) {
-    const modes = modesOf(config, profileName)
-    return modes[String(modeName)] || emptyMode()
+    return profile && Array.isArray(profile.widgets) ? profile : emptyDesktop()
 }
 
 // ---- changing the profile level --------------------------------------------
-// All four return a new config and never mutate the input. None of them touches
-// the notch, the dock or the lock screen in use, the notch presets or the
-// adoption markers: the first three are the profile in use's (LayoutService
-// copies them into its state and back), the other two are global.
+// All of these return a new config and never mutate the input. None of them
+// touches the notch, the dock or the lock screen in use, the notch presets or
+// the adoption markers: the first three are the profile in use's
+// (LayoutService copies them into its state and back), the other two are
+// global.
 
 function copyConfig(config) {
     return JSON.parse(JSON.stringify(config))
 }
 
-// ---- one mode at a time -------------------------------------------------------
-// Almost every change is to the mode in use or to the global surfaces beside
-// it. These change that much and share everything else with the config they
-// start from (a sanitize result), which sanitize then takes over unchecked.
+// ---- one desktop at a time -----------------------------------------------------
+// Almost every change is to the desktop in use or to the global surfaces
+// beside it. These change that much and share everything else with the
+// config they start from (a sanitize result), which sanitize then takes over
+// unchecked.
 
-// One edit, the way LayoutService makes every edit: `callback(mode, next)`
-// changes `mode` - a copy of the mode `modeName` of the profile, an empty one
-// when it is not in the file yet - and may replace the global surfaces on
-// `next` (notch, dock, lock screen, notch presets, markers), which are copies
-// too. Nothing else on `next` is the callback's: the other modes and
-// profiles are `config`'s own objects. The result is the one a whole copy
-// and a whole check would give, with every part that did not change the
-// object it was.
-function edit(config, profileName, modeName, callback) {
+// One edit, the way LayoutService makes every edit: `callback(desktop, next)`
+// changes `desktop` - a copy of the profile's desktop fields - and may
+// replace the global surfaces on `next` (notch, dock, lock screen, notch
+// presets, markers), which are copies too. Nothing else on `next` is the
+// callback's: the other profiles are `config`'s own objects. The result is
+// the one a whole copy and a whole check would give, with every part that did
+// not change the object it was.
+function edit(config, profileName, callback) {
     const name = String(profileName)
     const source = config && config.profiles ? config.profiles[name] : null
-    const profile = source || { label: DEFAULT_PROFILE_LABEL, modes: {} }
-    const modes = profile.modes || {}
-    const mode = copyConfig(modes[String(modeName)] || { widgets: [], groups: [], screens: [] })
+    const profile = source || { label: DEFAULT_PROFILE_LABEL }
+    const desktop = copyConfig(Object.assign({ widgets: [], groups: [], screens: [] }, desktopPart(profile)))
     const next = Object.assign({}, config)
     for (const key of ["notch", "notchPresets", "dock", "lock", "adopted"])
         if (config[key] !== undefined) next[key] = copyConfig(config[key])
     next.profiles = Object.assign({}, config.profiles)
-    next.profiles[name] = Object.assign({}, profile, { modes: Object.assign({}, modes, { [String(modeName)]: mode }) })
-    callback(mode, next)
+    callback(desktop, next)
+    next.profiles[name] = Object.assign({}, profile, desktopPart(desktop))
     return sanitize(next, config)
 }
 
-// The config with one mode replaced (and checked), the rest shared.
-function withMode(config, profileName, modeName, mode) {
+// The config with one profile's desktop replaced (and checked), the rest
+// shared.
+function withDesktop(config, profileName, desktop) {
     const name = String(profileName)
     const source = config && config.profiles ? config.profiles[name] : null
-    const profile = source || { label: DEFAULT_PROFILE_LABEL, modes: {} }
+    const profile = source || { label: DEFAULT_PROFILE_LABEL }
     const next = Object.assign({}, config, { profiles: Object.assign({}, config.profiles) })
-    next.profiles[name] = Object.assign({}, profile,
-        { modes: Object.assign({}, profile.modes || {}, { [String(modeName)]: mode }) })
+    next.profiles[name] = Object.assign({}, profile, desktopPart(desktop))
     return sanitize(next, config)
 }
 
-// A mode entered for the first time, before its widgets are made: the desktop
-// mode and the bar of its factory template. Without them a mode that is in
-// the file but has never been entered - one the appearance adoption made -
-// showed widgets where its template has a bar or the notch.
-function freshMode(template) {
-    const mode = { widgets: [], groups: [], screens: [] }
+// A desktop from the template (config/profiles/default.json): its desktop
+// mode and its bar. Its widgets are made per screen as each one is met
+// (LayoutService.ensureScreens).
+function freshDesktop(template) {
+    const desktop = { widgets: [], groups: [], screens: [] }
     // `desktopMode`, the layout file's own word for it; `mode` is what the
     // templates called it before.
-    const desktop = template ? template.desktopMode || template.mode : ""
-    if (desktop) mode.desktopMode = desktop
-    if (template && template.bar) mode.bar = copyConfig(template.bar)
-    return mode
+    const shown = template ? template.desktopMode || template.mode : ""
+    desktop.desktopMode = desktopModeName(shown || DEFAULT_DESKTOP_MODE)
+    if (template && template.bar) desktop.bar = copyConfig(template.bar)
+    return desktop
 }
 
-// A new profile starts with **no** modes. Each one is then materialized from
-// its factory template (`config/profiles/<mode>.json`) the first time it is
-// entered, which is what "copies from the factory state, not from Default"
-// means in practice - and it is the path a mode nobody had visited yet has
-// always taken.
-function addProfile(config, label) {
+// A new profile starts from the template, not from the profile in use: that
+// is what "copies from the factory state, not from Default" means.
+function addProfile(config, label, template) {
     const next = copyConfig(config)
     const name = Profile.uniqueName(label, Object.keys(next.profiles))
-    next.profiles[name] = { label: String(label || "").trim() || name, modes: {} }
+    next.profiles[name] = Object.assign({ label: String(label || "").trim() || name }, freshDesktop(template))
     return { config: sanitize(next), name: name }
 }
 
-// The other case: this profile as it stands, copied whole - its modes and
+// The other case: this profile as it stands, copied whole - its desktop and
 // its state. `state` is the one to copy: the caller passes the settings as
 // they are now when the source is the profile in use, whose stored state is
 // only as new as the last time it was left. Without one the source's own is
@@ -748,8 +592,8 @@ function duplicateProfile(config, source, label, state) {
     const from = next.profiles[String(source)]
     if (!from) return { config: sanitize(next), name: "" }
     const name = Profile.uniqueName(label, Object.keys(next.profiles))
-    next.profiles[name] = { label: String(label || "").trim() || name,
-                            modes: JSON.parse(JSON.stringify(from.modes || {})) }
+    next.profiles[name] = Object.assign({ label: String(label || "").trim() || name },
+                                        JSON.parse(JSON.stringify(desktopPart(from))))
     const kept = state || from.state
     if (kept) next.profiles[name].state = JSON.parse(JSON.stringify(kept))
     return { config: sanitize(next), name: name }
@@ -774,52 +618,49 @@ function removeProfile(config, name) {
     return sanitize(next)
 }
 
-// Back to the factory state, by emptying it: the next `ensureScreens` fills
-// each mode from its template again. One mode by name, or the whole profile.
+// Back to the factory state: the template's desktop (`template`,
+// config/profiles/default.json), whose widgets the next `ensureScreens`
+// makes again.
 //
-// A built-in profile has a state of its own to go back to - the modes it
-// shipped with - and `shipped` is those. A mode the shipped file does not
-// carry falls back to the factory template the usual way.
+// A built-in profile has a state of its own to go back to - the desktop it
+// shipped with - and `shipped` is that.
 //
 // The profile's stored state (settings, notch, lock screen) is not touched
 // here. A profile of the user's has no factory settings to go back to - the
 // factory state of a setting is its default, and resetting the layouts is not
 // a request to reset the accent - so it keeps its state. A built-in profile's
 // shipped state comes back through LayoutService.resetProfile.
-function resetProfile(config, name, modeName, shipped) {
+function resetProfile(config, name, shipped, template) {
     const next = copyConfig(config)
     const profile = next.profiles[String(name)]
     if (!profile) return sanitize(next)
-    const all = modeName === undefined || modeName === null || modeName === ""
-    if (profile.builtin && shipped && typeof shipped === "object") {
-        const modes = JSON.parse(JSON.stringify(shipped))
-        if (all) profile.modes = modes
-        else if (modes[String(modeName)] !== undefined) profile.modes[String(modeName)] = modes[String(modeName)]
-        else delete profile.modes[String(modeName)]
-        return sanitize(next)
-    }
-    if (all) profile.modes = {}
-    else delete profile.modes[String(modeName)]
+    for (const key of DESKTOP_KEYS) delete profile[key]
+    if (profile.builtin && shipped && typeof shipped === "object")
+        Object.assign(profile, JSON.parse(JSON.stringify(desktopPart(shipped))))
+    else
+        Object.assign(profile, freshDesktop(template))
     return sanitize(next)
 }
 
 // ---- built-in profiles -------------------------------------------------------
 // A profile the repository ships: config/builtin-profiles/<id>/profile.json,
 // written by scripts/profile-export.py. It is always in the layout file, marked
-// with `builtin: "<id>"`; its modes and its state are the user's to change like
-// any other profile's, and "Reset" brings back the shipped ones. The rest of
-// the file - the notch, its presets, the lock screen, the settings, the
+// with `builtin: "<id>"`; its desktop and its state are the user's to change
+// like any other profile's, and "Reset" brings back the shipped ones. The rest
+// of the file - the notch, its presets, the lock screen, the settings, the
 // default apps and fastfetch - is applied the first time the profile is
 // entered (LayoutService.startBuiltin) and becomes its state; after that the
 // profile keeps whatever the user makes of it.
 
 // The shipped file, whitelisted like everything else that is read: null when
-// it has no modes, because a built-in profile without them is nothing to add.
+// it has no desktop, because a built-in profile without one is nothing to
+// add. A file from before v4 (its desktops in `modes`) is one of those: the
+// repository ships the flat form only.
 function sanitizeBuiltinProfile(data, id) {
     if (!data || typeof data !== "object") return null
     const key = String(id || "")
     if (!key.length || Profile.slug(key) !== key) return null
-    if (!data.modes || typeof data.modes !== "object") return null
+    if (typeof data.desktopMode !== "string") return null
     const label = typeof data.label === "string" && data.label.trim().length ? data.label.trim().slice(0, 40) : key
     const apps = {}
     const sourceApps = data.defaultApps && typeof data.defaultApps === "object" ? data.defaultApps : {}
@@ -830,7 +671,7 @@ function sanitizeBuiltinProfile(data, id) {
     const profile = {
         id: key,
         label: label,
-        modes: sanitizeProfile({ modes: data.modes }).modes,
+        desktop: sanitizeDesktop(data),
         notch: sanitizeNotch(data.notch),
         notchPresets: sanitizeNotchPresets(data.notchPresets),
         lock: sanitizeLock(data.lock),
@@ -866,9 +707,9 @@ function builtinProfileName(config, id) {
 // The one exception is the Default profile. Every layout file has one (the
 // sanitizer makes it), and the shipped "default" is that profile rather than
 // a second one beside it: an unmarked "default" is adopted - marked, with its
-// label, its modes and its state kept. Only a file that is new (`fresh`: the
-// layout file was missing or empty, a first start) takes the shipped modes as
-// well, because there is nothing of the user's in it to keep yet.
+// label, its desktop and its state kept. Only a file that is new (`fresh`:
+// the layout file was missing or empty, a first start) takes the shipped
+// desktop as well, because there is nothing of the user's in it to keep yet.
 function addBuiltinProfiles(config, builtins, fresh) {
     const next = copyConfig(config)
     const added = []
@@ -876,15 +717,18 @@ function addBuiltinProfiles(config, builtins, fresh) {
         if (!data || typeof data.id !== "string" || !data.id.length) continue
         if (builtinProfileName(next, data.id).length) continue
         const own = next.profiles[data.id]
+        const desktop = JSON.parse(JSON.stringify(desktopPart(data.desktop || {})))
         if (data.id === DEFAULT_PROFILE && own && !own.builtin) {
             own.builtin = data.id
-            if (fresh === true) own.modes = JSON.parse(JSON.stringify(data.modes || {}))
+            if (fresh === true) {
+                for (const key of DESKTOP_KEYS) delete own[key]
+                Object.assign(own, desktop)
+            }
             added.push(data.id)
             continue
         }
         const name = Profile.uniqueName(data.id, Object.keys(next.profiles))
-        next.profiles[name] = { label: data.label || data.id, modes: JSON.parse(JSON.stringify(data.modes || {})),
-                                builtin: data.id }
+        next.profiles[name] = Object.assign({ label: data.label || data.id }, desktop, { builtin: data.id })
         added.push(name)
     }
     return { config: added.length ? sanitize(next) : config, added: added }
@@ -930,13 +774,12 @@ function uniqueId(prefix, taken) {
     return prefix + "-" + index
 }
 
-// What a screen the mode has not met yet is given: the mode's own widgets
-// kept for any screen (`screen: "*"` - how a shipped profile brings a desktop
-// of its own, the Nothing profile's cards), else the mode template's. The
-// "*" ones are never drawn themselves (placements match a screen by name);
-// each screen gets copies of them.
-function screenTemplate(mode, template) {
-    const own = mode && Array.isArray(mode.widgets) ? mode.widgets.filter(widget => widget && widget.screen === "*") : []
+// What a screen the profile has not met yet is given: its own widgets kept
+// for any screen (`screen: "*"` - how a shipped profile can bring a desktop
+// of its own), else the template's. The "*" ones are never drawn themselves
+// (placements match a screen by name); each screen gets copies of them.
+function screenTemplate(desktop, template) {
+    const own = desktop && Array.isArray(desktop.widgets) ? desktop.widgets.filter(widget => widget && widget.screen === "*") : []
     return own.length ? { widgets: own, groups: [] } : template
 }
 
@@ -1066,8 +909,8 @@ function sanitizeZones(config, zoneNames, maxH) {
 // ---- the notch --------------------------------------------------------
 // Two zones on the same zone -> pill -> item shape as the bar: the strip that
 // is always on screen, and the overview it opens into on hover. They live at
-// the top level of the layout file rather than inside a mode, because the
-// notch is the same in all five; each profile keeps its own copy in its state,
+// the top level of the layout file rather than inside a profile's desktop,
+// because there is one notch in use; each profile keeps its own copy in its state,
 // put back when the profile is entered (restoreStateLayout).
 //
 // They cannot live in settings.json, where the rest of the notch's options
@@ -1410,9 +1253,9 @@ const DASHBOARD = {
     leastOf: DashboardLogic.minSize,
     knows: DashboardLogic.isKnown
 }
-// The lock screen's own surface. It sits outside the modes for the same
-// reason the notch does: there is one lock screen, whatever a mode says about
-// monitors; each profile keeps its own copy in its state, like the notch. Its login block is not in here - avatar, name
+// The lock screen's own surface. It sits outside the desktop for the same
+// reason the notch does: there is one lock screen, whatever a desktop says
+// about monitors; each profile keeps its own copy in its state, like the notch. Its login block is not in here - avatar, name
 // and password field stay where they are, because the animation that carries
 // them to the centre while you type is an anchor margin, and an arranged cell
 // is an x and a y. Mixing the two is a whole afternoon.
@@ -1636,8 +1479,8 @@ function addLockItem(lock, type) { return addTile(LOCK, lock, type) }
 // ---- the dock ---------------------------------------------------------------
 // The dock's zones (shell/dock/Dock.qml): the bar's zone -> pill -> item shape,
 // so the bar's operations and the bar's editor serve it as well, plus the
-// dock's own pinned apps. Outside the modes like the notch - one dock in all
-// five - and kept in a profile's state. Its pill ids start with "dock-": the
+// dock's own pinned apps. Outside the desktop like the notch - one dock in
+// use - and kept in a profile's state. Its pill ids start with "dock-": the
 // layout editor finds the bar's pills and the dock's in one table of
 // rectangles (LayoutService.surfaceRects), and "pill-1" was both.
 //
@@ -1795,7 +1638,9 @@ function sanitizeDockPreset(preset) {
 }
 
 function sanitizeBar(bar) {
-    if (!bar || typeof bar !== "object") return defaultBar()
+    // The default checked like any stored bar, so a profile without one reads
+    // back the same the second time (its items get their sizes here).
+    if (!bar || typeof bar !== "object") return sanitizeBar(defaultBar())
     const result = {
         reserve: bar.reserve === undefined ? true : Boolean(bar.reserve),
         fullscreen: oneOf(bar.fullscreen, FULLSCREEN, "hide"),

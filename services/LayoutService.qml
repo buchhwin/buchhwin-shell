@@ -4,20 +4,19 @@ import Quickshell.Io
 import QtQuick
 import "LayoutLogic.js" as Logic
 import "launcher/LauncherCatalogue.js" as LauncherCatalogue
-import "profile/ProfileLogic.js" as Profile
 import "settings/ScopeLogic.js" as Scope
 import "bar/BarLogic.js" as BarLogic
 import "../config/migrations/Migrations.js" as Migrations
 
-// Desktop widget layout (layout.json, schema v3): two levels. A **profile**
-// holds its own five **modes** (minimal, work, gaming, laptop, docked), and a
-// mode holds a whole desktop - widgets and groups per monitor, which surface it
-// shows, the bar, the quick panel, the dashboard and the appearance it wants.
-// ProfileLogic defines both words and which settings a mode owns.
+// Desktop widget layout (layout.json, schema v4). A **profile** holds a whole
+// desktop - widgets and groups per monitor, which surface it shows, the bar,
+// the quick panel, the dashboard and the launcher - and the rest of what is
+// set with it in its state. Until round 20 it held five modes of these
+// (config/migrations/v3_to_v4.js); ProfileLogic says which settings a profile
+// keeps.
 //
-// "Desktop mode" is a third thing and keeps its own name here: `desktopMode` is
-// which surface a mode shows (widgets, bar or notch). It was called `mode`
-// until v3, when the thing holding it became a mode itself.
+// `desktopMode` is which surface the desktop shows beside its widgets: the
+// bar, the notch or neither.
 //
 // Migrations, undo and read-only protection as before.
 Singleton {
@@ -43,14 +42,12 @@ Singleton {
     property bool saveFailedWarned: false
     property bool editMode: false
     property var undoStack: []
-    property var templates: ({})
-    // The five modes every profile has, and the profiles themselves - the
-    // first list is fixed (each one has a factory template), the second is the
-    // user's.
-    readonly property var modeNames: Logic.MODE_NAMES
+    // The factory desktop (config/profiles/default.json): what a new profile
+    // and a Reset start from. null until it is read.
+    property var template: null
+    // The profiles, the user's list.
     readonly property var profileNames: Logic.profileNames(config)
     readonly property string activeProfile: config.activeProfile || Logic.DEFAULT_PROFILE
-    readonly property string activeMode: config.activeMode || Logic.MODE_NAMES[0]
     readonly property string activeProfileLabel: Logic.profileLabel(config, activeProfile)
     readonly property string layoutPath: Paths.configDir + "/layout.json"
     // The bound every grid cell in a layout file is sanitized against. A
@@ -62,21 +59,20 @@ Singleton {
     // used by notification popups to appear below the clock.
     property var placementRects: ({})
 
-    // The active mode of the active profile. A mode that is not in the file
-    // yet reads as an empty one rather than as nothing at all.
-    function modeConfig() {
-        return Logic.modeConfig(config, activeProfile, activeMode)
+    // The desktop of the active profile: the profile itself, every desktop
+    // field in it (LayoutLogic.desktopOf).
+    function activeDesktop() {
+        return Logic.desktopOf(config, activeProfile)
     }
 
     // ---- desktop mode and pill bar -----------------------------------------
-    readonly property string desktopMode: Logic.desktopModeName(modeConfig().desktopMode)
+    readonly property string desktopMode: Logic.desktopModeName(activeDesktop().desktopMode)
     readonly property string desktopModeLabel: Logic.desktopModeLabel(desktopMode)
     readonly property var shows: Logic.desktopModeShows(desktopMode)
-    readonly property bool widgetsShown: shows.widgets
     readonly property bool barShown: shows.bar
     // Desktop mode "notch": only the notch at the top centre (shell/notch).
     readonly property bool notchShown: shows.notch
-    readonly property var bar: modeConfig().bar || Logic.defaultBar()
+    readonly property var bar: activeDesktop().bar || Logic.defaultBar()
     readonly property var desktopModes: Logic.DESKTOP_MODES
     readonly property var zones: Logic.ZONES
     // Bottom edge of the pill bar per screen (screen-relative pixels), reported
@@ -87,12 +83,13 @@ Singleton {
     // reported by the notch: panels open centred below it.
     property var notchRects: ({})
 
-    // Exactly one surface at a time; legacy names like "both" are refused (a
-    // stored "both" migrates to "pills" when the layout is read).
+    // Exactly one surface at a time, the widgets beside any of them; legacy
+    // names like "both" and "widgets" are refused (stored, they migrate to
+    // "pills" and "none" when the layout is read).
     function setDesktopMode(name) {
         if (Logic.DESKTOP_MODES.indexOf(name) < 0 || readOnly) return false
         beginChange()
-        mutate(mode => { mode.desktopMode = name })
+        mutate(desktop => { desktop.desktopMode = name })
         save()
         return true
     }
@@ -107,7 +104,7 @@ Singleton {
         // changeDockLayout does.
         if (JSON.stringify(after) === JSON.stringify(bar)) return true
         beginChange()
-        mutate(mode => { mode.bar = after })
+        mutate(desktop => { desktop.bar = after })
         save()
         return true
     }
@@ -131,8 +128,8 @@ Singleton {
 
     // ---- the dock's zones and pins -------------------------------------------
     // The dock (shell/dock/Dock.qml) is laid out like the bar - zones of pills
-    // of widgets - and lives outside the modes like the notch: one dock in all
-    // five, kept in a profile's state. Its options are settings (dock.*).
+    // of widgets - and lives outside the desktop like the notch: one dock in
+    // use, kept in a profile's state. Its options are settings (dock.*).
     readonly property var dockLayout: config.dock || Logic.defaultDock()
     // False, with no undo step and no write, when the operation changed
     // nothing: a pin refused (the limit, an id no entry can have), a drag
@@ -145,7 +142,7 @@ Singleton {
         const after = Logic.copyDock(operation.apply(null, [Logic.copyDock(dockLayout)].concat(args)))
         if (JSON.stringify(after) === JSON.stringify(before)) return false
         beginChange()
-        mutate((mode, next) => { next.dock = after })
+        mutate((desktop, next) => { next.dock = after })
         save()
         return true
     }
@@ -160,10 +157,16 @@ Singleton {
     readonly property int dockPinLimit: Logic.DOCK_PIN_LIMIT
     readonly property bool dockPinsFull: (dockLayout.pins || []).length >= Logic.DOCK_PIN_LIMIT
 
-    // Which surface of pills the layout editor edits: "bar" or "dock". The
-    // functions below take it, so the editor's overlay, its inspector and its
-    // keys serve both; the bar's own names above stay for everything else.
+    // What the layout editor edits: "bar" (the desktop mode's surface, the
+    // bar or the notch), "dock" or "widgets". The functions below take the
+    // first two, so the editor's overlay, its inspector and its keys serve
+    // both; the bar's own names above stay for everything else.
     property string editTarget: "bar"
+    // Whether the editor is on the desktop widgets: chosen, or the desktop
+    // mode has no bar or notch to edit. Widgets show beside the bar and the
+    // notch since round 20, so this is a choice of the editor's, not of the
+    // desktop mode.
+    readonly property bool editsWidgets: editTarget === "widgets" || (editTarget === "bar" && !barShown && !notchShown)
     function zonesOf(target) { return target === "dock" ? dockLayout : bar }
     function changeZones(target, operation) {
         const args = Array.prototype.slice.call(arguments, 2)
@@ -231,8 +234,8 @@ Singleton {
         if (!preset || readOnly) return false
         const before = { "dock.enabled": SettingsService.value("dock.enabled") }
         for (const key of Logic.DOCK_PRESET_OPTIONS) before["dock." + key] = SettingsService.value("dock." + key)
-        beginChange(null, before)
-        mutate((mode, next) => { next.dock = Logic.dockFromPreset(next.dock, preset.layout) })
+        beginChange(before)
+        mutate((desktop, next) => { next.dock = Logic.dockFromPreset(next.dock, preset.layout) })
         const values = {}
         for (const key of Object.keys(preset.options)) values["dock." + key] = preset.options[key]
         if (enable === true) values["dock.enabled"] = true
@@ -247,8 +250,8 @@ Singleton {
     // editor: the editor is a full-screen surface with exclusive keyboard
     // focus, and so is the control center - two of them at once is the trap
     // that keeps Alt+Tab out of the panel system.
-    // The notch's two lists. Outside the modes, because the notch is the same
-    // in all five - the rest of its options are in settings.json, which
+    // The notch's two lists. Outside the desktop, because there is one notch
+    // in use - the rest of its options are in settings.json, which
     // cannot hold a list at all (see the note in LayoutLogic). This is the
     // notch in use; each profile keeps its own in its state and puts it back
     // here when it is entered (enterProfile).
@@ -261,7 +264,7 @@ Singleton {
         if (readOnly) return false
         const args = Array.prototype.slice.call(arguments, 1)
         beginChange()
-        mutate((mode, next) => {
+        mutate((desktop, next) => {
             next.notch = operation.apply(null, [next.notch || Logic.defaultNotch()].concat(args))
         })
         save()
@@ -305,7 +308,7 @@ Singleton {
         const preset = notchPreset(id)
         if (!preset || readOnly) return false
         beginChange()
-        mutate((mode, next) => { next.notch = Logic.copyNotch(preset.layout) })
+        mutate((desktop, next) => { next.notch = Logic.copyNotch(preset.layout) })
         const values = {}
         for (const key of Object.keys(preset.options)) values["notch." + key] = preset.options[key]
         if (Object.keys(values).length) SettingsService.setAll(values)
@@ -338,7 +341,7 @@ Singleton {
         return save()
     }
 
-    // The lock screen's grid. Outside the modes like the notch (and kept in a
+    // The lock screen's grid. Outside the desktop like the notch (and kept in a
     // profile's state like it): there is one lock screen whatever the desktop
     // mode says about monitors. The lock screen itself is another process and
     // only ever reads this file; it is arranged in Settings, on a preview,
@@ -351,7 +354,7 @@ Singleton {
         if (readOnly) return false
         const args = Array.prototype.slice.call(arguments, 1)
         beginChange()
-        mutate((mode, next) => {
+        mutate((desktop, next) => {
             next.lock = operation.apply(null, [next.lock || Logic.defaultLock()].concat(args))
         })
         save()
@@ -363,7 +366,7 @@ Singleton {
     function lockAdd(type) { return changeLockLayout(Logic.addLockItem, type) }
     function lockResetLayout() { return changeLockLayout(() => Logic.defaultLock()) }
 
-    readonly property var quick: modeConfig().quick || Logic.defaultQuick()
+    readonly property var quick: activeDesktop().quick || Logic.defaultQuick()
     readonly property var quickTypes: Logic.quickTypes(quick)
     readonly property var quickItems: Logic.quickItems(quick)
     property bool quickEditing: false
@@ -372,7 +375,7 @@ Singleton {
         if (readOnly) return false
         const args = Array.prototype.slice.call(arguments, 1)
         beginChange()
-        mutate(mode => { mode.quick = operation.apply(null, [mode.quick || Logic.defaultQuick()].concat(args)) })
+        mutate(desktop => { desktop.quick = operation.apply(null, [desktop.quick || Logic.defaultQuick()].concat(args)) })
         save()
         return true
     }
@@ -389,7 +392,7 @@ Singleton {
     // ---- the dashboard ------------------------------------------------------
     // The same surface as the control center's tiles, with its own catalogue:
     // one zone, one card per pill, each carrying its own grid size.
-    readonly property var dashboard: modeConfig().dashboard || Logic.defaultDashboard()
+    readonly property var dashboard: activeDesktop().dashboard || Logic.defaultDashboard()
     readonly property var dashboardTypes: Logic.dashboardTypes(dashboard)
     readonly property var dashboardItems: Logic.dashboardItems(dashboard)
     property bool dashboardEditing: false
@@ -398,7 +401,7 @@ Singleton {
         if (readOnly) return false
         const args = Array.prototype.slice.call(arguments, 1)
         beginChange()
-        mutate(mode => { mode.dashboard = operation.apply(null, [mode.dashboard || Logic.defaultDashboard()].concat(args)) })
+        mutate(desktop => { desktop.dashboard = operation.apply(null, [desktop.dashboard || Logic.defaultDashboard()].concat(args)) })
         save()
         return true
     }
@@ -419,7 +422,7 @@ Singleton {
     // difference is that a row is an eighth of the card rather than a fixed
     // height, so the result list reaches the bottom of whatever size the
     // window was dragged to - see `LauncherCatalogue`.
-    readonly property var launcher: modeConfig().launcher || Logic.defaultLauncher()
+    readonly property var launcher: activeDesktop().launcher || Logic.defaultLauncher()
     readonly property var launcherTypes: Logic.launcherTypes(launcher)
     readonly property var launcherItems: Logic.launcherItems(launcher)
     property bool launcherEditing: false
@@ -428,7 +431,7 @@ Singleton {
         if (readOnly) return false
         const args = Array.prototype.slice.call(arguments, 1)
         beginChange()
-        mutate(mode => { mode.launcher = operation.apply(null, [mode.launcher || Logic.defaultLauncher()].concat(args)) })
+        mutate(desktop => { desktop.launcher = operation.apply(null, [desktop.launcher || Logic.defaultLauncher()].concat(args)) })
         save()
         return true
     }
@@ -495,10 +498,10 @@ Singleton {
         // The value it has already: no undo step that undoes nothing, no write.
         if (JSON.stringify(bar[key]) === JSON.stringify(value)) return true
         beginChange()
-        mutate(mode => {
-            const next = JSON.parse(JSON.stringify(mode.bar || Logic.defaultBar()))
+        mutate(desktop => {
+            const next = JSON.parse(JSON.stringify(desktop.bar || Logic.defaultBar()))
             next[key] = value
-            mode.bar = next
+            desktop.bar = next
         })
         save()
         return true
@@ -525,7 +528,6 @@ Singleton {
     }
 
     function resetBar() {
-        const template = templates[activeMode]
         return changeBar(() => Logic.sanitizeBar(template && template.bar ? template.bar : null))
     }
 
@@ -615,7 +617,7 @@ Singleton {
 
     // Where a panel and where a notification open along the bar. Only in bar
     // mode: in notch mode they come out of the notch, which is what a notch is
-    // for, and in widgets mode there is no bar to place anything along.
+    // for, and with neither there is no bar to place anything along.
     function barPanelSpot() { return barShown && !notchShown ? BarLogic.spot(bar.panelSpot) : "widget" }
     function barNotificationSpot() { return barShown && !notchShown ? BarLogic.spot(bar.notificationSpot) : "widget" }
 
@@ -641,7 +643,7 @@ Singleton {
     }
 
     function placementIds(screenName, includeHidden) {
-        return Logic.placements(modeConfig(), screenName, includeHidden === true)
+        return Logic.placements(activeDesktop(), screenName, includeHidden === true)
             .filter(id => {
                 const entry = root.widget(id)
                 return !entry || isKnownType(entry.type)
@@ -649,11 +651,11 @@ Singleton {
     }
 
     function widget(id) {
-        return modeConfig().widgets.find(item => item.id === id) || null
+        return activeDesktop().widgets.find(item => item.id === id) || null
     }
 
     function group(id) {
-        return modeConfig().groups.find(item => item.id === id) || null
+        return activeDesktop().groups.find(item => item.id === id) || null
     }
 
     function item(id) {
@@ -706,12 +708,12 @@ Singleton {
         decideFresh()
         ensureScreens()
         adoptOnce()
-        resumeDndOnce()
         ensureBuiltinProfiles()
         revision++
         if (migrated) {
             pendingBackup = text
             backupTimer.restart()
+            if (result.from < 4) backupBeforeV4(text)
             save()
         }
         settleActiveState()
@@ -723,7 +725,6 @@ Singleton {
     function adoptOnce() {
         if (readOnly || !loaded || !SettingsService.loaded || !freshDecided) return
         let touched = false
-        if (adoptModeAppearance()) touched = true
         if (dropAgendaCards()) touched = true
         if (dropLauncherCategories()) touched = true
         if (touched) save()
@@ -738,13 +739,10 @@ Singleton {
         if (Logic.hasAdopted(config, "dashboardAgenda")) return false
         const next = JSON.parse(JSON.stringify(config))
         for (const profileName of Object.keys(next.profiles)) {
-            const modes = next.profiles[profileName].modes || {}
-            for (const name of Object.keys(modes)) {
-                const surface = modes[name].dashboard
-                if (!surface || !Array.isArray(surface.dashboard)) continue
-                surface.dashboard = surface.dashboard.filter(
-                    pill => !(pill.items && pill.items[0] && pill.items[0].type === "agenda"))
-            }
+            const surface = next.profiles[profileName].dashboard
+            if (!surface || !Array.isArray(surface.dashboard)) continue
+            surface.dashboard = surface.dashboard.filter(
+                pill => !(pill.items && pill.items[0] && pill.items[0].type === "agenda"))
         }
         next.adopted = Logic.withAdopted(next, "dashboardAgenda")
         config = Logic.sanitize(next)
@@ -767,72 +765,19 @@ Singleton {
         const next = JSON.parse(JSON.stringify(config))
         if (off) {
             for (const profileName of Object.keys(next.profiles)) {
-                const modes = next.profiles[profileName].modes || {}
-                for (const name of Object.keys(modes)) {
-                    const surface = modes[name].launcher
-                    if (!surface) continue
-                    // `side` is gone as a zone but a stored file may still
-                    // carry one; the sanitizer folds it into the column, and
-                    // this runs before that, so both are swept.
-                    for (const zone of ["stack", "side"]) {
-                        if (!Array.isArray(surface[zone])) continue
-                        surface[zone] = surface[zone].filter(
-                            pill => !(pill.items && pill.items[0] && pill.items[0].type === "categories"))
-                    }
+                const surface = next.profiles[profileName].launcher
+                if (!surface) continue
+                // `side` is gone as a zone but a stored file may still
+                // carry one; the sanitizer folds it into the column, and
+                // this runs before that, so both are swept.
+                for (const zone of ["stack", "side"]) {
+                    if (!Array.isArray(surface[zone])) continue
+                    surface[zone] = surface[zone].filter(
+                        pill => !(pill.items && pill.items[0] && pill.items[0].type === "categories"))
                 }
             }
         }
         next.adopted = Logic.withAdopted(next, "launcherCategories")
-        config = Logic.sanitize(next)
-        revision++
-        return true
-    }
-
-    // Every mode owns the settings on ProfileLogic.MODE_SCOPED. Before v3 they
-    // were one choice for the whole session, so on the first start after the
-    // migration every mode is given **what is set right now** - which is why
-    // switching modes still changes nothing that day. Where a template names a
-    // value in its `effects`, that one wins, because entering the mode applied
-    // it anyway.
-    //
-    // Without this a mode that owns nothing keeps whatever the mode before it
-    // left behind, which is how `animationMode` used to leak out of Gaming and
-    // stay reduced.
-    //
-    // It needs the templates, so it is tried again as each one arrives.
-    function adoptModeAppearance() {
-        if (Logic.hasAdopted(config, "modeAppearance")) return false
-        // A first start has no modes from before mode-scoped appearance, so
-        // there is nothing to carry over. Run there, it filled in every mode a
-        // shipped Default leaves out whenever the templates were read after
-        // the shipped profile (the reads race), and the mark alone is enough:
-        // a mode that is not in the file is in its factory state.
-        if (freshLayout) {
-            config = Logic.sanitize(Object.assign({}, config, { adopted: Logic.withAdopted(config, "modeAppearance") }))
-            revision++
-            return true
-        }
-        if (modeNames.some(name => !templates[name])) return false
-        const next = JSON.parse(JSON.stringify(config))
-        for (const profileName of Object.keys(next.profiles)) {
-            const modes = next.profiles[profileName].modes || {}
-            for (const name of modeNames) {
-                const effects = (templates[name] && templates[name].effects) ? templates[name].effects : {}
-                const appearance = {}
-                for (const leaf of Profile.MODE_SCOPED)
-                    appearance[leaf] = effects[leaf] !== undefined
-                        ? effects[leaf] : SettingsService.value(Profile.modeScopedPath(leaf))
-                // A mode not in the file yet is made as entering it would
-                // make it - with its template's desktop mode and bar - or it
-                // would count as entered and show widgets for good: a
-                // layout.json lost beside the settings gave every mode of
-                // Default that placeholder.
-                if (!modes[name]) modes[name] = Logic.freshMode(templates[name])
-                modes[name].appearance = Object.assign(appearance, modes[name].appearance || {})
-            }
-            next.profiles[profileName].modes = modes
-        }
-        next.adopted = Logic.withAdopted(next, "modeAppearance")
         config = Logic.sanitize(next)
         revision++
         return true
@@ -879,17 +824,17 @@ Singleton {
     property string pendingBackup: ""
     Timer { id: backupTimer; interval: 0; onTriggered: backupFile.setText(root.pendingBackup) }
 
-    // Every edit lands in the active mode of the active profile. The callback
-    // gets that mode and the whole config, because a few things it may change -
+    // Every edit lands in the desktop of the active profile. The callback gets
+    // that desktop and the whole config, because a few things it may change -
     // the notch, the dock, the lock screen, the adoption markers - are global.
-    // Those and the mode are the callback's own copies; everything else is
+    // Those and the desktop are the callback's own copies; everything else is
     // shared with the config as it was and must not be changed
     // (LayoutLogic.edit). Each edit used to copy and check the whole layout,
-    // every profile's state and every mode, and handed a new notch, dock and
-    // bar to every screen for a change to one of them.
+    // every profile's state and every desktop, and handed a new notch, dock
+    // and bar to every screen for a change to one of them.
     function mutate(callback) {
         if (readOnly) return false
-        config = Logic.edit(config, activeProfile, activeMode, callback)
+        config = Logic.edit(config, activeProfile, callback)
         revision++
         return true
     }
@@ -926,7 +871,7 @@ Singleton {
     // of a built-in one not in use (LayoutLogic.withUndoStates).
     //
     // This whole layout is a step of the profile level only
-    // (beginProfileChange). Every other step holds the one mode an edit can
+    // (beginProfileChange). Every other step holds the one desktop an edit can
     // change and the global surfaces (beginChange, LayoutLogic.undoTarget).
     function undoConfig() {
         const kept = Object.assign({}, config)
@@ -942,23 +887,16 @@ Singleton {
         return kept
     }
 
-    // A step before an edit: which mode is in use, that mode as it is now and
-    // the global surfaces beside it (notch, dock, lock screen) - all an edit
-    // can change (mutate). `modeSwitch` marks the step of a mode switch the
-    // user made, the only step whose undo takes the mode back
-    // (LayoutLogic.modeAfterUndo); it holds the mode switched to as well, as
-    // it was (none, when it is entered the first time). `settings` are
-    // settings this step's change alone takes along, by path, as they were
-    // before it (applyDockPreset; LayoutLogic.undoSettings).
-    function beginChange(modeSwitch, settings) {
+    // A step before an edit: the desktop in use as it is now and the global
+    // surfaces beside it (notch, dock, lock screen) - all an edit can change
+    // (mutate). `settings` are settings this step's change alone takes along,
+    // by path, as they were before it (applyDockPreset;
+    // LayoutLogic.undoSettings).
+    function beginChange(settings) {
         if (readOnly) return
-        const modes = Logic.modesOf(config, activeProfile)
-        const list = {}
-        for (const name of [activeMode].concat(modeSwitch && modeSwitch.to ? [modeSwitch.to] : []))
-            list[name] = modes[name] || null
-        const step = { config: { activeMode: activeMode, notch: config.notch, dock: config.dock, lock: config.lock },
-                       modes: { profile: activeProfile, list: list }, notch: notchSnapshot() }
-        if (modeSwitch) step.modeSwitch = modeSwitch
+        const step = { config: { notch: config.notch, dock: config.dock, lock: config.lock },
+                       desktop: { profile: activeProfile, value: Logic.desktopPart(activeDesktop()) },
+                       notch: notchSnapshot() }
         if (settings && Object.keys(settings).length) step.settings = settings
         pushStep(step)
     }
@@ -966,15 +904,11 @@ Singleton {
     // A step before a change to the profiles themselves - one added,
     // duplicated, renamed, removed or reset: the whole layout (undoConfig).
     // `states` are the stored states the change takes away, which undo brings
-    // back (LayoutLogic.withUndoStates). `appearance` names the modes whose
-    // appearance the change replaces ({ profile: [mode, ...] }): undone, those
-    // get the step's back, while every other mode keeps the appearance it has
-    // then (LayoutLogic.withCurrentAppearance).
-    function beginProfileChange(states, appearance) {
+    // back (LayoutLogic.withUndoStates).
+    function beginProfileChange(states) {
         if (readOnly) return
         const step = { config: undoConfig(), notch: notchSnapshot() }
         if (states) step.states = states
-        if (appearance) step.appearance = appearance
         pushStep(step)
     }
 
@@ -1012,47 +946,19 @@ Singleton {
         // migration has run, and an older list would run it again. A state
         // the step's change took away (a removal, a Reset of a built-in one
         // not in use) comes back from the step, which was handed it. A step
-        // of one mode holds none of these, and every other mode and profile
+        // of one desktop holds none of these, and every other profile
         // stays as it is now (LayoutLogic.undoTarget).
         const target = Logic.undoTarget(step, before)
-        // Nor is the mode, unless the step is the switch itself and its mode
-        // still in use: an automatic switch takes no step, and undoing an
-        // edit or a switch from before it keeps the mode the machine chose.
-        const modeBefore = activeMode
-        const appearanceBefore = Logic.modeConfig(before, activeProfile, modeBefore).appearance
-        target.activeMode = Logic.modeAfterUndo(step, modeBefore)
         // Nor are the built-in profiles: a step taken before one was added
         // must not take it away again.
         config = Logic.addBuiltinProfiles(Logic.sanitize(target, before),
                                           builtinProfileNames.map(id => builtinProfiles[id]).filter(data => !!data)).config
-        // The widgets of every monitor the mode in use has now. The step is
+        // The widgets of every monitor the desktop in use has now. The step is
         // from before whatever was materialized since without a step of its
-        // own - a monitor plugged in, an automatic switch into a mode first
-        // used after the step (both kept: see modeAfterUndo) - and without
-        // this the desktop of that mode or monitor stayed empty until the
-        // next screen change. Returns at once when nothing is missing.
+        // own - a monitor plugged in - and without this the desktop of that
+        // monitor stayed empty until the next screen change. Returns at once
+        // when nothing is missing.
         ensureScreens()
-        // Nor is a mode's appearance, which every mode-scoped setting changes
-        // without a step: each mode keeps the one it has now - unless the
-        // step's own change replaced it (a Reset), which is what undoing that
-        // brings back. After ensureScreens, so a mode it made again keeps its
-        // appearance too.
-        config = Logic.withCurrentAppearance(config, before, step.appearance)
-        // A switch undone is a switch back, with all that entering the mode
-        // does: its widgets on every monitor (above), its appearance (gaps,
-        // blur, animations) and Do Not Disturb - off again when the mode
-        // undone turned it on. Without it the settings stayed those of the
-        // mode undone, and the next mode-scoped edit was stored in the mode
-        // restored. A Reset undone in the mode in use puts the appearance it
-        // had back on screen too: before, the file had the old gaps and the
-        // screen kept the reset's until the next switch.
-        if (activeMode !== modeBefore) {
-            applyModeSettings(activeMode)
-            modeDndTransition(modeBefore, activeMode)
-        } else if (JSON.stringify(Logic.modeConfig(config, activeProfile, activeMode).appearance)
-                   !== JSON.stringify(appearanceBefore)) {
-            applyModeSettings(activeMode)
-        }
         const restored = Logic.undoSettings(step, undoKeys)
         if (Object.keys(restored).length) SettingsService.setAll(restored)
         undoStack = next
@@ -1060,220 +966,42 @@ Singleton {
         save()
     }
 
-    // ---- profiles, modes and screens --------------------------------------
+    // ---- profiles and screens ----------------------------------------------
 
-    // The active mode gets a widget set for every monitor it has not seen
-    // before, from its factory template. This is also how a **profile** copies
-    // the factory state rather than the Default profile: a new profile has no
-    // modes at all, so each one is materialized from `config/profiles/<mode>.json`
-    // the first time it is entered.
+    // The desktop in use gets a widget set for every monitor it has not seen
+    // before: copies of its own widgets kept for any screen, else the
+    // template's (LayoutLogic.screenTemplate). The template ships none, so on
+    // most desktops this only notes the screen as met.
     function ensureScreens() {
         if (!loaded) return
-        const target = Logic.modeConfig(config, activeProfile, activeMode)
-        const template = templates[activeMode]
+        const target = activeDesktop()
         const missing = Quickshell.screens.map(screen => screen.name).filter(name => target.screens.indexOf(name) < 0)
-        if (!missing.length || !template) return
-        // Materialized in memory; written with the next edit. Only this mode
+        if (!missing.length) return
+        // Materialized in memory; written with the next edit. Only this desktop
         // is copied; the rest of the layout stays the objects it was.
-        const stored = Logic.modesOf(config, activeProfile)[activeMode]
-        // A mode used for the first time takes its desktop mode and its bar
-        // from the template too.
-        const nextMode = stored ? JSON.parse(JSON.stringify(stored)) : Logic.freshMode(template)
-        const source = Logic.screenTemplate(nextMode, template)
+        const desktop = JSON.parse(JSON.stringify(Logic.desktopPart(target)))
+        const source = Logic.screenTemplate(desktop, template || {})
         for (const screen of missing) {
-            const made = Logic.materialize(source, screen, nextMode.widgets.map(w => w.id)
-                .concat(nextMode.groups.map(g => g.id)), type => WidgetRegistry.type(type) !== null)
-            nextMode.widgets = nextMode.widgets.concat(made.widgets)
-            nextMode.groups = nextMode.groups.concat(made.groups)
-            nextMode.screens.push(screen)
+            const made = Logic.materialize(source, screen, desktop.widgets.map(w => w.id)
+                .concat(desktop.groups.map(g => g.id)), type => WidgetRegistry.type(type) !== null)
+            desktop.widgets = desktop.widgets.concat(made.widgets)
+            desktop.groups = desktop.groups.concat(made.groups)
+            desktop.screens.push(screen)
         }
-        config = Logic.withMode(config, activeProfile, activeMode, nextMode)
+        config = Logic.withDesktop(config, activeProfile, desktop)
         revision++
     }
 
     // Where a setting path is kept, as a settings row or section says it
-    // (SettingRow, SettingsSection): the mode's own, named, or the same in
-    // every profile. It reads activeMode and templates, so a binding on it
-    // follows a switch.
+    // (SettingRow, SettingsSection): the same in every profile, or the
+    // profile's own.
     function scopeNote(path) {
-        return Scope.note(path, Profile.isModeScoped(path) ? Profile.label(activeMode, templates) : "")
-    }
-
-    // ---- the mode: one of the five ----------------------------------------
-    // What `setActiveProfile` did before v3. The settings a mode owns
-    // (ProfileLogic.MODE_SCOPED) are applied here, from the mode's own stored
-    // block or, for a mode nobody has customized, from its template's
-    // `effects`.
-    //
-    // A switch the user makes is an undo step, and undoing it switches back
-    // (see undo). `automatic` is one the machine makes (AdaptiveService, a
-    // monitor plugged in or taken away): it takes no step, so Ctrl+Z after
-    // docking undoes the last edit rather than the dock, and keeps the mode.
-    //
-    // The mode in use asked for again (a click on the segment that is already
-    // chosen) changes nothing and takes no step: it used to push an empty
-    // step out of the thirty and write both files.
-    function setActiveMode(name, automatic) {
-        if (modeNames.indexOf(name) < 0 || readOnly) return false
-        if (name === activeMode) return true
-        // The step names the mode it goes to, so an automatic switch since
-        // keeps its own (Logic.modeAfterUndo).
-        if (automatic !== true) beginChange({ to: name })
-        const modeBefore = activeMode
-        // Only the mode in use changes: the notch, the dock, the lock screen
-        // and every mode stay the objects they were, so nothing that shows
-        // them hears of the switch.
-        config = Logic.sanitize(Object.assign({}, config, { activeMode: name }), config)
-        ensureScreens()
-        applyModeSettings(name)
-        modeDndTransition(modeBefore, name)
-        revision++
-        save()
-        return true
-    }
-
-    // True while a mode's own settings are being written into SettingsService,
-    // so the handler below does not write them straight back into the mode
-    // they just came from.
-    property bool applyingMode: false
-
-    // What entering mode `name` sets, by path: only what differs from what
-    // is set now. Two modes with the same appearance (buchhwin's work and
-    // docked) used to write all ten settings at every switch between them,
-    // which replaced every setting and re-ran every binding on one.
-    function modeSettings(name) {
-        const stored = Logic.modeConfig(config, activeProfile, name).appearance || {}
-        const template = templates[name] || {}
-        const effects = template.effects ? template.effects : {}
-        // A mode of a profile made after the adoption below - a new profile
-        // starts from the factory state - owns nothing and its template may
-        // name nothing either. The factory state of a setting is its default,
-        // so that is what it gets, rather than whatever the mode before it
-        // happened to leave behind. Only once the adoption has run, though:
-        // until then no mode owns anything and resetting them all to defaults
-        // would be the one thing this change must not do.
-        const adopted = Logic.hasAdopted(config, "modeAppearance")
-        const values = {}
-        for (const leaf of Profile.MODE_SCOPED) {
-            const path = Profile.modeScopedPath(leaf)
-            if (stored[leaf] !== undefined) values[path] = stored[leaf]
-            else if (effects[leaf] !== undefined) values[path] = effects[leaf]
-            else if (adopted) values[path] = SettingsService.defaultOf(path)
-        }
-        const changed = {}
-        for (const path of Object.keys(values))
-            if (SettingsService.value(path) !== values[path]) changed[path] = values[path]
-        return changed
-    }
-
-    // `extra` are settings to write in the same go (a profile's own,
-    // enterProfile): one write and one change of every setting, not two.
-    function applyModeSettings(name, extra) {
-        const values = Object.assign({}, extra || {}, modeSettings(name))
-        if (!Object.keys(values).length) return
-        applyingMode = true
-        SettingsService.setAll(values)
-        applyingMode = false
-    }
-
-    // Do Not Disturb is not a setting, it is session state, so it is not on
-    // the mode-scoped list and applyModeSettings leaves it alone: it changes
-    // only when the mode does. A mode that turns it on does so when it finds
-    // it off, and turns it off again when it is left - unless the user
-    // changed it in between (Logic.dndOnModeChange; NotificationService keeps
-    // whose it is across shell restarts). Which modes do is each mode's
-    // choice (Settings > Profiles, "Do Not Disturb in this mode":
-    // Logic.modeDnd); one that has made none does what its template says, so
-    // gaming turns it on and the other four do not.
-    //
-    // Only a mode that turns it on can own it (Logic.modeMayOwnDnd), so
-    // between two others there is nothing to ask - and NotificationService is
-    // not made for it: a unit test switching modes started the session's
-    // notification server on the user's bus (pitfall 82). A template not read
-    // yet is asked about as before.
-    function modeDndTransition(from, to) {
-        if (from === to) return
-        const known = templates[from] !== undefined && templates[to] !== undefined
-        if (known && !Logic.modeMayOwnDnd(config, from, (templates[from] || {}).effects)
-                  && !Logic.modeMayOwnDnd(config, to, (templates[to] || {}).effects)) return
-        if (typeof NotificationService === "undefined" || !NotificationService.setDnd) return
-        const change = Logic.dndOnModeChange(NotificationService.dndBy, NotificationService.dndActive, from, to, modeDndEffects(to))
-        if (change) NotificationService.setDnd(change.mode, change.by)
-    }
-    // Mode `name` of the profile in use: whether entering it turns Do Not
-    // Disturb on, and its effects with that choice in them (AdaptiveService's
-    // Focus hands the Do Not Disturb back by them).
-    function modeDnd(name) {
-        return Logic.modeDnd(Logic.modeConfig(config, activeProfile, name), (templates[name] || {}).effects).length > 0
-    }
-    function modeDndEffects(name) {
-        return Logic.modeDndEffects(Logic.modeConfig(config, activeProfile, name), (templates[name] || {}).effects)
-    }
-    // The choice for the mode in use, kept in the mode as its appearance is:
-    // no undo step of its own, and an undo keeps it (withCurrentAppearance).
-    // It acts at once, as entering or leaving the mode would: switched on
-    // with Do Not Disturb off, it turns it on as the mode's; switched off,
-    // the mode's own ends, and one the user set stays.
-    //
-    // Not before the mode's template is in: until then the mode in use may not
-    // be in the file yet, and an edit would make it a placeholder that shows
-    // widgets for good (pitfall 119).
-    function setModeDnd(on) {
-        const name = activeMode
-        if (readOnly || !loaded || templates[name] === undefined) return false
-        const wanted = on === true
-        if (modeDnd(name) === wanted) return true
-        mutate(mode => { mode.dnd = wanted })
-        save()
-        if (typeof NotificationService === "undefined" || !NotificationService.setDnd) return true
-        const kind = Logic.modeDnd(modeConfig(), (templates[name] || {}).effects)
-        const change = Logic.dndOnModeChoice(NotificationService.dndBy, NotificationService.dndActive, name, kind)
-        if (change) NotificationService.setDnd(change.mode, change.by)
-        return true
-    }
-
-    // A reboot ends a manual Do Not Disturb, a mode's own with it
-    // (NotificationLogic.dndAtBoot). Once the layout and the template of the
-    // mode in use are both in, that mode is asked once and takes its own back
-    // while it is still the one in use (NotificationService.resumeModeDnd):
-    // gaming came back from a reboot without it. Only a mode that turns Do
-    // Not Disturb on (its template's, or its own choice: modeDnd) asks, so a
-    // start in any other mode - and every unit test that stays out of gaming
-    // - never makes NotificationService (pitfall 82).
-    property bool dndResumeAsked: false
-    function resumeDndOnce() {
-        if (dndResumeAsked || !loaded) return
-        const template = templates[activeMode]
-        if (template === undefined) return
-        dndResumeAsked = true
-        if (!modeDnd(activeMode)) return
-        if (typeof NotificationService === "undefined" || !NotificationService.resumeModeDnd) return
-        NotificationService.resumeModeDnd(activeMode)
-    }
-
-    // A setting a mode owns, changed anywhere in the shell, belongs to the mode
-    // that is active while it is changed. `SettingsService.set` had no change
-    // signal at all before this; it is the one piece that was missing.
-    Connections {
-        target: SettingsService
-        function onSettingChanged(path, value) {
-            if (root.applyingMode || root.readOnly || !root.loaded) return
-            const leaf = Profile.modeScopedLeaf(path)
-            if (!leaf.length) return
-            // A value the mode has already is no change to it, and no write.
-            if ((root.modeConfig().appearance || {})[leaf] === value) return
-            root.mutate(mode => {
-                const appearance = Object.assign({}, mode.appearance || {})
-                appearance[leaf] = value
-                mode.appearance = appearance
-            })
-            root.save()
-        }
+        return Scope.note(path)
     }
 
     // ---- the profile: the level above --------------------------------------
-    // A profile keeps everything the user sets: its five modes in `modes`, and
-    // the rest in `state` (LayoutLogic.sanitizeProfileState) - every setting
+    // A profile keeps everything the user sets: its desktop in its own
+    // fields, and the rest in `state` (LayoutLogic.sanitizeProfileState) - every setting
     // that is a profile's (ProfileLogic.isProfileSetting), the notch and the
     // lock screen. The settings and the global notch and lock layouts are
     // what is live; a profile's state is a copy of them, taken when the
@@ -1321,17 +1049,9 @@ Singleton {
 
     function setActiveProfile(name) {
         if (profileNames.indexOf(name) < 0 || readOnly) return false
-        if (name === activeProfile) {
-            // Naming the profile one is already in re-applies its mode's
-            // settings and nothing else - it is not a request to put its
-            // stored state back over what is set; Restore is.
-            beginChange()
-            ensureScreens()
-            applyModeSettings(activeMode)
-            revision++
-            save()
-            return true
-        }
+        // Naming the profile one is already in changes nothing - it is not a
+        // request to put its stored state back over what is set; Restore is.
+        if (name === activeProfile) return true
         // A state taken before settings.json has been read would be the
         // defaults, stored over the profile being left.
         if (!loaded || !SettingsService.loaded) return false
@@ -1352,12 +1072,11 @@ Singleton {
     // and lock screen are put back. Into one without: a profile of the user's keeps what is set
     // and takes it as its state (a new profile starts from the session it was
     // made in, not from defaults); a built-in one gets its shipped setup
-    // (startBuiltin), which becomes its state once it is in. The mode-scoped
-    // appearance comes from the mode, as before.
+    // (startBuiltin), which becomes its state once it is in.
     //
     // One save of layout.json, and one write of settings.json: the state's
-    // settings and the mode's go in one `setAll` (pitfall 3), which also
-    // re-runs every binding on a setting once rather than twice.
+    // settings go in one `setAll` (pitfall 3), which also re-runs every
+    // binding on a setting once rather than once per setting.
     //
     // `next` is the caller's own copy of the top level and of `profiles`;
     // the profiles in it may still be the config's own objects, so nothing
@@ -1381,12 +1100,12 @@ Singleton {
             next.profiles = Object.assign({}, next.profiles)
             next.profiles[name] = Object.assign({}, next.profiles[name], { state: currentState() })
         }
-        // Every mode and state the switch does not touch stays the object it
-        // was (LayoutLogic.sanitize with the config it came from).
+        // Every profile and state the switch does not touch stays the object
+        // it was (LayoutLogic.sanitize with the config it came from).
         config = stored ? Logic.restoreStateLayout(next, stored, config) : Logic.sanitize(next, config)
         const values = stored ? knownValues(profileLeaves(stored.settings)) : {}
         ensureScreens()
-        applyModeSettings(activeMode, values)
+        if (Object.keys(values).length) SettingsService.setAll(values)
         revision++
         save()
         if (shipped) startBuiltin(id, name)
@@ -1409,7 +1128,7 @@ Singleton {
     // A first start: layout.json and settings.json were both missing or
     // empty on their first read. The layout alone is not enough - a layout
     // file lost beside the user's settings is not a new user, and the
-    // shipped Default's modes and setup would replace a desktop the settings
+    // shipped Default's desktop and setup would replace a desktop the settings
     // still describe. Decided once both have been read, in whichever order
     // they arrive (`decideFresh`); the adoptions, the built-in profiles and
     // the settling below wait for that, and the settling ends it - a layout
@@ -1508,32 +1227,44 @@ Singleton {
         }
     }
 
+    // The layout as it was before its modes went (v3 to v4, round 20) is kept
+    // once more, in the backup directory beside the day's backups of a
+    // profile switch: backup-<day>/layout.before-r20.json. The copy
+    // layout.v3.backup.json beside layout.json is written over by the next
+    // migration from the same version (a v3 file put back by hand); this one
+    // is never written over (profile-apply.py --backup-stdin). The text is
+    // the file as it was read, handed over before the first write.
+    function backupBeforeV4(text) {
+        if (backupProc.running || !text.trim().length) return
+        backupProc.request = JSON.stringify({ "layout.before-r20.json": text })
+        backupProc.command = ["python3", Paths.script("profile-apply.py"), "--backup-stdin",
+                              "--backup-dir", Paths.stateDir]
+        backupProc.running = true
+    }
+
     // A profile's own name, for a list that is not the active one.
     function profileLabelOf(name) {
         return Logic.profileLabel(config, name)
     }
 
-    // Which of a profile's five modes have been set up, for the line under its
-    // card. A mode that is not in the file has never been entered, so saying
-    // "five modes" for a profile that has one would be a lie.
-    function modeSummary(name) {
-        const set = modeNames.filter(entry => Logic.modesOf(config, name)[entry] !== undefined)
-        // A count rather than the names: this sits in a row that elides, and
-        // three names elided after the first says less than a number.
-        if (!set.length) return "Factory state, no mode set up yet"
-        if (set.length === modeNames.length) return "All five modes set up"
-        return set.length + " of five modes set up"
+    // A line about a profile's desktop, for the line under its card: which
+    // surface it shows, and how many widgets.
+    function desktopSummary(name) {
+        const desktop = Logic.desktopOf(config, name)
+        const count = desktop.widgets.filter(widget => widget.visible).length
+        const surface = Logic.desktopModeName(desktop.desktopMode)
+        const shown = surface === "none" ? "No bar or notch" : Logic.desktopModeLabel(surface)
+        return count ? shown + ", " + count + (count === 1 ? " widget" : " widgets") : shown
     }
 
-    // `laptop` and `docked` are not renameable or removable anywhere, so a
-    // profile only ever adds, duplicates, renames, removes or resets.
+    // A profile only ever adds, duplicates, renames, removes or resets.
     //
     // A new profile has no state: entered the first time, it keeps the
     // settings, notch and lock screen in use then (enterProfile).
     function addProfile(label) {
         if (readOnly) return ""
         beginProfileChange()
-        const step = Logic.addProfile(config, label)
+        const step = Logic.addProfile(config, label, template)
         config = step.config
         revision++
         save()
@@ -1581,48 +1312,44 @@ Singleton {
         config = Logic.removeProfile(config, name)
         revision++
         ensureScreens()
-        applyModeSettings(activeMode)
         save()
         return true
     }
 
-    // Back to the factory state - one mode of a profile, or all five. Asked for
-    // explicitly, because Default itself gets changed and there was no way back
-    // from that. A built-in profile goes back to the modes it shipped with,
-    // and not before they have been read: the factory templates in their
-    // place would be a reset to the wrong state.
+    // Back to the factory state: the template's desktop. Asked for explicitly,
+    // because Default itself gets changed and there was no way back from
+    // that. A built-in profile goes back to the desktop it shipped with, and
+    // not before that has been read: the template in its place would be a
+    // reset to the wrong state.
     //
-    // All five of a built-in profile also bring back its shipped state: at
-    // once when it is the profile in use (startBuiltin, with its backup),
-    // otherwise by forgetting the stored one, so entering it applies the
-    // shipped setup as the first time did. A profile of the user's keeps its
-    // state (see LayoutLogic.resetProfile).
-    function resetProfile(name, modeName) {
-        if (readOnly) return false
+    // A built-in profile also brings back its shipped state: at once when it
+    // is the profile in use (startBuiltin, with its backup), otherwise by
+    // forgetting the stored one, so entering it applies the shipped setup as
+    // the first time did. A profile of the user's keeps its state (see
+    // LayoutLogic.resetProfile).
+    function resetProfile(name) {
+        if (readOnly || profileNames.indexOf(name) < 0) return false
         const id = Logic.builtinOf(config, name)
-        const shipped = id.length && builtinProfiles[id] ? builtinProfiles[id].modes : null
+        const shipped = id.length && builtinProfiles[id] ? builtinProfiles[id].desktop : null
         if (id.length && !shipped) return false
-        const all = !modeName
         // Not while a shipped setup is being applied, like Restore: the run
         // in flight is refused a second start (startBuiltin), and the reset
-        // would bring back the modes without the rest.
-        if (id.length && all && name === activeProfile && (applyProc.running || builtinApplying.length)) return false
+        // would bring back the desktop without the rest.
+        if (id.length && name === activeProfile && (applyProc.running || builtinApplying.length)) return false
         // A built-in one not in use forgets its state below, which the steps
         // do not hold: its step is handed it, so Undo brings back the user's
-        // settings, notch and lock screen with the modes. And the day's backup
-        // first, as Restore takes one for the same forgetting (applyBuiltin).
-        const dropped = id.length && all && name !== activeProfile ? Logic.stateOf(config, name) : null
+        // settings, notch and lock screen with the desktop. And the day's
+        // backup first, as Restore takes one for the same forgetting
+        // (applyBuiltin).
+        const dropped = id.length && name !== activeProfile ? Logic.stateOf(config, name) : null
         if (dropped) backupToday()
-        // The modes reset are the step's, appearance and all: undone, they
-        // come back as they were (LayoutLogic.withCurrentAppearance).
-        beginProfileChange(dropped ? { [name]: dropped } : null, { [name]: all ? modeNames.slice() : [String(modeName)] })
-        config = Logic.resetProfile(config, name, modeName || "", shipped)
-        if (id.length && all && name !== activeProfile) config = Logic.withState(config, name, null)
+        beginProfileChange(dropped ? { [name]: dropped } : null)
+        config = Logic.resetProfile(config, name, shipped, template)
+        if (id.length && name !== activeProfile) config = Logic.withState(config, name, null)
         revision++
         ensureScreens()
-        applyModeSettings(activeMode)
         save()
-        if (id.length && all && name === activeProfile) startBuiltin(id, name)
+        if (id.length && name === activeProfile) startBuiltin(id, name)
         return true
     }
 
@@ -1667,10 +1394,9 @@ Singleton {
     // missing - this runs on every load of the file and as each shipped one
     // and the settings arrive.
     //
-    // On a first start the adopted Default takes the shipped modes, and the
-    // mode in use was materialized from its template a moment before: it is
-    // filled in again from the shipped one, with that mode's appearance.
-    // Whether it is one is known once the settings have been read too, so
+    // On a first start the adopted Default takes the shipped desktop, and the
+    // desktop in use was materialized from the template a moment before: it
+    // is filled in again from the shipped one. Whether it is one is known once the settings have been read too, so
     // nothing is added before that (decideFresh).
     function ensureBuiltinProfiles() {
         if (!loaded || readOnly || !freshDecided) return
@@ -1679,10 +1405,7 @@ Singleton {
         const step = Logic.addBuiltinProfiles(config, shipped, freshLayout)
         if (!step.added.length) return
         config = step.config
-        if (freshLayout && step.added.indexOf(activeProfile) >= 0) {
-            ensureScreens()
-            applyModeSettings(activeMode)
-        }
+        if (freshLayout && step.added.indexOf(activeProfile) >= 0) ensureScreens()
         revision++
         save()
     }
@@ -1834,8 +1557,8 @@ Singleton {
     // ---- editing -----------------------------------------------------------
 
     function updateItem(id, patch) {
-        return mutate(mode => {
-            const target = mode.widgets.find(entry => entry.id === id) || mode.groups.find(entry => entry.id === id)
+        return mutate(desktop => {
+            const target = desktop.widgets.find(entry => entry.id === id) || desktop.groups.find(entry => entry.id === id)
             if (target) Object.assign(target, patch)
         })
     }
@@ -1846,13 +1569,13 @@ Singleton {
         // while the dock is off, and a start button there opens nothing.
         if (!entry || !entry.available || entry.dockOnly === true) return ""
         let createdId = ""
-        mutate(mode => {
-            const taken = mode.widgets.map(w => w.id).concat(mode.groups.map(g => g.id))
+        mutate(desktop => {
+            const taken = desktop.widgets.map(w => w.id).concat(desktop.groups.map(g => g.id))
             createdId = Logic.uniqueId(type + "-" + screenName, taken)
             const widget = Object.assign({ visible: true, scale: 1, group: "", options: entry.options || {} },
                                          entry.defaults, { id: createdId, type: type, screen: screenName })
-            mode.widgets.push(widget)
-            if (mode.screens.indexOf(screenName) < 0) mode.screens.push(screenName)
+            desktop.widgets.push(widget)
+            if (desktop.screens.indexOf(screenName) < 0) desktop.screens.push(screenName)
         })
         return createdId
     }
@@ -1866,29 +1589,29 @@ Singleton {
     function removeItems(ids) {
         const list = (Array.isArray(ids) ? ids : []).map(String)
         if (!list.length) return false
-        return mutate(mode => {
+        return mutate(desktop => {
             for (const id of list) {
-                const target = mode.groups.find(entry => entry.id === id)
+                const target = desktop.groups.find(entry => entry.id === id)
                 if (target) {
-                    mode.widgets = mode.widgets.filter(entry => target.members.indexOf(entry.id) < 0)
-                    mode.groups = mode.groups.filter(entry => entry.id !== id)
+                    desktop.widgets = desktop.widgets.filter(entry => target.members.indexOf(entry.id) < 0)
+                    desktop.groups = desktop.groups.filter(entry => entry.id !== id)
                 } else {
-                    mode.widgets = mode.widgets.filter(entry => entry.id !== id)
-                    for (const entry of mode.groups) entry.members = entry.members.filter(member => member !== id)
+                    desktop.widgets = desktop.widgets.filter(entry => entry.id !== id)
+                    for (const entry of desktop.groups) entry.members = entry.members.filter(member => member !== id)
                 }
             }
         })
     }
 
     function moveToScreen(id, screenName) {
-        return mutate(mode => {
-            const target = mode.widgets.find(entry => entry.id === id) || mode.groups.find(entry => entry.id === id)
+        return mutate(desktop => {
+            const target = desktop.widgets.find(entry => entry.id === id) || desktop.groups.find(entry => entry.id === id)
             if (!target) return
             target.screen = screenName
             if (target.members)
-                for (const entry of mode.widgets)
+                for (const entry of desktop.widgets)
                     if (target.members.indexOf(entry.id) >= 0) entry.screen = screenName
-            if (mode.screens.indexOf(screenName) < 0) mode.screens.push(screenName)
+            if (desktop.screens.indexOf(screenName) < 0) desktop.screens.push(screenName)
         })
     }
 
@@ -1896,26 +1619,26 @@ Singleton {
         const widgets = ids.map(id => widget(id)).filter(entry => entry && !entry.group.length)
         if (widgets.length < 2) return ""
         let groupId = ""
-        mutate(mode => {
+        mutate(desktop => {
             const first = widgets[0]
-            const taken = mode.widgets.map(w => w.id).concat(mode.groups.map(g => g.id))
+            const taken = desktop.widgets.map(w => w.id).concat(desktop.groups.map(g => g.id))
             groupId = Logic.uniqueId("group-" + first.screen, taken)
             const sorted = widgets.slice().sort((a, b) => a.x - b.x).map(entry => entry.id)
-            mode.groups.push({ id: groupId, screen: first.screen, anchorX: first.anchorX, x: first.x, y: first.y,
+            desktop.groups.push({ id: groupId, screen: first.screen, anchorX: first.anchorX, x: first.x, y: first.y,
                                   scale: 1, style: "capsule", visible: true, members: sorted })
-            for (const entry of mode.widgets)
+            for (const entry of desktop.widgets)
                 if (sorted.indexOf(entry.id) >= 0) { entry.group = groupId; entry.screen = first.screen }
         })
         return groupId
     }
 
     function ungroup(groupId) {
-        return mutate(mode => {
-            const target = mode.groups.find(entry => entry.id === groupId)
+        return mutate(desktop => {
+            const target = desktop.groups.find(entry => entry.id === groupId)
             if (!target) return
             let offset = 0
             for (const memberId of target.members) {
-                const entry = mode.widgets.find(item => item.id === memberId)
+                const entry = desktop.widgets.find(item => item.id === memberId)
                 if (!entry) continue
                 entry.group = ""
                 entry.anchorX = target.anchorX
@@ -1923,13 +1646,13 @@ Singleton {
                 entry.y = Math.min(1, target.y + offset)
                 offset += 0.06
             }
-            mode.groups = mode.groups.filter(entry => entry.id !== groupId)
+            desktop.groups = desktop.groups.filter(entry => entry.id !== groupId)
         })
     }
 
     function moveMember(groupId, memberId, delta) {
-        return mutate(mode => {
-            const target = mode.groups.find(entry => entry.id === groupId)
+        return mutate(desktop => {
+            const target = desktop.groups.find(entry => entry.id === groupId)
             if (!target) return
             const index = target.members.indexOf(memberId)
             const next = index + delta
@@ -2019,7 +1742,6 @@ Singleton {
     // the collapsed notch is the clock.
     function clockRect(screenName) {
         if (notchShown) return notchRect(screenName)
-        if (!widgetsShown) return null
         for (const id of placementIds(screenName, false)) {
             const target = item(id)
             const isClock = target && (target.type === "clock"
@@ -2084,7 +1806,7 @@ Singleton {
         onSaved: Quickshell.execDetached(["chmod", "600", "--", path])
     }
 
-    // The built-in notch presets, read like the mode templates.
+    // The built-in notch presets, read like the profile template.
     Instantiator {
         model: root.builtinNotchPresetNames
         delegate: FileView {
@@ -2158,25 +1880,17 @@ Singleton {
         }
     }
 
-    // The factory state: one file per mode. A new profile is built from these,
-    // not from the Default profile.
-    Instantiator {
-        model: root.modeNames
-        delegate: FileView {
-            required property string modelData
-            path: Quickshell.shellPath("config/profiles/" + modelData + ".json")
-            printErrors: false
-            onLoaded: {
-                try {
-                    const next = Object.assign({}, root.templates)
-                    next[modelData] = JSON.parse(text())
-                    root.templates = next
-                    root.ensureScreens()
-                    root.adoptOnce()
-                    root.resumeDndOnce()
-                } catch (error) {
-                    console.warn("buchhwin-shell: mode template unreadable:", modelData, error)
-                }
+    // The factory state (config/profiles/default.json). A new profile and a
+    // Reset are built from it, not from the Default profile.
+    FileView {
+        path: Quickshell.shellPath("config/profiles/default.json")
+        printErrors: false
+        onLoaded: {
+            try {
+                root.template = JSON.parse(text())
+                root.ensureScreens()
+            } catch (error) {
+                console.warn("buchhwin-shell: profile template unreadable:", error)
             }
         }
     }

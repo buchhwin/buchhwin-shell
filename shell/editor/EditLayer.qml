@@ -6,15 +6,13 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/LayoutLogic.js" as Logic
-import "../../services/profile/ProfileLogic.js" as Profile
 import "SnapEngine.js" as Snap
 import "EditLogic.js" as EditLogic
 
 // Super+Alt+E layout editor for every desktop mode. Widgets: add, remove,
 // move, scale, group, style, show or hide them, move them between monitors.
 // Bar: drag pills between the left, centre and right zone, add, remove and
-// set their display. Notch: what it carries, and its presets. Plus the modes
-// and undo. Arranging only: every option of the bar, the notch and the dock
+// set their display. Notch: what it carries, and its presets. Plus undo. Arranging only: every option of the bar, the notch and the dock
 // is a row in Settings, and the editor's cards open the page.
 //
 // Built only while editing: the overlays, both editor panels and the picker
@@ -55,22 +53,22 @@ Variants {
             readonly property var primary: selectedItems.length === 1 ? selectedItems[0] : null
             readonly property bool primaryIsGroup: primary !== null && primary.members !== undefined
 
-            // The active desktop mode decides what is edited; exactly one of
-            // the three is true - unless the dock is edited (the toolbar's
-            // Dock target), which is a fourth thing beside them: then none of
-            // them is.
+            // What is edited: the widgets, the desktop mode's surface (the bar
+            // or the notch) or the dock - one at a time, so exactly one of the
+            // four flags below is true. The widgets show beside the bar and
+            // the notch (round 20), so they are a target of their own rather
+            // than a desktop mode (LayoutService.editsWidgets).
             readonly property bool dockMode: LayoutService.editTarget === "dock"
-            // What the toolbar's target switch shows: the dock, or else the
-            // desktop mode in use.
-            readonly property string editing: dockMode ? "dock" : LayoutService.desktopMode
+            // What the toolbar's target switch shows.
+            readonly property string editing: dockMode ? "dock" : LayoutService.editsWidgets ? "widgets" : LayoutService.desktopMode
             // Whether the dock is off, which its segment says: a pick there
             // switches it on (chooseTarget). A bool of its own, so the
             // segments are not rebuilt on every other settings change.
             readonly property bool dockOff: SettingsService.value("dock.enabled") !== true
-            // The target switch: the three desktop modes - choosing one
-            // switches the mode itself, as Settings' switch does - and the
-            // dock beside them, a fourth target whose zones are edited like
-            // the bar's. One at a time. An off dock is switched on to be
+            // The target switch: the widgets, the bar and the notch - choosing
+            // one of the last two switches the desktop mode itself, as
+            // Settings' switch does - and the dock beside them, a fourth
+            // target whose zones are edited like the bar's. One at a time. An off dock is switched on to be
             // edited: asking to edit it is asking to see it. A pick of the
             // target in use switches nothing, and takes no step.
             // The panels that arrange themselves in place, by the flag that
@@ -93,11 +91,15 @@ Variants {
                     LayoutService.editTarget = "dock"
                     return
                 }
+                if (value === "widgets") {
+                    LayoutService.editTarget = "widgets"
+                    return
+                }
                 LayoutService.editTarget = "bar"
                 if (value !== LayoutService.desktopMode) LayoutService.setDesktopMode(value)
             }
-            readonly property bool widgetsMode: LayoutService.widgetsShown && !dockMode
-            readonly property bool barMode: LayoutService.barShown && !dockMode
+            readonly property bool widgetsMode: LayoutService.editsWidgets
+            readonly property bool barMode: LayoutService.barShown && LayoutService.editTarget === "bar"
             // The bar and the dock are both zones of pills; their editing is
             // one piece of code with a target (LayoutService.pill*).
             readonly property bool zonesMode: barMode || dockMode
@@ -106,7 +108,7 @@ Variants {
             // The order the cards are drawn in, so each one can wiggle at a
             // different point of the cycle.
             function placementIndex(id) { return LayoutService.placementIds(screenName, true).indexOf(id) }
-            readonly property bool notchMode: LayoutService.notchShown && !dockMode
+            readonly property bool notchMode: LayoutService.notchShown && LayoutService.editTarget === "bar"
 
             // Bar editing: the selected pill and, inside it, an item
             // (-1 = the whole pill).
@@ -536,18 +538,6 @@ Variants {
                     // Tab stops, left to right. Tab gets here where the mode
                     // leaves it free (notch mode); widgets and the bar use it
                     // to walk their own selection and get here with Ctrl+Tab.
-                    // The mode (minimal, work, gaming, laptop, desk): the
-                    // same switch the profile popup has.
-                    SegmentedControl {
-                        accessibleName: "Mode"
-                        style: "pill"
-                        current: LayoutService.activeMode
-                        options: LayoutService.modeNames.map(name => ({
-                            value: name,
-                            label: Profile.label(name, LayoutService.templates)
-                        }))
-                        onSelected: value => LayoutService.setActiveMode(value)
-                    }
                     // What this editor edits, one target at a time
                     // (editorRoot.chooseTarget): the desktop mode's surface,
                     // or the dock. The dock's segment says when a pick there

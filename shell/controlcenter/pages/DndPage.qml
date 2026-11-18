@@ -27,8 +27,8 @@ ColumnLayout {
                 icon: modelData.icon
                 selected: (modelData.mode === "off" && !NotificationService.dndActive)
                     || (NotificationService.dndActive && NotificationService.dndMode === modelData.mode)
-                // A Do Not Disturb that a mode turned on (gaming) ends with
-                // the mode, not when the user turns it off: the selected row
+                // A Do Not Disturb that Focus turned on ends with Focus, not
+                // when the user turns it off: the selected row
                 // says so in its title, rather than "Until I turn it off"
                 // over a line that said otherwise. A click makes it the
                 // user's own, which that title then names.
@@ -56,8 +56,7 @@ ColumnLayout {
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
-            // A game's window in front (Steam, gamescope), which is not the
-            // Gaming mode: that one has a Do Not Disturb of its own.
+            // A game's window in front (Steam, gamescope).
             label: "Mute automatically while a game is focused"
             ShellToggle {
                 focusOnTab: false

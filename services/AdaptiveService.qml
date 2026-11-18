@@ -2,18 +2,13 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import "display/DisplayLogic.js" as DisplayLogic
-import "profile/AutoModeLogic.js" as AutoMode
 import "adaptive/FocusLogic.js" as FocusLogic
 import "timer/TimerLogic.js" as TimerLogic
 
-// Adaptive behaviour: accent colour from the wallpaper, the automatic mode
-// when external monitors (or the charger) come and go, and a focus mode that
+// Adaptive behaviour: accent colour from the wallpaper, and a focus mode that
 // silences notifications and hides desktop widgets except the clock - open
-// ended, or as a session that ends by itself (`focusFor`).
-//
-// It switches the **mode**, never the profile: the profile is what the user
-// chose and nothing changes it on its own.
+// ended, or as a session that ends by itself (`focusFor`). Nothing here
+// switches the profile: the profile is what the user chose.
 Singleton {
     id: root
 
@@ -69,49 +64,9 @@ Singleton {
         onExited: if (root.wallpaper !== root.accentSource) accentDelay.restart()
     }
 
-    // ---- automatic mode ----------------------------------------------------
-    readonly property bool autoProfile: SettingsService.value("desktop.autoProfile")
-    // Where it goes (Settings > Profiles): at the desk, on the road, on
-    // battery - shipped Docked, Laptop, none (AutoModeLogic.js). Checked
-    // against the profile's modes only while the switching is on; off, the
-    // shipped five do, and nothing here makes LayoutService (a service test
-    // that reaches this one gets no profile laid over its settings).
-    readonly property var autoTargets: AutoMode.targets(path => SettingsService.value(path),
-                                                        autoProfile ? LayoutService.modeNames : [])
-    // The modes it picks, for the mode key's rule (ProfileLogic.cycleMode).
-    readonly property var autoOwned: AutoMode.owned(autoTargets)
-    readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
-    // The panel counts while the lid has it switched off, too: docked with
-    // the lid shut it is not among the screens, and judged by those alone
-    // the laptop was a desktop - no switch to Docked, Auto hidden.
-    // DisplayService knows it from `hyprctl monitors all`.
-    readonly property bool hasInternal: DisplayLogic.hasInternalPanel(screenNames, DisplayService.internalName)
-    readonly property int externalCount: DisplayLogic.externalCount(screenNames, DisplayService.internalName)
-    // Only laptops switch; desktops without an internal panel keep their mode.
-    // The power state is read only with a battery target: without one the
-    // switching never asks.
-    readonly property string suggestedMode: AutoMode.suggested(DisplayLogic.suggestedMode(screenNames, DisplayService.internalName),
-                                                               AutoMode.watchesBattery(autoTargets) && PowerService.onBattery,
-                                                               autoTargets)
-
-    onSuggestedModeChanged: modeDelay.restart()
-    onAutoProfileChanged: if (autoProfile) modeDelay.restart()
-    Timer {
-        id: modeDelay
-        interval: 1500
-        onTriggered: {
-            if (root.autoProfile && root.suggestedMode.length && LayoutService.loaded
-                    && LayoutService.activeMode !== root.suggestedMode)
-                // Automatic: no undo step of its own, and undoing an earlier
-                // edit keeps the mode the machine chose (LayoutLogic.modeAfterUndo).
-                LayoutService.setActiveMode(root.suggestedMode, true)
-        }
-    }
-
     // ---- focus mode -------------------------------------------------------------
-    // Focus owns the Do Not Disturb it turns on (FocusLogic.dndOnFocus), as a
-    // mode does: leaving gaming under Focus keeps it, and ending Focus hands
-    // it back to a mode that wants it.
+    // Focus owns the Do Not Disturb it turns on (FocusLogic.dndOnFocus), and
+    // ending Focus turns off only that one.
     property bool focusActive: false
 
     function setFocus(active) {
@@ -119,11 +74,7 @@ Singleton {
         // ring for a Focus that is over.
         if (!active) TimerService.cancel("focus")
         if (active === focusActive) return
-        // The mode's effects with its own Do Not Disturb choice in them: Focus
-        // hands it back to a mode that turns it on (LayoutService.modeDnd).
-        const effects = LayoutService.modeDndEffects(LayoutService.activeMode)
-        const change = FocusLogic.dndOnFocus(active, NotificationService.dndBy, NotificationService.dndActive,
-                                             LayoutService.activeMode, effects)
+        const change = FocusLogic.dndOnFocus(active, NotificationService.dndBy, NotificationService.dndActive)
         if (change) NotificationService.setDnd(change.mode, change.by)
         focusActive = active
     }

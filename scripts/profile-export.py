@@ -9,8 +9,9 @@ session's default terminal and file manager (default-apps.py's two lists) and
 the fastfetch configuration (~/.config/fastfetch/config.jsonc + its logo), and
 writes NAME/profile.json, NAME/fastfetch.jsonc and the logo next to it.
 
-What goes in: the profile's five modes (layouts and the appearance each mode
-owns), its notch, the notch presets and its lock screen's layout, and every
+What goes in: the profile's desktop (its widgets, which surface it shows, the
+bar, the quick panel, the dashboard and the launcher), its notch, the notch
+presets and its lock screen's layout, and every
 setting except what belongs to this machine or this person rather than to the
 look (DROP: at least ProfileLogic.GLOBAL_SETTINGS - where the weather is,
 hidden calendars, histories, onboarding, the screens, the keyboard layout and
@@ -100,10 +101,12 @@ PERSONAL = {"launcher.searchUrl"}
 # published from ("Citrix_subscribed_XenApp 7.x.RDS-<name> $S..."), which is
 # the employer's, not a look. It can sit among the launcher's pins.
 CITRIX = re.compile(r"Citrix_")
-# The appearance a mode owns travels with the modes (ProfileLogic.MODE_SCOPED).
-MODE_SCOPED = {"blurStrength", "panelOpacity", "animationMode", "animationSpeed", "windowRadius",
-               "animationPreset", "windowAnimation", "workspaceAnimation",
-               "shellRadius", "borderEnabled", "borderSize", "gapsIn", "gapsOut"}
+# The fields of a layout profile that are its desktop (LayoutLogic.DESKTOP_KEYS),
+# written at the top of profile.json as they are at the top of the profile.
+DESKTOP = ("widgets", "groups", "screens", "desktopMode", "bar", "quick", "dashboard", "launcher")
+# The version of profile.json's own shape: 2 since the desktop is flat
+# (round 20); 1 carried five modes of it.
+PROFILE_VERSION = 2
 
 COORDINATE = re.compile(r"[-+]?\d{1,3}\.\d{3,}\s*[,;]\s*[-+]?\d{1,3}\.\d{3,}")
 # The shape the shell and Open-Meteo store a place in - a number under a "lat"
@@ -156,9 +159,6 @@ def settings_of(raw, home):
     kept = {}
     for path, value in flat.items():
         if dropped(path):
-            continue
-        group, _, leaf = path.partition(".")
-        if group == "appearance" and leaf in MODE_SCOPED:
             continue
         if path == "launcher.searchEngine" and value == "custom":
             continue
@@ -247,8 +247,13 @@ def main(argv=None):
     active = layout.get("activeProfile") or "default"
     name = args.profile or active
     source = (layout.get("profiles") or {}).get(name)
-    if not isinstance(source, dict) or not isinstance(source.get("modes"), dict):
+    if not isinstance(source, dict):
         print(json.dumps({"ok": False, "error": "no profile %r in layout.json" % name}))
+        return 1
+    # A layout from before v4 still keeps five modes per profile: the shell
+    # migrates it the next time it starts (config/migrations/v3_to_v4.js).
+    if not isinstance(source.get("desktopMode"), str):
+        print(json.dumps({"ok": False, "error": "layout.json is from before v4: start the shell once to migrate it"}))
         return 1
     # The settings, notch and lock screen in use belong to the active profile;
     # any other keeps its own in its state.
@@ -269,17 +274,17 @@ def main(argv=None):
     docked = isinstance(shipped_settings.get("dock"), dict) and shipped_settings["dock"].get("enabled") is True
     if not docked:
         shipped_settings.pop("dock", None)
-    profile = {
-        "configVersion": 1,
-        "id": args.name,
-        "label": label,
-        "modes": source["modes"],
+    profile = {"configVersion": PROFILE_VERSION, "id": args.name, "label": label}
+    for key in DESKTOP:
+        if key in source:
+            profile[key] = source[key]
+    profile.update({
         "notch": notch,
         "notchPresets": layout.get("notchPresets") or [],
         "lock": lock,
         "settings": shipped_settings,
         "defaultApps": default_apps(config),
-    }
+    })
     if docked and dock_layout(dock) is not None:
         profile["dock"] = dock_layout(dock)
     fastfetch = fastfetch_files(config)

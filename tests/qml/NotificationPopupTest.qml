@@ -207,14 +207,14 @@ ShellRoot {
         T.eq([N.dndActive("off", seven, evening), N.dndAfter("off", seven, evening)], [false, "off"], "off stays off")
         T.eq(N.dndActive("bogus", seven, evening), false, "an unknown mode is not on")
 
-        // Whose it is: a mode's name while it is on (gaming turned it on and
-        // turns it off when left), "" for the user's own.
-        T.eq(N.dndOwner("manual", "gaming"), "gaming", "a mode's own Do Not Disturb names the mode")
-        T.eq(N.dndOwner("off", "gaming"), "", "one that is off has no owner")
+        // Whose it is: Focus's while it is on (Focus turned it on and turns
+        // it off as it ends), "" for the user's own. A mode owned it until
+        // round 20; its name is no owner any more.
+        T.eq(N.dndOwner("manual", "focus"), "focus", "Focus's own Do Not Disturb names Focus")
+        T.eq(N.dndOwner("off", "focus"), "", "one that is off has no owner")
         T.eq([N.dndOwner("manual", undefined), N.dndOwner("manual", "")], ["", ""], "a change without one is the user's")
-        T.eq([N.dndOwner("manual", 3), N.dndOwner("manual", "Gaming!"), N.dndOwner("manual", "x".repeat(33))], ["", "", ""],
-             "only a plain mode name is read back from state.json")
-        T.eq([N.dndOwnerTitle("gaming"), N.dndOwnerTitle("")], ["Gaming", ""], "the label names the mode as its template does")
+        T.eq([N.dndOwner("manual", "gaming"), N.dndOwner("manual", 3), N.dndOwner("manual", "Focus")], ["", "", ""],
+             "a mode's name, or anything else, is not an owner")
 
         // "Until tomorrow morning" ends at the next `hour` o'clock: set after
         // midnight that is this morning, not the morning after next.
@@ -230,7 +230,7 @@ ShellRoot {
         const eleven = at(19, 23, 0)
         T.eq(N.dndLabel("off", 0, "", eleven, false), "Off", "off")
         T.eq(N.dndLabel("manual", 0, "", eleven, false), "Until turned off", "the user's own")
-        T.eq(N.dndLabel("manual", 0, "gaming", eleven, false), "Until you leave Gaming", "a mode's")
+        T.eq(N.dndLabel("manual", 0, "gaming", eleven, false), "Until turned off", "a mode's name says nothing any more")
         T.eq(N.dndLabel("manual", 0, "focus", eleven, false), "Until Focus ends", "Focus's, which ends rather than is left")
         T.eq(N.dndLabel("tomorrow", at(20, 6, 0), "", eleven, false), "Until 06:00 (tomorrow)", "until tomorrow, set the evening before")
         T.eq(N.dndLabel("tomorrow", at(20, 6, 0), "", at(20, 0, 30), false), "Until 06:00",
@@ -240,18 +240,19 @@ ShellRoot {
         T.eq(N.dndLabel("1h", at(19, 22, 0), "", eleven, false), "Off", "one that has run out is off")
 
         // What a start reads back from state.json: a reboot ends a manual
-        // one; a mode's is named so the mode in use can take it back.
-        T.eq(N.dndAtBoot("manual", "gaming", "boot-a", "boot-a"), { mode: "manual", by: "gaming", ended: "" },
-             "a shell restart keeps a mode's own")
-        T.eq(N.dndAtBoot("manual", "gaming", "boot-a", "boot-b"), { mode: "off", by: "", ended: "gaming" },
-             "a reboot ends it and says whose it was")
-        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-b"), { mode: "off", by: "", ended: "" },
+        // one, and one a mode owned (stored before round 20) is released.
+        T.eq(N.dndAtBoot("manual", "focus", "boot-a", "boot-a"), { mode: "manual", by: "focus" },
+             "a shell restart keeps Focus's own")
+        T.eq(N.dndAtBoot("manual", "focus", "boot-a", "boot-b"), { mode: "off", by: "" }, "a reboot ends it")
+        T.eq(N.dndAtBoot("manual", "gaming", "boot-a", "boot-a"), { mode: "off", by: "" },
+             "gaming's own is released even without a reboot: nothing would leave gaming to end it")
+        T.eq(N.dndAtBoot("1h", "gaming", "boot-a", "boot-a"), { mode: "off", by: "" }, "a timed one of a mode's too")
+        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-b"), { mode: "off", by: "" },
              "a reboot ends the user's own for good")
-        T.eq(N.dndAtBoot("tomorrow", "", "boot-a", "boot-b"), { mode: "tomorrow", by: "", ended: "" },
+        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-a"), { mode: "manual", by: "" }, "a restart keeps it")
+        T.eq(N.dndAtBoot("tomorrow", "", "boot-a", "boot-b"), { mode: "tomorrow", by: "" },
              "a timed one keeps its clock time")
-        T.eq(N.dndAtBoot("bogus", "gaming", "boot-a", "boot-a"), { mode: "off", by: "", ended: "" }, "an unknown mode is off")
-        T.eq(N.dndAtBoot("manual", "Gaming!", undefined, "boot-b"), { mode: "off", by: "", ended: "" },
-             "only a plain mode name is taken back")
+        T.eq(N.dndAtBoot("bogus", "gaming", "boot-a", "boot-a"), { mode: "off", by: "" }, "an unknown mode is off")
 
         T.finish("NotificationPopupTest")
     }

@@ -10,10 +10,10 @@ import "../../services/profile/ProfileLogic.js" as P
 // colour, the accent, the notch's options and its two lists, the lock screen
 // - every setting except the machine's and the person's (the weather place,
 // the keyboard layout and the pointer, the screens, power and the fingerprint
-// reader, the clipboard history, what the login starts ...), and except what
-// the five modes own.
+// reader, the clipboard history, what the login starts ...). What the five
+// modes owned until round 20 (blur, gaps, motion) is a profile's like the rest.
 // First the pure half: which settings are a profile's - every setting sorted
-// into one of the three, so a new one cannot go unclassified -, and the state
+// into one of the two, so a new one cannot go unclassified -, and the state
 // in the file. Then LayoutService against the runner's sandbox: leaving a profile
 // stores its state, entering one with a state puts it back, one without keeps
 // what is set and takes it, a setting the state does not name goes back to its
@@ -39,7 +39,8 @@ ShellRoot {
         T.ok(P.isProfileSetting("appearance.panelColor"), "the panel colour is a profile's")
         T.ok(P.isProfileSetting("notch.bodyHeight") && P.isProfileSetting("notch.hoverMode"), "and the notch's options")
         T.ok(P.isProfileSetting("notch.displayOsd"), "a group name is matched whole (notch.displayOsd is not display.*)")
-        T.ok(!P.isProfileSetting("appearance.blurStrength"), "a mode-scoped leaf is the mode's")
+        T.ok(P.isProfileSetting("appearance.blurStrength") && P.isProfileSetting("appearance.gapsOut"),
+             "the blur and the gaps the modes owned are a profile's now")
         T.ok(P.isProfileSetting("dock.enabled") && P.isProfileSetting("dock.visibility") && P.isProfileSetting("panelOpacity.dock"),
              "the dock is a profile's")
         T.ok(P.isGlobalSetting("dock.screens") && !P.isProfileSetting("dock.screens"), "but its screens are the machine's")
@@ -69,25 +70,24 @@ ShellRoot {
         // else would notice.
         T.eq(P.GLOBAL_SETTINGS.filter(entry => SettingsService.defaultOf(entry) === undefined), [],
              "every GLOBAL_SETTINGS entry is a setting or a group of SettingsService.defaults")
-        T.eq(P.MODE_SCOPED.filter(leaf => {
-            const fallback = SettingsService.defaultOf(P.modeScopedPath(leaf))
-            return fallback === undefined || typeof fallback === "object"
-        }), [], "every MODE_SCOPED leaf is a setting of SettingsService.defaults")
 
-        // Every setting is a profile's unless it is listed as the machine's or
-        // a mode's (pitfall 115): a new key lands here first, and fails until
-        // someone decides. A profile's? Add it below. The machine's or the
-        // person's? ProfileLogic.GLOBAL_SETTINGS and profile-export.py's DROP.
-        // A mode's? ProfileLogic.MODE_SCOPED.
+        // Every setting is a profile's unless it is listed as the machine's
+        // (pitfall 115): a new key lands here first, and fails until someone
+        // decides. A profile's? Add it below. The machine's or the person's?
+        // ProfileLogic.GLOBAL_SETTINGS and profile-export.py's DROP.
         const profileOwned = {
             appearance: ["accent", "accentFromWallpaper", "accentInk", "digits", "labelFont", "appsAccent", "appsFollowTheme", "appsRestoreOnLogout",
                          "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "dateOrder", "fontFamily", "fontScale", "iconTheme",
                          "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners", "shortDateNumbers",
-                         "statusColors", "theme"],
+                         "statusColors", "theme",
+                         // What the modes owned until round 20.
+                         "blurStrength", "panelOpacity", "animationMode", "animationSpeed", "animationPreset",
+                         "windowAnimation", "workspaceAnimation", "windowRadius", "shellRadius", "borderEnabled",
+                         "borderSize", "gapsIn", "gapsOut"],
             audio: ["micKeyAll"],
             bluetooth: ["batteryWarning"],
             calendar: ["enabled", "eventColor", "eventHint", "hintMinutes"],
-            desktop: ["autoModeBattery", "autoModeDesk", "autoModeRoad", "autoProfile", "clockIndicators", "dashboardHeight", "dashboardWidth", "launcherHeight",
+            desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "launcherHeight",
                       "launcherStyle", "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
             dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "position", "previews",
                    "runningOn", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
@@ -124,12 +124,12 @@ ShellRoot {
             for (const leaf of profileOwned[group]) listed.push(group + "." + leaf)
         const owned = Object.keys(P.settingLeaves(SettingsService.defaults, ""))
         T.eq(owned.filter(path => listed.indexOf(path) < 0).sort(), [],
-             "no setting is a profile's without a decision: a new one goes into this list, GLOBAL_SETTINGS or MODE_SCOPED")
+             "no setting is a profile's without a decision: a new one goes into this list or GLOBAL_SETTINGS")
         T.eq(listed.filter(path => owned.indexOf(path) < 0).sort(), [],
              "and every one listed here is still a profile's setting")
         T.eq(P.profileSettings({ appearance: { panelColor: "#202020", gapsIn: 3 }, weather: { lat: 12.5, unit: "celsius" },
                                  wallpaper: { path: "~/Pictures/a.png" } }, "/home/u"),
-             { appearance: { panelColor: "#202020" }, weather: { unit: "celsius" }, wallpaper: { path: "/home/u/Pictures/a.png" } },
+             { appearance: { panelColor: "#202020", gapsIn: 3 }, weather: { unit: "celsius" }, wallpaper: { path: "/home/u/Pictures/a.png" } },
              "a profile's settings as a tree, home paths expanded")
 
         // ---- the state in the file ------------------------------------------------
@@ -138,25 +138,25 @@ ShellRoot {
                                   power: { lowBatteryLevel: 15, ac: { lidAction: "nothing" } },
                                   lock: { fingerprint: "off", showAvatar: false } },
                       notch: { collapsed: [], expanded: [] }, lock: { lock: [] } }
-        const config = L.sanitize({ profiles: { default: { label: "Default", modes: {}, state: raw } } })
+        const config = L.sanitize({ profiles: { default: { label: "Default", state: raw } } })
         const state = L.stateOf(config, "default")
-        T.eq(state.settings, { appearance: { panelColor: "#202020" }, weather: { unit: "fahrenheit" },
+        T.eq(state.settings, { appearance: { panelColor: "#202020", blurStrength: 0.3 }, weather: { unit: "fahrenheit" },
                                lock: { showAvatar: false } },
-             "the sanitizer keeps a profile's settings and drops the mode's, the machine's (a state stored "
-             + "with power and the fingerprint reader in it too), lists and nulls")
+             "the sanitizer keeps a profile's settings, the blur among them, and drops the machine's (a state "
+             + "stored with power and the fingerprint reader in it too), lists and nulls")
         T.eq(state.notch, L.sanitizeNotch(raw.notch), "the notch through its own sanitizer")
         T.eq(state.lock, L.sanitizeLock(raw.lock), "and the lock screen")
         T.eq(L.sanitize(JSON.parse(JSON.stringify(config))), config, "a write and a read keep the state")
-        T.eq(L.sanitize({ profiles: { a: { modes: {}, state: "x" } } }).profiles.a.state, undefined,
+        T.eq(L.sanitize({ profiles: { a: { state: "x" } } }).profiles.a.state, undefined,
              "a state that is not an object is none")
-        T.eq(L.sanitize({ profiles: { a: { modes: {} } } }).profiles.a.state, undefined, "and a profile without one writes none")
-        const partial = L.sanitize({ profiles: { a: { modes: {}, state: { settings: {} } } } }).profiles.a.state
+        T.eq(L.sanitize({ profiles: { a: {} } }).profiles.a.state, undefined, "and a profile without one writes none")
+        const partial = L.sanitize({ profiles: { a: { state: { settings: {} } } } }).profiles.a.state
         T.eq([partial.notch, partial.lock], [null, null], "a part it lacks is null")
-        const withNotch = L.sanitize({ notch: raw.notch, profiles: { a: { modes: {} } } })
+        const withNotch = L.sanitize({ notch: raw.notch, profiles: { a: {} } })
         T.eq(L.restoreStateLayout(withNotch, partial).notch, withNotch.notch, "and restoring leaves that part as it is")
         T.eq(L.restoreStateLayout(withNotch, { notch: L.defaultNotch(), lock: null }).notch, L.defaultNotch(),
              "a part it names replaces the one in use")
-        const docked = L.sanitize({ dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }], pins: ["x"] }, profiles: { a: { modes: {} } } })
+        const docked = L.sanitize({ dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }], pins: ["x"] }, profiles: { a: {} } })
         T.eq(L.restoreStateLayout(docked, partial).dock, L.defaultDock(), "the dock is the profile's: a state without one gets the default")
         T.eq(L.applyBuiltinLayout(docked, { notch: null }).dock, L.defaultDock(), "and so does a shipped profile without one")
         T.eq(P.completeLeaves({ "dock.enabled": true }, { "dock.enabled": false, "dock.margin": 8 }),
@@ -169,9 +169,9 @@ ShellRoot {
         const given = L.duplicateProfile(config, "default", "Now", now)
         T.eq(L.stateOf(given.config, given.name).settings.appearance.panelColor, "#303030",
              "or the one it is given: the profile in use, as it is set now")
-        const added = L.addProfile(config, "New")
+        const added = L.addProfile(config, "New", null)
         T.eq(L.stateOf(added.config, added.name), null, "a new profile has none")
-        T.eq(L.stateOf(L.resetProfile(config, "default"), "default"), state, "reset of a profile of the user's keeps its state")
+        T.eq(L.stateOf(L.resetProfile(config, "default", null, null), "default"), state, "reset of a profile of the user's keeps its state")
         T.eq(L.stateOf(L.renameProfile(config, "default", "Home"), "default"), state, "and so does a rename")
         T.eq(L.stateOf(L.withState(config, "default", null), "default"), null, "withState(null) forgets it")
         T.eq(L.stateOf(L.withState(config, "default", now), "default").settings, now.settings, "and with one replaces it")
@@ -198,12 +198,13 @@ ShellRoot {
             T.eq([LayoutService.freshDecided, LayoutService.freshLayout], [true, false],
                  "the sandbox's start was a first one (both files missing), and it is over once settled")
             // A first start with a shipped Default (config/builtin-profiles/
-            // default): adopted with the shipped modes, and its setup applied.
+            // default): adopted with the shipped desktop, and its setup applied.
             const shipped = LayoutService.builtinProfiles["default"]
             if (shipped !== undefined) {
                 T.eq(LayoutService.builtinOf(home), "default", "a first start adopts Default as the shipped one")
-                T.eq(Object.keys(L.modesOf(LayoutService.config, home)).sort(), Object.keys(shipped.modes).sort(),
-                     "with the shipped modes")
+                const shippedDesktop = L.desktopOf(LayoutService.config, home)
+                T.eq([shippedDesktop.desktopMode, shippedDesktop.bar, shippedDesktop.quick],
+                     [shipped.desktop.desktopMode, shipped.desktop.bar, shipped.desktop.quick], "with the shipped desktop")
                 T.eq(SettingsService.value("appearance.accent"), shipped.settings.appearance.accent,
                      "and applies its shipped setup")
                 T.eq(L.stateOf(LayoutService.config, home).settings.appearance.accent, shipped.settings.appearance.accent,
@@ -213,7 +214,7 @@ ShellRoot {
             }
 
             // Default as the user set it: a colour, the notch's body, its two
-            // lists and the lock screen, a mode's blur - and the machine's
+            // lists and the lock screen, the blur - and the machine's
             // own place and keyboard.
             SettingsService.setAll({ "appearance.panelColor": "#202020", "appearance.accent": "#aa0000",
                                      "notch.bodyHeight": 32, "terminal.opacity": 0.6,
@@ -238,7 +239,7 @@ ShellRoot {
             T.eq(left.settings.input.kbLayout, undefined, "nor the keyboard layout")
             T.eq(left.settings.power, undefined, "nor power")
             T.eq(left.settings.lock.fingerprint, undefined, "nor the fingerprint reader")
-            T.eq(left.settings.appearance.blurStrength, undefined, "nor what the mode owns")
+            T.eq(left.settings.appearance.blurStrength, 0.2, "and the blur, a profile's setting like the colour")
             T.eq(SettingsService.value("appearance.panelColor"), "#202020",
                  "a profile without a state keeps what is set")
             T.eq(L.stateOf(LayoutService.config, root.studio).settings.appearance.panelColor, "#202020",
@@ -249,7 +250,7 @@ ShellRoot {
     }
 
     // Studio changed, then back: Default's state is put back, the machine's
-    // settings stay, the mode's come from the mode.
+    // settings stay.
     Timer {
         id: changed
         interval: 50
@@ -276,7 +277,7 @@ ShellRoot {
             T.eq([SettingsService.value("clipboard.history"), SettingsService.value("input.tapToClick"),
                   SettingsService.value("autostart.system")], [false, false, false],
                  "a clipboard history turned off stays off, and so do the touchpad and the login's own choices")
-            T.eq(SettingsService.value("appearance.blurStrength"), 0.2, "the blur comes from Default's mode")
+            T.eq(SettingsService.value("appearance.blurStrength"), 0.2, "and its blur")
             const away = L.stateOf(LayoutService.config, root.studio)
             T.eq([away.settings.appearance.panelColor, away.settings.notch.bodyHeight], ["#303030", 48],
                  "Studio keeps its own")

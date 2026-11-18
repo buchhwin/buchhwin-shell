@@ -358,17 +358,6 @@ ShellRoot {
         T.eq([lone.disabled, lone.x], [false, 0], "alone and off: on where it is")
         T.eq(D.lidOpenTarget(deskShut, null, "", remembered), null, "no panel: nothing")
 
-        // ---- Automatic Laptop / Docked mode ----------------------------
-        T.eq(D.suggestedMode(["DP-4", "DP-6"], "eDP-1"), "docked", "docked with the lid shut: the panel is off but there")
-        T.eq(D.suggestedMode(["eDP-1", "DP-4"], "eDP-1"), "docked", "docked with the lid open")
-        T.eq(D.suggestedMode(["eDP-1"], "eDP-1"), "laptop", "the panel alone")
-        T.eq(D.suggestedMode(["eDP-1", "DP-4"], ""), "docked", "before the monitors are read the screens decide")
-        T.eq(D.suggestedMode(["DP-1", "HDMI-A-1"], ""), "", "a desktop keeps its mode")
-        T.eq(D.suggestedMode(["WAYLAND-1", "BUCHTEST"], "WAYLAND-1"), "docked", "a named panel counts like eDP")
-        T.eq([D.hasInternalPanel(["DP-4"], "eDP-1"), D.hasInternalPanel(["DP-4"], ""), D.externalCount(["eDP-1", "DP-4", "DP-6"], "eDP-1")],
-             [true, false, 2], "the two halves")
-        T.eq(D.suggestedMode(null, undefined), "", "nothing known")
-
         // ---- A refresh and the unapplied draft (Settings > Displays) ----
         const draftLive = D.parseMonitors(JSON.stringify(sample))
         const draftEdited = D.update(draftLive, "DP-1", { scale: 1.25 })

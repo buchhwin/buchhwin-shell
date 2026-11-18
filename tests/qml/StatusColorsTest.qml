@@ -109,12 +109,11 @@ ShellRoot {
         T.eq(SettingsService.set("appearance.statusColors", "accent"), true, "the accent is taken")
         T.eq(Colors.statusInAccent, true, "and Colors follows it")
         T.eq(SettingsService.set("appearance.statusColors", "status"), true, "and back")
-        // A look, kept per profile like the accent: not a mode's, not the
-        // machine's.
-        T.eq([P.isProfileSetting("appearance.statusColors"), P.isModeScoped("appearance.statusColors"),
-              P.isGlobalSetting("appearance.statusColors")], [true, false, false], "a profile keeps it")
-        T.eq([P.isProfileSetting("appearance.accent"), P.isModeScoped("appearance.accent"),
-              P.isGlobalSetting("appearance.accent")], [true, false, false], "as it keeps the accent")
+        // A look, kept per profile like the accent: not the machine's.
+        T.eq([P.isProfileSetting("appearance.statusColors"), P.isGlobalSetting("appearance.statusColors")],
+             [true, false], "a profile keeps it")
+        T.eq([P.isProfileSetting("appearance.accent"), P.isGlobalSetting("appearance.accent")],
+             [true, false], "as it keeps the accent")
 
         // ---- what Colors decides, everywhere -----------------------------
         for (const theme of ["dark", "light"]) {

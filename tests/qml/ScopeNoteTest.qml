@@ -9,8 +9,8 @@ import "../../services/profile/ProfileLogic.js" as P
 
 // Where a setting is kept, said where it is changed: the sentence on Settings >
 // Profiles that names the machine's settings, built from GLOBAL_SETTINGS, and
-// the note a section shows for its `scope`. A setting moved to the machine (or
-// to the mode) without words for it fails here, rather than leaving the page
+// the note a section shows for its `scope`. A setting moved to the machine
+// without words for it fails here, rather than leaving the page
 // to say something it no longer means.
 ShellRoot {
     id: root
@@ -26,8 +26,8 @@ ShellRoot {
             SettingsSection { id: profileOwned; width: 600; title: "Search"; scope: "launcher.searchUrl" }
             SettingsSection { id: explained; width: 600; title: "Low battery"; scope: "power"; hint: "Warnings while running on battery" }
             SettingRow { id: row; width: 600; label: "Speed"; hint: "Pointer speed"; scope: "input.sensitivity" }
-            SettingRow { id: modeRow; width: 600; label: "Blur"; scope: "appearance.blurStrength" }
-            SettingsSection { id: modeSection; width: 600; title: "Gaps"; scope: "appearance.gapsIn" }
+            SettingRow { id: blurRow; width: 600; label: "Blur"; scope: "appearance.blurStrength" }
+            SettingsSection { id: gapsSection; width: 600; title: "Gaps"; scope: "appearance.gapsIn" }
         }
     }
 
@@ -69,8 +69,7 @@ ShellRoot {
         T.eq(S.sentence(["a", "", "b", "c"]), "a, b and c", "three, an empty one dropped")
 
         // The note for one setting.
-        T.eq(S.note("appearance.blurStrength", "Docked"), "Kept for this mode (Docked)", "a mode's own setting names the mode")
-        T.eq(S.note("appearance.gapsIn", ""), "Kept for this mode", "and reads without a name too")
+        T.eq(S.note("appearance.blurStrength"), "", "the blur is the profile's like any look (the modes are gone)")
         T.eq(S.note("power.lidAction"), "The same in every profile", "a machine setting")
         T.eq(S.note("lock.fingerprint"), "The same in every profile", "fingerprint unlock is the machine's")
         T.eq(S.note("dock.screens"), "The same in every profile", "and so are the dock's screens")
@@ -85,11 +84,10 @@ ShellRoot {
         T.eq(profileOwned.hintText, "", "nor does one whose setting belongs to the profile")
         T.eq(explained.hintText, "Warnings while running on battery\n\nThe same in every profile", "the section's own hint first")
         T.eq(row.hintText, "Pointer speed\n\nThe same in every profile", "a row says its setting's scope in its own bubble")
-        // A mode's own setting names the mode in use (LayoutService.scopeNote).
-        const modeNote = S.note("appearance.blurStrength", P.label(LayoutService.activeMode, LayoutService.templates))
-        T.ok(modeNote.indexOf("Kept for this mode") === 0, "the mode's note: " + modeNote)
-        T.eq([modeRow.hintText, modeSection.hintText, LayoutService.scopeNote("power"), LayoutService.scopeNote("")],
-             [modeNote, modeNote, "The same in every profile", ""], "a row and a section name the mode in use")
+        // What the modes owned says nothing now: it is the profile's
+        // (LayoutService.scopeNote).
+        T.eq([blurRow.hintText, gapsSection.hintText, LayoutService.scopeNote("power"), LayoutService.scopeNote("")],
+             ["", "", "The same in every profile", ""], "a row and a section of a former mode setting say nothing")
 
         T.finish("ScopeNoteTest")
     }

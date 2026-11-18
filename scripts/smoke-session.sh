@@ -11,7 +11,7 @@ if [[ -r "$project_dir/scripts/lib/hyprland-prefix.sh" ]]; then source "$project
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(desktop editor welcome emoji launcher controlCenter notifications powerMenu settings appTheme dashboard popup weather calendar network bluetooth kdeConnect fingerprint drives accounts updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays bar notch timer audio osd mode profile dock startMenu zoom colorFilter window dropdown passthrough citrix widgets health)
+expected_targets=(desktop editor welcome emoji launcher controlCenter notifications powerMenu settings appTheme dashboard popup weather calendar network bluetooth kdeConnect fingerprint drives accounts updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays bar notch timer audio osd profile dock startMenu zoom colorFilter window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -645,25 +645,6 @@ if [[ ${1:-} == --nested ]]; then
       printf 'failed   the nested shell wants the notification name (notifications get: %s)\n' "${server:-none}"
       status=1
     fi
-  fi
-
-  # Do Not Disturb goes with gaming: on when gaming is entered with it
-  # off, as the mode's (dndBy), off again when it is left
-  # (LayoutService.modeDndTransition). The nested shell runs no
-  # notification server; Do Not Disturb is its own state all the same.
-  mode_before=$(ipc_call mode get)
-  ipc_call mode set work >/dev/null
-  ipc_call notifications setDnd off >/dev/null
-  ipc_call mode set gaming >/dev/null
-  dnd_in=$(ipc_call notifications get | jq -r '"\(.dndActive) \(.dndBy)"' 2>/dev/null || true)
-  ipc_call mode set work >/dev/null
-  dnd_out=$(ipc_call notifications get | jq -r '.dndActive' 2>/dev/null || true)
-  ipc_call mode set "${mode_before:-minimal}" >/dev/null
-  if [[ $dnd_in == "true gaming" && $dnd_out == false ]]; then
-    printf 'ok       Do Not Disturb comes and goes with gaming\n'
-  else
-    printf 'failed   Do Not Disturb across gaming: in %s, out %s\n' "${dnd_in:-none}" "${dnd_out:-none}"
-    status=1
   fi
 
   # A configuration reload keeps every workspace on its monitor and BUCHTEST

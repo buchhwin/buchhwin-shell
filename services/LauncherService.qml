@@ -149,7 +149,7 @@ Singleton {
         { title: "Dashboard", keywords: "calendar clock weather time kalender uhr wetter", icon: "󰃭", run: () => PanelService.open("dashboard") },
         { title: "Refresh weather", keywords: "weather refresh open-meteo wetter aktualisieren", icon: "󰖐", run: () => { WeatherService.refresh(); PanelService.open("dashboard") } },
         { title: "Open calendar in Merkuro", keywords: "calendar events google akonadi kalender termine", icon: "󰸗", run: () => CalendarService.openManager() },
-        { title: "Desktop mode: widgets", keywords: "mode widgets desktop modus", icon: Icons.arrange, run: () => LayoutService.setDesktopMode("widgets") },
+        { title: "Desktop mode: none", keywords: "mode none widgets only desktop no bar modus keine leiste", icon: Icons.arrange, run: () => LayoutService.setDesktopMode("none") },
         { title: "Desktop mode: bar", keywords: "mode bar pills top panel modus leiste oben", icon: "󰘔", run: () => LayoutService.setDesktopMode("pills") },
         { title: "Desktop mode: notch", keywords: "mode notch island dynamic time modus kerbe insel uhr", icon: "󱂩", run: () => LayoutService.setDesktopMode("notch") },
         { title: "Notch: Island", keywords: "notch preset island pills workspaces status kerbe insel vorlage arbeitsflächen", icon: "󱂩", preset: "island", run: () => LayoutService.applyNotchPreset("island") },
@@ -166,13 +166,6 @@ Singleton {
         { title: "Do Not Disturb: off", keywords: "dnd nicht stören", icon: "󰂚", run: () => NotificationService.setDnd("off") },
         { title: "Toggle dark mode", keywords: "theme dark light dunkelmodus hell dunkel", icon: "󰔎", run: () => SettingsService.set("appearance.theme", SettingsService.theme === "dark" ? "light" : "dark") },
         { title: "Next wallpaper", keywords: "wallpaper next hintergrundbild nächstes", icon: "󰸉", run: () => WallpaperService.next(1) },
-        // The five modes, not profiles: these called setActiveProfile with a
-        // mode's name and did nothing (15.10.).
-        { title: "Mode: minimal", keywords: "mode modus profile layout profil", icon: Icons.arrange, run: () => LayoutService.setActiveMode("minimal") },
-        { title: "Mode: work", keywords: "mode modus profile layout profil arbeit", icon: Icons.arrange, run: () => LayoutService.setActiveMode("work") },
-        { title: "Mode: gaming", keywords: "mode modus profile layout games profil spiele", icon: "󰊴", run: () => LayoutService.setActiveMode("gaming") },
-        { title: "Mode: laptop", keywords: "mode modus profile layout profil", icon: "󰌢", run: () => LayoutService.setActiveMode("laptop") },
-        { title: "Mode: desk", keywords: "mode modus profile layout monitor display profil docked dock schreibtisch", icon: "󰍹", run: () => LayoutService.setActiveMode("docked") },
         // The display switcher (Super+Shift+P) and its choices, for a projector
         // or a meeting room's screen. Applied after the launcher has closed: a
         // choice can take its screen away. One that cannot be made does nothing.

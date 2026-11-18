@@ -6,13 +6,15 @@ import "../../config/migrations/Migrations.js" as Migrations
 import "../../services/LayoutLogic.js" as L
 import "../../services/profile/ProfileLogic.js" as P
 
-// The second level: a profile holds its own five modes.
+// The profile level: one desktop per profile (round 20; until then a profile
+// held five modes).
 //
-// The first half of this file is the migration's acceptance test, and it is
-// the reason the migration exists in this shape: **v2 → v3 must change
-// nothing.** Every mode the user had, with everything in it, has to come out
-// the other side identical - which is not something a nested session can show,
-// because a layout that is subtly wrong still draws.
+// The first half of this file is the migration's acceptance test from v2,
+// which goes through v3 (five modes of one profile) to v4 in one pass: **the
+// desktop the user was in must come out unchanged.** Every field of the mode
+// in use has to come out the other side identical - which is not something a
+// nested session can show, because a layout that is subtly wrong still draws.
+// v3 to v4 on its own is MigrationTest's.
 ShellRoot {
     FileView {
         id: v2
@@ -24,74 +26,76 @@ ShellRoot {
         const source = JSON.parse(v2.text())
         const result = Migrations.migrate(v2.text())
         T.ok(result.ok && result.changed && !result.readOnly, "a v2 layout migrates and is not read-only")
-        T.eq([result.from, result.to], [2, 3], "from v2 to v3")
+        T.eq([result.from, result.to], [2, 4], "from v2 to v4, every step in one pass")
         const config = L.sanitize(result.config)
 
-        // ---- the migration changes nothing ----------------------------------
+        // ---- the desktop in use comes through -------------------------------
         T.eq(config.activeProfile, "default", "everything the user had becomes the Default profile")
-        T.eq(config.activeMode, "laptop", "and what activeProfile meant becomes activeMode")
+        T.ok(config.activeMode === undefined, "and there is no mode in use any more")
         T.eq(L.profileNames(config), ["default"], "one profile, until the user makes another")
         T.eq(L.profileLabel(config, "default"), "Default", "with a name they can read")
-        T.eq(Object.keys(L.modesOf(config, "default")).sort(), ["gaming", "laptop"],
-             "the modes that were in the file, and only those")
+        T.ok(config.profiles.default.modes === undefined, "its desktop at the top of the profile, not in modes")
 
-        // Field by field against the v2 file, because "nothing changed" is a
-        // claim about every field, not about the ones a screenshot would show.
-        for (const name of ["laptop", "gaming"]) {
-            const before = source.profiles[name]
-            const after = L.modeConfig(config, "default", name)
-            T.eq(after.widgets, before.widgets, name + ": every widget survives untouched")
-            T.eq(after.groups, before.groups, name + ": and every group")
-            T.eq(after.screens, before.screens, name + ": and the screens it knows")
-            T.eq(after.bar, before.bar, name + ": and the whole bar, zone for zone")
-            T.eq(after.quick, before.quick, name + ": and the quick panel")
-            T.eq(after.dashboard, before.dashboard, name + ": and the dashboard")
-        }
-        T.eq(L.modeConfig(config, "default", "laptop").desktopMode, "notch",
-             "`mode` becomes `desktopMode` with the same value")
-        T.eq(L.modeConfig(config, "default", "gaming").desktopMode, "pills",
-             "and a legacy \"both\" still migrates to the bar")
+        // Field by field against the v2 file's entry in use (`laptop`, what
+        // activeProfile meant), because "nothing changed" is a claim about
+        // every field, not about the ones a screenshot would show. Its
+        // widgets were behind the notch, and stay hidden there.
+        const before = source.profiles.laptop
+        const after = L.desktopOf(config, "default")
+        T.eq(after.widgets, before.widgets.map(widget => Object.assign({}, widget, { visible: false })),
+             "every widget survives, hidden as the notch hid it")
+        T.eq(after.groups, before.groups.map(group => Object.assign({}, group, { visible: false })), "and every group")
+        T.eq(after.screens, before.screens, "and the screens it knows")
+        T.eq(after.bar, before.bar, "and the whole bar, zone for zone")
+        T.eq(after.quick, before.quick, "and the quick panel")
+        T.eq(after.dashboard, before.dashboard, "and the dashboard")
+        T.eq(after.desktopMode, "notch", "`mode` becomes `desktopMode` with the same value")
 
         // The three things that were never in a profile stay where they were.
         T.eq(config.notch, source.notch, "the notch is global and is not touched")
         T.eq(config.lock, source.lock, "nor the lock screen")
         T.eq(config.adopted, source.adopted, "nor the markers that say a one-shot migration has run")
 
-        // A mode the file never had reads as an empty one rather than as
+        // A profile not in the file reads as an empty desktop rather than as
         // nothing: every caller gets a whole object.
-        const untouched = L.modeConfig(config, "default", "work")
+        const untouched = L.desktopOf(config, "ghost")
         T.eq([untouched.widgets, untouched.groups, untouched.screens], [[], [], []],
-             "a mode that was never used reads as empty")
-        T.eq(untouched.desktopMode, "widgets", "and shows the widgets surface")
+             "a profile that is not there reads as empty")
+        T.eq(untouched.desktopMode, "notch", "and shows the template's notch")
         T.ok(untouched.bar !== undefined && untouched.quick !== undefined,
              "with a bar and a quick panel, not holes")
 
         // Twice is once: migrating an already-migrated file is a no-op.
         const again = Migrations.migrate(JSON.stringify(result.config))
-        T.ok(again.ok && !again.changed, "a v3 file does not migrate again")
+        T.ok(again.ok && !again.changed, "a v4 file does not migrate again")
         T.eq(L.sanitize(again.config), config, "and reads back as exactly the same layout")
 
         // ---- the profile level ----------------------------------------------
-        // A new profile has no modes at all. That is what "copies from the
-        // factory state, not from Default" means in the file: each mode is
-        // materialized from its template the first time it is entered, so a
-        // new profile cannot inherit anything the user did to Default.
-        const added = L.addProfile(config, "Studio")
+        // A new profile starts from the template, not from the profile in use.
+        // That is what "copies from the factory state, not from Default" means
+        // in the file: a new profile cannot inherit anything the user did to
+        // Default.
+        const template = { desktopMode: "pills", bar: { left: [], center: [{ id: "pill-9", items: [{ type: "clock" }] }], right: [] } }
+        const added = L.addProfile(config, "Studio", template)
         T.eq(added.name, "studio", "a profile's id comes from its name")
         T.eq(L.profileLabel(added.config, "studio"), "Studio", "and the name is kept as it was typed")
-        T.eq(Object.keys(L.modesOf(added.config, "studio")), [], "a new profile starts from the factory state, not from Default")
-        T.eq(L.modeConfig(added.config, "default", "laptop").widgets,
-             source.profiles.laptop.widgets, "and takes nothing away from the profile it was made in")
+        const fresh = L.desktopOf(added.config, "studio")
+        T.eq([fresh.widgets, fresh.groups, fresh.screens, fresh.desktopMode], [[], [], [], "pills"],
+             "a new profile starts from the template, not from Default")
+        T.eq(fresh.bar.center[0].items[0].type, "clock", "with the template's bar")
+        T.eq(L.desktopOf(L.addProfile(config, "Bare", null).config, "bare").desktopMode, "notch",
+             "and without a template read yet, the notch")
+        T.eq(L.desktopOf(added.config, "default").widgets, after.widgets, "and takes nothing away from the profile it was made in")
         T.eq(added.config.activeProfile, "default", "adding one does not switch to it")
 
-        const twice = L.addProfile(added.config, "Studio")
+        const twice = L.addProfile(added.config, "Studio", template)
         T.eq(twice.name, "studio-2", "two profiles may carry the same name")
-        T.eq(L.addProfile(config, "  ").name, "profile", "and a name with nothing in it still gives an id")
+        T.eq(L.addProfile(config, "  ", template).name, "profile", "and a name with nothing in it still gives an id")
 
         // Duplicate is the other case: this profile as it stands.
         const copied = L.duplicateProfile(config, "default", "Copy")
-        T.eq(L.modeConfig(copied.config, "copy", "laptop").widgets,
-             source.profiles.laptop.widgets, "a duplicate carries the modes it was copied from")
+        T.eq(L.desktopOf(copied.config, "copy").widgets, after.widgets, "a duplicate carries the desktop it was copied from")
+        T.eq(L.desktopOf(copied.config, "copy").bar, after.bar, "the bar as well")
         T.ok(L.duplicateProfile(config, "ghost", "X").name === "", "and a profile that is not there copies to nothing")
 
         // Rename, remove, reset.
@@ -103,48 +107,39 @@ ShellRoot {
         T.eq(L.removeProfile(switched, "studio").activeProfile, "default",
              "removing the profile you are in lands you in another")
 
-        // Reset empties, so the templates fill it again on the next entry.
-        T.eq(Object.keys(L.modesOf(L.resetProfile(config, "default"), "default")), [],
-             "resetting a profile puts every mode back to the factory state")
-        T.eq(Object.keys(L.modesOf(L.resetProfile(config, "default", "gaming"), "default")), ["laptop"],
-             "and one mode can be reset on its own")
-        T.eq(L.modeConfig(L.resetProfile(config, "default", "gaming"), "default", "laptop").widgets,
-             source.profiles.laptop.widgets, "without touching the four beside it")
+        // Reset puts the template's desktop back; ensureScreens makes its
+        // widgets per screen as each is met.
+        const reset = L.desktopOf(L.resetProfile(config, "default", null, template), "default")
+        T.eq([reset.widgets, reset.groups, reset.screens, reset.desktopMode], [[], [], [], "pills"],
+             "resetting a profile puts its desktop back to the factory state")
+        T.eq(L.resetProfile(config, "default", null, template).profiles.default.label, "Default", "and keeps its name")
 
         // ---- a layout file with nothing in it --------------------------------
         const empty = L.sanitize({})
         T.eq(L.profileNames(empty), ["default"], "an empty layout still has a profile")
-        T.eq(empty.activeMode, "minimal", "and a mode")
-        const stray = L.sanitize({ activeProfile: "ghost", profiles: { real: { modes: {} } } })
+        T.eq(L.desktopOf(empty, "default").desktopMode, "notch", "showing the notch")
+        const stray = L.sanitize({ activeProfile: "ghost", profiles: { real: {} } })
         T.eq(stray.activeProfile, "real", "an active profile that does not exist is corrected, not believed")
-        const strayMode = L.sanitize({ activeMode: "nonsense", profiles: { default: { modes: {} } } })
-        T.eq(strayMode.activeMode, "minimal", "and so is a mode name that is not one of the five")
-        T.eq(Object.keys(L.sanitize({ profiles: { a: { modes: { nonsense: {} } } } }).profiles.a.modes), [],
-             "a mode the shell has no template for is dropped")
+        T.ok(L.sanitize({ activeMode: "work", profiles: { default: {} } }).activeMode === undefined,
+             "and a mode in use from an old file is not carried along")
+        T.ok(L.sanitize({ profiles: { a: { modes: { work: {} } } } }).profiles.a.modes === undefined,
+             "nor a profile's modes")
 
-        // ---- which settings a mode owns --------------------------------------
-        // The one list, and the one thing it must not do: silently take a
-        // setting that belongs to the whole session.
-        T.ok(P.MODE_SCOPED.indexOf("blurStrength") >= 0 && P.MODE_SCOPED.indexOf("animationSpeed") >= 0,
-             "blur and animation speed are the mode's")
-        T.ok(P.MODE_SCOPED.indexOf("accent") < 0 && P.MODE_SCOPED.indexOf("theme") < 0
-             && P.MODE_SCOPED.indexOf("fontFamily") < 0,
-             "the theme, the accent and the font are the session's")
-        T.eq(P.modeScopedPath("gapsIn"), "appearance.gapsIn", "a leaf names a whole setting path")
-        T.eq(P.modeScopedLeaf("appearance.gapsIn"), "gapsIn", "and back again")
-        T.eq(P.modeScopedLeaf("appearance.accent"), "", "a setting not on the list has no leaf")
-        T.eq(P.modeScopedLeaf("workspaces.mode"), "", "nor one outside the group")
-        T.ok(!P.isModeScoped("appearance.theme") && P.isModeScoped("appearance.panelOpacity"),
-             "and that is the whole question the service asks")
+        // ---- which settings a profile keeps -----------------------------------
+        // What the modes owned is an ordinary profile setting now; the
+        // machine's settings are still nobody's but the machine's.
+        T.ok(P.isProfileSetting("appearance.blurStrength") && P.isProfileSetting("appearance.gapsIn")
+             && P.isProfileSetting("appearance.animationSpeed"), "the blur, the gaps and the animation speed are the profile's")
+        T.ok(P.isProfileSetting("appearance.accent") && P.isProfileSetting("appearance.theme"),
+             "as the theme and the accent are")
+        T.ok(!P.isProfileSetting("weather.lat") && !P.isProfileSetting("power.lidAction") && !P.isProfileSetting(""),
+             "the machine's are not, nor is no setting at all")
 
-        // Stored per mode, and sanitized as hard as everything else.
-        const dirty = L.sanitize({ profiles: { default: { modes: { work: {
-            appearance: { blurStrength: 0.8, accent: "#ff0000", gapsIn: 4, panelOpacity: { nested: 1 } } } } } } })
-        const kept = L.modeConfig(dirty, "default", "work").appearance
-        T.eq(kept, { blurStrength: 0.8, gapsIn: 4 },
-             "a mode keeps the settings it owns, drops the rest and refuses a value that is not a primitive")
-        T.eq(L.modeConfig(config, "default", "laptop").appearance, {},
-             "a mode nobody has customized owns nothing, so its template still decides")
+        // A desktop keeps no appearance of its own any more: what a stored
+        // mode block carried is dropped by the sanitizer.
+        const dirty = L.sanitize({ profiles: { default: { appearance: { blurStrength: 0.8 }, dnd: true } } })
+        T.ok(dirty.profiles.default.appearance === undefined && dirty.profiles.default.dnd === undefined,
+             "a profile keeps no appearance block and no Do Not Disturb choice of its own")
 
         T.finish("ProfileLevelTest")
     }

@@ -6,8 +6,9 @@ import qs.services
 import qs.shell.components
 import "../../editor/EditLogic.js" as EditLogic
 
-// Desktop mode and the widgets on the wallpaper: one list per display with
-// style, visibility and removal. Positions, scale and groups are dragged in
+// The widgets on the wallpaper: one list per display with style, visibility
+// and removal. They show beside the bar or the notch, whichever the desktop
+// mode is (Settings > Bar & notch). Positions, scale and groups are dragged in
 // the editor (Super + Alt + E); every change is undoable like a layout edit.
 ColumnLayout {
     id: page
@@ -38,10 +39,31 @@ ColumnLayout {
     // the old state back, with no undo.
     function change(callback) { EditLogic.change(LayoutService, callback) }
 
-    DesktopModeSection { Layout.fillWidth: true }
+    SettingsSection {
+        Layout.fillWidth: true
+        title: "Desktop widgets"
+        hint: "On the wallpaper, beside the bar or the notch. None are there until you add one. "
+            + ShortcutService.keyHint("SUPER + ALT + E", true) + " arranges them by hand."
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Metrics.spaceSm
+            ShellButton {
+                icon: Icons.arrange; text: "Edit layout"; variant: "accent"
+                onClicked: { PanelService.close(); LayoutService.editTarget = "widgets"; LayoutService.editMode = true }
+            }
+            ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
+        }
+        ShellText {
+            visible: LayoutService.readOnly
+            Layout.fillWidth: true
+            text: "Layout is read-only: " + LayoutService.readOnlyReason
+            color: Colors.warning
+            wrapMode: Text.Wrap
+        }
+    }
 
     Repeater {
-        model: LayoutService.widgetsShown ? Quickshell.screens : []
+        model: Quickshell.screens
 
         SettingsSection {
             id: screenSection
@@ -127,17 +149,4 @@ ColumnLayout {
     // The three command widgets, wherever they are placed (bar, notch,
     // desktop, dashboard): set up here, offered in every picker.
     CommandWidgetsSection { Layout.fillWidth: true }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: !LayoutService.widgetsShown
-        title: "Widgets are hidden"
-        hint: LayoutService.notchShown
-            ? "The notch shows the time at the top center. Switch to Widgets to place widgets on the wallpaper again; the current widget layout is kept."
-            : "The bar replaces the desktop widgets. Switch to Widgets to place them on the wallpaper again; the current widget layout is kept."
-        ShellButton {
-            icon: "󰘔"; text: "Open Bar & notch"
-            onClicked: PanelService.open("settings", { page: "bar" })
-        }
-    }
 }

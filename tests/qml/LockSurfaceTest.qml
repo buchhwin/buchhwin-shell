@@ -56,11 +56,11 @@ ShellRoot {
         T.eq(JSON.stringify(L.defaultLock()), JSON.stringify(d), "none of it touched the input")
 
         // ---- it lives beside the others, and never in them -------------------
-        const config = L.sanitize({ configVersion: 3, profiles: { default: { modes: { minimal: {} } } } })
-        const mode = L.modeConfig(config, "default", "minimal")
+        const config = L.sanitize({ configVersion: 4, profiles: { default: {} } })
+        const mode = L.desktopOf(config, "default")
         T.ok(config.lock !== undefined && config.notch !== undefined,
              "the lock screen sits outside the profiles, next to the notch")
-        T.eq(mode.lock, undefined, "and not inside a mode")
+        T.eq(mode.lock, undefined, "and not inside a profile's desktop")
         T.eq(types(config.lock), types(d), "a file without one gets the default, with no migration")
         const ids = L.lockItems(config.lock).map(item => item.id)
             .concat(L.notchItems(config.notch, "expanded").map(item => item.id))

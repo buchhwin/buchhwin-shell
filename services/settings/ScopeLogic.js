@@ -2,9 +2,9 @@
 .import "../profile/ProfileLogic.js" as Profile
 
 // Where a setting is kept, said where it is changed. A setting belongs to the
-// profile unless ProfileLogic names it the mode's (MODE_SCOPED) or the
-// machine's (GLOBAL_SETTINGS); both lists are read from there, so a setting
-// moved from one to the other changes these words with it. The lid action,
+// profile unless ProfileLogic names it the machine's (GLOBAL_SETTINGS); the
+// list is read from there, so a setting moved onto it or off it changes these
+// words with it. The lid action,
 // the idle times and fingerprint unlock had been the machine's for a while
 // when Settings > Profiles still named only the weather place, the keyboard
 // layout and the displays, and a user who set them in one profile expected
@@ -75,16 +75,11 @@ function machineSettings(globals) {
 }
 
 // The note under a section or beside a control for the setting at `path`:
-// the mode's own (named by `modeLabel`), the same in every profile, or ""
-// for a setting that simply belongs to the profile, which is what every
-// setting does unless it says otherwise.
-function note(path, modeLabel) {
+// the same in every profile, or "" for a setting that simply belongs to the
+// profile, which is what every setting does unless it says otherwise.
+function note(path) {
     const text = String(path || "")
     if (!text.length) return ""
-    if (Profile.isModeScoped(text)) {
-        const name = String(modeLabel || "")
-        return name.length ? "Kept for this mode (" + name + ")" : "Kept for this mode"
-    }
     if (Profile.isGlobalSetting(text)) return "The same in every profile"
     return ""
 }

@@ -18,7 +18,8 @@ PanelWindow {
     // Focus mode keeps only the clock on the desktop.
     readonly property bool hasClock: item !== null && (item.type === "clock"
         || (item.members !== undefined && LayoutService.members(item.id).some(entry => entry.type === "clock")))
-    visible: item !== null && item.visible && LayoutService.widgetsShown && !LayoutService.editMode && frame.hasContent
+    // While the editor arranges the widgets it draws them itself.
+    visible: item !== null && item.visible && !(LayoutService.editMode && LayoutService.editsWidgets) && frame.hasContent
         && (!AdaptiveService.focusActive || hasClock)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore

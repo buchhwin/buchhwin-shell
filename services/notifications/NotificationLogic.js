@@ -109,7 +109,7 @@ function search(history, query) {
 }
 
 // The rule for one app: "default", "mute" (never pops up, still lands in the
-// history), "critical" (pops up through a timed or a mode's Do Not Disturb
+// history), "critical" (pops up through a timed or Focus's Do Not Disturb
 // and through the automatic muting) or "always" (through the user's own Do
 // Not Disturb too). Unit tested.
 function ruleFor(rules, notification) {
@@ -206,8 +206,8 @@ function visibleItems(groupEntry, expanded) {
 // flags and whose Do Not Disturb it is (`dndBy`); `critical` marks an urgent
 // notification. Critical notifications still pop up while Do Not Disturb
 // runs on a timer, or while it is on because something turned it on for
-// itself (it has an owner: a mode) - gaming's own silenced "Battery very
-// low" and "Timer done", which the user never asked for. Only the user's own
+// itself (it has an owner: Focus) - gaming's own, before round 20, silenced
+// "Battery very low" and "Timer done", which the user never asked for. Only the user's own
 // manual one silences everything - but an app the user set to "always".
 // Unit tested.
 function shouldPopup(state, critical, rule) {
@@ -373,16 +373,16 @@ function dndAfter(mode, until, now) {
     return TIMED_DND.indexOf(mode) >= 0 && !dndActive(mode, until, now) ? "off" : mode
 }
 
-// Whose Do Not Disturb `mode` is, from what a mode switch (or state.json)
-// says: a mode's plain name while it is on, else "" - the user's. Unit tested.
-function dndOwner(mode, by) {
-    return mode !== "off" && typeof by === "string" && /^[a-z]{1,32}$/.test(by) ? by : ""
-}
+// Who may own a Do Not Disturb: Focus, which turns off only its own as it
+// ends (FocusLogic). Until round 20 a mode could too - gaming turned it on and
+// leaving gaming off again - and a mode's name is no owner any more: nothing
+// leaves a mode now to end it (dndAtBoot).
+var OWNERS = ["focus"]
 
-// "gaming" -> "Gaming", the templates' own labels.
-function dndOwnerTitle(by) {
-    const name = String(by || "")
-    return name.length ? name.charAt(0).toUpperCase() + name.slice(1) : ""
+// Whose Do Not Disturb `mode` is, from what Focus (or state.json) says: an
+// owner's name while it is on, else "" - the user's. Unit tested.
+function dndOwner(mode, by) {
+    return mode !== "off" && typeof by === "string" && OWNERS.indexOf(by) >= 0 ? by : ""
 }
 
 // Where "until tomorrow morning" ends, set at `now`: the next time the clock
@@ -400,16 +400,13 @@ function tomorrowEnd(now, hour) {
 }
 
 // What Do Not Disturb says it does, for the tiles, the bell and Settings:
-// "Off", "Until you leave Gaming", "Until turned off", or "Until 06:00" with
+// "Off", "Until Focus ends", "Until turned off", or "Until 06:00" with
 // " (tomorrow)" when "until tomorrow" ends on another day than `now`'s. The
 // time as the clock shows it (`twelve`, TimeFormat). Unit tested.
 function dndLabel(mode, until, by, now, twelve) {
     if (!dndActive(mode, until, now)) return "Off"
     if (mode === "manual") {
-        // Focus is no mode one leaves: it ends (AdaptiveService, FocusLogic).
-        const owner = dndOwner(mode, by)
-        if (owner === "focus") return "Until Focus ends"
-        return owner.length ? "Until you leave " + dndOwnerTitle(by) : "Until turned off"
+        return dndOwner(mode, by) === "focus" ? "Until Focus ends" : "Until turned off"
     }
     const end = new Date(Number(until))
     const current = new Date(Number(now))
@@ -420,16 +417,13 @@ function dndLabel(mode, until, by, now, twelve) {
 
 // Do Not Disturb as read back from state.json, written in boot `storedBoot`
 // and read in `bootId`. A reboot ends a manual one - "until turned off" is a
-// promise about this session - and a timed one keeps its clock time. `ended`
-// names the mode whose manual Do Not Disturb the reboot ended ("" for none,
-// and for the user's own): while that mode is still the one in use, it is
-// the mode's again (`NotificationService.resumeModeDnd`). Gaming came back
-// from a reboot without it, and notifications popped up in gaming until the
-// mode was left and entered again. Unit tested.
+// promise about this session - and a timed one keeps its clock time. One a
+// mode owned (`by` "gaming", stored before round 20) is released: off, since
+// the mode that would have turned it off again is gone. Unit tested.
 function dndAtBoot(mode, by, storedBoot, bootId) {
     const known = ["off", "1h", "tomorrow", "manual"].indexOf(mode) >= 0 ? mode : "off"
-    const owner = dndOwner(known, by)
-    if (known === "manual" && String(storedBoot || "") !== String(bootId || ""))
-        return { mode: "off", by: "", ended: owner }
-    return { mode: known, by: owner, ended: "" }
+    const stored = typeof by === "string" ? by : ""
+    if (known !== "off" && stored.length && OWNERS.indexOf(stored) < 0) return { mode: "off", by: "" }
+    if (known === "manual" && String(storedBoot || "") !== String(bootId || "")) return { mode: "off", by: "" }
+    return { mode: known, by: dndOwner(known, by) }
 }

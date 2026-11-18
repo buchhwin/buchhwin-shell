@@ -5,16 +5,15 @@ import qs.services
 import qs.shell.components
 import "../../services/profile/ProfileLogic.js" as Profile
 
-// `Super+P`: the two levels, small enough to be a key rather than a page. The
-// profiles as rows and the five modes of the active one as a row of chips -
-// the same shape as the Profiles settings page, which is where anything that
-// needs typing (adding, renaming, resetting) lives.
+// `Super+P`: the profiles, small enough to be a key rather than a page - the
+// same list as the Profiles settings page, which is where anything that needs
+// typing (adding, renaming, resetting) lives.
 PopupPanel {
     id: root
     panelId: "profilePopup"
     heading: "Profile"
     detail: LayoutService.activeProfileLabel
-    glyph: Profile.icon(LayoutService.activeMode)
+    glyph: Profile.profileIcon()
     glyphActive: true
     footerText: "Profile settings"
     onFooterClicked: PanelService.open("settings", { page: "profiles" })
@@ -22,40 +21,9 @@ PopupPanel {
     body: ColumnLayout {
         spacing: Metrics.pageGap
 
-        CardSection {
-            Layout.fillWidth: true
-            title: "Mode"
-            description: "What the desktop is set to right now"
-            SegmentedControl {
-                Layout.fillWidth: true
-                compact: true
-                current: LayoutService.activeMode
-                options: LayoutService.modeNames.map(name => ({
-                    value: name,
-                    label: Profile.label(name, LayoutService.templates),
-                    icon: Profile.icon(name)
-                }))
-                onSelected: value => LayoutService.setActiveMode(value)
-            }
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                visible: AdaptiveService.hasInternal
-                label: "Automatic"
-                hint: "Laptop without, Desk with an external display"
-                ShellToggle {
-                    checked: SettingsService.value("desktop.autoProfile")
-                    onToggled: value => SettingsService.set("desktop.autoProfile", value)
-                }
-            }
-        }
-
         ScrollList {
             Layout.fillWidth: true
             title: "Profile"
-            // One profile is not a list, it is a fact, and the mode row above
-            // already says everything there is to say about it.
-            visible: LayoutService.profileNames.length > 1
             Repeater {
                 model: LayoutService.profileNames
                 ListRow {
@@ -66,7 +34,7 @@ PopupPanel {
                     level: 1
                     icon: Profile.profileIcon()
                     title: LayoutService.profileLabelOf(modelData)
-                    subtitle: LayoutService.modeSummary(modelData)
+                    subtitle: LayoutService.desktopSummary(modelData)
                     selected: LayoutService.activeProfile === modelData
                     onClicked: LayoutService.setActiveProfile(modelData)
                 }
