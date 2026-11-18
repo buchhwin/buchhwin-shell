@@ -82,12 +82,14 @@ Item {
         return true
     }
     // Disabled, the keys are not the slider's: they go on to the panel.
+    // An arrow is a hundredth of the range (round 20: a twentieth, 5 %, was
+    // too coarse for a volume); Page Up/Down keep the big steps.
     Keys.onLeftPressed: event => {
-        if (enabledState) root.commit(Math.max(from, value - (to - from) / 20))
+        if (enabledState) root.commit(Math.max(from, value - (to - from) / 100))
         else if (event) event.accepted = false
     }
     Keys.onRightPressed: event => {
-        if (enabledState) root.commit(Math.min(to, value + (to - from) / 20))
+        if (enabledState) root.commit(Math.min(to, value + (to - from) / 100))
         else if (event) event.accepted = false
     }
     // Up and Down are left to the panel, which moves between controls with

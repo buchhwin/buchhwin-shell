@@ -55,10 +55,10 @@ Item {
     Accessible.role: Accessible.Slider
     Accessible.name: target === "volume" ? "Volume" : "Brightness"
     Accessible.description: Math.round(shown * 100) + "%"
-    Keys.onUpPressed: apply(level + 0.05)
-    Keys.onRightPressed: apply(level + 0.05)
-    Keys.onDownPressed: apply(level - 0.05)
-    Keys.onLeftPressed: apply(level - 0.05)
+    Keys.onUpPressed: apply(level + 0.01)
+    Keys.onRightPressed: apply(level + 0.01)
+    Keys.onDownPressed: apply(level - 0.01)
+    Keys.onLeftPressed: apply(level - 0.01)
 
     Rectangle {
         id: track

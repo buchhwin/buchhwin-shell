@@ -316,7 +316,7 @@ ShellRoot {
         // ---- slider -----------------------------------------------------
         level.Keys.rightPressed(null)
         level.Keys.leftPressed(null)
-        T.eq(root.slid, ["moved 0.55", "released 0.55", "moved 0.45", "released 0.45"],
+        T.eq(root.slid, ["moved 0.51", "released 0.51", "moved 0.49", "released 0.49"],
              "an arrow is a whole gesture: moved, then released")
         level.commit(1)
         T.eq(root.slid.slice(4), ["moved 1.00", "released 1.00"], "and so is the end a key goes to")
