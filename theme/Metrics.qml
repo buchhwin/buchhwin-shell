@@ -311,6 +311,9 @@ Singleton {
     readonly property int timeFieldWidth: 84
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
+    // A popup whose list is the point (Wi-Fi, Bluetooth): wide, the list in
+    // two columns, rather than a tall narrow card (round 20).
+    readonly property int popupWideWidth: 620
     // A popup that puts two columns side by side (weather).
     readonly property int popupSplitWidth: 660
     readonly property int popupListHeight: 270

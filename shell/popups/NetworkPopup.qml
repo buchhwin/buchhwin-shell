@@ -22,6 +22,8 @@ PopupPanel {
     glyph: NetworkService.wifiIcon
     glyphActive: NetworkService.current !== null
     hasToggle: true
+    // Wide, the networks in two columns: one column of 380 px ran tall.
+    cardWidth: Metrics.popupWideWidth
     toggleChecked: NetworkService.wifiEnabled
     toggleEnabled: NetworkService.wifiAvailable
     onToggled: checked => NetworkService.setWifiEnabled(checked)
@@ -91,27 +93,34 @@ PopupPanel {
                     icon: Icons.busy
                     title: "Searching for networks …"
                 }
-                Repeater {
-                    // A ScriptModel, not the array: `networks` is sorted
-                    // anew on every access-point update (419 in 20 minutes),
-                    // and a Repeater on a plain array rebuilt every row each
-                    // time - hover, tooltip and Tab focus gone with it. The
-                    // WifiNetwork objects stay the same, so rows are kept.
-                    model: ScriptModel { values: NetworkService.networks }
-                    ListRow {
-                        level: 1
-                        required property var modelData
-                        width: parent.width
-                        icon: NetworkService.signalIcon(modelData.signalStrength)
-                        title: modelData.name
-                        active: modelData.connected
-                        subtitle: modelData.stateChanging ? "Connecting …"
-                            : modelData.connected ? "Connected"
-                            : modelData.known ? "Saved"
-                            : NetworkService.securityLabel(modelData)
-                        // Without returnArgs the dialog reopens this popup at the same place.
-                        onClicked: NetworkService.activate(modelData)
-                        ShellIcon { visible: !NetworkService.isOpen(modelData); glyph: Icons.lock; size: Metrics.iconXs; color: Colors.mutedText }
+                Grid {
+                    id: networkGrid
+                    width: parent.width
+                    columns: 2
+                    columnSpacing: Metrics.spaceXs
+                    readonly property real cell: (width - columnSpacing) / 2
+                    Repeater {
+                        // A ScriptModel, not the array: `networks` is sorted
+                        // anew on every access-point update (419 in 20 minutes),
+                        // and a Repeater on a plain array rebuilt every row each
+                        // time - hover, tooltip and Tab focus gone with it. The
+                        // WifiNetwork objects stay the same, so rows are kept.
+                        model: ScriptModel { values: NetworkService.networks }
+                        ListRow {
+                            level: 1
+                            required property var modelData
+                            width: networkGrid.cell
+                            icon: NetworkService.signalIcon(modelData.signalStrength)
+                            title: modelData.name
+                            active: modelData.connected
+                            subtitle: modelData.stateChanging ? "Connecting …"
+                                : modelData.connected ? "Connected"
+                                : modelData.known ? "Saved"
+                                : NetworkService.securityLabel(modelData)
+                            // Without returnArgs the dialog reopens this popup at the same place.
+                            onClicked: NetworkService.activate(modelData)
+                            ShellIcon { visible: !NetworkService.isOpen(modelData); glyph: Icons.lock; size: Metrics.iconXs; color: Colors.mutedText }
+                        }
                     }
                 }
             }
