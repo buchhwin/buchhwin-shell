@@ -9,6 +9,19 @@ import "../../../services/quick/QuickLogic.js" as Quick
 ShellCard {
     id: root
     signal openDetails()
+    // The card itself opens the audio page (round 20): the slider, the mute
+    // glyph and the tabs keep their own clicks above this.
+    interactive: true
+    hovered: cardMouse.containsMouse
+    pressed: cardMouse.pressed && cardMouse.containsMouse
+    MouseArea {
+        id: cardMouse
+        anchors.fill: parent
+        z: -1
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.openDetails()
+    }
     property string tab: "system"
     implicitHeight: column.implicitHeight + Metrics.spaceLg * 2
 
