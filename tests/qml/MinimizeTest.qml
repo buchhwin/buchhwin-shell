@@ -151,10 +151,10 @@ ShellRoot {
         T.eq(D.dotStates({ windows: [] }, false, false, false, 3), [], "nothing")
         T.eq(D.dotStates({ windows: [{}, {}, {}, {}, {}] }, true, false, false, 3).length, 3, "at most three")
         T.eq(D.menuRows(app, [], false, 6, [], { minimize: true }).map(row => row.kind),
-             ["window", "window", "minimize", "restore", "new", "pin", "close"], "the menu minimizes and restores")
+             ["window", "window", "minimize", "restore", "new", "pin", "uninstall", "close"], "the menu minimizes and restores")
         T.eq(D.menuRows(app, [], false, 6, [], { minimize: true })[1].minimized, true, "and says which window is minimized")
         T.ok(D.menuRows(app, [], false, 6, [], { minimize: true })[0].minimized === undefined, "and only that one")
-        T.eq(D.menuRows(app, [], false, 6, []).map(row => row.kind), ["window", "window", "new", "pin", "close"],
+        T.eq(D.menuRows(app, [], false, 6, []).map(row => row.kind), ["window", "window", "new", "pin", "uninstall", "close"],
              "without the option, the rows as they were")
         T.eq(D.workspaceLabel(-97, "special:buchhwin-minimized-2"), "Minimized · Workspace 2", "the window row says where it goes back to")
         T.eq([D.optionValue("activeClick", "minimize"), D.optionValue("activeClick", "cycle"), D.optionValue("activeClick", "close")],
