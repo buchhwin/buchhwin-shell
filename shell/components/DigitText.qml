@@ -21,6 +21,9 @@ Item {
     property int elide: Text.ElideNone
     // The matrix's dot gap (Typography.dotGap; dotGapHeavy for big numbers).
     property real gapRatio: Typography.dotGap
+    // Always plain, as its Text is: markup in a string is never rendered
+    // (and a check that holds every text of a widget to it can ask).
+    readonly property int textFormat: Text.PlainText
 
     readonly property bool dots: Typography.digitStyle === "dots" && Dots.drawable(text)
     // What a Text calls contentWidth: the drawn width, whatever `width` is.
