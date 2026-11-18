@@ -2,7 +2,9 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.theme
 import "hypr/HyprCommands.js" as Commands
+import "appearance/ContrastLogic.js" as Contrast
 import "hypr/HyprAnimations.js" as Anim
 import "display/DisplayLogic.js" as DisplayLogic
 import "lock/LockLogic.js" as LockLogic
@@ -37,10 +39,12 @@ Singleton {
         return known[name] || name.replace(/[_-]+/g, " ")
     }
 
-    // The accent as Hyprland's six hex digits, with the theme's fallback
-    // (Colors.accent) for anything that is not a colour.
-    readonly property string accentHex: /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent)
-        ? SettingsService.accent.slice(1).toLowerCase() : "4f8ff7"
+    // The accent as Hyprland's six hex digits: the one the shell draws
+    // (Colors.accent - the look's ink under Nothing, the wallpaper's when it
+    // picks one), not the stored setting. The window borders were the stored
+    // cyan under the Nothing look while every panel showed white (round 20).
+    readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
+    onAccentHexChanged: debounce.restart()
 
     function applyHyprland() {
         if (lockProcess) return
