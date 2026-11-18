@@ -74,9 +74,12 @@ Singleton {
     readonly property string window: "󰖲"
     // The launcher's own: its "All" category, and the dock's start button.
     readonly property string apps: "󰀻"
-    // A computer: a Bluetooth device that is one, and a wired connection as
-    // Windows shows it - the computer, not the RJ45 jack (round 20).
+    // A computer, as a Bluetooth device that is one.
     readonly property string computer: "\u{f07c0}"
+    // A screen: the Displays page, and a wired connection where it is a
+    // glyph (Windows draws a wired network as a screen; the bar and the
+    // notch draw it themselves, NetworkWidget).
+    readonly property string monitor: "\u{f0379}"
     // The dock: its Settings page, its OSD line. A row of apps on a base.
     readonly property string dock: "\u{f1888}"
     // Pinning an app to the dock and the launcher.

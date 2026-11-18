@@ -19,7 +19,7 @@ var CHOICES = [
     { value: "internal", label: "Laptop only", glyph: "\u{f0322}" },
     { value: "duplicate", label: "Duplicate", glyph: "\u{f0191}" },
     { value: "extend", label: "Extend", glyph: "\u{f037a}" },
-    { value: "external", label: "External only", glyph: "\u{f0379}" }
+    { value: "external", label: "External only", glyph: "\u{f0379}" } // Icons.monitor
 ]
 
 function list(value) {

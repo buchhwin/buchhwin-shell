@@ -799,7 +799,7 @@ Variants {
                         ShellButton {
                             required property var modelData
                             Layout.fillWidth: true
-                            icon: "󰍹"
+                            icon: Icons.monitor
                             text: "Move to " + modelData.name
                             onClicked: {
                                 const id = editorRoot.primary.id

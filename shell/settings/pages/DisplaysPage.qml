@@ -412,7 +412,7 @@ ColumnLayout {
                 spacing: Metrics.spaceSm
 
                 ShellIcon {
-                    glyph: DisplayService.confirming ? Icons.busy : "󰍹"
+                    glyph: DisplayService.confirming ? Icons.busy : Icons.monitor
                     size: Metrics.iconMd
                     color: DisplayService.confirming ? Colors.accentForeground : Colors.mutedText
                 }

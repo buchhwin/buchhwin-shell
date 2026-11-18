@@ -116,7 +116,7 @@ Singleton {
     readonly property string wifiIcon: !wifiUsable ? "󰤮"
         : current ? Signal.glyph(current.signalStrength, limited, true) : "󰤯"
     readonly property string icon: !wifiUsable && !wiredConnected ? "󰤮"
-        : wiredConnected && !current ? Icons.computer
+        : wiredConnected && !current ? Icons.monitor
         : wifiIcon
 
     // ---- captive portals (PortalLogic) ---------------------------------------

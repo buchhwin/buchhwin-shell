@@ -16,7 +16,44 @@ WidgetBase {
         && instance.options !== null && instance.options.glyph === "bars"
     readonly property int barCount: 4
     readonly property int litBars: NetworkService.signalBars(barCount)
-    glyph: bars ? barsGlyph : null
+    // A wired connection is drawn: a screen on its stand, as Windows shows
+    // one - the font's RJ45 jack and computer read as strangers (round 20).
+    readonly property bool wired: NetworkService.wiredConnected && !NetworkService.current
+    glyph: bars ? barsGlyph : wired ? wiredGlyph : null
+
+    Component {
+        id: wiredGlyph
+        Item {
+            implicitWidth: Metrics.wiredGlyphWidth * root.scaleFactor
+            implicitHeight: Metrics.wiredGlyphHeight * root.scaleFactor
+            readonly property real line: Math.max(1, Metrics.borderWidth * 1.5 * root.scaleFactor) // style: the glyph's stroke, as the battery's case
+            // The screen.
+            Rectangle {
+                width: parent.width
+                height: parent.height * 0.72
+                radius: height / 5
+                color: "transparent"
+                border.width: parent.line
+                border.color: root.iconColor
+            }
+            // Its neck and foot.
+            Rectangle {
+                x: (parent.width - width) / 2
+                y: parent.height * 0.72
+                width: parent.line
+                height: parent.height * 0.16
+                color: root.iconColor
+            }
+            Rectangle {
+                x: (parent.width - width) / 2
+                y: parent.height - height
+                width: parent.width * 0.5
+                height: parent.line
+                radius: height / 2
+                color: root.iconColor
+            }
+        }
+    }
 
     Component {
         id: barsGlyph

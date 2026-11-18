@@ -169,11 +169,11 @@ Singleton {
         // The display switcher (Super+Shift+P) and its choices, for a projector
         // or a meeting room's screen. Applied after the launcher has closed: a
         // choice can take its screen away. One that cannot be made does nothing.
-        { title: "Display switcher", keywords: "display monitor projector beamer duplicate mirror extend presentation bildschirm spiegeln erweitern präsentation", icon: "\u{f0379}", run: () => PanelService.open("displaySwitcher") },
+        { title: "Display switcher", keywords: "display monitor projector beamer duplicate mirror extend presentation bildschirm spiegeln erweitern präsentation", icon: Icons.monitor, run: () => PanelService.open("displaySwitcher") },
         { title: "Displays: duplicate", keywords: "display monitor projector beamer duplicate mirror same presentation bildschirm spiegeln duplizieren präsentation", icon: "\u{f0191}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("duplicate")) } },
         { title: "Displays: extend", keywords: "display monitor projector beamer extend side by side bildschirm erweitern", icon: "\u{f037a}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("extend")) } },
         { title: "Displays: laptop only", keywords: "display monitor laptop only internal screen bildschirm nur laptop", icon: "\u{f0322}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("internal")) } },
-        { title: "Displays: external only", keywords: "display monitor projector beamer external only second screen bildschirm nur extern", icon: "\u{f0379}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("external")) } },
+        { title: "Displays: external only", keywords: "display monitor projector beamer external only second screen bildschirm nur extern", icon: Icons.monitor, run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("external")) } },
         { title: "Animations: full", keywords: "animation full fast animationen voll schnell", icon: "󰓅", run: () => SettingsService.set("appearance.animationMode", "full") },
         { title: "Animations: reduced", keywords: "animation reduced motion animationen reduziert", icon: "󰾆", run: () => SettingsService.set("appearance.animationMode", "reduced") },
         // The character of the motion (AnimationLogic.PRESETS), for the mode in use.

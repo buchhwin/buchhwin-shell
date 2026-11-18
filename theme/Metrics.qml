@@ -479,6 +479,9 @@ Singleton {
     readonly property int batteryCapsuleWidth: 22
     readonly property int batteryCapsuleHeight: 12
     readonly property int batteryBoltWidth: 7
+    // The wired connection's drawn screen (NetworkWidget).
+    readonly property int wiredGlyphWidth: 18
+    readonly property int wiredGlyphHeight: 14
     // The two widths the notch used to be able to be. They are the default and
     // the ceiling now: the size itself is dragged, not picked.
     readonly property int notchExpandedWidth: 384
