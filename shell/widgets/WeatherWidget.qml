@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.shell.components
 import qs.services
 
 // small: icon and temperature. medium: plus condition and today's range.
@@ -52,15 +53,11 @@ GridLayout {
     ColumnLayout {
         spacing: 0
         visible: root.sizeClass !== "icon"
-        Text {
+        DigitText {
             text: root.current ? WeatherService.formatTemperature(root.current.temperature) : ""
             color: root.textColor
-            font.family: Typography.family
-            font.pixelSize: (root.detailed ? Typography.headlineSize : Typography.bodyLargeSize) * root.scaleFactor
-            font.weight: root.detailed ? Typography.light : Typography.regular
-            font.features: { "tnum": 1 }
-            textFormat: Text.PlainText
-            renderType: Typography.renderType
+            pixelSize: (root.detailed ? Typography.headlineSize : Typography.bodyLargeSize) * root.scaleFactor
+            weight: root.detailed ? Typography.light : Typography.regular
         }
         Text {
             visible: root.detailed && root.current !== null

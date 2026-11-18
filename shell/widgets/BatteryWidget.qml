@@ -26,6 +26,7 @@ WidgetBase {
     // device's level is 0 when it is not a laptop battery). The glyph stays,
     // and the detail still says what the power is doing.
     label: PowerService.hasBattery ? PowerService.percent + "%" : ""
+    digitLabel: true
     name: PowerService.hasBattery ? "Battery" : "Power"
     meter: PowerService.hasBattery ? PowerService.percent / 100 : -1
     // The plain level is the accent as a fill, which a charging level in

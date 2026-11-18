@@ -18,6 +18,9 @@ Item {
     property real letterSpacing: 0
     property int horizontalAlignment: Text.AlignLeft
     property real lineHeight: 1
+    property int elide: Text.ElideNone
+    // The matrix's dot gap (Typography.dotGap; dotGapHeavy for big numbers).
+    property real gapRatio: Typography.dotGap
 
     readonly property bool dots: Typography.digitStyle === "dots" && Dots.drawable(text)
     // What a Text calls contentWidth: the drawn width, whatever `width` is.
@@ -38,6 +41,7 @@ Item {
         font.features: { "tnum": 1 }
         horizontalAlignment: root.horizontalAlignment
         lineHeight: root.lineHeight
+        elide: root.elide
         textFormat: Text.PlainText
         renderType: Typography.renderType
     }
@@ -46,7 +50,8 @@ Item {
         visible: root.dots
         text: root.dots ? root.text : ""
         color: root.color
-        size: Math.round(root.pixelSize * 0.7)
+        size: Math.round(root.pixelSize * Typography.dotCapHeight)
+        gapRatio: root.gapRatio
         anchors.verticalCenter: parent.verticalCenter
         x: root.horizontalAlignment === Text.AlignHCenter ? Math.round((root.width - implicitWidth) / 2)
             : root.horizontalAlignment === Text.AlignRight ? root.width - implicitWidth : 0

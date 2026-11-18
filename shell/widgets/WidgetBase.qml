@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.shell.components
 
 // Common widget contract (set by WidgetFrame) plus an icon + label row.
 //
@@ -82,6 +83,8 @@ GridLayout {
     // icon's place; the icon's colour is the widget's to use inside it.
     property Component glyph: null
     property string label: ""
+    // The label is a number: drawn in the look's digits (labelDigits).
+    property bool digitLabel: false
     property int maxLabelWidth: 220
     // The room the surface grants the whole row, in pixels. Below zero it
     // grants none and the caps decide alone, which is every surface that sizes
@@ -172,9 +175,20 @@ GridLayout {
         textFormat: Text.PlainText
         renderType: Typography.renderType
     }
+    // A label that is a number (a level, a time) in the look's digits: a
+    // dot matrix under Nothing, the font otherwise (DigitText falls back on
+    // its own for what the matrix cannot draw).
+    DigitText {
+        id: labelDigits
+        visible: root.showsLabel && root.digitLabel && dots
+        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        text: root.digitLabel ? root.label : ""
+        color: root.textColor
+        pixelSize: Typography.bodyLargeSize * root.scaleFactor
+    }
     Text {
         id: labelText
-        visible: root.showsLabel
+        visible: root.showsLabel && !labelDigits.visible
         Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         Layout.maximumWidth: Math.min(root.labelCap, root.labelRoom)
         text: root.label

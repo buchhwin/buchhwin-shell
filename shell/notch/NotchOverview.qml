@@ -128,6 +128,13 @@ Item {
         renderType: Typography.renderType
     }
 
+    // A number on the notch - the time, a temperature - in the look's digits
+    // (DigitText: the font, or a dot matrix).
+    component NotchDigits: DigitText {
+        color: Colors.notchText
+        pixelSize: Typography.bodySize
+    }
+
     component NotchGlyph: Text {
         property int size: Metrics.iconSm
         color: Colors.notchText
@@ -281,12 +288,11 @@ Item {
             columns: clockBlock.header ? 2 : 1
             columnSpacing: Metrics.spaceSm
             rowSpacing: 0
-            NotchText {
+            NotchDigits {
                 Layout.fillWidth: !clockBlock.header
                 text: Logic.timeText(root.now, root.twelve)
-                font.pixelSize: clockBlock.oneRow ? Typography.notchTimeSize : Typography.notchLargeTimeSize
-                font.weight: Typography.light
-                font.features: { "tnum": 1 }
+                pixelSize: clockBlock.oneRow ? Typography.notchTimeSize : Typography.notchLargeTimeSize
+                weight: Typography.light
             }
             NotchText {
                 Layout.fillWidth: !clockBlock.header
@@ -320,10 +326,10 @@ Item {
                     text: root.current ? root.current.icon : ""
                     size: Metrics.iconLg
                 }
-                NotchText {
+                NotchDigits {
                     text: root.current ? WeatherService.formatTemperature(root.current.temperature) : ""
-                    font.pixelSize: Typography.notchTemperatureSize
-                    font.weight: Typography.light
+                    pixelSize: Typography.notchTemperatureSize
+                    weight: Typography.light
                 }
             }
             NotchText {

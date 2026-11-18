@@ -568,10 +568,11 @@ ColumnLayout {
                             }
                         }
                     }
-                    ShellText {
+                    DigitText {
                         visible: PowerService.hasBattery
                         text: PowerService.percent + "%"
-                        role: "small"; muted: true
+                        pixelSize: Typography.smallSize
+                        color: Colors.mutedText
                     }
                 }
                 Item {

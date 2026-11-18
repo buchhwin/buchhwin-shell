@@ -156,15 +156,12 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     spacing: 0
-                    Text {
+                    DigitText {
                         text: root.current ? WeatherService.formatTemperature(root.current.temperature) : ""
                         color: Colors.text
-                        textFormat: Text.PlainText
-                        font.family: Typography.family
-                        font.pixelSize: Typography.displaySize
-                        font.weight: Typography.light
-                        font.features: { "tnum": 1 }
-                        renderType: Typography.renderType
+                        pixelSize: Typography.displaySize
+                        weight: Typography.light
+                        gapRatio: Typography.dotGapHeavy
                     }
                     ShellText { text: root.current ? root.current.label : ""; role: "bodyLarge" }
                     ShellText {

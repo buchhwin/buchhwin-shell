@@ -2,10 +2,11 @@ import QtQuick
 import QtQuick.Effects
 import qs.theme
 import qs.services
+import qs.shell.components
 import "../../services/appearance/TimeFormat.js" as TimeFormat
 
-// Large lock screen clock: rolling digits with a soft glow behind and a deep
-// shadow, so it stands out from any backdrop.
+// Large lock screen clock: rolling digits (or the look's dot matrix) with a
+// soft glow behind and a deep shadow, so it stands out from any backdrop.
 Item {
     id: root
     required property date time
@@ -30,34 +31,70 @@ Item {
     FontMetrics { id: clockMetrics; font: root.clockFont }
     FontMetrics { id: suffixMetrics; font: root.suffixFont }
 
-    component Digits: Row {
-        // The tens slot only exists for a two-digit hour: always on a 24-hour
-        // clock, so that one looks exactly as it did.
-        LockDigit { visible: root.hour.length > 1; value: root.hour.length > 1 ? root.hour.charAt(0) : ""; font: root.clockFont }
-        LockDigit { value: root.hour.charAt(root.hour.length - 1); font: root.clockFont }
-        Text {
-            text: ":"
-            font: root.clockFont
-            color: Colors.lockClock
-            textFormat: Text.PlainText
-            renderType: Typography.renderType
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -Metrics.spaceSm
+    // The digits as the look draws them (Typography.digitStyle): rolling
+    // digits in the interface font, or a dot matrix whose dots switch on the
+    // minute (DotDigits) - heavier dots than a small readout, as Nothing's
+    // own large clocks have. One of the two exists at a time.
+    component Digits: Item {
+        implicitWidth: face.item ? face.item.implicitWidth : 0
+        implicitHeight: face.item ? face.item.implicitHeight : 0
+        Loader {
+            id: face
+            sourceComponent: Typography.digitStyle === "dots" ? dotFace : fontFace
         }
-        LockDigit { value: root.minute.charAt(0); font: root.clockFont }
-        LockDigit { value: root.minute.charAt(1); font: root.clockFont }
-        // AM/PM on the digits' baseline: both sit on the row's bottom, lifted
-        // by the difference of their descents.
-        Text {
-            visible: root.suffix.length > 0
-            leftPadding: Metrics.spaceSm
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: clockMetrics.descent - suffixMetrics.descent
-            text: root.suffix
-            font: root.suffixFont
-            color: Colors.lockClock
-            textFormat: Text.PlainText
-            renderType: Typography.renderType
+        Component {
+            id: fontFace
+            Row {
+                // The tens slot only exists for a two-digit hour: always on a
+                // 24-hour clock, so that one looks exactly as it did.
+                LockDigit { visible: root.hour.length > 1; value: root.hour.length > 1 ? root.hour.charAt(0) : ""; font: root.clockFont }
+                LockDigit { value: root.hour.charAt(root.hour.length - 1); font: root.clockFont }
+                Text {
+                    text: ":"
+                    font: root.clockFont
+                    color: Colors.lockClock
+                    textFormat: Text.PlainText
+                    renderType: Typography.renderType
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: -Metrics.spaceSm
+                }
+                LockDigit { value: root.minute.charAt(0); font: root.clockFont }
+                LockDigit { value: root.minute.charAt(1); font: root.clockFont }
+                // AM/PM on the digits' baseline: both sit on the row's bottom,
+                // lifted by the difference of their descents.
+                Text {
+                    visible: root.suffix.length > 0
+                    leftPadding: Metrics.spaceSm
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: clockMetrics.descent - suffixMetrics.descent
+                    text: root.suffix
+                    font: root.suffixFont
+                    color: Colors.lockClock
+                    textFormat: Text.PlainText
+                    renderType: Typography.renderType
+                }
+            }
+        }
+        Component {
+            id: dotFace
+            Row {
+                spacing: Metrics.spaceMd
+                DotDigits {
+                    text: root.hour + ":" + root.minute
+                    size: Math.round(Typography.lockClockSize * Typography.dotCapHeight)
+                    gapRatio: Typography.dotGapHeavy
+                    color: Colors.lockClock
+                }
+                Text {
+                    visible: root.suffix.length > 0
+                    anchors.bottom: parent.bottom
+                    text: root.suffix
+                    font: root.suffixFont
+                    color: Colors.lockClock
+                    textFormat: Text.PlainText
+                    renderType: Typography.renderType
+                }
+            }
         }
     }
 

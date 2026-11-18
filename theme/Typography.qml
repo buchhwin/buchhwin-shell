@@ -9,6 +9,12 @@ Singleton {
     // in the interface font, or "dots" as a dot matrix (DigitText, DotDigits)
     // - and how far small upper-case labels are tracked.
     readonly property string digitStyle: Looks.of(SettingsService.look).digits
+    // A dot matrix stands as tall as the font's capitals at a size: about
+    // seven tenths of it. Large readouts (the lock's clock, a date card's
+    // day) take heavier dots - a smaller gap between them.
+    readonly property real dotCapHeight: 0.7
+    readonly property real dotGap: 0.22
+    readonly property real dotGapHeavy: 0.14
     // Font families are user settings (Settings > Appearance).
     readonly property string family: SettingsService.fontFamily.length ? SettingsService.fontFamily : "Inter Variable"
     readonly property string monoFamily: SettingsService.monoFontFamily.length ? SettingsService.monoFontFamily : "JetBrains Mono"

@@ -37,7 +37,7 @@ ColumnLayout {
                 }
                 ColumnLayout {
                     spacing: 0
-                    ShellText { text: PowerService.hasBattery ? PowerService.percent + "%" : "AC power"; role: "headline" }
+                    DigitText { text: PowerService.hasBattery ? PowerService.percent + "%" : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
                     ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
                 }
             }

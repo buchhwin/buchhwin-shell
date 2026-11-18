@@ -14,7 +14,7 @@ Item {
     id: root
     property string text: ""
     property real size: Typography.bodySize
-    property real gapRatio: 0.22
+    property real gapRatio: Typography.dotGap
     property color color: Colors.text
 
     readonly property var m: Dots.metrics(size, gapRatio)

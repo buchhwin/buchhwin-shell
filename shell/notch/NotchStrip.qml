@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 import qs.services
+import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/model/KeyedLogic.js" as Keyed
 
@@ -250,16 +251,12 @@ Item {
                                        startAngle: -90; sweepAngle: 360 * TimerService.fraction }
                     }
                 }
-                Text {
+                DigitText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: TimerService.remainingText
                     color: Colors.notchText
-                    font.family: Typography.family
-                    font.pixelSize: Typography.notchTimeSize * root.scaleFactor
-                    font.weight: Typography.semibold
-                    font.features: { "tnum": 1 }
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
+                    pixelSize: Typography.notchTimeSize * root.scaleFactor
+                    weight: Typography.semibold
                 }
             }
             MouseArea {
