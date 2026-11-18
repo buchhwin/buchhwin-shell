@@ -60,6 +60,14 @@ Singleton {
         "volume": { label: "Volume", icon: "󰕾", category: "system", file: "VolumeWidget.qml",
                     sizes: ["small", "medium", "large"], action: "volumePopup", available: true,
                     defaults: { anchorX: "right", x: 0.86, y: 0.02, style: "capsule" } },
+        // The two levels as standing capsules you can drag (LevelWidget):
+        // the volume and the brightness, one file told apart by its target.
+        "volumeLevel": { label: "Volume slider", icon: "󰕾", category: "system", file: "LevelWidget.qml",
+                         sizes: ["small", "medium", "large"], action: "", available: true, options: { target: "volume" },
+                         defaults: { anchorX: "right", x: 0.95, y: 0.4, style: "minimal" } },
+        "brightnessLevel": { label: "Brightness slider", icon: "󰃟", category: "system", file: "LevelWidget.qml",
+                             sizes: ["small", "medium", "large"], action: "", available: true, options: { target: "brightness" },
+                             defaults: { anchorX: "right", x: 0.92, y: 0.4, style: "minimal" } },
         "vpn": { pillDisplay: "icon", label: "VPN", icon: "󰖂", category: "system", file: "VpnWidget.qml",
                  sizes: ["small", "medium"], action: "vpnPopup", available: true,
                  defaults: { anchorX: "right", x: 0.84, y: 0.02, style: "capsule" } },

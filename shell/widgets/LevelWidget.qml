@@ -1,0 +1,114 @@
+import QtQuick
+import qs.theme
+import qs.services
+import qs.shell.components
+import "../components/WheelLogic.js" as Wheel
+
+// A level you can set, as a standing capsule: the volume or the brightness
+// (`options.target`), filled from below with the glyph at its foot and the
+// value in the look's digits at its head. Drag or click it, scroll over it,
+// or use the arrow keys. Lying down where the cell is wider than tall
+// (`options.vertical: false`). It reads the services the volume and the
+// brightness OSD use - no timer of its own.
+Item {
+    id: root
+    property var instance: null
+    property real scaleFactor: 1
+    property string sizeClass: "small"
+    property bool hovered: false
+    property string alignment: "right"
+    property bool inGroup: false
+    property bool vertical: true
+    property color textColor: Colors.text
+    property color mutedTextColor: Colors.mutedText
+    property real availableWidth: -1
+    // The groove: the theme's on a panel, the notch hands its own over.
+    property color trackColor: Colors.track
+
+    readonly property var options: instance && instance.options ? instance.options : ({})
+    readonly property string target: options.target === "brightness" ? "brightness" : "volume"
+    readonly property bool standing: options.vertical !== false
+    readonly property bool hasData: target === "volume" ? AudioService.sink !== null : BrightnessService.available
+    readonly property real level: target === "volume" ? AudioService.volume : BrightnessService.value
+    readonly property bool muted: target === "volume" && AudioService.muted
+    readonly property string glyph: target === "volume" ? AudioService.volumeIcon(AudioService.volume, AudioService.muted) : "󰃟"
+    property real dragged: -1
+    readonly property real shown: Math.max(0, Math.min(1, dragged >= 0 ? dragged : level))
+
+    function apply(value) {
+        const next = Math.max(0, Math.min(1, value))
+        if (target === "volume") AudioService.setVolume(AudioService.sink, next)
+        else BrightnessService.set(next)
+    }
+
+    readonly property real length: (sizeClass === "large" ? Metrics.levelLengthLarge : Metrics.levelLength) * scaleFactor
+    readonly property real thickness: Metrics.levelThickness * scaleFactor
+    implicitWidth: standing ? thickness : (availableWidth > 0 ? Math.min(length * 1.6, availableWidth) : length * 1.6)
+    implicitHeight: standing ? length : thickness
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Slider
+    Accessible.name: target === "volume" ? "Volume" : "Brightness"
+    Accessible.description: Math.round(shown * 100) + "%"
+    Keys.onUpPressed: apply(level + 0.05)
+    Keys.onRightPressed: apply(level + 0.05)
+    Keys.onDownPressed: apply(level - 0.05)
+    Keys.onLeftPressed: apply(level - 0.05)
+
+    Rectangle {
+        id: track
+        anchors.fill: parent
+        radius: Math.min(width, height) / 2
+        color: root.trackColor
+        clip: true
+        Rectangle {
+            readonly property real reach: root.standing ? track.height : track.width
+            // The fill keeps the capsule's round end even near empty.
+            width: root.standing ? track.width : Math.max(track.height, reach * root.shown)
+            height: root.standing ? Math.max(track.width, reach * root.shown) : track.height
+            x: 0
+            y: root.standing ? track.height - height : 0
+            radius: track.radius
+            color: root.muted ? root.mutedTextColor : root.textColor
+            Behavior on height { enabled: Animations.motionEnabled && root.dragged < 0; SpringMotion { kind: "fast" } }
+            Behavior on width { enabled: Animations.motionEnabled && root.dragged < 0; SpringMotion { kind: "fast" } }
+        }
+        // The glyph at the foot, inked against whatever is under it: the fill
+        // reaches it from the first percent on.
+        ShellIcon {
+            x: root.standing ? (track.width - width) / 2 : Metrics.spaceSm
+            y: root.standing ? track.height - height - Metrics.spaceSm : (track.height - height) / 2
+            glyph: root.glyph
+            size: Metrics.iconSm * root.scaleFactor
+            color: Colors.textOn(root.muted ? root.mutedTextColor : root.textColor)
+        }
+        DigitText {
+            visible: root.sizeClass !== "small" || !root.standing
+            x: root.standing ? (track.width - width) / 2 : track.width - width - Metrics.spaceSm
+            y: root.standing ? Metrics.spaceSm : (track.height - height) / 2
+            text: Math.round(root.shown * 100) + "%"
+            pixelSize: Typography.captionSize * root.scaleFactor
+            color: root.shown > 0.85 ? Colors.textOn(root.textColor) : root.textColor
+        }
+    }
+    FocusRing { active: root.activeFocus; controlRadius: track.radius }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        preventStealing: true
+        function at(event) {
+            return root.standing ? 1 - event.y / Math.max(1, height) : event.x / Math.max(1, width)
+        }
+        onPressed: event => { root.dragged = Math.max(0, Math.min(1, at(event))); root.apply(root.dragged) }
+        onPositionChanged: event => { if (pressed) { root.dragged = Math.max(0, Math.min(1, at(event))); root.apply(root.dragged) } }
+        onReleased: root.dragged = -1
+        onCanceled: root.dragged = -1
+        // A step is a distance, as on the volume widget (WheelLogic.step).
+        property var carry: null
+        onWheel: event => {
+            carry = Wheel.step(carry, event.phase, event.angleDelta.y, event.pixelDelta.y)
+            if (carry.steps !== 0) root.apply(root.level + carry.steps * 0.05)
+        }
+    }
+}

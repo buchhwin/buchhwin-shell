@@ -358,6 +358,11 @@ Singleton {
     // is one card per workspace and a wallpaper can be 5120 px across.
     readonly property int overviewCardSourceWidth: 480
     readonly property int barPreviewBar: 18
+    // A level widget (shell/widgets/LevelWidget.qml): a standing capsule
+    // the volume or the brightness fills from below.
+    readonly property int levelThickness: 44
+    readonly property int levelLength: 112
+    readonly property int levelLengthLarge: 160
     // A look's card on the Theme page: a sketch of a panel under a notch pill.
     readonly property int lookPreviewHeight: 92
     readonly property int lookPreviewNotch: 18
