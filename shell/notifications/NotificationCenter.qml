@@ -28,17 +28,19 @@ ShellPanel {
     // hotkey panel, and in notch mode the clock is the notch in the middle of
     // the screen - so a list that belongs in the corner opened dead centre.
     followClock: false
-    cardWidth: Metrics.notificationCenterWidth
-    // All the room there is below where it starts: down to a bottom bar or
-    // the dock (ShellPanel's bottomOffset), or up to the bar or the notch out
-    // of the dock's bell. It used to measure to the screen's bottom margin
-    // and ran down over the taskbar, its bell, the clock and the tray
-    // With nothing in the history it is only as tall as what
-    // it says (-1 follows the content): a card the height of the screen stood
-    // there for one tile and "No notifications". Asked of the history, not of
-    // the search, so a word that matches nothing does not fold the card up
-    // under the field while it is typed.
-    cardHeight: NotificationService.listed > 0 ? roomBelowTop : -1
+    cardWidth: Metrics.notificationListWidth
+    // As tall as what it holds (-1 follows the content), the list up to
+    // `listRoom` and scrolling past it. It used to take all the room below
+    // its top as soon as one notification was listed, a card down to the
+    // screen's edge for one line (round 20, the user: "echt hässlich").
+    // The cap is never more than the room there is: down to a bottom bar or
+    // the dock (ShellPanel's bottomOffset), or up to the bar or the notch.
+    cardHeight: -1
+    readonly property real cardCap: Math.min(roomBelowTop, Metrics.notificationListMaxHeight)
+    // What the list may take: the cap less the padding and the rows above it.
+    readonly property real listRoom: Math.max(Metrics.iconXl * 2,
+        cardCap - Metrics.panelPadding * 2 - header.height - tile.height - Metrics.panelGap * 2
+            - (search.visible ? search.height + Metrics.panelGap : 0))
 
     // Group keys the user expanded ("N more").
     property var expanded: ({})
@@ -85,12 +87,12 @@ ShellPanel {
     onWantedChanged: if (wanted) { NotificationService.markRead(); search.text = "" }
 
     ColumnLayout {
-        // The whole card while it holds a list; measured while it does not.
         width: parent.width
-        height: root.cardHeight > 0 ? parent.height : implicitHeight
+        height: implicitHeight
         spacing: Metrics.panelGap
 
         PanelHeader {
+            id: header
             Layout.fillWidth: true
             title: "Notifications"
 
@@ -116,6 +118,7 @@ ShellPanel {
         }
 
         QuickTile {
+            id: tile
             Layout.fillWidth: true
             icon: NotificationService.dndActive ? "󰂛" : "󰂚"
             title: "Do Not Disturb"
@@ -127,9 +130,9 @@ ShellPanel {
 
         Item {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            // The empty state's room, for the measured card.
-            implicitHeight: root.matchCount === 0 ? empty.implicitHeight + Metrics.spaceXl * 2 : 0
+            // The empty state's room, or the list's up to `listRoom`.
+            implicitHeight: root.matchCount === 0 ? empty.implicitHeight + Metrics.spaceXl * 2
+                : Math.min(groupColumn.implicitHeight, root.listRoom)
 
             EmptyState {
                 id: empty

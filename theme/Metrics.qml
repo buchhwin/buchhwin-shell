@@ -253,6 +253,11 @@ Singleton {
     readonly property int wallpaperGridCell: 170
     readonly property int notificationWidth: 380
     readonly property int notificationCenterWidth: 430
+    // The notification centre itself (round 20): wider than the dialogs that
+    // share the width above, and only as tall as its list up to this, then
+    // it scrolls - it ran to the screen's bottom edge for one notification.
+    readonly property int notificationListWidth: 520
+    readonly property int notificationListMaxHeight: 720
     // The session menu (Super+M). Wider and its tiles taller than a panel's,
     // because it is read at a glance and clicked once, and getting it wrong
     // costs a session.
