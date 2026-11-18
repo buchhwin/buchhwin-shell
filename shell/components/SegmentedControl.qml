@@ -15,6 +15,9 @@ Item {
     property string style: "pill"
     // Compact: only the active segment shows its label, the others their icon.
     property bool compact: false
+    // The widest segment's own width, which every segment takes (only grows:
+    // read from the segments' implicit widths, which do not follow it).
+    property real widest: 0
     // Background corner radius; embedded controls match their container.
     property real backgroundRadius: Metrics.pillRadius(implicitHeight)
     property bool focusOnTab: true
@@ -104,8 +107,10 @@ Item {
         radius: root.style === "underline" ? height : Metrics.pillRadius(height)
         // The line is a mark, not a fill: the accent made readable against
         // the surface (3:1), as every other accent line is.
-        color: root.style === "underline" ? Colors.accentLine : Colors.segmentSelected
-        border.width: root.style === "underline" ? 0 : Metrics.borderWidth
+        // The chosen segment in the accent, as a switch that is on (round
+        // 20: grey on grey read as nothing chosen).
+        color: root.style === "underline" ? Colors.accentLine : Colors.accentFill
+        border.width: 0
         border.color: Colors.segmentBorder
         Behavior on x { enabled: Animations.motionEnabled; SpringMotion { kind: "fast" } }
         Behavior on width { enabled: Animations.motionEnabled; SpringMotion { kind: "fast" } }
@@ -129,6 +134,10 @@ Item {
                 readonly property bool hovered: segmentMouse.containsMouse && root.enabledState
                 Layout.fillWidth: !root.compact
                 Layout.fillHeight: true
+                // Every segment as wide as the widest (round 20: each took its
+                // label's width plus a share, so no two rows looked alike).
+                Layout.preferredWidth: root.compact ? implicitWidth : root.widest
+                onImplicitWidthChanged: root.widest = Math.max(root.widest, implicitWidth)
                 implicitWidth: segmentRow.implicitWidth + (root.compact ? Metrics.controlPaddingSm : Metrics.controlPadding) * 2
                 // Never shrink below the label: with a wide font the segments
                 // used to overlap ("5 min15 min30 min") instead of asking the
@@ -186,12 +195,12 @@ Item {
                         visible: (segment.modelData.icon || "").length > 0
                         glyph: segment.modelData.icon || ""
                         size: Metrics.iconSm
-                        color: segment.active ? Colors.accentForeground : Colors.mutedText
+                        color: segment.active ? (root.style === "pill" ? Colors.accentFillText : Colors.accentForeground) : Colors.mutedText
                     }
                     ShellText {
                         visible: !segment.iconOnly
                         text: segment.modelData.label
-                        color: segment.active ? (root.style === "pill" ? Colors.text : Colors.accentForeground) : Colors.mutedText
+                        color: segment.active ? (root.style === "pill" ? Colors.accentFillText : Colors.accentForeground) : Colors.mutedText
                         // Cut the label rather than paint it over the
                         // neighbour: the label is what gives way when the
                         // row above is narrower than its content.
