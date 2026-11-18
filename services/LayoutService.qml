@@ -1079,8 +1079,9 @@ Singleton {
         // A mode used for the first time takes its desktop mode and its bar
         // from the template too.
         const nextMode = stored ? JSON.parse(JSON.stringify(stored)) : Logic.freshMode(template)
+        const source = Logic.screenTemplate(nextMode, template)
         for (const screen of missing) {
-            const made = Logic.materialize(template, screen, nextMode.widgets.map(w => w.id)
+            const made = Logic.materialize(source, screen, nextMode.widgets.map(w => w.id)
                 .concat(nextMode.groups.map(g => g.id)), type => WidgetRegistry.type(type) !== null)
             nextMode.widgets = nextMode.widgets.concat(made.widgets)
             nextMode.groups = nextMode.groups.concat(made.groups)
@@ -1634,7 +1635,7 @@ Singleton {
     // "buchhwin" the user's own setup; both are written by
     // scripts/profile-export.py. A missing file is a profile that is not built
     // in yet, and everything about it stays as it was.
-    readonly property var builtinProfileNames: ["default", "buchhwin"]
+    readonly property var builtinProfileNames: ["default", "buchhwin", "nothing"]
     // id -> the shipped profile, sanitized (LayoutLogic.sanitizeBuiltinProfile).
     property var builtinProfiles: ({})
     // The id being applied right now, "" when none is; and why the last

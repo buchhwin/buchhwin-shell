@@ -31,6 +31,11 @@ ShellRoot {
         blockLoading: true
     }
     FileView {
+        id: shippedNothingFile
+        path: Qt.resolvedUrl("../../config/builtin-profiles/nothing/profile.json").toString().replace("file://", "")
+        blockLoading: true
+    }
+    FileView {
         id: shippedDefaultFile
         path: Qt.resolvedUrl("../../config/builtin-profiles/default/profile.json").toString().replace("file://", "")
         blockLoading: true
@@ -116,7 +121,8 @@ ShellRoot {
 
         // ---- both shipped profiles --------------------------------------------
         const rawDefault = JSON.parse(shippedDefaultFile.text())
-        for (const profile of [raw, rawDefault]) {
+        const rawNothing = JSON.parse(shippedNothingFile.text())
+        for (const profile of [raw, rawDefault, rawNothing]) {
             const desktop = profile.settings.desktop
             // A stored height is a ceiling the cards scroll under. Shipped
             // below what its cards need, the dashboard opened scrolling, with
@@ -130,6 +136,37 @@ ShellRoot {
             T.eq(profile.settings.appearance.accentFromWallpaper, false,
                  profile.id + ": the accent as measured, not one from a wallpaper another machine does not have")
         }
+        // ---- the Nothing profile (round 19) ----------------------------------
+        const nothing = L.sanitizeBuiltinProfile(rawNothing, "nothing")
+        T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")
+        T.eq(Object.keys(nothing.modes).sort(), Object.keys(shipped.modes).sort(), "with all five modes")
+        T.eq(rawNothing.settings.appearance.look, "nothing", "in the Nothing look")
+        T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["pill", "click"], "with the Pill notch's options")
+        T.ok(rawNothing.notch.collapsed.length > 0 && rawNothing.notch.expanded.some(pill => pill.items[0].type === "volumeLevel"),
+             "and its strip and overview")
+        T.ok(nothing.dock !== undefined && nothing.dock.pins.length > 0, "it ships its dock")
+        T.eq([rawNothing.settings.dock.enabled, rawNothing.settings.dock.visibility], [true, "hidden"], "on, hidden until the edge")
+        T.eq(rawNothing.settings.dock.screens, undefined, "never the screens it is on")
+        T.eq(rawNothing.wallpaper, { generate: "nothing" }, "its wallpaper drawn on this machine, never a file")
+        T.eq(rawNothing.settings.wallpaper.path, "", "so it names no file")
+        const minimal = rawNothing.modes.minimal
+        T.ok(minimal.desktopMode === "widgets" && minimal.widgets.length > 0 && minimal.widgets.every(widget => widget.screen === "*"),
+             "Minimal is its widgets desktop, for any screen")
+        T.ok(["work", "gaming", "laptop", "docked"].every(name => rawNothing.modes[name].desktopMode === "notch"),
+             "the other modes run the notch")
+        T.ok(Object.keys(rawNothing.modes).every(name => rawNothing.modes[name].appearance.blurStrength === 0
+                                                       && rawNothing.modes[name].appearance.panelOpacity === 1),
+             "opaque panels without blur in every mode")
+        // A screen a mode has not met gets the mode's own "*" widgets, not the
+        // template's (LayoutLogic.screenTemplate).
+        T.eq(L.screenTemplate(minimal, { widgets: [{ type: "clock", screen: "*" }] }).widgets.map(w => w.type),
+             minimal.widgets.map(w => w.type), "the profile's cards for a new screen")
+        T.eq(L.screenTemplate({ widgets: [] }, { widgets: [{ type: "clock" }] }).widgets.map(w => w.type), ["clock"],
+             "a mode without them takes the template's")
+        const made = L.materialize(L.screenTemplate(minimal, null), "DP-8", [], type => true)
+        T.ok(made.widgets.length === minimal.widgets.length && made.widgets.every(w => w.screen === "DP-8"),
+             "copied onto the screen by name")
+
         T.eq(rawDefault.settings.desktop.launcherWidth, 0,
              "Default's launcher opens at its designed width, where its mode names and categories fit")
         // Default's dark panels at 0.88 in every mode: at the default 0.74 the
@@ -347,14 +384,16 @@ ShellRoot {
             // Every shipped setting this shell knows is one SettingsService
             // takes: the right type and an allowed value. Otherwise applying
             // the profile logs a "rejected setting" per key and skips it.
-            const leaves = P.settingLeaves(LayoutService.builtinProfiles.buchhwin.settings, Paths.home)
-            const refused = Object.keys(leaves).filter(path => {
-                const fallback = SettingsService.defaultOf(path)
-                if (fallback === undefined || typeof fallback === "object") return false
-                const choices = SettingsService.allowed[path]
-                return typeof leaves[path] !== typeof fallback || (choices && choices.indexOf(leaves[path]) < 0)
-            })
-            T.eq(refused, [], "every shipped setting this shell knows is one it accepts")
+            for (const shippedName of ["buchhwin", "nothing"]) {
+                const leaves = P.settingLeaves(LayoutService.builtinProfiles[shippedName].settings, Paths.home)
+                const refused = Object.keys(leaves).filter(path => {
+                    const fallback = SettingsService.defaultOf(path)
+                    if (fallback === undefined || typeof fallback === "object") return false
+                    const choices = SettingsService.allowed[path]
+                    return typeof leaves[path] !== typeof fallback || (choices && choices.indexOf(leaves[path]) < 0)
+                })
+                T.eq(refused, [], shippedName + ": every shipped setting this shell knows is one it accepts")
+            }
             T.eq(LayoutService.applyBuiltin(LayoutService.addProfile("Mine")), false,
                  "a profile that is not built in has nothing to restore")
             T.eq(L.stateOf(LayoutService.config, "buchhwin"), null, "never entered, it keeps no state yet")

@@ -918,6 +918,16 @@ function uniqueId(prefix, taken) {
     return prefix + "-" + index
 }
 
+// What a screen the mode has not met yet is given: the mode's own widgets
+// kept for any screen (`screen: "*"` - how a shipped profile brings a desktop
+// of its own, the Nothing profile's cards), else the mode template's. The
+// "*" ones are never drawn themselves (placements match a screen by name);
+// each screen gets copies of them.
+function screenTemplate(mode, template) {
+    const own = mode && Array.isArray(mode.widgets) ? mode.widgets.filter(widget => widget && widget.screen === "*") : []
+    return own.length ? { widgets: own, groups: [] } : template
+}
+
 // Create screen-specific widgets from a profile template.
 function materialize(template, screen, existingIds, isKnownType) {
     const taken = existingIds.slice()
