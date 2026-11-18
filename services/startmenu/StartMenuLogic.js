@@ -415,6 +415,8 @@ function appMenuRows(ctx) {
         if (index < (Number(c.pinCount) || 0) - 1) rows.push({ kind: "moveRight" })
     }
     if (c.dockEnabled) rows.push(c.inDock ? { kind: "unpinDock" } : { kind: "pinDock", enabled: !c.dockFull })
+    // Last, apart from the rest: Settings > Installed with this app found.
+    rows.push({ kind: "uninstall" })
     return rows
 }
 

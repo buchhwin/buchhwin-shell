@@ -78,6 +78,12 @@ ShellRoot {
             T.eq(root.rows().map(row => row.title), ["Brave", "Outlook (PWA)"], "and the rows follow")
             root.field().text = "nothing like this"
             T.eq(root.rows().length, 0, "no match, no rows")
+            // An app menu's Uninstall … opens the page with the app's name
+            // (SettingsPanel hands it to filterBy): in the field, seen.
+            page.filterBy("Kitty")
+            T.eq([root.field().text, page.visibleIds], ["Kitty", ["kitty"]], "a filter from outside is the field's text")
+            page.filterBy(undefined)
+            T.eq(root.field().text, "", "and nothing clears it")
 
             InstalledService.apps = []
             InstalledService.known = true

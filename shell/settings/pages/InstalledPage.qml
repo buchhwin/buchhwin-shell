@@ -15,6 +15,9 @@ ColumnLayout {
     spacing: Metrics.pageGap
 
     property string query: ""
+    // The filter from outside (Settings opened by an app menu's Uninstall …):
+    // in the field, where it can be seen and cleared.
+    function filterBy(text) { filterField.text = String(text || "") }
     // Packages installed by name that have no launcher entry (htop, a
     // compiler, a font), off by default: they are three times the list.
     property bool showConsole: false
@@ -50,6 +53,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
         ShellTextField {
+            id: filterField
             Layout.fillWidth: true
             icon: Icons.search
             placeholder: "Filter by name, package or source …"

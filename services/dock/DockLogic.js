@@ -421,6 +421,7 @@ function menuRows(item, actions, pinnedFull, maxWindows, command, options) {
         if (item.pinned) rows.push({ kind: "unpin" })
         else if (item.pinnable === false) rows.push({ kind: "pin", enabled: false, reason: "hidden" })
         else rows.push(pinnedFull ? { kind: "pin", enabled: false, reason: "full" } : { kind: "pin", enabled: true })
+        rows.push({ kind: "uninstall" })
     }
     if (windows.length) rows.push({ kind: "close", count: windows.length })
     return rows

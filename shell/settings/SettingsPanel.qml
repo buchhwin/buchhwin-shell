@@ -105,7 +105,7 @@ ShellPanel {
             searchInput.text = ""
             selectTimer.stop()
         }
-        openPage(PanelService.args.page, PanelService.args.section)
+        openPage(PanelService.args.page, PanelService.args.section, PanelService.args.filter)
         Qt.callLater(revealPage)
     }
     // A page asked for by name (`buchhwin settings open PAGE`, a link from
@@ -113,13 +113,25 @@ ShellPanel {
     // into the page Loader's path, so `settings open foo` showed Appearance's
     // title over an empty body, logged a load error, and the bad name stuck
     // for every later open.
-    function openPage(asked, section) {
+    function openPage(asked, section, filter) {
         if (typeof asked === "string" && Nav.pageById(asked)) choosePage(asked)
+        askedFilter = typeof filter === "string" ? filter : ""
+        Qt.callLater(applyFilter)
         if (typeof section === "string" && section.length) {
             askedSection = section
             sectionTries = 0
             sectionReveal.restart()
         }
+    }
+    // A filter asked for with the page (`{ page: "installed", filter: name }`
+    // from the start menu's and the dock's Uninstall …): handed to a page
+    // that has a filter (`filterBy`) once it is loaded, and then forgotten.
+    property string askedFilter: ""
+    function applyFilter() {
+        const item = pageLoader.item
+        if (!askedFilter.length || !item || typeof item.filterBy !== "function") return
+        item.filterBy(askedFilter)
+        askedFilter = ""
     }
     // A section asked for by its title (`{ page, section }`: a panel's
     // Settings button): scrolled to the top of the page's view once the page
@@ -215,7 +227,7 @@ ShellPanel {
     onFocusedItemChanged: if (focusedItem) revealFocus(focusedItem)
     Connections {
         target: PanelService
-        function onArgsChanged() { if (root.wanted) root.openPage(PanelService.args.page, PanelService.args.section) }
+        function onArgsChanged() { if (root.wanted) root.openPage(PanelService.args.page, PanelService.args.section, PanelService.args.filter) }
     }
 
     RowLayout {
@@ -427,6 +439,7 @@ ShellPanel {
                         // The page that is shown, never a raw name: `current`
                         // is always one of Nav.PAGES.
                         source: "pages/" + root.current.id.charAt(0).toUpperCase() + root.current.id.slice(1) + "Page.qml"
+                        onLoaded: root.applyFilter()
                         // A page chosen while Settings is open fades in
                         // instead of swapping in one frame (Full motion only).
                         PageFade { target: pageLoader; key: root.page; live: root.openProgress === 1 }

@@ -406,6 +406,7 @@ ShellPanel {
                     case "pinDock": return { label: "Pin to dock", icon: Icons.dock,
                         hint: LayoutService.dockPinsFull ? "At most " + LayoutService.dockPinLimit + " apps on the dock" : "The dock cannot hold this app" }
                     case "unpinDock": return { label: "Unpin from dock", icon: Icons.unpin }
+                    case "uninstall": return { label: "Uninstall …", icon: Icons.remove }
                     case "suspend": return { label: "Sleep", icon: Icons.suspend }
                     case "logout": return { label: "Log out …", icon: Icons.logout }
                     case "reboot": return { label: "Restart …", icon: Icons.reboot }
@@ -432,6 +433,7 @@ ShellPanel {
                     case "moveRight": LauncherService.movePinned(entry.id, 1); break
                     case "pinDock": LayoutService.dockPin(entry.id); break
                     case "unpinDock": LayoutService.dockUnpin(open.dock.pin); break
+                    case "uninstall": PanelService.close("startMenu"); PanelService.open("settings", { page: "installed", filter: entry.name }); break
                     case "suspend": PanelService.close("startMenu"); SessionService.run("suspend"); break
                     // The power menu asks, as it does from the launcher.
                     case "logout": case "reboot": case "poweroff": PanelService.open("powerMenu", { confirm: row.kind }); break

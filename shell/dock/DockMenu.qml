@@ -56,7 +56,7 @@ ShellPanel {
                 // then the window on top, then pinning and closing - closing last, as in any menu, with nothing harmless
                 // right under it.
                 readonly property var shownRows: {
-                    const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "close")
+                    const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "uninstall" || row.kind === "close")
                     const extra = []
                     if (lone !== null) extra.push({ kind: "top", address: lone.address })
                     return rows.filter(row => tail.indexOf(row) < 0).concat(extra, tail)
@@ -97,6 +97,7 @@ ShellPanel {
                             : modelData.kind === "top" ? Icons.keepOnTop
                             : modelData.kind === "pin" ? Icons.pin
                             : modelData.kind === "unpin" ? Icons.unpin
+                            : modelData.kind === "uninstall" ? Icons.remove
                             : modelData.kind === "close" ? Icons.close : ""
                         title: modelData.kind === "window" ? (row.windowTitle.length ? row.windowTitle : "Window")
                             : modelData.kind === "more" ? modelData.count + " more"
@@ -107,6 +108,7 @@ ShellPanel {
                             : modelData.kind === "top" ? (row.onTop ? "Stop keeping on top" : "Keep on top")
                             : modelData.kind === "pin" ? "Pin to dock"
                             : modelData.kind === "unpin" ? "Unpin"
+                            : modelData.kind === "uninstall" ? "Uninstall …"
                             : modelData.kind === "close" ? (modelData.count > 1 ? "Close " + modelData.count + " windows" : "Close window")
                             : ""
                         subtitle: modelData.kind === "window" ? Logic.workspaceLabel(modelData.workspace, modelData.workspaceName,
@@ -134,6 +136,9 @@ ShellPanel {
         case "new": DockService.newWindow(key); break
         case "action": DockService.runAction(key, row.id); break
         case "pin": case "unpin": DockService.togglePin(key); break
+        // Settings > Installed with the app found: the dock menu goes first,
+        // never two surfaces at once.
+        case "uninstall": PanelService.close("dockMenu"); PanelService.open("settings", { page: "installed", filter: entry ? entry.name : "" }); return
         case "close": DockService.closeWindows(key, dockScreen); break
         }
         if (row.kind !== "window" && row.kind !== "restore") PanelService.close("dockMenu")

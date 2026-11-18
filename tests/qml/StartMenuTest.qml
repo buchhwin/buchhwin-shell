@@ -145,7 +145,7 @@ ShellRoot {
         T.eq(S.suggested([{ id: "files", current: "Alacritty.desktop" }, { id: "terminal", current: "Alacritty.desktop" },
                           { id: "browser", current: "hidden.desktop" }], lookup).length, 2, "each app once, a hidden one not")
         T.eq(S.suggested(null, null).map(item => item.kind), ["settings"], "the defaults not read yet: Settings")
-        T.eq(S.appMenuRows({ source: "suggested", pinned: false }).map(row => row.kind), ["open", "pinStart"], "a suggestion can be pinned")
+        T.eq(S.appMenuRows({ source: "suggested", pinned: false }).map(row => row.kind), ["open", "pinStart", "uninstall"], "a suggestion can be pinned, and uninstalled last")
 
         // ---- places ----------------------------------------------------------------------
         const german = 'XDG_DOCUMENTS_DIR="$HOME/Dokumente"\nXDG_DOWNLOAD_DIR="$HOME/Downloads"\nXDG_PICTURES_DIR="/data/Bilder"\n'
@@ -172,13 +172,13 @@ ShellRoot {
         const kinds = rows => rows.map(row => row.kind + (row.enabled === false ? "(off)" : ""))
         T.eq(kinds(S.appMenuRows({ source: "pinned", pinned: true, pinIndex: 0, pinCount: 3, dockEnabled: true,
                                    actions: [{ id: "new-window", name: "New Window" }, null] })),
-             ["open", "action", "unpinStart", "moveRight", "pinDock"], "a pinned tile, first of three: no move left")
+             ["open", "action", "unpinStart", "moveRight", "pinDock", "uninstall"], "a pinned tile, first of three: no move left")
         T.eq(kinds(S.appMenuRows({ source: "pinned", pinned: true, pinIndex: 2, pinCount: 3 })),
-             ["open", "unpinStart", "moveLeft"], "the last one; no dock, no dock row")
+             ["open", "unpinStart", "moveLeft", "uninstall"], "the last one; no dock, no dock row")
         T.eq(kinds(S.appMenuRows({ source: "all", pinned: false, pinnedFull: true, dockEnabled: true, inDock: false, dockFull: true })),
-             ["open", "pinStart(off)", "pinDock(off)"], "both full")
+             ["open", "pinStart(off)", "pinDock(off)", "uninstall"], "both full")
         T.eq(kinds(S.appMenuRows({ source: "frequent", dockEnabled: true, inDock: true, actions: "nonsense" })),
-             ["open", "pinStart", "unpinDock"], "on the dock already; actions that are no list")
+             ["open", "pinStart", "unpinDock", "uninstall"], "on the dock already; actions that are no list")
         T.eq(S.powerRows().map(row => row.kind + (row.confirm ? "?" : "")), ["suspend", "logout?", "reboot?", "poweroff?"],
              "sleep at once, the rest asks")
         const categories = [{ id: "browser", current: "brave-browser.desktop" }]
