@@ -85,6 +85,8 @@ GridLayout {
     property string label: ""
     // The label is a number: drawn in the look's digits (labelDigits).
     property bool digitLabel: false
+    // Bold dots for the digit label (a battery's level in the notch).
+    property bool digitBold: false
     property int maxLabelWidth: 220
     // The room the surface grants the whole row, in pixels. Below zero it
     // grants none and the caps decide alone, which is every surface that sizes
@@ -185,6 +187,7 @@ GridLayout {
         text: root.digitLabel ? root.label : ""
         color: root.textColor
         pixelSize: Typography.bodyLargeSize * root.scaleFactor
+        bold: root.digitBold
     }
     Text {
         id: labelText

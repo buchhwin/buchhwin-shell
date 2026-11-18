@@ -459,6 +459,10 @@ Singleton {
     readonly property int batteryGlyphWidth: 20
     readonly property int batteryGlyphHeight: 11
     readonly property int batteryGlyphNub: 2
+    // The drawn battery capsule (BatteryCapsule) and its charging bolt.
+    readonly property int batteryCapsuleWidth: 22
+    readonly property int batteryCapsuleHeight: 12
+    readonly property int batteryBoltWidth: 7
     // The two widths the notch used to be able to be. They are the default and
     // the ceiling now: the size itself is dragged, not picked.
     readonly property int notchExpandedWidth: 384
