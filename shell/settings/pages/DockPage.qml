@@ -537,38 +537,6 @@ ColumnLayout {
         }
     }
 
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Look"
-        hint: "The panels' color (Settings > Appearance > Panels), at a transparency of its own."
-
-        SettingRow {
-            id: transparencyRow
-            readonly property bool own: PanelStyleService.hasOwnOpacity("dock")
-            label: "Transparency"
-            hint: own ? "Its own value. The reset button goes back to the panels' default." : "The panels' default."
-            ShellSlider {
-                compact: true
-                Layout.fillWidth: true
-                // To nothing at all: the apps on the wallpaper.
-                from: PanelStyleService.minOpacityFor("dock"); to: 1
-                value: PanelStyleService.opacity("dock")
-                onMoved: value => PanelStyleService.setPreview("dock", value)
-                onReleased: value => PanelStyleService.setOwnOpacity("dock", value)
-            }
-            ShellText {
-                Layout.minimumWidth: Metrics.iconXl
-                text: Math.round((1 - PanelStyleService.opacity("dock")) * 100) + "%"
-                role: "small"
-            }
-            ShellButton {
-                icon: Icons.reset; variant: "ghost"; compact: true
-                toolTip: "Use default"
-                enabledState: transparencyRow.own
-                onClicked: PanelStyleService.useDefaultOpacity("dock")
-            }
-        }
-    }
 
     SettingsSection {
         Layout.fillWidth: true

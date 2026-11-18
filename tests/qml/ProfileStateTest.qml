@@ -41,7 +41,7 @@ ShellRoot {
         T.ok(P.isProfileSetting("notch.displayOsd"), "a group name is matched whole (notch.displayOsd is not display.*)")
         T.ok(P.isProfileSetting("appearance.blurStrength") && P.isProfileSetting("appearance.gapsOut"),
              "the blur and the gaps the modes owned are a profile's now")
-        T.ok(P.isProfileSetting("dock.enabled") && P.isProfileSetting("dock.visibility") && P.isProfileSetting("panelOpacity.dock"),
+        T.ok(P.isProfileSetting("dock.enabled") && P.isProfileSetting("dock.visibility"),
              "the dock is a profile's")
         T.ok(P.isGlobalSetting("dock.screens") && !P.isProfileSetting("dock.screens"), "but its screens are the machine's")
         T.eq(["weather.lat", "weather.lon", "weather.locationName", "weather.autoLocate", "input.kbLayout",
@@ -107,9 +107,6 @@ ShellRoot {
                     "openDelay", "osdStyle", "panelOrigin", "reserve", "rightAction", "shape", "swipe", "visibility"],
             notifications: ["dndTomorrowHour", "fullscreenElsewhere", "fullscreenExceptions", "missedSummary",
                             "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
-            panelOpacity: ["clipboard", "controlCenter", "dashboard", "dock", "launcher", "notificationCenter",
-                           "notificationPopups", "osd", "overview", "pillBar", "popups", "sessionMenu", "settings",
-                           "switcher", "widgets"],
             terminal: ["opacity"],
             timer: ["sound"],
             toasts: ["capsLock", "charger", "output", "vpn"],

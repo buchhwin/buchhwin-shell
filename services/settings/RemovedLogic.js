@@ -20,7 +20,9 @@ var REMOVED = ["assistant", "sharePicker", "recording", "autostart.workAtLogin",
                "terminal.commandDuration", "terminal.jobs", "terminal.time", "terminal.twoLine", "terminal.newline",
                "terminal.directoryDepth", "terminal.durationMin", "terminal.timeFormat", "terminal.fastfetchOnStart",
                "terminal.imageSize", "terminal.previewGit", "terminal.personalShell",
-               "desktop.autoProfile", "desktop.autoModeDesk", "desktop.autoModeRoad", "desktop.autoModeBattery"]
+               "desktop.autoProfile", "desktop.autoModeDesk", "desktop.autoModeRoad", "desktop.autoModeBattery",
+               // Round 20: one transparency for every panel (appearance.panelOpacity).
+               "panelOpacity"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

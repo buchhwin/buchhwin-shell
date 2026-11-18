@@ -142,8 +142,6 @@ GridLayout {
         hint: "Background color and transparency of panels, popups, pills and widgets"
 
         readonly property var choice: Colors.panelColorChoices.find(item => item.value === PanelStyleService.color)
-        readonly property int ownCount: PanelStyleService.groups.filter(group => PanelStyleService.hasOwnOpacity(group.key)).length
-        property bool individualOpen: ownCount > 0
         property string customError: ""
 
         SettingRow {
@@ -250,60 +248,6 @@ GridLayout {
             onCommit: value => PanelStyleService.setDefaultOpacity(value)
         }
 
-        Divider {}
-
-        // The row that folds the per-window sliders away: a list row on the
-        // card, like the expandable rows on the Updates page.
-        ListRow {
-            Layout.fillWidth: true
-            level: 1
-            icon: Icons.window
-            title: "Individual windows"
-            subtitle: panelSection.ownCount === 0 ? "All windows use the default transparency"
-                : panelSection.ownCount === 1 ? "1 window has its own transparency"
-                : panelSection.ownCount + " windows have their own transparency"
-            onClicked: panelSection.individualOpen = !panelSection.individualOpen
-            Row {
-                spacing: Metrics.spaceSm
-                ShellButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: panelSection.ownCount > 0
-                    icon: Icons.reset; text: "Use default for all"; compact: true
-                    onClicked: PanelStyleService.resetAllOpacities()
-                }
-                ShellIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: panelSection.individualOpen ? Icons.collapse : Icons.forward
-                    size: Metrics.iconXs
-                    color: Colors.mutedText
-                }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: panelSection.individualOpen
-            spacing: Metrics.spaceSm
-
-            Repeater {
-                model: PanelStyleService.groups
-                OpacityRow {
-                    required property var modelData
-                    readonly property bool own: PanelStyleService.hasOwnOpacity(modelData.key)
-                    label: modelData.label
-                    // What else the catch-all group covers, on its own row.
-                    hint: modelData.key === "popups"
-                        ? "Also the Wi-Fi password and Bluetooth pairing dialogs, and panels without their own entry" : ""
-                    caption: own ? "Own value" : "Default"
-                    highlighted: own
-                    opacityValue: PanelStyleService.opacity(modelData.key)
-                    minimum: PanelStyleService.minOpacityFor(modelData.key)
-                    onPreview: value => PanelStyleService.setPreview(modelData.key, value)
-                    onCommit: value => PanelStyleService.setOwnOpacity(modelData.key, value)
-                    onReset: PanelStyleService.useDefaultOpacity(modelData.key)
-                }
-            }
-        }
     }
 
     SettingsSection {

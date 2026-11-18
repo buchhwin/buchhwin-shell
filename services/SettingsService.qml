@@ -90,24 +90,6 @@ Singleton {
             // (sunset to sunrise at the weather place, SunService).
             "autoTheme": "clock"
         },
-        // Own opacity per window group (PanelStyleService); -1 uses appearance.panelOpacity.
-        "panelOpacity": {
-            "settings": -1,
-            "controlCenter": -1,
-            "dashboard": -1,
-            "launcher": -1,
-            "notificationCenter": -1,
-            "notificationPopups": -1,
-            "sessionMenu": -1,
-            "clipboard": -1,
-            "overview": -1,
-            "switcher": -1,
-            "popups": -1,
-            "pillBar": -1,
-            "widgets": -1,
-            "osd": -1,
-            "dock": -1
-        },
         "desktop": {
             "clockIndicators": true,
             "osd": true,
