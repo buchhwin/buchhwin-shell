@@ -34,6 +34,9 @@ ShellCard {
     // shown only while `expanded`.
     property bool collapsible: false
     property bool expanded: true
+    // How many things the card holds (a Repeater counts with its rows), for
+    // a caller that opens and closes only a card with much in it.
+    readonly property int contentCount: body.children.length
     default property alias content: body.data
     implicitHeight: column.implicitHeight + root.padding * 2
 

@@ -190,7 +190,9 @@ ShellPanel {
         // A page found by a search shows everything: what was searched for
         // may be in any of its sections.
         const sections = collapsibles(item, [])
-        sections.forEach((section, index) => section.expanded = index === 0 || root.search.length > 0)
+        const open = Nav.openSections(root.current.id)
+        sections.forEach((section, index) => section.expanded = root.search.length > 0
+            || (open.length ? open.indexOf(section.title) >= 0 : index === 0))
     }
     function collapsibles(item, found) {
         if (!item) return found

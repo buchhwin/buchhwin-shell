@@ -61,6 +61,25 @@ const GROUPS = [
 // open the page that holds them now, whose search words carry theirs.
 const ALIASES = { appearance: "theme", widgets: "bar", defaultApps: "installed", autostart: "installed", accounts: "calendar" }
 
+// The sections a page opens with (round 20): what most visits are for. Any
+// other section with much in it is a title to open; a page not named here
+// opens on its first.
+const OPEN_SECTIONS = {
+    theme: ["Look", "Theme", "Panels"], audio: ["Output", "Input"], bar: ["Notch", "Bar"],
+    bluetooth: ["Bluetooth", "My devices", "Nearby devices"], network: ["Wi-Fi", "VPN"],
+    displays: ["Arrangement", "Display"], dock: ["Presets", "Behavior"],
+    input: ["Keyboard", "Mouse and pointer", "Touchpad"], notifications: ["Do Not Disturb", "Popups"],
+    power: ["Battery", "Power profile", "Sleep"], profiles: ["Profiles", "This profile"],
+    wallpaper: ["Current wallpaper", "Images"], updates: ["Software updates"], launcher: ["Look", "Modes"],
+    lockScreen: ["Lock screen", "What the lock screen shows"], calendar: ["Source"], desktop: ["Clock"],
+    kdeConnect: ["KDE Connect", "My devices"], shortcuts: ["Custom shortcuts", "All shortcuts"],
+    about: ["buchhwin-shell", "Health"], installed: ["Installed programs"]
+}
+
+function openSections(id) {
+    return OPEN_SECTIONS[id] || []
+}
+
 function pageById(id, pages) {
     const list = pages || PAGES
     const wanted = ALIASES[id] !== undefined && !list.some(page => page.id === id) ? ALIASES[id] : id

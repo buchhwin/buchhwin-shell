@@ -1,3 +1,4 @@
+import qs.theme
 import qs.services
 import qs.shell.components
 
@@ -14,5 +15,7 @@ CardSection {
     // Opened and closed by its title, as Windows' settings (round 20).
     // Open by itself; Settings closes all but a page's first as the page
     // loads (SettingsPanel.openFirstSection), and a link opens its section.
-    collapsible: title.length > 0
+    // Only a section with much in it (round 20: a fold around one or two
+    // rows, as on Updates, was one more thing to open, not less to read).
+    collapsible: title.length > 0 && contentCount >= Metrics.settingsFoldFrom
 }

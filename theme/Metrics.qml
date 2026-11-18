@@ -318,6 +318,8 @@ Singleton {
     // The editor's typed scale, in percent.
     readonly property int editorScaleField: 72
     readonly property int settingsHistory: 30
+    // A settings section folds (opens and closes by its title) from this many rows.
+    readonly property int settingsFoldFrom: 4
     // The launcher's simple style (round 20): a fixed card, seven rows of an
     // icon tile, a name and what it is.
     readonly property int launcherSimpleWidth: 600
