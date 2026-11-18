@@ -900,7 +900,7 @@ Singleton {
     // along.
     readonly property var notchKeys: ["notch.eventCount", "notch.visibility", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
                                       "notch.clickAction", "notch.middleAction", "notch.rightAction", "notch.swipe", "notch.panelOrigin", "notch.accentGlyphs", "notch.reserve",
-                                      "notch.fullscreen", "notch.shape", "notch.collapsedWidth",
+                                      "notch.fullscreen", "notch.shape", "notch.size", "notch.collapsedWidth",
                                       "notch.expandedWidth", "notch.expandedHeight",
                                       "notch.bodyHeight", "notch.bodyRadius", "notch.bodyPadding", "notch.dockDuplicates"]
     // Every setting an undo step carries along. The notch's options are edited

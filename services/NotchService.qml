@@ -49,13 +49,19 @@ Singleton {
     // fallback; a preset carries all three, which is how Classic gets the
     // 32 / 11 / 16 body the notch had before Island. The expanded shape keeps
     // the theme's own sizes.
-    readonly property int bodyHeight: NotchLogic.bodySize(SettingsService.value("notch.bodyHeight"), NotchLogic.BODY_HEIGHT, Metrics.notchHeight)
+    // The size step (notch.size) over all of it: what is drawn is the stored
+    // number times the step; `storedBodyHeight` is the number itself, which
+    // the Height row edits.
+    readonly property string size: NotchLogic.sizeName(SettingsService.value("notch.size"))
+    readonly property real sizeScale: NotchLogic.sizeScale(size)
+    readonly property int storedBodyHeight: NotchLogic.bodySize(SettingsService.value("notch.bodyHeight"), NotchLogic.BODY_HEIGHT, Metrics.notchHeight)
+    readonly property int bodyHeight: Math.round(storedBodyHeight * sizeScale)
     readonly property int bodyRadius: NotchLogic.bodySize(SettingsService.value("notch.bodyRadius"), NotchLogic.BODY_RADIUS, Metrics.notchRadius)
     // The radius the body is drawn with: the setting under the shell corner
     // scale, as every other corner is (Metrics.cornerScale, 1 at the designed
     // 20). `bodyRadius` stays the stored number, which is what a preset saves.
-    readonly property int drawnBodyRadius: Math.round(bodyRadius * Metrics.cornerScale)
-    readonly property int bodyPadding: NotchLogic.bodySize(SettingsService.value("notch.bodyPadding"), NotchLogic.BODY_PADDING, Metrics.notchPadding)
+    readonly property int drawnBodyRadius: Math.round(bodyRadius * Metrics.cornerScale * sizeScale)
+    readonly property int bodyPadding: Math.round(NotchLogic.bodySize(SettingsService.value("notch.bodyPadding"), NotchLogic.BODY_PADDING, Metrics.notchPadding) * sizeScale)
     // ---- the size of the two shapes ---------------------------------------
     // Both are dragged in the layout editor: the strip only horizontally - its
     // height is the notch's own - and the overview freely. Neither is a
@@ -239,7 +245,7 @@ Singleton {
         return JSON.stringify({ mode: LayoutService.desktopMode, reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
                                 clickAction: clickAction, openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
-                                bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
+                                size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
                                 presets: LayoutService.notchPresets.length,
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 display: displayKind, displayScreen: displayScreen,

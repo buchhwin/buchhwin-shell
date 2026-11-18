@@ -58,6 +58,7 @@ DROP = {
     "display", "input.kbLayout", "input.kbVariant",
     "input.sensitivity", "input.accelProfile", "input.mouseNaturalScroll",
     "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
+    "notch.size",
     "input.disableWhileTyping",
     "desktop.settingsMoveX", "desktop.settingsMoveY",
     "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens",

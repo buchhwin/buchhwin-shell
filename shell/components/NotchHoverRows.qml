@@ -195,6 +195,19 @@ ColumnLayout {
     // follows the knob meanwhile. A pill is the same body, so it is shown for
     // both shapes. The corners keep their number; the notch draws them at no
     // more than half of this (NotchLogic.collapsedRadius).
+    // Steps, like a cursor's size: the whole strip larger or smaller.
+    SettingRow {
+        Layout.fillWidth: true
+        label: "Size"
+        hint: "The notch and everything in its strip, larger or smaller"
+        SegmentedControl {
+            Layout.fillWidth: true
+            current: NotchService.size
+            options: [{ value: "small", label: "Small" }, { value: "default", label: "Default" },
+                      { value: "large", label: "Large" }, { value: "xlarge", label: "Extra large" }]
+            onSelected: value => root.set("size", value)
+        }
+    }
     SettingRow {
         Layout.fillWidth: true
         label: "Height"
@@ -203,14 +216,14 @@ ColumnLayout {
             id: heightSlider
             Layout.fillWidth: true
             from: NotchLogic.BODY_HEIGHT.min; to: NotchLogic.BODY_HEIGHT.max
-            value: NotchService.bodyHeight
+            value: NotchService.storedBodyHeight
             onReleased: value => {
-                const next = NotchLogic.bodyChange("bodyHeight", value, NotchService.bodyHeight)
+                const next = NotchLogic.bodyChange("bodyHeight", value, NotchService.storedBodyHeight)
                 if (next !== null) root.set("bodyHeight", next)
             }
         }
         ShellText {
-            text: Math.round(heightSlider.pressed ? heightSlider.liveValue : NotchService.bodyHeight) + " px"
+            text: Math.round(heightSlider.pressed ? heightSlider.liveValue : NotchService.storedBodyHeight) + " px"
             role: "small"
             muted: true
             horizontalAlignment: Text.AlignRight

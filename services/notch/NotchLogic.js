@@ -526,6 +526,21 @@ var BODY_RADIUS = { min: 0, max: 32 }
 var BODY_PADDING = { min: 0, max: 48 }
 var BODY_RANGES = { bodyHeight: BODY_HEIGHT, bodyRadius: BODY_RADIUS, bodyPadding: BODY_PADDING }
 
+// notch.size: steps like a cursor's size (round 20, the user: one too small
+// should simply be made bigger). The step scales the collapsed body - its
+// height, air and corners - and everything in the strip together, on top of
+// whatever the preset set; a preset keeps its own numbers.
+var SIZES = { small: 0.85, "default": 1, large: 1.2, xlarge: 1.4 }
+var SIZE_NAMES = ["small", "default", "large", "xlarge"]
+
+function sizeName(value) {
+    return SIZE_NAMES.indexOf(value) >= 0 ? value : "default"
+}
+
+function sizeScale(value) {
+    return SIZES[sizeName(value)]
+}
+
 // Like `delay`, but the fallback is the caller's: the theme's token, which
 // this file cannot see, so a value that is not a number leaves the body as
 // the theme draws it.

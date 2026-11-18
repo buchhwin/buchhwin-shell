@@ -187,6 +187,8 @@ Singleton {
             // NotchLogic.bodySize clamps them.
             "bodyHeight": 34,
             "bodyRadius": 14,
+            // A size step over the body and the strip (NotchLogic.SIZES).
+            "size": "default",
             "bodyPadding": 22,
             // The notch is not nailed to a size: both shapes are dragged in
             // the layout editor. The strip only horizontally - its height is
@@ -697,6 +699,7 @@ Singleton {
         "commandWidgets.two.interval": [5, 10, 30, 60, 300, 900, 3600],
         "commandWidgets.three.interval": [5, 10, 30, 60, 300, 900, 3600],
         "notch.shape": ["notch", "pill"],
+        "notch.size": ["small", "default", "large", "xlarge"],
         "notch.clickAction": ["dashboard", "expand"],
         "notch.osdStyle": ["ring", "bar"],
         "notch.panelOrigin": ["below", "notch"],

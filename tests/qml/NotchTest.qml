@@ -373,6 +373,11 @@ ShellRoot {
               N.bodySize(11.4, N.BODY_RADIUS, 16), N.bodySize("x", N.BODY_PADDING, 22), N.bodySize(undefined, N.BODY_PADDING, 22)],
              [32, 24, 32, 11, 22, 22], "body sizes clamped and rounded, nonsense falls back to the token")
         T.eq(Object.keys(N.BODY_RANGES), ["bodyHeight", "bodyRadius", "bodyPadding"], "one range per body setting, under its key")
+        // Round 20: size steps like a cursor's, growing in order, Default 1.
+        T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name)), [0.85, 1, 1.2, 1.4], "four steps, growing")
+        T.eq([N.sizeName("huge"), N.sizeName(undefined), N.sizeScale("x")], ["default", "default", 1], "an unknown step is Default")
+        T.ok(N.SIZE_NAMES.every(name => Math.round(38 * N.sizeScale(name)) <= N.BODY_HEIGHT.max),
+             "the tallest preset body at the largest step stays in the height range")
         T.ok(N.BODY_HEIGHT.min <= 32 && N.BODY_RADIUS.min <= 11 && N.BODY_PADDING.min <= 16, "Classic's body is inside the ranges")
         T.ok(N.BODY_HEIGHT.max >= 34 && N.BODY_RADIUS.max >= 14 && N.BODY_PADDING.max >= 22, "and so is Island's")
         // A notch without stored values is Island's: the settings' defaults

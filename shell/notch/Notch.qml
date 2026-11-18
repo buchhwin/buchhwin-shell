@@ -818,6 +818,8 @@ Variants {
                 NotchStrip {
                     id: strip
                     anchors.centerIn: parent
+                    // The size step (Settings > Bar & notch > Size).
+                    scaleFactor: NotchService.sizeScale
                     // While the notch is expanded the overview carries the
                     // strip and this one is not on screen. Both would report
                     // under the same keys, and this one - restarted by every
