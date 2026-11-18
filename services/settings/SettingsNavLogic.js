@@ -31,6 +31,11 @@ const PAGES = [
     { id: "audio", subtitle: "Output, input and the volume of each app", title: "Audio", icon: "󰕾", keywords: "sound volume microphone ton lautstärke mikrofon applications apps channels details level meter pipewire name anwendungen kanäle pegel mute key mutes every microphones push talk hold stummschalten taste alle mikrofone sprechen halten media player visualizer popup cava bars music musik visualisierung balken" },
     { id: "input", subtitle: "Keyboard, touchpad, mouse and touchpad gestures", title: "Input", icon: "󰌌", keywords: "keyboard layout touchpad mouse pointer scrolling repeat rate gestures swipe pinch eingabe tastatur maus zeiger scrollen wiederholrate gesten wischen speed acceleration sensitivity variant delay natural tap click disable typing direction create workspace end match vs code geschwindigkeit beschleunigung empfindlichkeit variante verzögerung natürliches antippen klicken deaktivieren richtung arbeitsfläche" },
     { id: "power", subtitle: "Battery and mains behavior, idle, sleep and the lid", title: "Power", icon: "󰁹", keywords: "battery charger plugged in ac profile screen off lock sleep lid close stay awake caffeine hour unplugged turned charge limit limiting 100 once trip preserve health ladegrenze lighter effects blur motion reduced effekte energie akku netzteil profil bildschirm aus sperren bereitschaft deckel zuklappen wach status colors colours green accent charging vpn statusfarben grün akzent laden low warnings warn dim closes suspend idle hibernate performance balanced power saver schwach warnung abdunkeln ruhezustand leerlauf leistung locked gesperrt" },
+    // Every program with a launcher entry, where it came from and its
+    // uninstall (InstalledService). Not "dock", "menu" or "pinned", and
+    // not "work": those words find exactly the pages that have them
+    // (SettingsNavTest).
+    { id: "installed", subtitle: "Every installed program, where it came from and how to uninstall it", title: "Installed", icon: "󰏗", keywords: "installed programs program software apps applications uninstall remove delete package packages pacman aur flatpak flatpaks web app browser size version console terminal tools also installiert programme deinstallieren entfernen löschen paket pakete größe anwendungen" },
     { id: "defaultApps", subtitle: "Apps for links, files and the app hotkeys", title: "Default apps", icon: "󰀻", keywords: "default applications browser email file manager terminal text editor images pdf video music archives open with mime standard anwendungen standardprogramme öffnen mit" }, // Icons.apps
     { id: "autostart", subtitle: "Apps and services that start when you log in", title: "Autostart", icon: "\u{f14de}", keywords: "startup login apps kde connect start anmelden system standard xdg" }, // Icons.autostart
     { id: "accounts", subtitle: "Online accounts for calendars, contacts and mail", title: "Accounts", icon: "󰀉", keywords: "accounts account online google nextcloud caldav carddav dav groupware ical file imap pop3 mail email contacts calendar akonadi kde pim sync add remove wizard konten konto zugang hinzufügen entfernen synchronisieren kalender kontakte e-mail postfach" },
@@ -48,7 +53,7 @@ const GROUPS = [
     { key: "desktop", title: "Desktop", pages: ["profiles", "bar", "widgets", "dock", "desktop", "notifications", "launcher", "shortcuts"] },
     { key: "connectivity", title: "Connectivity", pages: ["network", "bluetooth", "kdeConnect"] },
     { key: "devices", title: "Devices", pages: ["displays", "audio", "input", "power"] },
-    { key: "apps", title: "Programs", pages: ["defaultApps", "autostart", "updates"] },
+    { key: "apps", title: "Programs", pages: ["installed", "defaultApps", "autostart", "updates"] },
     // The calendar (with the weather on its page) is set once and feeds more
     // than the dashboard - the notch, widgets, the clock's hints -, so it sits
     // low, next to Accounts, where its calendars come from.

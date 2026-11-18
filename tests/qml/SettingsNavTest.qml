@@ -5,7 +5,7 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 24, "all pages listed")
+        T.eq(N.PAGES.length, 25, "all pages listed")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
@@ -13,7 +13,7 @@ ShellRoot {
         T.ok(N.GROUPS.every(group => group.pages.every(id => N.pageById(id) !== null)), "groups only name known pages")
         T.ok(["appearance", "wallpaper", "desktop", "widgets", "bar", "notifications", "calendar", "network",
               "bluetooth", "kdeConnect", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
-              "updates", "autostart", "accounts", "about"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
+              "updates", "autostart", "accounts", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
 
         const all = N.rows("")
         T.eq(all.filter(row => row.kind === "heading").length, N.GROUPS.length, "one heading per group")
@@ -30,7 +30,7 @@ ShellRoot {
         T.eq(N.pageIds(N.rows("akku")), ["profiles", "bluetooth", "kdeConnect", "power"], "keywords from different groups")
         T.eq(N.pageIds(N.rows("konten")), ["accounts"], "German keyword finds the accounts page")
         T.eq(N.rows("#connectivity").length, 0, "no match gives no rows")
-        T.eq(N.pageIds(N.rows("programs")), ["defaultApps", "autostart", "updates"], "group title matches its pages")
+        T.eq(N.pageIds(N.rows("programs")), ["installed", "defaultApps", "autostart", "updates"], "group title matches its pages")
         T.eq(N.pageIds(N.rows("devices")), ["bluetooth", "kdeConnect", "displays", "audio", "input", "power"],
              "the Devices group, and the phone page with its own lists of devices")
         // Words of the pages' own sections and rows, and of their subtitles
