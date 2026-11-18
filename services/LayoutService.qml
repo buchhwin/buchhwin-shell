@@ -297,7 +297,7 @@ Singleton {
     // the layout and the settings together.
     // In the picker's order. Classic is the notch as it was before Island:
     // the time alone, the overview of five on hover.
-    readonly property var builtinNotchPresetNames: ["island", "classic", "pill"]
+    readonly property var builtinNotchPresetNames: ["island", "classic"]
     property var builtinNotchPresets: []
     readonly property var notchPresets: builtinNotchPresets.concat(config.notchPresets || [])
     function notchPreset(id) {
