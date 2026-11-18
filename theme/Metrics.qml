@@ -274,6 +274,9 @@ Singleton {
     // larger size the window grows rather than the content being squeezed.
     readonly property int settingsWidth: Math.round(980 * Typography.scale)
     readonly property int settingsHeight: Math.round(680 * Typography.scale)
+    // The least Settings may be pulled to by its grip.
+    readonly property int settingsMinWidth: Math.round(720 * Typography.scale)
+    readonly property int settingsMinHeight: Math.round(460 * Typography.scale)
     readonly property int settingsSidebarWidth: Math.round(230 * Typography.scale)
     // The Super+F1 sheet. Wider and taller than the settings window because it
     // is a wall of 69 short rows and nothing else: the width buys a third
@@ -320,6 +323,8 @@ Singleton {
     readonly property int settingsHistory: 30
     // A settings section folds (opens and closes by its title) from this many rows.
     readonly property int settingsFoldFrom: 4
+    // A settings page sets two sections side by side from this width (Audio's output and input).
+    readonly property int settingsTwoColumns: Math.round(600 * Typography.scale)
     // The launcher's simple style (round 20): a fixed card, seven rows of an
     // icon tile, a name and what it is.
     readonly property int launcherSimpleWidth: 600

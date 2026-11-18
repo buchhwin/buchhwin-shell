@@ -30,7 +30,7 @@ ColumnLayout {
     // Output and input side by side where the page is wide (round 20).
     GridLayout {
         Layout.fillWidth: true
-        columns: root.width >= Metrics.wideWidth - Metrics.settingsSidebarWidth ? 2 : 1
+        columns: root.width >= Metrics.settingsTwoColumns ? 2 : 1
         columnSpacing: Metrics.pageGap
         rowSpacing: Metrics.pageGap
         SettingsSection {

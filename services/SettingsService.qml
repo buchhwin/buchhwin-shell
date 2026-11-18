@@ -113,6 +113,10 @@ Singleton {
             // rather than a position so a different screen or a bar appearing
             // moves it along instead of leaving it off the edge.
             "settingsMoveX": 0,
+            // Settings' own size, pulled from the grip on its corner; 0 is
+            // the designed size (Metrics.settingsWidth/Height).
+            "settingsWidth": 0,
+            "settingsHeight": 0,
             "settingsMoveY": 0,
             // The launcher's own size, pulled from the grip on its corner.
             // 0 means "never dragged" and it takes the width it is designed at.

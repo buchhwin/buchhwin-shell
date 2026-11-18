@@ -7,6 +7,7 @@ import qs.services
 import qs.shell.components
 import "pages"
 import "../../services/settings/SettingsNavLogic.js" as Nav
+import "../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../services/settings/SettingsFieldLogic.js" as Fields
 
 // Settings app (Super+I): sidebar with search, content pages on the right.
@@ -15,8 +16,19 @@ ShellPanel {
     keyForward: searchInput
     panelId: "settings"
     placement: "center"
-    cardWidth: Metrics.settingsWidth
-    cardHeight: Metrics.settingsHeight
+    // Sized by the grip on its corner like the launcher and the control
+    // center (round 20). Super + right button cannot: Settings is a layer of
+    // the shell, and Hyprland keeps that bind for windows.
+    resizable: true
+    gripShown: true
+    sizeBounds: ({ minWidth: Metrics.settingsMinWidth, maxWidth: Math.max(Metrics.settingsMinWidth, screenW - Metrics.screenMargin * 2),
+                   width: Metrics.settingsWidth, minHeight: Metrics.settingsMinHeight, room: roomBelowTop })
+    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.settingsWidth"),
+                                                SettingsService.value("desktop.settingsHeight"), sizeBounds)
+    onResized: (width, height) => SettingsService.setAll({ "desktop.settingsWidth": Math.round(width),
+                                                           "desktop.settingsHeight": Math.round(height) })
+    cardWidth: sizing ? dragWidth : box.width
+    cardHeight: sizing ? dragHeight : (box.height > 0 ? box.height : Metrics.settingsHeight)
     scrimColor: Colors.scrim
     // Dragged by the strip along the top of the card - the "Settings" title on
     // the left and the page title on the right, neither of which is a control.
