@@ -898,7 +898,7 @@ Singleton {
     // profile keeps them in its state with the rest). They are edited in the
     // editor, and Ctrl+Z there has to reach them, so an undo step carries them
     // along.
-    readonly property var notchKeys: ["notch.eventCount", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
+    readonly property var notchKeys: ["notch.eventCount", "notch.visibility", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
                                       "notch.clickAction", "notch.middleAction", "notch.rightAction", "notch.swipe", "notch.panelOrigin", "notch.accentGlyphs", "notch.reserve",
                                       "notch.fullscreen", "notch.shape", "notch.collapsedWidth",
                                       "notch.expandedWidth", "notch.expandedHeight",

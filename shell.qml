@@ -1253,6 +1253,9 @@ ShellRoot {
         function setOption(key: string, value: string): bool {
             if (["fullscreen", "hoverMode", "clickAction", "middleAction", "rightAction", "panelOrigin", "osdStyle", "accentGlyphs"].indexOf(key) >= 0)
                 return SettingsService.set("notch." + key, value)
+            // Always on the screen, or hidden until the pointer reaches the edge: one undo step.
+            if (key === "visibility") return SettingsService.allowed["notch.visibility"].indexOf(value) >= 0
+                && LayoutService.changeNotch("notch.visibility", value) !== false
             // The delays (openDelay 0-1000, closeDelay 0-2000 ms) and the
             // collapsed body (bodyHeight 24-64, bodyRadius 0-32, bodyPadding
             // 0-48): the ranges the notch clamps to, so a value outside them

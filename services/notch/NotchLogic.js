@@ -382,6 +382,14 @@ function pillRadius(height, collapsedRadius, expandedRadius, expanded) {
 // click: only a click opens the overview
 // off:   the overview never opens; a click opens the dashboard
 var HOVER_MODES = ["hover", "click", "off"]
+// notch.visibility: "always" on the screen, or "autohide" - off the top edge,
+// reserving nothing, until the pointer rests on the edge (the dock's rule,
+// services/dock/RevealLogic.js); a click on it then opens the overview.
+var VISIBILITIES = ["always", "autohide"]
+
+function visibility(value) {
+    return VISIBILITIES.indexOf(value) >= 0 ? value : "always"
+}
 var CLICK_ACTIONS = ["dashboard", "expand"]
 var OPEN_DELAY = { min: 0, max: 1000, fallback: 150 }
 var CLOSE_DELAY = { min: 0, max: 2000, fallback: 400 }

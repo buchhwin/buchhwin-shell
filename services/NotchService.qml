@@ -14,7 +14,13 @@ import "dock/DockLogic.js" as DockLogic
 Singleton {
     id: root
 
-    readonly property bool reserve: SettingsService.value("notch.reserve")
+    // Always on the screen, or hidden until the pointer reaches the top edge
+    // (NotchLogic.visibility; shell/notch/Notch.qml with RevealLogic). A
+    // hidden notch reserves nothing, whatever "Reserve space" says: the one
+    // remap a change of it costs goes through `reserve` as before.
+    readonly property string visibility: NotchLogic.visibility(SettingsService.value("notch.visibility"))
+    readonly property bool autoHide: visibility === "autohide"
+    readonly property bool reserve: !autoHide && SettingsService.value("notch.reserve")
     readonly property string fullscreen: SettingsService.value("notch.fullscreen")
     // How it opens (services/notch/NotchLogic.js): on hover, on a click, never.
     readonly property string hoverMode: NotchLogic.hoverMode(SettingsService.value("notch.hoverMode"))
@@ -230,7 +236,7 @@ Singleton {
     function describe() {
         const covered = {}
         for (const screen of Quickshell.screens) covered[screen.name] = HyprlandService.fullscreenReport(screen)
-        return JSON.stringify({ mode: LayoutService.desktopMode, reserve: reserve, fullscreen: fullscreen, hoverMode: hoverMode,
+        return JSON.stringify({ mode: LayoutService.desktopMode, reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
                                 clickAction: clickAction, openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
                                 bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,

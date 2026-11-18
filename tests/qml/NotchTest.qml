@@ -6,6 +6,7 @@ import qs.services
 import "Harness.js" as T
 import "../../services/notch/NotchLogic.js" as N
 import "../../services/LayoutLogic.js" as L
+import "../../services/dock/RevealLogic.js" as R
 
 ShellRoot {
     // The real built-in preset, so a broken file fails here and not on a desktop.
@@ -329,6 +330,17 @@ ShellRoot {
              ["clipboard", "playPause", "none", "none"], "the middle and right buttons do nothing unless set")
         T.ok(L.NOTCH_PRESET_OPTIONS.indexOf("middleAction") >= 0 && L.NOTCH_PRESET_OPTIONS.indexOf("rightAction") >= 0,
              "a preset carries what the other two buttons do")
+        // ---- hidden until the pointer reaches the edge ----------------------
+        T.eq([N.visibility("autohide"), N.visibility("always"), N.visibility("hidden"), N.visibility(undefined)],
+             ["autohide", "always", "always", "always"], "always on the screen unless the setting says autohide")
+        T.ok(L.NOTCH_PRESET_OPTIONS.indexOf("visibility") >= 0, "a preset carries it")
+        // The dock's rule, as the notch asks it: "hidden" is the edge alone;
+        // what must keep the notch comes in as menuOpen.
+        const notch = (state) => R.wantRevealed(Object.assign({ enabled: true, fullscreen: false, mode: "hidden" }, state))
+        T.eq([notch({}), notch({ pointer: true }), notch({ menuOpen: true }), notch({ pointer: true, fullscreen: true })],
+             [false, true, true, false], "hidden until the pointer holds it or something keeps it, never under fullscreen")
+        T.eq([notch({ mode: "always" }), R.maskKind({ active: true, revealed: false }), R.maskKind({ active: true, revealed: true }),
+              R.maskKind({ active: false })], [true, "strip", "body", "none"], "always shows; input is the strip while hidden")
         // The hover waits for a display: a notification widened the notch
         // under a resting pointer, the overview opened and the notification
         // jumped out into a popup over it.

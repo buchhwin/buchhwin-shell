@@ -28,6 +28,7 @@
     "collapsedWidth": 0,
     "expandedWidth": 0,
     "expandedHeight": 0,
+    "visibility": "always",
     "hoverMode": "hover",
     "openDelay": 150,
     "closeDelay": 400,

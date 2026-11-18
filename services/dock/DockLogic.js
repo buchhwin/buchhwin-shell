@@ -2,6 +2,7 @@
 .import "../hypr/HiddenWindows.js" as Hidden
 .import "MinimizeLogic.js" as Minimize
 .import "../workspaces/WorkspaceLogic.js" as Workspaces
+.import "RevealLogic.js" as Reveal
 
 // The dock (shell/dock/Dock.qml, services/DockService.qml): pinned apps - the
 // dock's own pins (LayoutService.dockLayout.pins) - and the apps that have
@@ -557,30 +558,15 @@ function seededSpecials(current, read, fresh) {
     return next
 }
 
-// Shown or not, for one dock. Fullscreen hides it whatever else; a drag, its
-// menu and the keyboard keep it; "always" shows it; the pointer at the edge
-// (`pointer`: held there long enough, or still on the dock) and the key show
-// it; intellihide shows it while no window touches it.
+// Shown or not, and where input lands, for one dock: the rule it shares with
+// an auto-hidden notch (RevealLogic.js), under the names the dock has always
+// asked them by.
 function wantRevealed(state) {
-    const s = state || {}
-    if (!s.enabled || s.fullscreen) return false
-    if (s.dragging || s.menuOpen || s.keyboard) return true
-    if (s.mode === "always") return true
-    if (s.pointer || s.hotkey) return true
-    return s.mode === "intellihide" ? !s.covered : false
+    return Reveal.wantRevealed(state)
 }
 
-// Where input lands: nowhere under a fullscreen window, the body while shown,
-// a thin strip at the edge while hidden - unless the dock reserves its room,
-// where nothing else could be under it anyway.
 function maskKind(state) {
-    const s = state || {}
-    if (!s.active) return "none"
-    // A drag on it keeps the whole surface: a pointer that left the body
-    // would be a leave, and Qt cancels the drag at a leave.
-    if (s.dragging) return "window"
-    if (s.revealed) return "body"
-    return s.reserves ? "none" : "strip"
+    return Reveal.maskKind(state)
 }
 
 // The screen the key shows the dock on: the focused one when it has a dock,

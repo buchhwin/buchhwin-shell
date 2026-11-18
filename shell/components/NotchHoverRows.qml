@@ -18,6 +18,18 @@ ColumnLayout {
 
     SettingRow {
         Layout.fillWidth: true
+        label: "Visibility"
+        hint: NotchService.autoHide ? "Off the top edge until the pointer rests there, like a hidden dock; a click on it opens the overview. It reserves no space."
+            : "On the screen all the time"
+        SegmentedControl {
+            Layout.fillWidth: true
+            current: NotchService.visibility
+            options: [{ value: "always", label: "Always" }, { value: "autohide", label: "Auto-hide" }]
+            onSelected: value => root.set("visibility", value)
+        }
+    }
+    SettingRow {
+        Layout.fillWidth: true
         label: "Opens"
         hint: root.mode === "hover" ? "When the pointer rests on it"
             : root.mode === "click" ? "Only when it is clicked"

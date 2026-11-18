@@ -7,6 +7,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
+import "../../services/dock/RevealLogic.js" as Reveal
 import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/appearance/DateFormat.js" as DateFormat
 
@@ -63,6 +64,54 @@ Variants {
         // A mapped layer surface keeps its exclusive zone, so a change of
         // "Reserve space" maps the surface again.
         property bool remapping: false
+
+        // ---- hidden until the pointer reaches the edge ----------------------
+        // notch.visibility "autohide": the notch reserves nothing and sits off
+        // the top edge, with a two-pixel strip there as its input (RevealLogic,
+        // the dock's rule and the dock's waits). The pointer resting on the
+        // strip arms it (dockRevealDelay) and it slides in; a click on it opens
+        // the overview; with the pointer gone from it and its overview it
+        // slides out again (dockHideDelay). A display - a level, a
+        // notification, a track -, a panel out of it, the layout editor and an
+        // expansion asked over IPC bring it in by themselves. Never through
+        // remap(): a remap destroys the layer window and its GL context; only
+        // the setting's own change of `reserve` does that, once.
+        readonly property bool autoHide: NotchService.autoHide
+        property bool armed: false
+        property bool revealed: !NotchService.autoHide
+        readonly property bool pointerHolds: (stripHover.hovered || hover.hovered) && armed
+        readonly property bool wantRevealed: Reveal.wantRevealed({
+            enabled: true, fullscreen: !active, mode: autoHide ? "hidden" : "always", pointer: pointerHolds,
+            menuOpen: wantExpanded || expanded || displaying || madeWay || NotchService.arranging })
+        onWantRevealedChanged: {
+            if (wantRevealed) {
+                hideTimer.stop()
+                revealed = true
+            } else if (revealed) {
+                hideTimer.restart()
+            }
+        }
+        Timer {
+            id: hideTimer
+            interval: Animations.dockHideDelay
+            onTriggered: if (!window.wantRevealed) { window.revealed = false; window.armed = false }
+        }
+        Timer {
+            id: revealTimer
+            interval: Animations.dockRevealDelay
+            onTriggered: if (stripHover.hovered || hover.hovered) window.armed = true
+        }
+        // 0 off the edge, 1 in place: a slide in Full, a fade in Reduced,
+        // nothing in Off. The shadow, the body and the content follow it.
+        property real revealProgress: !autoHide || revealed ? 1 : 0
+        Behavior on revealProgress {
+            NumberAnimation {
+                duration: Animations.motionEnabled ? Animations.dockSlide : Animations.hover
+                easing.type: window.revealed ? Animations.easingEnter : Animations.easingExit
+            }
+        }
+        readonly property real hiddenShift: Animations.motionEnabled
+            ? -(1 - revealProgress) * (shapeTop + bodyShape.bottom + Metrics.spaceLg) : 0
 
         // ---- the third shape: the notch *is* the display -------------------
         // Volume, a notification or a track change, shown in the notch instead
@@ -258,7 +307,7 @@ Variants {
         // Nothing at all while hidden for a fullscreen window: an empty region
         // passes every click through to the window, whatever the compositor
         // does with the layer under it.
-        mask: Region { item: window.active ? maskArea : null }
+        mask: Region { item: !window.active ? null : window.autoHide && !window.revealed ? stripArea : maskArea }
 
         onWantExpandedChanged: {
             if (wantExpanded) {
@@ -338,7 +387,7 @@ Variants {
         // away. It used to be the pre-grid overview's header and status rows,
         // which were always there, so that check could never fail.
         readonly property var reportState: ({
-            shown: active, expanded: expanded, content: contentShown,
+            shown: active, revealed: revealed, expanded: expanded, content: contentShown,
             rows: overviewLoader.item ? overviewLoader.item.bodyTypes : [],
             width: Math.round(bodyWidth.to), height: Math.round(bodyHeight.to),
             // The surface's own width and where it starts on the screen. A
@@ -487,7 +536,7 @@ Variants {
         }
         MultiEffect {
             visible: window.active
-            opacity: window.bodyOpacity
+            opacity: window.bodyOpacity * window.revealProgress
             source: shadowCaster
             anchors.fill: shadowCaster
             shadowEnabled: true
@@ -513,7 +562,8 @@ Variants {
                     yScale: window.staticShadow
                         ? (window.bodyShape.bottom + window.shadowReach) / Math.max(1, shadowCaster.height) : 1
                 },
-                Translate { x: window.staticShadow ? window.bodyShape.left - shadowCaster.x : 0 }
+                Translate { x: window.staticShadow ? window.bodyShape.left - shadowCaster.x : 0 },
+                Translate { y: window.hiddenShift }
             ]
         }
 
@@ -526,7 +576,8 @@ Variants {
         readonly property int shapeTop: Logic.pillTop(NotchService.shape, Metrics.notchPillMargin)
 
         Rectangle {
-            opacity: window.bodyOpacity
+            opacity: window.bodyOpacity * window.revealProgress
+            transform: Translate { y: window.hiddenShift }
             visible: NotchService.pill && window.active
             x: window.bodyShape.left
             y: window.shapeTop
@@ -548,7 +599,8 @@ Variants {
         // surface, and the outline is still let go and built again with the
         // content: a Shape is cheap, a stale outline is not.
         Loader {
-            opacity: window.bodyOpacity
+            opacity: window.bodyOpacity * window.revealProgress
+            transform: Translate { y: window.hiddenShift }
             active: !NotchService.pill && window.visible && window.active
             anchors.fill: parent
             sourceComponent: Shape {
@@ -601,13 +653,44 @@ Variants {
             width: Math.round(bodyWidth.to + bodyEar.to * 2)
             height: Math.max(1, Math.round(bodyHeight.to))
         }
+        // The strip at the top edge that brings a hidden notch in: as wide as
+        // the collapsed shape with its ears, two pixels tall. It is the input
+        // region while the notch is hidden, nothing more.
+        Item {
+            id: stripArea
+            x: maskArea.x
+            y: 0
+            width: maskArea.width
+            height: Metrics.dockEdgeStrip
+        }
+        // The pointer on the surface at all, wherever the mask lets it in: the
+        // strip while hidden, the body while shown. On the whole surface, as
+        // the dock's is (Dock.qml, pitfall 100): a handler on the two-pixel
+        // strip alone never saw the pointer. Resting there arms the notch
+        // after a moment; leaving lets go, unless the body itself holds it.
+        Item {
+            anchors.fill: parent
+            HoverHandler {
+                id: stripHover
+                enabled: window.autoHide
+                onHoveredChanged: {
+                    if (hovered && window.revealed) window.armed = true
+                    else if (hovered) revealTimer.restart()
+                    else if (!hover.hovered) {
+                        revealTimer.stop()
+                        window.armed = false
+                    }
+                }
+            }
+        }
 
         // The shape including its ears: hover and clicks. The content items
         // are children so hovering them keeps the notch open.
         Item {
             id: hitArea
             visible: window.active
-            opacity: window.bodyOpacity
+            opacity: window.bodyOpacity * window.revealProgress
+            transform: Translate { y: window.hiddenShift }
             x: (window.width - width) / 2
             y: window.shapeTop
             width: Math.max(bodyWidth.value + bodyEar.value * 2, maskArea.width)
@@ -617,10 +700,14 @@ Variants {
                 id: hover
                 onHoveredChanged: {
                     if (hovered) {
+                        // On a revealed notch the pointer holds it; a hidden
+                        // one is reached through its strip alone.
+                        if (window.revealed) window.armed = true
                         closeTimer.stop()
                         pageReturn.stop()
                         if (NotchService.expandOnHover && !window.hoverExpanded) openTimer.restart()
                     } else {
+                        if (!stripHover.hovered) window.armed = false
                         window.swiped = false
                         openTimer.stop()
                         closeTimer.restart()
@@ -657,7 +744,9 @@ Variants {
                         NotificationService.hidePopup(NotificationService.notchPopup)
                     else if (mouse.button === Qt.MiddleButton) window.buttonAction(NotchService.middleAction)
                     else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
-                    else if (NotchService.clickResult === "expand") NotchService.expand(window.screenName)
+                    // A notch that came in from the edge opens on a click,
+                    // whatever the click does on one that is always there.
+                    else if (window.autoHide || NotchService.clickResult === "expand") NotchService.expand(window.screenName)
                     else window.openPanel("dashboard")
                 }
             }

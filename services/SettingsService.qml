@@ -139,6 +139,9 @@ Singleton {
             "osdStyle": "ring",
             "reserve": true,
             "fullscreen": "hide",
+            // On the screen always, or "autohide": off the top edge until the
+            // pointer rests there, reserving nothing (NotchLogic.VISIBILITIES).
+            "visibility": "always",
             // How the overview opens: on hover, only on a click, or never
             // (services/notch/NotchLogic.js). A click on the collapsed notch
             // opens the dashboard in hover mode, or the overview with
@@ -659,6 +662,7 @@ Singleton {
         "appearance.statusColors": ["status", "accent"],
         "wallpaper.order": ["sequential", "random"],
         "notch.hoverMode": ["hover", "click", "off"],
+        "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
         "dock.position": ["bottom", "left", "right"],
         "dock.span": ["fit", "full"],

@@ -219,6 +219,8 @@ ColumnLayout {
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
+            // Moot for a notch that hides: it reserves nothing either way.
+            visible: !NotchService.autoHide
             label: "Reserve space for windows"
             hint: "Windows start below the notch instead of behind it"
             ShellToggle { checked: SettingsService.value("notch.reserve"); onToggled: value => LayoutService.changeNotch("notch.reserve", value) }

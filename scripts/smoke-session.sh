@@ -394,7 +394,6 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       left=$(notch_state)
       [[ $left == false ]] && break
     done
-    quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
     if [[ $hovered == true && $left == false ]]; then
       printf 'ok       notch expands on hover and collapses after leaving\n'
     else
@@ -402,6 +401,39 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$hovered" "$left" "$hover_readings" "$leave_readings"
       status=1
     fi
+    # Auto-hide: the notch reserves nothing and is gone until the pointer
+    # rests on the top edge, then comes in; gone again once the pointer has
+    # left it (notch.visibility, RevealLogic). Back to "always" afterwards.
+    notch_revealed() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.revealed'; }
+    quickshell ipc --path "$config_path" call notch setOption visibility autohide >/dev/null
+    sleep 1.2
+    reserve=$(quickshell ipc --path "$config_path" call notch get | jq -r '.reserve')
+    hidden=$(notch_revealed)
+    pointer_at "$centre" 1 || true
+    came=""
+    for _ in {1..30}; do
+      sleep 0.1
+      came=$(notch_revealed)
+      [[ $came == true ]] && break
+    done
+    pointer_at "$centre" "$bottom" || true
+    went=""
+    for _ in {1..40}; do
+      sleep 0.1
+      went=$(notch_revealed)
+      [[ $went == false ]] && break
+    done
+    quickshell ipc --path "$config_path" call notch setOption visibility always >/dev/null
+    sleep 0.8
+    back=$(notch_revealed)
+    if [[ $reserve == false && $hidden == false && $came == true && $went == false && $back == true ]]; then
+      printf 'ok       an auto-hidden notch reserves nothing, comes in at the edge and goes again\n'
+    else
+      printf 'failed   notch auto-hide (reserve: %s, hidden: %s, at the edge: %s, after leaving: %s, always again: %s)\n' \
+        "$reserve" "$hidden" "$came" "$went" "$back"
+      status=1
+    fi
+    quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
   fi
 fi
 
