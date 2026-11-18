@@ -26,7 +26,7 @@ ShellPanel {
     savedMoveY: SettingsService.value("desktop.settingsMoveY")
     onMoved: (x, y) => SettingsService.setAll({ "desktop.settingsMoveX": Math.round(x),
                                                 "desktop.settingsMoveY": Math.round(y) })
-    property string page: "appearance"
+    property string page: "theme"
     property string search: ""
     // Once a page has been shown it stays while the panel comes and goes: see
     // the page Loader below. A minute after it closed for good it is let go,

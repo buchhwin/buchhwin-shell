@@ -11,6 +11,8 @@ import "Looks.js" as Looks
 Singleton {
     readonly property string look: Looks.look(SettingsService.look)
     readonly property var lookValues: Looks.of(look)
+    // Every look by id, in the order the Theme page offers them.
+    readonly property var looks: Looks.LOOKS
     // The theme: what the apps follow (AppThemeService asks the same rule),
     // what the desktop behind everything is and what the Dark mode switch
     // says. "auto" is dark from 19:00 to 07:00, or from sunset to sunrise at
@@ -31,6 +33,24 @@ Singleton {
     // its accent (Looks.accentFor: Nothing is white on black, black on white).
     readonly property color accent: Looks.accentFor(look, /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7", surfaceDark)
     readonly property bool accentFixed: lookValues.accentPolicy === "ink"
+    // A look's own colours under the theme in use, for its card on the Theme
+    // page: the panel, the inks and the accent it would draw with - shown
+    // without switching to it, and read here so no page holds a raw colour.
+    function lookPreview(id) {
+        const entry = Looks.of(id)
+        const chosen = /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7"
+        return {
+            id: Looks.look(id), title: entry.title,
+            panel: dark ? entry.panelDark : entry.panelLight,
+            text: dark ? entry.textDark : entry.textLight,
+            muted: dark ? entry.mutedDark : entry.mutedLight,
+            accent: Looks.accentFor(id, chosen, dark),
+            danger: dark ? entry.dangerDark : entry.dangerLight,
+            notchText: entry.notchText,
+            digits: entry.digits,
+            radiusScale: entry.radiusScale
+        }
+    }
     // Text and icons on the raw accent (an avatar's disc, a handle in the
     // editor). Buttons, badges and today on a panel are on accentFill and
     // take accentFillText below. The labels are body text (13-14 px), so

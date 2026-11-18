@@ -5,20 +5,20 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 25, "all pages listed")
+        T.eq(N.PAGES.length, 26, "all pages listed")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
         T.eq(new Set(N.PAGES.map(page => page.id)).size, N.PAGES.length, "page ids are unique")
         T.ok(N.GROUPS.every(group => group.pages.every(id => N.pageById(id) !== null)), "groups only name known pages")
-        T.ok(["appearance", "wallpaper", "desktop", "widgets", "bar", "notifications", "calendar", "network",
+        T.ok(["theme", "appearance", "wallpaper", "desktop", "widgets", "bar", "notifications", "calendar", "network",
               "bluetooth", "kdeConnect", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
               "updates", "autostart", "accounts", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
 
         const all = N.rows("")
         T.eq(all.filter(row => row.kind === "heading").length, N.GROUPS.length, "one heading per group")
         T.eq(all[0], { kind: "heading", key: "personalization", title: "Look" }, "first row is a heading")
-        T.eq(all[1].id, "appearance", "appearance is the first page")
+        T.eq(all[1].id, "theme", "theme is the first page")
         T.eq(N.pageIds(all).length, N.PAGES.length, "no query shows every page")
         T.eq(N.pageIds(all), N.GROUPS.reduce((ids, group) => ids.concat(group.pages), []), "pages follow the group order")
 
@@ -37,7 +37,7 @@ ShellRoot {
         // (the search used to read only titles and keywords).
         const found = [["refresh rate", "displays"], ["idle", "power"], ["hotspot", "network"], ["vrr", "displays"],
                        ["natural scrolling", "input"], ["night light", "appearance"], ["nachtlicht", "appearance"],
-                       ["dark mode", "appearance"], ["text size", "appearance"], ["font size", "appearance"],
+                       ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"], ["dot matrix", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
                        ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["fullscreen", "bar"], ["fullscreen", "notifications"],
@@ -68,7 +68,7 @@ ShellRoot {
         const firstOfDesktop = sidebar.findIndex(row => row.kind === "heading" && row.key === "desktop")
         T.eq([N.headingIndex(sidebar, "profiles"), N.headingIndex(sidebar, "shortcuts")], [firstOfDesktop, firstOfDesktop],
              "the heading over a page is its group's, for the first page and the last")
-        T.eq(N.headingIndex(sidebar, "appearance"), 0, "the first group's heading is the first row")
+        T.eq(N.headingIndex(sidebar, "theme"), 0, "the first group's heading is the first row")
         T.eq([N.headingIndex(sidebar, "nowhere"), N.headingIndex([], "about"), N.headingIndex(N.rows("wifi"), "about")], [-1, -1, -1],
              "a page not listed has no heading")
         T.eq(N.pageIds(N.rows("lock fingerprint")), ["lockScreen"], "every word must match")
@@ -86,7 +86,7 @@ ShellRoot {
         T.eq(N.rows("", groups, pages).map(row => row.kind), ["heading", "page"], "unknown ids and empty groups are skipped")
         T.eq(N.ungroupedPages(groups, pages), ["y"], "ungrouped page is reported")
 
-        T.eq(N.step(all, "appearance", 1), "wallpaper", "down to the next page")
+        T.eq([N.step(all, "theme", 1), N.step(all, "appearance", 1)], ["appearance", "wallpaper"], "down to the next page")
         T.eq(N.step(all, "lockScreen", 1), "profiles", "down skips the heading")
         T.eq(N.step(all, "wallpaper", 1), "lockScreen",
              "the lock screen, with the login screen on its page, closes the Look group")
@@ -94,7 +94,7 @@ ShellRoot {
         T.eq(N.step(all, "bar", 1), "widgets", "Widgets follows Bar & notch")
         T.eq(N.pageIds(N.rows("widgets")), ["widgets"], "searching for widgets finds the widget page")
         T.eq(N.step(all, "profiles", -1), "lockScreen", "up skips the heading")
-        T.eq(N.step(all, "appearance", -1), "appearance", "up stops at the first page")
+        T.eq(N.step(all, "theme", -1), "theme", "up stops at the first page")
         T.eq(N.step(all, "about", 1), "about", "down stops at the last page")
         T.eq([N.step(wifi, "appearance", 1), N.step(wifi, "appearance", -1)], ["network", "network"], "hidden current page jumps into the list")
         T.eq(N.step([], "appearance", 1), "", "no rows")
@@ -107,7 +107,7 @@ ShellRoot {
         // a row whatever the query, and a narrower query only takes keys away.
         const keys = grouped.map(row => N.rowKey(row))
         T.eq(new Set(keys).size, keys.length, "every sidebar row has a key of its own")
-        T.eq([keys[0], keys[1]], ["h:personalization", "p:appearance"], "headings and pages are keyed apart")
+        T.eq([keys[0], keys[1]], ["h:personalization", "p:theme"], "headings and pages are keyed apart")
         const narrowKeys = N.rows("lock").map(row => N.rowKey(row))
         T.ok(narrowKeys.every(key => keys.indexOf(key) >= 0), "a search keeps the keys of the rows it leaves")
         T.eq(narrowKeys.map(key => keys.indexOf(key)), narrowKeys.map(key => keys.indexOf(key)).slice().sort((a, b) => a - b),

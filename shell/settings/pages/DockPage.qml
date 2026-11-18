@@ -370,7 +370,7 @@ ColumnLayout {
             labelFills: true
             label: "Magnify under the pointer"
             hint: Animations.motionEnabled ? "The icon under the pointer and its neighbours grow."
-                : "Needs full animations (Settings > Appearance > Animations)."
+                : "Needs full animations (Settings > Theme > Animations)."
             ShellToggle {
                 enabledState: page.enabled && Animations.motionEnabled
                 checked: SettingsService.value("dock.magnification") === true

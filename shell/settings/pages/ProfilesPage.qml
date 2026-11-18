@@ -302,9 +302,16 @@ ColumnLayout {
 
         // A page of this panel: the forward chevron, after the word, where
         // it reads as going on.
-        ShellButton {
-            trailingIcon: Icons.forward; text: "Appearance"; compact: true
-            onClicked: PanelService.open("settings", { page: "appearance" })
+        RowLayout {
+            spacing: Metrics.spaceSm
+            ShellButton {
+                trailingIcon: Icons.forward; text: "Appearance"; compact: true
+                onClicked: PanelService.open("settings", { page: "appearance" })
+            }
+            ShellButton {
+                trailingIcon: Icons.forward; text: "Animations"; compact: true
+                onClicked: PanelService.open("settings", { page: "theme", section: "Animations" })
+            }
         }
         ShellText {
             visible: LayoutService.readOnly

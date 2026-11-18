@@ -4,23 +4,12 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
-import "../../../services/settings/SwatchLogic.js" as Swatch
 
 GridLayout {
     id: root
     columns: width >= Metrics.wideWidth - Metrics.settingsSidebarWidth ? 2 : 1
     columnSpacing: Metrics.pageGap
     rowSpacing: Metrics.pageGap
-
-    // The choices, and the accent in use after them when it is none of them
-    // (Colors.accentSwatches), so there is always a chosen swatch.
-    readonly property var accents: Colors.accentSwatches
-    readonly property var fontFamilies: {
-        const seen = {}
-        return Qt.fontFamilies().filter(name => !name.startsWith(".") && !seen[name] && (seen[name] = true))
-            .map(name => ({ value: name, label: name }))
-    }
 
     // Transparency slider row of the Panels section (shown as transparency,
     // stored as opacity). `highlighted` marks an own value; reset returns to the default.
@@ -66,130 +55,6 @@ GridLayout {
             opacity: opacityRow.resettable ? (opacityRow.highlighted ? 1 : Effects.disabledOpacity) : 0
             enabledState: opacityRow.resettable && opacityRow.highlighted
             onClicked: opacityRow.reset()
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignTop
-        title: "Theme"
-        hint: "Light, dark or automatic: by the clock or from sunset to sunrise"
-
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: SettingsService.theme
-            options: [
-                { value: "dark", label: "Dark", icon: "󰖔" },
-                { value: "light", label: "Light", icon: "󰖙" },
-                { value: "auto", label: "Automatic", icon: "󰔎" }
-            ]
-            onSelected: value => SettingsService.set("appearance.theme", value)
-        }
-        // How Automatic decides (SunService): by the clock, or by the sun at
-        // the weather place - the one Night Light's sun mode uses.
-        SettingRow {
-            Layout.fillWidth: true
-            visible: SettingsService.theme === "auto"
-            label: "Automatic switches"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("appearance.autoTheme")
-                options: [{ value: "clock", label: "By the clock" }, { value: "sun", label: "By the sun" }]
-                onSelected: value => SettingsService.set("appearance.autoTheme", value)
-            }
-        }
-        // Today's times in sight under the choice, as Night Light's line says
-        // its state: in the info dot alone, "By the sun" gave no answer - least
-        // of all without a weather place to take the sun from.
-        ShellText {
-            Layout.fillWidth: true
-            visible: SettingsService.theme === "auto" && text.length > 0
-            text: SettingsService.value("appearance.autoTheme") === "sun" ? SunService.summary : "Dark from 19:00 to 07:00"
-            role: "small"; muted: true; wrapMode: Text.Wrap
-        }
-        // Qt reads the icon theme once, when the shell starts, and
-        // scripts/start-shell.sh picks it by the panels' brightness: after a
-        // switch some app icons keep the old theme's ink (light grey on
-        // light cards) until a restart (SessionService.iconThemeStale).
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: SessionService.iconThemeStale
-            label: "App icons need a restart"
-            hint: "Some app icons keep the previous theme's color until the shell restarts."
-            ShellButton {
-                compact: true
-                text: "Restart shell"
-                onClicked: { PanelService.close(); SessionService.restartShell() }
-            }
-        }
-
-        // Opt-in: switches the colour scheme shared with Plasma (AppThemeService).
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Apps follow theme"
-            hint: "Also switches KDE and GTK apps. This changes the color scheme shared with Plasma."
-            ShellToggle {
-                checked: AppThemeService.enabled
-                onToggled: value => SettingsService.set("appearance.appsFollowTheme", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Use the shell accent in apps"
-            hint: "KDE apps such as Dolphin use the accent for folder icons and selections. Plasma keeps its own colors: they are restored when you log out."
-            ShellToggle {
-                checked: AppThemeService.accentEnabled
-                onToggled: value => SettingsService.set("appearance.appsAccent", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: AppThemeService.anyEnabled
-            label: "Restore Plasma colors at logout"
-            hint: "Plasma gets its previous colors back when you log out of this session, or at its next login after a crash. Turning the options above off restores them right away."
-            ShellToggle {
-                checked: AppThemeService.restoreOnLogout
-                onToggled: value => SettingsService.set("appearance.appsRestoreOnLogout", value)
-            }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            visible: AppThemeService.statusText.length > 0
-            text: AppThemeService.statusText
-            role: "caption"
-            color: AppThemeService.statusIsError ? Colors.danger : Colors.mutedText
-            wrapMode: Text.Wrap
-        }
-
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Accent color"
-            ShellText { text: "From wallpaper"; role: "small"; muted: true }
-            ShellToggle {
-                // Its own name: SettingRow would give it the row's, "Accent color".
-                accessibleName: "Accent color from wallpaper"
-                checked: SettingsService.value("appearance.accentFromWallpaper")
-                onToggled: value => SettingsService.set("appearance.accentFromWallpaper", value)
-            }
-        }
-        Flow {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: root.accents
-                ColorSwatch {
-                    required property string modelData
-                    fill: modelData
-                    label: Swatch.nameOf(modelData)
-                    selected: SettingsService.accent.toLowerCase() === modelData
-                    onActivated: { SettingsService.set("appearance.accentFromWallpaper", false); SettingsService.set("appearance.accent", modelData) }
-                }
-            }
         }
     }
 
@@ -443,7 +308,7 @@ GridLayout {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
         title: "Windows & effects"
-        hint: "Blur, corners, borders, gaps and animations"
+        hint: "Blur, corners, borders and gaps. The animations are on Theme."
         // Most of these are the mode's own; the two that are not say so.
         scope: "appearance.blurStrength"
 
@@ -468,7 +333,7 @@ GridLayout {
         ShellText {
             Layout.fillWidth: true
             visible: SettingsService.lightEffects === true
-            text: "Lighter effects are on (Settings > Power): no blur, and Full motion runs as Reduced"
+            text: "Lighter effects are on (Settings > Power): no blur, and Full motion runs as Reduced (Settings > Theme)"
             role: "small"; muted: true
             wrapMode: Text.Wrap
         }
@@ -546,129 +411,6 @@ GridLayout {
                 onPicked: value => SettingsService.set("appearance.gapsOut", value)
             }
             ShellText { text: SettingsService.gapsOut + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
-        }
-        SettingRow {
-            label: "Animations"
-            hint: "Full animates everything. Reduced keeps the fades and drops the movement, including a dragged window following the pointer. Off stops them entirely."
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.animationMode
-                // Three, not four. Fast and Normal differed in a duration
-                // factor and nothing else, which is exactly what the slider
-                // below does - the two were a choice between a thing and
-                // itself. Reduced and Off stay because they turn movement off
-                // rather than shortening it, and no pace can say that.
-                options: [
-                    { value: "full", label: "Full" },
-                    { value: "reduced", label: "Reduced" }, { value: "off", label: "Off" }
-                ]
-                onSelected: value => SettingsService.set("appearance.animationMode", value)
-            }
-        }
-        SettingRow {
-            label: "Animation style"
-            hint: "Balanced is the shell as tuned. Snappy is stiffer and shorter. Bouncy lets windows, knobs and the notch overshoot a little and settle. Smooth is soft and unhurried. Fades never bounce."
-            SegmentedControl {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode !== "off"
-                current: AnimationLogic.preset(SettingsService.animationPreset)
-                options: [{ value: "balanced", label: "Balanced" }, { value: "snappy", label: "Snappy" },
-                          { value: "bouncy", label: "Bouncy" }, { value: "smooth", label: "Smooth" }]
-                onSelected: value => SettingsService.set("appearance.animationPreset", value)
-            }
-        }
-        SettingRow {
-            label: "Windows"
-            hint: "How a window comes and goes on the desktop"
-            SegmentedControl {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode === "full"
-                current: AnimationLogic.windowStyle(SettingsService.windowAnimation)
-                options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "gnomed", label: "Grow" }]
-                onSelected: value => SettingsService.set("appearance.windowAnimation", value)
-            }
-        }
-        SettingRow {
-            label: "Workspaces"
-            hint: "How a workspace change moves. Slide alone is the cheapest on two 4K screens."
-            SegmentedControl {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode === "full"
-                current: AnimationLogic.workspaceStyle(SettingsService.workspaceAnimation)
-                options: [{ value: "slide", label: "Slide" }, { value: "slidefade", label: "Slide & fade" }, { value: "fade", label: "Fade" }, { value: "bouncy", label: "Bouncy" }]
-                onSelected: value => SettingsService.set("appearance.workspaceAnimation", value)
-            }
-        }
-        SettingRow {
-            label: "Animation speed"
-            hint: "How fast the motion runs, on the desktop and in the shell alike - the springs included, which play the same curve faster or slower. From half speed to double."
-            // The mode above chooses the character of the motion, this chooses
-            // its pace - and it drives the compositor's own animations too, so
-            // a window and the panel over it move at one rhythm. Off has
-            // nothing to pace.
-            ShellSlider {
-                Layout.fillWidth: true
-                enabledState: SettingsService.animationMode !== "off"
-                from: AnimationLogic.SPEED_MIN; to: AnimationLogic.SPEED_MAX
-                value: SettingsService.animationSpeed
-                // Snapped to twentieths: the difference between 1.00 and 1.03
-                // is not a difference anyone can see, and a stored 1.0374 only
-                // makes the file harder to read.
-                onReleased: value => SettingsService.set("appearance.animationSpeed",
-                    Math.round(value * 20) / 20)
-            }
-            // As wide as its longest reading, with even digits: "1.00x ·
-            // normal" is more than twice the 36 px the other values here get,
-            // and the slider changed length with every step.
-            ShellText {
-                id: paceLabel
-                readonly property real pace: SettingsService.animationSpeed
-                text: pace.toFixed(2) + "x · " + (pace < 0.9 ? "slow" : pace > 1.1 ? "fast" : "normal")
-                role: "small"; muted: true
-                font.features: { "tnum": 1 }
-                horizontalAlignment: Text.AlignRight
-                Layout.minimumWidth: Math.max(Metrics.iconXl, Math.ceil(paceWidest.advanceWidth))
-                TextMetrics { id: paceWidest; font: paceLabel.font; text: "0.00x · normal" }
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignTop
-        title: "Font"
-        hint: "Interface font and monospace font of the shell"
-
-        SettingRow {
-            label: "Interface"
-            ShellSelect {
-                Layout.fillWidth: true
-                options: root.fontFamilies
-                current: SettingsService.fontFamily
-                previewFonts: true
-                onSelected: value => SettingsService.set("appearance.fontFamily", value)
-            }
-        }
-        SettingRow {
-            label: "Monospace"
-            ShellSelect {
-                Layout.fillWidth: true
-                options: root.fontFamilies
-                current: SettingsService.monoFontFamily
-                previewFonts: true
-                onSelected: value => SettingsService.set("appearance.monoFontFamily", value)
-            }
-        }
-        SettingRow {
-            label: "Text size"
-            hint: "Scales every text in the shell; the settings window grows with it"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.value("appearance.fontScale"))
-                options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" },
-                          { value: "1.1", label: "Large" }, { value: "1.25", label: "Larger" }]
-                onSelected: value => SettingsService.set("appearance.fontScale", Number(value))
-            }
         }
     }
 

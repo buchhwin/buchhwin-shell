@@ -357,6 +357,11 @@ Singleton {
     // is one card per workspace and a wallpaper can be 5120 px across.
     readonly property int overviewCardSourceWidth: 480
     readonly property int barPreviewBar: 18
+    // A look's card on the Theme page: a sketch of a panel under a notch pill.
+    readonly property int lookPreviewHeight: 92
+    readonly property int lookPreviewNotch: 18
+    readonly property int lookPreviewLine: 6
+    readonly property int lookPreviewClock: 9
     readonly property int barPreviewText: 5
 
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
