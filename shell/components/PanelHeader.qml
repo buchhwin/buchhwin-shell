@@ -23,6 +23,9 @@ RowLayout {
     // are one colour: the raw teal was 1.3:1 on a light panel.
     property bool iconTile: false
     property bool iconActive: false
+    // The tile shows the drawn battery instead of `icon` (the battery popup,
+    // round 21: one battery drawing everywhere).
+    property bool iconIsBattery: false
     property string title: ""
     property string subtitle: ""
     // "pageTitle" for a panel with its own page area (settings), "headline" for
@@ -57,10 +60,21 @@ RowLayout {
         color: root.iconActive ? Colors.accentFill : Colors.surface2
         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
         ShellIcon {
+            visible: !root.iconIsBattery
             anchors.centerIn: parent
             glyph: root.icon
             size: Metrics.iconMd
             color: root.iconActive ? Colors.accentFillText : Colors.text
+        }
+        // The tile already says charging (it fills while active), so the
+        // capsule takes the tile's ink rather than the state colours.
+        BatteryIcon {
+            visible: root.iconIsBattery
+            anchors.centerIn: parent
+            size: Metrics.iconMd
+            stateColors: false
+            color: root.iconActive ? Colors.accentFillText : Colors.text
+            outlineColor: root.iconActive ? Colors.accentFillText : Colors.mutedText
         }
     }
     ShellButton {

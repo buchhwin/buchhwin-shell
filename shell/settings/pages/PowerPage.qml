@@ -47,10 +47,7 @@ ColumnLayout {
         // page: a state colour only when there is a state to show.
         RowLayout {
             spacing: Metrics.spaceMd
-            ShellIcon {
-                glyph: PowerService.icon; size: Metrics.iconXl
-                color: PowerService.charging ? Colors.positive : PowerService.low ? Colors.danger : Colors.text
-            }
+            BatteryIcon { size: Metrics.iconXl }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0

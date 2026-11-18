@@ -24,7 +24,7 @@ WidgetBase {
     // A wired connection is drawn: a screen on its stand, as Windows shows
     // one - the font's RJ45 jack and computer read as strangers (round 20).
     readonly property bool wired: NetworkService.wiredConnected && !NetworkService.current
-    glyph: bars ? barsGlyph : wired ? wiredGlyph : inGroup || iconOnly || !NetworkService.wifiAvailable ? null : wifiSwitched
+    glyph: bars ? barsGlyph : wired ? wiredGlyph : inGroup || inNotch || iconOnly || !NetworkService.wifiAvailable ? null : wifiSwitched
 
     Component {
         id: wifiSwitched

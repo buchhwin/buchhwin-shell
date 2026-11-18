@@ -152,7 +152,7 @@ Item {
                 visible: PowerService.hasBattery
                 spacing: Metrics.spaceXs
                 LockLabel { text: PowerService.percent + "%" }
-                ShellIcon { glyph: PowerService.icon; size: Metrics.iconMd; color: PowerService.charging ? Colors.positiveOnDark : PowerService.low ? Colors.dangerOnDark : Colors.lockText }
+                BatteryIcon { size: Metrics.iconMd; color: Colors.lockText; outlineColor: Colors.lockMuted; chargingColor: Colors.positiveOnDark; lowColor: Colors.dangerOnDark }
             }
         }
 
@@ -572,11 +572,11 @@ Item {
             Row {
                 anchors.centerIn: parent
                 spacing: Metrics.spaceXs
-                ShellIcon {
+                BatteryIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    glyph: PowerService.icon
                     size: Metrics.iconMd
-                    color: PowerService.charging ? Colors.positiveOnDark : PowerService.low ? Colors.dangerOnDark : Colors.lockText
+                    color: Colors.lockText; outlineColor: Colors.lockMuted
+                    chargingColor: Colors.positiveOnDark; lowColor: Colors.dangerOnDark
                 }
                 LockLabel {
                     anchors.verticalCenter: parent.verticalCenter

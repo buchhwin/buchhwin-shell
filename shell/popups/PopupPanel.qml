@@ -16,6 +16,8 @@ ShellPanel {
     property string detail: ""
     property string glyph: ""
     property bool glyphActive: false
+    // The header's tile draws the battery (BatteryPopup).
+    property bool glyphIsBattery: false
     property bool hasToggle: false
     property bool toggleChecked: false
     property bool toggleEnabled: true
@@ -104,6 +106,7 @@ ShellPanel {
             detail: root.detail
             glyph: root.glyph
             active: root.glyphActive
+            glyphIsBattery: root.glyphIsBattery
             hasToggle: root.hasToggle
             checked: root.toggleChecked
             toggleEnabled: root.toggleEnabled

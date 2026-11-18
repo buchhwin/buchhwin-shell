@@ -32,6 +32,9 @@ GridLayout {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
+    // Placed by the notch's overview (round 21): Wi-Fi and Bluetooth leave
+    // their switch out there - a tap on the cell opens their popup.
+    property bool inNotch: false
     property bool vertical: false
     // "icon" (pill bar, icon only) hides the label.
     readonly property bool iconOnly: sizeClass === "icon"

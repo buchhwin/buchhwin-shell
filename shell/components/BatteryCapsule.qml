@@ -18,6 +18,9 @@ Item {
     readonly property real caseWidth: Metrics.batteryCapsuleWidth * scaleFactor
     readonly property real caseHeight: Metrics.batteryCapsuleHeight * scaleFactor
     readonly property real boltWidth: charging ? Metrics.batteryBoltWidth * scaleFactor + Metrics.spaceXxs : 0
+    // The case's line grows with the capsule (round 21): drawn large on the
+    // power pages it was a hairline round a slab, which read as a switch.
+    readonly property real line: Math.max(Metrics.borderWidth, Metrics.borderWidth * scaleFactor)
     implicitWidth: boltWidth + caseWidth + Metrics.batteryGlyphNub * scaleFactor
     implicitHeight: caseHeight
 
@@ -49,10 +52,10 @@ Item {
         height: root.caseHeight
         radius: height / 2
         color: "transparent"
-        border.width: Metrics.borderWidth
+        border.width: root.line
         border.color: root.outlineColor
         Rectangle {
-            readonly property real inset: Metrics.borderWidth + Metrics.spaceXxs
+            readonly property real inset: root.line + Metrics.spaceXxs * Math.max(1, root.scaleFactor)
             readonly property real room: parent.width - inset * 2
             x: inset
             anchors.verticalCenter: parent.verticalCenter

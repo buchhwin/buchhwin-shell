@@ -14,6 +14,7 @@ PopupPanel {
     detail: PowerService.stateLabel
     glyph: PowerService.icon
     glyphActive: PowerService.charging || PowerService.full
+    glyphIsBattery: true
     footerText: "Power settings"
     onFooterClicked: PanelService.open("settings", { page: "power" })
     // The charge limit is read when the popup opens, and only then.

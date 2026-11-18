@@ -11,6 +11,7 @@ ColumnLayout {
     property string detail: ""
     property string glyph: ""
     property bool active: false
+    property bool glyphIsBattery: false
     property bool hasToggle: false
     property bool checked: false
     property bool toggleEnabled: true
@@ -28,6 +29,7 @@ ColumnLayout {
         icon: root.glyph
         iconTile: true
         iconActive: root.active
+        iconIsBattery: root.glyphIsBattery
         title: root.heading
         subtitle: root.detail
         wrap: false

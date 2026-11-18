@@ -249,11 +249,15 @@ ColumnLayout {
             // The switch is Wi-Fi's, so the glyph is too: off, on and
             // searching, or the signal of the network it is on. It drew the
             // Ethernet plug while the wire carried the connection - a Wi-Fi
-            // switch with a cable on it. The wire is still named, in the line
-            // under the title ("Wired"), which says what carries the traffic.
+            // switch with a cable on it.
+            // Under the title only what the glyph cannot say (round 21, the
+            // user: "Off", "Wired" under a glyph that shows it is noise): the
+            // network's name and a limited internet.
             icon: NetworkService.wifiIcon
             title: "Wi-Fi"
-            subtitle: NetworkService.summary
+            subtitle: NetworkService.current
+                ? NetworkService.current.name + (NetworkService.note.length ? " \u00b7 " + NetworkService.note : "")
+                : NetworkService.note
             checked: NetworkService.wifiEnabled
             available: NetworkService.wifiAvailable
             showChevron: true
@@ -269,7 +273,9 @@ ColumnLayout {
             readonly property bool shown: true
             icon: BluetoothService.icon
             title: "Bluetooth"
-            subtitle: BluetoothService.summary
+            // What is connected, not whether it is on (the glyph says that).
+            subtitle: BluetoothService.connected.length === 1 ? BluetoothService.connected[0].name
+                : BluetoothService.connected.length > 1 ? BluetoothService.connected.length + " devices" : ""
             checked: BluetoothService.enabled
             available: BluetoothService.available
             showChevron: true
@@ -292,7 +298,7 @@ ColumnLayout {
             title: "VPN"
             subtitle: !NetworkService.vpns.length ? "Add a tunnel"
                 : NetworkService.vpnPendingText.length ? NetworkService.vpnPendingText
-                : NetworkService.activeVpns.length ? NetworkService.activeVpns[0].name : "Off"
+                : NetworkService.activeVpns.length ? NetworkService.activeVpns[0].name : ""
             checked: NetworkService.activeVpns.length > 0
             showChevron: true
             onToggled: value => {
@@ -313,7 +319,7 @@ ColumnLayout {
             readonly property bool shown: true
             icon: ScreenEffectsService.zoomed ? "󰍋" : "󰍊"
             title: "Zoom"
-            subtitle: ScreenEffectsService.zoomLabel
+            subtitle: ScreenEffectsService.zoomed ? ScreenEffectsService.zoomLabel : ""
             checked: ScreenEffectsService.zoomed
             onToggled: value => ScreenEffectsService.setZoom(value ? 2 : 1)
         }
@@ -328,7 +334,7 @@ ColumnLayout {
             readonly property bool shown: true
             icon: "󰌁"
             title: "Color filter"
-            subtitle: ScreenEffectsService.filterOn ? ScreenEffectsService.filterLabel : "Off"
+            subtitle: ScreenEffectsService.filterOn ? ScreenEffectsService.filterLabel : ""
             checked: ScreenEffectsService.filterOn
             showChevron: true
             leavesPanel: true
@@ -344,7 +350,7 @@ ColumnLayout {
             readonly property bool shown: true
             icon: NotificationService.dndActive ? "󰂛" : "󰂚"
             title: "Do Not Disturb"
-            subtitle: NotificationService.dndLabel
+            subtitle: NotificationService.dndActive ? NotificationService.dndLabel : ""
             checked: NotificationService.dndActive
             showChevron: true
             onToggled: value => NotificationService.setDnd(value ? "manual" : "off")
@@ -363,7 +369,7 @@ ColumnLayout {
             readonly property bool shown: true
             icon: IdleService.stayAwakeIcon
             title: "Stay awake"
-            subtitle: IdleService.stayAwakeSubtitle
+            subtitle: IdleService.stayAwake ? IdleService.stayAwakeSubtitle : ""
             checked: IdleService.stayAwake
             showChevron: true
             onToggled: value => { if (value !== IdleService.stayAwake) IdleService.toggleStayAwake() }
@@ -378,7 +384,7 @@ ColumnLayout {
             readonly property bool shown: true
             icon: AudioService.micMuted ? "󰍭" : "󰍬"
             title: "Microphone"
-            subtitle: AudioService.micMuted ? "Muted" : (AudioService.micInUse ? "In use" : "On")
+            subtitle: !AudioService.micMuted && AudioService.micInUse ? "In use" : ""
             checked: !AudioService.micMuted
             available: AudioService.source !== null
             showChevron: true
@@ -394,7 +400,7 @@ ColumnLayout {
             readonly property bool shown: FingerprintService.ready
             icon: "󰈷"
             title: "Fingerprint"
-            subtitle: FingerprintService.modeLabel
+            subtitle: FingerprintService.mode === "on" || FingerprintService.mode === "off" ? "" : FingerprintService.modeLabel
             checked: FingerprintService.mode !== "off"
             showChevron: true
             leavesPanel: true
@@ -532,10 +538,7 @@ ColumnLayout {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Metrics.spaceMd
-                    ShellIcon {
-                        glyph: PowerService.icon; size: Metrics.iconLg
-                        color: PowerService.charging ? Colors.positive : PowerService.low ? Colors.danger : Colors.mutedText
-                    }
+                    BatteryIcon { size: Metrics.iconLg; color: Colors.mutedText }
                     ShellText {
                         text: PowerService.hasBattery ? "Battery" : "Power supply"
                         role: "bodyLarge"
@@ -794,7 +797,6 @@ ColumnLayout {
                     compact: chipRow.tight
                     icon: Colors.dark ? "󰖔" : "󰖙"
                     title: "Dark mode"
-                    subtitle: Colors.dark ? "On" : "Off"
                     active: Colors.dark
                     onClicked: SettingsService.set("appearance.theme", Colors.dark ? "light" : "dark")
                 }
@@ -817,8 +819,9 @@ ColumnLayout {
                     compact: chipRow.tight
                     icon: Icons.focus
                     title: "Focus"
-                    // "→ 14:25" during a Focus session (FocusLogic.focusLabel).
-                    subtitle: AdaptiveService.focusLabel
+                    // "→ 14:25" during a Focus session (FocusLogic.focusLabel);
+                    // no "On"/"Off" under a chip that is lit or not (round 21).
+                    subtitle: AdaptiveService.focusActive && AdaptiveService.focusLabel !== "On" ? AdaptiveService.focusLabel : ""
                     active: AdaptiveService.focusActive
                     onClicked: AdaptiveService.setFocus(!AdaptiveService.focusActive)
                 }

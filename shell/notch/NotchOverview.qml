@@ -528,7 +528,17 @@ Item {
                     RowLayout {
                         required property var modelData
                         spacing: Metrics.spaceXs
+                        // The battery is the drawn capsule, as in the bar.
+                        BatteryIcon {
+                            visible: modelData.id === "battery"
+                            size: Metrics.iconMd
+                            color: NotchService.overviewGlyphsInAccent ? Colors.notchAccent : Colors.notchMutedText
+                            outlineColor: Colors.notchMutedText
+                            chargingColor: Colors.positiveOnDark
+                            lowColor: Colors.dangerOnDark
+                        }
                         NotchGlyph {
+                            visible: modelData.id !== "battery"
                             text: modelData.icon
                             size: Metrics.iconSm
                             color: modelData.charging ? Colors.positiveOnDark
@@ -800,6 +810,7 @@ Item {
                     // Black in both themes: the state colours (charging, low,
                     // a tunnel up, unread) take their on-dark variants.
                     if (item.onDark !== undefined) item.onDark = true
+                    if (item.inNotch !== undefined) item.inNotch = true
                     // The cell's room, inside the field's padding: the cell is
                     // the size the user dragged, and a label that did not know
                     // it ran past the edge and was cut mid-letter instead of
