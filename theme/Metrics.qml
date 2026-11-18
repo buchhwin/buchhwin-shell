@@ -311,6 +311,9 @@ Singleton {
     readonly property int timeFieldWidth: 84
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
+    // Settings: the page head's icon circle, and how many pages Back remembers.
+    readonly property int settingsHeadIcon: 64
+    readonly property int settingsHistory: 30
     // The launcher's simple style (round 20): a fixed card, seven rows of an
     // icon tile, a name and what it is.
     readonly property int launcherSimpleWidth: 600

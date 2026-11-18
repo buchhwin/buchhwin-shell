@@ -65,9 +65,11 @@ ColumnLayout {
                         Layout.fillWidth: true
                         visible: root.renaming !== card.modelData.id
                         spacing: Metrics.spaceXs
+                        // Its own width, elided only when the card is narrower;
+                        // the spacer after it takes what is left.
                         ShellText {
-                            Layout.maximumWidth: implicitWidth
-                            Layout.fillWidth: true
+                            Layout.preferredWidth: implicitWidth
+                            Layout.maximumWidth: card.width - Metrics.spaceSm * 2 - Metrics.iconXl
                             text: card.modelData.label
                             elide: Text.ElideRight
                         }

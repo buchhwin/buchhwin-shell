@@ -87,10 +87,32 @@ ShellPanel {
             choosePage(next)
         }
     }
-    function choosePage(id) {
+    // The pages visited, for the back and forward arrows over the page (and
+    // Alt+Left/Right, the mouse's side buttons), as a browser keeps them.
+    property var backPages: []
+    property var forwardPages: []
+    function choosePage(id, fromHistory) {
         stepRest.stop()
+        if (fromHistory !== true && id !== page) {
+            backPages = backPages.concat([page]).slice(-Metrics.settingsHistory)
+            forwardPages = []
+        }
         page = id
         steppedTo = ""
+    }
+    function goBack() {
+        if (!backPages.length) return
+        const id = backPages[backPages.length - 1]
+        backPages = backPages.slice(0, -1)
+        forwardPages = forwardPages.concat([page])
+        choosePage(id, true)
+    }
+    function goForward() {
+        if (!forwardPages.length) return
+        const id = forwardPages[forwardPages.length - 1]
+        forwardPages = forwardPages.slice(0, -1)
+        backPages = backPages.concat([page])
+        choosePage(id, true)
     }
     Timer { id: stepRest; interval: 150; onTriggered: if (root.steppedTo.length) root.choosePage(root.steppedTo) }
     onSteppedToChanged: Qt.callLater(revealPage)
@@ -271,6 +293,11 @@ ShellPanel {
                 // selection still waiting on the timer lands first, so the
                 // step starts from the match and not from the page before.
                 Keys.onUpPressed: event => root.stepPage(-1, event.isAutoRepeat)
+                Keys.onPressed: event => {
+                    if (!(event.modifiers & Qt.AltModifier)) return
+                    if (event.key === Qt.Key_Left) { root.goBack(); event.accepted = true }
+                    else if (event.key === Qt.Key_Right) { root.goForward(); event.accepted = true }
+                }
                 Keys.onDownPressed: event => root.stepPage(1, event.isAutoRepeat)
                 Timer { id: selectTimer; interval: 200; onTriggered: root.selectFirstMatch() }
             }
@@ -328,20 +355,6 @@ ShellPanel {
                             // and a little below, over their group's card.
                             implicitHeight: heading ? headingLabel.implicitHeight + (index > 0 ? Metrics.spaceLg : Metrics.spaceXs) + Metrics.spaceXs
                                 : Metrics.controlHeightSm + Metrics.spaceXxs
-
-                            // One card behind each group, the same surface the
-                            // page's own sections use on the right, so the two
-                            // halves of the panel read as the same material.
-                            Rectangle {
-                                visible: !sidebarRow.heading
-                                anchors.fill: parent
-                                anchors.topMargin: sidebarRow.row.first ? 0 : -sidebarColumn.spacing
-                                color: Colors.surface1
-                                topLeftRadius: sidebarRow.row.first ? Metrics.radiusCard : 0
-                                topRightRadius: topLeftRadius
-                                bottomLeftRadius: sidebarRow.row.last ? Metrics.radiusCard : 0
-                                bottomRightRadius: bottomLeftRadius
-                            }
 
                             SectionLabel {
                                 id: headingLabel
@@ -417,11 +430,55 @@ ShellPanel {
                     width: contentFlick.width
                     spacing: Metrics.panelGap
 
-                    PanelHeader {
+                    // Back and forward, then the page's head: its icon in a
+                    // circle and its name, nothing more (round 20). Both scroll
+                    // away with the page.
+                    RowLayout {
                         Layout.fillWidth: true
-                        role: "pageTitle"
-                        title: root.current.title
-                        subtitle: root.current.subtitle || ""
+                        spacing: Metrics.spaceXs
+                        ShellButton {
+                            focusOnTab: false
+                            icon: Icons.back; compact: true; variant: "ghost"
+                            enabledState: root.backPages.length > 0
+                            toolTip: "Back"
+                            onClicked: root.goBack()
+                        }
+                        ShellButton {
+                            focusOnTab: false
+                            icon: Icons.forward; compact: true; variant: "ghost"
+                            enabledState: root.forwardPages.length > 0
+                            toolTip: "Forward"
+                            onClicked: root.goForward()
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
+                    ShellCard {
+                        Layout.fillWidth: true
+                        implicitHeight: headColumn.implicitHeight + Metrics.spaceXl * 2
+                        ColumnLayout {
+                            id: headColumn
+                            anchors.centerIn: parent
+                            spacing: Metrics.spaceMd
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                implicitWidth: Metrics.settingsHeadIcon
+                                implicitHeight: Metrics.settingsHeadIcon
+                                radius: width / 2
+                                color: Colors.surface2
+                                ShellIcon {
+                                    anchors.centerIn: parent
+                                    glyph: root.current.icon || ""
+                                    size: Metrics.iconLg
+                                    color: Colors.accentForeground
+                                }
+                            }
+                            ShellText {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: root.current.title
+                                role: "headline"
+                                font.weight: Typography.semibold
+                            }
+                        }
                     }
 
                     // Panels hide instead of closing, and the page stays with the
@@ -468,5 +525,13 @@ ShellPanel {
                 sourceComponent: page && page.footer ? page.footer : null
             }
         }
+    }
+
+    // The mouse's side buttons walk the pages' history; every other click
+    // passes through.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onClicked: mouse => mouse.button === Qt.BackButton ? root.goBack() : root.goForward()
     }
 }

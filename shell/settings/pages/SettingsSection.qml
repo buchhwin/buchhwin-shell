@@ -1,3 +1,5 @@
+import QtQuick
+import qs.theme
 import qs.services
 import qs.shell.components
 
@@ -12,4 +14,17 @@ CardSection {
     // wall of small print. Empty, or a setting of the profile, says nothing.
     property string scope: ""
     hintNote: !section.scope.length ? "" : LayoutService.scopeNote(section.scope)
+    // Plain (round 20): no block behind each section, a hairline between
+    // them; the page's head is the one card.
+    color: "transparent"
+    border.width: 0
+    // On the section itself, not in its content (CardSection's default
+    // property would put it in the column of rows).
+    Rectangle {
+        parent: section
+        visible: section.y > 0
+        width: section.width
+        height: Metrics.borderWidth
+        color: Colors.border
+    }
 }
