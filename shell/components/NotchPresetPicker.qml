@@ -58,11 +58,24 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    ShellText {
+                    // The name and its "i": the description is behind it, not
+                    // under the name - a paragraph per card was a wall of
+                    // text (round 20).
+                    RowLayout {
                         Layout.fillWidth: true
                         visible: root.renaming !== card.modelData.id
-                        text: card.modelData.label
-                        elide: Text.ElideRight
+                        spacing: Metrics.spaceXs
+                        ShellText {
+                            Layout.maximumWidth: implicitWidth
+                            Layout.fillWidth: true
+                            text: card.modelData.label
+                            elide: Text.ElideRight
+                        }
+                        InfoTip {
+                            visible: card.modelData.description.length > 0
+                            text: card.modelData.description
+                        }
+                        Item { Layout.fillWidth: true }
                     }
                     ShellTextField {
                         focusOnTab: false
@@ -76,10 +89,11 @@ ColumnLayout {
                         // an edit dropped with Escape is not the next start.
                         onVisibleChanged: if (visible) { text = card.modelData.label; focusInput() }
                     }
+                    // What its strip carries, as one row of glyphs.
                     ShellText {
                         Layout.fillWidth: true
-                        text: card.modelData.description.length ? card.modelData.description : root.glyphs(card.modelData)
-                        role: "small"; muted: true; wrapMode: Text.Wrap
+                        text: root.glyphs(card.modelData)
+                        role: "small"; muted: true; elide: Text.ElideRight
                     }
                 }
                 ShellButton {
