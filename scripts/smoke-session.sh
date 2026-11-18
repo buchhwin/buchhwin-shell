@@ -144,6 +144,17 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     # Poll instead of fixed sleeps: under load (parallel nested sessions) the
     # open and close transitions can take longer than a few hundred ms.
     popup_state() { quickshell ipc --path "$config_path" call popup get; }
+    # A panel's layer surface, mapped: PanelService names the panel the moment it
+    # opens, its surface takes a round trip more, and a key sent in between went
+    # nowhere (round 21: three deploys failed on Escape under load).
+    layer_mapped() {
+      local namespace=$1
+      for _ in {1..30}; do
+        hyprctl -j layers 2>/dev/null | jq -e --arg ns "$namespace" '[.. | objects | select(.namespace? == $ns)] | length > 0' >/dev/null && { sleep 0.15; return 0; }
+        sleep 0.1
+      done
+      return 1
+    }
     popup_closed() {
       local state
       state=$(popup_state)
@@ -311,6 +322,7 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         [[ $opened == launcher ]] && break
         sleep 0.1
       done
+      layer_mapped buchhwin-launcher || true
       "$project_dir/scripts/nested-keys" combo ESCAPE || true
       shut=$(popup_state)
       for _ in {1..20}; do
@@ -333,6 +345,7 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         [[ $paged == controlCenter ]] && break
         sleep 0.1
       done
+      layer_mapped buchhwin-controlCenter || true
       "$project_dir/scripts/nested-keys" combo ESCAPE || true
       sleep 0.3
       kept=$(popup_state)
