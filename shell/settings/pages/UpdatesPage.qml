@@ -40,7 +40,7 @@ ColumnLayout {
 
         ShellIcon {
             Layout.preferredWidth: Metrics.iconLg
-            glyph: row.security ? "󰒃" : row.icon
+            glyph: row.security ? Icons.warning : row.icon
             size: Metrics.iconSm
             color: row.security ? Colors.warning : Colors.mutedText
         }

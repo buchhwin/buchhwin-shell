@@ -56,7 +56,7 @@ Item {
         if (!showIndicators) return []
         const result = []
         if (CalendarService.hintActive && root.joinEvent === null && CalendarService.upcoming(clock.date) !== null)
-            result.push({ icon: "󰃰", color: root.accentInk })
+            result.push({ icon: "󰸗", color: root.accentInk })
         if (HyprlandService.screencastActive) result.push({ icon: "󰹑", color: root.dangerInk })
         if (AudioService.micInUse) result.push({ icon: "󰍬", color: root.warningInk })
         if (NotificationService.dndActive) result.push({ icon: "󰂛", color: root.mutedTextColor })
@@ -68,7 +68,7 @@ Item {
         // other battery uses. It had its own two steps here (amber from 20 %,
         // red from 10 %) that no other surface drew; the escalation lives in
         // the warnings, which grow more urgent at 10 % and 5 %.
-        if (PowerService.hasBattery && PowerService.charging && !PowerService.full) result.push({ icon: "󰂄", color: root.successInk })
+        if (PowerService.hasBattery && PowerService.charging && !PowerService.full) result.push({ icon: PowerService.icon, color: root.successInk })
         else if (PowerService.low) result.push({ icon: PowerService.icon, color: root.dangerInk })
         return result
     }

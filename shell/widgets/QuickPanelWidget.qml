@@ -26,7 +26,7 @@ WidgetBase {
     // Do Not Disturb wins the glyph when it is on: it is the one that changes
     // whether the machine may interrupt you, which is the thing you would want
     // to be reminded of. Stay awake next: it keeps the screen unlocked.
-    icon: root.dnd ? "󰂛" : root.stayAwake ? IdleService.stayAwakeIcon : root.nightLight ? Icons.nightLight : root.wifiOff ? "󰤮" : "󰕮"
+    icon: root.dnd ? "󰂛" : root.stayAwake ? IdleService.stayAwakeIcon : root.nightLight ? Icons.nightLight : root.wifiOff ? "󰤮" : Icons.controlCenter
     iconColor: root.dnd || root.wifiOff ? root.warningInk : root.glyphInk
     label: ""
 

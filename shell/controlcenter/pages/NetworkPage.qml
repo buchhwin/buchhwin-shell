@@ -116,7 +116,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.wifiUsable
         spacing: Metrics.spaceSm
-        ShellButton { focusOnTab: false; icon: "󰖩"; text: "Hidden network"; compact: true; onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, { page: "network" }) }
+        ShellButton { focusOnTab: false; icon: "󰤨"; text: "Hidden network"; compact: true; onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, { page: "network" }) }
         Item { Layout.fillWidth: true }
         ShellButton {
             focusOnTab: false

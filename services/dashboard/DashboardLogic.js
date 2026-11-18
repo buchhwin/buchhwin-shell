@@ -25,7 +25,7 @@ var catalogue = [
     // with the 12 px gaps) hid the sixth week - 30 November 2026 and every
     // month like it. DashboardCardTest measures the grid against this.
     { type: "calendar", label: "Month", icon: "󰃭", w: 1, h: 5, minH: 5 },
-    { type: "events", label: "The day's events", icon: "󰃰", w: 1, h: 3, minH: 2 },
+    { type: "events", label: "The day's events", icon: "󰸗", w: 1, h: 3, minH: 2 },
     // The two readouts the dashboard was planned with and never got. Their
     // start heights are *not* the control center's: a row there is 30 px and
     // here it is 64, so the same step count is more than twice the room.

@@ -34,6 +34,13 @@ Singleton {
     // Changing something that is already there - renaming a preset, editing
     // an event, another folder or wallpaper: a pencil. The grid stood for
     // these too and read as "layout" there.
+    // Grouping widgets into one pill and taking the group apart again (the
+    // editor's menu): the glyphs it had were a buffet and praying hands.
+    readonly property string group: "\u{f02c3}"
+    readonly property string ungroup: "\u{f0550}"
+    // The control center, wherever something opens it: the dashboard tiles
+    // of its widget (the launcher had the settings cog, the tour a speaker).
+    readonly property string controlCenter: "\u{f056e}"
     readonly property string modify: "󰏫"
     // Showing a password and hiding it again: the open eye and the closed one.
     readonly property string reveal: "󰈈"

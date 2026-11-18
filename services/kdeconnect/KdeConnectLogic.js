@@ -227,8 +227,8 @@ function signalText(conn) {
 }
 
 function signalIcon(conn) {
-    if (!conn || conn.strength <= 0) return "󰤯"
-    return conn.strength >= 4 ? "󰤨" : conn.strength === 3 ? "󰤥" : conn.strength === 2 ? "󰤢" : "󰤟"
+    if (!conn || conn.strength <= 0) return "󰢿"
+    return conn.strength >= 3 ? "󰢾" : conn.strength === 2 ? "󰢽" : "󰢼"
 }
 
 // One line under the device name: state, battery and signal.
@@ -286,7 +286,7 @@ function notificationCountText(count) {
 }
 
 function deviceIcon(type) {
-    return type === "tablet" ? "󰓶" : type === "desktop" ? "󰇄" : type === "laptop" ? "󰌢" : type === "tv" ? "󰔂" : "󰄜"
+    return type === "tablet" ? "󰓶" : type === "desktop" ? "󰟀" : type === "laptop" ? "󰌢" : type === "tv" ? "󰔂" : "󰄜" // Icons.computer
 }
 
 // Plugins the phone supports; an empty list (older daemons) allows all.

@@ -38,6 +38,11 @@ Singleton {
 
     readonly property int profile: PowerProfiles.profile
     readonly property bool hasPerformance: PowerProfiles.hasPerformanceProfile
+    // The profile's glyph, the one its choice wears in the pickers (leaf,
+    // half and full speedometer): the control center's chip drew the
+    // Performance one whatever was set (round 21).
+    readonly property string profileIcon: profile === PowerProfile.PowerSaver ? "󰌪"
+        : profile === PowerProfile.Performance ? "󰓅" : "󰾅"
     readonly property string profileLabel: profile === PowerProfile.PowerSaver ? "Power saver"
         : profile === PowerProfile.Performance ? "Performance" : "Balanced"
 

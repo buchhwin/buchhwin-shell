@@ -122,7 +122,7 @@ ColumnLayout {
             spacing: Metrics.spaceSm
             ShellButton {
                 visible: NetworkService.wifiUsable
-                icon: "󰖩"
+                icon: "󰤨"
                 text: "Hidden network …"
                 compact: true
                 onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, root.back)

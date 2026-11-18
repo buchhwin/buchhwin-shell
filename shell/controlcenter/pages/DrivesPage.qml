@@ -48,7 +48,7 @@ ColumnLayout {
         }
         ShellButton {
             focusOnTab: false
-            icon: volumeActions.isLocked ? "󰌿" : "󰝰"
+            icon: volumeActions.isLocked ? Icons.unlock : "󰝰"
             text: volumeActions.isLocked ? "Unlock …" : "Open"
             compact: true; variant: "accent"
             enabledState: !volumeActions.busy

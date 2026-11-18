@@ -272,7 +272,7 @@ Singleton {
         if (icon.includes("audio")) return "󰓃"
         if (icon.includes("keyboard")) return "󰌌"
         if (icon.includes("mouse")) return "󰍽"
-        if (icon.includes("phone")) return "󰏲"
+        if (icon.includes("phone")) return "󰄜"
         if (icon.includes("gaming") || icon.includes("joystick")) return "󰊴"
         if (icon.includes("computer")) return Icons.computer
         return "󰂯"

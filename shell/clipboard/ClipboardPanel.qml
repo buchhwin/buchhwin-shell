@@ -246,13 +246,13 @@ ShellPanel {
         EmptyState {
             Layout.fillWidth: true
             visible: root.filtered.length === 0 && !parent.historyOff
-            icon: ClipboardService.loading ? Icons.busy : "󰦨"
+            icon: ClipboardService.loading ? Icons.busy : Icons.copy
             title: ClipboardService.loading ? "Loading …" : search.text.length ? "No results" : "Nothing copied yet"
         }
         EmptyState {
             Layout.fillWidth: true
             visible: parent.historyOff
-            icon: "󰦨"
+            icon: Icons.copy
             title: "Clipboard history is off"
             description: "Nothing you copy is kept while it is off"
             ShellButton {

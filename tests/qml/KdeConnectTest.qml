@@ -46,9 +46,9 @@ ShellRoot {
         // Plugin data of a connected phone
         T.eq(phone.connectivity, { type: "LTE", strength: 3 }, "cellular report")
         T.eq(K.signalText(phone.connectivity), "LTE · Good", "signal text")
-        T.eq(K.signalIcon(phone.connectivity), "󰤥", "signal icon")
+        T.eq(K.signalIcon(phone.connectivity), "󰢾", "signal icon: cellular bars, not the Wi-Fi fan")
         T.eq(K.signalText(null), "", "no signal text without the plugin")
-        T.eq(K.signalIcon(null), "󰤯", "signal icon without the plugin")
+        T.eq(K.signalIcon(null), "󰢿", "signal icon without the plugin")
         T.eq(K.connectivity({}), null, "device without a SIM report")
         T.eq(K.connectivity({ cellularNetworkType: "Unknown", cellularNetworkStrength: 7 }), { type: "", strength: 4 },
              "unknown type dropped, strength clamped")

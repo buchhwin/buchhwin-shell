@@ -170,7 +170,7 @@ ColumnLayout {
                     readonly property bool sounding: NotificationService.appSound(appRow.modelData)
                     visible: SettingsService.value("notifications.sounds") === true
                     compact: true
-                    icon: sounding ? "\u{f057e}" : "\u{f0581}"
+                    icon: sounding ? "\u{f057e}" : "\u{f075f}"
                     variant: sounding ? "ghost" : "surface"
                     toolTip: sounding ? "Sound on · click to turn it off for this app" : "Sound off · click to turn it on"
                     onClicked: NotificationService.setAppSound(appRow.modelData, !sounding)

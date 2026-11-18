@@ -133,7 +133,7 @@ ShellRoot {
             const modes = LayoutService.desktopModes
             const next = modes[(modes.indexOf(LayoutService.desktopMode) + 1) % modes.length]
             if (!LayoutService.setDesktopMode(next)) return LayoutService.desktopMode
-            osd.showMessage(LayoutService.desktopModeLabel, LayoutService.notchShown ? "󱂩" : LayoutService.barShown ? "󰘔" : "󰕰")
+            osd.showMessage(LayoutService.desktopModeLabel, LayoutService.notchShown ? "󱂩" : LayoutService.barShown ? "󰘔" : Icons.arrange)
             return next
         }
         function setMode(name: string): bool { return LayoutService.setDesktopMode(name) }

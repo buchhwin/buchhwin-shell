@@ -783,7 +783,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: chipRow.widths[0]
                     compact: chipRow.tight
-                    icon: "󰓅"
+                    icon: PowerService.profileIcon
                     title: "Power"
                     subtitle: PowerService.profileLabel
                     active: PowerService.profile !== 1

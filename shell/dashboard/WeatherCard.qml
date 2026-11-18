@@ -65,7 +65,7 @@ ColumnLayout {
             y: root.centred ? Math.max(Metrics.spaceLg, Math.round((emptyCard.height - implicitHeight) / 2))
                 : Metrics.spaceLg
             row: !root.centred
-            icon: root.status === "error" ? "󰖪" : "󰖐"
+            icon: root.status === "error" ? Icons.warning : "󰖐"
             // The state is the title, as in every other empty state; the card's
             // name is not news. The description is only where there is more to
             // say than the buttons under it already do.

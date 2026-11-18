@@ -142,7 +142,7 @@ ShellPanel {
                 readonly property bool searching: root.query.length > 0 && NotificationService.listed > 0
                 anchors.centerIn: parent
                 visible: root.matchCount === 0
-                icon: searching ? Icons.search : "󰂜"
+                icon: searching ? Icons.search : "󰂚"
                 title: searching ? "No notification matches" : "No notifications"
             }
 

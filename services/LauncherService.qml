@@ -144,7 +144,7 @@ Singleton {
     // keep their capitals: Do Not Disturb and Night Light, as every panel
     // writes them, and a notch preset's own label.
     readonly property var commands: [
-        { title: "Control center", keywords: "control center audio wifi bluetooth kontrollzentrum wlan", icon: Icons.settings, run: () => PanelService.open("controlCenter") },
+        { title: "Control center", keywords: "control center audio wifi bluetooth kontrollzentrum wlan", icon: Icons.controlCenter, run: () => PanelService.open("controlCenter") },
         { title: "Notifications", keywords: "notifications history benachrichtigungen verlauf", icon: "󰂚", run: () => PanelService.open("notifications") },
         { title: "Dashboard", keywords: "calendar clock weather time kalender uhr wetter", icon: "󰃭", run: () => PanelService.open("dashboard") },
         { title: "Refresh weather", keywords: "weather refresh open-meteo wetter aktualisieren", icon: "󰖐", run: () => { WeatherService.refresh(); PanelService.open("dashboard") } },
@@ -159,7 +159,7 @@ Singleton {
         { title: "Timer: 5 minutes", keywords: "timer countdown 5 minutes wecker uhr minuten", icon: "󰔛", run: () => TimerService.start(300) },
         { title: "Timer: 10 minutes", keywords: "timer countdown 10 minutes wecker uhr minuten", icon: "󰔛", run: () => TimerService.start(600) },
         { title: "Timer: 25 minutes", keywords: "timer countdown 25 minutes pomodoro focus wecker minuten", icon: "󰔛", run: () => TimerService.start(1500) },
-        { title: "Timer: stop", keywords: "timer countdown stop cancel wecker abbrechen", icon: "󰔞", run: () => TimerService.stopTimer() },
+        { title: "Timer: stop", keywords: "timer countdown stop cancel wecker abbrechen", icon: Icons.stop, run: () => TimerService.stopTimer() },
         { title: "Do Not Disturb: 1 hour", keywords: "dnd focus quiet nicht stören ruhe stunde", icon: Icons.busy, run: () => NotificationService.setDnd("1h") },
         { title: "Do Not Disturb: until tomorrow", keywords: "dnd quiet night nicht stören ruhe nacht morgen", icon: Icons.untilMorning, run: () => NotificationService.setDnd("tomorrow") },
         { title: "Do Not Disturb: on", keywords: "dnd quiet nicht stören ruhe", icon: "󰂛", run: () => NotificationService.setDnd("manual") },
@@ -194,7 +194,7 @@ Singleton {
         { title: "Screenshot: screen", keywords: "screenshot capture screen monitor bildschirmfoto foto bildschirm", icon: "󰹑", run: () => root.screenshot(["screen"]) },
         // For a menu or a tooltip, which a selection overlay would close:
         // three seconds to open it, then the screen.
-        { title: "Screenshot: screen in 3 seconds", keywords: "screenshot capture screen delay timer later menu tooltip bildschirmfoto verzögert später sekunden", icon: "󰃩", run: () => root.screenshot(["--delay", "3", "screen"]) },
+        { title: "Screenshot: screen in 3 seconds", keywords: "screenshot capture screen delay timer later menu tooltip bildschirmfoto verzögert später sekunden", icon: "󰄉", run: () => root.screenshot(["--delay", "3", "screen"]) },
         // Text out of a picture of it: a Citrix session, a scanned page, a
         // dialog that will not let its text be selected (tesseract).
         { title: "Copy text from the screen", keywords: "ocr text recognition copy screen region tesseract texterkennung text kopieren bildschirm bereich", icon: "󱄽", run: () => root.screenshot(["text"]) },
@@ -240,7 +240,7 @@ Singleton {
         // Deep links to a section inside a page, which the page list cannot name.
         { title: "Cursor", keywords: "cursor pointer macos breeze mauszeiger zeiger", page: "appearance", section: "Cursor", icon: "󰇀" },
         { title: "Panel color & transparency", keywords: "panel background color colour transparency opacity windows control center pills hintergrund farbe transparenz deckkraft", page: "appearance", section: "Panels", icon: "󰏘" },
-        { title: "Window borders & gaps", keywords: "border gaps window fensterrahmen rahmen abstand fenster", page: "appearance", section: "Windows & effects", icon: "󰕮" },
+        { title: "Window borders & gaps", keywords: "border gaps window fensterrahmen rahmen abstand fenster", page: "appearance", section: "Windows & effects", icon: "󰃎" },
     ])
 
     // Let the launcher close before the screen is captured.

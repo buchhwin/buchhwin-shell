@@ -555,7 +555,7 @@ Variants {
                                   { value: "notch", label: "Notch", icon: "󱂩" },
                                   { value: "dock", label: "Dock", icon: Icons.dock,
                                     toolTip: editorRoot.dockOff ? "Switches the dock on to edit it" : "" },
-                                  { value: "controlCenter", label: "Control center", icon: "󰕮",
+                                  { value: "controlCenter", label: "Control center", icon: Icons.controlCenter,
                                     toolTip: "Opens the control center to arrange its tiles" },
                                   { value: "dashboard", label: "Dashboard", icon: "󰃭",
                                     toolTip: "Opens the dashboard to arrange its cards" },
@@ -862,7 +862,7 @@ Variants {
                 ShellButton {
                     visible: editorRoot.selectedItems.length > 1 && editorRoot.selectedItems.every(entry => entry.members === undefined)
                     Layout.fillWidth: true
-                    icon: "󰕸"
+                    icon: Icons.group
                     text: "Group"
                     onClicked: editorRoot.change(() => {
                         const id = LayoutService.groupItems(editorRoot.selection)
@@ -872,7 +872,7 @@ Variants {
                 ShellButton {
                     visible: editorRoot.primaryIsGroup
                     Layout.fillWidth: true
-                    icon: "󰕹"
+                    icon: Icons.ungroup
                     text: "Ungroup"
                     onClicked: {
                         const id = editorRoot.primary.id

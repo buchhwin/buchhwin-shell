@@ -43,7 +43,7 @@ ShellPanel {
             keys: ShortcutService.keyHintParts("SUPER + D"), action: "launcher"
         },
         {
-            icon: "󰕾", title: "Turn things on and off",
+            icon: Icons.controlCenter, title: "Turn things on and off",
             text: "Wi-Fi, Bluetooth, brightness, sound, battery. “Arrange tiles” in its header puts them where you want them.",
             keys: ShortcutService.keyHintParts("SUPER + O"), action: "controlCenter"
         },

@@ -27,7 +27,7 @@ ColumnLayout {
     }
 
     function icon(entry) {
-        if (entry.members !== undefined) return "󰕸"
+        if (entry.members !== undefined) return Icons.group
         return (WidgetRegistry.type(entry.type) || { icon: Icons.arrange }).icon
     }
 

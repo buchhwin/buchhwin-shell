@@ -60,7 +60,7 @@ ShellPanel {
                 id: nameField
                 Layout.fillWidth: true
                 visible: root.hotspot || root.hidden
-                icon: "󰖩"
+                icon: "󰤨"
                 placeholder: root.hotspot ? "Hotspot name" : "Network name (SSID)"
                 onAccepted: secretField.focusInput()
             }

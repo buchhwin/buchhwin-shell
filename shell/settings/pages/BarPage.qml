@@ -627,7 +627,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     readonly property var place: page.selectedPill.length ? LayoutService.barPlace(page.selectedPill) : null
                     visible: place !== null && place.zone === zoneSection.zone
-                    icon: "󰐖"; text: "Add to " + page.unit
+                    icon: Icons.add; text: "Add to " + page.unit
                     onClicked: LayoutService.barAddItem(page.selectedPill, zoneSection.addType, "")
                 }
             }

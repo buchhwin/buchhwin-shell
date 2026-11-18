@@ -133,9 +133,9 @@ function hidesEmpty(item, hasContent, arranging) {
 // what the strip loads for it; the other three exist only as blocks.
 var BLOCKS = [
     { type: "weather", label: "Weather", icon: "\u{f0590}" },
-    { type: "media", label: "Media", icon: "\u{f075a}" },
-    { type: "events", label: "Events", icon: "\u{f00ed}" },
-    { type: "status", label: "Status", icon: "\u{f05a9}" }
+    { type: "media", label: "Media", icon: "\u{f0386}" },
+    { type: "events", label: "Events", icon: "\u{f0e17}" },
+    { type: "status", label: "Status", icon: "\u{f0928}" }
 ]
 
 // The blocks the strip cannot draw. It draws the time and the timer itself

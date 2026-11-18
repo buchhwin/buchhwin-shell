@@ -61,7 +61,7 @@ ColumnLayout {
             Text {
                 visible: row.index === 0
                 Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
-                text: "󰃭"
+                text: "󰸗"
                 color: row.running ? root.accentInk : root.textColor
                 font.family: Typography.iconFamily
                 font.pixelSize: Typography.titleSize * root.scaleFactor
