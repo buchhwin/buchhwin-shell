@@ -21,6 +21,19 @@ Singleton {
     readonly property real dotGapBold: 0.1
     readonly property real notchDotScale: 1.25
     readonly property real notchLargeDotScale: 1.15
+    // The pill bar's clock is the same top-of-screen time as the notch's,
+    // so it takes the same bold, larger matrix (round 22: thin and smaller
+    // in the bar, bold in the notch, read as two clocks).
+    readonly property real pillDotScale: notchDotScale
+    // A level beside the battery capsule - the bar's, the notch's, the
+    // lock's: under dots the number alone, since the capsule already says
+    // what it is a share of; in the font with its "%". One rule for every
+    // battery figure that stands beside the capsule (round 22); a figure
+    // on its own (the battery popup's) keeps the "%".
+    function besideCapsule(percent) {
+        const value = Math.round(Number(percent) || 0)
+        return digitStyle === "dots" ? String(value) : value + "%"
+    }
     // A date card's day number (DateWidget under a dot look).
     readonly property int dateCard: size(52)
     readonly property int dateCardLarge: size(72)

@@ -24,6 +24,12 @@ Item {
     readonly property bool ringed: levelled && !content.segments && NotchService.osdRing
     readonly property real fraction: Math.max(0, Math.min(1, content && content.level ? content.level : 0))
 
+    // An OSD's value with no title is a reading ("40%"), drawn in the look's
+    // digits: under dots the notch went from a dot clock to an Inter figure
+    // on every volume key (round 22). "Muted" falls back to the font itself.
+    readonly property bool figure: kind === "osd" && !(content.title !== undefined && String(content.title).length > 0)
+        && content.value !== undefined && String(content.value).length > 0
+
     readonly property bool opened: open && kind === "notification"
     implicitHeight: opened ? Math.max(NotchService.bodyHeight, row.implicitHeight + Metrics.spaceMd * 2) : NotchService.bodyHeight
     implicitWidth: row.implicitWidth + NotchService.bodyPadding * 2
@@ -68,7 +74,8 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 visible: !display.content.segments
-                radius: height / 2
+                // Flattened with the shell's corners, as every control (round 22).
+                radius: Metrics.pillRadius(height)
                 color: Colors.notchTrack
                 // The sliders' capsule: a round start down to the lowest level.
                 Rectangle {
@@ -91,7 +98,7 @@ Item {
                         width: Math.max(1, (parent.width - Metrics.spaceXxs * (display.content.segments - 1))
                                            / Math.max(1, display.content.segments))
                         height: parent.height
-                        radius: height / 2
+                        radius: Metrics.pillRadius(height)
                         color: index < Math.round((display.content.level || 0) * display.content.segments)
                             ? Colors.notchAccent : Colors.notchTrack
                     }
@@ -106,7 +113,18 @@ Item {
             visible: (display.content && display.content.title !== undefined && String(display.content.title).length > 0)
                 || (display.content && display.content.value !== undefined && String(display.content.value).length > 0)
 
+            DigitText {
+                visible: display.figure
+                text: display.figure ? String(display.content.value) : ""
+                pixelSize: Typography.smallSize
+                // The figure beside a ring is the reading, so it is set firmly;
+                // dots on the notch are bold, as its clock's.
+                weight: display.ringed ? Typography.semibold : Typography.regular
+                bold: true
+                color: Colors.notchText
+            }
             ShellText {
+                visible: !display.figure
                 Layout.maximumWidth: display.opened ? Metrics.notchDisplayOpenTextWidth : Metrics.notchDisplayTextWidth
                 text: display.content && display.content.title !== undefined && String(display.content.title).length
                     ? display.content.title : (display.content ? display.content.value || "" : "")

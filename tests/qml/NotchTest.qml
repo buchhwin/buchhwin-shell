@@ -80,6 +80,10 @@ ShellRoot {
              "charging wins over low")
         T.eq([battery({}).low, battery({ low: "yes" }).low], [false, false], "low only when said so")
         T.eq(items[4].low, false, "a charging battery is not low")
+        // Round 22: the figure follows the bar's rule when the overview hands it.
+        T.eq(battery({ figure: "12" }).text, "12", "under dots the number alone, as the bar's")
+        T.eq(battery({ figure: "" }).text, "", "Settings > Power's symbol only: no figure")
+        T.eq(battery({ figure: 3 }).text, "12%", "a figure that is no string is not taken")
 
         // Collapsed width: the dragged width is a floor, the content can push
         // past it, and the surface is the ceiling.
@@ -639,6 +643,30 @@ ShellRoot {
         // own setting (notch.shape) and a preset need not say it twice.
         T.ok(LayoutService.builtinNotchPresetNames.indexOf("pill") < 0, "Island and Classic are the notch's presets")
 
+        // Round 22: a collapse tells the notches (an overview the hover
+        // opened is theirs alone), and the screens a notch stands on are one
+        // answer for the windows and the panels.
+        const listener = collapseListener.createObject(null)
+        NotchService.expand("A")
+        NotchService.expand("B")
+        NotchService.collapse("A")
+        T.eq([NotchService.forcedScreens, listener.log], [["B"], ["A"]], "collapse(A): A goes, and the notches hear A")
+        NotchService.collapse()
+        T.eq([NotchService.forcedScreens, listener.log], [[], ["A", ""]], "collapse(): every screen, every notch")
+        listener.destroy()
+        const names = Quickshell.screens.map(screen => screen.name)
+        T.eq(NotchService.notchScreens, names, "no notch.screens: every screen")
+        T.ok(names.every(name => NotchService.onScreen(name)) && !NotchService.onScreen("NO-SUCH-OUTPUT"),
+             "onScreen knows them, and nothing else")
+
         T.finish("NotchTest")
+    }
+    Component {
+        id: collapseListener
+        Connections {
+            property var log: []
+            target: NotchService
+            function onCollapseRequested(name) { log = log.concat([name]) }
+        }
     }
 }

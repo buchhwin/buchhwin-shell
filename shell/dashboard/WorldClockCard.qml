@@ -157,10 +157,12 @@ CardSection {
                     elide: Text.ElideRight
                 }
             }
-            ShellText {
+            // A time, as the dashboard's own clock above: the look's digits
+            // (round 22). The dash for an unknown place stays the font.
+            DigitText {
                 text: place.clock ? TimeFormat.time(place.clock.date, SettingsService.twelveHourClock, ":") : "–"
-                role: "title"
-                font.features: { "tnum": 1 }
+                pixelSize: Typography.titleSize
+                weight: Typography.medium
             }
         }
     }

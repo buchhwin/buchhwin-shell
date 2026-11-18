@@ -134,7 +134,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: root.trackHeight
-        radius: height / 2
+        // Flattened with the shell's corners as the buttons and toggles
+        // beside it are (Metrics.pillRadius; round 22: a full capsule next to
+        // rounded rectangles at a small corner setting).
+        radius: Metrics.pillRadius(height)
         color: mouse.containsMouse && root.enabledState ? Colors.trackHover : Colors.track
         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
@@ -156,7 +159,7 @@ Item {
             id: stroke
             width: Metrics.sliderStroke
             height: parent.height * (root.pressed ? 0.62 : 0.42)
-            radius: width / 2
+            radius: Metrics.pillRadius(width)
             anchors.verticalCenter: parent.verticalCenter
             x: Math.max(parent.height / 2 - width / 2,
                         Math.min(parent.width - parent.height / 2 - width / 2,

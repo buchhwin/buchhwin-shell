@@ -495,7 +495,7 @@
       "cursorSize": 24,
       "accentFromWallpaper": false,
       "panelScrim": true,
-      "panelColor": "#000000",
+      "panelColor": "auto",
       "screenCorners": true,
       "locale": "en_GB",
       "clockFormat": "locale",

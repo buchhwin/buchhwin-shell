@@ -21,6 +21,10 @@ GridLayout {
     // widget placed there is handed its colours instead of the theme's.
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
+    // The glyph's ink, which the notch hands its accent to when asked
+    // (notch.accentGlyphs), as every WidgetBase glyph beside it (round 22:
+    // the weather's stayed white among accent glyphs).
+    property color glyphInk: textColor
     readonly property var current: WeatherService.current
     property bool hasData: current !== null
     readonly property bool detailed: sizeClass !== "small" && !inGroup
@@ -43,7 +47,7 @@ GridLayout {
     Text {
         id: weatherGlyph
         text: root.current ? root.current.icon : ""
-        color: root.textColor
+        color: root.glyphInk
         font.family: Typography.iconFamily
         font.pixelSize: (root.detailed ? Typography.headlineSize : Typography.titleSize) * root.scaleFactor
         textFormat: Text.PlainText

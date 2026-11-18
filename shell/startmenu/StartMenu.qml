@@ -104,8 +104,44 @@ ShellPanel {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { root.configRead = true; root.logoSpec = Logic.textLogo(text(), Paths.home) }
-        onLoadFailed: { root.configRead = false; root.logoSpec = ({}) }
+        onLoaded: {
+            root.configRead = true
+            root.logoSpec = Logic.textLogo(text(), Paths.home)
+            root.takePictureLogo(text())
+        }
+        onLoadFailed: { root.configRead = false; root.logoSpec = ({}); root.takePictureLogo("") }
+    }
+
+    // The user's picture, as the lock shows it (round 22: the lock showed
+    // the photo, the menu a letter): fastfetch's logo when it is an image,
+    // asked of fastfetch-image.py once while the menu is open and again only
+    // when the configuration changes. Otherwise the initial on the accent.
+    property bool logoMayBePicture: false
+    property bool avatarRead: false
+    property string avatar: ""
+    function takePictureLogo(configText) {
+        let picture = false
+        try {
+            const config = JSON.parse(Logic.stripJsonc(configText))
+            picture = LockLogic.logoMayBePicture(config && typeof config === "object" ? config.logo : null)
+        } catch (error) { picture = false }
+        if (!picture) avatar = ""
+        logoMayBePicture = picture
+        avatarRead = false
+    }
+    Process {
+        running: root.shown && root.logoMayBePicture && !root.avatarRead
+        command: ["python3", Paths.script("fastfetch-image.py"), "get"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const logo = JSON.parse(text)
+                    root.avatar = logo.kind === "image" ? logo.source || "" : ""
+                } catch (error) { root.avatar = "" }
+                root.avatarRead = true
+            }
+        }
+        onExited: root.avatarRead = true
     }
     FileView {
         path: root.inlineLogo.runs.length ? "" : root.logoPaths[root.logoTry] || ""
@@ -940,17 +976,34 @@ ShellPanel {
                         Layout.fillWidth: true
                         spacing: Metrics.spaceSm
 
-                        Rectangle {
+                        Item {
                             implicitWidth: Metrics.startMenuAvatar
                             implicitHeight: Metrics.startMenuAvatar
-                            radius: width / 2
-                            color: Colors.accent // style: the avatar's disc, as on the lock screen
-                            ShellText {
-                                anchors.centerIn: parent
-                                text: LockLogic.initial(root.displayName || root.user)
-                                color: Colors.accentText
-                                font.pixelSize: Typography.startAvatarInitialSize
-                                font.weight: Typography.semibold
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: !avatarImage.item || avatarImage.item.status !== Image.Ready
+                                radius: width / 2
+                                color: Colors.accent // style: the avatar's disc, as on the lock screen
+                                ShellText {
+                                    anchors.centerIn: parent
+                                    text: LockLogic.initial(root.displayName || root.user)
+                                    color: Colors.accentText
+                                    font.pixelSize: Typography.startAvatarInitialSize
+                                    font.weight: Typography.semibold
+                                }
+                            }
+                            // Made only when there is a picture: its mask is
+                            // two layers, nothing to keep for a letter.
+                            Loader {
+                                id: avatarImage
+                                anchors.fill: parent
+                                active: root.avatar.length > 0
+                                sourceComponent: RoundedImage {
+                                    radius: width / 2
+                                    sourceWidth: Metrics.startMenuAvatar * 2
+                                    source: "file://" + root.avatar
+                                    visible: status === Image.Ready
+                                }
                             }
                         }
                         ShellText {

@@ -154,6 +154,9 @@ ShellRoot {
         const nothing = L.sanitizeBuiltinProfile(rawNothing, "nothing")
         T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")
         T.eq(rawNothing.settings.appearance.look, "nothing", "in the Nothing look")
+        // Round 22: its black is the look's dark panel, not a fixed colour,
+        // so Light and Automatic change the shell as they say.
+        T.eq(rawNothing.settings.appearance.panelColor, "auto", "its panels follow the theme")
         T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["pill", "click"], "with the Pill notch's options")
         T.ok(rawNothing.notch.collapsed.length > 0 && rawNothing.notch.expanded.some(pill => pill.items[0].type === "volumeLevel"),
              "and its strip and overview")

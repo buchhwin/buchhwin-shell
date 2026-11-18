@@ -103,16 +103,14 @@ Item {
             textFormat: Text.PlainText
             renderType: Typography.renderType
         }
-        Text {
+        // The day in the look's digits, as the card face draws it (round 22).
+        DigitText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: SettingsService.locale.toString(clock.date, "d")
             color: root.textColor
-            font.family: Typography.family
-            font.pixelSize: Typography.bodyLargeSize * root.scaleFactor
-            font.weight: Typography.semibold
-            font.features: { "tnum": 1 }
-            textFormat: Text.PlainText
-            renderType: Typography.renderType
+            pixelSize: Typography.bodyLargeSize * root.scaleFactor
+            weight: Typography.semibold
+            bold: true
         }
     }
 }

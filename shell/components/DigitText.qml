@@ -8,6 +8,13 @@ import "../../services/appearance/DotGlyphLogic.js" as Dots
 // clock is one line whichever way it is drawn; a text the matrix cannot draw
 // (a 12-hour "PM", a second line) stays a font. The dots stand as tall as
 // the font's capitals, so the two sizes read alike.
+//
+// Which numbers are one (round 22, one rule for every surface): a number that
+// is the reading of its place - a clock, a level, a temperature, a count on a
+// badge, the figure heading a popup or a page, the notch's, the lock's, an
+// OSD's - is a DigitText. A number inside words or in a row of a list (a
+// health line, a limit beside its slider, a forecast's rows) stays in the
+// font: dots in a line of text read as two different things (round 20).
 Item {
     id: root
     property string text: ""
@@ -30,7 +37,12 @@ Item {
     // (and a check that holds every text of a widget to it can ask).
     readonly property int textFormat: Text.PlainText
 
-    readonly property bool dots: Typography.digitStyle === "dots" && Dots.drawable(text)
+    // A spaced colon (" : ", the large clocks' in the font) is two empty
+    // columns either side in the matrix - the colon stood four pitches off
+    // its digits, where the lock and the notch stand one (round 22). The
+    // matrix draws it tight; the font keeps its spacing.
+    readonly property string matrixText: text.indexOf(" : ") >= 0 ? text.replace(/ : /g, ":") : text
+    readonly property bool dots: Typography.digitStyle === "dots" && Dots.drawable(matrixText)
     // What a Text calls contentWidth: the drawn width, whatever `width` is.
     readonly property real contentWidth: dots ? matrix.implicitWidth : label.contentWidth
     implicitWidth: dots ? matrix.implicitWidth : label.implicitWidth
@@ -56,7 +68,7 @@ Item {
     DotDigits {
         id: matrix
         visible: root.dots
-        text: root.dots ? root.text : ""
+        text: root.dots ? root.matrixText : ""
         color: root.color
         size: Math.round(root.pixelSize * Typography.dotCapHeight * root.dotScale)
         gapRatio: root.gapRatio

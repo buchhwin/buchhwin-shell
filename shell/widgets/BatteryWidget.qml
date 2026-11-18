@@ -23,13 +23,12 @@ WidgetBase {
     // device's level is 0 when it is not a laptop battery). The glyph stays,
     // and the detail still says what the power is doing.
     // Under the dot look the number alone, in bold dots: the capsule beside
-    // it already says what it is a share of.
+    // it already says what it is a share of (Typography.besideCapsule, the
+    // rule the notch's overview and the lock follow too, round 22).
     // Without the number where Settings > Power says the symbol alone.
     label: !PowerService.hasBattery || SettingsService.value("appearance.batteryNumber") === false ? ""
-        : Typography.digitStyle === "dots" ? String(PowerService.percent)
-        : PowerService.percent + "%"
+        : Typography.besideCapsule(PowerService.percent)
     digitLabel: true
-    digitBold: true
     name: PowerService.hasBattery ? "Battery" : "Power"
     meter: PowerService.hasBattery ? PowerService.percent / 100 : -1
     // The plain level is the accent as a fill, which a charging level in

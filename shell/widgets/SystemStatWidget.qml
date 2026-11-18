@@ -32,6 +32,8 @@ WidgetBase {
 
     icon: metric === "ram" ? "󰍛" : metric === "disk" ? "󰋊" : "󰻠"
     label: SystemStatsService.percent(usage)
+    // A level like the volume's or the battery's: the look's digits (round 22).
+    digitLabel: true
     iconColor: usage > 0.9 ? root.dangerInk : usage > 0.75 ? root.warningInk : root.glyphInk
     // What a bigger cell is worth here: the name, so a row of three of these
     // can be read without knowing the glyphs; a bar, because a number alone

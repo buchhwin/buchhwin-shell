@@ -245,6 +245,17 @@ ShellRoot {
         T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#ffffff", "the lock's disc is white with dark ink")
         set("light", "auto", "#ef5f67")
         T.eq(hex(Colors.lockAccent), "#ffffff", "in the light theme too: never a black disc on the dark capture")
+        // Round 22: the notch and the overview's scrim are dark in both themes
+        // too, so the Ink accent there is the white, not #111 lifted to grey.
+        T.eq([hex(Colors.notchAccent), hex(Colors.overviewAccent)], ["#ffffff", "#ffffff"],
+             "the notch's and the overview's accent stay white in the light theme")
+        // A black panel colour stays when a card is picked: the cards show it.
+        set("light", "#000000", "#ef5f67")
+        const preview = Colors.lookPreview("default")
+        T.eq([preview.panel, preview.text], ["#000000", "#eceef2"],
+             "a look card under a black panel colour in the light theme previews the black panel and its light ink")
+        set("light", "auto", "#ef5f67")
+        T.eq(Colors.lookPreview("nothing").panel, "#f5f5f5", "without one the card follows the theme")
         SettingsService.setAll({ "appearance.look": "default", "appearance.accentInk": false })
         set("dark", "auto", "#ef5f67")
         T.eq([Colors.accentFixed, Colors.solidOn, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, true, "#ffffff", "#ef5f67"],

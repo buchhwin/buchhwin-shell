@@ -133,11 +133,14 @@ Item {
             color: Colors.accentFill
             border.width: Metrics.borderWidth
             border.color: Colors.panelFor("dock")
-            ShellText {
+            // A count, so in the look's digits like every other number on a
+            // surface (round 22: DigitText's rule).
+            DigitText {
                 id: count
                 anchors.centerIn: parent
                 text: badge.label
-                role: "caption"
+                pixelSize: Typography.captionSize
+                bold: true
                 color: Colors.accentFillText
             }
         }

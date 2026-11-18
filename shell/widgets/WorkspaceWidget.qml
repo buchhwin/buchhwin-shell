@@ -30,9 +30,14 @@ Grid {
     property color mutedTextColor: Colors.mutedText
     // And the fills of a numbered capsule. The theme's surface tints are
     // made for panels: on the notch's black the light theme's `surface2` (a
-    // dark tint) left the capsules invisible. The notch hands its own ink, so
-    // the fills follow it there - its own button pair, as its controls use.
-    readonly property bool onNotch: Qt.colorEqual(root.textColor, Colors.notchText)
+    // dark tint) left the capsules invisible. The notch says so (`onDark`,
+    // as it does to every widget that has one), so the fills follow it
+    // there - its own button pair, as its controls use. Guessed from the
+    // ink once, which the Nothing look's dark theme shares with the notch
+    // (#ffffff both): every bar and desktop took the notch's fills and its
+    // short active bar (round 22).
+    property bool onDark: false
+    readonly property bool onNotch: onDark
     property color fillColor: onNotch ? Colors.notchButton : Colors.surface2
     property color fillHoverColor: onNotch ? Colors.notchHover : Colors.surface2Hover
     // The current workspace in the level fill, as WidgetBase.levelFill: the
@@ -152,11 +157,15 @@ Grid {
                 // keep no width animation (the frame cost below).
                 Behavior on width {
                     enabled: slot.bar && Animations.motionEnabled
-                    NumberAnimation { duration: Animations.control; easing.type: Easing.OutCubic }
+                    NumberAnimation { id: widthMotion; duration: Animations.control; easing.type: Easing.OutCubic }
                 }
                 // A soft halo in the capsule's own ink, on the active bar only:
                 // a layer of a few pixels, drawn again only when it changes.
-                layer.enabled: slot.bar && slot.current
+                // Not while the width moves: the layer and its blur follow the
+                // item's size, so each frame of the stretch reallocated and
+                // re-blurred them, in every notch and bar at once during the
+                // workspace slide (round 22). The glow comes as it settles.
+                layer.enabled: slot.bar && slot.current && !widthMotion.running
                 layer.effect: MultiEffect {
                     autoPaddingEnabled: true
                     shadowEnabled: true
@@ -173,7 +182,9 @@ Grid {
                 // 0-5 without it (measured on a 4K monitor). The pip
                 // changes with the slide, which is the motion already on
                 // screen.
-                Text {
+                // The number in the look's digits, as every number (round
+                // 22); a name the matrix cannot draw stays the font.
+                DigitText {
                     id: label
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, Math.max(0, parent.width - Metrics.spaceSm * root.scaleFactor))
@@ -182,12 +193,11 @@ Grid {
                     visible: slot.labelled
                     // The number of *this monitor's* set, or a name the user
                     // chose. `id` is the compositor's and can be 23.
-                    text: slot.modelData.label
+                    text: slot.labelled ? slot.modelData.label : ""
                     color: slot.current ? Colors.labelOn(root.levelFill) : slot.modelData.occupied ? root.textColor : root.mutedTextColor
-                    font.family: Typography.family
-                    font.pixelSize: Typography.smallSize * root.scaleFactor
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
+                    pixelSize: Typography.smallSize * root.scaleFactor
+                    // Bold dots, as every label-sized number (round 22).
+                    bold: true
                 }
             }
             MouseArea {

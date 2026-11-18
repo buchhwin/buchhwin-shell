@@ -448,12 +448,13 @@ PanelWindow {
                 Rectangle {
                     anchors.fill: parent
                     visible: window.segments === 0
-                    radius: height / 2
+                    // Flattened with the shell's corners, as the sliders (round 22).
+                    radius: Metrics.pillRadius(height)
                     color: Colors.track
                     Rectangle {
                         width: parent.width * Math.max(0, Math.min(1, window.level))
                         height: parent.height
-                        radius: height / 2
+                        radius: Metrics.pillRadius(height)
                         color: window.mutedState ? Colors.mutedText : Colors.accentFill
                         Behavior on width { NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
                     }
@@ -473,7 +474,7 @@ PanelWindow {
                             width: window.segments > 0
                                 ? (track.width - (window.segments - 1) * Metrics.spaceXs) / window.segments : 0
                             height: track.height
-                            radius: height / 2
+                            radius: Metrics.pillRadius(height)
                             color: index < KbdBacklightService.current ? Colors.accentFill : Colors.track
                             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                         }
@@ -481,13 +482,15 @@ PanelWindow {
                 }
             }
 
-            ShellText {
+            // The card's reading, as the notch's OSD and the overview's
+            // level draw it: the look's digits (round 22). "Muted" stays the
+            // font by itself.
+            DigitText {
                 visible: !window.isMessage
                 Layout.minimumWidth: Metrics.iconXl
                 horizontalAlignment: Text.AlignRight
                 text: window.valueText
-                role: "small"
-                font.features: { "tnum": 1 }
+                pixelSize: Typography.smallSize
             }
         }
     }

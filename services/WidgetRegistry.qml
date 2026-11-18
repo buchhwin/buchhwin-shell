@@ -52,7 +52,9 @@ Singleton {
         "dayProgress": { label: "Day progress", icon: "󱑎", category: "time", file: "DayProgressWidget.qml",
                          sizes: ["small", "medium"], action: "", available: true,
                          defaults: { anchorX: "right", x: 0.985, y: 0.3, size: "medium", style: "card" } },
-        "battery": { label: "Battery", icon: "󰁹", category: "system", file: "BatteryWidget.qml",
+        // The battery lying down, as the drawn capsule is everywhere else
+        // (round 21); the upright one stood out in the editor's chips (round 22).
+        "battery": { label: "Battery", icon: "", category: "system", file: "BatteryWidget.qml",
                      sizes: ["small", "medium", "large"], action: "batteryPopup", available: true,
                      defaults: { anchorX: "right", x: 0.93, y: 0.02, style: "capsule" } },
         "network": { pillDisplay: "icon", label: "Network", icon: "󰤨", category: "system", file: "NetworkWidget.qml",

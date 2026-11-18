@@ -149,6 +149,11 @@ Item {
         pixelSize: root.timeSize
         weight: root.inGroup ? Typography.semibold : Typography.clockWeight
         letterSpacing: root.inGroup ? Typography.pillClockTracking : 0
+        // A bar's clock under dots as the notch's: bold and a little larger,
+        // the same top-of-screen time (round 22). A desktop clock keeps the
+        // plain matrix, which is large enough to read.
+        bold: root.inGroup || root.onDark
+        dotScale: root.inGroup ? Typography.pillDotScale : 1
     }
 
     Text {

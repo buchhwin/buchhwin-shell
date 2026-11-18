@@ -68,6 +68,11 @@ function eventWhen(event, now, twelve) {
 // The battery is `charging` or `low` (PowerService.low, the level from
 // Settings > Power), never both: a battery on the charger is not in trouble,
 // whatever the number says.
+// The battery's figure is the caller's when it hands one (`figure`, a
+// string): the same rule as the bar's battery beside its capsule -
+// Typography.besideCapsule, and "" where Settings > Power says the symbol
+// alone (round 22: the overview drew "63%" in the font under a strip that
+// drew a bold dot "63", and ignored "Symbol only").
 function statusItems(state) {
     const items = []
     const s = state || {}
@@ -81,7 +86,8 @@ function statusItems(state) {
     if (s.volume) items.push({ id: "volume", icon: s.volume.icon, text: "", dim: s.volume.muted === true })
     if (s.battery && s.battery.present) {
         const charging = s.battery.charging === true
-        items.push({ id: "battery", icon: s.battery.icon, text: Math.round(s.battery.percent) + "%", dim: false,
+        const text = typeof s.battery.figure === "string" ? s.battery.figure : Math.round(s.battery.percent) + "%"
+        items.push({ id: "battery", icon: s.battery.icon, text: text, dim: false,
                      charging: charging, low: !charging && s.battery.low === true })
     }
     return items

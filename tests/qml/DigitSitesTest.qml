@@ -25,6 +25,15 @@ ShellRoot {
             WidgetBase { id: level; label: "47%"; digitLabel: true; icon: "x" }
             WidgetBase { id: plain; label: "47%"; icon: "x" }
             DigitText { id: notDrawable; text: "AC power" }
+            // Round 22: the large clocks' spaced colon, a label on the notch,
+            // a system readout.
+            DigitText { id: spaced; text: "18 : 52" }
+            WidgetBase { id: onNotch; label: "40%"; digitLabel: true; icon: "x"; onDark: true }
+            SystemStatWidget { id: stat; sampling: false }
+            // The notch says it is the notch; the ink alone no longer does
+            // (Nothing's dark theme has the notch's white as its text).
+            WorkspaceWidget { id: barWorkspaces; textColor: Colors.notchText }
+            WorkspaceWidget { id: notchWorkspaces; onDark: true }
         }
     }
 
@@ -55,6 +64,8 @@ ShellRoot {
         T.eq(matrices(lockClock).length, 0, "Default: the lock clock rolls digits in the font")
         T.ok(lockClock.implicitWidth > 0, "and has a width")
         T.eq(shownDigits(level).length, 0, "a numeric label is the font's text")
+        T.eq(Typography.besideCapsule(63.4), "63%", "a battery figure beside the capsule keeps its % in the font")
+        T.eq(matrices(spaced).length, 0, "and a spaced clock is the font's text")
         SettingsService.set("appearance.digits", "dots")
         Qt.callLater(root.underNothing)
     }
@@ -69,6 +80,17 @@ ShellRoot {
         T.eq(shownDigits(level).length, 1, "a numeric label is drawn in dots")
         T.eq(shownDigits(plain).length, 0, "a label that is no number keeps the font")
         T.eq(notDrawable.dots, false, "what the matrix cannot draw stays text")
+        T.eq(Typography.besideCapsule(63.4), "63", "beside the capsule the number alone (bar, notch, lock)")
+        const tight = matrices(spaced)
+        T.eq(tight.length === 1 ? tight[0].text : "", "18:52", "a spaced colon is drawn tight in dots")
+        const notchDots = shownDigits(onNotch)
+        T.eq(notchDots.length === 1 ? notchDots[0].gapRatio : -1, Typography.dotGapBold, "a label on the notch is in bold dots")
+        const barDots = shownDigits(level)
+        T.eq(barDots.length === 1 ? barDots[0].gapRatio : -1, Typography.dotGapBold, "and anywhere else: one weight for every label")
+        T.ok(stat.digitLabel, "a system readout is a number")
+        T.eq([barWorkspaces.onNotch, notchWorkspaces.onNotch], [false, true], "workspaces know the notch by onDark, not by the ink")
+        T.ok(Qt.colorEqual(notchWorkspaces.levelFill, Colors.notchAccent) && Qt.colorEqual(barWorkspaces.levelFill, Colors.accentFill),
+             "the active one in the accent made for its surface")
         SettingsService.set("appearance.digits", "text")
         T.finish("DigitSitesTest")
     }

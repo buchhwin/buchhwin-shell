@@ -22,6 +22,7 @@ ShellRoot {
             LevelWidget { id: lying; instance: ({ options: { target: "volume", vertical: false } }); availableWidth: 90 }
             LevelWidget { id: unknown; instance: ({ options: { target: "nonsense" } }) }
             LevelWidget { id: standing; instance: ({ options: { target: "volume", vertical: true } }) }
+            LevelWidget { id: onNotch; instance: ({ options: { target: "brightness" } }); onDark: true }
         }
     }
 
@@ -44,6 +45,10 @@ ShellRoot {
             T.ok([volume.shown, brightness.shown].every(value => value >= 0 && value <= 1), "a level is a share, 0 to 1")
             T.eq(brightness.hasData, BrightnessService.available, "something to set only with a backlight")
             T.eq(volume.Accessible.name, "Volume", "it says what it sets")
+            // Round 22: a level in the accent, as every other level.
+            T.ok(Qt.colorEqual(onNotch.fillColor, Colors.notchAccent), "on the notch the accent made for black")
+            T.ok(volume.muted ? Qt.colorEqual(volume.fillColor, volume.mutedTextColor) : Qt.colorEqual(volume.fillColor, Colors.accentFill),
+                 "on a panel the accent's fill (muted: the muted ink)")
             T.finish("LevelWidgetTest")
         }
     }

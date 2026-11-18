@@ -88,8 +88,11 @@ GridLayout {
     property string label: ""
     // The label is a number: drawn in the look's digits (labelDigits).
     property bool digitLabel: false
-    // Bold dots for the digit label (a battery's level in the notch).
-    property bool digitBold: false
+    // Bold dots for the digit label. A label is text-sized, where thin dots
+    // read as a grey pattern (the notch's, round 20), and only the battery
+    // was bold: a thin volume, timer or temperature beside it read as a
+    // second weight in one row (round 22). So every one is, by default.
+    property bool digitBold: true
     property int maxLabelWidth: 220
     // The room the surface grants the whole row, in pixels. Below zero it
     // grants none and the caps decide alone, which is every surface that sizes

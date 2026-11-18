@@ -148,11 +148,18 @@ Item {
             visible: root.lockState.showStatus
             spacing: Metrics.spaceLg
             LockLabel { visible: root.lockState.layout.length > 0; text: root.lockState.layout; font.weight: Typography.medium }
+            // The capsule first and its figure after it, as the battery
+            // block below, the bar and the notch put them (round 22).
             RowLayout {
                 visible: PowerService.hasBattery
                 spacing: Metrics.spaceXs
-                LockLabel { text: PowerService.percent + "%" }
                 BatteryIcon { size: Metrics.iconMd; color: Colors.lockText; outlineColor: Colors.lockMuted; chargingColor: Colors.positiveOnDark; lowColor: Colors.dangerOnDark }
+                LockDigits {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: Typography.besideCapsule(PowerService.percent)
+                    pixelSize: Typography.bodySize
+                    bold: true
+                }
             }
         }
 
@@ -389,6 +396,20 @@ Item {
             shadowVerticalOffset: Effects.shadowOffset / 3
         }
     }
+    // A number on the capture - the battery, the temperature - in the look's
+    // digits under the same shadow (round 22: these were the font under a
+    // dot clock; the shadow was the only reason, and it works on any item).
+    component LockDigits: DigitText {
+        color: Colors.lockText
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Colors.lockBase
+            shadowOpacity: Effects.lockClockShadow
+            shadowBlur: 0.5
+            shadowVerticalOffset: Effects.shadowOffset / 3
+        }
+    }
 
     Component {
         id: clockBlock
@@ -440,10 +461,10 @@ Item {
                         size: Metrics.iconLg
                         color: Colors.lockText
                     }
-                    LockLabel {
+                    LockDigits {
                         anchors.verticalCenter: parent.verticalCenter
                         text: current ? WeatherService.formatTemperature(current.temperature) : ""
-                        font.pixelSize: Typography.lockDateSize
+                        pixelSize: Typography.lockDateSize
                     }
                 }
                 // The condition is the line a short cell does without.
@@ -578,11 +599,12 @@ Item {
                     color: Colors.lockText; outlineColor: Colors.lockMuted
                     chargingColor: Colors.positiveOnDark; lowColor: Colors.dangerOnDark
                 }
-                LockLabel {
+                LockDigits {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: PowerService.hasBattery
-                    text: PowerService.percent + "%"
-                    role: "bodyLarge"
+                    text: Typography.besideCapsule(PowerService.percent)
+                    pixelSize: Typography.bodyLargeSize
+                    bold: true
                 }
             }
         }

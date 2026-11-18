@@ -19,6 +19,8 @@ WidgetBase {
     // figure beside it; nothing waiting is nothing to say, so the widget goes
     // quiet instead of insisting.
     label: root.count > 0 ? String(root.count) : ""
+    // A count, so the look's digits, as every number in a bar (round 22).
+    digitLabel: true
     // A security update is the one case worth colouring for: everything else
     // can wait for a convenient moment and this cannot.
     iconColor: root.security > 0 ? root.dangerInk : root.glyphInk

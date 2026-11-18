@@ -27,6 +27,14 @@ Item {
     property real availableHeight: -1
     // The groove: the theme's on a panel, the notch hands its own over.
     property color trackColor: Colors.track
+    // Black in both themes (the notch says so): the level takes the accent
+    // made for black, as WidgetBase.levelFill does.
+    property bool onDark: false
+    // A level in the accent, as every other level - the sliders, the OSD,
+    // the volume meter, the battery bar (round 22: this one filled with the
+    // text ink, a white capsule beside blue sliders in the Default look).
+    // Under the Ink swatch the accent is that ink anyway.
+    readonly property color fillColor: muted ? mutedTextColor : onDark ? Colors.notchAccent : Colors.accentFill
 
     readonly property var options: instance && instance.options ? instance.options : ({})
     readonly property string target: options.target === "brightness" ? "brightness" : "volume"
@@ -63,7 +71,8 @@ Item {
     Rectangle {
         id: track
         anchors.fill: parent
-        radius: Math.min(width, height) / 2
+        // Flattened with the shell's corners, as every control (round 22).
+        radius: Metrics.pillRadius(Math.min(width, height))
         color: root.trackColor
         clip: true
         Rectangle {
@@ -74,7 +83,7 @@ Item {
             x: 0
             y: root.standing ? track.height - height : 0
             radius: track.radius
-            color: root.muted ? root.mutedTextColor : root.textColor
+            color: root.fillColor
             Behavior on height { enabled: Animations.motionEnabled && root.dragged < 0; SpringMotion { kind: "fast" } }
             Behavior on width { enabled: Animations.motionEnabled && root.dragged < 0; SpringMotion { kind: "fast" } }
         }
@@ -85,7 +94,7 @@ Item {
             y: root.standing ? track.height - height - Metrics.spaceSm : (track.height - height) / 2
             glyph: root.glyph
             size: (root.standing ? Metrics.iconSm : Metrics.iconXs) * root.scaleFactor
-            color: Colors.textOn(root.muted ? root.mutedTextColor : root.textColor)
+            color: Colors.textOn(root.fillColor)
         }
         DigitText {
             visible: root.sizeClass !== "small" || !root.standing
@@ -93,7 +102,10 @@ Item {
             y: root.standing ? Metrics.spaceSm : (track.height - height) / 2
             text: Math.round(root.shown * 100) + "%"
             pixelSize: Typography.captionSize * root.scaleFactor
-            color: root.shown > 0.85 ? Colors.textOn(root.textColor) : root.textColor
+            // Words on the fill once it reaches them: the label ink (4.5:1).
+            color: root.shown > 0.85 ? Colors.labelOn(root.fillColor) : root.textColor
+            // Bold dots, as every label-sized number (WidgetBase, round 22).
+            bold: true
         }
     }
     FocusRing { active: root.activeFocus; controlRadius: track.radius }

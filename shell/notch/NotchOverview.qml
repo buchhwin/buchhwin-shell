@@ -77,8 +77,11 @@ Item {
     readonly property var emptyFacts: ({ weather: WeatherService.status, workspaceEmpty: root.workspaceEmpty })
 
     readonly property var status: Logic.statusItems({
+        // The figure by the bar's rule beside the capsule (round 22).
         battery: { present: PowerService.hasBattery, percent: PowerService.percent, charging: PowerService.charging,
-                   low: PowerService.low, icon: PowerService.icon },
+                   low: PowerService.low, icon: PowerService.icon,
+                   figure: SettingsService.value("appearance.batteryNumber") === false ? ""
+                       : Typography.besideCapsule(PowerService.percent) },
         network: { icon: NetworkService.icon, connected: NetworkService.connected },
         bluetooth: { available: BluetoothService.available, icon: BluetoothService.icon, connected: BluetoothService.connected.length > 0 },
         dnd: NotificationService.dndActive,
@@ -129,10 +132,13 @@ Item {
     }
 
     // A number on the notch - the time, a temperature - in the look's digits
-    // (DigitText: the font, or a dot matrix).
+    // (DigitText: the font, or a dot matrix). Bold dots, as every number on
+    // the notch: thin ones read too small on black (round 20), and the strip,
+    // its widgets and the overview mixed the two (round 22).
     component NotchDigits: DigitText {
         color: Colors.notchText
         pixelSize: Typography.bodySize
+        bold: true
     }
 
     component NotchGlyph: Text {
@@ -546,12 +552,15 @@ Item {
                                 : modelData.dim ? Colors.notchSubtleText
                                 : NotchService.overviewGlyphsInAccent ? Colors.notchAccent : Colors.notchMutedText
                         }
-                        NotchText {
+                        // A number, so the look's digits - bold on the
+                        // notch, as the strip's battery right above it
+                        // (round 22: this was Inter under a dot strip).
+                        NotchDigits {
+                            Layout.alignment: Qt.AlignVCenter
                             visible: statusBlock.showText && modelData.text.length > 0
                             text: modelData.text
                             color: modelData.dim ? Colors.notchSubtleText : Colors.notchMutedText
-                            font.pixelSize: Typography.captionSize
-                            font.features: { "tnum": 1 }
+                            pixelSize: Typography.captionSize
                         }
                     }
                 }

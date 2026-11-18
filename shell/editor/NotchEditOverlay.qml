@@ -343,7 +343,9 @@ Item {
                 // The notch is black in both themes, so the theme's own border
                 // disappears on it; the frames borrow the notch's muted ink.
                 border.width: frame.sizing ? Metrics.focusBorderWidth : Metrics.borderWidth
-                border.color: frame.sizing ? Colors.accent : Colors.notchMutedText
+                // The accent made for black (round 22): the raw accent under
+                // the Ink swatch in the light theme is #111 on the notch.
+                border.color: frame.sizing ? Colors.notchAccent : Colors.notchMutedText
             }
 
             MouseArea {
@@ -564,7 +566,7 @@ Item {
         color: "transparent"
         radius: Metrics.notchExpandedRadius
         border.width: overlay.shaping ? Metrics.focusBorderWidth : Metrics.borderWidth
-        border.color: overlay.shaping ? Colors.accent : Colors.notchMutedText
+        border.color: overlay.shaping ? Colors.notchAccent : Colors.notchMutedText
 
         // Opaque accent like the items' corners: half of it lies outside the
         // notch, over whatever the wallpaper is.
@@ -619,7 +621,8 @@ Item {
         radius: width / 2
         x: line ? line.x - width / 2 : 0
         y: line ? line.y : 0
-        color: Colors.accent
+        // On the notch: its accent (round 22).
+        color: Colors.notchAccent
     }
 
     // On the overview the drop rests in a cell of the grid: that cell is
@@ -634,7 +637,7 @@ Item {
         radius: Metrics.radiusCard
         color: "transparent"
         border.width: Metrics.focusBorderWidth
-        border.color: Colors.accent
+        border.color: Colors.notchAccent
     }
 
     // The item under the pointer while it is being dragged. It hangs where it
@@ -653,7 +656,7 @@ Item {
         radius: Metrics.radiusCard
         color: Colors.notch
         border.width: Metrics.focusBorderWidth
-        border.color: Colors.accent
+        border.color: Colors.notchAccent
         scale: Effects.dragScale
 
         Row {

@@ -18,7 +18,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        // The controls' roundness (Metrics.pillRadius), as the sliders' (round 22).
+        radius: Metrics.pillRadius(height)
         color: Colors.track
         Rectangle {
             readonly property real share: Math.max(0, Math.min(1, root.level))

@@ -39,16 +39,21 @@ Singleton {
     // A look's own colours under the theme in use, for its card on the Theme
     // page: the panel, the inks and the accent it would draw with - shown
     // without switching to it, and read here so no page holds a raw colour.
+    // A panel colour chosen in Settings > Appearance stays when a card is
+    // picked, so the card shows it and the inks made for it - read from the
+    // theme alone, a black panel colour in the light theme previewed white
+    // cards under a shell that stayed black (round 22).
     function lookPreview(id) {
         const entry = Looks.of(id)
         const chosen = /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7"
+        const darkPanel = surfaceDark
         return {
             id: Looks.look(id), title: entry.title,
-            panel: dark ? entry.panelDark : entry.panelLight,
-            text: dark ? entry.textDark : entry.textLight,
-            muted: dark ? entry.mutedDark : entry.mutedLight,
-            accent: entry.template.accentInk ? (dark ? entry.textDark : entry.textLight) : chosen,
-            danger: dark ? entry.dangerDark : entry.dangerLight,
+            panel: PanelStyleService.customColor ? PanelStyleService.color : darkPanel ? entry.panelDark : entry.panelLight,
+            text: darkPanel ? entry.textDark : entry.textLight,
+            muted: darkPanel ? entry.mutedDark : entry.mutedLight,
+            accent: entry.template.accentInk ? (darkPanel ? entry.textDark : entry.textLight) : chosen,
+            danger: darkPanel ? entry.dangerDark : entry.dangerLight,
             notchText: entry.notchText,
             digits: entry.template.digits,
             radiusScale: entry.template.shellRadius / 20
@@ -304,7 +309,9 @@ Singleton {
     // on it is measured there, not against a dark guess.
     readonly property color overviewBackdrop: flat(overviewScrim, "#ffffff")
     // The accent as text and outline on that scrim: 4.5:1 at its lightest.
-    readonly property color overviewAccent: Contrast.readable(String(accent), String(overviewBackdrop))
+    // The Ink swatch takes the dark theme's ink here too: the scrim is dark
+    // in both themes (round 22, as notchAccent).
+    readonly property color overviewAccent: Contrast.readable(String(accentFixed ? lookValues.textDark : accent), String(overviewBackdrop))
     // Text directly on the dark overview scrim, in both themes.
     readonly property color scrimText: "#f5f6f8"
     readonly property color scrimMutedText: Qt.rgba(1, 1, 1, 0.7)
@@ -448,7 +455,11 @@ Singleton {
     // until it keeps 3:1 on black, the minimum for a mark that is not text,
     // so a dark accent does not sink into the notch. Every offered swatch
     // already clears it and stays as it is.
-    readonly property color notchAccent: Contrast.readable(String(accent), String(notch), 3)
+    // Under the Ink swatch the accent is the ink of the panels, which in the
+    // light theme is near-black - lifted only to a mid grey on the notch,
+    // which is black in both themes; the notch's ink is then its white, as
+    // the lock's is (lockAccent; round 22).
+    readonly property color notchAccent: Contrast.readable(String(accentFixed ? lookValues.textDark : accent), String(notch), 3)
     // The groove behind a level the notch itself is showing. Not `track`: that
     // one is made to sit on a panel, and on black it disappears.
     readonly property color notchTrack: Qt.rgba(1, 1, 1, 0.22)

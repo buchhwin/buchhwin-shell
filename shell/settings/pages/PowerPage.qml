@@ -51,7 +51,10 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                ShellText { text: PowerService.hasBattery ? PowerService.percent + "%" : "AC power"; role: "headline" }
+                // The page's reading in the look's digits, as the control
+                // center's Power page draws the same row (round 22); "AC
+                // power" stays the font by itself.
+                DigitText { text: PowerService.hasBattery ? PowerService.percent + "%" : "AC power"; pixelSize: Typography.headlineSize }
                 ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
             }
             ShellText {

@@ -245,7 +245,10 @@ Item {
                     }
                     ShapePath {
                         fillColor: "transparent"
-                        strokeColor: timerStop.containsMouse ? Colors.notchMutedText : Colors.accent
+                        // The accent made for black, as every arc and level
+                        // on the notch: the raw accent under the Ink swatch
+                        // in the light theme is #111 on black (round 22).
+                        strokeColor: timerStop.containsMouse ? Colors.notchMutedText : Colors.notchAccent
                         strokeWidth: Metrics.notchRingStroke
                         capStyle: ShapePath.RoundCap
                         PathAngleArc { centerX: timerRing.width / 2; centerY: timerRing.height / 2
@@ -259,6 +262,10 @@ Item {
                     color: Colors.notchText
                     pixelSize: Typography.notchTimeSize * root.scaleFactor
                     weight: Typography.semibold
+                    // As the strip's time beside it: one size and weight
+                    // for the two readouts (round 22).
+                    bold: true
+                    dotScale: Typography.notchDotScale
                 }
             }
             MouseArea {
@@ -299,9 +306,9 @@ Item {
                 // The neutral glyph ink: the accent when the strip is asked
                 // for it (notch.accentGlyphs "all"), else the notch's white. A
                 // binding, so a new accent or a changed setting reaches a
-                // widget that is already loaded. Only widgets built on
-                // WidgetBase have one (and the groove); the workspace dots or
-                // the weather draw their own and are left as they are.
+                // widget that is already loaded. Widgets built on WidgetBase
+                // have one (and the groove), and the weather's glyph since
+                // round 22; the workspace dots draw their own.
                 if (item.glyphInk !== undefined)
                     item.glyphInk = Qt.binding(() => NotchService.stripGlyphsInAccent ? Colors.notchAccent : Colors.notchText)
                 if (item.trackColor !== undefined) item.trackColor = Colors.notchTrack

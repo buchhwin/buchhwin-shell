@@ -31,15 +31,14 @@ PopupPanel {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
-                Text {
+                // The popup's reading, so the look's digits, as the control
+                // center's Power page draws the same figure (round 22). On
+                // its own, not beside the capsule, so it keeps the "%".
+                DigitText {
                     text: PowerService.percent + "%"
                     color: Colors.text
-                    textFormat: Text.PlainText
-                    font.family: Typography.family
-                    font.pixelSize: Typography.batteryPercentSize
-                    font.weight: Typography.light
-                    font.features: { "tnum": 1 }
-                    renderType: Typography.renderType
+                    pixelSize: Typography.batteryPercentSize
+                    weight: Typography.light
                 }
                 Item { Layout.fillWidth: true }
                 ShellText {
