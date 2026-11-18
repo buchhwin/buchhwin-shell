@@ -47,9 +47,9 @@ Singleton {
             // number beside it, or the symbol alone (round 20).
             "batteryNumber": true,
             // Blur shows the windows behind a translucent one (Hyprland's
-            // decoration:blur:xray off). Off by default: re-blurring the
-            // stack behind every surface on each moving frame stuttered.
-            "blurWindowsBehind": false,
+            // decoration:blur:xray off). On by default (the user, round 20);
+            // off is the wallpaper alone, measured smoother.
+            "blurWindowsBehind": true,
             // What a good state wears - a battery charging, a tunnel up:
             // "status" the green, "accent" the accent (Colors.positive,
             // Settings > Power). A low battery and every warning keep red

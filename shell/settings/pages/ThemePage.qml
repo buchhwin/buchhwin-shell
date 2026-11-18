@@ -15,7 +15,10 @@ import "../../../services/appearance/LookTemplateLogic.js" as LookTemplate
 // which keeps the panels, Night Light, the window effects and the cursor.
 GridLayout {
     id: root
-    columns: width >= Metrics.wideWidth - Metrics.settingsSidebarWidth ? 2 : 1
+    // One column, as every page (round 20): sections of different heights,
+    // folding open and shut, side by side in a grid left gaps and jumps.
+    // Side by side only what pairs (Audio's output and input).
+    columns: 1
     columnSpacing: Metrics.pageGap
     rowSpacing: Metrics.pageGap
 
