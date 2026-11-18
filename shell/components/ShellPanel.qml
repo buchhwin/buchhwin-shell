@@ -121,8 +121,13 @@ PanelWindow {
     // A vertical bar takes nothing off the top, so the panel's top offset
     // stops pretending it does.
     readonly property real barBottom: barAtBottom || barVertical ? -1 : barInset
-    readonly property real clockBottom: clockRect ? clockRect.y + clockRect.height + Metrics.spaceSm : -1
-    readonly property real clockCentre: clockRect ? clockRect.x + clockRect.width / 2 : -1
+    readonly property real clockBottom: clockRect ? clockRect.y + clockRect.height + Metrics.spaceSm
+        : notchHidden ? Metrics.screenMargin : -1
+    // A notch hidden under a fullscreen window reports no rect; the panel
+    // still opens where it would be - centred at the top - rather than in the
+    // corner a desktop without a clock gets (round 20).
+    readonly property bool notchHidden: !clockRect && LayoutService.notchShown && screenW > 0
+    readonly property real clockCentre: clockRect ? clockRect.x + clockRect.width / 2 : notchHidden ? screenW / 2 : -1
     property real topOffset: clockBottom >= 0 || barBottom >= 0
         ? Math.max(clockBottom, barBottom >= 0 ? barBottom + Metrics.spaceSm : -1) : Metrics.panelTopOffset
     // What every panel keeps clear of at the top, whatever opened it: the bar
