@@ -89,7 +89,7 @@ ShellRoot {
             calendar: ["enabled", "eventColor", "eventHint", "hintMinutes"],
             desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "launcherHeight",
                       "launcherStyle", "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
-            dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "position", "previews",
+            dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "opacity", "position", "previews",
                    "runningOn", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
             emoji: ["tone"],
             gestures: ["createNew", "enabled", "fourDown", "fourHorizontal", "fourUp", "naturalSwipe", "pinchIn",

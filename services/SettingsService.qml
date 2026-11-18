@@ -352,6 +352,8 @@ Singleton {
         // list - and the machine's, not a profile's (ProfileLogic.GLOBAL_SETTINGS).
         "dock": {
             "enabled": false,
+            // Its own transparency, or -1 for the panels' (Settings > Dock).
+            "opacity": -1,
             "visibility": "intellihide",
             "position": "bottom",
             // "fit": as long as what is on it; "full": the whole edge, like a

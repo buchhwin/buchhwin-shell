@@ -26,7 +26,10 @@ Singleton {
         ? Logic.clampOpacity(preview["default"]) : SettingsService.panelOpacity
 
     function groupFor(id) { return Logic.groupFor(id) }
-    function stored(group) { return SettingsService.value("panelOpacity." + Logic.groupFor(group)) }
+    // Since round 20 one transparency is every panel's; only the dock may
+    // have its own (dock.opacity, -1 follows the panels; Settings > Dock).
+    function ownPath(group) { return Logic.groupFor(group) === "dock" ? "dock.opacity" : "" }
+    function stored(group) { return ownPath(group).length ? SettingsService.value(ownPath(group)) : -1 }
     function hasOwnOpacity(group) {
         const key = Logic.groupFor(group)
         return typeof preview[key] === "number" || Logic.isOverride(stored(key))
@@ -64,17 +67,17 @@ Singleton {
     // Starting an own value copies the current effective opacity.
     function setOwnOpacity(group, value) {
         const key = Logic.groupFor(group)
-        SettingsService.set("panelOpacity." + key, rounded(value === undefined ? opacity(key) : value, key))
+        if (ownPath(key).length) SettingsService.set(ownPath(key), rounded(value === undefined ? opacity(key) : value, key))
         clearPreview(key)
     }
     function useDefaultOpacity(group) {
         const key = Logic.groupFor(group)
-        SettingsService.set("panelOpacity." + key, -1)
+        if (ownPath(key).length) SettingsService.set(ownPath(key), -1)
         clearPreview(key)
     }
     function resetAllOpacities() {
         for (const group of Logic.GROUPS)
-            if (Logic.isOverride(stored(group.key))) SettingsService.set("panelOpacity." + group.key, -1)
+            if (Logic.isOverride(stored(group.key))) useDefaultOpacity(group.key)
         preview = {}
     }
     // "auto" or any colour Logic.normalizeHex accepts; returns false when invalid.

@@ -540,6 +540,39 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
+        title: "Transparency"
+        hint: "The panels' transparency, or one of the dock's own"
+
+        SettingRow {
+            id: transparencyRow
+            readonly property bool own: PanelStyleService.hasOwnOpacity("dock")
+            label: "Transparency"
+            hint: own ? "Its own value; reset follows the panels again" : "The panels' (Settings > Theme)"
+            ShellSlider {
+                compact: true
+                Layout.fillWidth: true
+                // To nothing at all: the apps on the wallpaper.
+                from: PanelStyleService.minOpacityFor("dock"); to: 1
+                value: PanelStyleService.opacity("dock")
+                onMoved: value => PanelStyleService.setPreview("dock", value)
+                onReleased: value => PanelStyleService.setOwnOpacity("dock", value)
+            }
+            ShellText {
+                Layout.minimumWidth: Metrics.iconXl
+                text: Math.round((1 - PanelStyleService.opacity("dock")) * 100) + "%"
+                role: "small"
+            }
+            ShellButton {
+                icon: Icons.reset; variant: "ghost"; compact: true
+                toolTip: "Follow the panels"
+                enabledState: transparencyRow.own
+                onClicked: PanelStyleService.useDefaultOpacity("dock")
+            }
+        }
+    }
+
+    SettingsSection {
+        Layout.fillWidth: true
         title: "Keyboard"
         hint: ShortcutService.keyHint("SUPER + SHIFT + D", true) + " shows the dock and gives it the keys: the arrow keys move along it, Enter starts or raises an app or opens an item, Shift+Enter opens a new window, the menu key the app's menu. Esc gives the keys back."
     }
