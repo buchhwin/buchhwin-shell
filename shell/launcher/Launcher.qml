@@ -30,8 +30,10 @@ ShellPanel {
     // Out of the notch, at the top, when panels open from it (Settings > Bar &
     // notch > Panels open: out of the notch; round 21, the user: Super+D sat
     // in the middle of the screen while every other panel came out of the
-    // notch). In the middle otherwise.
-    placement: NotchService.panelsFromNotch && LayoutService.notchShown ? "top-center" : "center"
+    // notch). In the middle otherwise - and on a screen `notch.screens` leaves
+    // out (round 22: there it stuck to the top margin under nothing).
+    placement: NotchService.panelsFromNotch && LayoutService.notchShown
+        && NotchService.onScreen(screen ? screen.name : "") ? "top-center" : "center"
     // Pulled from the grip on the card's bottom-left corner, like the control
     // center and the dashboard - and behind the arrange mode like both of
     // them. It used to be always on, on the reasoning that the launcher had no
@@ -477,7 +479,7 @@ ShellPanel {
                 // the label the answer hides.
                 readonly property bool named: modeName.implicitWidth <= modesCell.width
                     - previousMode.implicitWidth - nextMode.implicitWidth - modeGlyph.implicitWidth
-                    - Metrics.spaceXs * 3
+                    - Metrics.spaceXs * 5
                 ShellButton {
                     focusOnTab: false
                     id: previousMode
@@ -486,7 +488,9 @@ ShellPanel {
                     toolTip: "Previous mode"
                     onClicked: root.cycleMode(-1)
                 }
-                Item { Layout.fillWidth: true; visible: !stepper.named }
+                // Glyph and name centred between the arrows (round 22): the
+                // name took the free width and sat left beside the back arrow.
+                Item { Layout.fillWidth: true }
                 ShellIcon {
                     id: modeGlyph
                     glyph: root.mode.icon
@@ -504,12 +508,11 @@ ShellPanel {
                 }
                 ShellText {
                     id: modeName
-                    Layout.fillWidth: true
                     visible: stepper.named
                     text: root.mode.label
                     elide: Text.ElideRight
                 }
-                Item { Layout.fillWidth: true; visible: !stepper.named }
+                Item { Layout.fillWidth: true }
                 ShellButton {
                     focusOnTab: false
                     id: nextMode

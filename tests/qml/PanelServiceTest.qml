@@ -94,6 +94,17 @@ ShellRoot {
 
     function state() { return [PanelService.active, PanelService.scrimWanted] }
 
+    // panel id -> fromNotch: the panels that report their scrim as a
+    // ShellPanel does, from inside PanelService's `active = panelId`.
+    property var reports: ({})
+    Connections {
+        target: PanelService
+        function onActiveChanged() {
+            const id = PanelService.active
+            if (id.length && root.reports[id] !== undefined) PanelService.reportScrim(id, "black", true, root.reports[id])
+        }
+    }
+
     // Each step runs a turn after the one before: the open of a panel built
     // on demand waits for the panel (Qt.callLater), as it does in the shell.
     property int step: 0
@@ -231,6 +242,43 @@ ShellRoot {
                 PanelService.open("controlCenter")
                 PanelService.stepAside()
                 T.eq([PanelService.active, PanelService.settingsOpen], ["", false], "stepAside: the panel and Settings go")
+                // Round 22: Settings opened over a panel does not bring that
+                // panel back over the dialog it steps aside for.
+                PanelService.open("controlCenter", { page: "audio" })
+                PanelService.openOver("settings", { page: "calendar" })
+                PanelService.stepAside()
+                T.eq([PanelService.active, PanelService.settingsOpen, PanelService.settingsReturnTo], ["", false, null],
+                     "stepAside over a returnTo: nothing comes back")
+
+                // ---- out of the notch (round 22) ------------------------------------------
+                // root.reports stands in for ShellPanel: it reports from inside
+                // the open, and the first frame sets overNotchDrawn.
+                const notch = () => [PanelService.overNotch, PanelService.overNotchDrawn]
+                root.reports = { controlCenter: true, dashboard: true, launcher: false }
+                PanelService.open("controlCenter")
+                T.eq(notch(), [true, false], "out of the notch: over it, not drawn yet")
+                PanelService.overNotchDrawn = true
+                PanelService.open("switcher")
+                T.eq(notch(), [false, false], "the switcher (no ShellPanel) does not inherit them")
+                PanelService.close()
+                PanelService.open("controlCenter")
+                PanelService.overNotchDrawn = true
+                PanelService.open("controlCenter")
+                T.eq(notch(), [true, true], "the same panel again: unchanged, nothing reports")
+                PanelService.open("dashboard")
+                T.eq(notch(), [true, true], "a handover to another panel out of the notch keeps it drawn")
+                PanelService.openOver("launcher", {})
+                T.eq(notch(), [false, false], "one that is not out of the notch clears it")
+                PanelService.overNotchDrawn = false
+                PanelService.close("launcher")
+                T.eq([PanelService.active, notch()], ["dashboard", [true, false]], "closing back to one that is: not drawn yet")
+                PanelService.overNotchDrawn = true
+                PanelService.openOver("controlCenter", {})
+                PanelService.close("controlCenter")
+                T.eq([PanelService.active, notch()], ["dashboard", [true, true]], "a hand-back between two out of the notch keeps it")
+                PanelService.close()
+                T.eq(notch(), [false, false], "closed with nothing behind: cleared")
+                root.reports = ({})
                 T.finish("PanelServiceTest")
                 running = false
                 break

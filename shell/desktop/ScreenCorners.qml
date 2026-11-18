@@ -165,6 +165,36 @@ Variants {
                         bottomStrip.armed = true
                     }
                 }
+                // A click into the corner is a target, not a dead spot
+                // (round 22, HotCornerLogic.tapOpens).
+                TapHandler {
+                    enabled: screenScope.hot
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        if (!Hot.tapOpens({ enabled: screenScope.hot, panelOpen: PanelService.active.length > 0,
+                                            editing: LayoutService.editMode,
+                                            fullscreen: corners.coveredOn(screenScope.modelData),
+                                            sinceClose: Date.now() - bottomStrip.closedAt }))
+                            return
+                        dwell.stop()
+                        bottomStrip.openPanel()
+                    }
+                }
+            }
+            // When the last panel went: the press that ends a panel's grab
+            // reaches the corner right after (tapOpens). Written on a close
+            // only, which is rare.
+            property real closedAt: 0
+            Connections {
+                target: PanelService
+                enabled: screenScope.hot
+                function onActiveChanged() { if (!PanelService.active.length) bottomStrip.closedAt = Date.now() }
+            }
+            function openPanel() {
+                bottomStrip.armed = false
+                const screen = screenScope.modelData
+                PanelService.open("controlCenter", Hot.openArgs(screen.name, screen.width, screen.height,
+                                                                Metrics.hotCornerSize, Metrics.screenMargin))
             }
             Timer {
                 id: dwell
@@ -174,10 +204,7 @@ Variants {
                                        panelOpen: PanelService.active.length > 0, editing: LayoutService.editMode,
                                        fullscreen: corners.coveredOn(screenScope.modelData) }))
                         return
-                    bottomStrip.armed = false
-                    const screen = screenScope.modelData
-                    PanelService.open("controlCenter", Hot.openArgs(screen.name, screen.width, screen.height,
-                                                                    Metrics.hotCornerSize, Metrics.screenMargin))
+                    bottomStrip.openPanel()
                 }
             }
         }

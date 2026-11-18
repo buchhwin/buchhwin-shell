@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
@@ -8,7 +9,6 @@ import qs.services
 import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/dock/RevealLogic.js" as Reveal
-import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/appearance/DateFormat.js" as DateFormat
 
 // Desktop mode "notch": a black notch at the top centre of every screen, like
@@ -34,8 +34,7 @@ import "../../services/appearance/DateFormat.js" as DateFormat
 Variants {
     model: {
         if (!LayoutService.loaded || !LayoutService.notchShown) return []
-        const names = DockLogic.screensFor(SettingsService.value("notch.screens"),
-                                           Quickshell.screens.map(screen => screen.name))
+        const names = NotchService.notchScreens
         return Quickshell.screens.filter(screen => names.indexOf(screen.name) >= 0)
     }
 
@@ -321,10 +320,14 @@ Variants {
             }
         }
 
+        // Hidden by a fullscreen window: an expansion asked for by a click or
+        // over IPC goes with it (round 22), or the overview popped open again
+        // by itself when the window left fullscreen.
         onActiveChanged: {
             if (!active) {
                 hoverExpanded = false
                 openTimer.stop()
+                if (!NotchService.arranging) NotchService.collapse(screenName)
             }
             reportPlace()
         }
@@ -333,6 +336,14 @@ Variants {
         Component.onCompleted: {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
+            // Built while its screen is already held open (the editor
+            // arranging, round 22): the handler above does not run for the
+            // value a property starts with, and the notch stayed collapsed
+            // under an expansion everything else believed in.
+            if (wantExpanded) {
+                expanded = true
+                contentTimer.restart()
+            }
         }
         // The screen's width is the other half of the sum, and it is the half
         // that arrives late. The notch is ready as soon as three FileViews
@@ -353,9 +364,14 @@ Variants {
             target: window.modelData
             function onWidthChanged() { window.reportPlace() }
         }
+        // Its expansion goes with it (round 22): a screen unplugged, a mode
+        // or profile switched with the overview open kept the name in
+        // `forcedScreens`, and the notch built for it later started open.
+        // The editor's hold stays - it holds every screen until it is done.
         Component.onDestruction: {
             LayoutService.reportNotchRect(screenName, null)
             NotchService.forget(screenName)
+            if (!NotchService.arranging) NotchService.collapse(screenName)
         }
 
         // The notch surface is only as wide as the notch, and it is centred by
@@ -453,6 +469,17 @@ Variants {
             onTriggered: window.remapping = false
         }
 
+        // `notch collapse` (and every collapse of this screen) closes an
+        // overview the hover opened too (round 22): nothing else but a click
+        // does since leaving keeps it.
+        Connections {
+            target: NotchService
+            function onCollapseRequested(name) {
+                if (name.length && name !== window.screenName) return
+                window.hoverExpanded = false
+                openTimer.stop()
+            }
+        }
         Connections {
             target: PanelService
             function onActiveChanged() {
@@ -470,47 +497,31 @@ Variants {
                 window.hoverExpanded = true
         }
         // The click that closes the overview (round 21, the user: not leaving
-        // it, a click anywhere). While the overview is open the notch's screen
-        // gets a surface that takes every click but the notch's own: the
-        // notch's shape, where it rests, is cut out of it, so the notch keeps
-        // its hover and its clicks. Made when the overview opens and gone
-        // when it closes - nothing mapped otherwise. Not while the editor
-        // arranges the notch (it holds it open) or a panel is open (that
-        // closes the overview anyway and catches its own clicks).
+        // it, a click anywhere). Not while the editor arranges the notch (it
+        // holds it open) or a panel is open (that closes the overview anyway
+        // and catches its own clicks).
+        //
+        // A focus grab, not a surface (round 22). Round 21 caught the click
+        // with a full-screen layer window made on every open and destroyed on
+        // every close: a QQuickWindow, a render thread, a GL context and 4K
+        // buffers per open (pitfall 50), built in the very turn the morph
+        // starts, blended over the screen while open - and only on the notch's
+        // own screen, so a click on another monitor left the overview open for
+        // good. Hyprland ends a grab on a press outside its windows on any
+        // monitor, and the press goes on to what was clicked (pitfall 83): the
+        // click on a browser tab under an overview opened by hover now selects
+        // the tab too, where the catcher ate it. The grab holds the keyboard
+        // while it lasts, so Escape closes the overview as well (hitArea).
         readonly property bool catching: wantExpanded && !NotchService.arranging && PanelService.active.length === 0
-        LazyLoader {
+        function collapseOverview() {
+            hoverExpanded = false
+            openTimer.stop()
+            NotchService.collapse(screenName)
+        }
+        HyprlandFocusGrab {
+            windows: [window]
             active: window.catching
-            PanelWindow {
-                id: catcher
-                screen: window.modelData
-                color: "transparent"
-                exclusionMode: ExclusionMode.Ignore
-                anchors { top: true; bottom: true; left: true; right: true }
-                WlrLayershell.namespace: "buchhwin-notch-catcher"
-                WlrLayershell.layer: window.fullscreenShown ? WlrLayer.Overlay : WlrLayer.Top
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-                // The notch's window is centred at the top edge; its resting
-                // shape (maskArea) is the hole.
-                mask: Region {
-                    x: 0; y: 0; width: catcher.width; height: catcher.height
-                    Region {
-                        intersection: Intersection.Subtract
-                        x: Math.round((catcher.width - window.width) / 2 + maskArea.x)
-                        y: Math.round(maskArea.y)
-                        width: maskArea.width
-                        height: maskArea.height
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.AllButtons
-                    onPressed: {
-                        window.hoverExpanded = false
-                        openTimer.stop()
-                        NotchService.collapse(window.screenName)
-                    }
-                }
-            }
+            onCleared: if (window.catching) window.collapseOverview()
         }
 
         Timer {
@@ -720,6 +731,10 @@ Variants {
         // are children so hovering them keeps the notch open.
         Item {
             id: hitArea
+            // The keys while the overview's grab holds them (`catching`):
+            // Escape closes it, from the overview's controls too.
+            focus: true
+            Keys.onEscapePressed: if (window.expanded) window.collapseOverview()
             visible: window.active
             opacity: window.bodyOpacity * window.revealProgress
             transform: Translate { y: window.hiddenShift }

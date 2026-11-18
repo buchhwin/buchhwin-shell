@@ -21,7 +21,11 @@ QtObject {
 
     readonly property string title: MprisService.title
     readonly property string artist: MprisService.artist
-    readonly property string screenName: PanelService.screen ? PanelService.screen.name : ""
+    // The focused screen at the moment the track is announced, as the OSD
+    // and the popups take it (round 22). It was the screen of the last panel
+    // opened - a monitor the user had left, or one without a notch, where
+    // the track showed nowhere.
+    property string screenName: ""
     // The first title after the shell starts is not a change, it is what was
     // already playing. Announcing it would put a display in the notch every
     // time the session comes up.
@@ -62,6 +66,8 @@ QtObject {
     property Timer settle: Timer {
         onTriggered: {
             if (!Media.announceTrack(MprisService.playing, announcer.title)) return
+            const focused = PanelService.focusedScreen()
+            announcer.screenName = focused ? focused.name : ""
             announcer.showing = true
             hide.restart()
         }

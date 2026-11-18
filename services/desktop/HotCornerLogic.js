@@ -52,3 +52,18 @@ function openArgs(screenName, width, height, size, margin) {
         originHeight: s
     }
 }
+
+// A press in the corner's square opens the panel at once (round 22): the
+// square is an Overlay input region above everything, so a click into the
+// very corner - the end of a flush taskbar, a window without gaps - landed on
+// nothing. Not while a panel or the editor is open, nor for the press that
+// has just closed a panel: Hyprland ends the open panel's focus grab on that
+// press and hands the press on here (`sinceClose`, ms since the last panel
+// closed), and it would open the panel again at once.
+var TAP_AFTER_CLOSE_MS = 250
+function tapOpens(state) {
+    const s = state || {}
+    const since = Number(s.sinceClose)
+    return s.enabled === true && !s.panelOpen && !s.editing && !s.fullscreen
+        && !(isFinite(since) && since >= 0 && since < TAP_AFTER_CLOSE_MS)
+}

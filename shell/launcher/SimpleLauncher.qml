@@ -86,15 +86,31 @@ ColumnLayout {
             clip: true
             spacing: Metrics.spaceXxs
             boundsBehavior: Flickable.StopAtBounds
-            ScrollFeel { view: list }
-            model: ScriptModel { values: simple.launcher.resultRows.keys }
+            ScrollFeel { id: feel; view: list }
+            model: ScriptModel {
+                values: simple.launcher.resultRows.keys
+                // Every new list shows the selected row (round 22, as the
+                // grid's list does): with the selection staying at 0 after
+                // a scroll, the first result of a new query sat above the
+                // viewport.
+                onValuesChanged: list.revealSelected()
+            }
             currentIndex: simple.launcher.selectedIndex
-            // The selection is one card that glides to the row it marks.
-            highlightFollowsCurrentItem: true
-            highlightMoveDuration: Animations.motionEnabled ? Animations.control : 0
-            highlightMoveVelocity: -1
-            highlightResizeDuration: 0
+            // The selection is one card that glides to the row it marks -
+            // moved by this binding, not by the view (round 22, pitfall 97):
+            // a view that follows its current item pulls a half-shown one into
+            // sight, and with the hover selecting rows that slid under a
+            // resting pointer, a wheel scroll near the edge fought itself.
+            highlightFollowsCurrentItem: false
             highlight: Rectangle {
+                visible: list.currentItem !== null
+                y: list.currentItem ? list.currentItem.y : 0
+                width: list.width
+                height: Metrics.launcherSimpleRow
+                Behavior on y {
+                    enabled: Animations.motionEnabled
+                    NumberAnimation { duration: Animations.control; easing.type: Animations.easing }
+                }
                 radius: Metrics.radiusMd
                 color: Colors.surface2
                 Rectangle {
@@ -106,11 +122,28 @@ ColumnLayout {
                     color: Colors.accentFill
                 }
             }
+            // The selected row is brought into view when the keys move the
+            // selection and when a new list comes, never when the pointer
+            // chose it. From the selection, not the view's currentIndex, and
+            // after forceLayout(): positioned before the view has taken a new
+            // list it finds none of its rows and lets every one go, and every
+            // row played its entrance again (pitfall 136).
+            property bool pointerSelects: false
             Connections {
                 target: simple.launcher
-                function onSelectedIndexChanged() {
-                    if (list.count > 0) list.positionViewAtIndex(Math.min(simple.launcher.selectedIndex, list.count - 1), ListView.Contain)
-                }
+                function onSelectedIndexChanged() { if (!list.pointerSelects) list.revealSelected() }
+            }
+            function revealSelected() {
+                forceLayout()
+                if (count > 0) positionViewAtIndex(Math.max(0, Math.min(simple.launcher.selectedIndex, count - 1)), ListView.Contain)
+            }
+            function pointAt(index) {
+                // A row gliding under a resting pointer is "entered" too:
+                // only a still list selects (WallpaperLogic.hoverSelects).
+                if (feel.scrolling || list.moving || simple.launcher.selectedIndex === index) return
+                pointerSelects = true
+                simple.launcher.selectedIndex = index
+                pointerSelects = false
             }
 
             delegate: Item {
@@ -204,10 +237,10 @@ ColumnLayout {
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
-                    // The pointer selects only when it moves: a list that
-                    // scrolls under a resting pointer must not take the
-                    // selection away from the keys.
-                    onPositionChanged: simple.launcher.selectedIndex = row.index
+                    // The pointer selects only when it moves over a still
+                    // list: one that scrolls under a resting pointer must not
+                    // take the selection away from the keys.
+                    onPositionChanged: list.pointAt(row.index)
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton) {
                             if (row.entry.appId) simple.launcher.pin(row.entry.appId)

@@ -207,6 +207,15 @@ Singleton {
         })
     }
 
+    // The screens a notch stands on (`notch.screens`, a comma list as
+    // `dock.screens`; empty, or naming none here, is every screen). One
+    // answer for the notch's own windows and for the panels that place
+    // themselves by it (round 22: a screen left out read as a notch hidden by
+    // fullscreen, and its panels opened top-centre under nothing).
+    readonly property var notchScreens: DockLogic.screensFor(SettingsService.value("notch.screens"),
+                                                             Quickshell.screens.map(screen => screen.name))
+    function onScreen(screenName) { return notchScreens.indexOf(screenName) >= 0 }
+
     // Screens held expanded over IPC, by a click or by the layout editor.
     // A list, not one name: the editor sits on every monitor at once, and
     // each of its notches has to be the expanded one it arranges - with a
@@ -224,8 +233,14 @@ Singleton {
         if (forcedScreens.indexOf(screenName) < 0) forcedScreens = forcedScreens.concat([screenName])
     }
     // One screen, or every one when none is named (the IPC `collapse`).
+    // An overview the hover opened is the notch's own (`hoverExpanded`), so
+    // it is told as well (round 22): `notch collapse` left that one open.
+    signal collapseRequested(string screenName)
     function collapse(screenName) {
-        forcedScreens = screenName ? forcedScreens.filter(name => name !== screenName) : []
+        const name = screenName ? String(screenName) : ""
+        const next = name.length ? forcedScreens.filter(item => item !== name) : []
+        if (next.length !== forcedScreens.length) forcedScreens = next
+        collapseRequested(name)
     }
 
     function report(screenName, state) {

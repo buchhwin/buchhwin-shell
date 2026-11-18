@@ -1437,7 +1437,27 @@ ShellRoot {
     LazyLoader { source: PanelService.demanded.wallpaperPicker === true ? "shell/wallpaper/WallpaperPicker.qml" : ""; active: source.length > 0 }
     Overview {}
     Switcher {}
-    LazyLoader { source: PanelService.demanded.settings === true ? "shell/settings/SettingsPanel.qml" : ""; active: source.length > 0 }
+    // Settings is let go with its page (round 22). A FloatingWindow hides
+    // without destroying anything, so once opened its window, render thread,
+    // GL context and scene graph stayed for the session (pitfall 50) while
+    // only the page went a minute after the close. Now the window goes when
+    // the page does - SettingsPanel lets the page go first, kept for as long
+    // as it holds a draft - and the next open builds it again (~40 ms).
+    LazyLoader {
+        id: settingsLoader
+        source: PanelService.demanded.settings === true ? "shell/settings/SettingsPanel.qml" : ""
+        active: source.length > 0
+    }
+    Connections {
+        target: settingsLoader.item
+        ignoreUnknownSignals: true
+        function onPageKeptChanged() { if (!settingsLoader.item.pageKept) Qt.callLater(root.releaseSettings) }
+    }
+    function releaseSettings() {
+        const item = settingsLoader.item
+        if (!item || item.pageKept || item.shown || PanelService.settingsOpen) return
+        PanelService.release("settings")
+    }
     NetworkPopup {}
     VpnPopup {}
     BluetoothPopup {}

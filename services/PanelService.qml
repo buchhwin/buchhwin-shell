@@ -104,12 +104,22 @@ Singleton {
     // before it draws - three frames with neither, so the panel seemed to
     // spawn at the top instead of growing out of the notch.
     property bool overNotchDrawn: false
+    // Both are this open's and no other's (round 22). Nothing cleared them,
+    // and the Alt+Tab switcher - opened here, but no ShellPanel, so it never
+    // reports - took the last notch panel's true/true: the pill faded out on
+    // every Alt+Tab. `open` clears them for every new panel, `close` when
+    // nothing comes back. A handover from one panel out of the notch to
+    // another on the same screen (the control center's tile opening the
+    // dashboard, a dialog closing back to its panel) keeps "drawn": the notch
+    // stays away under the two cards instead of fading in for the frames the
+    // new surface needs before it draws, and out again.
+    property bool notchHandover: false
     function reportScrim(panelId, color, closesOnOutsideClick, fromNotch) {
         if (active !== panelId) return
         scrimColor = color
         outsideCloses = closesOnOutsideClick !== false
         overNotch = fromNotch === true
-        overNotchDrawn = false
+        overNotchDrawn = overNotch && notchHandover
     }
 
     // Panels built on demand (shell.qml's LazyLoaders): a panel is built at the
@@ -220,16 +230,29 @@ Singleton {
         // dock's menu, beside its icon) opens there, wherever the focus is.
         const wanted = options && typeof options.onScreen === "string"
             ? Quickshell.screens.find(item => item.name === options.onScreen) : null
+        const fromScreen = screenName
         if (wanted) screenName = wanted.name
         else useFocusedScreen()
+        if (active !== panelId) {
+            notchHandover = overNotch && overNotchDrawn && (active.length > 0 || handingBack)
+                && screenName === fromScreen
+            overNotch = false
+            overNotchDrawn = false
+        }
         // Switching panels: close the old one before the arguments change, so
         // it keeps its own placement (anchorX …) during its close animation.
         if (active.length && active !== panelId) active = ""
         args = options || {}
+        // A ShellPanel reports its scrim (and whether it is out of the notch)
+        // from inside this assignment.
         active = panelId
+        notchHandover = false
         scrimWanted = true
         return true
     }
+    // Set while close() hands back to the panel underneath: that open is a
+    // handover too, though `active` is already empty when it runs.
+    property bool handingBack: false
 
     // Dialogs (Wi-Fi password, pairing, event editor) opened over a panel
     // return to it when they close. The panel reopens with its previous
@@ -270,7 +293,14 @@ Singleton {
             // close that reopens the panel underneath is a handover, and the
             // scrim stays exactly where it is.
             scrimWanted = !!back
-            if (back) open(back.panel, back.args)
+            if (back) {
+                handingBack = true
+                open(back.panel, back.args)
+                handingBack = false
+            } else {
+                overNotch = false
+                overNotchDrawn = false
+            }
         }
     }
 
@@ -279,8 +309,12 @@ Singleton {
     // Settings window floats over tiled windows, so a dialog opened under
     // either was unusable. Both go; the caller's page comes back on its own
     // where it says so.
+    // Settings opened over a panel (the tour's "Choose city") does not hand
+    // back to it here (round 22): the tour came back over the very dialog it
+    // stepped aside for and took its keyboard.
     function stepAside() {
         if (active.length) close()
+        settingsReturnTo = null
         close("settings")
     }
 

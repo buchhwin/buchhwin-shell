@@ -110,8 +110,11 @@ PanelWindow {
         : notchHidden ? Metrics.screenMargin : -1
     // A notch hidden under a fullscreen window reports no rect; the panel
     // still opens where it would be - centred at the top - rather than in the
-    // corner a desktop without a clock gets (round 20).
+    // corner a desktop without a clock gets (round 20). A screen that
+    // `notch.screens` leaves out reports none either, and is a screen without
+    // a notch, not one with a hidden notch (round 22).
     readonly property bool notchHidden: !clockRect && LayoutService.notchShown && screenW > 0
+        && NotchService.onScreen(placeScreen)
     readonly property real clockCentre: clockRect ? clockRect.x + clockRect.width / 2 : notchHidden ? screenW / 2 : -1
     property real topOffset: clockBottom >= 0 || barBottom >= 0
         ? Math.max(clockBottom, barBottom >= 0 ? barBottom + Metrics.spaceSm : -1) : Metrics.panelTopOffset
@@ -695,7 +698,10 @@ PanelWindow {
                        : Math.max(window.leftOffset, Math.min(window.screenW - targetWidth - window.rightOffset, window.anchorX - targetWidth / 2)))
                 : window.placement === "center" ? (window.screenW - targetWidth) / 2
                 : window.anchorLeft >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorLeft))
-                : window.anchorRight >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorRight - targetWidth))
+                // Never over a bar or a dock on the right (round 22: the hot
+                // corner anchors at the screen's own edge).
+                : window.anchorRight >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth,
+                    Math.min(window.anchorRight, window.screenW - window.rightOffset) - targetWidth))
                 : window.anchorY >= 0
                     ? (window.barAtRight ? Math.max(window.leftOffset, window.screenW - window.rightOffset - targetWidth)
                                          : window.leftOffset)
@@ -724,7 +730,11 @@ PanelWindow {
                 : window.anchorY >= 0
                     ? Math.max(Metrics.screenMargin,
                                Math.min(window.screenH - targetHeight - window.bottomOffset, window.anchorY - targetHeight / 2))
-                : window.anchorBottom >= 0 ? Math.max(window.topClear, window.anchorBottom - targetHeight)
+                // Standing on a bottom bar or the taskbar, never over them
+                // (round 22: the hot corner's control center covered the
+                // taskbar's clock and bell).
+                : window.anchorBottom >= 0 ? Math.max(window.topClear,
+                    Math.min(window.anchorBottom, window.screenH - window.bottomOffset) - targetHeight)
                 : window.anchorTop >= 0 ? Math.min(window.anchorTop, window.screenH - targetHeight - window.bottomOffset)
                 : window.barAtBottom ? window.screenH - targetHeight - window.bottomOffset
                 : window.topOffset
