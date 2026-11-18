@@ -7,7 +7,7 @@ import "../../../services/settings/WholeStepLogic.js" as Step
 // arrow key or a wheel notch at least one step on. Stored rounded, the
 // slider's own twentieth-of-the-range step went nowhere on a short range.
 ShellSlider {
-    compact: true
+    slim: true
     focusOnTab: false
     id: root
     signal picked(int value)

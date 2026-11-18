@@ -315,7 +315,7 @@ ColumnLayout {
                     visible: monitorSection.ddcStatus === "ready"
                     spacing: Metrics.spaceMd
                     ShellSlider {
-                        compact: true
+                        slim: true
                         Layout.fillWidth: true
                         accessibleName: "Brightness of " + monitorSection.monitor.name
                         value: BrightnessService.ddcLevel(monitorSection.monitor.name)

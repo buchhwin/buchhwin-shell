@@ -65,7 +65,7 @@ ColumnLayout {
                 onClicked: AudioService.toggleMute(AudioService.sink)
             }
             ShellSlider {
-                compact: true
+                slim: true
                 Layout.fillWidth: true
                 value: AudioService.volume
                 onMoved: value => AudioService.setVolume(AudioService.sink, value)
@@ -108,7 +108,7 @@ ColumnLayout {
                 onClicked: AudioService.toggleMute(AudioService.source)
             }
             ShellSlider {
-                compact: true
+                slim: true
                 Layout.fillWidth: true
                 value: AudioService.micVolume
                 onMoved: value => AudioService.setVolume(AudioService.source, value)

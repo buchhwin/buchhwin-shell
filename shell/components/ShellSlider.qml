@@ -3,7 +3,7 @@ import qs.theme
 import "WheelLogic.js" as Wheel
 
 // One slider: a thick capsule whose fill is the value (round 20, after
-// Nothing OS; `compact` in Settings rows).
+// Nothing OS; `slim` in Settings rows).
 // value is normalized from `from` to `to`; `moved` fires while dragging so
 // services can apply the value (they debounce if needed).
 Item {
@@ -113,9 +113,11 @@ Item {
     Accessible.role: Accessible.Slider
     Accessible.name: root.accessibleName
     Accessible.description: Math.round(root.ratio * 100) + "%"
-    // The thinner capsule, for a slider in a Settings row.
-    property bool compact: false
-    readonly property real trackHeight: compact ? Metrics.sliderTrackCompact : Metrics.sliderTrack
+    // The thinner capsule, for a slider in a Settings row. Not `compact`: a
+    // tile's own `compact` read in a slider's bindings found this one, and
+    // the control center's brightness drew both of its forms (round 20).
+    property bool slim: false
+    readonly property real trackHeight: slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
     implicitWidth: Metrics.sliderWidth
     implicitHeight: Math.max(trackHeight, Metrics.sliderHit)
     opacity: enabledState ? 1 : Effects.disabledOpacity

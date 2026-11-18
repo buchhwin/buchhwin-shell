@@ -549,7 +549,7 @@ ColumnLayout {
             label: "Transparency"
             hint: own ? "Its own value; reset follows the panels again" : "The panels' (Settings > Theme)"
             ShellSlider {
-                compact: true
+                slim: true
                 Layout.fillWidth: true
                 // To nothing at all: the apps on the wallpaper.
                 from: PanelStyleService.minOpacityFor("dock"); to: 1

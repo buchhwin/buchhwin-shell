@@ -69,14 +69,18 @@ ShellCard {
                 chevron: true
                 onClicked: root.openDetails()
             }
+            // The row the brightness tile has (round 20: the two side by side
+            // looked like two different things): the glyph as large, the
+            // slider, the figure right-aligned in even digits. The glyph
+            // mutes.
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Metrics.spaceSm
+                spacing: Metrics.spaceMd
                 ShellButton {
                     focusOnTab: false
                     toolTip: AudioService.muted ? "Unmute" : "Mute"
                     icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
-                    variant: "ghost"; compact: true; iconSize: Metrics.iconMd
+                    variant: "ghost"; compact: true; iconSize: Metrics.iconLg
                     onClicked: AudioService.toggleMute(AudioService.sink)
                 }
                 ShellSlider {
@@ -87,7 +91,13 @@ ShellCard {
                     enabledState: AudioService.sink !== null
                     onMoved: value => AudioService.setVolume(AudioService.sink, value)
                 }
-                ShellText { text: Math.round(AudioService.volume * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText {
+                    Layout.minimumWidth: Metrics.iconXl
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(AudioService.volume * 100) + "%"
+                    role: "small"; muted: true
+                    font.features: { "tnum": 1 }
+                }
                 // The way into the audio page, for the short shape only.
                 //
                 // The device row above carries it at full size and is dropped
@@ -96,7 +106,8 @@ ShellCard {
                 // all, while the microphone's tile led into its window. A
                 // chevron needs no row of its own.
                 ShellButton {
-                    visible: !root.showsDevice
+                    // Not in the two-row tile, which matches brightness's.
+                    visible: !root.showsDevice && !root.tight
                     icon: Icons.forward
                     variant: "ghost"; compact: true; iconSize: Metrics.iconSm
                     toolTip: "Audio settings"

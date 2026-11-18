@@ -31,7 +31,7 @@ GridLayout {
 
         ShellSlider {
 
-            compact: true
+            slim: true
             Layout.fillWidth: true
             from: opacityRow.minimum; to: 1
             value: opacityRow.opacityValue
@@ -267,7 +267,7 @@ GridLayout {
         SettingRow {
             label: "Blur"
             ShellSlider {
-                compact: true
+                slim: true
                 Layout.fillWidth: true
                 value: SettingsService.blurStrength
                 onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
