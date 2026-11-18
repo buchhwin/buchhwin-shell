@@ -189,3 +189,22 @@ function coverCommand(coverDir, file, url, sweep) {
         + ' || { rm -f -- "$2.part"; exit 1; }; }',
         "sh", coverDir, file, url]
 }
+
+// ---- the track change in the notch -----------------------------------------
+// A new title is announced once it has held for a moment, not the moment it
+// arrives: a browser's player changes its title for every video the pointer
+// rests on (YouTube's hover previews), and the notch showed each of them. How
+// long it has to hold: `settle` after a quiet spell, `burst` when titles have
+// been coming quicker than that - a run of previews, a playlist being
+// skipped through - so the run ends before anything shows.
+function trackHold(sinceLastChange, settle, burst) {
+    const since = Number(sinceLastChange)
+    return isFinite(since) && since >= 0 && since < burst ? burst : settle
+}
+
+// Whether the held title is announced: something is playing and has a name.
+// A title that changed while the player was paused (the next video queued, a
+// preview that ended) is not news; pause and resume themselves never were.
+function announceTrack(playing, title) {
+    return playing === true && typeof title === "string" && title.length > 0
+}

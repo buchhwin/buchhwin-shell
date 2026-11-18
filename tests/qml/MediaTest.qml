@@ -6,9 +6,17 @@ import "../../services/media/MediaLogic.js" as M
 // The media popup's and the media card's arithmetic: a length that is a real
 // one (a live stream has none, or INT64_MAX µs), the times drawn beside the
 // seek bar, how many player chips fit in one row - and the command that
-// fetches a remote cover.
+// fetches a remote cover - and when a new title is announced in the notch.
 ShellRoot {
     Component.onCompleted: {
+        // ---- a track change waits until the title holds ----------------------
+        T.eq([M.trackHold(60000, 2500, 6000), M.trackHold(5999, 2500, 6000), M.trackHold(0, 2500, 6000)], [2500, 6000, 6000],
+             "a title after a quiet spell holds the settle time, one in a burst the whole window")
+        T.eq([M.trackHold(NaN, 2500, 6000), M.trackHold(-5, 2500, 6000), M.trackHold(undefined, 2500, 6000)], [2500, 2500, 2500],
+             "no last change known: the settle time")
+        T.eq([M.announceTrack(true, "Song"), M.announceTrack(false, "Song"), M.announceTrack(true, ""), M.announceTrack(undefined, "Song")],
+             [true, false, false, false], "announced only while something plays and has a name")
+
         // ---- a real length ------------------------------------------------
         T.eq(M.realLength(true, 245.5), 245.5, "a track's length")
         T.eq(M.realLength(true, 9223372036854.775), 0, "INT64_MAX µs is a live stream, not a length")
