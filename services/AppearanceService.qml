@@ -43,6 +43,9 @@ Singleton {
     // (Colors.accent - the look's ink under Nothing, the wallpaper's when it
     // picks one), not the stored setting. The window borders were the stored
     // cyan under the Nothing look while every panel showed white (round 20).
+    // Settings > Theme > Blur shows the windows behind (decoration:blur:xray).
+    readonly property bool blurBehind: SettingsService.value("appearance.blurWindowsBehind") === true
+    onBlurBehindChanged: debounce.restart()
     readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
     onAccentHexChanged: debounce.restart()
 
@@ -55,6 +58,10 @@ Singleton {
         HyprCompat.setOptions({
             "decoration:blur:enabled": blur > 0,
             "decoration:blur:size": blurSize,
+            // Settings > Theme > Windows & effects (round 20): the windows
+            // behind a translucent one blurred, at a GPU cost, or the
+            // wallpaper alone (the files' xray, measured smoother).
+            "decoration:blur:xray": !root.blurBehind,
             "decoration:rounding": SettingsService.windowRadius,
             "general:border_size": SettingsService.borderEnabled ? SettingsService.borderSize : 0,
             // The focused window's border in the accent, at the alpha the

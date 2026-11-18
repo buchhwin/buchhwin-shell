@@ -274,6 +274,12 @@ GridLayout {
             }
             ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
         }
+        SettingToggle {
+            Layout.fillWidth: true
+            path: "appearance.blurWindowsBehind"
+            label: "Blur shows the windows behind"
+            hint: "A translucent window blurs what is under it instead of only the wallpaper; costs graphics power while things move"
+        }
         // The lighter effects on battery (Settings > Power) take the blur and
         // Full motion away while their power source applies; the values here
         // stay the user's and are back the moment it no longer does.
