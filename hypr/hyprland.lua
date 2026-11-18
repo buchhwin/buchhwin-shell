@@ -542,7 +542,7 @@ hl.window_rule({
 -- windowrules.conf.
 hl.window_rule({
     name = "buchhwin-settings",
-    match = { class = "^(org\\.quickshell|quickshell)$", title = "^(Settings)$" },
+    match = { class = "^(org.quickshell|quickshell)$", title = "^(Settings)$" },
     float = true,
     center = true,
 })
