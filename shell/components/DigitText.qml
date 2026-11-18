@@ -21,7 +21,11 @@ Item {
     property int elide: Text.ElideNone
     // The matrix's dot gap: heavier dots for a big number (a clock across a
     // card), whose thin dots read as a grey pattern rather than digits.
-    property real gapRatio: pixelSize >= Typography.headlineSize ? Typography.dotGapHeavy : Typography.dotGap
+    property bool bold: false
+    property real gapRatio: bold ? Typography.dotGapBold
+        : pixelSize >= Typography.headlineSize ? Typography.dotGapHeavy : Typography.dotGap
+    // How much larger the matrix stands than the font's capitals (1 = alike).
+    property real dotScale: 1
     // Always plain, as its Text is: markup in a string is never rendered
     // (and a check that holds every text of a widget to it can ask).
     readonly property int textFormat: Text.PlainText
@@ -30,7 +34,7 @@ Item {
     // What a Text calls contentWidth: the drawn width, whatever `width` is.
     readonly property real contentWidth: dots ? matrix.implicitWidth : label.contentWidth
     implicitWidth: dots ? matrix.implicitWidth : label.implicitWidth
-    implicitHeight: dots ? label.implicitHeight : label.implicitHeight
+    implicitHeight: dots ? Math.max(label.implicitHeight, matrix.implicitHeight) : label.implicitHeight
 
     Text {
         id: label
@@ -54,7 +58,7 @@ Item {
         visible: root.dots
         text: root.dots ? root.text : ""
         color: root.color
-        size: Math.round(root.pixelSize * Typography.dotCapHeight)
+        size: Math.round(root.pixelSize * Typography.dotCapHeight * root.dotScale)
         gapRatio: root.gapRatio
         anchors.verticalCenter: parent.verticalCenter
         x: root.horizontalAlignment === Text.AlignHCenter ? Math.round((root.width - implicitWidth) / 2)

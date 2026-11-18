@@ -293,6 +293,8 @@ Item {
                 text: Logic.timeText(root.now, root.twelve)
                 pixelSize: clockBlock.oneRow ? Typography.notchTimeSize : Typography.notchLargeTimeSize
                 weight: Typography.light
+                bold: true
+                dotScale: clockBlock.oneRow ? Typography.notchDotScale : Typography.notchLargeDotScale
             }
             NotchText {
                 Layout.fillWidth: !clockBlock.header

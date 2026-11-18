@@ -15,6 +15,13 @@ Singleton {
     readonly property real dotCapHeight: 0.7
     readonly property real dotGap: 0.22
     readonly property real dotGapHeavy: 0.14
+    // Bold dots and a bigger matrix where a dot clock is the thing to read in
+    // a small place: the notch's time was too small and too thin under the
+    // Nothing look (round 20). The scale is the matrix's only; a font clock
+    // keeps its size.
+    readonly property real dotGapBold: 0.1
+    readonly property real notchDotScale: 1.25
+    readonly property real notchLargeDotScale: 1.15
     // A date card's day number (DateWidget under a dot look).
     readonly property int dateCard: size(52)
     readonly property int dateCardLarge: size(72)

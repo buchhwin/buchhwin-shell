@@ -213,6 +213,8 @@ Item {
             color: Colors.notchText
             pixelSize: Typography.notchTimeSize * root.scaleFactor
             weight: Typography.semibold
+            bold: true
+            dotScale: Typography.notchDotScale
             letterSpacing: Typography.pillClockTracking
         }
     }
