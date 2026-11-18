@@ -92,7 +92,9 @@ function uniqueName(text, taken) {
 //   running the terminal, not a look of it.
 // Which screens show the dock and the notch is a profile's since round 21
 // (the user: a profile switch kept the notch where the last one had it), as
-// the bar's screens always were.
+// the bar's screens always were. The notch's size step too since round 22
+// (the user: every profile has its own notch - height, corners, air - so the
+// step over them belongs to it as well).
 var GLOBAL_SETTINGS = ["configVersion", "onboarding",
                        "weather.locationName", "weather.lat", "weather.lon", "weather.autoLocate",
                        "calendar.hiddenCalendars", "calendar.newEventCalendar",
@@ -102,7 +104,7 @@ var GLOBAL_SETTINGS = ["configVersion", "onboarding",
                        "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
                        "input.disableWhileTyping",
                        "desktop.settingsWidth", "desktop.settingsHeight",
-                       "power", "lock.fingerprint", "lock.securityKey", "notch.size",
+                       "power", "lock.fingerprint", "lock.securityKey",
                        "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
                        "notifications.keepHistory", "desktop.worldClocks"]
 

@@ -134,6 +134,14 @@ Singleton {
     function setThemeWallpaper(dark, path) {
         return SettingsService.set(Logic.pickKey(true, dark), String(path || ""))
     }
+    // Every monitor's own wallpaper at once, from a profile entered
+    // (LayoutService.enterProfile): {} takes them all away. No write when
+    // nothing changes.
+    function setScreens(screens) {
+        const next = Logic.parseState(JSON.stringify(Object.assign({}, state, { screens: screens || {} })))
+        if (JSON.stringify(next.screens) === JSON.stringify(state.screens)) return
+        saveState(next)
+    }
     function hasOwn(screen) { return state.screens[screen] !== undefined }
     function resetScreen(screen) { saveState(Logic.withScreen(state, screen, "")) }
     function isFavourite(path) { return state.favourites.indexOf(path) >= 0 }

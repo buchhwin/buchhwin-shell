@@ -23,7 +23,6 @@ var MACHINE_LABELS = [
     { entries: ["power"], label: "power and the lid" },
     { entries: ["lock.fingerprint"], label: "fingerprint unlock" },
     { entries: ["lock.securityKey"], label: "security key unlock" },
-    { entries: ["notch.size"], label: "the notch's size" },
     { entries: ["calendar"], label: "the calendars shown" },
     { entries: ["clipboard"], label: "the clipboard history" },
     { entries: ["autostart"], label: "what starts at login" },

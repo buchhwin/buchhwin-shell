@@ -45,6 +45,29 @@ ShellRoot {
              "the dock is a profile's")
         T.ok(P.isProfileSetting("dock.screens") && P.isProfileSetting("notch.screens"),
              "and so are the screens the dock and the notch show on (round 21), as the bar's")
+        T.ok(P.isProfileSetting("notch.size") && !P.isGlobalSetting("notch.size"),
+             "the notch's size step is a profile's too (round 22), like its height and corners")
+        {
+            const stored = { profiles: {
+                a: { state: { settings: { notch: { bodyHeight: 32 } } } },
+                b: { state: { settings: { notch: { size: "large" } } } },
+                c: { state: { settings: { appearance: { accent: "#123456" } } } },
+                d: {} } }
+            const seeded = L.seedNotchSize(stored, "small")
+            T.eq([seeded.profiles.a.state.settings.notch, seeded.profiles.b.state.settings.notch.size,
+                  seeded.profiles.c.state.settings.notch.size, seeded.profiles.d.state],
+                 [{ bodyHeight: 32, size: "small" }, "large", "small", undefined],
+                 "seeding: a stored profile without a step gets the one shown now, one with its own keeps it, none without a state")
+            T.ok(L.hasAdopted(seeded, "notchSizePerProfile") && !L.hasAdopted(stored, "notchSizePerProfile"),
+                 "the seed is marked once, and the input is left alone")
+            T.eq(L.withAdopted(seeded, "notchSizePerProfile").filter(n => n === "notchSizePerProfile").length, 1,
+                 "and the marker is not doubled")
+            // A monitor's own wallpaper is the profile's (round 22).
+            T.eq(L.sanitizeProfileState({ settings: {}, wallpaperScreens: { "DP-1": "/w/a.png", "bad name": "/w/b.png",
+                                                                             "HDMI-A-1": "relative.png", "eDP-1": "/w/c.txt" } })
+                     .wallpaperScreens, { "DP-1": "/w/a.png" }, "per-monitor wallpapers kept: connector names and image paths only")
+            T.eq(L.sanitizeProfileState({ settings: {} }).wallpaperScreens, null, "a state stored before has none (restored as none)")
+        }
         T.eq(["weather.lat", "weather.lon", "weather.locationName", "weather.autoLocate", "input.kbLayout",
               "input.kbVariant", "display.x11Scale", "display.xwaylandSharp", "onboarding.completed",
               "calendar.hiddenCalendars", "calendar.newEventCalendar", "colorPicker.history",
@@ -105,7 +128,7 @@ ShellRoot {
             notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "clickAction", "closeDelay",
                     "collapsedWidth", "displayMedia", "displayNotifications", "displayOsd", "dockDuplicates",
                     "eventCount", "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
-                    "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "swipe", "visibility"],
+                    "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
             notifications: ["dndTomorrowHour", "fullscreenElsewhere", "fullscreenExceptions", "missedSummary",
                             "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             terminal: ["opacity"],

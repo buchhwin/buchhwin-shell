@@ -731,7 +731,17 @@ Singleton {
         let touched = false
         if (dropAgendaCards()) touched = true
         if (dropLauncherCategories()) touched = true
+        if (seedNotchSize()) touched = true
         if (touched) save()
+    }
+
+    // notch.size is a profile's since round 22: each stored profile gets the
+    // step shown now, once, rather than the default on its next entry.
+    function seedNotchSize() {
+        if (Logic.hasAdopted(config, "notchSizePerProfile")) return false
+        config = Logic.sanitize(Logic.seedNotchSize(config, SettingsService.value("notch.size")))
+        revision++
+        return true
     }
 
     // The dashboard's "Week and day" card is gone - the dashboard always shows
@@ -1015,7 +1025,7 @@ Singleton {
     // The state as it is right now, in the form a profile keeps it.
     function currentState() {
         return Logic.sanitizeProfileState({ settings: SettingsService.sanitized(), notch: config.notch, dock: config.dock,
-                                            lock: config.lock })
+                                            lock: config.lock, wallpaperScreens: WallpaperService.state.screens })
     }
 
     // A state's or a shipped profile's settings, every one a profile owns:
@@ -1110,6 +1120,9 @@ Singleton {
         const values = stored ? knownValues(profileLeaves(stored.settings)) : {}
         ensureScreens()
         if (Object.keys(values).length) SettingsService.setAll(values)
+        // The monitors' own wallpapers are the profile's (round 22): none for
+        // a state stored before they were.
+        if (stored) WallpaperService.setScreens(stored.wallpaperScreens || {})
         revision++
         save()
         if (shipped) startBuiltin(id, name)

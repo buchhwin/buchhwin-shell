@@ -270,8 +270,26 @@ function sanitizeProfileState(state) {
         settings: Profile.profileSettings(state.settings, ""),
         notch: state.notch && typeof state.notch === "object" ? sanitizeNotch(state.notch) : null,
         dock: state.dock && typeof state.dock === "object" ? sanitizeDock(state.dock) : null,
-        lock: state.lock && typeof state.lock === "object" ? sanitizeLock(state.lock) : null
+        lock: state.lock && typeof state.lock === "object" ? sanitizeLock(state.lock) : null,
+        wallpaperScreens: sanitizeWallpaperScreens(state.wallpaperScreens)
     }
+}
+
+// A wallpaper of a single monitor (wallpapers.json `screens`) is a profile's
+// since round 22: the profile's wallpaper is, and a monitor's own picture
+// kept across a switch covered the new profile's on that monitor. Connector
+// name -> absolute image path, as WallpaperLogic.parseState keeps them; null
+// for a state stored before, which restores as none.
+function sanitizeWallpaperScreens(screens) {
+    if (!screens || typeof screens !== "object" || Array.isArray(screens)) return null
+    const out = {}
+    for (const name of Object.keys(screens)) {
+        const path = screens[name]
+        if (/^[A-Za-z0-9_.-]+$/.test(name) && typeof path === "string" && path.indexOf("/") === 0
+                && /\.(png|jpe?g|webp)$/i.test(path))
+            out[name] = path
+    }
+    return out
 }
 
 // A profile's stored state, or null.
@@ -765,6 +783,26 @@ function withAdopted(config, name) {
     const list = config && Array.isArray(config.adopted) ? config.adopted.slice() : []
     if (list.indexOf(name) < 0) list.push(name)
     return list
+}
+
+// The notch's size step was the machine's until round 22, so no stored
+// profile carries one, and entering a profile fills a missing setting with
+// its default. Once, each stored profile gets the step the session shows
+// now - what every profile looked like until then - and keeps its own from
+// there. A profile that already has one is left alone; one without a stored
+// state is built from its template when entered, as before.
+function seedNotchSize(config, size) {
+    const next = JSON.parse(JSON.stringify(config || {}))
+    const profiles = next.profiles && typeof next.profiles === "object" ? next.profiles : {}
+    for (const name of Object.keys(profiles)) {
+        const state = profiles[name] && profiles[name].state
+        if (!state || !state.settings || typeof state.settings !== "object") continue
+        const notch = state.settings.notch && typeof state.settings.notch === "object"
+            ? state.settings.notch : (state.settings.notch = {})
+        if (notch.size === undefined) notch.size = size
+    }
+    next.adopted = withAdopted(next, "notchSizePerProfile")
+    return next
 }
 
 function uniqueId(prefix, taken) {
