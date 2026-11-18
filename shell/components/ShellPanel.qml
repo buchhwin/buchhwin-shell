@@ -351,13 +351,10 @@ PanelWindow {
     // `false` keeps the whole screen, as before (the overview, which draws
     // the screen itself). A panel the user drags around by its title is
     // compact too, until it is dragged (`dragged`, PanelPlaceLogic).
-    //
-    // Not for a panel the user drags (Settings, round 20): going full-screen
-    // at the drag threshold resized the mapped surface under the held button,
-    // the compositor let go of the drag, and the card stayed or jumped. A
-    // movable panel keeps the whole screen while it is open - one buffer of
-    // the screen's size, only then.
-    property bool compactSurface: showCard && !movable
+    // A movable panel too (round 20 tried keeping Settings full-screen while
+    // open for its drag: every hover then repainted a 4K buffer and the whole
+    // desktop stuttered). It goes full-screen at the press instead (`mover`).
+    property bool compactSurface: showCard
     // The surface goes full-screen while the card itself is being resized by
     // its grip, so it can grow under the hand, and once the card has been
     // dragged by its title, so it can go anywhere - for as long as the panel
@@ -860,20 +857,32 @@ PanelWindow {
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 property real fromX: 0
                 property real fromY: 0
-                onPressed: mouse => { fromX = mouse.x; fromY = mouse.y }
+                property bool moving: false
+                // The surface takes the screen at the press, before any
+                // motion (round 20): flipped at the drag threshold it was
+                // resized under the moving pointer and the drag was lost.
+                // The card stays where it is on screen, so the press point
+                // holds; a click alone costs one resize and back.
+                onPressed: mouse => { fromX = mouse.x; fromY = mouse.y; window.dragged = true }
                 onPositionChanged: mouse => {
                     if (!pressed) return
                     // The surface takes the screen for the drag, once it is
                     // one: a click on the title (or the double click that
                     // puts the card back) leaves the compact surface alone.
-                    if (!window.dragged) {
-                        if (Math.abs(mouse.x - fromX) + Math.abs(mouse.y - fromY) < Metrics.dragThreshold) return
-                        window.dragged = true
-                    }
+                    if (Math.abs(mouse.x - fromX) + Math.abs(mouse.y - fromY) < Metrics.dragThreshold && !moving) return
+                    moving = true
                     window.moveX = card.placedX - card.targetX + (mouse.x - fromX)
                     window.moveY = card.placedY - card.targetY + (mouse.y - fromY)
                 }
-                onReleased: window.moved(window.moveX, window.moveY)
+                // Back to the card's own surface at its new place: a full
+                // screen kept for as long as the panel stays open repainted a
+                // 4K buffer for every hover in it.
+                onReleased: {
+                    if (moving) window.moved(window.moveX, window.moveY)
+                    moving = false
+                    window.dragged = false
+                }
+                onCanceled: { moving = false; window.dragged = false }
                 // Back to where the panel places itself.
                 onDoubleClicked: {
                     window.moveX = 0
