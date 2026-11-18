@@ -24,10 +24,6 @@ SettingsSection {
     RowLayout {
         Layout.fillWidth: true
         spacing: Metrics.spaceSm
-        ShellButton {
-            icon: Icons.arrange; text: "Edit layout"; variant: "accent"
-            onClicked: { PanelService.close(); LayoutService.editMode = true }
-        }
         ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
     }
     ShellText {

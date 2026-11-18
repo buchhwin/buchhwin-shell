@@ -542,7 +542,11 @@ Variants {
                     // (editorRoot.chooseTarget): the desktop mode's surface,
                     // or the dock. The dock's segment says when a pick there
                     // switches the dock on first.
-                    SegmentedControl {
+                    // Hidden since round 20: the editor edits what it was
+                        // opened for - the widgets from Super+Alt+E, the dock
+                        // or the notch's size from their Settings pages.
+                        SegmentedControl {
+                        visible: false
                         accessibleName: "What to edit"
                         style: "pill"
                         current: editorRoot.editing

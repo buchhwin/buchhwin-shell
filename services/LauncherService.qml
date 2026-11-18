@@ -154,7 +154,7 @@ Singleton {
         { title: "Desktop mode: notch", keywords: "mode notch island dynamic time modus kerbe insel uhr", icon: "󱂩", run: () => LayoutService.setDesktopMode("notch") },
         { title: "Notch: Island", keywords: "notch preset island pills workspaces status kerbe insel vorlage arbeitsflächen", icon: "󱂩", preset: "island", run: () => LayoutService.applyNotchPreset("island") },
         { title: "Notch: Classic", keywords: "notch preset classic time clock only kerbe klassisch vorlage uhr zeit", icon: "󱂩", preset: "classic", run: () => LayoutService.applyNotchPreset("classic") },
-        { title: "Edit layout", keywords: "widgets pills bar notch editor arrange layout bearbeiten anordnen leiste", icon: Icons.arrange, run: () => { PanelService.close(); LayoutService.editMode = true } },
+        { title: "Arrange widgets", keywords: "widgets pills bar notch editor arrange layout bearbeiten anordnen leiste", icon: Icons.arrange, run: () => { PanelService.close(); LayoutService.editTarget = "widgets"; LayoutService.editMode = true } },
         { title: "Settings", keywords: "settings appearance einstellungen darstellung", icon: Icons.settings, run: () => PanelService.open("settings") },
         { title: "Timer: 5 minutes", keywords: "timer countdown 5 minutes wecker uhr minuten", icon: "󰔛", run: () => TimerService.start(300) },
         { title: "Timer: 10 minutes", keywords: "timer countdown 10 minutes wecker uhr minuten", icon: "󰔛", run: () => TimerService.start(600) },

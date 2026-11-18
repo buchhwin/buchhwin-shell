@@ -142,8 +142,13 @@ ShellRoot {
     IpcHandler {
         id: editorIpc
         target: "editor"
-        function toggle(): void { LayoutService.editMode = !LayoutService.editMode }
-        function open(): void { LayoutService.editMode = true }
+        // Super+Alt+E is the widgets' editor (round 20): the bar and the
+        // notch are arranged in Settings > Bar & notch, with a preview.
+        function toggle(): void {
+            if (!LayoutService.editMode) LayoutService.editTarget = "widgets"
+            LayoutService.editMode = !LayoutService.editMode
+        }
+        function open(): void { LayoutService.editTarget = "widgets"; LayoutService.editMode = true }
         // The editor on the dock's zones (its toolbar's "Dock").
         function dock(): void {
             if (SettingsService.value("dock.enabled") !== true) SettingsService.set("dock.enabled", true)

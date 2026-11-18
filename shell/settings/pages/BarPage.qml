@@ -83,6 +83,9 @@ ColumnLayout {
             + "\n\nWhile the overview is open, what would show in the notch appears below it. When two ask at once the newer one wins."
         visible: LayoutService.notchShown
 
+        // The notch, large, arranged here (round 20): its strip and its
+        // overview, a click to select, a drag to move, x and +.
+        LayoutPreview { Layout.fillWidth: true; target: "notch" }
         SettingRow {
             Layout.fillWidth: true
             label: "Preset"
@@ -105,12 +108,12 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Size"
-            hint: "Drag the notch itself in the layout editor (" + ShortcutService.keyHint("SUPER + ALT + E", true) + "): the strip sideways, the hover overview in both directions"
+            label: "Width"
+            hint: "Drag the notch's edges on the desktop: the strip sideways, the overview both ways"
             ShellButton {
-                text: "Open the editor"
+                text: "Drag on the desktop"
                 icon: Icons.arrange
-                onClicked: { PanelService.close("settings"); LayoutService.editMode = true }
+                onClicked: { PanelService.close("settings"); LayoutService.editTarget = "bar"; LayoutService.editMode = true }
             }
         }
         // notch.screens: every screen by default, as the bar's own list.
@@ -239,9 +242,10 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Bar"
-        hint: "Color and transparency follow Settings > Appearance > Panels. "
-            + ShortcutService.keyHint("SUPER + ALT + E", true) + " drags pills between the zones on the desktop itself; the lists below do the same by hand."
+        hint: "Arranged here: the preview, and each pill's items in the lists below."
         visible: LayoutService.barShown
+
+        LayoutPreview { Layout.fillWidth: true; target: "bar" }
 
         SettingRow {
             label: "Style"

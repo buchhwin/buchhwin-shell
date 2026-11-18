@@ -308,6 +308,10 @@ Singleton {
     readonly property int popupWidth: 380
     // Settings: the page head's icon circle, and how many pages Back remembers.
     readonly property int settingsHeadIcon: 64
+    // A chip of Settings' bar and notch preview (LayoutPreview).
+    readonly property int layoutPreviewChip: 72
+    readonly property int layoutPreviewChipWide: 94
+    readonly property int layoutPreviewOffer: 116
     readonly property int settingsHistory: 30
     // The launcher's simple style (round 20): a fixed card, seven rows of an
     // icon tile, a name and what it is.
