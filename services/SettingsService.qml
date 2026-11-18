@@ -43,6 +43,9 @@ Singleton {
             "digits": "text",
             // The small caps over sections and cards: "interface" or "mono".
             "labelFont": "interface",
+            // The battery in the bar and the notch: its symbol with the
+            // number beside it, or the symbol alone (round 20).
+            "batteryNumber": true,
             // What a good state wears - a battery charging, a tunnel up:
             // "status" the green, "accent" the accent (Colors.positive,
             // Settings > Power). A low battery and every warning keep red

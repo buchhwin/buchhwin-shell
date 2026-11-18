@@ -24,7 +24,9 @@ WidgetBase {
     // and the detail still says what the power is doing.
     // Under the dot look the number alone, in bold dots: the capsule beside
     // it already says what it is a share of.
-    label: !PowerService.hasBattery ? "" : Typography.digitStyle === "dots" ? String(PowerService.percent)
+    // Without the number where Settings > Power says the symbol alone.
+    label: !PowerService.hasBattery || SettingsService.value("appearance.batteryNumber") === false ? ""
+        : Typography.digitStyle === "dots" ? String(PowerService.percent)
         : PowerService.percent + "%"
     digitLabel: true
     digitBold: true

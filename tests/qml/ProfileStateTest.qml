@@ -76,7 +76,7 @@ ShellRoot {
         // decides. A profile's? Add it below. The machine's or the person's?
         // ProfileLogic.GLOBAL_SETTINGS and profile-export.py's DROP.
         const profileOwned = {
-            appearance: ["accent", "accentFromWallpaper", "accentInk", "digits", "labelFont", "appsAccent", "appsFollowTheme", "appsRestoreOnLogout",
+            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "digits", "labelFont", "appsAccent", "appsFollowTheme", "appsRestoreOnLogout",
                          "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "dateOrder", "fontFamily", "fontScale", "iconTheme",
                          "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners", "shortDateNumbers",
                          "statusColors", "theme",

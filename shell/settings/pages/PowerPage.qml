@@ -30,6 +30,19 @@ ColumnLayout {
         title: "Battery"
         description: PowerService.remainingLabel.length ? PowerService.remainingLabel : ""
 
+        SettingRow {
+            Layout.fillWidth: true
+            visible: PowerService.hasBattery
+            label: "In the bar and notch"
+            hint: "The battery's symbol with its number, or the symbol alone"
+            SegmentedControl {
+                Layout.fillWidth: true
+                current: SettingsService.value("appearance.batteryNumber") === false ? "symbol" : "number"
+                options: [{ value: "number", label: "With number" }, { value: "symbol", label: "Symbol only" }]
+                onSelected: value => SettingsService.set("appearance.batteryNumber", value === "number")
+            }
+        }
+
         // Charging, low or the page's ink, as in the control center's Power
         // page: a state colour only when there is a state to show.
         RowLayout {
