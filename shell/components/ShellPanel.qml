@@ -351,7 +351,13 @@ PanelWindow {
     // `false` keeps the whole screen, as before (the overview, which draws
     // the screen itself). A panel the user drags around by its title is
     // compact too, until it is dragged (`dragged`, PanelPlaceLogic).
-    property bool compactSurface: showCard
+    //
+    // Not for a panel the user drags (Settings, round 20): going full-screen
+    // at the drag threshold resized the mapped surface under the held button,
+    // the compositor let go of the drag, and the card stayed or jumped. A
+    // movable panel keeps the whole screen while it is open - one buffer of
+    // the screen's size, only then.
+    property bool compactSurface: showCard && !movable
     // The surface goes full-screen while the card itself is being resized by
     // its grip, so it can grow under the hand, and once the card has been
     // dragged by its title, so it can go anywhere - for as long as the panel

@@ -450,6 +450,30 @@ ShellPanel {
             Layout.fillHeight: true
             spacing: 0
 
+            // Back and forward, fixed over the page (round 20). Their row is
+            // also where the card is taken to move it: the page under it
+            // scrolls and took the press, so a drag up there did nothing on
+            // the right half; the row's empty part leaves it to the strip.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceXs
+                ShellButton {
+                    focusOnTab: false
+                    icon: Icons.back; compact: true; variant: "ghost"
+                    enabledState: root.backPages.length > 0
+                    toolTip: "Back"
+                    onClicked: root.goBack()
+                }
+                ShellButton {
+                    focusOnTab: false
+                    icon: Icons.forward; compact: true; variant: "ghost"
+                    enabledState: root.forwardPages.length > 0
+                    toolTip: "Forward"
+                    onClicked: root.goForward()
+                }
+                Item { Layout.fillWidth: true }
+            }
+
             Flickable {
                 id: contentFlick
                 Layout.fillWidth: true
@@ -464,28 +488,8 @@ ShellPanel {
                     width: contentFlick.width
                     spacing: Metrics.panelGap
 
-                    // Back and forward, then the page's head: its icon in a
-                    // circle and its name, nothing more (round 20). Both scroll
-                    // away with the page.
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Metrics.spaceXs
-                        ShellButton {
-                            focusOnTab: false
-                            icon: Icons.back; compact: true; variant: "ghost"
-                            enabledState: root.backPages.length > 0
-                            toolTip: "Back"
-                            onClicked: root.goBack()
-                        }
-                        ShellButton {
-                            focusOnTab: false
-                            icon: Icons.forward; compact: true; variant: "ghost"
-                            enabledState: root.forwardPages.length > 0
-                            toolTip: "Forward"
-                            onClicked: root.goForward()
-                        }
-                        Item { Layout.fillWidth: true }
-                    }
+                    // The page's head: its icon in a circle and its name,
+                    // nothing more (round 20); it scrolls away with the page.
                     ShellCard {
                         Layout.fillWidth: true
                         implicitHeight: headColumn.implicitHeight + Metrics.spaceXl * 2

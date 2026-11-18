@@ -38,6 +38,16 @@ ColumnLayout {
     // memory only: the desktop followed at once, and the next restart brought
     // the old state back, with no undo.
     function change(callback) { EditLogic.change(LayoutService, callback) }
+    // The widgets switched off, on every display.
+    readonly property var hiddenIds: {
+        const ids = []
+        for (const screen of Quickshell.screens) {
+            const shown = LayoutService.placementIds(screen.name, false)
+            for (const id of LayoutService.placementIds(screen.name, true))
+                if (shown.indexOf(id) < 0 && ids.indexOf(id) < 0) ids.push(id)
+        }
+        return ids
+    }
 
     SettingsSection {
         Layout.fillWidth: true
@@ -53,6 +63,25 @@ ColumnLayout {
             }
             ShellButton { icon: Icons.undo; text: "Undo"; enabledState: LayoutService.undoStack.length > 0; onClicked: LayoutService.undo() }
         }
+        // No list per display here (round 20: it did not help the page):
+        // the widgets are arranged on the desktop. What is switched off - an
+        // update kept the widgets a bar or notch desktop used to hide, off -
+        // comes back with one click.
+        RowLayout {
+            Layout.fillWidth: true
+            visible: page.hiddenIds.length > 0
+            spacing: Metrics.spaceSm
+            ShellText {
+                Layout.fillWidth: true
+                text: page.hiddenIds.length === 1 ? "1 widget is switched off" : page.hiddenIds.length + " widgets are switched off"
+                role: "small"; muted: true; wrapMode: Text.Wrap
+            }
+            ShellButton {
+                text: "Show all"; compact: true
+                enabledState: !LayoutService.readOnly
+                onClicked: page.change(() => page.hiddenIds.forEach(id => LayoutService.updateItem(id, { visible: true })))
+            }
+        }
         ShellText {
             visible: LayoutService.readOnly
             Layout.fillWidth: true
@@ -62,91 +91,5 @@ ColumnLayout {
         }
     }
 
-    Repeater {
-        model: Quickshell.screens
-
-        SettingsSection {
-            id: screenSection
-            required property var modelData
-            readonly property string screenName: modelData.name
-            readonly property var ids: page.revision >= 0 ? LayoutService.placementIds(screenName, true) : []
-            property string addType: "clock"
-            Layout.fillWidth: true
-            title: Quickshell.screens.length > 1 ? "Widgets on " + screenName : "Widgets"
-
-            EmptyState {
-                Layout.fillWidth: true
-                visible: screenSection.ids.length === 0
-                row: true
-                icon: Icons.arrange
-                title: "No widgets on this display yet"
-            }
-            Repeater {
-                model: screenSection.ids
-
-                ColumnLayout {
-                    id: row
-                    required property string modelData
-                    readonly property var entry: LayoutService.item(modelData)
-                    Layout.fillWidth: true
-                    spacing: Metrics.spaceXs
-                    visible: entry !== null
-
-                    ListRow {
-                        focusOnTab: false
-                        interactive: false
-                        Layout.fillWidth: true
-                        icon: row.entry ? page.icon(row.entry) : ""
-                        title: row.entry ? page.label(row.entry) : ""
-                        subtitle: row.entry && row.entry.members !== undefined ? "Group" : ""
-                        RowLayout {
-                            spacing: Metrics.spaceSm
-                            ShellToggle {
-                                checked: row.entry ? row.entry.visible : true
-                                onToggled: value => page.change(() => LayoutService.updateItem(row.modelData, { visible: value }))
-                            }
-                            // Asks first, like the removes on the other
-                            // Settings pages; Undo at the top brings it back.
-                            ShellButton {
-                                icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Remove"
-                                confirm: true; confirmText: "Remove?"
-                                onClicked: page.change(() => LayoutService.removeItem(row.modelData))
-                            }
-                        }
-                    }
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        current: row.entry ? row.entry.style : "minimal"
-                        options: [{ value: "minimal", label: "Minimal" }, { value: "capsule", label: "Capsule" }, { value: "card", label: "Card" }]
-                        onSelected: value => {
-                            // The style it already has is no undo step.
-                            if (row.entry && row.entry.style !== value)
-                                page.change(() => LayoutService.updateItem(row.modelData, { style: value }))
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                ShellSelect {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    options: page.typeOptions
-                    current: screenSection.addType
-                    onSelected: value => screenSection.addType = value
-                }
-                ShellButton {
-                    Layout.alignment: Qt.AlignTop
-                    icon: Icons.add; text: "Add widget"
-                    onClicked: page.change(() => LayoutService.addWidget(screenSection.screenName, screenSection.addType))
-                }
-            }
-        }
-    }
-
-    // The three command widgets, wherever they are placed (bar, notch,
-    // desktop, dashboard): set up here, offered in every picker.
     CommandWidgetsSection { Layout.fillWidth: true }
 }
