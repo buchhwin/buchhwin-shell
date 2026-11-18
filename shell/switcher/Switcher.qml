@@ -203,7 +203,8 @@ PanelWindow {
                         ScreencopyView {
                             id: preview
                             anchors.fill: parent
-                            captureSource: card.toplevel ? card.toplevel.wayland : null
+                            // Its own window only (MinimizeService.captureFor, round 22).
+                            captureSource: card.toplevel ? MinimizeService.captureFor(card.modelData.address) : null
                             constraintSize: Qt.size(width, height)
                             live: window.wanted
                         }

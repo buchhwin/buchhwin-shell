@@ -104,6 +104,9 @@ PanelWindow {
                 id: cardItem
                 required property var modelData
                 readonly property var toplevel: MinimizeService.toplevelFor(modelData.address)
+                // Its own window only (MinimizeService.captureFor: the
+                // titles it reads are this binding's too).
+                readonly property var capture: MinimizeService.captureFor(modelData.address)
                 readonly property string title: DockService.titleOf(modelData.address)
                 readonly property bool minimized: modelData.minimized === true
                 width: Metrics.switcherCardWidth
@@ -147,7 +150,7 @@ PanelWindow {
                             readonly property string key: DockService.previewKey + "/" + cardItem.modelData.address
                             onKeyChanged: { active = false; active = true }
                             sourceComponent: ScreencopyView {
-                                captureSource: cardItem.toplevel ? cardItem.toplevel.wayland : null
+                                captureSource: cardItem.capture
                                 constraintSize: Qt.size(width, height)
                                 live: window.showing
                             }

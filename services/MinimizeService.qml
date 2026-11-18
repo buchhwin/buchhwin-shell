@@ -59,6 +59,18 @@ Singleton {
         const key = Logic.addressOf(address)
         return key.length ? Hyprland.toplevels.values.find(item => addressOf(item) === key) || null : null
     }
+    // The Wayland window to capture for a Hyprland window, only while the
+    // two agree on the title (round 22, the user: dock previews showed other
+    // apps' windows). The two lists pair up through a mapping protocol of
+    // their own; a handle that names another title is not this window's,
+    // and a card without a picture beats one with somebody else's.
+    function captureFor(address) {
+        const toplevel = toplevelFor(address)
+        const wayland = toplevel ? toplevel.wayland : null
+        if (!wayland) return null
+        const hypr = String(toplevel.title || "")
+        return !hypr.length || String(wayland.title || "") === hypr ? wayland : null
+    }
     function focusedWorkspace() {
         return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
     }

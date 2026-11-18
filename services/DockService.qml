@@ -706,7 +706,14 @@ Singleton {
     function showPreview(name, key, rect) {
         if (!previewsOn || !name || !key || !rect || dragKey.length > 0 || PanelService.active.length > 0
             || keyboardScreen.length > 0) return false
-        if (!Preview.wanted(true, itemFor(key, name))) return false
+        // An app without a window to show takes the strip of the one before
+        // away (round 22, the user: the previews were swapped - the pointer
+        // went on from an app with windows to one without, and that app's
+        // icon stood under the other app's windows).
+        if (!Preview.wanted(true, itemFor(key, name))) {
+            if (previewShown && (previewKey !== key || previewScreen !== name)) hidePreview()
+            return false
+        }
         previewHide.stop()
         previewGone.stop()
         previewScreen = name

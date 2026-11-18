@@ -868,6 +868,15 @@ ShellRoot {
             const list = DockService.rectsOn[name] || []
             return app && list[index] ? DockService.openMenu(app.key, name, list[index]) : false
         }
+        // The previews of an app's windows, as the pointer on its icon shows
+        // them (round 22: a check that cannot hover the dock); "" ends them.
+        function preview(index: int): bool {
+            const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
+            const app = DockService.itemsOn(name)[index]
+            const list = DockService.rectsOn[name] || []
+            if (!app || !list[index]) { DockService.dropPreview(); return false }
+            return DockService.showPreview(name, app.key, list[index]) === true
+        }
         function rects(): string { return DockService.describeRects() }
         function get(): string { return DockService.describe() }
     }

@@ -715,7 +715,8 @@ ShellPanel {
                                                 ScreencopyView {
                                                     id: preview
                                                     anchors.fill: parent
-                                                    captureSource: thumb.toplevel ? thumb.toplevel.wayland : null
+                                                    // Its own window only (MinimizeService.captureFor, round 22).
+                                                    captureSource: thumb.toplevel ? MinimizeService.captureFor(thumb.modelData.address) : null
                                                     // Live only under the pointer (round 21, the
                                                     // user: Super+W took a lot; measured nested
                                                     // with three busy windows, the shell 9.4 % CPU
