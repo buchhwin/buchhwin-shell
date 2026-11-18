@@ -554,7 +554,7 @@ ColumnLayout {
                     LevelBar {
                         Layout.fillWidth: true
                         visible: compact && PowerService.hasBattery
-                        compact: true
+                        slim: true
                         level: PowerService.percent / 100
                         fillColor: PowerService.charging ? Colors.positiveFill
                             : PowerService.low ? Colors.danger : Colors.accentFill
@@ -798,7 +798,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: chipRow.widths[2]
                     compact: chipRow.tight
-                    icon: "󰍹"
+                    icon: Icons.monitor
                     title: "Displays"
                     subtitle: Quickshell.screens.length + " connected"
                     showChevron: true

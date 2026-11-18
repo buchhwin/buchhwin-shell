@@ -9,9 +9,12 @@ Item {
     id: root
     property real level: 0
     property color fillColor: Colors.accentFill
-    property bool compact: false
+    // The thinner capsule. Not named `compact`: a caller's own `compact`
+    // read in this item's bindings (`visible: compact`) found this one, and
+    // the control center's battery showed both of its bars.
+    property bool slim: false
     implicitWidth: Metrics.sliderWidth
-    implicitHeight: compact ? Metrics.sliderTrackCompact : Metrics.sliderTrack
+    implicitHeight: slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
 
     Rectangle {
         anchors.fill: parent
