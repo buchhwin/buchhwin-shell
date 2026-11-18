@@ -195,7 +195,7 @@ Singleton {
     readonly property color lockBase: "#15161c"
     readonly property color lockShade: Qt.rgba(0, 0, 0, 0.12)
     readonly property color lockText: "#f5f6f8"
-    readonly property color lockClock: Qt.rgba(1, 1, 1, 0.94)
+    readonly property color lockClock: Qt.rgba(1, 1, 1, lookValues.lockClockAlpha)
     readonly property color lockMuted: Qt.rgba(1, 1, 1, 0.72)
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
     readonly property color lockFieldBorder: Qt.rgba(1, 1, 1, 0.22)
@@ -214,6 +214,18 @@ Singleton {
     // faint for a three-pixel hint at the edge of a translucent panel.
     readonly property color scrollHint: surfaceDark ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(0, 0, 0, 0.26)
     readonly property color knob: "#ffffff"
+    // The knob of a switch that is on: white on the accent, or the ink's
+    // opposite where the accent is the ink (Nothing's white track).
+    readonly property color knobOn: accentFixed ? accentFillText : knob
+    // A tile that is on filled with the accent rather than tinted by it
+    // (Looks.solidOn), and the glyph on it.
+    readonly property bool solidOn: lookValues.solidOn === true
+    // The accent on the lock screen (the avatar disc, a power button asking
+    // to be pressed again): the accent, or white with dark ink where the
+    // look's accent is the ink - a light theme's ink would put a black disc
+    // on the dark capture.
+    readonly property color lockAccent: accentFixed ? lookValues.textDark : accent
+    readonly property color lockAccentText: accentFixed ? lookValues.textLight : accentText
     // What an alpha mask shows through (a list's faded edges): only its
     // opacity counts, the colour is never seen.
     readonly property color maskShown: "#ffffff"

@@ -68,6 +68,7 @@ ShellCard {
     // At icon size the state has nowhere else to go: the switch is gone, so
     // the card is what says on or off.
     highlighted: root.iconOnly && root.checked && root.available
+    solid: Colors.solidOn
 
     // A dimmed tile neither lights up nor answers: without the device there
     // is nothing to switch, and a hover would promise otherwise.
@@ -91,7 +92,7 @@ ShellCard {
         glyph: root.icon
         size: Metrics.iconLg
         // On, the tile is the accent tint: the accent made for it.
-        color: root.highlighted ? Colors.accentOnSoft : root.checked ? Colors.accentForeground : Colors.mutedText
+        color: root.highlighted ? (root.solid ? Colors.accentFillText : Colors.accentOnSoft) : root.checked ? Colors.accentForeground : Colors.mutedText
     }
 
     // ---- stacked: the glyph over the title ------------------------------

@@ -195,9 +195,9 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Colors.accent
+                    color: Colors.lockAccent
                     visible: avatar.status !== Image.Ready
-                    ShellText { anchors.centerIn: parent; text: root.lockState.initial; color: Colors.accentText; font.pixelSize: Typography.avatarInitialSize; font.weight: Typography.semibold }
+                    ShellText { anchors.centerIn: parent; text: root.lockState.initial; color: Colors.lockAccentText; font.pixelSize: Typography.avatarInitialSize; font.weight: Typography.semibold }
                 }
                 RoundedImage {
                     id: avatar
@@ -334,9 +334,9 @@ Item {
                         implicitWidth: Metrics.controlHeight + Metrics.spaceSm
                         implicitHeight: implicitWidth
                         radius: width / 2
-                        color: powerButton.confirming ? Colors.accent : powerMouse.containsMouse ? Colors.lockButton : Colors.lockField
+                        color: powerButton.confirming ? Colors.lockAccent : powerMouse.containsMouse ? Colors.lockButton : Colors.lockField
                         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                        ShellIcon { anchors.centerIn: parent; glyph: powerButton.modelData.glyph; size: Metrics.iconMd; color: powerButton.confirming ? Colors.accentText : Colors.lockText }
+                        ShellIcon { anchors.centerIn: parent; glyph: powerButton.modelData.glyph; size: Metrics.iconMd; color: powerButton.confirming ? Colors.lockAccentText : Colors.lockText }
                         MouseArea {
                             id: powerMouse
                             anchors.fill: parent

@@ -35,7 +35,7 @@ Item {
             radius: width / 2
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? parent.width - width - root.inset : root.inset
-            color: Colors.knob
+            color: root.checked ? Colors.knobOn : Colors.knob
             border.width: Metrics.borderWidth
             border.color: Colors.knobBorder
             scale: root.down ? Effects.knobPressScale : 1

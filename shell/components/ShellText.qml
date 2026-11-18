@@ -8,7 +8,7 @@ Text {
     property bool muted: false
 
     color: muted || role === "caption" || role === "label" ? Colors.mutedText : Colors.text
-    font.family: Typography.family
+    font.family: role === "label" ? Typography.labelFamily : Typography.family
     font.pixelSize: role === "caption" || role === "label" ? Typography.captionSize
         : role === "small" ? Typography.smallSize
         : role === "bodyLarge" ? Typography.bodyLargeSize

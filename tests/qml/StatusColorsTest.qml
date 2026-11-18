@@ -190,6 +190,17 @@ ShellRoot {
             }
         }
 
+        // The Nothing look draws a good state in its ink (Looks.statusInAccent)
+        // and it reads wherever Default's does; red stays for what is bad.
+        put("appearance.look", "nothing")
+        for (const theme of ["dark", "light"])
+            for (const panel of ["auto", "#000000", "#ffffff"]) {
+                look(theme, panel, "#4f8ff7", "status")
+                reads("nothing " + theme + " " + panel)
+                T.ok(hex(Colors.positive) !== hex(Colors.danger), "nothing " + theme + " " + panel + ": good is not red")
+            }
+        put("appearance.look", "default")
+
         look("dark", "auto", "#4f8ff7", "status")
         T.finish("StatusColorsTest")
     }

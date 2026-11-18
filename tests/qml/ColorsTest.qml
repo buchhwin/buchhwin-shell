@@ -221,6 +221,34 @@ ShellRoot {
                  theme + ": a caption on the worst cover keeps 4.5:1")
         }
 
+        // ---- the Nothing look (theme/Looks.js) ----------------------------
+        // Its inks hold where Default's do, on its own panels and on a black
+        // or white panel colour; the accent is the ink, so the swatch chosen
+        // underneath changes nothing; red is for danger alone; and what sits
+        // on its solid accent (a switch's knob, a tile that is on) reads.
+        SettingsService.set("appearance.look", "nothing")
+        for (const theme of ["dark", "light"]) {
+            for (const panel of ["auto", "#000000", "#ffffff"]) {
+                set(theme, panel, "#ef5f67")
+                const label = "nothing " + theme + " " + panel
+                inksHold(label)
+                T.eq(hex(Colors.accent), Colors.surfaceDark ? "#ffffff" : "#111111", label + ": the accent is the ink")
+                T.ok(contrast(Colors.knobOn, Colors.accentFill) >= 3, label + ": the knob of a switch that is on " + hex(Colors.knobOn) + " on " + hex(Colors.accentFill))
+                T.ok(contrast(Colors.accentFillText, Colors.accentFill) >= 4.5, label + ": a glyph on a solid tile")
+            }
+        }
+        set("dark", "auto", "#ef5f67")
+        // Danger starts from Nothing's red and is lifted only as far as words
+        // on a card need (inksHold checks the 4.5:1).
+        T.eq([Colors.accentFixed, Colors.solidOn, Colors.lookValues.dangerDark], [true, true, "#d71921"], "Nothing: a fixed accent, solid tiles, its red for danger")
+        T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#ffffff", "the lock's disc is white with dark ink")
+        set("light", "auto", "#ef5f67")
+        T.eq(hex(Colors.lockAccent), "#ffffff", "in the light theme too: never a black disc on the dark capture")
+        SettingsService.set("appearance.look", "default")
+        set("dark", "auto", "#ef5f67")
+        T.eq([Colors.accentFixed, Colors.solidOn, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, false, "#ffffff", "#ef5f67"],
+             "Default: the swatch, tinted tiles, a white knob, the accent on the lock")
+
         set("dark", "auto", "#4f8ff7")
         SettingsService.set("appearance.panelOpacity", 0.74)
         T.finish("ColorsTest")

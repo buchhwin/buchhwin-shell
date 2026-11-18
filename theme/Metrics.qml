@@ -64,7 +64,8 @@ Singleton {
     // One UI controls are capsules. The shell-corner setting only flattens
     // them: at the default 20 (cornerScale 1) they stay fully round, at 4 they
     // become the same gentle rounding as the panels.
-    readonly property real controlRoundness: Math.min(1, cornerScale)
+    // A look may keep them capsules at any corner setting (Looks.pillControls).
+    readonly property real controlRoundness: Looks.of(SettingsService.look).pillControls ? 1 : Math.min(1, cornerScale)
     function pillRadius(size) { return size / 2 * controlRoundness }
 
     readonly property int borderWidth: 1

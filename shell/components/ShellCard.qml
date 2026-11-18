@@ -10,6 +10,10 @@ Rectangle {
     property bool hovered: false
     property bool pressed: false
     property bool highlighted: false
+    // Highlighted as a solid accent fill rather than a tint - a tile that is
+    // on, where the look asks for it (Colors.solidOn); what sits on it then
+    // takes Colors.accentFillText.
+    property bool solid: false
     // 1 = on a panel, 2 = inside a card.
     property int level: 1
 
@@ -18,11 +22,13 @@ Rectangle {
     readonly property color pressedColor: level >= 2 ? Colors.surface2Pressed : Colors.surface1Pressed
 
     radius: Metrics.radiusCard
-    color: highlighted ? Colors.accentSoft
+    color: highlighted && solid ? Colors.accentFill
+        : highlighted ? Colors.accentSoft
         : interactive && pressed ? pressedColor
         : interactive && hovered ? hoverColor : baseColor
     border.width: Metrics.borderWidth
-    border.color: highlighted ? Colors.accentBorder
+    border.color: highlighted && solid ? Colors.accentFill
+        : highlighted ? Colors.accentBorder
         : level >= 2 ? Colors.borderInner : Colors.border
     scale: interactive && pressed ? Effects.pressScaleWide : 1
 

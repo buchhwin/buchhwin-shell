@@ -76,6 +76,9 @@ Singleton {
 
     // Letter spacing for small upper-case section labels.
     readonly property real captionTracking: Looks.of(SettingsService.look).captionTracking
+    // Those labels' family: the interface font, or the monospace one where
+    // the look sets its small caps that way (Looks.captionMono).
+    readonly property string labelFamily: Looks.of(SettingsService.look).captionMono ? monoFamily : family
     readonly property real clockTracking: 1.0
     readonly property real pillClockTracking: 0.3
     // Notch: small semibold time when collapsed, large light time expanded.

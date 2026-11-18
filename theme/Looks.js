@@ -12,7 +12,8 @@
 //            on white, and only what needs attention (danger, a low battery)
 //            wears Nothing's red -, dot-matrix digits in every clock and
 //            readout (shell/components/DotDigits.qml, no font to install),
-//            rounder corners, tracked small-caps labels, no sheen.
+//            rounder corners, tracked monospace small caps, capsule controls,
+//            solid tiles when on, no sheen.
 // Every value here is a token's raw material; nothing outside theme/ reads
 // this file for a colour (scripts/lib/checks.py style keeps it so).
 var LOOKS = ["default", "nothing"]
@@ -31,7 +32,10 @@ var TABLE = {
         dangerDark: "#f07171", dangerLight: "#c53030",
         notchText: "#f5f5f7",
         statusInAccent: false,
-        radiusScale: 1, digits: "text", sheen: true, captionTracking: 1.4
+        radiusScale: 1, digits: "text", sheen: true, captionTracking: 1.4,
+        // Controls as the corner setting makes them; on tiles the tint; small
+        // caps in the interface font; the lock clock a touch see-through.
+        pillControls: false, solidOn: false, captionMono: false, lockClockAlpha: 0.94
     },
     nothing: {
         title: "Nothing",
@@ -45,7 +49,11 @@ var TABLE = {
         dangerDark: "#d71921", dangerLight: "#b5141c",
         notchText: "#ffffff",
         statusInAccent: true,
-        radiusScale: 1.25, digits: "dots", sheen: false, captionTracking: 1.8
+        radiusScale: 1.25, digits: "dots", sheen: false, captionTracking: 1.8,
+        // Every control a capsule whatever the corner setting, a tile that is
+        // on filled solid (white on black), small caps in the monospace font,
+        // and the lock clock pure white.
+        pillControls: true, solidOn: true, captionMono: true, lockClockAlpha: 1
     }
 }
 
