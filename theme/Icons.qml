@@ -76,6 +76,8 @@ Singleton {
     readonly property string apps: "󰀻"
     // A computer, as a Bluetooth device that is one.
     readonly property string computer: "\u{f07c0}"
+    // Where a floating panel is taken to move it (the editor's side panels).
+    readonly property string dragHandle: "\u{f01db}"
     // A screen: the Displays page, and a wired connection where it is a
     // glyph (Windows draws a wired network as a screen; the bar and the
     // notch draw it themselves, NetworkWidget).

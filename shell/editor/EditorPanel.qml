@@ -24,6 +24,50 @@ Rectangle {
     // Clicks stay in the panel instead of reaching the scrim behind it.
     MouseArea { anchors.fill: parent }
 
+    // Taken by its top and moved aside (round 20: the picker and a widget's
+    // settings lay over the widgets being arranged). The offset lives while
+    // the editor is open, kept inside the editor's window.
+    property real offsetX: 0
+    property real offsetY: 0
+    transform: Translate { x: root.offsetX; y: root.offsetY }
+    MouseArea {
+        id: grip
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        // Over the scrolling content, but only as tall as the padding and
+        // the title: the first control under the title stays clickable.
+        z: 2
+        height: Metrics.panelPadding + (root.title.length > 0 ? Metrics.controlHeight - Metrics.spaceSm : 0)
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        property real fromX: 0
+        property real fromY: 0
+        property real startX: 0
+        property real startY: 0
+        onPressed: mouse => {
+            const at = mapToItem(null, mouse.x, mouse.y)
+            fromX = at.x; fromY = at.y; startX = root.offsetX; startY = root.offsetY
+        }
+        onPositionChanged: mouse => {
+            if (!pressed || !root.parent) return
+            const at = mapToItem(null, mouse.x, mouse.y)
+            const room = root.parent
+            root.offsetX = Math.max(-root.x, Math.min(room.width - root.x - root.width, startX + at.x - fromX))
+            root.offsetY = Math.max(-root.y, Math.min(room.height - root.y - root.height, startY + at.y - fromY))
+        }
+        // A double click puts it back.
+        onDoubleClicked: { root.offsetX = 0; root.offsetY = 0 }
+    }
+    ShellIcon {
+        z: 3
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: Metrics.panelPadding
+        glyph: Icons.dragHandle
+        size: Metrics.iconXs
+        color: Colors.mutedText
+    }
+
     Flickable {
         id: flick
         anchors.fill: parent
