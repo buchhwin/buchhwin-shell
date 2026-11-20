@@ -111,6 +111,18 @@ ShellRoot {
             grid.step(-grid.columns * 6)
             const up = tiles.filter(tile => tile.focused)
             T.ok(up.length === 1 && root.inView(up[0]), "and back up again")
+
+            // The slideshow's ticks only while it runs: a chosen list left
+            // from an earlier run ticked every picture with the rows that
+            // explain the ticks hidden.
+            const ticks = () => root.walk(grid, item => item.picked !== undefined && item.visible, [])
+            SettingsService.set("wallpaper.slideshowSource", "chosen")
+            SettingsService.set("wallpaper.slideshow", false)
+            T.eq(ticks().length, 0, "a chosen list with the slideshow off: no ticks")
+            T.ok(loader.item.children.every(item => item.hint === undefined || item.hint.indexOf("tick") < 0), "and no word of them")
+            SettingsService.set("wallpaper.slideshow", true)
+            T.eq(ticks().length, 40, "the slideshow on: a tick on every picture")
+            SettingsService.set("wallpaper.slideshow", false)
             T.finish("WallpaperPageTest")
         }
     }

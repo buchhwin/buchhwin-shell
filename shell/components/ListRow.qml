@@ -22,10 +22,17 @@ Rectangle {
     // The row the keyboard is standing on, which is not the same thing as the
     // one that is chosen: an open list has both at once.
     property bool highlighted: false
-    // The list's gliding selection (GlideHighlight) stands under this row:
-    // no fill of its own then, only the press dip, so there is one card, not
-    // two. The plain inks stay - the glide is a neutral fill.
-    property bool underBar: false
+    // A row of a list whose selection is a gliding card (GlideHighlight):
+    // no fill of its own, not even under the pointer, only the press dip, so
+    // there is one card, not two - a hovered row beside the glide was the
+    // brighter of the two and read as the selected one. The pointer moves
+    // the glide instead (`pointed`). The plain inks stay - the glide is a
+    // neutral fill.
+    property bool glided: false
+    // With one, the row says `pointed()` when the pointer really moved over
+    // it - not when the row moved under a resting pointer (PointerMotion,
+    // pitfall 97) - and the list moves its selection there.
+    property PointerMotion pointerMotion: null
     property bool active: false
     property bool chevron: false
     // Opt-in keyboard focus. Most lists in the shell are driven by the arrow
@@ -43,6 +50,7 @@ Rectangle {
     default property alias trailing: trailingSlot.data
     signal clicked()
     signal rightClicked()
+    signal pointed()
 
     function activate() { if (root.interactive) root.clicked() }
     // The row's title names a trailing switch or slider that has no name of
@@ -81,7 +89,7 @@ Rectangle {
 
     implicitHeight: compact ? Metrics.controlHeight + Metrics.spaceXs : Metrics.rowHeight
     radius: Metrics.radiusCard
-    color: underBar ? (down ? pressedColor : "transparent")
+    color: glided ? (down ? pressedColor : "transparent")
         : selected ? Colors.accentSoft : down ? pressedColor
         : (interactive && rowMouse.containsMouse) || highlighted ? hoverColor : "transparent"
     scale: down ? Effects.pressScaleWide : 1
@@ -96,6 +104,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: event => event.button === Qt.RightButton ? root.rightClicked() : root.clicked()
+        onPositionChanged: event => { if (root.pointerMotion && root.pointerMotion.moved(rowMouse, event.x, event.y)) root.pointed() }
     }
 
     RowLayout {

@@ -277,22 +277,35 @@ ColumnLayout {
                     clip: true
                     model: root.visibleOptions
                     boundsBehavior: Flickable.StopAtBounds
-                    // So a walk past the fold brings the row into view: the
-                    // view moves the gliding card (the launcher's) itself here,
-                    // at the card's own pace - only the keys walk this list.
+                    // The walk is one card that glides to the row it is on
+                    // (the launcher's), moved by its own binding, never by the
+                    // view: the pointer walks this list too, and a view that
+                    // follows its current item pulls a half-shown row into
+                    // sight under a resting pointer (pitfall 97). A walk by
+                    // the keys or the filter, and the opening, bring the row
+                    // into view from here; the pointer's never does.
                     currentIndex: root.walkIndex
-                    highlightFollowsCurrentItem: true
-                    highlightMoveDuration: Animations.move(Animations.control)
-                    highlightMoveVelocity: -1
-                    highlightResizeDuration: 0
-                    highlight: GlideHighlight { free: true; radius: Metrics.radiusCard; level: 1 }
-                    preferredHighlightBegin: 0
-                    preferredHighlightEnd: height
-                    highlightRangeMode: ListView.ApplyRange
+                    highlightFollowsCurrentItem: false
+                    highlight: GlideHighlight { target: list.currentItem; level: 1 }
+                    property bool pointerWalks: false
+                    // Made with the list, so every opening starts afresh.
+                    PointerMotion { id: motion }
+                    function reveal() {
+                        forceLayout()
+                        if (root.walkIndex >= 0 && count > 0) positionViewAtIndex(Math.min(root.walkIndex, count - 1), ListView.Contain)
+                    }
+                    // After the change has been taken: a filter changes the
+                    // rows and the walk together.
+                    Component.onCompleted: reveal()
+                    Connections {
+                        target: root
+                        function onWalkIndexChanged() { if (!list.pointerWalks) Qt.callLater(list.reveal) }
+                    }
                     // Its own wheel while it has rows to scroll, the page's
                     // once it is at an end.
                     ScrollFeel { view: list }
                     delegate: ListRow {
+                        id: optionRow
                         required property var modelData
                         required property int index
                         width: list.width
@@ -301,7 +314,13 @@ ColumnLayout {
                         // The walk is the glide under the row; the value it
                         // has now a check in the accent (a mark, 3:1 on the glide
                         // too - the accent's words are not 4.5:1 there).
-                        underBar: index === root.walkIndex
+                        glided: true
+                        pointerMotion: motion
+                        onPointed: if (root.walkIndex !== optionRow.index) {
+                            list.pointerWalks = true
+                            root.walked = optionRow.index
+                            list.pointerWalks = false
+                        }
                         ShellIcon {
                             visible: modelData.value === root.current
                             glyph: Icons.check

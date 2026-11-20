@@ -211,6 +211,11 @@ ShellPanel {
                     inset: Metrics.spaceXxs
                     radius: Metrics.radiusInner
                 }
+                PointerMotion { id: pointerMoves }
+                Connections {
+                    target: root
+                    function onOpenedAtChanged() { pointerMoves.reset() }
+                }
 
                 delegate: Item {
                     id: emojiCell
@@ -221,21 +226,17 @@ ShellPanel {
                     // In row after row as the panel opens.
                     transform: Entrance { item: emojiCell; index: Math.floor(emojiCell.index / root.columns); since: root.openedAt }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: Metrics.spaceXxs
-                        radius: Metrics.radiusInner
-                        color: index !== root.selected && cell.containsMouse ? Colors.surface1Hover : "transparent"
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: EmojiService.text(modelData)
-                            color: Colors.text
-                            textFormat: Text.PlainText
-                            font.family: Typography.family
-                            font.pixelSize: Typography.emojiSize
-                            renderType: Typography.renderType
-                        }
+                    // No fill of its own under the pointer: the pointer moves
+                    // the glide, so an arrow key never leaves a tinted cell
+                    // beside it.
+                    Text {
+                        anchors.centerIn: parent
+                        text: EmojiService.text(modelData)
+                        color: Colors.text
+                        textFormat: Text.PlainText
+                        font.family: Typography.family
+                        font.pixelSize: Typography.emojiSize
+                        renderType: Typography.renderType
                     }
 
                     MouseArea {
@@ -243,7 +244,10 @@ ShellPanel {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: root.selected = index
+                        // Only a pointer that moved: a cell scrolled or
+                        // faded in under a resting one is not pointed at
+                        // (PointerMotion, pitfall 97).
+                        onPositionChanged: mouse => { if (pointerMoves.moved(cell, mouse.x, mouse.y)) root.selected = emojiCell.index }
                         onClicked: root.pick(index)
                     }
                 }

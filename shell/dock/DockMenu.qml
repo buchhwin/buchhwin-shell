@@ -131,8 +131,10 @@ ShellPanel {
                                     : modelData.kind === "pin" && modelData.reason === "hidden" ? "Not shown in the app list"
                                     : modelData.kind === "pin" && modelData.enabled === false ? "At most " + LayoutService.dockPinLimit + " apps on the dock" : ""
                                 // The glide stands on the row under the pointer or
-                                // the keys; the row draws none of its own then.
-                                underBar: rowsBox.marked === row
+                                // the keys; no row draws a fill of its own, so a
+                                // row the pointer rests on while the keys walk
+                                // on is not a second card.
+                                glided: true
                                 onPointerOverChanged: if (pointerOver) rowsBox.pointed = row
                                 onActiveFocusChanged: if (activeFocus) rowsBox.pointed = row
                                 transform: Entrance { item: row; index: row.index; since: root.openedAt }

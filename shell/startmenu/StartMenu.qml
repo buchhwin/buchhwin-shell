@@ -304,7 +304,7 @@ ShellPanel {
                 onResultsChanged: if (searching && selection.zone === "results")
                     selection = { zone: "results", index: Math.min(selection.index, Math.max(0, results.length - 1)) }
                 // A selection the keys moved out of sight at home is brought back.
-                onSelectedItemChanged: if (atHome && selectedItem) homeView.reveal(selectedItem)
+                onSelectedItemChanged: if (atHome && selectedItem && !pointerSelects) homeView.reveal(selectedItem)
 
                 // The grids keep their columns however few they hold.
                 readonly property real tileWidth: (width - Metrics.spaceSm * (Metrics.startMenuColumns - 1)) / Metrics.startMenuColumns
@@ -385,6 +385,22 @@ ShellPanel {
                 function moveSelection(key) {
                     selection = Logic.move(selection, key, zones, Metrics.startMenuPage)
                     if (selection.zone === "") selectedItem = null
+                }
+                // The pointer moves the selection over the rows of Frequent,
+                // All apps and the results, as in the launcher and the dock's
+                // menu: the glide is the one card, and Enter runs what it is
+                // on. It never brings a row into view (pitfall 97), and a row
+                // that moves under a resting pointer is not pointed at
+                // (PointerMotion; its first event after a view appears only
+                // takes the place).
+                property bool pointerSelects: false
+                PointerMotion { id: pointerMoves }
+                onRowsSinceChanged: pointerMoves.reset()
+                function point(zone, index) {
+                    if (menu !== null || isSelected(zone, index)) return
+                    pointerSelects = true
+                    selection = { zone: zone, index: index }
+                    pointerSelects = false
                 }
 
                 // Escape: the menu, then the query, then All apps, then the
@@ -802,7 +818,9 @@ ShellPanel {
                                                 Layout.fillWidth: true
                                                 Layout.preferredWidth: 1
                                                 level: 1
-                                                underBar: chosen
+                                                glided: true
+                                                pointerMotion: pointerMoves
+                                                onPointed: face.point("frequent", index)
                                                 transform: Entrance { item: frequentRow; index: face.tileRows + Math.floor(frequentRow.index / Metrics.startMenuFrequentColumns); since: root.openedAt }
                                                 iconSource: LauncherService.iconSource(modelData.icon)
                                                 title: modelData.name || modelData.id
@@ -895,7 +913,7 @@ ShellPanel {
                                 ScrollFeel { view: allList }
                                 readonly property int selectedRow: face.selection.zone === "all"
                                     ? face.allApps.rows.findIndex(row => row.kind === "app" && row.appIndex === face.selection.index) : -1
-                                onSelectedRowChanged: if (selectedRow >= 0) positionViewAtIndex(selectedRow, ListView.Contain)
+                                onSelectedRowChanged: if (selectedRow >= 0 && !face.pointerSelects) positionViewAtIndex(selectedRow, ListView.Contain)
                                 // The selection glides from row to row, the
                                 // launcher's way; never moved by the view (pitfall 97).
                                 currentIndex: selectedRow
@@ -928,7 +946,9 @@ ShellPanel {
                                         visible: !allRow.header && allRow.entry !== null
                                         anchors.fill: parent
                                         level: 1
-                                        underBar: allRow.chosen
+                                        glided: true
+                                        pointerMotion: pointerMoves
+                                        onPointed: face.point("all", allRow.row.appIndex)
                                         iconSource: allRow.entry ? LauncherService.iconSource(allRow.entry.icon) : ""
                                         title: allRow.entry ? allRow.entry.name || allRow.entry.id : ""
                                         subtitle: allRow.entry ? allRow.entry.genericName || "" : ""
@@ -963,7 +983,7 @@ ShellPanel {
                             model: face.results
                             ScrollFeel { view: resultList }
                             readonly property int selectedRow: face.selection.zone === "results" ? face.selection.index : -1
-                            onSelectedRowChanged: if (selectedRow >= 0) positionViewAtIndex(selectedRow, ListView.Contain)
+                            onSelectedRowChanged: if (selectedRow >= 0 && !face.pointerSelects) positionViewAtIndex(selectedRow, ListView.Contain)
                             currentIndex: selectedRow
                             highlightFollowsCurrentItem: false
                             highlight: GlideHighlight { target: resultList.currentItem; level: 1 }
@@ -977,7 +997,9 @@ ShellPanel {
                                 width: resultList.width
                                 level: 1
                                 implicitHeight: modelData.kind === "calculator" ? Metrics.rowHeight + Metrics.spaceLg : Metrics.rowHeight
-                                underBar: chosen
+                                glided: true
+                                pointerMotion: pointerMoves
+                                onPointed: face.point("results", index)
                                 transform: Entrance { item: resultRow; index: resultRow.index; since: face.rowsSince }
                                 icon: modelData.icon || ""
                                 iconSource: modelData.iconSource || ""

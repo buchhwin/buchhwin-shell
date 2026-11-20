@@ -775,6 +775,8 @@ ShellPanel {
                     readonly property real pitch: Metrics.rowHeight + spacing
                     readonly property real room: parent.height - Metrics.spaceSm * 2
                     height: Math.max(pitch, Math.floor((room + spacing) / pitch) * pitch) - spacing
+                    // The rows it shows, which a new query's rows come in over.
+                    readonly property int shownRows: Math.max(1, Math.round((height + spacing) / pitch))
                     model: ScriptModel {
                         values: root.resultRows.keys
                         // A view keeps what it shows where it was while rows
@@ -799,11 +801,27 @@ ShellPanel {
                     // again after all.
                     Connections {
                         target: root
-                        function onSelectedIndexChanged() { list.revealSelected() }
+                        function onSelectedIndexChanged() { if (!list.pointerSelects) list.revealSelected() }
                     }
                     function revealSelected() {
                         forceLayout()
                         if (count > 0) positionViewAtIndex(Math.max(0, Math.min(root.selectedIndex, count - 1)), ListView.Contain)
+                    }
+                    // The pointer moves the selection, as in the simple list,
+                    // so the glide is the one card; never bringing a row into
+                    // view, and never for a row that moved under a resting
+                    // pointer (PointerMotion, pitfall 97).
+                    property bool pointerSelects: false
+                    PointerMotion { id: pointerMoves }
+                    Connections {
+                        target: root
+                        function onOpenedAtChanged() { pointerMoves.reset() }
+                    }
+                    function pointAt(index) {
+                        if (root.selectedIndex === index) return
+                        pointerSelects = true
+                        root.selectedIndex = index
+                        pointerSelects = false
                     }
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: !root.editing
@@ -824,10 +842,14 @@ ShellPanel {
                         // each were a quarter of a row lost over eight of them.
                         // The calculator's row keeps its room for the big result.
                         implicitHeight: entry.kind === "calculator" ? Metrics.rowHeight + Metrics.spaceLg : Metrics.rowHeight
-                        underBar: index === root.selectedIndex
+                        glided: true
+                        pointerMotion: pointerMoves
+                        onPointed: list.pointAt(index)
                         // In one after another as the launcher opens and as
-                        // a new query brings a row (the simple list's).
-                        transform: Entrance { item: resultRow; index: resultRow.index; since: root.openedAt; always: true }
+                        // a new query brings a row (the simple list's), over
+                        // every row it shows: past seven they stood there at
+                        // once while the ones above were still coming.
+                        transform: Entrance { item: resultRow; index: resultRow.index; since: root.openedAt; always: true; limit: list.shownRows }
                         icon: entry.icon || ""
                         iconSource: entry.iconSource || ""
                         title: entry.title || ""

@@ -23,6 +23,12 @@ ShellCard {
     // the keys and a screen reader as well as the mouse, the way QuickTile
     // asks `available` and ShellButton `enabledState`.
     property bool enabledState: true
+    // A chip that switches something on and off (Settings' chip rows) says
+    // so to a screen reader: a check box that is checked while `active`, as
+    // QuickTile does and as the switch rows these chips replaced did. Off,
+    // a chip is a button: the control center's chips open a page, and their
+    // `active` only lights them. Opt-in, for the rows that mean it.
+    property bool toggle: false
     signal clicked()
 
     readonly property bool down: chipMouse.pressed && chipMouse.containsMouse
@@ -32,9 +38,12 @@ ShellCard {
     Keys.onSpacePressed: root.activate()
     Keys.onReturnPressed: root.activate()
     Keys.onEnterPressed: root.activate()
-    Accessible.role: Accessible.Button
+    Accessible.role: root.toggle ? Accessible.CheckBox : Accessible.Button
     Accessible.name: root.title
+    Accessible.checkable: root.toggle
+    Accessible.checked: root.toggle && root.active
     Accessible.onPressAction: root.activate()
+    Accessible.onToggleAction: if (root.toggle) root.activate()
     FocusRing { active: root.activeFocus; controlRadius: root.radius }
 
     interactive: true

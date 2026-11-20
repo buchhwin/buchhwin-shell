@@ -29,6 +29,9 @@ ShellRoot {
     // beside the switch's own 3.9:1.
     property Item headerTile: PanelHeader { icon: "x"; iconTile: true; iconActive: true; title: "Wi-Fi" }
     property Item accentButton: ShellButton { variant: "accent"; text: "Connect" }
+    // The gliding selection on a card, as the start menu, the launcher, the
+    // clipboard and the selects draw it.
+    property Item cardGlide: GlideHighlight { level: 1 }
     function tileOf(header) {
         for (const child of header.children)
             if (child instanceof Rectangle && child.visible) return child
@@ -55,6 +58,13 @@ ShellRoot {
         // a panel and on a card alike: the row under it keeps the plain inks
         // (above), and a select's check, a mark, holds 3:1 on it.
         T.ok(contrast(Colors.accentForeground, Colors.innerBase) >= 3, label + ": the accent check on the glide")
+        // On a card the glide is its own fill, laid on the card: the row's
+        // inks and the check hold there too, and it stands off the card.
+        const glide = Colors.flat(root.cardGlide.color, Colors.cardBase)
+        T.ok(contrast(Colors.text, glide) >= 7 && contrast(Colors.mutedText, glide) >= 4.5,
+             label + ": the inks on the glide on a card " + contrast(Colors.mutedText, glide))
+        T.ok(contrast(Colors.accentForeground, glide) >= 3, label + ": the accent check on the glide on a card")
+        T.ok(contrast(glide, Colors.cardBase) >= 1.08, label + ": the glide stands off the card " + contrast(glide, Colors.cardBase))
         T.ok(contrast(Colors.accentForeground, Colors.contrastBase) >= 4.5, label + ": accent text on a card")
         T.ok(contrast(Colors.accentOnSoft, Colors.softBase) >= 4.5, label + ": accent text on the tint " + hex(Colors.accentOnSoft))
         T.ok(contrast(Colors.mutedOnSoft, Colors.softBase) >= 4.5, label + ": muted text on the tint " + hex(Colors.mutedOnSoft))

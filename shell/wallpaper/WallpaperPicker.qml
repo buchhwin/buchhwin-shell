@@ -379,11 +379,11 @@ ShellPanel {
                             color: Colors.warning
                         }
 
-                        // The slideshow tick, only while the slideshow takes a
-                        // chosen list.
+                        // The slideshow tick, only while the slideshow runs and
+                        // takes a chosen list (Settings shows its rows then).
                         Rectangle {
                             readonly property bool picked: WallpaperService.isInSlideshow(tile.modelData.path)
-                            visible: WallpaperService.slideshowSource === "chosen"
+                            visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.margins: Metrics.spaceXs
@@ -420,7 +420,7 @@ ShellPanel {
 
         ShellText {
             Layout.fillWidth: true
-            text: (WallpaperService.slideshowSource === "chosen"
+            text: (WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
                     ? WallpaperService.slideshowCount + " of " + WallpaperService.images.length
                       + " in the slideshow · " : "")
                 + "Enter sets · Ctrl+F or a right-click marks a favorite · Esc closes"

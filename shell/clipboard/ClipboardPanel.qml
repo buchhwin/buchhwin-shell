@@ -120,14 +120,29 @@ ShellPanel {
                 // moved by its own binding, never by the view (pitfall 97).
                 highlightFollowsCurrentItem: false
                 highlight: GlideHighlight { target: list.currentItem; level: 1 }
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                onCurrentIndexChanged: if (!pointerSelects) positionViewAtIndex(currentIndex, ListView.Contain)
                 ScrollFeel { view: list }
+                // The pointer moves the selection, as in the launcher, so the
+                // glide is the one card; never bringing a row into view, and
+                // never for a row that moved under a resting pointer
+                // (PointerMotion, pitfall 97).
+                property bool pointerSelects: false
+                PointerMotion { id: pointerMoves }
+                Connections {
+                    target: root
+                    function onOpenedAtChanged() { pointerMoves.reset() }
+                }
+                function pointAt(index) {
+                    if (root.currentIndex === index) return
+                    pointerSelects = true
+                    root.currentIndex = index
+                    pointerSelects = false
+                }
 
                 delegate: Rectangle {
                     id: row
                     required property var modelData
                     required property int index
-                    readonly property bool selected: index === root.currentIndex
                     readonly property bool pinned: ClipboardService.isPinned(modelData)
                     // The last pin, with history under it: a line between
                     // the two lists, or a pinned entry and its copy in the
@@ -136,14 +151,14 @@ ShellPanel {
                         && !ClipboardService.isPinned(root.filtered[index + 1])
                     width: list.width
                     implicitHeight: modelData.image ? Metrics.coverSize + Metrics.spaceSm * 2 : Metrics.rowHeight
-                    // The same shape and the same card-aware hover as ListRow, which
-                    // this row cannot be: its image entries carry a wide thumbnail.
+                    // The same shape as ListRow, which this row cannot be: its
+                    // image entries carry a wide thumbnail. No fill of its own,
+                    // not even under the pointer: the pointer moves the glide,
+                    // the one card (plain inks).
                     radius: Metrics.radiusCard
-                    // The selected row stands on the glide (one card, plain inks).
-                    color: !selected && rowMouse.containsMouse ? Colors.surface1Hover : "transparent"
+                    color: "transparent"
                     // In one after another as the panel opens.
                     transform: Entrance { item: row; index: row.index; since: root.openedAt }
-                    Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
                     MouseArea {
                         id: rowMouse
@@ -151,6 +166,7 @@ ShellPanel {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onPositionChanged: mouse => { if (pointerMoves.moved(rowMouse, mouse.x, mouse.y)) list.pointAt(row.index) }
                         // Right-click pins, as it pins an app in the launcher.
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) root.togglePin(row.modelData)

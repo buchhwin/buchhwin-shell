@@ -41,13 +41,16 @@ ColumnLayout {
     // showed two of the seven days and lost its bottom edge to the cell.
     property real cellHeight: 0
     // The days that fit under (or, wide, beside) the current weather, the
-    // place line taken off; -1 outside a grid, all of them. Fewer than three
-    // days are no forecast, and the card gives the room to the rest.
+    // place line taken off; -1 outside a grid, all of them; 0 when not even
+    // today's does. The days that fit are shown from one up: with fewer than
+    // three hidden, nothing took the room, and the Nothing dashboard's card
+    // ended in a blank band two days tall under the hourly strip.
+    readonly property real dailyRoom: cellHeight - (wide ? 0 : nowColumn.implicitHeight + Metrics.spaceLg)
+        - (showLocation ? placeRow.implicitHeight + Metrics.spaceLg : 0) - daily.padding * 2
     readonly property int dailyRows: cellHeight <= 0 || daily.rowPitch <= 0 ? -1
-        : Fit.rowsFor(cellHeight - (wide ? 0 : nowColumn.implicitHeight + Metrics.spaceLg)
-                      - (showLocation ? placeRow.implicitHeight + Metrics.spaceLg : 0)
-                      - daily.padding * 2, daily.rowPitch, daily.spacing)
-    readonly property bool dailyShown: showDaily && (dailyRows < 0 || dailyRows >= 3)
+        : dailyRoom < daily.rowPitch ? 0
+        : Fit.rowsFor(dailyRoom, daily.rowPitch, daily.spacing)
+    readonly property bool dailyShown: showDaily && dailyRows !== 0
     readonly property var current: WeatherService.current
     readonly property string status: WeatherService.status
     // Open-Meteo is asked for miles per hour with Fahrenheit (WeatherLogic's
