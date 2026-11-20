@@ -182,9 +182,17 @@ Item {
     // is on it - and taken down at once for an app that has no windows to show.
     readonly property var labelApp: labelIndex >= 0 && labelIndex < apps.length ? apps[labelIndex] : null
     readonly property bool previewing: DockService.previewsOn && Preview.wanted(true, labelApp)
+    // The app is read from the index here, not through `labelApp`: run from
+    // onLabelIndexChanged, the handler came before that binding had followed
+    // the index (round 22, the user: a quick pass over the dock showed the
+    // icon before's windows over the next icon - the strip went to the new
+    // icon's place, `screenRect` being a plain call, with the old app in it,
+    // and over a windowless app the next one's preview did not come at all).
     function syncPreview() {
         if (!DockService.previewsOn || !screenName.length) return
-        if (labelShown && previewing && !dragging) DockService.showPreview(screenName, labelApp.key, screenRect(labelIndex))
+        const app = labelIndex >= 0 && labelIndex < apps.length ? apps[labelIndex] : null
+        const wanted = DockService.previewsOn && Preview.wanted(true, app)
+        if (labelShown && wanted && !dragging) DockService.showPreview(screenName, app.key, screenRect(labelIndex))
         else if (!labelShown) DockService.releasePreview(screenName)
         else DockService.hidePreview()
     }
