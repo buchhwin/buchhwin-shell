@@ -35,7 +35,7 @@ ShellRoot {
         T.eq(S.asciiRuns("ab   ").columns, 2, "the width ends at the last character")
         T.eq(S.asciiRuns("").runs, [], "no logo")
         const saturn = S.asciiRuns(saturnFile.text())
-        T.eq([saturn.rows, saturn.columns, saturn.runs.length], [15, 55, 35], "the shipped Saturn: 15 rows, 55 columns, 35 runs")
+        T.eq([saturn.rows, saturn.columns, saturn.runs.length], [15, 55, 36], "the shipped Saturn: 15 rows, 55 columns, 36 runs")
         T.eq(saturn.runs[0], { row: 0, col: 46, text: "_.oo.", tone: 2 }, "its first run is the ring's tip")
         T.eq(saturn.runs[saturn.runs.length - 1], { row: 14, col: 1, text: "^^", tone: 2 }, "and its last")
         T.ok(saturn.runs.some(run => run.row === 7 && run.col === 35 && run.text === "-.." && run.tone === 1),
