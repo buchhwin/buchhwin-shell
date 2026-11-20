@@ -508,7 +508,6 @@
       "hoverMode": "click",
       "openDelay": 120,
       "closeDelay": 350,
-      "clickAction": "dashboard",
       "middleAction": "none",
       "swipe": true,
       "panelOrigin": "notch",

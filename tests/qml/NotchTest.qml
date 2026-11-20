@@ -352,9 +352,8 @@ ShellRoot {
         T.eq(N.hoverMayOpen(true, false, false, true), false, "not while the notch shows a notification or a level")
         T.eq([N.hoverMayOpen(false, false, false, false), N.hoverMayOpen(true, true, false, false), N.hoverMayOpen(true, false, true, false)],
              [false, false, false], "nor once the pointer left, during a swipe, or with a panel up")
-        T.eq([N.clickResult("hover", "dashboard"), N.clickResult("hover", "expand"), N.clickResult("hover", "evil"),
-              N.clickResult("click", "dashboard"), N.clickResult("off", "expand")],
-             ["dashboard", "expand", "dashboard", "expand", "dashboard"], "what a click on the collapsed notch does")
+        T.eq([N.clickResult("hover"), N.clickResult("click"), N.clickResult("off"), N.clickResult("evil")],
+             ["expand", "expand", "dashboard", "expand"], "a click opens the overview; the dashboard only where the overview never opens")
         T.eq([N.delay(120, N.OPEN_DELAY), N.delay(-5, N.OPEN_DELAY), N.delay(99999, N.CLOSE_DELAY), N.delay("x", N.CLOSE_DELAY)],
              [120, 0, 2000, 400], "delays clamped, nonsense falls back")
 

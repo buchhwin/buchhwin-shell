@@ -782,8 +782,8 @@ Variants {
                 }
             }
 
-            // Collapsed: a click opens the overview or the dashboard, as the
-            // hover mode and the click action say (NotchLogic.clickResult).
+            // Collapsed: a click opens the overview, or the dashboard where
+            // the overview never opens (NotchLogic.clickResult).
             // The middle and the right button do what their own settings say,
             // nothing unless they are set; unset, they put away a notification
             // the notch shows.

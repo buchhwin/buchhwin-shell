@@ -383,8 +383,10 @@ function pillRadius(height, collapsedRadius, expandedRadius, expanded) {
 }
 
 // ---- how the notch opens -----------------------------------------------------
-// hover: resting the pointer on it opens the overview, a click opens the
-//        dashboard (or the overview, with clickAction "expand")
+// hover: resting the pointer on it opens the overview, and so does a click,
+//        at once (round 23: a click opening the dashboard instead was a
+//        setting nobody wanted - a quick click opened the dashboard where the
+//        pointer meant the overview)
 // click: only a click opens the overview
 // off:   the overview never opens; a click opens the dashboard
 var HOVER_MODES = ["hover", "click", "off"]
@@ -396,7 +398,6 @@ var VISIBILITIES = ["always", "autohide"]
 function visibility(value) {
     return VISIBILITIES.indexOf(value) >= 0 ? value : "always"
 }
-var CLICK_ACTIONS = ["dashboard", "expand"]
 var OPEN_DELAY = { min: 0, max: 1000, fallback: 150 }
 var CLOSE_DELAY = { min: 0, max: 2000, fallback: 400 }
 
@@ -420,12 +421,10 @@ function hoverMayOpen(hovered, swiped, panelsOpen, holding) {
     return hovered === true && swiped !== true && panelsOpen !== true && holding !== true
 }
 
-// What a click on the *collapsed* notch does: "expand", "dashboard" or "".
-function clickResult(mode, action) {
-    const which = hoverMode(mode)
-    if (which === "click") return "expand"
-    if (which === "off") return "dashboard"
-    return CLICK_ACTIONS.indexOf(action) >= 0 ? action : "dashboard"
+// What a click on the *collapsed* notch does: the overview, or the
+// dashboard where the overview never opens ("off").
+function clickResult(mode) {
+    return hoverMode(mode) === "off" ? "dashboard" : "expand"
 }
 
 // What the middle and the right button do on the collapsed notch; the left

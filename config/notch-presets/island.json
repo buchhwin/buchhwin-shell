@@ -77,7 +77,6 @@
     "hoverMode": "hover",
     "openDelay": 120,
     "closeDelay": 350,
-    "clickAction": "dashboard",
     "bodyHeight": 34,
     "bodyRadius": 14,
     "bodyPadding": 22

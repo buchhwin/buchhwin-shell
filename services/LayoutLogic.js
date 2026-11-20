@@ -1168,7 +1168,7 @@ function notchItems(notch, zone) {
 // the user's own live in the layout file beside the notch itself, and unlike
 // it they are global: one library for every profile. Applying one is a single undo step (LayoutService.applyNotchPreset).
 var NOTCH_PRESET_OPTIONS = ["shape", "collapsedWidth", "expandedWidth", "expandedHeight",
-                            "visibility", "hoverMode", "openDelay", "closeDelay", "clickAction", "middleAction", "rightAction", "swipe", "panelOrigin", "accentGlyphs",
+                            "visibility", "hoverMode", "openDelay", "closeDelay", "middleAction", "rightAction", "swipe", "panelOrigin", "accentGlyphs",
                             "bodyHeight", "bodyRadius", "bodyPadding"]
 
 function notchPresetOptions(options) {

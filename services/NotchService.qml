@@ -27,9 +27,8 @@ Singleton {
     readonly property bool expandOnHover: NotchLogic.hoverOpens(hoverMode)
     readonly property int openDelay: NotchLogic.delay(SettingsService.value("notch.openDelay"), NotchLogic.OPEN_DELAY)
     readonly property int closeDelay: NotchLogic.delay(SettingsService.value("notch.closeDelay"), NotchLogic.CLOSE_DELAY)
-    readonly property string clickAction: SettingsService.value("notch.clickAction")
     // What a click on the collapsed notch does: "expand" or "dashboard".
-    readonly property string clickResult: NotchLogic.clickResult(hoverMode, clickAction)
+    readonly property string clickResult: NotchLogic.clickResult(hoverMode)
     // The middle and the right button (NotchLogic.buttonAction): "none" or
     // what they open.
     readonly property string middleAction: NotchLogic.buttonAction(SettingsService.value("notch.middleAction"))
@@ -263,7 +262,7 @@ Singleton {
         const covered = {}
         for (const screen of Quickshell.screens) covered[screen.name] = HyprlandService.fullscreenReport(screen)
         return JSON.stringify({ mode: LayoutService.desktopMode, reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
-                                clickAction: clickAction, openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
+                                openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
                                 presets: LayoutService.notchPresets.length,

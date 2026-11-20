@@ -848,7 +848,7 @@ Singleton {
     // editor, and Ctrl+Z there has to reach them, so an undo step carries them
     // along.
     readonly property var notchKeys: ["notch.visibility", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
-                                      "notch.clickAction", "notch.middleAction", "notch.rightAction", "notch.swipe", "notch.panelOrigin", "notch.accentGlyphs", "notch.reserve",
+                                      "notch.middleAction", "notch.rightAction", "notch.swipe", "notch.panelOrigin", "notch.accentGlyphs", "notch.reserve",
                                       "notch.fullscreen", "notch.shape", "notch.size", "notch.collapsedWidth",
                                       "notch.expandedWidth", "notch.expandedHeight",
                                       "notch.bodyHeight", "notch.bodyRadius", "notch.bodyPadding", "notch.dockDuplicates"]

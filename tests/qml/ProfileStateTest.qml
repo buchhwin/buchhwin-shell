@@ -144,7 +144,7 @@ ShellRoot {
             login: ["accent", "blur", "font", "wallpaper"],
             network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
-            notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "clickAction", "closeDelay",
+            notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "closeDelay",
                     "collapsedWidth", "displayMedia", "displayNotifications", "displayOsd", "dockDuplicates",
                     "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
                     "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],

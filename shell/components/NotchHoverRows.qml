@@ -43,18 +43,6 @@ ColumnLayout {
     }
     SettingRow {
         Layout.fillWidth: true
-        visible: root.mode === "hover"
-        label: "Click"
-        hint: "What a click on the collapsed notch opens"
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: NotchService.clickAction
-            options: [{ value: "dashboard", label: "Dashboard" }, { value: "expand", label: "Overview" }]
-            onSelected: value => root.set("clickAction", value)
-        }
-    }
-    SettingRow {
-        Layout.fillWidth: true
         label: "Panels open"
         hint: NotchService.panelsFromNotch ? "Out of the notch or the pill, which makes way for them"
                                            : "Below the notch or the pill"

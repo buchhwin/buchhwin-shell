@@ -130,15 +130,13 @@ Singleton {
             "visibility": "always",
             // How the overview opens: on hover, only on a click, or never
             // (services/notch/NotchLogic.js). A click on the collapsed notch
-            // opens the dashboard in hover mode, or the overview with
-            // clickAction "expand". The delays are milliseconds before
+            // opens the overview (the dashboard under "off"). The delays are milliseconds before
             // opening and before closing again; NotchLogic.delay clamps them.
             "hoverMode": "hover",
             "openDelay": 150,
             "closeDelay": 400,
-            "clickAction": "dashboard",
             // The middle and the right button on the collapsed notch
-            // (NotchLogic.BUTTON_ACTIONS); the left one is clickAction above.
+            // (NotchLogic.BUTTON_ACTIONS); the left one opens the overview.
             "middleAction": "none",
             // A scroll or swipe over the collapsed notch moves between the
             // date, the strip and what is playing (NotchLogic.swipeSettle).
@@ -604,7 +602,6 @@ Singleton {
         "desktop.launcherStyle": ["simple", "grid"],
         "appearance.digits": ["text", "dots"],
         "appearance.labelFont": ["interface", "mono"],
-        "notch.clickAction": ["dashboard", "expand"],
         "notch.panelOrigin": ["below", "notch"],
         "notch.accentGlyphs": ["off", "overview", "all"],
         "notch.middleAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",

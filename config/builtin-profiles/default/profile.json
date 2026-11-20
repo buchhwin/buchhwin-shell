@@ -474,7 +474,6 @@
       "hoverMode": "hover",
       "openDelay": 150,
       "closeDelay": 400,
-      "clickAction": "dashboard",
       "middleAction": "none",
       "swipe": true,
       "panelOrigin": "below",
