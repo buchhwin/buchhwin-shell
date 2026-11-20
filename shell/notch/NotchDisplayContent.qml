@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../services/appearance/ContrastLogic.js" as Contrast
 
 // What the notch shows while it *is* the display: a glyph on the left and,
 // depending on the kind, a level track or two lines of text on the right.
@@ -18,6 +19,9 @@ Item {
     // A notification opened up by a click: the body wraps instead of eliding.
     property bool open: false
     readonly property string kind: content && content.kind ? content.kind : ""
+    // A critical title in the warning ink lifted to small text's 4.5:1 on the
+    // notch's black: Nothing's red reaches only 4:1, which a glyph may have.
+    readonly property color criticalTitleInk: Contrast.readable(String(Colors.warningOnDark), String(Colors.notch))
     readonly property bool levelled: kind === "osd" && content.level !== undefined
     // A plain level as a ring beside its figure; a stepped one keeps its
     // boxes, which say how many steps there are.
@@ -142,7 +146,7 @@ Item {
                 role: "small"
                 // The figure beside a ring is the reading, so it is set firmly.
                 font.weight: display.ringed ? Typography.semibold : Typography.regular
-                color: display.content && display.content.critical ? Colors.warningOnDark : Colors.notchText
+                color: display.content && display.content.critical ? display.criticalTitleInk : Colors.notchText
                 elide: Text.ElideRight
             }
             ShellText {

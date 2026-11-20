@@ -4,6 +4,7 @@ import qs.services
 import qs.theme
 import qs.shell.widgets
 import qs.shell.components
+import qs.shell.notch
 import "Harness.js" as T
 import "../../services/appearance/ContrastLogic.js" as C
 import "../../services/profile/ProfileLogic.js" as P
@@ -19,7 +20,8 @@ import "../../services/profile/ProfileLogic.js" as P
 // accent a charging battery is that very accent, a low one stays red, and
 // the bar on the charger is the bar off it; a finished fingerprint
 // enrollment (Settings > Lock screen) is a good state too. Under the Nothing
-// look a warning is the look's red (round 23). Only Settings and
+// look a warning is the look's red (round 23), and a critical title in the
+// notch is lifted from it to text's 4.5:1. Only Settings and
 // the panel style are touched, and the widgets are plain WidgetBase: no
 // service with a side effect (pitfall 82).
 ShellRoot {
@@ -62,6 +64,16 @@ ShellRoot {
         }
         // The enrollment's check mark, with the colours it brings itself.
         FingerprintGlyph { id: fingerprint; mode: "done" }
+        // A critical notification as the notch shows it.
+        NotchDisplayContent { id: criticalNote; content: ({ kind: "notification", icon: "x", critical: true, title: "Battery low" }) }
+    }
+    // The items under `item` that `pred` holds for.
+    function find(item, pred, out) {
+        if (!item) return out
+        if (pred(item)) out.push(item)
+        const kids = item.children || []
+        for (let i = 0; i < kids.length; ++i) find(kids[i], pred, out)
+        return out
     }
 
     // A colour property or a "#rrggbb" string as "#rrggbb", without alpha.
@@ -203,6 +215,12 @@ ShellRoot {
                      "nothing " + theme + " " + panel + ": a warning in the look's red")
                 T.ok(contrast(Colors.warning, Colors.contrastBase) >= 4.5 && contrast(Colors.warningOnDark, root.black) >= 3,
                      "nothing " + theme + " " + panel + ": as a word on a card and a glyph on the notch")
+                // A critical notification in the notch: the glyph in the red,
+                // its title (small text) lifted to 4.5:1 on the black.
+                const glyph = find(criticalNote, item => item instanceof ShellIcon, [])[0]
+                const title = find(criticalNote, item => item.text === "Battery low", [])[0]
+                T.ok(glyph && Qt.colorEqual(glyph.color, Colors.warningOnDark) && title && contrast(title.color, root.black) >= 4.5,
+                     "nothing " + theme + " " + panel + ": a critical title in the notch reads, its glyph stays red")
             }
         put("appearance.look", "default")
 

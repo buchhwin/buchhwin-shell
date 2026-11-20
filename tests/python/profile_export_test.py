@@ -82,6 +82,18 @@ for shipped in sorted((ROOT / "config" / "builtin-profiles").glob("*/profile.jso
     carried = [path for path in module.flatten(json.loads(shipped.read_text(encoding="utf-8")).get("settings") or {})
                if module.dropped(path)]
     check(carried == [], "%s carries no global setting: %r" % (shipped.parent.name, carried))
+    dead = [path for path in module.flatten(json.loads(shipped.read_text(encoding="utf-8")).get("settings") or {})
+            if module.removed(path)]
+    check(dead == [], "%s carries no setting of a feature the shell no longer has: %r" % (shipped.parent.name, dead))
+
+# ---- nor what the shell no longer has ------------------------------------------
+# settings.json and layout.json's states keep a removed key until the shell
+# next writes them; the export reads RemovedLogic.REMOVED itself.
+removed_settings = js_list("REMOVED", ROOT / "services" / "settings" / "RemovedLogic.js")
+check(len(removed_settings) > 20 and module.REMOVED == removed_settings,
+      "the export's removed settings are RemovedLogic.REMOVED: %r" % module.REMOVED)
+check(module.removed("audio.micKeyAll") and module.removed("terminal.opacity") and not module.removed("audioX"),
+      "a removed group goes whole, a removed key by its path")
 
 
 def write_json(path, data):
@@ -99,7 +111,9 @@ with tempfile.TemporaryDirectory() as temp:
     settings = {
         "configVersion": 1,
         "appearance": {"accent": "#50e2cb", "accentFromWallpaper": True, "blurStrength": 0.9, "gapsIn": 3,
-                       "theme": "dark"},
+                       "theme": "dark", "appsFollowTheme": True},
+        "calendar": {"eventHint": True},
+        "audio": {"micKeyAll": True},
         "weather": {"enabled": True, "locationName": "Exampletown", "lat": 12.34, "lon": 56.78, "unit": "celsius"},
         "wallpaper": {"path": str(home / "Pictures" / "w.webp"), "folder": str(home / "Pictures" / "Walls"),
                       "recentFolders": str(home / "Pictures")},
@@ -113,7 +127,7 @@ with tempfile.TemporaryDirectory() as temp:
         "clipboard": {"history": False, "maxAgeHours": 24},
         "updates": {"checkHours": 6, "shellAuto": True},
         "drives": {"autoOpen": True},
-        "terminal": {"alacrittyDaemon": False, "fontSize": 12},
+        "terminal": {"alacrittyDaemon": False, "fontSize": 12, "opacity": 0.8},
         "display": {"x11Scale": 1.5},
         "notch": {"headerAdopted": True, "bodyHeight": 32},
         "power": {"lowBatteryLevel": 20, "ac": {"lidAction": "nothing"}},
@@ -167,7 +181,11 @@ with tempfile.TemporaryDirectory() as temp:
     check(launcher.get("pinned") == "org.kde.dolphin.desktop,firefox.desktop", "the launcher's pins are a profile's")
     check(not {"autostart", "clipboard", "updates", "drives"} & set(profile["settings"]),
           "what the login starts, the clipboard history, updates and drives are this machine's")
-    check(profile["settings"]["terminal"] == {"fontSize": 12}, "and so is how Alacritty runs, the terminal's look is not")
+    check("terminal" not in profile["settings"],
+          "how Alacritty runs is this machine's, and the terminal's look rows are gone from the shell")
+    check("appsFollowTheme" not in profile["settings"]["appearance"] and "calendar" not in profile["settings"]
+          and "audio" not in profile["settings"],
+          "a setting of a feature the shell no longer has is not shipped, by its key or its whole group")
     check("display" not in profile["settings"], "the screens are this machine's")
     check(profile["settings"]["notch"] == {"bodyHeight": 32}, "a one-shot marker is this machine's files'")
     check("power" not in profile["settings"], "power - the lid, sleep, the battery - is this machine's")
@@ -226,14 +244,16 @@ with tempfile.TemporaryDirectory() as temp:
         check(not target.exists(), label + ": and writes nothing")
         return answer.get("error", "")
 
-    error = refused("terminal.symbol", "someone@example.org", "email")
+    # Fields the export keeps: one of a removed feature (terminal.symbol) is
+    # not exported at all.
+    error = refused("weather.unit", "someone@example.org", "email")
     check("e-mail" in error, "an e-mail address in a field is named: %r" % error)
     error = refused("launcher.pinned", "/home/someone/bin/tool.desktop", "home")
     check("/home/<user>" in error, "another user's /home path in a field is named: %r" % error)
-    error = refused("terminal.symbol", "12.345, 67.890", "coordinate")
+    error = refused("weather.unit", "12.345, 67.890", "coordinate")
     check("coordinate" in error, "a coordinate pair in a field is named: %r" % error)
     # Put together from pieces, so this file passes the suite's own check.
-    error = refused("terminal.timeFormat", "lat=12." + "345&lon=67." + "890", "coordinate-keys")
+    error = refused("launcher.pinned", "lat=12." + "345&lon=67." + "890", "coordinate-keys")
     check("coordinate" in error, "a coordinate under a lat/lon key is named: %r" % error)
     error = refused("launcher.pinned", str(home / "bin" / "x.desktop"), "own-home")
     check(str(home) in error or "/home" in error or "path under" in error,

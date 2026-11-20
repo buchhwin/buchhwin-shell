@@ -239,6 +239,10 @@ Singleton {
         const now = Date.now()
         const next = Object.assign({}, idleSince)
         for (const id of Object.keys(idleSince)) {
+            // Closed "in the future": the wall clock was set back since. Its
+            // wait starts again from now, or the panel stayed built until the
+            // clock caught up, the timer firing every wait meanwhile.
+            if (idleSince[id] > now) { next[id] = now; continue }
             if (now - idleSince[id] < releaseAfterMs) continue
             if (heldBack(id)) { next[id] = now; continue }
             delete next[id]

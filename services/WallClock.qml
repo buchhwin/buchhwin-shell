@@ -42,9 +42,14 @@ Singleton {
     property double lastWall: Date.now()
 
     function kick() {
+        // Before the re-arm: a minute clock re-enabled on a minute it has not
+        // shown yet (after a resume) sets its date at once, inside the
+        // toggle, and that tick read the stale time as a jump of its own -
+        // a second kick within the `enabled` binding (a binding loop) and
+        // `jumped` twice.
+        lastWall = Date.now()
         ticking = false
         ticking = true
-        lastWall = Date.now()
         // A full step from now: the tick due soon would otherwise read the
         // short way since the kick as a jump of its own.
         if (lockProcess) detector.restart()

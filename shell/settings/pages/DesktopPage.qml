@@ -169,6 +169,7 @@ ColumnLayout {
         title: "Drives"
         scope: "drives.notify"
         hint: "USB sticks, SD cards, external disks, encrypted volumes and MTP phones"
+        keywords: "drives notify when a drive is connected open automatically mount file manager encrypted passphrase show drives warn when the system disk is almost full space free low usb stick sd card external disk mtp phone laufwerke benachrichtigen verbunden automatisch speicherplatz voll festplatte warnen"
         lazyBody: ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true

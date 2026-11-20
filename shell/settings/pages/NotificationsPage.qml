@@ -38,6 +38,10 @@ ColumnLayout {
                             { key: "notifications.suppressGames", label: "Games" },
                             { key: "notifications.suppressSharing", label: "Screen sharing" }]
                     ChipButton {
+                        // A control row's height, as the Dock page's "Show on"; each chip
+                        // is a switch of its own.
+                        compact: true
+                        toggle: true
                         focusOnTab: true
                         required property var modelData
                         title: modelData.label

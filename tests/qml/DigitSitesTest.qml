@@ -69,7 +69,9 @@ ShellRoot {
         running: true
         onTriggered: {
             root.waits += 1
-            if (!SettingsService.loaded && root.waits < 100) return
+            // Up to 12 s: with the suite's tests side by side the settings
+            // came later than 5 s, and a set before they are loaded is lost.
+            if (!SettingsService.loaded && root.waits < 240) return
             running = false
             SettingsService.set("appearance.digits", "text")
             Qt.callLater(root.underDefault)
@@ -83,8 +85,8 @@ ShellRoot {
         T.eq(Typography.besideCapsule(63.4), "63%", "a battery figure beside the capsule keeps its % in the font")
         T.eq(matrices(spaced).length, 0, "and a spaced clock is the font's text")
         SettingsService.set("appearance.digits", "dots")
-        // The lock clock's dot face comes from a Loader: wait until both of
-        // its faces (the clock and its glow) are there - a fixed 200 ms was
+        // The lock clock's dot face comes from a Loader, and every matrix is
+        // an item per dot: wait until all the ones checked below are there - a fixed 200 ms was
         // too short while the whole suite ran beside it (round 23).
         nothingTimer.start()
     }
@@ -96,7 +98,12 @@ ShellRoot {
         property int tries: 0
         onTriggered: {
             tries += 1
-            if (root.matrices(lockClock).length < 2 && tries < 200) return
+            // The layout's first read applies the active profile's settings;
+            // side by side with other tests it can come after the set above
+            // and put the digits back - ask again until they hold.
+            if (Typography.digitStyle !== "dots") SettingsService.set("appearance.digits", "dots")
+            if ((Typography.digitStyle !== "dots" || root.matrices(lockClock).length < 2 || root.shownDigits(level).length < 1 || root.shownDigits(onNotch).length < 1
+                 || root.matrices(spaced).length < 1) && tries < 240) return
             stop()
             root.underNothing()
         }

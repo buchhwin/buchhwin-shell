@@ -70,6 +70,7 @@ GridLayout {
         hint: "Warmer colors in the evening are easier on the eyes"
         description: NightLightService.summary
 
+        keywords: "night light nightlight blue light off always schedule sunset sunrise by the sun color colour temperature low medium strong hours weather location nachtlicht blaulicht farbtemperatur zeitplan sonnenuntergang sonnenaufgang"
         lazyBody: ColumnLayout {
             SegmentedControl {
                 Layout.fillWidth: true
@@ -263,6 +264,7 @@ GridLayout {
         // Most of these are the mode's own; the two that are not say so.
         scope: "appearance.blurStrength"
 
+        keywords: "dim behind panels darken blur translucent transparent shows the windows behind graphics window corners shell corners rounding round the screen corners bezel window borders border width gap gaps between windows screen edge abdunkeln unschärfe transparenz ecken rahmen rahmenbreite abstand bildschirmrand effekte"
         lazyBody: ColumnLayout {
             SettingToggle {
                 Layout.fillWidth: true

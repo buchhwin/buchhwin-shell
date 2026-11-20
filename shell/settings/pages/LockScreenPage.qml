@@ -91,6 +91,7 @@ ColumnLayout {
         title: "The corners"
         hint: "Applies the next time the screen locks."
 
+        keywords: "profile picture avatar initial fastfetch battery and keyboard layout top right sleep restart and shut down power buttons bottom right confirms ecken"
         lazyBody: ColumnLayout {
             Repeater {
                 model: [
@@ -124,6 +125,7 @@ ColumnLayout {
             + (FingerprintService.available && ["on", "off"].indexOf(FingerprintService.polkitState) >= 0
                ? " A password dialog that takes the finger waits ten seconds for it, then asks for the password; the login screen and sudo stay as they are." : "")
 
+        keywords: "use fingerprint automatic on off lid closed docking station reader fprintd pam command copy command password dialogs polkit sudo the way back enroll finger delete start cancel try again done fingerabdruck finger passwortdialog"
         lazyBody: ColumnLayout {
             ListRow {
                 focusOnTab: false
@@ -513,6 +515,7 @@ ColumnLayout {
         hint: "Unlock the lock screen with a YubiKey or another FIDO2 key: its PIN, then a touch. While it is plugged in it is asked first, before the fingerprint; Escape or \"Use password instead\" goes to the password. The login screen, sudo and the keyring stay with the password, and other sign-ins on the key, such as Microsoft's, stay as they are."
             + " Each wrong PIN counts against the key's own tries (8 on a YubiKey); when they run out, its FIDO part has to be reset, which removes those other sign-ins too."
 
+        keywords: "use security key yubikey fido fido2 u2f pam_u2f pin touch token hardware key automatic off set up update add another key turn off tries sicherheitsschlüssel schlüssel"
         lazyBody: ColumnLayout {
             ListRow {
                 focusOnTab: false

@@ -257,8 +257,8 @@ FloatingWindow {
     // (round 20).
     //
     // A page found by a search opens the sections that name what was
-    // searched for - in their title, description, hint or the rows they
-    // have built - and the first where none does. It used to open them all,
+    // searched for - in their title, description, hint, keywords or the
+    // rows they have built - and the first where none does. It used to open them all,
     // which built every lazy body (Theme went back to its 1572 items) and
     // opened Calendar's KDE PIM section, whose accounts poll then ran every
     // 10 s for a weather search. `keepOpen`: the page shown already, whose
@@ -278,9 +278,11 @@ FloatingWindow {
         sections.forEach((section, index) => section.expanded = open.length ? open.indexOf(section.title) >= 0 : index === 0)
     }
     // Every search word is in the section's own words or in a row it has
-    // built (a folded lazy one has none yet).
+    // built. A folded lazy one has built none yet and names its rows in
+    // `keywords` (SettingsSection) - building them all for a search is
+    // what this was to avoid.
     function sectionNames(section, words) {
-        const parts = [section.title, section.description, section.hint]
+        const parts = [section.title, section.description, section.hint, section.keywords || ""]
         const walk = item => {
             for (const child of item.children) {
                 for (const key of ["label", "title", "text", "hint"])

@@ -51,6 +51,7 @@ ColumnLayout {
         title: "Default apps"
         hint: "Used when links and files are opened in this session"
 
+        keywords: "web browser links email mail file manager folders terminal text editor images pictures pdf documents video music archives zip open with mime not set this session from plasma system default follow plasma standard anwendungen standardprogramme öffnen mit"
         lazyBody: ColumnLayout {
             ShellText {
                 Layout.fillWidth: true

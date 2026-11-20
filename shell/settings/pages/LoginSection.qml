@@ -60,6 +60,7 @@ ColumnLayout {
         // that is not a bug to go looking for.
         hint: "Follows the lock screen's design and order: the clock, the date and the keyboard layout"
 
+        keywords: "login screen sddm greeter wallpaper same as the desktop copy blur the background accent and font like the shell accent color hex font family anmeldung anmeldebildschirm hintergrund hintergrundbild akzent farbe schrift schriftart"
         lazyBody: ColumnLayout {
             SettingRow {
                 label: "Wallpaper"

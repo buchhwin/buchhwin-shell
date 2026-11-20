@@ -265,6 +265,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Details"
 
+        keywords: "status wi-fi wifi network ethernet cable lan ip address active vpn kabel ip-adresse aktiv"
         lazyBody: ColumnLayout {
             SettingRow {
                 label: "Status"

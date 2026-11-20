@@ -178,6 +178,7 @@ ColumnLayout {
         title: "System packages"
         hint: DistroService.packagesDescription
 
+        keywords: "packages upgrade update pacman aur paru dnf zypper discover install in discover upgrade in terminal arch news archlinux.org read before the upgrade not checked yet no package updates cached core quickshell hyprland qt local build pacnew pacdiff configuration files copy command pakete aktualisierungen neuigkeiten kern konfigurationsdateien"
         lazyBody: ColumnLayout {
             // Arch: the news newer than the installed packages, above the
             // button that upgrades them - the ones that ask for a manual step

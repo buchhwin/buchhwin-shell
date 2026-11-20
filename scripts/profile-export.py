@@ -17,7 +17,8 @@ look (DROP: at least ProfileLogic.GLOBAL_SETTINGS - where the weather is,
 hidden calendars, histories, onboarding, the screens, the keyboard layout and
 the pointer, power and the fingerprint reader, the clipboard history, what the
 login starts, updates, drives, how Alacritty windows start, the world clock's
-places and the command widgets).
+places and the command widgets) and the settings of features the shell no
+longer has (RemovedLogic.REMOVED).
 The profile in use is exported as it is set now; another one with the state it
 keeps in layout.json (LayoutService, `state`), and one that has none yet is
 refused rather than exported with the settings of the profile in use. Folder
@@ -66,6 +67,18 @@ DROP = {
     "notifications.keepHistory",
     "desktop.worldClocks",
 }
+# Settings of features the shell no longer has (RemovedLogic.REMOVED, read
+# from the shell's own file so the two never part): settings.json and the
+# states in layout.json keep them until the shell next writes either, and an
+# export went on shipping them - dead keys in every profile it wrote.
+def removed_settings():
+    text = (pathlib.Path(__file__).resolve().parent.parent / "services" / "settings" / "RemovedLogic.js").read_text(encoding="utf-8")
+    match = re.search(r"^var REMOVED = \[(.*?)\]", text, re.S | re.M)
+    body = re.sub(r"//[^\n]*", "", match.group(1)) if match else ""
+    return re.findall(r'"([^"]+)"', body)
+
+
+REMOVED = removed_settings()
 # A profile ships its dock only where the dock is on: then its settings and
 # its layout (the zones and the pins) go with it - the pins as desktop ids
 # and the dock's own tokens, never a path or a Citrix id. A profile with the
@@ -153,11 +166,15 @@ def dropped(path):
     return any(path == entry or path.startswith(entry + ".") for entry in DROP)
 
 
+def removed(path):
+    return any(path == entry or path.startswith(entry + ".") for entry in REMOVED)
+
+
 def settings_of(raw, home):
     flat = flatten(raw)
     kept = {}
     for path, value in flat.items():
-        if dropped(path):
+        if dropped(path) or removed(path):
             continue
         if path == "launcher.searchEngine" and value == "custom":
             continue

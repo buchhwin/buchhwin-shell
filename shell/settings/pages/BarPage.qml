@@ -365,6 +365,7 @@ ColumnLayout {
         title: "Workspaces"
         hint: "Which workspaces the workspace pill, the widget and the window overview show."
 
+        keywords: "each monitor its own keep empty workspaces open close show open no gaps fixed number count style numbers dots pills dot for the active one bars pips overview arbeitsflächen offen halten schließen anzahl stil"
         lazyBody: ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true

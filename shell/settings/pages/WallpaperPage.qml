@@ -98,6 +98,7 @@ ColumnLayout {
             title: "Slideshow"
             hint: "Changes the wallpaper automatically."
 
+            keywords: "slideshow interval 5 15 30 60 min minutes order in order random uses all images favorites favourites chosen one folder subfolders pick a folder choose folder default folder rotation diashow intervall reihenfolge zufällig bilder favoriten ordner"
             lazyBody: ColumnLayout {
                 SettingRow {
                     Layout.fillWidth: true
@@ -230,7 +231,7 @@ ColumnLayout {
         // marks work is the hint's.
         description: root.target.length ? "Selection applies to " + root.target : ""
         hint: "All images in the folder. The star marks a favorite; Ctrl+F stars the selected one."
-            + (WallpaperService.slideshowSource === "chosen" ? " The tick picks an image for the slideshow." : "")
+            + (WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen" ? " The tick picks an image for the slideshow." : "")
 
         RowLayout {
             ShellButton { icon: Icons.add; text: "Add images …"; compact: true; onClicked: { PanelService.close("settings"); WallpaperService.importImages() } }
@@ -470,12 +471,13 @@ ColumnLayout {
                             onClicked: WallpaperService.toggleFavourite(thumb.modelData)
                         }
                     }
-                    // The slideshow tick, only while the slideshow is taking a
-                    // chosen list: a control for a question nobody is asking
-                    // is a control in the way.
+                    // The slideshow tick, only while the slideshow runs and
+                    // takes a chosen list (the rows above that say so are
+                    // hidden otherwise): a control for a question nobody is
+                    // asking is a control in the way.
                     Rectangle {
                         readonly property bool picked: WallpaperService.isInSlideshow(thumb.modelData)
-                        visible: WallpaperService.slideshowSource === "chosen"
+                        visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
                         anchors.bottom: parent.bottom
                         anchors.left: parent.left
                         anchors.margins: Metrics.spaceSm

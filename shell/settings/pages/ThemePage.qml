@@ -347,6 +347,7 @@ GridLayout {
         title: "Font"
         hint: "Interface font and monospace font of the shell"
 
+        keywords: "fonts interface monospace digits font dots dot matrix clocks readouts text size small normal large larger scales schrift schriftart textgröße schriftgröße größe ziffern punkte punktmatrix"
         lazyBody: ColumnLayout {
             SettingRow {
                 label: "Interface"
@@ -400,6 +401,7 @@ GridLayout {
         // The mode's own, like the window effects on Appearance.
         scope: "appearance.animationMode"
 
+        keywords: "animations full reduced off animation style balanced snappy bouncy smooth preset windows pop in slide grow workspaces slide & fade fade motion animationen stil federnd fenster arbeitsflächen bewegung"
         lazyBody: ColumnLayout {
             SettingRow {
                 label: "Animations"

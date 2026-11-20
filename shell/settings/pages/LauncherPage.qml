@@ -231,6 +231,7 @@ ColumnLayout {
         title: "Search results"
         hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
 
+        keywords: "lists open windows switch workspace vs code visual studio vscode codium folders git recent files conversions conversion convert units currency exchange rates european central bank qalc fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse"
         lazyBody: ColumnLayout {
             // One row of chips (round 23: five switch rows), each its own
             // key. Exchange rates only go with conversions.
@@ -248,6 +249,10 @@ ColumnLayout {
                                 { key: "launcher.conversions", label: "Conversions" },
                                 { key: "launcher.exchangeRates", label: "Exchange rates" }]
                         ChipButton {
+                            // A control row's height, as the Dock page's "Show on"; each chip
+                            // is a switch of its own.
+                            compact: true
+                            toggle: true
                             focusOnTab: true
                             required property var modelData
                             title: modelData.label
@@ -280,6 +285,7 @@ ColumnLayout {
         title: "Web search"
         hint: "Type ? followed by what you are looking for. An address you type is offered as “Open” without a prefix."
 
+        keywords: "search with engine duckduckgo google startpage wikipedia custom address url %s example suchmaschine adresse suche"
         lazyBody: ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true

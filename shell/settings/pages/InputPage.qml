@@ -174,6 +174,7 @@ ColumnLayout {
         hint: "Swipe with three or four fingers. Switching workspaces follows your fingers; panels open when the swipe ends."
         readonly property bool gesturesOn: SettingsService.value("gestures.enabled")
 
+        keywords: "use gestures three four fingers 3 4 left right up down pinch in out swipe switch workspace overview launcher dashboard control center notifications clipboard history close the open panel fullscreen float close window nothing natural swipe direction gesten wischen richtung"
         lazyBody: ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true

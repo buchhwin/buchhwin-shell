@@ -12,6 +12,14 @@ import "../../services/calendar/CalendarLogic.js" as C
 // 9 h, the monotonic clock untouched, as a resume leaves them): both an hour
 // and a minute clock showed the new time within one detector step.
 ShellRoot {
+    property int jumps: 0
+    property bool tickInToggle: false
+    Connections {
+        target: WallClock
+        function onJumped() { jumps += 1 }
+        // Waiting for a real minute boundary takes longer than a test may.
+        function onTickingChanged() { if (tickInToggle && WallClock.ticking) WallClock.tick() }
+    }
     Component.onCompleted: {
         const minute = 60000
         const t = 1760000000000
@@ -38,6 +46,18 @@ ShellRoot {
         const shown = WallClock.minute
         T.ok(shown instanceof Date && shown.getSeconds() === 0 && Math.abs(Date.now() - shown.getTime()) < 61000,
              "WallClock.minute is the current minute")
+
+        // One kick is one jump (round 23). A minute clock re-armed on a
+        // minute it has not shown yet ticks inside the kick's toggle; the
+        // stand-in below ticks there as it would, with the last tick an hour
+        // back. That tick must not read the stale time as a jump of its own.
+        jumps = 0
+        WallClock.lastWall = Date.now() - 3600000
+        tickInToggle = true
+        WallClock.kick()
+        tickInToggle = false
+        T.eq(jumps, 1, "a kick after an hour's sleep emits jumped once")
+        T.ok(WallClock.ticking, "and the minute clock ticks again")
 
         // The calendar's day after a jump.
         const evening = new Date(2026, 9, 18, 23, 30)

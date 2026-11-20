@@ -182,9 +182,8 @@ and down to close a panel. Pinch to open the launcher.
 - Meetings from Outlook or Google: Settings › Calendar › *Add calendar from a link …* takes a
   published ICS link (read-only, fetched every 15 minutes; anyone with the link can read it).
   A Teams, Meet, Zoom or Webex link in an event gets a *Join* button.
-- Settings › Appearance: *Automatic* can follow sunset and sunrise at the weather place, and
-  Settings › Wallpaper keeps a wallpaper for each theme. Settings › Desktop extras sets the date
-  order.
+- Settings › Theme: *Automatic* can follow sunset and sunrise at the weather place. The order
+  of day and month follows Settings › Desktop extras › Formats.
 - External monitors' brightness: with `ddcutil` installed, Settings › Displays has a slider for each monitor that
   answers DDC/CI, and the brightness keys act on the screen with the focus.
 - `Super` `Ctrl` `R` restarts the shell. If it stops after five crashes in a minute, the screen

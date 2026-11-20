@@ -12,6 +12,13 @@ CardSection {
     // wall of small print. Empty, or a setting of the profile, says nothing.
     property string scope: ""
     hintNote: !section.scope.length ? "" : LayoutService.scopeNote(section.scope)
+    // The words of its rows, for a lazy one (CardSection.lazyBody): folded,
+    // it has built none, and a search for one of them opened the page's
+    // first section instead (SettingsPanel.sectionNames). The rows' labels
+    // and choices and the hint words a search would use, with the German
+    // the page's own keywords carry. tests/python/settings_keywords_test.py
+    // holds them to the rows' labels.
+    property string keywords: ""
     // Opened and closed by its title, as Windows' settings (round 20).
     // Open by itself; Settings closes all but a page's first as the page
     // loads (SettingsPanel.openFirstSection), and a link opens its section.

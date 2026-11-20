@@ -326,7 +326,14 @@ ShellRoot {
                 T.eq([PanelService.demanded.startMenu, Object.keys(PanelService.idleSince)], [true, ["startMenu"]], "not before its time")
                 PanelService.reportIdle("startMenu", false)
                 T.eq(Object.keys(PanelService.idleSince), [], "opened again (or holding a draft): it waits no more")
+                // Closed an hour "from now" (the wall clock set back since):
+                // its wait starts anew from now instead of an hour on.
                 PanelService.reportIdle("startMenu", true)
+                const ahead = Date.now() + 3600000
+                PanelService.idleSince = { startMenu: ahead }
+                PanelService.releaseIdle()
+                T.ok(PanelService.demanded.startMenu === true && PanelService.idleSince.startMenu < ahead - 3000000,
+                     "the wall clock set back: its wait starts again from now")
                 PanelService.idleSince = { startMenu: Date.now() - PanelService.releaseAfterMs - 1 }
                 PanelService.releaseIdle()
                 T.eq([PanelService.demanded.startMenu, Object.keys(PanelService.idleSince)], [undefined, []], "its time up: let go")
