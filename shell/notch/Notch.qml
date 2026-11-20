@@ -512,7 +512,18 @@ Variants {
         // click on a browser tab under an overview opened by hover now selects
         // the tab too, where the catcher ate it. The grab holds the keyboard
         // while it lasts, so Escape closes the overview as well (hitArea).
-        readonly property bool catching: wantExpanded && !NotchService.arranging && PanelService.active.length === 0
+        //
+        // Only for an overview opened by a click (round 22, the user): one the
+        // hover opened closes as the pointer leaves it (`leaveTimer`), as it
+        // did before round 21, and holds neither the keyboard nor the clicks.
+        readonly property bool forcedHere: NotchService.forcedScreens.indexOf(screenName) >= 0
+        readonly property bool catching: wantExpanded && forcedHere && !NotchService.arranging && PanelService.active.length === 0
+        Timer {
+            id: leaveTimer
+            interval: NotchService.closeDelay
+            onTriggered: if (window.hoverExpanded && !window.forcedHere && !hover.hovered && !stripHover.hovered
+                             && !NotchService.arranging) window.collapseOverview()
+        }
         function collapseOverview() {
             hoverExpanded = false
             openTimer.stop()
@@ -751,13 +762,16 @@ Variants {
                         // one is reached through its strip alone.
                         if (window.revealed) window.armed = true
                         pageReturn.stop()
+                        leaveTimer.stop()
                         if (NotchService.expandOnHover && !window.hoverExpanded) openTimer.restart()
                     } else {
                         if (!stripHover.hovered) window.armed = false
                         window.swiped = false
                         openTimer.stop()
-                        // Leaving no longer closes the overview (round 21,
-                        // the user): a click anywhere else does (`catcher`).
+                        // Leaving closes an overview the hover opened (round
+                        // 22, the user); one a click opened waits for a click
+                        // elsewhere (`catching`).
+                        if (window.hoverExpanded && !window.forcedHere) leaveTimer.restart()
                         if (window.page !== 0) pageReturn.restart()
                     }
                 }
