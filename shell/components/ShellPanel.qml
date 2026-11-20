@@ -314,6 +314,10 @@ PanelWindow {
     readonly property real cardTargetHeight: cardHeight > 0 ? Math.min(cardHeight, maxCardHeight) : -1
     readonly property bool wanted: PanelService.active === panelId
     property bool shown: false
+    // When it last opened (Date.now()), for its rows' entrance
+    // (shell/components/Entrance.qml): set before `shown`, so the rows made
+    // for this opening know it as they are made.
+    property real openedAt: 0
     // An unclipped layer over the card, anchored to the window rather than to
     // the card, which clips. What has to leave the card is drawn here: the
     // ghost an arrange surface drags, and its drop marker.
@@ -468,6 +472,7 @@ PanelWindow {
         // flicker. Saying how deep this one wants it is all that is left.
         PanelService.reportScrim(panelId, scrimColor, dismissOnOutsideClick, fromNotch)
         closeTimer.stop()
+        openedAt = Date.now()
         shown = true
         progress.target = 1
         Qt.callLater(focusEntry)

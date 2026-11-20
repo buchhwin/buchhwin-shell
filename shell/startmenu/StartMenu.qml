@@ -289,7 +289,18 @@ ShellPanel {
                 onShownViewChanged: {
                     menu = null
                     selection = shownView === "search" ? { zone: "results", index: 0 } : { zone: "", index: 0 }
+                    // The rows of All apps and of the results come in one
+                    // after another as their view appears (Entrance), once it
+                    // is shown: after this change has been taken.
+                    const shownNow = shownView
+                    Qt.callLater(() => { if (face.shownView === shownNow) face.viewShownAt = Date.now() })
                 }
+                // When the view now shown appeared, or the menu opened.
+                property real viewShownAt: 0
+                readonly property real rowsSince: Math.max(root.openedAt, viewShownAt)
+                // The home's rows of tiles, for the stagger of what follows them.
+                readonly property int tileRows: Math.ceil(tiles.length / Metrics.startMenuColumns)
+                readonly property int frequentRows: Math.ceil(frequentApps.length / Metrics.startMenuFrequentColumns)
                 onResultsChanged: if (searching && selection.zone === "results")
                     selection = { zone: "results", index: Math.min(selection.index, Math.max(0, results.length - 1)) }
                 // A selection the keys moved out of sight at home is brought back.
@@ -692,6 +703,7 @@ ShellPanel {
                                             hovered: tileMouse.containsMouse
                                             pressed: tileMouse.pressed && tileMouse.containsMouse
                                             highlighted: chosen
+                                            transform: Entrance { item: tile; index: Math.floor(tile.index / Metrics.startMenuColumns); since: root.openedAt }
 
                                             ColumnLayout {
                                                 anchors.centerIn: parent
@@ -762,30 +774,42 @@ ShellPanel {
                                     title: "Nothing used often yet"
                                     description: "Apps you open often show up here"
                                 }
-                                GridLayout {
+                                // The selection glides between the rows, the
+                                // launcher's card under the one it is on.
+                                Item {
                                     Layout.fillWidth: true
                                     visible: face.frequentApps.length > 0
-                                    columns: Metrics.startMenuFrequentColumns
-                                    columnSpacing: Metrics.spaceSm
-                                    rowSpacing: Metrics.spaceXxs
-                                    Repeater {
-                                        model: face.frequentApps
-                                        ListRow {
-                                            focusOnTab: false
-                                            id: frequentRow
-                                            required property var modelData
-                                            required property int index
-                                            readonly property bool chosen: face.isSelected("frequent", index)
-                                            onChosenChanged: if (chosen) face.selectedItem = frequentRow
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 1
-                                            level: 1
-                                            selected: chosen
-                                            iconSource: LauncherService.iconSource(modelData.icon)
-                                            title: modelData.name || modelData.id
-                                            subtitle: modelData.genericName || ""
-                                            onClicked: face.launch(modelData)
-                                            onRightClicked: face.openAppMenu(modelData, "frequent", index, frequentRow)
+                                    implicitHeight: frequentGrid.implicitHeight
+                                    GlideHighlight {
+                                        target: face.selection.zone === "frequent" && face.selectedItem && face.selectedItem.parent === frequentGrid
+                                            ? face.selectedItem : null
+                                    }
+                                    GridLayout {
+                                        id: frequentGrid
+                                        width: parent.width
+                                        columns: Metrics.startMenuFrequentColumns
+                                        columnSpacing: Metrics.spaceSm
+                                        rowSpacing: Metrics.spaceXxs
+                                        Repeater {
+                                            model: face.frequentApps
+                                            ListRow {
+                                                focusOnTab: false
+                                                id: frequentRow
+                                                required property var modelData
+                                                required property int index
+                                                readonly property bool chosen: face.isSelected("frequent", index)
+                                                onChosenChanged: if (chosen) face.selectedItem = frequentRow
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 1
+                                                level: 1
+                                                underBar: chosen
+                                                transform: Entrance { item: frequentRow; index: face.tileRows + Math.floor(frequentRow.index / Metrics.startMenuFrequentColumns); since: root.openedAt }
+                                                iconSource: LauncherService.iconSource(modelData.icon)
+                                                title: modelData.name || modelData.id
+                                                subtitle: modelData.genericName || ""
+                                                onClicked: face.launch(modelData)
+                                                onRightClicked: face.openAppMenu(modelData, "frequent", index, frequentRow)
+                                            }
                                         }
                                     }
                                 }
@@ -815,6 +839,7 @@ ShellPanel {
                                             required property int index
                                             readonly property bool chosen: face.isSelected("places", index)
                                             onChosenChanged: if (chosen) face.selectedItem = placeChip
+                                            transform: Entrance { item: placeChip; index: face.tileRows + face.frequentRows + Math.floor(placeChip.index / Metrics.startMenuPlaceColumns); since: root.openedAt }
                                             Layout.preferredWidth: face.placeWidth
                                             compact: true
                                             icon: modelData.glyph
@@ -871,10 +896,16 @@ ShellPanel {
                                 readonly property int selectedRow: face.selection.zone === "all"
                                     ? face.allApps.rows.findIndex(row => row.kind === "app" && row.appIndex === face.selection.index) : -1
                                 onSelectedRowChanged: if (selectedRow >= 0) positionViewAtIndex(selectedRow, ListView.Contain)
+                                // The selection glides from row to row, the
+                                // launcher's way; never moved by the view (pitfall 97).
+                                currentIndex: selectedRow
+                                highlightFollowsCurrentItem: false
+                                highlight: GlideHighlight { target: allList.currentItem; radius: Metrics.radiusCard; level: 1 }
 
                                 delegate: Item {
                                     id: allRow
                                     required property var modelData
+                                    required property int index
                                     readonly property var row: face.allRowByKey[modelData] || null
                                     readonly property bool header: row !== null && row.kind === "header"
                                     readonly property var entry: row && !header ? DesktopEntries.byId(row.id) : null
@@ -882,6 +913,7 @@ ShellPanel {
                                     onChosenChanged: if (chosen) face.selectedItem = allRow
                                     width: allList.width
                                     height: header ? Metrics.controlHeightSm : Metrics.rowHeight
+                                    transform: Entrance { item: allRow; index: allRow.index; since: face.rowsSince }
 
                                     SectionLabel {
                                         visible: allRow.header
@@ -896,7 +928,7 @@ ShellPanel {
                                         visible: !allRow.header && allRow.entry !== null
                                         anchors.fill: parent
                                         level: 1
-                                        selected: allRow.chosen
+                                        underBar: allRow.chosen
                                         iconSource: allRow.entry ? LauncherService.iconSource(allRow.entry.icon) : ""
                                         title: allRow.entry ? allRow.entry.name || allRow.entry.id : ""
                                         subtitle: allRow.entry ? allRow.entry.genericName || "" : ""
@@ -932,6 +964,9 @@ ShellPanel {
                             ScrollFeel { view: resultList }
                             readonly property int selectedRow: face.selection.zone === "results" ? face.selection.index : -1
                             onSelectedRowChanged: if (selectedRow >= 0) positionViewAtIndex(selectedRow, ListView.Contain)
+                            currentIndex: selectedRow
+                            highlightFollowsCurrentItem: false
+                            highlight: GlideHighlight { target: resultList.currentItem; level: 1 }
 
                             delegate: ListRow {
                                 id: resultRow
@@ -942,7 +977,8 @@ ShellPanel {
                                 width: resultList.width
                                 level: 1
                                 implicitHeight: modelData.kind === "calculator" ? Metrics.rowHeight + Metrics.spaceLg : Metrics.rowHeight
-                                selected: chosen
+                                underBar: chosen
+                                transform: Entrance { item: resultRow; index: resultRow.index; since: face.rowsSince }
                                 icon: modelData.icon || ""
                                 iconSource: modelData.iconSource || ""
                                 title: modelData.title

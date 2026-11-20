@@ -785,6 +785,11 @@ ShellPanel {
                         onValuesChanged: list.revealSelected()
                     }
                     currentIndex: root.selectedIndex
+                    // The selection glides from row to row, as in the simple
+                    // list; moved by its own binding, never by the view
+                    // (pitfall 97).
+                    highlightFollowsCurrentItem: false
+                    highlight: GlideHighlight { target: list.currentItem; level: 1 }
                     // The selected row is brought into view when the selection
                     // moves and when a new list comes - from here, never from
                     // the view's own currentIndex, which the view moves itself
@@ -805,6 +810,7 @@ ShellPanel {
                     ScrollFeel { view: list }
 
                     delegate: ListRow {
+                        id: resultRow
                         // The row's key; its result is looked up by it, so a
                         // kept row shows what the key holds now.
                         required property string modelData
@@ -818,7 +824,10 @@ ShellPanel {
                         // each were a quarter of a row lost over eight of them.
                         // The calculator's row keeps its room for the big result.
                         implicitHeight: entry.kind === "calculator" ? Metrics.rowHeight + Metrics.spaceLg : Metrics.rowHeight
-                        selected: index === root.selectedIndex
+                        underBar: index === root.selectedIndex
+                        // In one after another as the launcher opens and as
+                        // a new query brings a row (the simple list's).
+                        transform: Entrance { item: resultRow; index: resultRow.index; since: root.openedAt; always: true }
                         icon: entry.icon || ""
                         iconSource: entry.iconSource || ""
                         title: entry.title || ""

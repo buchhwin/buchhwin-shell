@@ -51,6 +51,10 @@ ShellRoot {
         T.ok(contrast(Colors.mutedText, Colors.cardBase) >= 4.5 && contrast(Colors.mutedText, Colors.innerBase) >= 4.5,
              label + ": muted text on cards " + hex(Colors.mutedText))
         T.ok(contrast(Colors.subtleText, Colors.innerBase) >= 3, label + ": marks on an inner card")
+        // The gliding selection (GlideHighlight) is the inner card's tone on
+        // a panel and on a card alike: the row under it keeps the plain inks
+        // (above), and a select's check, a mark, holds 3:1 on it.
+        T.ok(contrast(Colors.accentForeground, Colors.innerBase) >= 3, label + ": the accent check on the glide")
         T.ok(contrast(Colors.accentForeground, Colors.contrastBase) >= 4.5, label + ": accent text on a card")
         T.ok(contrast(Colors.accentOnSoft, Colors.softBase) >= 4.5, label + ": accent text on the tint " + hex(Colors.accentOnSoft))
         T.ok(contrast(Colors.mutedOnSoft, Colors.softBase) >= 4.5, label + ": muted text on the tint " + hex(Colors.mutedOnSoft))

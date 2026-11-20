@@ -277,9 +277,15 @@ ColumnLayout {
                     clip: true
                     model: root.visibleOptions
                     boundsBehavior: Flickable.StopAtBounds
-                    // So a walk past the fold brings the row into view.
+                    // So a walk past the fold brings the row into view: the
+                    // view moves the gliding card (the launcher's) itself here,
+                    // at the card's own pace - only the keys walk this list.
                     currentIndex: root.walkIndex
                     highlightFollowsCurrentItem: true
+                    highlightMoveDuration: Animations.move(Animations.control)
+                    highlightMoveVelocity: -1
+                    highlightResizeDuration: 0
+                    highlight: GlideHighlight { free: true; radius: Metrics.radiusCard; level: 1 }
                     preferredHighlightBegin: 0
                     preferredHighlightEnd: height
                     highlightRangeMode: ListView.ApplyRange
@@ -292,8 +298,16 @@ ColumnLayout {
                         width: list.width
                         implicitHeight: Metrics.controlHeight
                         title: modelData.label
-                        selected: modelData.value === root.current
-                        highlighted: index === root.walkIndex
+                        // The walk is the glide under the row; the value it
+                        // has now a check in the accent (a mark, 3:1 on the glide
+                        // too - the accent's words are not 4.5:1 there).
+                        underBar: index === root.walkIndex
+                        ShellIcon {
+                            visible: modelData.value === root.current
+                            glyph: Icons.check
+                            size: Metrics.iconSm
+                            color: Colors.accentForeground
+                        }
                         onClicked: { root.selected(modelData.value); root.closeList() }
                     }
                 }

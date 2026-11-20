@@ -76,47 +76,70 @@ ShellPanel {
                     role: "title"
                 }
 
-                Repeater {
-                    model: column.shownRows
-                    ListRow {
-                        id: row
-                        required property var modelData
-                        Layout.fillWidth: true
-                        compact: true
-                        // The windows' titles are the windows' own strings:
-                        // ListRow draws them as plain text.
-                        readonly property string windowTitle: modelData.kind === "window" ? DockService.titleOf(modelData.address) : ""
-                        readonly property bool onTop: modelData.kind === "top" && DockService.keptOnTop(modelData.address)
-                        // A window row is a window, minimized or not (its
-                        // subtitle says which); Restore has a glyph of its own.
-                        icon: modelData.kind === "window" ? Icons.window
-                            : modelData.kind === "minimize" ? Icons.minimize
-                            : modelData.kind === "restore" ? Icons.restore
-                            : modelData.kind === "new" ? Icons.add
-                            : modelData.kind === "action" ? Icons.forward
-                            : modelData.kind === "top" ? Icons.keepOnTop
-                            : modelData.kind === "pin" ? Icons.pin
-                            : modelData.kind === "unpin" ? Icons.unpin
-                            : modelData.kind === "uninstall" ? Icons.remove
-                            : modelData.kind === "close" ? Icons.close : ""
-                        title: modelData.kind === "window" ? (row.windowTitle.length ? row.windowTitle : "Window")
-                            : modelData.kind === "more" ? modelData.count + " more"
-                            : modelData.kind === "minimize" ? (modelData.count > 1 ? "Minimize " + modelData.count + " windows" : "Minimize")
-                            : modelData.kind === "restore" ? (modelData.count > 1 ? "Restore " + modelData.count + " windows" : "Restore")
-                            : modelData.kind === "new" ? "New window"
-                            : modelData.kind === "action" ? modelData.name
-                            : modelData.kind === "top" ? (row.onTop ? "Stop keeping on top" : "Keep on top")
-                            : modelData.kind === "pin" ? "Pin to dock"
-                            : modelData.kind === "unpin" ? "Unpin"
-                            : modelData.kind === "uninstall" ? "Uninstall …"
-                            : modelData.kind === "close" ? (modelData.count > 1 ? "Close " + modelData.count + " windows" : "Close window")
-                            : ""
-                        subtitle: modelData.kind === "window" ? Logic.workspaceLabel(modelData.workspace, modelData.workspaceName,
-                                                                                     modelData.monitor, HyprlandService.blockOrder)
-                            : modelData.kind === "pin" && modelData.reason === "hidden" ? "Not shown in the app list"
-                            : modelData.kind === "pin" && modelData.enabled === false ? "At most " + LayoutService.dockPinLimit + " apps on the dock" : ""
-                        interactive: modelData.kind !== "more" && !(modelData.kind === "pin" && modelData.enabled === false)
-                        onClicked: root.run(modelData, column.entry)
+                // The rows, with the launcher's gliding card under the one
+                // the pointer or the keys are on.
+                Item {
+                    id: rowsBox
+                    Layout.fillWidth: true
+                    implicitHeight: rowsColumn.implicitHeight
+                    // The row last pointed at or walked to, while it still is.
+                    property Item pointed: null
+                    readonly property Item marked: pointed && (pointed.pointerOver || pointed.activeFocus) ? pointed : null
+                    GlideHighlight { target: rowsBox.marked }
+                    ColumnLayout {
+                        id: rowsColumn
+                        width: parent.width
+                        spacing: column.spacing
+                        Repeater {
+                            model: column.shownRows
+                            ListRow {
+                                id: row
+                                required property int index
+                                required property var modelData
+                                Layout.fillWidth: true
+                                compact: true
+                                // The windows' titles are the windows' own strings:
+                                // ListRow draws them as plain text.
+                                readonly property string windowTitle: modelData.kind === "window" ? DockService.titleOf(modelData.address) : ""
+                                readonly property bool onTop: modelData.kind === "top" && DockService.keptOnTop(modelData.address)
+                                // A window row is a window, minimized or not (its
+                                // subtitle says which); Restore has a glyph of its own.
+                                icon: modelData.kind === "window" ? Icons.window
+                                    : modelData.kind === "minimize" ? Icons.minimize
+                                    : modelData.kind === "restore" ? Icons.restore
+                                    : modelData.kind === "new" ? Icons.add
+                                    : modelData.kind === "action" ? Icons.forward
+                                    : modelData.kind === "top" ? Icons.keepOnTop
+                                    : modelData.kind === "pin" ? Icons.pin
+                                    : modelData.kind === "unpin" ? Icons.unpin
+                                    : modelData.kind === "uninstall" ? Icons.remove
+                                    : modelData.kind === "close" ? Icons.close : ""
+                                title: modelData.kind === "window" ? (row.windowTitle.length ? row.windowTitle : "Window")
+                                    : modelData.kind === "more" ? modelData.count + " more"
+                                    : modelData.kind === "minimize" ? (modelData.count > 1 ? "Minimize " + modelData.count + " windows" : "Minimize")
+                                    : modelData.kind === "restore" ? (modelData.count > 1 ? "Restore " + modelData.count + " windows" : "Restore")
+                                    : modelData.kind === "new" ? "New window"
+                                    : modelData.kind === "action" ? modelData.name
+                                    : modelData.kind === "top" ? (row.onTop ? "Stop keeping on top" : "Keep on top")
+                                    : modelData.kind === "pin" ? "Pin to dock"
+                                    : modelData.kind === "unpin" ? "Unpin"
+                                    : modelData.kind === "uninstall" ? "Uninstall …"
+                                    : modelData.kind === "close" ? (modelData.count > 1 ? "Close " + modelData.count + " windows" : "Close window")
+                                    : ""
+                                subtitle: modelData.kind === "window" ? Logic.workspaceLabel(modelData.workspace, modelData.workspaceName,
+                                                                                             modelData.monitor, HyprlandService.blockOrder)
+                                    : modelData.kind === "pin" && modelData.reason === "hidden" ? "Not shown in the app list"
+                                    : modelData.kind === "pin" && modelData.enabled === false ? "At most " + LayoutService.dockPinLimit + " apps on the dock" : ""
+                                // The glide stands on the row under the pointer or
+                                // the keys; the row draws none of its own then.
+                                underBar: rowsBox.marked === row
+                                onPointerOverChanged: if (pointerOver) rowsBox.pointed = row
+                                onActiveFocusChanged: if (activeFocus) rowsBox.pointed = row
+                                transform: Entrance { item: row; index: row.index; since: root.openedAt }
+                                interactive: modelData.kind !== "more" && !(modelData.kind === "pin" && modelData.enabled === false)
+                                onClicked: root.run(modelData, column.entry)
+                            }
+                        }
                     }
                 }
             }

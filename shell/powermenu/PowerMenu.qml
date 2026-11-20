@@ -90,6 +90,9 @@ ShellPanel {
                         hovered: tileMouse.containsMouse
                         pressed: tileMouse.pressed && tileMouse.containsMouse
                         highlighted: root.focusIndex === index
+                        // In one after another as the menu opens, as the
+                        // launcher's rows come in.
+                        transform: Entrance { item: tile; index: tile.index; since: root.openedAt }
 
                         ColumnLayout {
                             anchors.centerIn: parent

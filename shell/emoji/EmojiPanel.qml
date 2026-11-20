@@ -197,19 +197,35 @@ ShellPanel {
                 cellHeight: Metrics.emojiCell
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollFeel { view: grid }
+                // The selection glides from cell to cell, as the launcher's
+                // from row to row (no mark: a cell is no row); moved by its own
+                // binding, never by the view (pitfall 97).
+                currentIndex: root.selected
+                highlightFollowsCurrentItem: false
+                highlight: GlideHighlight {
+                    target: grid.currentItem
+                    // Over the card, as the rows' glide on a panel: a cell
+                    // holds no words to keep readable, and the inner card's
+                    // tone alone was too faint around an emoji.
+                    mark: false
+                    inset: Metrics.spaceXxs
+                    radius: Metrics.radiusInner
+                }
 
                 delegate: Item {
+                    id: emojiCell
                     required property var modelData
                     required property int index
                     width: grid.cellWidth
                     height: grid.cellHeight
+                    // In row after row as the panel opens.
+                    transform: Entrance { item: emojiCell; index: Math.floor(emojiCell.index / root.columns); since: root.openedAt }
 
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: Metrics.spaceXxs
                         radius: Metrics.radiusInner
-                        color: index === root.selected ? Colors.accentSoft
-                            : cell.containsMouse ? Colors.surface1Hover : "transparent"
+                        color: index !== root.selected && cell.containsMouse ? Colors.surface1Hover : "transparent"
 
                         Text {
                             anchors.centerIn: parent

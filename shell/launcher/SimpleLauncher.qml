@@ -17,12 +17,6 @@ ColumnLayout {
     spacing: Metrics.spaceMd
 
     readonly property real rowPitch: Metrics.launcherSimpleRow + Metrics.spaceXxs
-    // Opened again: the rows play their entrance once more.
-    property int opening: 0
-    Connections {
-        target: simple.launcher
-        function onWantedChanged() { if (simple.launcher.wanted) simple.opening++ }
-    }
 
     // ---- the search line ------------------------------------------------
     RowLayout {
@@ -102,26 +96,7 @@ ColumnLayout {
             // sight, and with the hover selecting rows that slid under a
             // resting pointer, a wheel scroll near the edge fought itself.
             highlightFollowsCurrentItem: false
-            highlight: Rectangle {
-                visible: list.currentItem !== null
-                y: list.currentItem ? list.currentItem.y : 0
-                width: list.width
-                height: Metrics.launcherSimpleRow
-                Behavior on y {
-                    enabled: Animations.motionEnabled
-                    NumberAnimation { duration: Animations.control; easing.type: Animations.easing }
-                }
-                radius: Metrics.radiusMd
-                color: Colors.surface2
-                Rectangle {
-                    x: Metrics.spaceXxs
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Metrics.launcherSimpleMark
-                    height: parent.height * 0.42
-                    radius: width / 2
-                    color: Colors.accentFill
-                }
-            }
+            highlight: GlideHighlight { target: list.currentItem }
             // The selected row is brought into view when the keys move the
             // selection and when a new list comes, never when the pointer
             // chose it. From the selection, not the view's currentIndex, and
@@ -154,30 +129,9 @@ ColumnLayout {
                 width: list.width
                 height: Metrics.launcherSimpleRow
 
-                // The entrance: in from a little lower, one row after another.
-                property real shift: 0
-                opacity: 1
-                transform: Translate { y: row.shift }
-                function enter() {
-                    if (!Animations.motionEnabled || row.index >= Metrics.launcherSimpleRows) return
-                    entrance.stop()
-                    row.opacity = 0
-                    row.shift = Metrics.spaceMd
-                    entrance.start()
-                }
-                Component.onCompleted: enter()
-                Connections {
-                    target: simple
-                    function onOpeningChanged() { row.enter() }
-                }
-                SequentialAnimation {
-                    id: entrance
-                    PauseAnimation { duration: Math.max(0, row.index) * Animations.stagger }
-                    ParallelAnimation {
-                        NumberAnimation { target: row; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easingEnter }
-                        NumberAnimation { target: row; property: "shift"; to: 0; duration: Animations.control; easing.type: Animations.easingEnter }
-                    }
-                }
+                // The entrance: in from a little lower, one row after another,
+                // as the launcher opens and as a new query brings a row.
+                transform: Entrance { item: row; index: row.index; since: simple.launcher.openedAt; always: true }
 
                 RowLayout {
                     anchors.fill: parent

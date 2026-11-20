@@ -22,6 +22,10 @@ Rectangle {
     // The row the keyboard is standing on, which is not the same thing as the
     // one that is chosen: an open list has both at once.
     property bool highlighted: false
+    // The list's gliding selection (GlideHighlight) stands under this row:
+    // no fill of its own then, only the press dip, so there is one card, not
+    // two. The plain inks stay - the glide is a neutral fill.
+    property bool underBar: false
     property bool active: false
     property bool chevron: false
     // Opt-in keyboard focus. Most lists in the shell are driven by the arrow
@@ -68,6 +72,8 @@ Rectangle {
     FocusRing { active: root.activeFocus; controlRadius: root.radius }
 
     readonly property bool down: interactive && rowMouse.pressed && rowMouse.containsMouse
+    // The pointer is on it (a menu whose glide follows the pointer).
+    readonly property bool pointerOver: interactive && rowMouse.containsMouse
     readonly property color hoverColor: level >= 2 ? Colors.surface2Hover
         : level === 1 ? Colors.surface1Hover : Colors.hover
     readonly property color pressedColor: level >= 2 ? Colors.surface2Pressed
@@ -75,7 +81,8 @@ Rectangle {
 
     implicitHeight: compact ? Metrics.controlHeight + Metrics.spaceXs : Metrics.rowHeight
     radius: Metrics.radiusCard
-    color: selected ? Colors.accentSoft : down ? pressedColor
+    color: underBar ? (down ? pressedColor : "transparent")
+        : selected ? Colors.accentSoft : down ? pressedColor
         : (interactive && rowMouse.containsMouse) || highlighted ? hoverColor : "transparent"
     scale: down ? Effects.pressScaleWide : 1
     Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }

@@ -116,7 +116,10 @@ ShellPanel {
                 model: root.shown ? root.filtered : []
                 currentIndex: root.currentIndex
                 boundsBehavior: Flickable.StopAtBounds
-                highlightMoveDuration: Animations.hover
+                // The selection glides from row to row, the launcher's way;
+                // moved by its own binding, never by the view (pitfall 97).
+                highlightFollowsCurrentItem: false
+                highlight: GlideHighlight { target: list.currentItem; level: 1 }
                 onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
                 ScrollFeel { view: list }
 
@@ -136,7 +139,10 @@ ShellPanel {
                     // The same shape and the same card-aware hover as ListRow, which
                     // this row cannot be: its image entries carry a wide thumbnail.
                     radius: Metrics.radiusCard
-                    color: selected ? Colors.accentSoft : rowMouse.containsMouse ? Colors.surface1Hover : "transparent"
+                    // The selected row stands on the glide (one card, plain inks).
+                    color: !selected && rowMouse.containsMouse ? Colors.surface1Hover : "transparent"
+                    // In one after another as the panel opens.
+                    transform: Entrance { item: row; index: row.index; since: root.openedAt }
                     Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
                     MouseArea {
@@ -163,10 +169,7 @@ ShellPanel {
                             Layout.preferredWidth: Metrics.iconLg
                             glyph: row.pinned ? Icons.pin : "󰦨"
                             size: Metrics.iconMd
-                            // On the selected row's tint: the inks measured on
-                            // it (accentForeground and mutedText are measured
-                            // on cards, and the tint takes contrast away).
-                            color: row.selected ? Colors.accentOnSoft : Colors.mutedText
+                            color: Colors.mutedText
                         }
                         Rectangle {
                             visible: row.modelData.image
@@ -191,7 +194,7 @@ ShellPanel {
                             Layout.fillWidth: true
                             text: row.modelData.image ? row.modelData.text : row.modelData.text.replace(/\s+/g, " ")
                             muted: row.modelData.image
-                            color: !muted ? Colors.text : row.selected ? Colors.mutedOnSoft : Colors.mutedText
+                            color: muted ? Colors.mutedText : Colors.text
                         }
                         // A pinned picture has no glyph to say so; the mark
                         // goes beside its text instead.
@@ -199,13 +202,13 @@ ShellPanel {
                             visible: row.pinned && row.modelData.image
                             glyph: Icons.pin
                             size: Metrics.iconSm
-                            color: row.selected ? Colors.accentOnSoft : Colors.mutedText
+                            color: Colors.mutedText
                         }
                         ShellText {
                             visible: root.refusedId.length > 0 && root.refusedId === row.modelData.id && !row.pinned
                             text: "At most " + ClipboardService.pinLimit + " pinned"
                             role: "small"
-                            color: row.selected ? Colors.mutedOnSoft : Colors.mutedText
+                            color: Colors.mutedText
                         }
                         // Deleted for good - `cliphist delete` and the
                         // thumbnail - so the trash can (Icons.remove), not the
