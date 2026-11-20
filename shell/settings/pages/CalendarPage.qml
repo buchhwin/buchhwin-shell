@@ -82,7 +82,7 @@ ColumnLayout {
         title: "Source"
         // Whether the dashboard's new events can go into them depends on the
         // distribution: they are written through KDE's Akonadi Python
-        // bindings, which Fedora packages and Arch and openSUSE Leap do not
+        // bindings, which Fedora packages and Arch does not
         // (CalendarService.writerState, asked once when the calendar starts).
         hint: CalendarService.writerReady
             ? "Reads the KDE calendars, like the Plasma clock, and new events from the dashboard go into them. Google accounts and other calendars are set up in Merkuro (KDE)."

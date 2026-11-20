@@ -1,8 +1,8 @@
 # Hyprland patches
 
-Applied by `install/build-hyprland-leap.sh` to a clean checkout of the pinned
-Hyprland before building. Adding, changing or removing one makes the build out
-of date (the build record keeps each patch's hash), so the next run rebuilds.
+For a Hyprland you build yourself: apply them to a clean checkout of the
+matching Hyprland release before building. The shell's own installers do not
+build Hyprland; Arch and Fedora install it as a package.
 
 - `0001-xwayland-cursor-monitor-scale.patch` (Hyprland 0.56.2): with
   `xwayland:force_zero_scaling` the X server draws in physical pixels, but its
@@ -18,4 +18,4 @@ of date (the build record keeps each patch's hash), so the next run rebuilds.
   the installed headers at the first login after an upgrade: a package upgrade
   used to drop a patched build, and the pointer was too big again until
   Hyprland was rebuilt. This patch does not apply to 0.57 (the cursor code was
-  rewritten); a home-built Hyprland needs it ported, and then loads no plugin.
+  rewritten); a self-built Hyprland needs it ported.

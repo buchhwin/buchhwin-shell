@@ -5,8 +5,6 @@ set -euo pipefail
 #   scripts/test.sh            static checks and QML/JS unit tests
 #   scripts/test.sh --session  additionally load the shell in a nested Hyprland
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
-# shellcheck source=lib/hyprland-prefix.sh
-if [[ -r "$project_dir/scripts/lib/hyprland-prefix.sh" ]]; then source "$project_dir/scripts/lib/hyprland-prefix.sh"; fi
 strict_style=${BUCHHWIN_STRICT_STYLE:-1}
 
 # A section that needs a binary this machine does not have is **named**, here
@@ -52,7 +50,7 @@ python3 "$project_dir/scripts/lib/checks.py" binds
 python3 "$project_dir/scripts/lib/checks.py" hypr
 # Hyprland 0.57 reads every config file as Lua: hyprland.conf fails on its
 # first comment there, and a nested session cannot start with it. The conf
-# dialect is still the one older Hyprland reads (Leap's build, Fedora), so
+# dialect is still the one older Hyprland reads (Fedora's, for now), so
 # it is checked wherever one of those is installed. An unreadable version
 # counts as an older one - the checks run, as they always did.
 # The check is scripts/lib/hypr.sh's, shared with the session launcher.
@@ -71,7 +69,7 @@ if command -v Hyprland >/dev/null; then
   grep -q 'config ok' <<<"$lua_output" || { printf '%s\n' "$lua_output"; exit 1; }
   printf 'lua config ok\n'
 else
-  note_skip 'Hyprland configuration parses (Hyprland not installed; package hyprland on Fedora and Arch, or install/build-hyprland-leap.sh on Leap)'
+  note_skip 'Hyprland configuration parses (Hyprland not installed; package hyprland on Fedora and Arch)'
 fi
 
 printf '== Hyprland plugin\n'
@@ -104,7 +102,7 @@ python3 "$project_dir/scripts/lib/checks.py" plaintext
 python3 "$project_dir/scripts/lib/checks.py" digits
 
 printf '== QML lint\n'
-# The Qt 6 one, by name first: on openSUSE `qmllint` is Qt 5's, which rejects
+# The Qt 6 one, by name first: where `qmllint` is Qt 5's, it rejects
 # --max-warnings, and `|| true` turned the whole step into a no-op.
 qmllint_bin=""
 for candidate in qmllint6 qmllint-qt6 /usr/lib64/qt6/bin/qmllint /usr/lib/qt6/bin/qmllint qmllint; do
@@ -181,7 +179,6 @@ done
 printf '== Installers and session launcher\n'
 "$project_dir/tests/install-test.sh"
 "$project_dir/tests/bootstrap-test.sh"
-"$project_dir/tests/build-hyprland-test.sh"
 "$project_dir/tests/sddm-theme-install-test.sh"
 "$project_dir/tests/session-launcher-test.sh"
 "$project_dir/tests/deploy-test.sh"

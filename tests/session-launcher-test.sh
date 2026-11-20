@@ -79,16 +79,8 @@ launch; check '[[ $(configs) == hyprland.conf ]]' "conf without hyprland.lua"
 launch BUCHHWIN_HYPR_CONFIG=lua; check '[[ $(configs) == hyprland.conf ]]' "requested Lua without the file uses conf"
 mv "$sandbox/hyprland.lua" "$project/hypr/hyprland.lua"
 
-# Hyprland built into the home directory (openSUSE Leap) comes first on PATH;
-# without it the packaged one is used and PATH is left alone.
-prefix="$home/.local/opt/buchhwin-hyprland"
-mkdir -p "$prefix/bin"
-printf '#!/bin/sh\nprintf "%%s %%s\\n" "built-start-hyprland" "$*" >> "%s"\n' "$calls" > "$prefix/bin/start-hyprland"
-chmod +x "$prefix/bin/start-hyprland"
-launch; check 'grep -q "^built-start-hyprland -- --config .*hyprland.lua" "$calls" && ! grep -q "^start-hyprland " "$calls"' \
-  "the home-built Hyprland is used when it is there"
-rm -rf "$home/.local/opt"
-launch; check 'grep -q "^start-hyprland " "$calls"' "the packaged Hyprland otherwise"
+# The packaged Hyprland is the one started.
+launch; check 'grep -q "^start-hyprland " "$calls"' "the packaged Hyprland is started"
 
 # Safety net: a fast Lua failure retries once with conf.
 status=0; launch STUB_FAIL_CONFIG=hyprland.lua || status=$?
@@ -299,13 +291,8 @@ printf 'keep' > "$root/etc/pam.d/buchhwin-lock"
 "$project_dir/install/system-install.sh" --root "$root" >/dev/null
 check '[[ $(cat "$root/etc/pam.d/buchhwin-lock") == keep ]]' "existing PAM files kept"
 check 'grep -q "include *password-auth" "$root/etc/pam.d/buchhwin-lock-password"' "Fedora: password-auth"
-suse_root="$sandbox/suse-root"
-BUCHHWIN_DISTRO=opensuse-leap "$project_dir/install/system-install.sh" --root "$suse_root" >/dev/null
-check 'grep -q "include *common-auth" "$suse_root/etc/pam.d/buchhwin-lock"' "openSUSE: the lock includes common-auth"
-check '! grep -v "^#" "$suse_root/etc/pam.d/buchhwin-lock-password" | grep -q "pam_fprintd\|system-auth\|password-auth"' \
-  "openSUSE: password only, nothing from Fedora"
-status=0; BUCHHWIN_DISTRO=opensuse-leap "$project_dir/install/system-install.sh" --fingerprint-lid >/dev/null 2>"$sandbox/stderr.log" || status=$?
-check '[[ $status -eq 1 ]] && grep -q "needs authselect" "$sandbox/stderr.log"' "openSUSE: --fingerprint-lid refuses"
+status=0; BUCHHWIN_DISTRO=arch "$project_dir/install/system-install.sh" --fingerprint-lid >/dev/null 2>"$sandbox/stderr.log" || status=$?
+check '[[ $status -eq 1 ]] && grep -q "needs authselect" "$sandbox/stderr.log"' "Arch: --fingerprint-lid refuses"
 # Arch has system-auth like Fedora but no password-auth: by the stack alone it
 # would get Fedora's files, and the password service would include nothing.
 arch_root="$sandbox/arch-root"
@@ -365,12 +352,6 @@ if declare -F faillock_gap >/dev/null; then
   cp "$project_dir/session/pam/buchhwin-lock" "$pam_etc/buchhwin-lock"
   cp "$project_dir/session/pam/buchhwin-lock-password" "$pam_etc/buchhwin-lock-password"
   check '! gap >/dev/null' "session-check: Fedora's password-auth counts like system-auth"
-  cp "$project_dir/session/pam/buchhwin-lock.suse" "$pam_etc/buchhwin-lock"
-  cp "$project_dir/session/pam/buchhwin-lock-password.suse" "$pam_etc/buchhwin-lock-password"
-  cp "$sandbox/faillock/plain" "$pam_etc/common-auth"
-  check '! gap >/dev/null' "session-check: openSUSE as shipped has no pam_faillock anywhere"
-  cp "$sandbox/faillock/counting" "$pam_etc/common-auth"
-  check '[[ $(gap) == common-auth ]]' "session-check: openSUSE with pam_faillock added to common-auth is a gap"
 fi
 # session-check.sh's lid line, `lid_report`, taken out the same way: the
 # shell holds logind's lid inhibitor for every lid setting and suspends after

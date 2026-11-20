@@ -201,8 +201,8 @@ def default_for(mime, apps):
     A choice in a mimeapps.list is someone's and counts as it is. The system's
     mimeinfo.cache lists whatever registers the type, in an order nobody chose:
     an entry hidden from menus (NoDisplay) is a helper, not anyone's default -
-    kitty-open.desktop registers inode/directory and came first on Leap and on
-    Arch, so Super+E, the dock's Files pin and Settings > Default apps all had
+    kitty-open.desktop registers inode/directory and came first on Arch, so
+    Super+E, the dock's Files pin and Settings > Default apps all had
     a terminal for the file manager - and for a directory, an application
     that says it is a file manager comes before one that only opens folders
     (an image viewer, an editor)."""

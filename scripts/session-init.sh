@@ -120,12 +120,11 @@ step "D-Bus activation environment" dbus-update-activation-environment --systemd
 
 step "session target" systemctl --user start buchhwin-shell-session.target
 
-# KWallet. pam_kwallet5 (in common-auth and common-session on openSUSE, which
-# /etc/pam.d/sddm includes; directly in /etc/pam.d/sddm on Arch) started
+# KWallet. pam_kwallet5 (directly in /etc/pam.d/sddm on Arch) started
 # `ksecretd --pam-login` with the hashed login password at the SDDM login;
 # that ksecretd waits on /run/user/$UID/kwallet5.socket for the session's
 # environment, and the thing that hands it over is pam_kwallet_init
-# (/usr/libexec on Fedora and openSUSE, /usr/lib on Arch), which Plasma runs
+# (/usr/libexec on Fedora, /usr/lib on Arch), which Plasma runs
 # from plasma-kwallet-pam.service. The unit is `static` and only PartOf
 # graphical-session.target, so nothing pulls it in outside a Plasma session.
 # Started here, right after the environment import, because the ksecretd it
@@ -133,7 +132,7 @@ step "session target" systemctl --user start buchhwin-shell-session.target
 # Skipped without the unit or the socket.
 #
 # One daemon, one wallet: ksecretd owns org.kde.ksecretd, the portal backend
-# org.freedesktop.impl.portal.desktop.kwallet and, on Fedora and openSUSE,
+# org.freedesktop.impl.portal.desktop.kwallet and, on Fedora,
 # org.freedesktop.secrets. On Arch gnome-keyring usually holds that last name
 # (pam_gnome_keyring in /etc/pam.d/sddm); it stays, for what keeps its
 # secrets there, and the wallet is reached through ksecretd's own name
@@ -165,7 +164,7 @@ fi
 start_shell
 
 # The portal restart below must find the Secret backend on the bus. On Fedora
-# and openSUSE the backend's name has no D-Bus service file, so a portal that
+# the backend's name has no D-Bus service file, so a portal that
 # starts before ksecretd has registered has no Secret portal for the whole
 # session; on Arch it has one (Exec=/usr/bin/ksecretd), so the same early
 # restart could activate a second ksecretd that never got the password. Up to

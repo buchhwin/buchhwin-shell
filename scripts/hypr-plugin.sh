@@ -9,7 +9,7 @@ set -euo pipefail
 #   hypr-plugin.sh build    only build
 #   hypr-plugin.sh status   what is built, for which Hyprland, and whether it is loaded
 #
-# **Why a plugin, and why built here.** The fix was a patch on a home-built
+# **Why a plugin, and why built here.** The fix was a patch on a self-built
 # Hyprland, and every upgrade of the package replaced that build - the
 # pointer in Citrix was too big again until somebody rebuilt Hyprland. A
 # plugin is compiled against the headers the package installs
@@ -20,9 +20,6 @@ set -euo pipefail
 # Hyprland refuses a plugin built for another version (the API hash), so a
 # build that does not fit leaves the pointer big and nothing else; a build
 # that fails says why in the log and the session carries on.
-#
-# Not for a Hyprland built in the home directory (install/build-hyprland-leap.sh):
-# that one carries the patch itself, and the two would scale twice.
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 name=xcursor-scale
@@ -32,14 +29,6 @@ headers=/usr/include/hyprland/src/version.h
 pkg_modules=(hyprland pixman-1 libdrm libinput wayland-server xkbcommon)
 
 log() { printf 'hypr-plugin: %s\n' "$*" >&2; }
-
-# The Hyprland on PATH is the one the session runs (the session launcher
-# puts a home-built one first).
-home_built() {
-  local binary
-  binary=$(command -v Hyprland 2>/dev/null) || return 1
-  [[ $binary == "$HOME"/* ]]
-}
 
 # One build per installed Hyprland (its version line and its headers) and
 # per source.
@@ -52,10 +41,6 @@ plugin_path() {
 }
 
 build() {
-  if home_built; then
-    log "the running Hyprland is built in the home directory and carries the patch; no plugin"
-    return 0
-  fi
   local missing=()
   command -v g++ >/dev/null || missing+=(g++)
   command -v pkg-config >/dev/null || missing+=(pkg-config)
@@ -95,7 +80,6 @@ loaded() {
 
 load() {
   build || return 1
-  home_built && return 0
   loaded && return 0
   local target answer
   target=$(plugin_path)
@@ -111,10 +95,6 @@ status() {
   local target
   target=$(plugin_path)
   printf 'hyprland: %s\n' "$(Hyprland --version 2>/dev/null | head -n 1)"
-  if home_built; then
-    printf 'plugin:   not used (home-built Hyprland with the patch)\n'
-    return 0
-  fi
   printf 'built:    %s\n' "$([[ -s $target ]] && printf '%s' "$target" || printf 'no')"
   printf 'loaded:   %s\n' "$(loaded && printf yes || printf no)"
 }

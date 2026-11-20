@@ -29,7 +29,6 @@ ShellRoot {
         T.eq(L.removeCommand("/s/launch-terminal.sh", "", userApp).slice(7), ["flatpak", "uninstall", "--user", "-y", "org.user.App"],
              "a user Flatpak, whatever the package tool")
         T.eq(L.removeCommand("/s/launch-terminal.sh", "dnf", zed).slice(7), ["sudo", "dnf", "remove", "zed"], "an rpm on Fedora")
-        T.eq(L.removeCommand("/s/launch-terminal.sh", "zypper", zed).slice(7), ["sudo", "zypper", "remove", "zed"], "an rpm on openSUSE")
         T.eq([L.removeCommand("/s/launch-terminal.sh", "pacman", zed), L.removeCommand("/s/launch-terminal.sh", "dnf", kitty), L.removeCommand("/s/launch-terminal.sh", "", kitty)],
              [null, null, null], "a package of another system's tool has no command")
         T.eq(L.removeCommand("/s/launch-terminal.sh", "pacman", outlook), null, "a web app has no terminal command: the helper deletes its entry")
@@ -54,7 +53,7 @@ ShellRoot {
         T.eq(L.subtitle({ name: "x", source: "web", "package": "" }, ""), "Web app", "or not, when the browser is not known")
         T.eq(L.subtitle(citrix, "pacman"), "Shortcut · runs icaclient", "a shortcut of the user's own names the program it runs")
         T.eq(L.subtitle(appImage, "pacman"), "Not from a package", "a program no package owns")
-        T.eq([L.subtitle(zed, "dnf"), L.subtitle(zed, "zypper"), L.subtitle(zed, "")], ["dnf · 0.1-1 · 2.0 GiB", "zypper · 0.1-1 · 2.0 GiB", "rpm · 0.1-1 · 2.0 GiB"],
+        T.eq([L.subtitle(zed, "dnf"), L.subtitle(zed, "")], ["dnf · 0.1-1 · 2.0 GiB", "rpm · 0.1-1 · 2.0 GiB"],
              "an rpm goes by its tool's name")
         T.eq([L.sourceLabel(kitty, "pacman"), L.sourceLabel(brave, ""), L.sourceLabel(spotify, ""), L.sourceLabel(outlook, ""), L.sourceLabel(citrix, ""), L.sourceLabel(appImage, "")],
              ["pacman", "AUR", "Flatpak (system)", "Web app", "Shortcut", "Other"], "source labels")
@@ -71,7 +70,7 @@ ShellRoot {
         T.eq(L.removeTip(outlook, ""), "Deletes the launcher entry; the site stays in the browser", "a web app's tip says what goes")
         T.eq(L.removeTip(citrix, "pacman"), "A shortcut of yours that runs icaclient; the program stays", "a shortcut's tip says why not")
         T.eq(L.removeTip(appImage, "pacman"), "Not from a package: it goes the way it came", "an unowned program's")
-        T.eq([L.removeTip(kitty, ""), L.removeTip(zed, "pacman")], ["Needs pacman to remove it", "Needs dnf or zypper to remove it"], "a package of a tool that is not here")
+        T.eq([L.removeTip(kitty, ""), L.removeTip(zed, "pacman")], ["Needs pacman to remove it", "Needs dnf to remove it"], "a package of a tool that is not here")
 
         // ---- order, filter, counts ------------------------------------------
         const all = [python, zed, kitty, outlook, brave, spotify, htop, citrix, appImage, userApp, bluez]

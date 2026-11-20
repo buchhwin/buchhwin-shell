@@ -6,8 +6,6 @@ set -euo pipefail
 #   scripts/smoke-session.sh --nested   use a disposable nested Hyprland
 #   BUCHHWIN_SMOKE_KEEP=1               keep the nested session running
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
-# shellcheck source=lib/hyprland-prefix.sh
-if [[ -r "$project_dir/scripts/lib/hyprland-prefix.sh" ]]; then source "$project_dir/scripts/lib/hyprland-prefix.sh"; fi
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.

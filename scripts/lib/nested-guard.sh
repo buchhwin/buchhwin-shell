@@ -15,12 +15,6 @@
 # dirs and BUCHHWIN_SHELL_PATH - and an older recipe left the last one out:
 # reload-shell.sh then fell back to the installed copy and restarted the shell
 # on the user's own screen.
-# Hyprland built into the home directory (openSUSE Leap) on PATH, as in the
-# session. The directory by parameter expansion rather than dirname: this is
-# sourced by every lock and screenshot, and the two dirname processes were
-# most of what sourcing it cost. Every caller sources it by a path.
-# shellcheck source=hyprland-prefix.sh
-if [[ -r "${BASH_SOURCE[0]%/*}/hyprland-prefix.sh" ]]; then source "${BASH_SOURCE[0]%/*}/hyprland-prefix.sh"; fi
 nested_environment() {
   local base=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-nested"}
   local pid

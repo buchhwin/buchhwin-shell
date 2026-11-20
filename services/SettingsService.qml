@@ -923,8 +923,8 @@ Singleton {
 
     // settings.json is the user's alone (0600), like the clipboard's
     // database: it holds where they live (the weather place and its
-    // coordinates), and a home that is not 0700 - older openSUSE, a shared or
-    // an NFS home - shows every file in it. The atomic write keeps a file's
+    // coordinates), and a home that is not 0700 - an older default, a shared
+    // or an NFS home - shows every file in it. The atomic write keeps a file's
     // mode through the replace, so this is once at the first read and once
     // after the first write of a start (a file this start created, or a write
     // that crossed the read's chmod). Not from the lock process, which only

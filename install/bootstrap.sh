@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# One command from a fresh Fedora, openSUSE Leap 16 or Arch Linux to a
-# working buchhwin-shell session. The distribution is detected (install/lib/distro.sh)
+# One command from a fresh Fedora or Arch Linux to a working buchhwin-shell
+# session. The distribution is detected (install/lib/distro.sh)
 # and decides the package manager and the list (install/packages/).
 #
 # The other two installers assume the packages the shell talks to are already
 # there; this one puts them there first and then calls them. It is the one
-# that reaches the network for packages, fonts and tools - on Leap it also runs
-# build-hyprland-leap.sh, which clones and downloads the pinned sources - and it
-# is deliberately the loudest: a dry run prints every command it would run, in
+# that reaches the network for packages, fonts and tools, and it is
+# deliberately the loudest: a dry run prints every command it would run, in
 # order, before anything happens.
 #
 #   install/bootstrap.sh                 dry run (default)
@@ -17,21 +16,18 @@
 #                                               packages, no Nerd Fonts)
 #   install/bootstrap.sh --apply --skip-apps    no browser, no file manager
 #   install/bootstrap.sh --list-packages        every package name, one per line
-#   install/bootstrap.sh --distro NAME ...      fedora | opensuse-leap | arch instead
-#                                               of the detected one (tests, CI)
+#   install/bootstrap.sh --distro NAME ...      fedora | arch instead of the
+#                                               detected one (tests, CI)
 #
 # It is run as **you**, not as root. The user step installs into $HOME, and a
 # $HOME owned by root is a worse problem than the one this solves; `sudo` is
 # called for the steps that need it, so expect a password prompt.
 #
-# Re-running it is safe: dnf, zypper and pacman skip what is installed, the
+# Re-running it is safe: dnf and pacman skip what is installed, the
 # repositories are only added when missing, a default application is only
 # set when the category has none, and a session that runs from the stable
-# worktree scripts/deploy.sh keeps stays there. On openSUSE the package step
-# first asks zypper what it would do and stops if that removes, downgrades or
-# switches the vendor of anything already installed - this runs next to a
-# working desktop. On Arch it first lets pacman resolve every name, then
-# pacman asks itself.
+# worktree scripts/deploy.sh keeps stays there. On Arch the package step
+# first lets pacman resolve every name, then pacman asks itself.
 set -euo pipefail
 
 project_dir=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -49,7 +45,7 @@ while (( $# )); do
     --skip-apps) apps=false; shift ;;
     --list-packages) list_packages=true; shift ;;
     --distro) export BUCHHWIN_DISTRO=${2:?--distro needs a name}; shift 2 ;;
-    -h|--help) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
@@ -66,7 +62,6 @@ fi
 # shellcheck source=install/lib/distro.sh
 . "$project_dir/install/lib/distro.sh"
 distro=$(distro_detect) || exit 2
-distro_untried "$distro" && exit 2
 # bootstrap_packages, repos, brave_repofile, core, packages, font_packages,
 # extras, app_packages, fetched_binaries; aur_packages and arch_provided_by
 # only on Arch
@@ -91,7 +86,7 @@ app_defaults=(
   "archives:org.kde.ark.desktop"
 )
 
-# Nerd Fonts neither Fedora nor Leap packages (Arch does; its list installs
+# Nerd Fonts Fedora does not package (Arch does; its list installs
 # them, and the font step below then finds them).
 # family|archive|faces|directory|sha256:
 # - "FiraCode Nerd Font Propo" is what the shell asks for by name
@@ -150,7 +145,7 @@ app_default() {
   current=$("$defaults_tool" get "$category" 2>/dev/null || true)
   # kitty's package registers kitty-open.desktop for inode/directory, and
   # without a choice of anyone's that system default won over Dolphin
-  # (mimeinfo.cache order): Super+E opened a terminal, on Leap and on Arch.
+  # (mimeinfo.cache order): Super+E opened a terminal.
   # It is kitty's "open here" helper, not a file manager. default-apps.py
   # passes over it in the system's cache now; named in a mimeapps.list
   # (Plasma's), it is still no file manager for this session.
@@ -196,34 +191,20 @@ if $apps && ! $minimal; then
       else
         run sudo dnf config-manager addrepo --from-repofile="$brave_repofile"
       fi ;;
-    opensuse-leap) repo_add "$distro" "brave-browser|$brave_repofile|99" ;;
     arch) printf '  Brave: from the AUR, no repository (step 3b)\n' ;;
   esac
 fi
-repos_refresh "$distro"
 
 say "3. Packages (${#to_install[@]} of them; already-installed ones are skipped)"
 # pacman installs against the database it has; one that is days old asks for
 # versions the mirrors no longer carry, and a refresh alone (-Sy) would be a
 # partial upgrade. The system is brought up to date first, by you.
 [[ $distro == arch ]] && printf '  (run sudo pacman -Syu first if the system was not updated today)\n'
-if [[ $distro == opensuse-leap ]]; then
-  # Only the repositories this list comes from: another one at the same
-  # priority (X11:Wayland, on the machine this was written on) would otherwise
-  # offer newer builds of libraries the desktop runs on.
-  oss=$(leap_oss_alias)
-  zypper_repo_args=(--repo "${oss:-repo-oss}")
-  for repo in "${repos[@]}"; do zypper_repo_args+=(--repo "${repo%%|*}"); done
-  if $apps && ! $minimal; then zypper_repo_args+=(--repo brave-browser); fi
-  packman=$(leap_packman_alias)
-  [[ -n $packman ]] && zypper_repo_args+=(--repo "$packman")
-fi
 pkg_install_safe "$distro" "${to_install[@]}"
-zypper_repo_args=()
 $minimal && printf '  (--minimal: fingerprint, phone, calendar writing and the apps are left out)\n'
 $fonts || printf '  (--skip-fonts: the font packages are left out)\n'
 # Arch installs BlueZ without starting it: the adapter stays invisible until
-# the service is enabled, which is yours to do (Fedora and Leap enable it).
+# the service is enabled, which is yours to do (Fedora enables it).
 if [[ $distro == arch ]] && [[ $(systemctl is-enabled bluetooth.service 2>/dev/null) != enabled ]]; then
   printf '  Bluetooth needs its service: sudo systemctl enable --now bluetooth\n'
 fi
@@ -310,28 +291,6 @@ for entry in "${fetched_binaries[@]}"; do
     printf '  download %s into %s (sha256 %s)\n' "$binary" "$bin_dir" "${sum:0:12}..."
   fi
 done
-
-if [[ $distro == opensuse-leap ]]; then
-  say '4b. Hyprland, built from source into your home directory'
-  # Its own dry run when this is one, with its own zypper check for the
-  # build dependencies when it is not.
-  hyprland_args=()
-  $apply && hyprland_args=(--apply)
-  # A build that does not happen costs Hyprland's update, not the steps
-  # after it: the build refuses while a session runs from its prefix (a
-  # re-run from the buchhwin session after a pin moved), and the build that
-  # runs now stays in place. Steps 5-7 still run, as after step 3b.
-  build_status=0
-  { "$project_dir/install/build-hyprland-leap.sh" "${hyprland_args[@]}" \
-      | sed '/^Dry run\./d; /^Nothing was changed\./d; s/^/  /'; } || build_status=$?
-  if (( build_status )); then
-    printf '  Hyprland was not built (status %d, above); run %s --apply again from Plasma or a TTY\n' \
-      "$build_status" "$project_dir/install/build-hyprland-leap.sh"
-    if [[ ! -x ${BUCHHWIN_HYPRLAND_PREFIX:-$HOME/.local/opt/buchhwin-hyprland}/bin/Hyprland ]]; then
-      printf '  There is no build yet: the session does not start until there is one.\n'
-    fi
-  fi
-fi
 
 say '5. The shell itself, into your home directory'
 run "$project_dir/install/install.sh" --apply

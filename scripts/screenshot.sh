@@ -59,7 +59,7 @@ ocr_languages() {
   printf '%s' "${wanted[*]}"
 }
 ocr_missing() {
-  local distro="" engine=tesseract data packages
+  local distro="" data packages
   if [[ -r $here/../install/lib/distro.sh ]]; then
     # shellcheck source=../install/lib/distro.sh
     source "$here/../install/lib/distro.sh"
@@ -68,11 +68,10 @@ ocr_missing() {
   case $distro in
     arch) data="tesseract-data-eng tesseract-data-deu" ;;
     fedora) data="tesseract-langpack-eng tesseract-langpack-deu" ;;
-    opensuse-leap) engine=tesseract-ocr; data="tesseract-ocr-traineddata-english tesseract-ocr-traineddata-german" ;;
     *) data="tesseract-data-eng tesseract-data-deu" ;;
   esac
   packages=$data
-  command -v tesseract >/dev/null 2>&1 || packages="$engine $data"
+  command -v tesseract >/dev/null 2>&1 || packages="tesseract $data"
   notice --app-name=Screenshot --icon=dialog-information \
     "Text recognition needs language data" \
     "Install tesseract's English and German data: $(distro_hint "$distro" "$packages")"

@@ -35,7 +35,7 @@ function sourceOf(app) {
 }
 
 // The tool that removes a package on this system (DistroService.packageTool:
-// pacman, dnf, zypper or ""), and whether a source is a package of it.
+// pacman, dnf or ""), and whether a source is a package of it.
 function packaged(app) {
     const source = sourceOf(app)
     return source === "pacman" || source === "aur" || source === "rpm"
@@ -58,7 +58,7 @@ function sourceLabel(app, tool) {
     const source = sourceOf(app)
     if (source === "pacman") return "pacman"
     if (source === "aur") return "AUR"
-    if (source === "rpm") return tool === "dnf" || tool === "zypper" ? tool : "rpm"
+    if (source === "rpm") return tool === "dnf" ? tool : "rpm"
     if (source === "flatpak") return "Flatpak" + (app.installation ? " (" + app.installation + ")" : "")
     if (source === "web") return "Web app"
     return app && app.shortcut && packageOf(app).length ? "Shortcut" : "Other"
@@ -103,7 +103,7 @@ function removable(app, tool) {
     if (source === "web") return !app.console
     if (source === "flatpak") return FLATPAK_ID.test(packageOf(app))
     if (!packaged(app) || !PACKAGE_NAME.test(packageOf(app))) return false
-    if (source === "rpm") return tool === "dnf" || tool === "zypper"
+    if (source === "rpm") return tool === "dnf"
     return tool === "pacman"
 }
 
@@ -141,7 +141,7 @@ function removeTip(app, tool) {
     if (source === "other" && app && app.shortcut && packageOf(app).length)
         return "A shortcut of yours that runs " + packageOf(app) + "; the program stays"
     if (source === "other") return "Not from a package: it goes the way it came"
-    if (packaged(app)) return "Needs " + (source === "rpm" ? "dnf or zypper" : "pacman") + " to remove it"
+    if (packaged(app)) return "Needs " + (source === "rpm" ? "dnf" : "pacman") + " to remove it"
     return "Cannot be removed from here"
 }
 
@@ -193,7 +193,7 @@ function summary(apps, tool) {
     const parts = []
     if (tally.pacman) parts.push(tally.pacman + " from pacman")
     if (tally.aur) parts.push(tally.aur + " from the AUR")
-    if (tally.rpm) parts.push(tally.rpm + " from " + (tool === "dnf" || tool === "zypper" ? tool : "rpm"))
+    if (tally.rpm) parts.push(tally.rpm + " from " + (tool === "dnf" ? tool : "rpm"))
     if (tally.flatpak) parts.push(tally.flatpak + (tally.flatpak === 1 ? " Flatpak" : " Flatpaks"))
     if (tally.web) parts.push(tally.web + (tally.web === 1 ? " web app" : " web apps"))
     if (tally.other) parts.push(tally.other + (tally.other === 1 ? " other" : " others"))

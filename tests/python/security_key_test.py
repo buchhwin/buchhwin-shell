@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(os_release('ID=arch\n') == "arch", "Arch")
     check(os_release('ID=cachyos\nID_LIKE=arch\n') == "arch", "an Arch derivative")
     check(os_release('ID=fedora\n') == "fedora", "Fedora")
-    check(os_release('ID="opensuse-leap"\nID_LIKE="suse opensuse"\n') == "suse", "openSUSE")
+    check(os_release('ID="opensuse-leap"\nID_LIKE="suse opensuse"\n') == "", "openSUSE is not supported")
     check(os_release('ID=debian\n') == "", "nothing known")
     check(module.family(str(pathlib.Path(tmp) / "missing")) == "", "no os-release")
 check(module.install_command("arch") == ["sudo", "pacman", "-S", "--needed", "pam-u2f"], "pacman's package")

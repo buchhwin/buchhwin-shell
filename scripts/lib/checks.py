@@ -11,7 +11,7 @@
   checks.py ipc               a property declared inside an IpcHandler, which cannot
                               cross IPC (Quickshell logs "Type QVariant cannot be used")
   checks.py hypr              hyprland.conf, hyprland.lua and HyprAnimations.js drifting apart
-  checks.py reserved          names Qt 6.9's QML parser refuses (openSUSE Leap 16)
+  checks.py reserved          names Qt 6.9's QML parser refuses
   checks.py plaintext         a raw Text in shell/ without textFormat (AutoText renders
                               markup in a string and fetches an <img> it names)
   checks.py digits            a number shown as a reading (a percent, a rounded or fixed
@@ -1540,7 +1540,7 @@ def animation_drift(conf, source, lua=None):
 
 
 # ---- Names an older QML parser refuses ------------------------------------
-# Qt 6.9 (openSUSE Leap 16) still treats ES3's "future reserved words" as
+# Qt 6.9 still treats ES3's "future reserved words" as
 # reserved in QML files: `const short = ...`, a parameter called `char` or a
 # `property bool short` fail the whole file with "Expected token
 # `identifier'", and a service that fails to load takes the shell with it.
@@ -1589,7 +1589,7 @@ def check_reserved():
     failed = 0
     for path in files:
         for line, word in reserved_names(path.read_text()):
-            print(f"{path.relative_to(ROOT)}:{line}: '{word}' as a name fails to parse on Qt 6.9 (openSUSE Leap); rename it")
+            print(f"{path.relative_to(ROOT)}:{line}: '{word}' as a name fails to parse on Qt 6.9; rename it")
             failed += 1
     print(f"checked {len(files)} QML files for names Qt 6.9 refuses")
     return failed

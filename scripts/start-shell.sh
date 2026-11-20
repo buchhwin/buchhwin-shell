@@ -568,8 +568,8 @@ fi
 # workers per GL context - and two arenas are plenty for a program whose work
 # happens on the GUI thread. Which knob that takes depends on how quickshell
 # was built:
-# - glibc's malloc (up to 8 arenas per core) reads MALLOC_ARENA_MAX. On Leap
-#   on 2026-10-13 about 410 of the shell's 770 MB sat in 94 such arenas,
+# - glibc's malloc (up to 8 arenas per core) reads MALLOC_ARENA_MAX. On
+#   2026-10-13 about 410 of the shell's 770 MB sat in 94 such arenas,
 #   mostly fragmented free space.
 # - jemalloc, which Arch's quickshell links (libjemalloc.so.2 is its first
 #   NEEDED library; its malloc and new then serve the whole process), never

@@ -20,15 +20,14 @@
 # because the last step checks that every package name it hands out exists -
 # and the first run of that check found one, `starship`, that only resolved on
 # the machine the list was written on - and that the list installs as one
-# transaction. The `leap-packages` job does the same for openSUSE Leap 16, and
-# `downloads` fetches what the installers pin by checksum. The suite runs
-# twice: on Fedora, and on Arch (`test-arch`), the platform the shell is used
+# transaction. `downloads` fetches what the installers pin by checksum. The
+# suite runs twice: on Fedora, and on Arch (`test-arch`), the platform the shell is used
 # on - Arch's Qt is newer (6.12, with its own warnings and strict-mode
 # differences, testing.md pitfalls 59 and 94), and there the suite runs
 # against the package list bootstrap.sh hands out, installed rather than only
 # looked up. Once a week the whole run happens without a push, because the
-# repositories change under the lists (a Copr dropped, an OBS project moved,
-# an Arch package renamed) and the README promises a working one-liner.
+# repositories change under the lists (a Copr dropped, an Arch package
+# renamed) and the README promises a working one-liner.
 name: test
 
 on:
@@ -152,96 +151,6 @@ jobs:
             exit 1
           fi
           printf 'the package list resolves as one transaction\n'
-
-  leap-packages:
-    # 16.0 is what the lists were checked against and what the installers
-    # accept; the next release is looked at ahead of time, without failing
-    # the run (BUCHHWIN_DISTRO lets it in).
-    strategy:
-      fail-fast: false
-      matrix:
-        leap: ['16.0', '16.1']
-    continue-on-error: ${{ matrix.leap != '16.0' }}
-    runs-on: ubuntu-latest
-    container: registry.opensuse.org/opensuse/leap:${{ matrix.leap }}
-    steps:
-      - name: What checkout needs
-        run: zypper --non-interactive install --no-recommends git-core tar gzip
-
-      - uses: actions/checkout@v5
-
-      - name: The package list resolves on a fresh Leap 16
-        # The repositories bootstrap.sh adds on Leap, from the list itself, so
-        # the job cannot drift from what users get. Captured first, like the
-        # package lists below: a process substitution's failure is ignored,
-        # and a list that failed to source added no repository at all.
-        shell: bash
-        run: |
-          set -eu
-          repos=$(bash -c '. install/packages/opensuse-leap.sh; printf "%s\n" "${repos[@]}"')
-          [ -n "$repos" ] || { echo "no Leap repositories in install/packages/opensuse-leap.sh" >&2; exit 1; }
-          while IFS='|' read -r alias url priority; do
-            zypper --non-interactive addrepo --priority "$priority" "$url" "$alias"
-          done <<<"$repos"
-          zypper --non-interactive addrepo https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
-          zypper --non-interactive --gpg-auto-import-keys refresh
-          # The packages, from any repository bootstrap.sh adds; the build
-          # dependencies from repo-oss alone, because that is the only one
-          # install/build-hyprland-leap.sh installs them from. Captured first,
-          # so a failing script is a failure and not an empty, passing list.
-          packages=$(install/bootstrap.sh --distro opensuse-leap --list-packages)
-          build=$(install/build-hyprland-leap.sh --list-packages)
-          [ -n "$packages" ] && [ -n "$build" ] || { echo "a package list came back empty" >&2; exit 1; }
-          . install/lib/distro.sh
-          oss=$(leap_oss_alias)
-          [ -n "$oss" ] || { echo "no repo-oss in this container" >&2; exit 1; }
-          names() { LC_ALL=C zypper --non-interactive -q search --match-exact "$@" \
-                      | awk -F'|' 'NR > 2 { gsub(/ /, "", $2); print $2 }' | sort -u; }
-          mapfile -t wanted <<<"$packages"
-          mapfile -t needed <<<"$build"
-          found=$(names "${wanted[@]}")
-          found_oss=$(names --repo "$oss" "${needed[@]}")
-          missing=0
-          for package in "${wanted[@]}"; do
-            if ! grep -qx -- "$package" <<<"$found"; then
-              printf 'no such package: %s\n' "$package"
-              missing=$((missing + 1))
-            fi
-          done
-          for package in "${needed[@]}"; do
-            if ! grep -qx -- "$package" <<<"$found_oss"; then
-              printf 'build dependency not in repo-oss: %s\n' "$package"
-              missing=$((missing + 1))
-            fi
-          done
-          if [ "$missing" -gt 0 ]; then
-            printf '%d package name(s) for Leap resolve to nothing.\n' "$missing" >&2
-            exit 1
-          fi
-          printf 'every package for Leap exists\n'
-          # What pkg_install_safe asks zypper before a user's install: the
-          # whole list from the repositories the bootstrap names, as one
-          # transaction that removes, downgrades and re-vendors nothing. The
-          # Leap blockers so far (sddm against sddm-qt6, X11:Wayland's
-          # libraries) were transactions; every name in them existed.
-          aliases=$(cut -d'|' -f1 <<<"$repos")
-          repo_args=(--repo "$oss")
-          while read -r alias; do repo_args+=(--repo "$alias"); done <<<"$aliases"
-          repo_args+=(--repo brave-browser)
-          # The build dependencies the same way, from repo-oss alone.
-          dry_run() {   # dry_run WHAT ARGS...
-            local what=$1 status=0 transaction
-            shift
-            transaction=$(LC_ALL=C zypper --non-interactive install --dry-run --no-recommends "$@" 2>&1) || status=$?
-            if [ "$status" -ne 0 ] || grep -qE 'going to be (REMOVED|DOWNGRADED)|change vendor' <<<"$transaction"; then
-              printf '%s\n' "$transaction" | tail -n 40
-              printf '%s does not install cleanly on Leap (zypper %d)\n' "$what" "$status" >&2
-              return 1
-            fi
-            printf '%s installs as one transaction on Leap\n' "$what"
-          }
-          dry_run 'the package list' "${repo_args[@]}" "${wanted[@]}"
-          dry_run 'the build dependencies' --repo "$oss" "${needed[@]}"
 
   arch-packages:
     runs-on: ubuntu-latest
@@ -384,8 +293,8 @@ jobs:
   downloads:
     # What the installers fetch rather than install, pinned by checksum, is
     # otherwise only ever fetched on a user's --apply, where a mismatch stops
-    # the run halfway: the Nerd Fonts (Fedora, Leap), cliphist (Leap) and
-    # the Lua source the Leap Hyprland build compiles.
+    # the run halfway: the Nerd Fonts (Fedora), and any binary a package
+    # list fetches.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -400,13 +309,11 @@ jobs:
               IFS="|" read -r _ archive _ _ sum <<<"$entry"
               printf "%s|%s\n" "$nerd_fonts_url/$archive" "$sum"
             done')
-          binaries=$(for distro in fedora opensuse-leap arch; do
+          binaries=$(for distro in fedora arch; do
               bash -c '. "install/packages/$1.sh"; for entry in "${fetched_binaries[@]}"; do printf "%s\n" "${entry#*|}"; done' _ "$distro"
             done)
-          lua=$(sed -n '/^components=(/,/^)/p' install/build-hyprland-leap.sh | grep -oP '^\s*"\Klua\|[^"]+' \
-            | awk -F'|' '{ print $3 "|" $5 }')
-          pins=$(printf '%s\n' "$fonts" "$binaries" "$lua" | grep -v '^$')
-          [ "$(grep -c . <<<"$pins")" -ge 4 ] || { printf 'expected at least four pins, found:\n%s\n' "$pins" >&2; exit 1; }
+          pins=$(printf '%s\n' "$fonts" "$binaries" | grep -v '^$')
+          [ "$(grep -c . <<<"$pins")" -ge 2 ] || { printf 'expected at least two pins, found:\n%s\n' "$pins" >&2; exit 1; }
           bad=0
           while IFS='|' read -r url sum; do
             file=$(mktemp)

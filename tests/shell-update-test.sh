@@ -182,14 +182,13 @@ check 'grep -qx "1 new package (testpkg-new): install/bootstrap.sh --apply" "$wo
 check 'grep -qx "The session entry changed: sudo install/system-install.sh" "$work/calls.log"' "and the changed session entry"
 check 'grep -q "^The lock screen.s PAM files changed" "$work/calls.log"' "and the changed PAM files (Arch's own)"
 check 'grep -qx "1 new package (testpkg-new): install/bootstrap.sh --apply" <<<"$out"' "and the run says it too"
-# another distribution's PAM files are not this system's
-echo "# test" >> "$other/session/pam/buchhwin-lock.suse"
+# another distribution's PAM file is not this system's
 echo "# test" >> "$other/session/pam/buchhwin-lock-password"
-gitc -C "$other" commit --quiet -am "feat: Leap's and Fedora's PAM files"
+gitc -C "$other" commit --quiet -am "feat: Fedora's PAM file"
 gitc -C "$other" push --quiet origin HEAD:main
 : > "$work/calls.log"
 out=$(BUCHHWIN_DISTRO=arch update apply 2>&1)
-check '! grep -q "PAM files changed" "$work/calls.log"' "on Arch, Leap's and Fedora's PAM files are not named ($(grep -A2 "^notify-send" "$work/calls.log" | tr '\n' '|'))"
+check '! grep -q "PAM files changed" "$work/calls.log"' "on Arch, Fedora's PAM file is not named ($(grep -A2 "^notify-send" "$work/calls.log" | tr '\n' '|'))"
 # an update that changes none of it says nothing more
 echo "// more" >> "$other/shell.qml"; gitc -C "$other" commit --quiet -am "feat: only the shell"
 gitc -C "$other" push --quiet origin HEAD:main

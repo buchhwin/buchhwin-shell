@@ -15,9 +15,8 @@ ShellRoot {
         // ---- shell core ------------------------------------------------------------
         T.eq(["hyprland", "hyprland-git", "aquamarine", "hyprutils", "xdg-desktop-portal-hyprland", "hyprlang"].map(U.coreKind),
              ["session", "session", "session", "session", "session", "session"], "the compositor and its libraries")
-        T.eq(["quickshell", "quickshell-git", "qt6-base", "qt6-declarative", "qt6-wayland", "qt6-qtbase", "qt6-qtdeclarative",
-              "libQt6Quick6"].map(U.coreKind), ["shell", "shell", "shell", "shell", "shell", "shell", "shell", "shell"],
-             "Quickshell and its Qt, as Arch, Fedora and openSUSE name them")
+        T.eq(["quickshell", "quickshell-git", "qt6-base", "qt6-declarative", "qt6-wayland", "qt6-qtbase", "qt6-qtdeclarative"].map(U.coreKind),
+             ["shell", "shell", "shell", "shell", "shell", "shell", "shell"], "Quickshell and its Qt, as Arch and Fedora name them")
         T.eq(["firefox", "qt6-svg", "hyprpaper", "quickshell-extra", "", "linux"].map(U.coreKind), ["", "", "", "", "", ""], "anything else")
         const result = { packages: [{ name: "linux" }, { name: "qt6-base" }, { name: "quickshell" }], flatpaks: [] }
         T.eq(U.corePackages(result).map(item => item.name), ["qt6-base", "quickshell"], "the core packages of an upgrade")

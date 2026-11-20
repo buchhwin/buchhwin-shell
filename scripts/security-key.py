@@ -139,7 +139,7 @@ def pins_now(listing):
 
 
 def family(os_release=None):
-    """arch, fedora or suse from os-release (ID and ID_LIKE), else ""."""
+    """arch or fedora from os-release (ID and ID_LIKE), else ""."""
     path = os_release or os.environ.get("BUCHHWIN_OS_RELEASE", "/etc/os-release")
     try:
         text = pathlib.Path(path).read_text(encoding="utf-8")
@@ -150,7 +150,7 @@ def family(os_release=None):
         key, _, value = line.partition("=")
         if key in ("ID", "ID_LIKE"):
             ids += value.strip().strip('"').lower().split()
-    for name, words in (("arch", ("arch",)), ("fedora", ("fedora", "rhel")), ("suse", ("suse", "opensuse"))):
+    for name, words in (("arch", ("arch",)), ("fedora", ("fedora", "rhel"))):
         if any(word in ids or any(i.startswith(word) for i in ids) for word in words):
             return name
     return ""
@@ -159,8 +159,7 @@ def family(os_release=None):
 def install_command(name):
     """The packages that bring pam_u2f.so and pamu2fcfg, per distribution."""
     return {"arch": ["sudo", "pacman", "-S", "--needed", "pam-u2f"],
-            "fedora": ["sudo", "dnf", "install", "pam-u2f", "pamu2fcfg"],
-            "suse": ["sudo", "zypper", "install", "pam_u2f"]}.get(name, [])
+            "fedora": ["sudo", "dnf", "install", "pam-u2f", "pamu2fcfg"]}.get(name, [])
 
 
 def service_text():

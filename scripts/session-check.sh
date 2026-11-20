@@ -307,8 +307,7 @@ if [[ $(setting '.power.lockBeforeSleep') != false ]]; then
   running swayidle 'before-sleep' && ok "lock before sleep is active" || { fix_action=restartShell; fail "swayidle (lock before sleep) is not running"; }
 fi
 # Installed is not enough: the files include the distribution's stack
-# (system-auth on Fedora and Arch, common-auth on openSUSE, password-auth on
-# Fedora only), and an include that names a stack this system does not have
+# (system-auth on Fedora and Arch, password-auth on Fedora only), and an include that names a stack this system does not have
 # is a lock screen that never unlocks. Both services: the lock switches to the
 # password one when fingerprint is off or the lid is closed. Without the
 # password one it keeps the main service (LockLogic.passwordService), so a
@@ -332,8 +331,7 @@ for pam_service in buchhwin-lock buchhwin-lock-password; do
 done
 if faillock_stack=$(faillock_gap /etc/pam.d/buchhwin-lock-password /etc/pam.d/buchhwin-lock /etc/pam.d /usr/lib/pam.d); then
   # system-auth without password-auth is the Arch stack, and the .arch file
-  # carries the lines; openSUSE ships none (common-auth has no faillock there
-  # unless it was added by hand).
+  # carries the lines.
   if [[ $faillock_stack == system-auth ]]; then
     faillock_fix="sudo install -m 644 $project_dir/session/pam/buchhwin-lock-password.arch /etc/pam.d/buchhwin-lock-password"
   else

@@ -13,8 +13,6 @@ set -euo pipefail
 # does), BUCHHWIN_NESTED_LUA=1 with hypr/hyprland.lua.
 
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
-# shellcheck source=lib/hyprland-prefix.sh
-if [[ -r "$project_dir/scripts/lib/hyprland-prefix.sh" ]]; then source "$project_dir/scripts/lib/hyprland-prefix.sh"; fi
 # In the runtime directory (this user's, mode 0700) rather than a fixed name
 # in /tmp that anyone could create first and fill with symlinks.
 base=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-nested"}

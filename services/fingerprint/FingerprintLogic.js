@@ -307,10 +307,9 @@ function systemFingerprint(output, exitCode) {
     return /^\s*-\s*with-fingerprint\s*$/m.test(text)
 }
 
-// The same question on openSUSE, which has no authselect: pam-config writes
-// pam_fprintd straight into /etc/pam.d/common-auth, so an active `auth` line
-// naming it is the answer. Comments do not count. Arch has neither tool; its
-// PAM files are read the same way (below).
+// The same question where there is no authselect (Arch, below): an active
+// `auth` line naming pam_fprintd in a PAM file is the answer. Comments do
+// not count.
 function systemFingerprintPam(text) {
     if (typeof text !== "string" || !/^\s*auth\s/m.test(text)) return null
     return /^\s*auth\s[^#\n]*\bpam_fprintd\.so\b/m.test(text)
@@ -355,8 +354,8 @@ function pamFiles(output) {
 // Until the line is in one of the two files the reader is offered nowhere on
 // Arch, the lock screen included, whatever its mode says, and the page shows
 // the command that adds it. `lockEnabled` is parseLockFingerprint's answer;
-// only a definite "no" counts (null is "not known yet"). Fedora and openSUSE
-// turn the reader on with their own tools and keep their texts.
+// only a definite "no" counts (null is "not known yet"). Fedora turns the
+// reader on with its own tool and keeps its texts.
 function pamLineMissing(family, lockEnabled) {
     return family === "arch" && lockEnabled === false
 }
@@ -365,21 +364,19 @@ function pamLineMissing(family, lockEnabled) {
 // family.
 function systemFingerprintCommand(family) {
     if (family === "fedora") return ["authselect", "current"]
-    if (family === "opensuse") return ["cat", "/etc/pam.d/common-auth"]
     if (family === "arch") return ["grep", "-H", "", ARCH_LOCK_PAM, ARCH_SYSTEM_PAM]
     return []
 }
 
 // Whether the reader is on for the whole system - the login screen, sudo,
-// polkit: authselect's feature, common-auth, Arch's system-auth.
+// polkit: authselect's feature, Arch's system-auth.
 function parseSystemFingerprint(family, output, exitCode) {
     if (family === "arch") return pamRead(exitCode) ? systemFingerprintPam(pamFiles(output)[ARCH_SYSTEM_PAM]) : null
-    if (family === "opensuse") return Number(exitCode) === 0 ? systemFingerprintPam(String(output || "")) : null
     return systemFingerprint(output, exitCode)
 }
 
-// Whether the PAM stack the lock goes through offers it. Fedora's and
-// openSUSE's lock includes the system stack, so the answer is the same; on
+// Whether the PAM stack the lock goes through offers it. Fedora's lock
+// includes the system stack, so the answer is the same; on
 // Arch the lock's own file counts too, and a definite no needs both files.
 // Without the lock's file (grep's 2 and none of its lines) PAM runs the lock
 // through /etc/pam.d/other, which is pam_deny on Arch and includes nothing -
@@ -405,8 +402,7 @@ function parseLockFingerprint(family, output, exitCode) {
 // Arch and Fedora, so a line above that include gives polkit and nothing else
 // the reader. Settings > Lock Screen shows the command; it is the user's to
 // run with sudo, and the off command takes the line out again, leaving the
-// file as it was. openSUSE's includes common-auth, and pam-config writes
-// the rest there: not offered.
+// file as it was. Anywhere else: not offered.
 //
 // Arch's polkit (127) ships its file only in PAM's vendor directory,
 // /usr/lib/pam.d, which libpam reads only while /etc/pam.d has no file of

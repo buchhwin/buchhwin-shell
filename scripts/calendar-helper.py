@@ -105,7 +105,7 @@ try:
 except ImportError as error:  # pragma: no cover - environment check
     print(json.dumps({"ok": False,
                       "error": "the Akonadi Python bindings are missing (Fedora: python3-kf6-kcoreaddons "
-                               "and python3-kf6-kcalendarcore; openSUSE Leap and Arch do not package them)",
+                               "and python3-kf6-kcalendarcore; Arch does not package them)",
                       "detail": str(error)}))
     sys.exit(1)
 

@@ -6,8 +6,7 @@
 # pacman needs nothing extra to install from its own repositories.
 bootstrap_packages=()
 
-# Everything is in extra - Hyprland, its portal and Quickshell included, the
-# same versions Leap had to build (Hyprland 0.56.2, Quickshell 0.3.2) - so
+# Everything is in extra - Hyprland, its portal and Quickshell included - so
 # there is no repository to add. Brave is only in the AUR (below).
 repos=()
 brave_repofile=""
@@ -64,7 +63,7 @@ packages=(
   # services/CalendarService.qml imports org.kde.akonadi (akonadi, which
   # merkuro pulls in) and org.kde.plasma.PimCalendars (kdepim-addons, which
   # nothing here depends on); without either the service fails to load and
-  # takes the shell with it, as on Leap, so neither is an extra here.
+  # takes the shell with it, so neither is an extra here.
   merkuro kdepim-addons
   # what the font step itself needs: fc-cache/fc-list and an unpacker
   fontconfig unzip
@@ -81,7 +80,7 @@ font_packages=(inter-font ttf-jetbrains-mono ttf-firacode-nerd ttf-jetbrains-mon
 arch_provided_by=("pipewire-pulse|pulse-native-provider")
 
 # Not here, compared with Fedora: the Akonadi Python bindings (not packaged),
-# so Arch can show calendar events but not write them, as on Leap.
+# so Arch can show calendar events but not write them.
 extras=(
   fprintd                     # fingerprint on the lock screen
   kdeconnect                  # the phone page

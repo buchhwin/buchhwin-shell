@@ -1,6 +1,6 @@
 # Packages for Fedora, sourced by install/bootstrap.sh after the distribution
-# was detected (install/lib/distro.sh). install/packages/opensuse-leap.sh
-# defines the same names for openSUSE Leap 16.
+# was detected (install/lib/distro.sh). install/packages/arch.sh defines the
+# same names for Arch Linux.
 
 # `dnf copr` and `dnf config-manager` live here, and step 2 needs both - so
 # this cannot wait until the package step or the installer fails on its own

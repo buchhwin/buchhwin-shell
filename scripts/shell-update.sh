@@ -75,10 +75,10 @@ notify_failure() {
 # What an update cannot do by itself, one line each, for the notification:
 # install.sh --apply links the user's side, but the packages a newer version
 # lists (install/packages/) need bootstrap.sh, and the system's copies of the
-# session entry, the lock screen's PAM files and, on Leap, the Hyprland build
-# need their own installers with root rights. An update used to bring none of
-# it - the Citrix clipboard bridge arrived without the xclip it reads with,
-# a fixed PAM file never reached /etc/pam.d. Only what the update changed is
+# session entry and the lock screen's PAM files need their own installers
+# with root rights. An update used to bring none of it - the Citrix
+# clipboard bridge arrived without the xclip it reads with, a fixed PAM file
+# never reached /etc/pam.d. Only what the update changed is
 # named: a package the new version adds and this system does not have yet.
 update_notes() {
   local from=$1 to=$2 changed distro name joined count=0
@@ -112,14 +112,12 @@ update_notes() {
   if pam_changed "$changed" "$distro"; then
     printf "The lock screen's PAM files changed: compare /etc/pam.d/buchhwin-lock* with session/pam/\n"
   fi
-  if [[ $distro == opensuse-leap ]] && grep -q '^install/build-hyprland-leap\.sh$' <<<"$changed"; then
-    printf "Hyprland's build changed: install/build-hyprland-leap.sh --apply\n"
-  fi
 }
 # Whether the update changed a PAM file this system has. system-install.sh
 # installs session/pam/<name> with the suffix of the PAM stack it finds -
 # by the distribution's name first, then by the files the stack has - and
-# the same rule picks it here: the note came for a .suse file on Arch too.
+# the same rule picks it here: the note came for another distribution's file
+# on Arch too.
 # The fingerprint lid helper counts wherever it is, and with no known
 # distribution every file does, as before.
 pam_present() { [[ -e /etc/pam.d/$1 || -e /usr/lib/pam.d/$1 ]]; }
@@ -130,12 +128,8 @@ pam_changed() {
   grep -qx 'session/pam/buchhwin-lid-closed' <<<"$changed" && return 0
   if [[ $distro == arch ]]; then
     suffix=.arch
-  elif pam_present common-auth; then
-    suffix=.suse
   elif pam_present system-auth && ! pam_present password-auth; then
     suffix=.arch
-  elif [[ ! -e /etc/pam.d/system-auth && $distro == opensuse-leap ]]; then
-    suffix=.suse
   fi
   for name in buchhwin-lock buchhwin-lock-password; do
     grep -qx "session/pam/$name$suffix" <<<"$changed" && return 0

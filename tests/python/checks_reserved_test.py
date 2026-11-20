@@ -19,7 +19,7 @@ def expect(source, found, message):
         failures.append(f"{message}: expected {found}, got {actual}")
 
 
-# What failed to parse on Leap 16, each found once while running the shell there.
+# What failed to parse on Qt 6.9, each found once while running the shell there.
 expect("const short = 1\n", [(1, "short")], "a const")
 expect("readonly property bool short: true\n", [(1, "short")], "a property")
 expect("const f = (long) => long\n", [(1, "long")], "an arrow parameter")

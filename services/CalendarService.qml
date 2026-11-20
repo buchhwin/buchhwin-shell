@@ -169,7 +169,7 @@ Singleton {
 
     // Whether calendar-helper.py can run here at all: it writes through KDE's
     // Akonadi Python bindings (PySide6 and AkonadiCore), which Fedora packages
-    // and openSUSE Leap and Arch do not. Nothing asked before, so on Arch the
+    // and Arch does not. Nothing asked before, so on Arch the
     // editor took a whole new event and only its Save said the bindings were
     // missing, and an opened event read "could not be matched safely". Asked
     // once per shell, when the backend first starts, with the helper's own two

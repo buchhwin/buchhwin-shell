@@ -7,7 +7,7 @@ first: a write that fails (another client changed it, a revision conflict)
 must leave the moved copy where it was, not gone with the day back in its
 place. The helper is loaded against stand-ins for PySide6 and the Akonadi
 bindings and its command is driven by hand, job by job - nothing here talks to
-Akonadi, and it runs where the bindings are not packaged (Leap, Arch).
+Akonadi, and it runs where the bindings are not packaged (Arch).
 """
 
 import argparse

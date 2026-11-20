@@ -46,13 +46,10 @@ distro=$(distro_family 2>/dev/null) || distro=""
 package_tool=""
 case $distro in
   fedora) package_tool=dnf5 ;;
-  opensuse-leap) package_tool=zypper ;;
   # Arch: the update check is checkupdates (pacman-contrib), not pacman itself.
   arch) package_tool=checkupdates ;;
 esac
-# shellcheck source=lib/hyprland-prefix.sh
-if [[ -r "$project_dir/scripts/lib/hyprland-prefix.sh" ]]; then . "$project_dir/scripts/lib/hyprland-prefix.sh"; fi
-# /usr/lib64 on Fedora and openSUSE, /usr/lib on Arch (where lib64 is a link
+# /usr/lib64 on Fedora, /usr/lib on Arch (where lib64 is a link
 # to it, but the real path reads better in a check). BUCHHWIN_QT6_DIR points
 # at another tree (tests).
 qt6_dir=/usr/lib64/qt6
@@ -81,23 +78,18 @@ package_of() {
     arch:pw-metadata) printf 'pipewire' ;;
     arch:pw-record) printf 'pipewire-audio' ;;
     fedora:pw-metadata | fedora:pw-record) printf 'pipewire-utils' ;;
-    opensuse-leap:pw-metadata | opensuse-leap:pw-record) printf 'pipewire-tools' ;;
     arch:nmcli) printf 'networkmanager' ;;
     *:nmcli) printf 'NetworkManager' ;;
     arch:udevadm) printf 'systemd' ;;
     fedora:udevadm) printf 'systemd-udev' ;;
-    opensuse-leap:udevadm) printf 'udev' ;;
     *:checkupdates) printf 'pacman-contrib' ;;
-    opensuse-leap:plasma-discover) printf 'discover6' ;;
     *) printf '%s' "$1" ;;
   esac
 }
-# The package per distribution: Arch's (and upstream's) name, Fedora's,
-# openSUSE's.
+# The package per distribution: Arch's (and upstream's) name, Fedora's.
 package_for() {
   case $distro in
     fedora) printf '%s' "$2" ;;
-    opensuse-leap) printf '%s' "$3" ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -188,11 +180,11 @@ fi
 # A default app without a launcher of its own (Firefox, Konsole, foot,
 # Nautilus … in Settings > Default apps) and an app shortcut start through
 # gtk-launch (scripts/launch-default.sh); without it the key does nothing, and
-# nothing says why. GTK 3 ships it, in gtk3-tools on openSUSE.
+# nothing says why. GTK 3 ships it.
 if command -v gtk-launch >/dev/null 2>&1; then
   printf 'ok       gtk-launch\n'
 else
-  missing gtk-launch "gtk-launch (default apps without a launcher of their own and app shortcuts do nothing; $(distro_install_hint "$distro" "$(package_for gtk3 gtk3 gtk3-tools)"))"
+  missing gtk-launch "gtk-launch (default apps without a launcher of their own and app shortcuts do nothing; $(distro_install_hint "$distro" "$(package_for gtk3 gtk3)"))"
 fi
 # The QML modules services/CalendarService.qml imports. Without any one of
 # them the service fails to load and takes the whole shell with it, so each
@@ -207,9 +199,9 @@ while IFS='|' read -r module label package; do
   fi
 done <<MODULES
 org/kde/plasma/PimCalendars|KDE PIM calendar|kdepim-addons
-org/kde/plasma/workspace/calendar|Plasma calendar|$(package_for plasma-workspace plasma-workspace plasma6-workspace)
-org/kde/kitemmodels|KItemModels|$(package_for kitemmodels kf6-kitemmodels kf6-kitemmodels)
-org/kde/akonadi|Akonadi|$(package_for merkuro akonadi-server merkuro)
+org/kde/plasma/workspace/calendar|Plasma calendar|$(package_for plasma-workspace plasma-workspace)
+org/kde/kitemmodels|KItemModels|$(package_for kitemmodels kf6-kitemmodels)
+org/kde/akonadi|Akonadi|$(package_for merkuro akonadi-server)
 MODULES
 # The events themselves come from a plugin of the same package; without it
 # the dashboard's events stay empty, and nothing else breaks.
@@ -218,7 +210,7 @@ if [[ -r $qt6_dir/plugins/plasmacalendarplugins/pimevents.so ]]; then
 else
   missing calendar-plugin "KDE calendar plugin pimevents (dashboard events stay empty; $(distro_install_hint "$distro" kdepim-addons))"
 fi
-# The Python bindings only write events, and Leap and Arch do not package
+# The Python bindings only write events, and Arch does not package
 # them - optional, and where nobody packages them nothing is missing.
 if python3 -c 'import AkonadiCore' >/dev/null 2>&1; then
   printf 'ok       Akonadi Python bindings (writing calendar events)\n'
@@ -239,7 +231,7 @@ else
   if awk '$1 == "net.hadess.PowerProfiles" { found = 1 } END { exit !found }' <<<"$system_bus"; then
     printf 'ok       power profiles D-Bus service\n'
   else
-    missing power-profiles "power profiles D-Bus service (profile controls hidden; $(distro_install_hint "$distro" "$(package_for power-profiles-daemon tuned-ppd power-profiles-daemon)"))"
+    missing power-profiles "power profiles D-Bus service (profile controls hidden; $(distro_install_hint "$distro" "$(package_for power-profiles-daemon tuned-ppd)"))"
   fi
   # NetworkManager and BlueZ have to be running: nothing in the package
   # lists enables them, Arch enables no service a package brings, and the
@@ -264,13 +256,13 @@ if [[ -r "$portal_conf" ]] && grep -q 'Secret=kwallet' "$portal_conf"; then
 else
   missing portal-routing "portal routing: $portal_conf (run install/install.sh --apply)"
 fi
-# Fedora activates it through a D-Bus service file; openSUSE's kwalletd6
-# registers the name itself and ships only the portal file.
+# Fedora activates it through a D-Bus service file; a kwalletd6 that
+# registers the name itself ships only the portal file.
 if [[ -r /usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.kwallet.service \
       || -r /usr/share/xdg-desktop-portal/portals/kwallet.portal ]]; then
   printf 'ok       KWallet secret portal backend\n'
 else
-  missing kwallet-portal "KWallet secret portal backend ($(distro_install_hint "$distro" "$(package_for kwallet kf6-kwallet kf6-kwallet)"))"
+  missing kwallet-portal "KWallet secret portal backend ($(distro_install_hint "$distro" "$(package_for kwallet kf6-kwallet)"))"
 fi
 
 printf '\nSession terminal\n'
@@ -281,8 +273,7 @@ if command -v fastfetch >/dev/null 2>&1; then
 else
   missing fastfetch "fastfetch (optional; $(distro_install_hint "$distro" fastfetch))"
 fi
-# Terminal extras: both from Fedora's and Arch's repositories, only cava
-# from Leap's. And xclip, which the clipboard bridge needs to read what an X11
+# Terminal extras: both from Fedora's and Arch's repositories. And xclip, which the clipboard bridge needs to read what an X11
 # program copied - in every distribution's list.
 for extra in cmatrix cava xclip; do
   if command -v "$extra" >/dev/null 2>&1; then
@@ -327,12 +318,11 @@ printf '\nLauncher and screenshots (optional)\n'
 if command -v qalc >/dev/null 2>&1; then
   printf 'ok       qalc: %s\n' "$(command -v qalc)"
 else
-  missing qalc "qalc (conversions in the launcher; $(distro_install_hint "$distro" "$(package_for libqalculate libqalculate qalculate)"))"
+  missing qalc "qalc (conversions in the launcher; $(distro_install_hint "$distro" "$(package_for libqalculate libqalculate)"))"
 fi
-ocr_data=$(package_for "tesseract-data-eng tesseract-data-deu" "tesseract-langpack-eng tesseract-langpack-deu" \
-  "tesseract-ocr-traineddata-english tesseract-ocr-traineddata-german")
+ocr_data=$(package_for "tesseract-data-eng tesseract-data-deu" "tesseract-langpack-eng tesseract-langpack-deu")
 if ! command -v tesseract >/dev/null 2>&1; then
-  missing tesseract "tesseract (text from the screen; $(distro_install_hint "$distro" "$(package_for tesseract tesseract tesseract-ocr) $ocr_data"))"
+  missing tesseract "tesseract (text from the screen; $(distro_install_hint "$distro" "$(package_for tesseract tesseract) $ocr_data"))"
 elif tesseract_langs=$(tesseract --list-langs 2>/dev/null) && grep -qxE 'eng|deu' <<<"$tesseract_langs"; then
   printf 'ok       tesseract: %s\n' "$(command -v tesseract)"
 else

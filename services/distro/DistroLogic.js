@@ -1,18 +1,17 @@
 .pragma library
 
 // The distribution the shell runs on, from /etc/os-release, and the few
-// strings that differ between them. Fedora, openSUSE Leap and Arch share
-// every QML file; what a page tells the user to type (the package manager, the PAM
-// switch) comes from here and nowhere else. The installer has the same
+// strings that differ between them. Fedora and Arch share every QML file;
+// what a page tells the user to type (the package manager, the PAM switch)
+// comes from here and nowhere else. The installer has the same
 // knowledge in install/lib/distro.sh. Unit tested (tests/qml/DistroTest.qml).
 
-var FAMILIES = ["fedora", "opensuse", "arch"]
+var FAMILIES = ["fedora", "arch"]
 
 // Package names for the install hints the interface shows. Only what a hint
 // names; the installer keeps the full lists (install/packages/).
 var PACKAGES = {
     fedora: { "hyprland-guiutils": "hyprland-guiutils" },
-    opensuse: {},
     arch: { "hyprland-guiutils": "hyprland-guiutils", "qalc": "libqalculate" }
 }
 
@@ -30,24 +29,23 @@ function parseOsRelease(text) {
     return result
 }
 
-// "fedora", "opensuse", "arch" or "" from the parsed file. ID first, ID_LIKE
+// "fedora", "arch" or "" from the parsed file. ID first, ID_LIKE
 // as the fallback, so a respin that keeps the base's package manager still
 // counts (EndeavourOS, CachyOS: ID_LIKE=arch).
 function family(info) {
     const ids = [String((info || {}).ID || "")].concat(String((info || {}).ID_LIKE || "").split(/\s+/))
     for (const id of ids) {
         if (id === "fedora") return "fedora"
-        if (id === "opensuse" || id.indexOf("opensuse-") === 0 || id === "suse") return "opensuse"
         if (id === "arch") return "arch"
     }
     return ""
 }
 
 function packageTool(family_) {
-    return family_ === "fedora" ? "dnf" : family_ === "opensuse" ? "zypper" : family_ === "arch" ? "pacman" : ""
+    return family_ === "fedora" ? "dnf" : family_ === "arch" ? "pacman" : ""
 }
 
-// "sudo dnf install X" / "sudo zypper install X" / "sudo pacman -S X"; ""
+// "sudo dnf install X" / "sudo pacman -S X"; ""
 // when the package has no name on this distribution or the distribution is
 // unknown.
 function installCommand(family_, package_) {
@@ -64,8 +62,7 @@ function installHint(family_, package_) {
 }
 
 // The one host command that takes pam_fprintd out of the system-wide PAM
-// stack. Fedora generates it with authselect, openSUSE with pam-config. Arch
-// has neither: the line was added by hand, to the lock's own buchhwin-lock
+// stack. Fedora generates it with authselect. Arch has no such tool: the line was added by hand, to the lock's own buchhwin-lock
 // (fingerprintOnCommand below, where it belongs) or to system-auth, so the
 // command comments it out in both - only an active auth line naming
 // pam_fprintd, the same lines FingerprintLogic.systemFingerprintPam reads as
@@ -73,7 +70,6 @@ function installHint(family_, package_) {
 // Taking the # away again is the way back.
 function fingerprintOffCommand(family_) {
     if (family_ === "fedora") return "sudo authselect disable-feature with-fingerprint"
-    if (family_ === "opensuse") return "sudo pam-config --delete --fprintd"
     if (family_ === "arch") return "sudo sed -i '/^\\s*auth\\s[^#]*pam_fprintd\\.so/s/^/#/' /etc/pam.d/buchhwin-lock /etc/pam.d/system-auth"
     return ""
 }
@@ -85,7 +81,7 @@ function fingerprintOffCommand(family_) {
 // cannot open the wallet (FingerprintLogic, "Arch"). From the first active
 // pam_fprintd line to the end of the file sed branches past the insert, so
 // with the line already above the include a second run adds nothing, and
-// nothing else in the file changes. Fedora and openSUSE have their own tools.
+// nothing else in the file changes. Fedora has its own tool.
 var FINGERPRINT_PAM_LINE = "auth       sufficient   pam_fprintd.so"
 function fingerprintOnCommand(family_) {
     if (family_ !== "arch") return ""

@@ -303,7 +303,7 @@ function fromCache(text) {
 
 // The cache's `key` is the place's coordinates (rounded to ~1 km, and still
 // where the user lives), so the file is the user's alone (0600), like the
-// clipboard history: a home directory that is not private - older openSUSE
+// clipboard history: a home directory that is not private - older
 // defaults, a shared or NFS home - would show it to every local account.
 // The command that makes it so; a file that is not there is left so, quietly.
 function privateFileCommand(path) {

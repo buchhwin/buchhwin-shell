@@ -48,7 +48,7 @@ Singleton {
             "echo \"kernel=$(uname -r)\"",
             "echo \"host=$(cat /etc/hostname 2>/dev/null || uname -n)\"",
             "echo \"hyprland=$(Hyprland --version 2>/dev/null | head -n1 | cut -d' ' -f2)\"",
-            // "quickshell 0.2.1, revision …" (Fedora, Leap) and "Quickshell
+            // "quickshell 0.2.1, revision …" (Fedora) and "Quickshell
             // 0.3.2 (revision , distributed by Arch Linux)": the number alone.
             "echo \"quickshell=$(quickshell --version 2>/dev/null | head -n1 | sed -E 's/^[Qq]uickshell //; s/ \\(.*//; s/,.*//')\"",
             "echo \"cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')\"",

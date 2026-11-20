@@ -7,7 +7,7 @@
 Every visible desktop entry (Type=Application, neither NoDisplay nor Hidden)
 is a program, and the list says where each one came from: "pacman" or "aur"
 (a package of the repositories or a foreign one, `pacman -Qm`), "rpm" on
-Fedora and openSUSE, "flatpak" (an exports directory or `flatpak run`),
+Fedora, "flatpak" (an exports directory or `flatpak run`),
 "web" (a browser started with --app=… or --app-id=…, as Brave and Chrome
 write their web apps) or "other" (an AppImage, a program in /opt that no
 package owns, a shortcut of the user's own). With --console the explicitly

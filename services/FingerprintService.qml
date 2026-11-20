@@ -55,8 +55,7 @@ Singleton {
     }
 
     // Whether PAM offers the reader to the *whole system* (authselect's
-    // `with-fingerprint` on Fedora, pam-config's pam_fprintd line in
-    // common-auth on openSUSE, a hand-made line in system-auth on Arch): null
+    // `with-fingerprint` on Fedora, a hand-made line in system-auth on Arch): null
     // while unknown. With the shell's own mode off but this true, the login
     // screen, sudo and polkit still ask for a finger, which makes the off
     // button look broken - the button works, it just governs the lock
@@ -64,13 +63,13 @@ Singleton {
     property var systemEnabled: null
     readonly property bool systemOnly: systemEnabled === true && mode === "off"
     // Whether the PAM stack the lock goes through offers it: the same answer
-    // on Fedora and openSUSE, where the lock includes the system stack; on
+    // on Fedora, where the lock includes the system stack; on
     // Arch the lock's own /etc/pam.d/buchhwin-lock counts too, which is where
     // the reader belongs there (FingerprintLogic, "Arch").
     property var lockEnabled: null
 
     // Waits for DistroService: the question is asked differently per
-    // distribution, and asking Fedora's tool on openSUSE only fails. Read
+    // distribution, and asking Fedora's tool on Arch only fails. Read
     // again with every refresh (the page opening): the line is added or
     // commented out with sudo outside the shell, and an answer kept from the
     // shell's start would go on offering the command just run.

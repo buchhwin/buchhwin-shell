@@ -17,8 +17,8 @@ ShellRoot {
     FileView { id: polkit; path: Qt.resolvedUrl("../fixtures/pam/polkit-1").toString().replace("file://", ""); blockLoading: true }
 
     Component.onCompleted: {
-        T.eq(["arch", "fedora", "opensuse", ""].map(F.polkitSupported), [true, true, false, false], "Arch and Fedora only")
-        T.eq([F.polkitOnCommand("opensuse"), F.polkitOffCommand(""), F.polkitReadCommand("opensuse")], ["", "", []], "nothing elsewhere")
+        T.eq(["arch", "fedora", "debian", ""].map(F.polkitSupported), [true, true, false, false], "Arch and Fedora only")
+        T.eq([F.polkitOnCommand("debian"), F.polkitOffCommand(""), F.polkitReadCommand("debian")], ["", "", []], "nothing elsewhere")
         const read = F.polkitReadCommand("arch")
         T.eq([read[0], read[1], read.slice(3)], ["sh", "-c", ["sh", "/etc/pam.d/polkit-1", "/usr/lib/pam.d/polkit-1"]],
              "read: the file in /etc, else the vendor's")
@@ -34,7 +34,7 @@ ShellRoot {
         T.eq(F.parsePolkit("#" + F.POLKIT_PAM_LINE + "\n" + shipped, 0), false, "a commented line is none")
         T.eq(F.parsePolkit("", 1), null, "a file that could not be read says nothing")
 
-        T.eq(F.polkitState("opensuse", true, false), "unsupported", "openSUSE: not offered")
+        T.eq(F.polkitState("debian", true, false), "unsupported", "another system: not offered")
         T.eq(F.polkitState("arch", null, null), "unknown", "not read yet")
         T.eq(F.polkitState("arch", false, true), "system", "system-wide already")
         T.eq([F.polkitState("fedora", true, false), F.polkitState("arch", false, false)], ["on", "off"], "on and off")

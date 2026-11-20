@@ -36,7 +36,7 @@ const messages = {
     unsure: "This event could not be matched safely. Edit or delete it in Merkuro.",
     unavailable: "The calendars could not be read.",
     // calendar-helper.py writes through KDE's Akonadi Python bindings, which
-    // Fedora packages and openSUSE Leap and Arch do not (CalendarService
+    // Fedora packages and Arch does not (CalendarService
     // asks once whether they import). Not "not packaged": on Fedora they are
     // only missing, and scripts/doctor.sh names the packages.
     noBindings: "Editing events needs the Akonadi Python bindings, which are not installed here. Use Merkuro."

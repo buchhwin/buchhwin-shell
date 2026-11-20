@@ -17,7 +17,7 @@ Singleton {
 
     readonly property bool realSession: AppearanceService.realSession
     readonly property bool actionsAllowed: realSession
-    // pacman, dnf, zypper or "" (DistroService): what a package goes with.
+    // pacman, dnf or "" (DistroService): what a package goes with.
     readonly property string tool: DistroService.packageTool
 
     property var apps: []

@@ -6,7 +6,7 @@
 // The history holds every text and picture copied - a password included when
 // the program it came from did not mark it - and cliphist created its database
 // with the default mode (0644), the previews' directory 0755: readable by every
-// local account wherever the home directory is not private (older openSUSE
+// local account wherever the home directory is not private (older
 // defaults, a shared or NFS home). So both are the user's alone: the recorders
 // run under umask 077, which cliphist inherits when it creates the database,
 // and a database from before is set to 0600 as they start; the previews'

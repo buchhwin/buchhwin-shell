@@ -544,10 +544,10 @@ function shellUpdateAllowed(upgrading, flatpakUpdating) {
 // list, with what to do after the upgrade. "session": the compositor and its
 // libraries, which keep running the old version until the next login, while
 // hyprctl and the portal are new; "shell": Quickshell and the Qt it is built
-// on, loaded into the running shell. Names as Arch, Fedora (Copr) and openSUSE
-// ship them, and the -git builds of the AUR.
+// on, loaded into the running shell. Names as Arch and Fedora (Copr) ship
+// them, and the -git builds of the AUR.
 var CORE_SESSION = /^(hyprland|xdg-desktop-portal-hyprland|aquamarine|hyprutils|hyprlang|hyprgraphics|hyprcursor)(-git)?$/
-var CORE_SHELL = /^(quickshell(-git)?|qt6-(base|declarative|wayland)|qt6-qt(base|base-gui|declarative|wayland)|libQt6(Core|Gui|Qml|Quick|WaylandClient)6)$/
+var CORE_SHELL = /^(quickshell(-git)?|qt6-(base|declarative|wayland)|qt6-qt(base|base-gui|declarative|wayland))$/
 
 // "session", "shell" or "" for one package name.
 function coreKind(name) {

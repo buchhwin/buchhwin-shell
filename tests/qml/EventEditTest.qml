@@ -66,9 +66,9 @@ ShellRoot {
         // reason (the Akonadi bindings missing on Arch): its words, not "could
         // not be matched safely".
         const broken = E.applyResolve({ ok: false, message: "", data: { ok: false,
-            error: "the Akonadi Python bindings are missing (openSUSE Leap and Arch do not package them)", detail: "No module named 'PySide6'" } })
+            error: "the Akonadi Python bindings are missing (Arch does not package them)", detail: "No module named 'PySide6'" } })
         T.eq([broken.ok, broken.reason], [false, "unsure"], "an error without a reason is still a refusal")
-        T.eq(broken.message, "The Akonadi Python bindings are missing (openSUSE Leap and Arch do not package them).",
+        T.eq(broken.message, "The Akonadi Python bindings are missing (Arch does not package them).",
              "and says the helper's error, as a sentence")
         T.eq(E.applyResolve({ ok: false, message: "", data: { ok: false } }).message, E.refuse("unsure").message,
              "without an error either, the general refusal")

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # scripts/updates-check.sh on Arch, against stub checkupdates, paru, pacman,
-# flatpak, dnf5 and zypper on a PATH that reaches nothing else: no update
+# flatpak and dnf5 on a PATH that reaches nothing else: no update
 # check here may ask a real mirror, the AUR or a Flatpak remote. Covered:
 # checkupdates' exit 2 (nothing to update), a list turned into dnf5's JSON
 # and the @installed lines, the AUR beside it and skipped with --cache-only,
 # a missing checkupdates naming itself, the cached list when the sync fails,
 # @local-builds (pacman -Qi of the repositories' upgrades, never the AUR's),
 # and the choice of the package manager by os-release rather than by what
-# happens to be installed (Arch's extra packages dnf5 and zypper too).
+# happens to be installed (Arch's extra packages dnf5 too).
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 script="$project_dir/scripts/updates-check.sh"
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-updatestest.XXXXXX")
@@ -43,7 +43,6 @@ stub pacman 'case "$*" in -Sl*) printf "core linux 6.17.1.arch1-1\nextra firefox
   -Qi*) [ -z "$STUB_QI" ] || printf "%b" "$STUB_QI" ;; esac'
 stub flatpak
 stub dnf5 'case "$*" in check-upgrade*) printf "{\"upgrades\": []}\n" ;; advisory*) printf "[]\n" ;; esac'
-stub zypper
 stub rpm
 export CALLS="$calls"
 if [[ $(PATH="$bin" command -v checkupdates) != "$bin/checkupdates" || $(PATH="$bin" command -v flatpak) != "$bin/flatpak" ]]; then
@@ -136,12 +135,12 @@ check '[[ $status -eq 0 ]] && has "@end 0"' "and the rest of the report still ru
 mv "$sandbox/checkupdates.away" "$bin/checkupdates"
 
 # ---- which package manager: os-release, not PATH --------------------------------
-# dnf5 and zypper are on this PATH all along; Arch still asks checkupdates.
+# dnf5 is on this PATH all along; Arch still asks checkupdates.
 run "$sandbox/os-arch"
-check 'grep -q "^checkupdates" "$calls" && ! grep -qE "^(dnf5|zypper) " "$calls"' \
-  "Arch with dnf5 and zypper installed: checkupdates, never dnf5 or zypper"
+check 'grep -q "^checkupdates" "$calls" && ! grep -q "^dnf5 " "$calls"' \
+  "Arch with dnf5 installed: checkupdates, never dnf5"
 run "$sandbox/os-derivative"
-check 'grep -q "^checkupdates" "$calls" && ! grep -qE "^(dnf5|zypper) " "$calls"' "a derivative (ID_LIKE=arch) the same"
+check 'grep -q "^checkupdates" "$calls" && ! grep -q "^dnf5 " "$calls"' "a derivative (ID_LIKE=arch) the same"
 run "$sandbox/os-fedora"
 check 'grep -q "^dnf5 check-upgrade --json" "$calls" && ! grep -q "^checkupdates" "$calls"' "Fedora asks dnf5"
 check 'has "@dnf 0"' "and reports its section as before"

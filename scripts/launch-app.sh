@@ -13,7 +13,7 @@
 # link in an editor it ran in the editor's scope and *was* the editor; in
 # Plasma it is com.brave.Browser. Each of those got a key of its own, and every
 # switch between Plasma and this session logged Brave out of everything.
-# GLib 2.84 on Leap does not scope what it launches (`gio launch` left a probe
+# GLib 2.84 did not scope what it launched (`gio launch` left a probe
 # in the caller's unit), so gtk-launch and xdg-open alone do not help.
 #
 # The launcher prefix "buchhwin" is dropped by the portal's parser; the id is

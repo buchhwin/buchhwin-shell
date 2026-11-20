@@ -176,9 +176,8 @@ ColumnLayout {
                 }
                 // "Off" here and still being asked for a finger is not a broken
                 // button: the login screen, sudo and every polkit dialog go
-                // through the system-wide PAM stack, where authselect (Fedora),
-                // pam-config (openSUSE) or a hand-made line in system-auth (Arch)
-                // puts the reader.
+                // through the system-wide PAM stack, where authselect (Fedora)
+                // or a hand-made line in system-auth (Arch) puts the reader.
                 // Turning that off is one host command and the user's to run.
                 ShellCard {
                     Layout.fillWidth: true

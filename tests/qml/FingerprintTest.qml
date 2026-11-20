@@ -125,22 +125,20 @@ ShellRoot {
         T.eq(F.systemFingerprint("", 0), null, "and neither is empty output")
         T.eq(F.systemFingerprint("with-fingerprint", 0), null,
              "output that is not authselect's is refused rather than pattern-matched")
-        // openSUSE has no authselect; pam-config writes the line into common-auth.
-        const suse = "#%PAM-1.0\nauth\trequired\tpam_env.so\nauth\tsufficient\tpam_fprintd.so\nauth\trequired\tpam_unix.so\ttry_first_pass\n"
-        const suseOff = "#%PAM-1.0\nauth\trequired\tpam_env.so\n# auth sufficient pam_fprintd.so\nauth\trequired\tpam_unix.so\n"
-        T.eq(F.systemFingerprintPam(suse), true, "common-auth with pam_fprintd")
-        T.eq(F.systemFingerprintPam(suseOff), false, "a commented line does not count")
+        // Without authselect (Arch) the PAM file itself is read.
+        const pamOn = "#%PAM-1.0\nauth\trequired\tpam_env.so\nauth\tsufficient\tpam_fprintd.so\nauth\trequired\tpam_unix.so\ttry_first_pass\n"
+        const pamOff = "#%PAM-1.0\nauth\trequired\tpam_env.so\n# auth sufficient pam_fprintd.so\nauth\trequired\tpam_unix.so\n"
+        T.eq(F.systemFingerprintPam(pamOn), true, "a PAM file with pam_fprintd")
+        T.eq(F.systemFingerprintPam(pamOff), false, "a commented line does not count")
         T.eq(F.systemFingerprintPam("auth [success=1 default=ignore] pam_fprintd.so\n"), true, "bracketed control")
         T.eq(F.systemFingerprintPam(""), null, "empty is not an answer")
-        T.eq(F.parseSystemFingerprint("opensuse", suse, 0), true, "dispatch: openSUSE reads PAM")
-        T.eq(F.parseSystemFingerprint("opensuse", suse, 1), null, "dispatch: a failed read is not an answer")
         T.eq(F.parseSystemFingerprint("fedora", withFp, 0), true, "dispatch: Fedora asks authselect")
-        T.eq([F.systemFingerprintCommand("fedora"), F.systemFingerprintCommand("opensuse"), F.systemFingerprintCommand("arch"), F.systemFingerprintCommand("")],
-             [["authselect", "current"], ["cat", "/etc/pam.d/common-auth"],
+        T.eq([F.systemFingerprintCommand("fedora"), F.systemFingerprintCommand("arch"), F.systemFingerprintCommand("")],
+             [["authselect", "current"],
               ["grep", "-H", "", "/etc/pam.d/buchhwin-lock", "/etc/pam.d/system-auth"], []], "the command per family")
-        // Fedora's and openSUSE's lock includes the system stack: one answer.
-        T.eq([F.parseLockFingerprint("opensuse", suse, 0), F.parseLockFingerprint("fedora", withoutFp, 0),
-              F.parseLockFingerprint("opensuse", suse, 1)], [true, false, null], "elsewhere the lock's answer is the system's")
+        // Fedora's lock includes the system stack: one answer.
+        T.eq([F.parseLockFingerprint("fedora", withFp, 0), F.parseLockFingerprint("fedora", withoutFp, 0),
+              F.parseLockFingerprint("fedora", withFp, 1)], [true, false, null], "on Fedora the lock's answer is the system's")
         // Arch: system-auth as pambase ships it and with the reader added by
         // hand, the lock's file as session/pam/buchhwin-lock.arch ships it and
         // with the line the page offers. Both come from one `grep -H` read.
@@ -181,7 +179,7 @@ ShellRoot {
         // Without the line in either file the lock cannot offer the reader,
         // and the page must not say it does.
         T.eq([F.pamLineMissing("arch", false), F.pamLineMissing("arch", true), F.pamLineMissing("arch", null),
-              F.pamLineMissing("fedora", false), F.pamLineMissing("opensuse", false)],
+              F.pamLineMissing("fedora", false), F.pamLineMissing("", false)],
              [true, false, false, false, false], "only a definite no on Arch is a missing line")
         T.ok(F.modeState("on", false, true).indexOf("not in PAM") >= 0, "on, but the reader is not in PAM")
         T.ok(F.modeState("auto", false, true).indexOf("not in PAM") >= 0, "automatic, the same")

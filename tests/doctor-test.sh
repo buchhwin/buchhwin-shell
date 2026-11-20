@@ -29,7 +29,7 @@ stub() { for name in "$@"; do printf '#!/bin/sh\nexit 0\n' > "$bin/$name"; chmod
 # answer for this machine (a Fedora with them installed): none here.
 printf '#!/bin/sh\nexit 1\n' > "$bin/python3"; chmod +x "$bin/python3"
 stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl pw-metadata playerctl nmcli udevadm \
-  jq swaylock curl gammastep checkupdates dnf5 zypper flatpak plasma-discover hyprland-dialog gtk-launch \
+  jq swaylock curl gammastep checkupdates dnf5 flatpak plasma-discover hyprland-dialog gtk-launch \
   fastfetch cmatrix cava xclip qalc
 # tesseract with the data $TESS_LANGS names (English by default): the
 # screenshots' text mode is there.
@@ -70,7 +70,6 @@ mkdir -p "$os"
 printf 'ID=arch\n' > "$os/arch"
 printf 'ID=cachyos\nID_LIKE=arch\n' > "$os/cachyos"
 printf 'ID=fedora\nVERSION_ID=44\n' > "$os/fedora"
-printf 'ID="opensuse-leap"\nVERSION_ID="16.0"\nID_LIKE="suse opensuse"\n' > "$os/leap"
 printf 'ID=gentoo\n' > "$os/gentoo"
 
 # doctor RELEASE [ENV...]: its output in $out, its status in $rc.
@@ -111,20 +110,17 @@ doctor cachyos
 check 'CachyOS gets Arch'"'"'s checks and hints' 'has "ok       checkupdates" && has "sudo pacman -S pipewire-audio"'
 check 'and nothing of Fedora'"'"'s' '! grep -qiE "dnf|python3-kf6" <<<"$out"'
 
-# Fedora and Leap: their own update tools and package names.
+# Fedora: its own update tools and package names.
 doctor fedora
 check 'Fedora looks for dnf5 and Discover' 'has "ok       dnf5" && has "ok       plasma-discover"'
 check 'and names its pipewire package' 'has "sudo dnf install pipewire-utils"'
 check 'and the Akonadi Python bindings it packages' \
   'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-kf6-kcoreaddons python3-kf6-kcalendarcore)"'
-doctor leap
-check 'Leap looks for zypper' 'has "ok       zypper" && ! has dnf5'
-check 'and names its pipewire package' 'has "sudo zypper install pipewire-tools"'
 
 # A system nobody knows: no other system's commands, only package names.
 doctor gentoo
 check 'an unknown system passes' '[[ $rc -eq 0 ]]'
-check 'and is told no dnf, zypper or pacman' '! grep -qE "dnf|zypper|pacman" <<<"$out" && has "package pipewire-audio"'
+check 'and is told no dnf or pacman' '! grep -qE "dnf|pacman" <<<"$out" && has "package pipewire-audio"'
 
 # NetworkManager installed but never enabled, BlueZ not running: said, with
 # the command that starts them; a power profiles daemon that can be started

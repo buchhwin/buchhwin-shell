@@ -31,7 +31,7 @@
 # (org.kde.secretservicecompat has a D-Bus service file). Who owns a name is
 # asked of the bus itself (org.freedesktop.DBus), which starts nothing.
 #
-# Which name: on Fedora and openSUSE ksecretd owns org.freedesktop.secrets. On
+# Which name: on Fedora ksecretd owns org.freedesktop.secrets. On
 # Arch gnome-keyring usually does - pam_gnome_keyring in /etc/pam.d/sddm and a
 # socket unit start it at every login - and it has no kdewallet collection, so
 # the generic name would report a wallet that is not this one. ksecretd's own

@@ -36,7 +36,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "buchhwin-shell"
-        hint: "A desktop shell on Hyprland and Quickshell, for Fedora, openSUSE Leap and Arch Linux."
+        hint: "A desktop shell on Hyprland and Quickshell, for Fedora and Arch Linux."
 
         SettingRow {
             Layout.fillWidth: true
