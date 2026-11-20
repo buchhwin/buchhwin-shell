@@ -10,6 +10,11 @@ import "../../services/startmenu/StartMenuLogic.js" as Logic
 // letters: at a dock icon's size the logo's 15 rows would be a pixel each. The
 // start button wears it (shell/widgets/StartWidget.qml).
 //
+// The ring is a band that thins towards its tips, and the planet is cut a
+// little wider than the band where the front half crosses it
+// (StartMenuLogic.saturnGeometry), so ring and planet stay apart in any two
+// colours and the ring reads in front.
+//
 // Shapes with the curve renderer: the paths stay on the GPU and stay sharp at
 // any size and scale, and only a new size or colour builds them again.
 Item {
@@ -26,59 +31,81 @@ Item {
 
     readonly property var geometry: Logic.saturnGeometry(width, height)
 
+    // The band between the two ellipses from `from` degrees through
+    // `sweep`: along the outer one, back along the inner one.
+    component Band: ShapePath {
+        // The Drawing it belongs to.
+        property Item d
+        property real from: 0
+        property real sweep: 180
+        fillColor: d.ring
+        strokeColor: d.rim > 0 ? d.ring : "transparent"
+        strokeWidth: d.rim > 0 ? d.rim * 2 : -1
+        joinStyle: ShapePath.RoundJoin
+        PathAngleArc {
+            centerX: d.g.cx; centerY: d.g.cy
+            radiusX: d.g.outerA; radiusY: d.g.outerB
+            startAngle: from; sweepAngle: sweep
+        }
+        PathAngleArc {
+            moveToStart: false
+            centerX: d.g.cx; centerY: d.g.cy
+            radiusX: d.g.innerA; radiusY: d.g.innerB
+            startAngle: from + sweep; sweepAngle: -sweep
+        }
+    }
+    // A piece of the planet: its rim from `part.start`, then back along
+    // the ellipse that cuts it.
+    component Piece: ShapePath {
+        property Item d
+        property var part
+        fillColor: d.planet
+        strokeColor: d.rim > 0 ? d.planet : "transparent"
+        strokeWidth: d.rim > 0 ? d.rim * 2 : -1
+        joinStyle: ShapePath.RoundJoin
+        PathAngleArc {
+            centerX: d.g.cx; centerY: d.g.cy
+            radiusX: d.g.planet; radiusY: d.g.planet
+            startAngle: part.start; sweepAngle: part.sweep
+        }
+        PathAngleArc {
+            moveToStart: false
+            centerX: d.g.cx; centerY: d.g.cy
+            radiusX: part.a; radiusY: part.b
+            startAngle: part.edgeStart; sweepAngle: part.edgeSweep
+        }
+    }
+
     component Drawing: Shape {
         id: drawing
-        // Extra width around every line and the planet: the halo's rim.
+        // Extra width around every part: the halo's rim.
         property real rim: 0
         property color planet
         property color ring
-        property var g: ({ cx: 0, cy: 0, planet: 0, ringA: 0, ringB: 0, stroke: 0, tilt: 0, overlap: 0 })
+        property var g
         anchors.fill: parent
         rotation: g.tilt
         preferredRendererType: Shape.CurveRenderer
 
-        // The ring's far half, behind the planet: the top of the ellipse.
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: drawing.ring
-            strokeWidth: drawing.g.stroke + drawing.rim * 2
-            capStyle: ShapePath.FlatCap
-            PathAngleArc {
-                centerX: drawing.g.cx; centerY: drawing.g.cy
-                radiusX: drawing.g.ringA; radiusY: drawing.g.ringB
-                startAngle: 180; sweepAngle: 180
-            }
-        }
-        // The planet over it.
-        ShapePath {
-            fillColor: drawing.planet
-            strokeColor: drawing.rim > 0 ? drawing.planet : "transparent"
-            strokeWidth: drawing.rim > 0 ? drawing.rim * 2 : -1
-            PathAngleArc {
-                centerX: drawing.g.cx; centerY: drawing.g.cy
-                radiusX: drawing.g.planet; radiusY: drawing.g.planet
-                startAngle: 0; sweepAngle: 360
-            }
-        }
+        // The ring's far half, behind the planet: the top of the ellipses.
+        Band { d: drawing; from: 180; sweep: 180 }
+        // The planet over it, above and below the front half.
+        Piece { d: drawing; part: drawing.g.upper }
+        Piece { d: drawing; part: drawing.g.lower }
         // The near half across the planet's lower half, reaching a little
         // over the far half at both tips so the two meet without a seam.
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: drawing.ring
-            strokeWidth: drawing.g.stroke + drawing.rim * 2
-            capStyle: ShapePath.FlatCap
-            PathAngleArc {
-                centerX: drawing.g.cx; centerY: drawing.g.cy
-                radiusX: drawing.g.ringA; radiusY: drawing.g.ringB
-                startAngle: -drawing.g.overlap; sweepAngle: 180 + drawing.g.overlap * 2
-            }
-        }
+        Band { d: drawing; from: -drawing.g.overlap; sweep: 180 + drawing.g.overlap * 2 }
     }
 
+    // The halo is the whole silhouette: no gap, so the rim does not run into
+    // the planet.
     Loader {
         anchors.fill: parent
         active: root.halo
-        sourceComponent: Drawing { g: root.geometry; rim: Metrics.startGlyphHalo; planet: root.haloColor; ring: root.haloColor }
+        sourceComponent: Drawing {
+            g: Logic.saturnGeometry(root.width, root.height, true)
+            rim: Metrics.startGlyphHalo; planet: root.haloColor; ring: root.haloColor
+        }
     }
     Drawing { g: root.geometry; planet: root.planetColor; ring: root.ringColor }
 }

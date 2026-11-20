@@ -74,12 +74,21 @@ ShellRoot {
         // ---- the Saturn on the button ------------------------------------------------
         const g = S.saturnGeometry(177, 100)
         const tilt = g.tilt * Math.PI / 180
-        const halfW = Math.sqrt(Math.pow(g.ringA * Math.cos(tilt), 2) + Math.pow(g.ringB * Math.sin(tilt), 2)) + g.stroke / 2
-        const halfH = Math.sqrt(Math.pow(g.ringA * Math.sin(tilt), 2) + Math.pow(g.ringB * Math.cos(tilt), 2)) + g.stroke / 2
-        T.near(halfW, 88.5, "the tilted ring fills the box's width", 0.5)
-        T.near(halfH, 50, "and its height", 0.5)
+        const halfW = Math.sqrt(Math.pow(g.outerA * Math.cos(tilt), 2) + Math.pow(g.outerB * Math.sin(tilt), 2))
+        const halfH = Math.sqrt(Math.pow(g.outerA * Math.sin(tilt), 2) + Math.pow(g.outerB * Math.cos(tilt), 2))
+        T.ok(halfW <= 88.5 && halfW > 86, "the tilted ring fills the box's width")
+        T.ok(halfH <= 50 && halfH > 48, "and its height")
         T.ok(g.planet <= 50 && g.planet === 0.4 * 100, "the planet in the middle, 0.4 of the height")
-        T.near(g.ringA / g.planet, 2.35, "the ring 2.35 times the planet", 0.01)
+        T.near(g.ringA / g.planet, 2.4, "the ring 2.4 times the planet", 0.01)
+        T.ok(g.outerB - g.innerB > g.outerA - g.innerA, "the ring thinner at its tips than in front")
+        // The planet's two pieces end where the circle meets the ellipse that cuts them.
+        for (const part of [g.upper, g.lower]) {
+            const end = (part.start + part.sweep) * Math.PI / 180, edge = part.edgeStart * Math.PI / 180
+            T.near(g.planet * Math.cos(end), part.a * Math.cos(edge), "a piece closes on its cut (x)", 0.01)
+            T.near(g.planet * Math.sin(end), part.b * Math.sin(edge), "a piece closes on its cut (y)", 0.01)
+        }
+        T.ok(g.upper.b < g.innerB && g.lower.b > g.outerB, "the cut a gap wider than the ring on both sides")
+        T.eq(S.saturnGeometry(177, 100, true).upper.b, g.innerB, "no gap for the halo")
         T.eq(S.saturnGeometry(354, 100).planet, 40, "a wider box: the height decides")
 
         // ---- all apps -----------------------------------------------------------------

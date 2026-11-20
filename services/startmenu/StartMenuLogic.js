@@ -166,22 +166,51 @@ function logoPaths(logo, userCopy, shipped) {
 // the planet in columns 12-37 and rows 1-12, the ring from its tip at the
 // lower left (column 0.5, row 13.6) to the upper right (54.5, 1.3), crossing
 // the planet's lower half in front of it. In a box 177 wide and 100 high - the
-// logo's own proportions, with the ring opened a little so that its two sides
-// stay apart at the size of a dock icon - the planet's radius is 40, the
-// ring's half axes 94 and 18, its line 8.8 thick and tilted 27 degrees up to
-// the right. `overlap` is how far, in degrees, the ring's front half reaches
-// over the back half at each tip, so the two meet without a seam.
-var SATURN = { width: 177, height: 100, planet: 40, ringA: 94, ringB: 18, stroke: 8.8, tilt: -27, overlap: 6 }
+// logo's own proportions - the planet's radius is 40 and the ring tilted 27
+// degrees up to the right. The ring is the band between two ellipses,
+// `outer` and `inner`: 9 thick in front and behind, 5 at its tips, so it
+// thins out the way a ring seen at a slant does instead of being one even
+// line. Where its front half crosses the planet a `gap` of the background
+// keeps the two apart (the planet is cut there), so the ring reads in front of
+// it in any two colours. `overlap` is how far, in degrees, the front half
+// reaches over the back half at each tip, so the two meet without a seam.
+var SATURN = { width: 177, height: 100, planet: 40, outerA: 98.5, outerB: 23, innerA: 93.5, innerB: 14,
+               gap: 4, tilt: -27, overlap: 2 }
 
-function saturnGeometry(width, height) {
+// Where a circle of radius r meets the lower right quarter of an ellipse
+// (a, b) around the same centre: the ellipse's own (parametric) angle there
+// and the circle's, in degrees, y down as QML's PathAngleArc counts them.
+// The lower left meeting is 180 minus each.
+function circleMeetsEllipse(r, a, b) {
+    const c2 = Math.min(1, Math.max(0, (r * r - b * b) / (a * a - b * b)))
+    const t = Math.acos(Math.sqrt(c2))
+    return { ellipse: t * 180 / Math.PI,
+             circle: Math.atan2(b * Math.sin(t), a * Math.cos(t)) * 180 / Math.PI }
+}
+
+function saturnGeometry(width, height, noGap) {
     const w = Math.max(0, Number(width) || 0)
     const h = Math.max(0, Number(height) || 0)
-    const scale = Math.min(w / SATURN.width, h / SATURN.height)
+    const k = Math.min(w / SATURN.width, h / SATURN.height)
+    const gap = noGap ? 0 : SATURN.gap
+    const r = SATURN.planet
+    // The planet above the ring's front half (cut along the inner edge less
+    // the gap) and below it (along the outer edge plus the gap).
+    const up = circleMeetsEllipse(r, SATURN.innerA - gap, SATURN.innerB - gap)
+    const down = circleMeetsEllipse(r, SATURN.outerA + gap, SATURN.outerB + gap)
     return {
         cx: w / 2, cy: h / 2,
-        planet: SATURN.planet * scale,
-        ringA: SATURN.ringA * scale, ringB: SATURN.ringB * scale,
-        stroke: SATURN.stroke * scale,
+        planet: r * k,
+        outerA: SATURN.outerA * k, outerB: SATURN.outerB * k,
+        innerA: SATURN.innerA * k, innerB: SATURN.innerB * k,
+        // The ring's middle line, for the arithmetic of its size.
+        ringA: (SATURN.outerA + SATURN.innerA) / 2 * k, ringB: (SATURN.outerB + SATURN.innerB) / 2 * k,
+        upper: { a: (SATURN.innerA - gap) * k, b: (SATURN.innerB - gap) * k,
+                 start: up.circle, sweep: -180 - 2 * up.circle,
+                 edgeStart: 180 - up.ellipse, edgeSweep: 2 * up.ellipse - 180 },
+        lower: { a: (SATURN.outerA + gap) * k, b: (SATURN.outerB + gap) * k,
+                 start: down.circle, sweep: 180 - 2 * down.circle,
+                 edgeStart: 180 - down.ellipse, edgeSweep: 2 * down.ellipse - 180 },
         tilt: SATURN.tilt, overlap: SATURN.overlap
     }
 }
