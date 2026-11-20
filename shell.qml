@@ -81,11 +81,11 @@ ShellRoot {
 
     // The scrim is a Top surface and every panel an Overlay one, so the
     // layers keep it under the panels whatever the order here
-    // (ScrimLayer.qml). Inside the Top layer the compositor stacks by
-    // creation, and the notch, the bar and the dock are made once the layout
-    // or the settings have loaded - after the scrim, so they sit above it and
-    // are never dimmed. Built anew whenever the screens change (PanelService,
-    // `scrimBuilt`): a screen going away took the mapped surface with it.
+    // (ScrimLayer.qml). Inside the Top layer a layer rule (`order`, both
+    // dialects) keeps it under the notch, the bar and the dock: its surface
+    // is made on every open since round 22, after theirs. Built anew whenever
+    // the screens change (PanelService, `scrimBuilt`): a screen going away
+    // took the mapped surface with it.
     LazyLoader { source: "shell/components/ScrimLayer.qml"; active: PanelService.scrimBuilt }
 
     Launcher {}

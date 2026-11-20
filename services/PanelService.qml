@@ -68,12 +68,20 @@ Singleton {
     // half is new (2026-11-03): nested, a window made fullscreen under an open
     // control center took the dimming away until the next open.
     property int scrimOverFullscreen: 0
+    // Whether the scrim's surface has a reason to be on screen (round 22: it
+    // is mapped only then, and while its dim fades out - ScrimLayer). A panel
+    // is up, a handover included (`scrimWanted`, not `active`), that it dims
+    // or whose outside click it takes. Never for the switcher, which dims and
+    // catches on its own surface.
+    readonly property bool scrimDims: SettingsService.value("appearance.panelScrim") === true
+    readonly property bool scrimHeld: scrimWanted && active !== "switcher" && (scrimDims || outsideCloses)
     readonly property bool scrimCovered: scrimWanted && HyprlandService.fullscreenOn(screen)
     onScrimCoveredChanged: if (scrimCovered) scrimOverFullscreen += 1
     // **A screen that goes away takes the scrim with it** (2026-11-03). The
-    // scrim stays mapped for as long as the dimming is on, so when the dock
-    // dropped its screens (a login, a resume) and the scrim was on one of
-    // them, its surface went with the screen - "attempted to use dangling
+    // scrim was mapped for as long as the dimming was on (since round 22 only
+    // while a panel is up, which narrows this but does not end it), so when
+    // the dock dropped its screens (a login, a resume) and the scrim was on
+    // one of them, its surface went with the screen - "attempted to use dangling
     // screen object" in the log - and nothing ever made it again: no
     // `buchhwin-scrim` in `hyprctl layers`, no dimming behind any panel for
     // the rest of the session, the switch in Settings still on ("it keeps

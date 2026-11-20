@@ -52,31 +52,36 @@ PanelWindow {
     readonly property bool forSwitcher: PanelService.active === "switcher"
 
     screen: PanelService.screen
-    // Mapped for as long as the dimming is on, not only while it is drawn.
-    // See `level` below for what that buys and what it costs. With the
-    // dimming off it is still mapped while a panel is open, undrawn: it is
-    // what a click beside the panel lands on.
-    visible: (dimming || catching) && !remapping
+    // **Mapped only while a panel wants it** (round 22), and while its dim
+    // fades out after the last close. It was mapped for the whole session
+    // whenever the dimming was on (see `level` for why), and that cost a
+    // render thread and a full-screen buffer around the clock - 20-26 MB of
+    // shared VRAM nested at 1920x1200, ~100 MB live at 4K - for a surface
+    // that is drawn for the seconds a panel is open. `PanelService.scrimHeld`
+    // says when: a panel is up, a handover included, that it dims or whose
+    // outside click it takes. With the dimming off it is the click alone.
+    visible: (PanelService.scrimHeld || level > 0) && !remapping
     // **Over a fullscreen window** (2026-10-23): Hyprland fades the Top
     // layer's surfaces out when a window goes fullscreen on the workspace,
-    // and the scrim, mapped long before, stayed out - a panel opened over
-    // fullscreen Chrome or a Citrix session had no dimming, "sometimes", by
-    // which monitor and workspace had the focus. A surface mapped after the
-    // fade is drawn (nested: the corner beside the dashboard 255 before, 199
-    // after; the scrim's own move to another screen was the one case that
-    // dimmed). So an open over a fullscreen window (PanelService) maps this
-    // surface anew, one round trip, and still below every panel: the Top
-    // layer is below theirs whenever it maps. Changing the layer instead did
-    // not reach Hyprland (`hyprctl layers` kept it in Top).
+    // and a surface mapped before that stays out. One mapped after the fade
+    // is drawn (nested: the corner beside the dashboard 255 before, 199
+    // after). Every open maps this surface anew now, so an open over a
+    // fullscreen window is drawn as it is; what is left is a window going
+    // fullscreen under a panel that is already open (PanelService,
+    // `scrimCovered`), and for that it maps itself again, one round trip,
+    // still below every panel. Changing the layer instead did not reach
+    // Hyprland (`hyprctl layers` kept it in Top).
     property bool remapping: false
     Connections {
         target: PanelService
         function onScrimOverFullscreenChanged() {
-            if (!scrim.visible) return
+            // Not drawn yet: it is being mapped right now, after the fade.
+            if (!scrim.visible || !scrim.armed) return
             scrim.remapping = true
             Qt.callLater(() => { scrim.remapping = false })
         }
     }
+    onVisibleChanged: if (!visible && !remapping) armed = false
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
@@ -94,13 +99,14 @@ PanelWindow {
     // screen, in the Top layer below every panel (they are Overlay) and above
     // every window - takes it while a panel is open, and nothing at all
     // otherwise. Not above the bar, the notch or the dock: they are Top
-    // surfaces too, and inside one layer the compositor stacks by creation.
-    // They are made once the layout or the settings have loaded, after this
-    // one, so they sit above it (`hyprctl layers`: scrim, notch, dock from the
-    // bottom up) - it never dims them, and a click on them goes to them; the
-    // panel's focus grab closes the panel then. Leaving the dock undimmed is
-    // decided; dimming the bar and the notch would mean making this surface
-    // again after theirs, a remap on every change.
+    // surfaces too, and inside one layer the compositor stacks by creation -
+    // which put this surface over them whenever it was made after them (a
+    // move to another screen did it before round 22, every open since). The
+    // layer rule `order = 1` on `buchhwin-scrim` (hypr/hyprland.lua, hypr/
+    // windowrules.conf) keeps it under them however late it is made
+    // (`hyprctl layers`: scrim, notch, dock from the bottom up) - it never
+    // dims them, and a click on them goes to them; the panel's focus grab
+    // closes the panel then. Leaving the dock undimmed is decided.
     readonly property bool catching: PanelService.active.length > 0 && PanelService.outsideCloses && !forSwitcher
     mask: catching ? null : noInput
     Region { id: noInput }
@@ -115,44 +121,58 @@ PanelWindow {
     // has no opacity of its own: the rectangle carries it and this carries the
     // curve.
     //
-    // **`visible` no longer follows it.** It did, on the reasoning that a
-    // mapped surface at zero is a full-screen quad the compositor blends every
-    // frame for nothing - which is true, and cheaper than the alternative it
-    // was hiding: a layer surface needs a compositor round trip before it may
-    // draw, and `visible: level > 0` paid that round trip on **every** panel
-    // open. `hyprctl layers` with nothing open showed no `buchhwin-scrim` at
-    // all, which is how it was found.
-    //
-    // Measured nested, five opens per panel per arm, the median worst frame
-    // gap in ms, the session restarted for each arm:
+    // **Mapped per open again, and measured both ways.** Round 14 kept the
+    // surface mapped for the session, because a layer surface needs a
+    // compositor round trip before it may draw and `visible: level > 0` paid
+    // it on every open. Nested, five opens per panel per arm, the median
+    // worst frame gap in ms:
     //
     //                          dashboard  controlCenter  launcher  overview
     //   dimming off                   18             33        24        20
     //   dimming on, remapped          19             50        34        17
-    //   dimming on, mapped (this)     17             28        20        17
+    //   dimming on, mapped            17             28        20        17
     //
-    // So the remap was worth about one refresh on two panels of four and
-    // nothing on the other two - a real cost, and not the 31-49 ms stall it
-    // had been blamed for before anyone compared the two arms. That stall is
-    // elsewhere. With the surface mapped, dimming costs nothing measurable at
-    // all: it is now at least as fast as having no scrim on every panel, and
-    // the dashboard came back 17 in all five rounds instead of scattering
-    // between 17 and 40.
+    // Round 22 measured it again, nested at 1920x1200, five opens each of
+    // the dashboard, the control center and the launcher per arm. The panel
+    // pays that round trip itself by now - its surface is the size of its
+    // card and made on every open (ShellPanel) - and the scrim's surface is
+    // mapped 1-8 ms after the panel's (Hyprland's `openlayer` events, median
+    // 4 ms: inside one refresh). The panels' own counter (`editor get` ->
+    // openFrames) said 14 frames for every open in both arms, worst gap
+    // median 17-18 ms mapped all session, 17 ms mapped per open; the first
+    // open after a move to the other screen was 29-34 ms before, 17 now (a
+    // move is free while unmapped). At rest it is one render thread fewer and
+    // ~20 MB of shared VRAM less nested (61 -> 41 MB).
     //
-    // The quad is free in return: at opacity 0 it is under `ignore_alpha 0.35`
+    // The fade waits for the first frame, as the panel's does (ShellPanel,
+    // `progress.armed`): started on the clock at the map, most of it would be
+    // over before the surface could show any of it.
+    //
+    // The quad is free while it is mapped at zero: under `ignore_alpha 0.35`,
     // and `layerrule = blur off, match:namespace ^(buchhwin-scrim)$` takes it
     // out of the catch-all as well.
     //
-    // **One case still pays the round trip**: `screen` follows the panel, so
-    // opening on a monitor the last panel did not use moves the surface, which
-    // is a remap. A scrim per screen would answer that and costs a permanently
-    // mapped full-screen quad per monitor - three at a three-screen desk -
-    // and nobody has measured whether that is cheaper than one remap.
+    // **Not Hyprland's `dim_around`** (round 22, nested on 0.57.2): the layer
+    // rule does dim, but in plain black at one strength for every surface
+    // (`decoration:dim_around`, 0.4) where this one follows the panel (the
+    // stronger dialog scrim, none for the hot corner's panel) and the
+    // setting; the panels carry `no_anim`, which takes the compositor's fade
+    // and with it the dim's (it is the layer's fade alpha), so it popped in
+    // and out; it is drawn under the panel's own layer, which dims the bar,
+    // the notch and the dock too; and it takes no click - a surface for the
+    // click beside the panel is needed anyway, and that surface is the cost.
     //
     // Settings > Appearance can turn the dimming off altogether; then nothing
-    // here is ever drawn and the surface is never mapped at all.
-    readonly property bool dimming: SettingsService.value("appearance.panelScrim")
-    property real level: (PanelService.scrimWanted && dimming && !forSwitcher) ? 1 : 0
+    // here is ever drawn, and the surface is mapped only for the click.
+    readonly property bool dimming: PanelService.scrimDims
+    // Also with motion off, where the level does not wait for it: the remap
+    // over a fullscreen window asks whether the surface has drawn yet.
+    property bool armed: false
+    FrameAnimation {
+        running: scrim.visible && !scrim.armed
+        onTriggered: scrim.armed = true
+    }
+    property real level: (PanelService.scrimWanted && dimming && !forSwitcher && (armed || !Animations.enabled)) ? 1 : 0
     Behavior on level {
         enabled: Animations.enabled
         NumberAnimation {

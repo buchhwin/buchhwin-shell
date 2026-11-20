@@ -516,6 +516,12 @@ hl.layer_rule({ name = "buchhwin-wallpaper", match = { namespace = "^(buchhwin-w
 hl.layer_rule({ name = "buchhwin-notch-noblur", match = { namespace = "^(buchhwin-notch)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-corners-noblur", match = { namespace = "^(buchhwin-screencorners)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-scrim-noblur", match = { namespace = "^(buchhwin-scrim)$" }, blur = false })
+-- The scrim at the bottom of the Top layer, below the notch, the bar and the
+-- dock (shell/components/ScrimLayer.qml): inside one layer Hyprland stacks by
+-- creation, and the scrim is made anew on every open since round 22 - after
+-- them, over them, dimming them and taking their clicks. A higher `order`
+-- stands closer to the screen.
+hl.layer_rule({ name = "buchhwin-scrim-below", match = { namespace = "^(buchhwin-scrim)$" }, order = 1 })
 -- The lock screen's preview (Settings > Lock screen): every screen covered in
 -- the opaque lock colour, so nothing behind it ever shows (round 22).
 hl.layer_rule({ name = "buchhwin-lock-preview-noblur", match = { namespace = "^(buchhwin-lock-preview)$" }, blur = false })

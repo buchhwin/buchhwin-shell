@@ -105,6 +105,15 @@ ShellRoot {
         }
     }
 
+    // What the scrim's surface was told in the instant a handover clears
+    // `active` on its way to the next panel (round 22: it is mapped only
+    // while `scrimHeld`, and a gap there would be a remap in the middle).
+    property var heldInGap: []
+    Connections {
+        target: PanelService
+        function onActiveChanged() { if (PanelService.active === "") root.heldInGap.push(PanelService.scrimHeld) }
+    }
+
     // Each step runs a turn after the one before: the open of a panel built
     // on demand waits for the panel (Qt.callLater), as it does in the shell.
     property int step: 0
@@ -279,6 +288,27 @@ ShellRoot {
                 PanelService.close()
                 T.eq(notch(), [false, false], "closed with nothing behind: cleared")
                 root.reports = ({})
+
+                // ---- the scrim's surface, held only while a panel is up (round 22) --------
+                // In the test's settings the dimming is whatever its default is;
+                // the click beside a panel holds the surface either way.
+                T.eq(PanelService.scrimHeld, false, "nothing open: the scrim is not held")
+                PanelService.open("launcher")
+                T.eq(PanelService.scrimHeld, true, "a panel open: held")
+                root.heldInGap = []
+                PanelService.open("dashboard")
+                T.eq([root.heldInGap, PanelService.scrimHeld], [[true], true], "a handover holds it through the gap in active")
+                PanelService.openOver("networkPopup", {})
+                root.heldInGap = []
+                PanelService.close("networkPopup")
+                T.eq([PanelService.active, root.heldInGap, PanelService.scrimHeld], ["dashboard", [true], true],
+                     "and so does a dialog's hand-back")
+                PanelService.close()
+                T.eq(PanelService.scrimHeld, false, "the last close lets it go")
+                PanelService.open("switcher")
+                T.eq([PanelService.scrimWanted, PanelService.scrimHeld], [true, false], "not for the switcher, which dims on its own surface")
+                PanelService.close()
+                T.eq(PanelService.scrimHeld, false, "closed again")
                 T.finish("PanelServiceTest")
                 running = false
                 break
