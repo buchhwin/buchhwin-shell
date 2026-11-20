@@ -4,28 +4,38 @@ import QtQuick
 import "system/WallClockLogic.js" as Logic
 import "lock/LockLogic.js" as LockLogic
 
-// "The wall clock jumped": after a suspend, and when the time is set. Qt's
-// timers run on the monotonic clock, which stands still while the machine
-// sleeps, and Quickshell's SystemClock arms one timer for its next boundary
-// and does nothing on a resume (0.3.x). After a night in suspend an hour clock
-// ticked up to 59 minutes late and a minute clock up to one: yesterday's
-// "today" in the calendar and the clock's event hint, the forecast of the
-// evening before, the lock screen showing the time the lid was shut.
+// The minute every clock shows, and "the wall clock jumped": after a
+// suspend, and when the time is set. Qt's timers run on the monotonic clock,
+// which stands still while the machine sleeps, and Quickshell's SystemClock
+// arms one timer for its next boundary and does nothing on a resume (0.3.x).
+// After a night in suspend an hour clock ticked up to 59 minutes late and a
+// minute clock up to one: yesterday's "today" in the calendar and the clock's
+// event hint, the forecast of the evening before, the lock screen showing the
+// time the lid was shut.
 //
-// Every SystemClock binds `enabled` to `ticking`. A jump turns it off and on
-// again, which arms each clock anew from the time it is now, and `jumped`
-// tells the services that keep a day or a fetch time of their own.
+// One minute clock for the whole shell (round 23): the clocks, the date and
+// day widgets, the notch's strip, overview and day page, the lock face, the
+// event lists and the night light's schedule read `minute` instead of a
+// SystemClock each - some dozen timers, each armed for the same boundary,
+// and a detector of its own at another phase. The SystemClocks left (an hour
+// clock, the ones that run only while their panel is shown) bind `enabled`
+// to `ticking`. A jump turns it off and on again, which arms each clock -
+// this one too - anew from the time it is now, and `jumped` tells the
+// services that keep a day or a fetch time of their own.
 //
 // Two ways to hear of one. IdleService's swayidle calls kick() right after a
-// resume. And a timer here compares the wall clock with its own monotonic
-// ticks: that catches the time being set, a session without swayidle, and the
+// resume. And the minute's own tick compares the wall clock with the step it
+// took: that catches the time being set and a session without swayidle. The
 // lock screen's process, which runs no swayidle of its own and is the first
-// thing a resume shows - it looks every 5 s there, every minute in the shell.
+// thing a resume shows, looks every 5 s on a timer of its own.
 Singleton {
     id: root
 
     property bool ticking: true
     signal jumped()
+    // The current minute (seconds 0), for every binding that shows the time
+    // or the day: it changes once a minute, on the minute.
+    readonly property date minute: minuteClock.date
 
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
     // The wall clock at the last tick (or kick), in ms.
@@ -37,15 +47,33 @@ Singleton {
         lastWall = Date.now()
         // A full step from now: the tick due soon would otherwise read the
         // short way since the kick as a jump of its own.
-        detector.restart()
+        if (lockProcess) detector.restart()
         jumped()
+    }
+
+    SystemClock {
+        id: minuteClock
+        precision: SystemClock.Minutes
+        enabled: root.ticking
+        onDateChanged: root.tick()
+    }
+    // Two ticks of the minute clock are a minute apart on the monotonic
+    // clock at most (the first after a start or a kick comes sooner), so a
+    // wall clock that moved much more (a suspend in between) or went back
+    // has jumped (Logic.tickJumped).
+    function tick() {
+        if (lockProcess) return
+        const now = Date.now()
+        const moved = Logic.tickJumped(lastWall, now, 60000)
+        lastWall = now
+        if (moved) kick()
     }
 
     Timer {
         id: detector
-        interval: root.lockProcess ? 5000 : 60000
+        interval: 5000
         repeat: true
-        running: true
+        running: root.lockProcess
         onTriggered: {
             const now = Date.now()
             const moved = Logic.jumped(root.lastWall, now, interval)

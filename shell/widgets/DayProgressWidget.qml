@@ -7,8 +7,8 @@ import "../../services/time/DayLogic.js" as Day
 
 // How far the day has gone: a row of 24 dots, one an hour, lit up to the one
 // running, and under it the share and what is left ("62 % · 9h 07m left").
-// It reads a minute clock (the wall clock's jump detector keeps it right
-// after a suspend) and draws nothing in between.
+// It reads the shell's one minute (WallClock.minute, whose jump detector
+// keeps it right after a suspend) and draws nothing in between.
 Item {
     id: root
     property var instance: null
@@ -22,8 +22,7 @@ Item {
     property color mutedTextColor: Colors.mutedText
     property color trackColor: Colors.track
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
-    readonly property int lit: Day.hoursLit(clock.date)
+    readonly property int lit: Day.hoursLit(WallClock.minute)
     readonly property real dot: Metrics.dayProgressDot * scaleFactor
     readonly property bool showsText: !inGroup && sizeClass !== "icon"
 
@@ -31,7 +30,7 @@ Item {
     implicitHeight: dots.implicitHeight + (showsText ? caption.implicitHeight + Metrics.spaceXs : 0)
 
     Accessible.role: Accessible.ProgressBar
-    Accessible.name: "Day " + Day.percentText(clock.date) + ", " + Day.remainingText(clock.date) + " left"
+    Accessible.name: "Day " + Day.percentText(WallClock.minute) + ", " + Day.remainingText(WallClock.minute) + " left"
 
     Row {
         id: dots
@@ -52,7 +51,7 @@ Item {
         visible: root.showsText
         anchors.top: dots.bottom
         anchors.topMargin: Metrics.spaceXs
-        text: "Day " + Day.percentText(clock.date) + " · " + Day.remainingText(clock.date) + " left"
+        text: "Day " + Day.percentText(WallClock.minute) + " · " + Day.remainingText(WallClock.minute) + " left"
         color: root.mutedTextColor
         role: "caption"
         font.pixelSize: Typography.captionSize * root.scaleFactor

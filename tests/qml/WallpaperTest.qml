@@ -308,6 +308,15 @@ ShellRoot {
              "the desktop loads its pictures through folderUrl")
         T.ok(overviewSource.text().indexOf("WallpaperLogic.folderUrl(WallpaperService.currentFor(") >= 0,
              "and so does an overview card without a thumbnail")
+        // Round 23: the first picture after the start and a picture decoded
+        // again for its size show at once; only a change of picture fades
+        // (both Behaviors wait for `fades`, which needs another Ready picture
+        // to fade from).
+        const layer = layerSource.text()
+        T.eq(layer.split("enabled: window.fades").length - 1, 2, "both images fade only when the switch fades")
+        T.ok(layer.indexOf("fades = other.path.length > 0 && other.path !== image.path && other.status === Image.Ready") >= 0
+             && layer.indexOf("if (!fades) release(other)") >= 0,
+             "and it fades from another picture alone; without a fade the hidden image is let go at once")
 
         // ---- which folder a FolderListModel lists ---------------------------
         T.ok(W.listsFolder("file:///home/u/Bilder/Desktop", "/home/u/Bilder/Desktop"), "the folder asked for")

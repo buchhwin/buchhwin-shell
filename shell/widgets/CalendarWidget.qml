@@ -32,7 +32,7 @@ ColumnLayout {
     // takes the accent made for black, not the light theme's darker one.
     property bool onDark: false
     readonly property color accentInk: onDark ? Colors.notchAccent : Colors.accentForeground
-    readonly property var remaining: CalendarService.remainingToday(clock.date)
+    readonly property var remaining: CalendarService.remainingToday(WallClock.minute)
         .filter(event => !event.allDay)
     readonly property var shown: remaining.slice(0,
         sizeClass === "medium" && !inGroup && !vertical ? 3 : 1)
@@ -40,7 +40,6 @@ ColumnLayout {
 
     spacing: Metrics.spaceXxs * scaleFactor
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
     Repeater {
         model: root.shown
@@ -48,7 +47,7 @@ ColumnLayout {
             id: row
             required property var modelData
             required property int index
-            readonly property bool running: modelData.start <= clock.date
+            readonly property bool running: modelData.start <= WallClock.minute
             Layout.alignment: root.vertical ? Qt.AlignHCenter
                 : root.alignment === "left" ? Qt.AlignLeft
                 : root.alignment === "center" ? Qt.AlignHCenter : Qt.AlignRight

@@ -14,7 +14,10 @@ Singleton {
     readonly property int temperature: Logic.clampTemperature(SettingsService.value("nightLight.temperature"))
     readonly property string start: SettingsService.value("nightLight.start")
     readonly property string end: SettingsService.value("nightLight.end")
-    readonly property bool scheduled: Logic.scheduleActive(start, end, clock.date)
+    // Only the schedule asks the time: a minute's work all session long for
+    // a night light that is off or on its own (round 21), now the shared
+    // minute (WallClock) rather than a clock of its own.
+    readonly property bool scheduled: mode === "schedule" && Logic.scheduleActive(start, end, WallClock.minute)
     // The weather's place only for "sun": read in any mode, it built the
     // weather service (and the network one behind it) at every start for a
     // night light that is off by default (round 21).
@@ -33,10 +36,6 @@ Singleton {
         if (mode === "off") SettingsService.set("nightLight.mode", SettingsService.value("nightLight.lastMode"))
         else SettingsService.setAll({ "nightLight.lastMode": mode, "nightLight.mode": "off" })
     }
-
-    // Only the schedule asks the time: a minute's wakeup all session long for
-    // a night light that is off or on its own (round 21).
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking && root.mode === "schedule" }
 
     // Restart when the command changes (mode, temperature, location). `active`
     // may not be re-evaluated yet inside this handler, so the timer decides.

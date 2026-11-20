@@ -13,13 +13,15 @@ import "Harness.js" as T
 // (pitfall 82: no command runs). And shell.qml as it is: every loader on
 // `demanded` is a lazy panel, every lazy panel has its loader, and each
 // loader builds the panel of that id - one that built another would never
-// open (its open waits for an id that never reports in).
+// open (its open waits for an id that never reports in). And a lazy panel
+// closed for a while is let go and built again on its next open (round 23).
 ShellRoot {
     id: root
     // The start menu's feature: a dock with a start button that opens it.
     property bool feature: true
     onFeatureChanged: if (!feature) PanelService.release("startMenu")
     property int built: 0
+    property int builtBefore: 0
     property int settingsBuilt: 0
 
     LazyLoader {
@@ -309,6 +311,45 @@ ShellRoot {
                 T.eq([PanelService.scrimWanted, PanelService.scrimHeld], [true, false], "not for the switcher, which dims on its own surface")
                 PanelService.close()
                 T.eq(PanelService.scrimHeld, false, "closed again")
+
+                // ---- a long-closed panel is let go (round 23) ---------------------------
+                // The stand-in reports idle as a ShellPanel does once closed.
+                root.feature = true
+                PanelService.demand("startMenu")
+                T.ok(PanelService.isPresent("startMenu"), "the start menu is built")
+                PanelService.reportIdle("launcher", true)
+                PanelService.reportIdle("settings", true)
+                T.eq(Object.keys(PanelService.idleSince), [], "a panel built at the start and Settings (its own release) are not counted")
+                PanelService.reportIdle("startMenu", true)
+                T.eq(Object.keys(PanelService.idleSince), ["startMenu"], "a closed lazy panel waits")
+                PanelService.releaseIdle()
+                T.eq([PanelService.demanded.startMenu, Object.keys(PanelService.idleSince)], [true, ["startMenu"]], "not before its time")
+                PanelService.reportIdle("startMenu", false)
+                T.eq(Object.keys(PanelService.idleSince), [], "opened again (or holding a draft): it waits no more")
+                PanelService.reportIdle("startMenu", true)
+                PanelService.idleSince = { startMenu: Date.now() - PanelService.releaseAfterMs - 1 }
+                PanelService.releaseIdle()
+                T.eq([PanelService.demanded.startMenu, Object.keys(PanelService.idleSince)], [undefined, []], "its time up: let go")
+                root.builtBefore = root.built
+                break
+            case 8:
+                T.eq([PanelService.isPresent("startMenu"), root.built], [false, root.builtBefore], "and unloaded")
+                PanelService.open("startMenu")
+                break
+            case 9:
+                T.eq([PanelService.active, root.built], ["startMenu", root.builtBefore + 1], "the next open builds it again and opens it")
+                // One a dialog over it will hand back to stays, and waits anew.
+                PanelService.openOver("networkPopup", {})
+                PanelService.reportIdle("startMenu", true)
+                const longAgo = Date.now() - PanelService.releaseAfterMs - 1
+                PanelService.idleSince = { startMenu: longAgo }
+                PanelService.releaseIdle()
+                T.ok(PanelService.demanded.startMenu === true && PanelService.idleSince.startMenu > longAgo,
+                     "a panel a dialog returns to is kept, its wait started anew")
+                PanelService.close("networkPopup")
+                T.eq(PanelService.active, "startMenu", "and the dialog hands back to it")
+                PanelService.reportIdle("startMenu", false)
+                PanelService.close()
                 T.finish("PanelServiceTest")
                 running = false
                 break

@@ -25,6 +25,23 @@ Variants {
         mask: Region { regions: widgets.regions }
 
         property bool showFirst: true
+        // Whether the next switch between the two images fades (round 23).
+        // Only from one picture to another: the first picture after the
+        // start comes in over nothing, and a picture decoded again for a new
+        // size (refit) over itself, so neither has anything to fade from -
+        // and a login fade was some fifty 4K frames on every screen in the
+        // busiest seconds of a start, after which Mesa kept a third buffer
+        // (~33 MB) on a surface that never redraws (pitfall 220). Those show
+        // at once; a change of picture keeps its cross-fade.
+        property bool fades: false
+        // Shows `image`, which is Ready: the other one fades out, or goes at
+        // once and is let go here, since no fade ends to let it go.
+        function show(image) {
+            const other = image === first ? second : first
+            fades = other.path.length > 0 && other.path !== image.path && other.status === Image.Ready
+            showFirst = image === first
+            if (!fades) release(other)
+        }
         // Decode for the screen's real pixel count. The old "logical size x 2"
         // was 33 % wider than the panel at scale 1.5 and twice as wide at
         // scale 1, so the cross-fade blended far more pixels than it showed.
@@ -73,7 +90,7 @@ Variants {
             if (!again && target.path === path) {
                 // A change undone during the fade: the picture is still in
                 // the image fading out, so it fades back in.
-                if (path.length && target.status === Image.Ready) showFirst = target === first
+                if (path.length && target.status === Image.Ready) show(target)
                 return
             }
             load(target, path)
@@ -156,6 +173,7 @@ Variants {
                 cache: true
                 opacity: window.showFirst ? 1 : 0
                 Behavior on opacity {
+                    enabled: window.fades
                     NumberAnimation {
                         id: firstFade
                         duration: Animations.enabled ? Animations.workspace * 3 : 0
@@ -163,7 +181,7 @@ Variants {
                         onRunningChanged: if (!running) window.release(first)
                     }
                 }
-                onStatusChanged: if (status === Image.Ready) { if (!window.showFirst) window.showFirst = true; refitSoon.restart() }
+                onStatusChanged: if (status === Image.Ready) { if (!window.showFirst) window.show(first); refitSoon.restart() }
             }
 
             Image {
@@ -180,6 +198,7 @@ Variants {
                 cache: true
                 opacity: window.showFirst ? 0 : 1
                 Behavior on opacity {
+                    enabled: window.fades
                     NumberAnimation {
                         id: secondFade
                         duration: Animations.enabled ? Animations.workspace * 3 : 0
@@ -187,7 +206,7 @@ Variants {
                         onRunningChanged: if (!running) window.release(second)
                     }
                 }
-                onStatusChanged: if (status === Image.Ready) { if (window.showFirst) window.showFirst = false; refitSoon.restart() }
+                onStatusChanged: if (status === Image.Ready) { if (window.showFirst) window.show(second); refitSoon.restart() }
             }
         }
 

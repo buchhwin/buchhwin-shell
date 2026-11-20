@@ -15,7 +15,7 @@ ColumnLayout {
     property bool remainingOnly: false
     // Arguments that reopen the calling panel when the event dialog closes.
     property var returnArgs: undefined
-    readonly property var all: remainingOnly ? CalendarService.remainingToday(clock.date) : CalendarService.eventsFor(day)
+    readonly property var all: remainingOnly ? CalendarService.remainingToday(WallClock.minute) : CalendarService.eventsFor(day)
     // How many rows the caller has room for. Zero is no limit, which is what
     // a popup that scrolls wants; a card in a grid cell passes what fits, so
     // a short cell shows fewer events rather than the top half of all of them.
@@ -78,7 +78,7 @@ ColumnLayout {
         Rectangle {
             id: eventRow
             required property var modelData
-            readonly property bool past: !modelData.allDay && modelData.end <= clock.date
+            readonly property bool past: !modelData.allDay && modelData.end <= WallClock.minute
             readonly property bool down: rowMouse.pressed && rowMouse.containsMouse
             Layout.fillWidth: true
             implicitHeight: rowLayout.implicitHeight + Metrics.spaceXs * 2
@@ -153,12 +153,12 @@ ColumnLayout {
                 // the Loader takes no gap in the row.
                 Loader {
                     active: CalendarService.meetingFor(eventRow.modelData) !== null
-                        && CalendarService.listJoin(eventRow.modelData, clock.date)
+                        && CalendarService.listJoin(eventRow.modelData, WallClock.minute)
                     visible: active
                     sourceComponent: MeetingJoinButton {
                         focusOnTab: eventRow.focusOnTab
                         event: eventRow.modelData
-                        now: clock.date
+                        now: WallClock.minute
                     }
                 }
                 ShellIcon {
@@ -171,7 +171,6 @@ ColumnLayout {
         }
     }
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
     ShellText {
         Layout.fillWidth: true

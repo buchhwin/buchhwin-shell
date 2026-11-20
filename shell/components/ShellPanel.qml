@@ -314,6 +314,14 @@ PanelWindow {
     readonly property real cardTargetHeight: cardHeight > 0 ? Math.min(cardHeight, maxCardHeight) : -1
     readonly property bool wanted: PanelService.active === panelId
     property bool shown: false
+    // Something typed that is not handed on yet and lives only in this panel
+    // (the event editor's kept draft): a lazy panel that holds it is not let
+    // go while closed (PanelService.reportIdle). Closed, its close animation
+    // done and holding nothing, a lazy panel is idle, and PanelService lets
+    // it go a few minutes later.
+    property bool holdsInput: false
+    readonly property bool releasable: !wanted && !shown && !holdsInput
+    onReleasableChanged: PanelService.reportIdle(panelId, releasable)
     // When it last opened (Date.now()), for its rows' entrance
     // (shell/components/Entrance.qml): set before `shown`, so the rows made
     // for this opening know it as they are made.
@@ -402,8 +410,13 @@ PanelWindow {
         holdRect()
         if (wanted) opening()
         PanelService.reportPresent(panelId, true)
+        // Built and not opened (an open dropped meanwhile): idle from the start.
+        if (releasable) PanelService.reportIdle(panelId, true)
     }
-    Component.onDestruction: PanelService.reportPresent(panelId, false)
+    Component.onDestruction: {
+        PanelService.reportIdle(panelId, false)
+        PanelService.reportPresent(panelId, false)
+    }
     // Origin and target together, so the morph is never cut off.
     readonly property rect compactRect: {
         if (screenW <= 0) return Qt.rect(0, 0, screenW, screenH)

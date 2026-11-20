@@ -99,7 +99,6 @@ Item {
     implicitWidth: symmetry.width
     implicitHeight: NotchService.bodyHeight
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
     // ---- where its parts are ---------------------------------------------
     // The notch is its own layer surface and the layout editor covers it, so
@@ -209,7 +208,7 @@ Item {
     Component {
         id: timePart
         DigitText {
-            text: Logic.timeText(clock.date, SettingsService.twelveHourClock)
+            text: Logic.timeText(WallClock.minute, SettingsService.twelveHourClock)
             color: Colors.notchText
             pixelSize: Typography.notchTimeSize * root.scaleFactor
             weight: Typography.semibold

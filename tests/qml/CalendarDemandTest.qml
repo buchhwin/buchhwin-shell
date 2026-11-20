@@ -11,7 +11,8 @@ import "../../services/calendar/CalendarLogic.js" as C
 // demand of its own - and no longer for the hint setting alone, which kept it
 // on from login in every mode. The runner's sandboxed configuration keeps the
 // service `sandboxed`, so the backend itself never loads here; what is tested
-// is when it would. And the status a later start of the backend shows.
+// is when it would. And the status a later start of the backend shows. The
+// clock's hint is a demand of its own that only samples (round 23).
 ShellRoot {
     id: root
     property int waits: 0
@@ -45,6 +46,27 @@ ShellRoot {
         T.eq(CalendarService.trackers, 0, "a view that hides lets go")
         T.ok(CalendarService.wanted, "and the backend stays for the cool-down")
         demand.destroy()
+
+        // The clock's hint (round 23): a demand of its own kind, which never
+        // holds the backend. In the sandbox it does not even sample.
+        const hint = demandComponent.createObject(root, { hint: true, active: true })
+        T.eq([CalendarService.hintTrackers, CalendarService.trackers], [1, 0], "a clock's hint is counted apart from the views")
+        T.eq(CalendarService.sampling, false, "and samples nothing in the sandbox")
+        // It reads the copy the samples keep: the next start within the lead
+        // time, and a meeting from five minutes before its start.
+        const at = (hours, minutes) => new Date(2026, 9, 19, hours, minutes || 0)
+        const call = { title: "Call", description: "https://example.zoom.us/j/1", start: at(10), end: at(10, 30), allDay: false, color: "", type: "Event" }
+        const later = { title: "Review", description: "", start: at(15), end: at(16), allDay: false, color: "", type: "Event" }
+        CalendarService.hintEvents = [call, later]
+        T.eq(CalendarService.upcoming(new Date(at(10).getTime() - CalendarService.hintMinutes * 60000)), call,
+             "the next start within the lead time, from the copy")
+        T.eq(CalendarService.upcoming(at(11)), null, "none within it")
+        T.eq([CalendarService.hintJoin(at(9, 56)), CalendarService.hintJoin(at(9, 40))], [call, null], "Join from five minutes before")
+        T.eq(CalendarService.hintJoin(at(15, 10)), null, "an event without a link offers none")
+        hint.active = false
+        T.eq([CalendarService.hintTrackers, CalendarService.hintEvents, CalendarService.wanted], [0, [], true],
+             "the last hint gone: its copy goes, the view's cool-down above is the only want left")
+        hint.destroy()
         T.ok(!CalendarService.writesBlocked && CalendarService.writerState === "",
              "outside the real session the writer is never asked for")
 

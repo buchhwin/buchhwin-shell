@@ -182,13 +182,74 @@ Singleton {
         next[panelId] = true
         demanded = next
     }
-    // The panel's feature went off (shell.qml): its loader lets it go, and it
-    // is built again only when it is opened again.
+    // The panel's feature went off (shell.qml), or it has been closed for a
+    // while (below): its loader lets it go, and it is built again only when
+    // it is opened again.
     function release(panelId) {
         if (demanded[panelId] !== true) return
         const next = Object.assign({}, demanded)
         delete next[panelId]
         demanded = next
+    }
+
+    // ---- letting a long-closed panel go (round 23) ---------------------------
+    // A lazy panel used to stay for the rest of the session once opened: the
+    // power menu, the clipboard, the pickers, the notification centre - some
+    // 40 MB nested after opening everything once (round 23 review), held for
+    // panels most sessions open once. Settings already lets its page and its
+    // window go a minute after the close (SettingsPanel, shell.qml); the
+    // others now go `releaseAfterMs` after theirs, and the next open builds
+    // the panel again (10-40 ms, pitfall 101) - not again for every open of
+    // a busy minute, which is why it waits.
+    //
+    // Each ShellPanel says when it is idle - closed, its close animation
+    // done, and holding nothing typed that a rebuild would throw away
+    // (`holdsInput`: the event editor's kept draft). One timer for all of
+    // them, armed for the earliest due and only while one is waiting: nothing
+    // runs at rest. Not one that a dialog over it will hand back to
+    // (`returnTo`), which would then find nothing to reopen; its wait starts
+    // anew. Settings is a window, not a ShellPanel, and keeps its own.
+    readonly property int releaseAfterMs: 180000
+    // panel id -> when it went idle (Date.now()).
+    property var idleSince: ({})
+    function reportIdle(panelId, idle) {
+        if (panelId === "settings" || lazyPanels.indexOf(panelId) < 0) return
+        if ((idleSince[panelId] !== undefined) === idle) return
+        const next = Object.assign({}, idleSince)
+        if (idle) next[panelId] = Date.now()
+        else delete next[panelId]
+        idleSince = next
+        armRelease()
+    }
+    function heldBack(panelId) {
+        const back = args && args.returnTo
+        return panelId === active || (pending !== null && pending.panel === panelId)
+            || (back && back.panel === panelId) || (settingsReturnTo !== null && settingsReturnTo.panel === panelId)
+    }
+    function armRelease() {
+        const ids = Object.keys(idleSince)
+        if (!ids.length) { releaseTimer.stop(); return }
+        const due = Math.min.apply(null, ids.map(id => idleSince[id])) + releaseAfterMs
+        // A wall clock set back would push the due time out of reach: never
+        // more than one wait from now.
+        releaseTimer.interval = Math.max(1000, Math.min(releaseAfterMs, due - Date.now()))
+        releaseTimer.restart()
+    }
+    function releaseIdle() {
+        const now = Date.now()
+        const next = Object.assign({}, idleSince)
+        for (const id of Object.keys(idleSince)) {
+            if (now - idleSince[id] < releaseAfterMs) continue
+            if (heldBack(id)) { next[id] = now; continue }
+            delete next[id]
+            release(id)
+        }
+        idleSince = next
+        armRelease()
+    }
+    Timer {
+        id: releaseTimer
+        onTriggered: root.releaseIdle()
     }
     function openPending() {
         if (!pending) return
@@ -230,9 +291,9 @@ Singleton {
             return true
         }
         pending = null
-        // Kept once opened, until its feature goes (release): the tour's
-        // loader, for one, would let it go the moment it marks itself
-        // completed, in the middle of its closing.
+        // Kept once opened, until its feature goes or it has been closed for
+        // a while (release): the tour's loader, for one, would let it go the
+        // moment it marks itself completed, in the middle of its closing.
         demand(panelId)
         // `onScreen`: a panel that belongs to a place on one screen (the
         // dock's menu, beside its icon) opens there, wherever the focus is.
