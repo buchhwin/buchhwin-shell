@@ -249,6 +249,33 @@ ShellRoot {
         T.eq(D.globalRect({ x: 8, y: 300, width: 60, height: 100 }, { x: 0, y: 0, width: 1920, height: 1200 }, { top: 40 }, 108, "left"),
              { x: 8, y: 340, width: 60, height: 100 }, "left: below a top bar")
         T.eq(D.globalRect(null, { x: 0, y: 0, width: 1, height: 1 }, {}, 1, "bottom"), null, "no rect")
+        T.eq(D.globalRect({ x: 143, y: 40, width: 228, height: 60 }, { x: 4000, y: 0, width: 1920, height: 1200 }, { left: 704 }, 104, "bottom"),
+             { x: 4847, y: 1200 - 104 + 40, width: 228, height: 60 }, "a fit surface: its body moved by where the compositor centred it")
+
+        // ---- a fit surface's length (round 22) -------------------------------------------
+        const peakGrowth = D.magnifyGrowth(48, 1.5, 2.5)
+        T.eq(peakGrowth, 144, "magnified: half an icon more for each of six within the reach")
+        let most = 0
+        const restCentres = [24, 80, 136, 192, 248, 304, 360, 416, 472]
+        for (let pointer = 0; pointer <= 500; pointer += 2) {
+            const grown = D.layout(9, 48, 8, D.magnify(pointer, restCentres, 1.5, 48 * 2.5), 0, -1, 0).length
+                - D.layout(9, 48, 8, null, 0, -1, 0).length
+            most = Math.max(most, grown)
+        }
+        T.ok(most > 0 && most <= peakGrowth, "never more than the bound, wherever the pointer is (" + most + " px)")
+        T.eq(D.magnifyGrowth(48, 1, 2.5), 0, "no magnification: no growth")
+        T.eq(D.surfaceLength(500, 0, 1920, 256, false, 0), 512, "first: the need in whole steps")
+        T.eq(D.surfaceLength(500, 512, 1920, 256, false, 256), 512, "it fits: kept")
+        T.eq(D.surfaceLength(530, 512, 1920, 256, false, 0), 768, "longer at once, while hidden to the step")
+        T.eq(D.surfaceLength(530, 512, 1920, 256, false, 256), 1024, "drawn: a step to spare")
+        T.eq(D.surfaceLength(300, 768, 1920, 256, false, 0), 768, "shorter only when allowed")
+        T.eq(D.surfaceLength(300, 768, 1920, 256, true, 0), 512, "allowed and a whole step shorter: shorter")
+        T.eq(D.surfaceLength(520, 768, 1920, 256, true, 0), 768, "less than a step to save: kept")
+        T.eq(D.surfaceLength(3000, 512, 1920, 256, false, 256), 1920, "never past the room")
+        T.eq(D.surfaceLength(500, 0, 1365, 256, false, 0), 513, "the room's parity: centred on a whole pixel")
+        T.eq(D.surfaceLength(500, 512, 1365, 256, false, 0), 513, "a length of the wrong parity is set again")
+        T.eq(D.surfaceLength(500, 1920, 1500, 256, false, 0), 512, "longer than the room (a bar on a side): set again")
+        T.eq(D.surfaceLength(0, 0, 1920, 256, false, 0), 0, "nothing to show: nothing asked (the window keeps one pixel)")
 
         // ---- magnification -------------------------------------------------------------
         const scales = D.magnify(110, [30, 70, 110, 150, 190], 1.6, 70)

@@ -721,6 +721,54 @@ function appsRoom(room, pad, gap, zones) {
     return Math.max(0, room - 2 * pad - taken - Math.max(0, used - 1) * gap)
 }
 
+// ---- the surface's length --------------------------------------------------------
+// A bottom dock in "fit" is a surface only as long as its content, anchored
+// to the bottom alone: the compositor centres it in the room the side zones
+// leave (Hyprland's arrangeLayerArray) and a bottom-only anchor still
+// reserves (a singular anchor counts as the edge). Every change of its
+// length costs a configure, a frame of the old buffer at the new place and
+// the compositor's own layer animation, so it changes in whole steps only,
+// never while it would only shrink a little, and never per frame.
+var SURFACE_STEP = 256
+// How long the content must have been still before the surface shrinks (ms).
+var SURFACE_SETTLE = 1200
+
+// How far magnified icons can make the body longer than at rest: the
+// icons within the bump's reach (`reach` slots each side, every one at
+// most `peak` times its size) - a bound, never less than the real growth
+// (DockLogic.magnify's cosine sums to well under it).
+function magnifyGrowth(icon, peak, reach) {
+    const size = Math.max(0, Number(icon) || 0)
+    const extra = Math.max(0, (Number(peak) || 1) - 1)
+    const within = Math.floor(2 * Math.max(0, Number(reach) || 0)) + 1
+    return Math.ceil(size * extra * within)
+}
+
+// The length the surface asks for: `need` (the body at rest, its growth and
+// the room for the names at both ends) rounded up to a step, within `room`
+// (the edge less what the side zones take), with the same parity as `room`
+// so the compositor's centring lands on a whole pixel. `current` is the
+// length it has: kept while the content fits and would not save a whole
+// step. `shrink` false keeps it whenever the content fits (a drawn dock:
+// a resize shows a frame or two of the old buffer in the wrong place);
+// `spare` is added when it has to grow anyway, so the next app or two that
+// open on a drawn dock fit without another.
+function surfaceLength(need, current, room, step, shrink, spare) {
+    const r = Math.max(0, Math.floor(Number(room) || 0))
+    const s = Math.max(1, Math.round(Number(step) || SURFACE_STEP))
+    const n = Math.max(0, Number(need) || 0)
+    const fit = target => {
+        const t = Math.min(r, target)
+        return r - 2 * Math.floor((r - t) / 2)
+    }
+    const target = fit(Math.ceil(n / s) * s)
+    const c = Number(current) || 0
+    if (c <= 0 || c > r || (r - c) % 2 !== 0) return target
+    if (n > c) return fit(Math.ceil(n / s) * s + Math.max(0, Number(spare) || 0))
+    if (shrink === true && c - target >= s) return target
+    return c
+}
+
 // The body in global coordinates: the surface's body moved by where the
 // surface sits - its screen, and what the compositor laid it against (a bar
 // on the same edge, or one on the sides it spans).

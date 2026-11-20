@@ -21,11 +21,15 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // them (Super+Alt+E, "Dock"). Presets: a taskbar along the whole edge, and
 // the dock as it began (config/dock-presets/).
 //
-// One surface per screen, anchored along its whole edge and as thick as the
-// settings make it - never as long or as thick as its content, so it never
-// changes size while mapped (testing.md pitfall 57). The body is drawn in it
-// - as long as its content ("fit") or along the whole edge ("full") - and the
-// input mask is the body: the rest is transparent and takes no input.
+// One surface per screen, as thick as the settings make it. A side dock and
+// a "full" one run along the whole edge; a bottom dock in "fit" is only as
+// long as its content at its most magnified, with the names' room at both
+// ends, in whole steps (DockLogic.surfaceLength) - anchored to the bottom
+// alone, centred by the compositor, so its body stays where it was. Its
+// length changes only when the content's resting length does, never with
+// the magnification or a slide (testing.md pitfall 57). The body is drawn in
+// it - as long as its content ("fit") or along the whole edge ("full") - and
+// the input mask is the body: the rest is transparent and takes no input.
 //
 // Shown, it stays unless a window comes over it (intellihide), its edge is
 // all there is of it (hidden) or it reserves its room (always) - and while
@@ -45,6 +49,12 @@ Scope {
             readonly property string edge: DockService.position
             readonly property bool vertical: Logic.vertical(edge)
             readonly property bool full: DockService.span === "full"
+            // Only as long as its content: a bottom dock in fit. A side dock
+            // keeps the whole edge - where the compositor centres a shorter
+            // one depends on every zone above and below it (the notch's, a
+            // bar's, the order they were laid out in), and its top is read
+            // off its own length (surfaceTop).
+            readonly property bool fitSurface: !vertical && !full
             readonly property bool editing: LayoutService.editMode && LayoutService.editTarget === "dock"
 
             readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
@@ -76,7 +86,16 @@ Scope {
             // alone it was the notch's zone too high in notch mode.
             readonly property real surfaceTop: vertical && window.height > 0 && modelData
                 ? Math.max(0, modelData.height - window.height - barOn("bottom")) : barOn("top")
-            readonly property var offsets: ({ left: barOn("left"), right: barOn("right"), top: surfaceTop, bottom: barOn("bottom") })
+            // The room along the edge: the surface's own length where it runs
+            // along the whole edge; for a fit surface the screen's width less
+            // the zones of a bar on either side - the room the compositor
+            // centres it in.
+            readonly property real edgeLength: !fitSurface ? length
+                : Math.max(0, (modelData ? modelData.width : 0) - barOn("left") - barOn("right"))
+            // Where a fit surface starts in that room (the compositor's
+            // centring; DockLogic.surfaceLength keeps the difference even).
+            readonly property real alongShift: fitSurface ? Math.round((edgeLength - length) / 2) : 0
+            readonly property var offsets: ({ left: barOn("left") + alongShift, right: barOn("right"), top: surfaceTop, bottom: barOn("bottom") })
 
             // ---- thickness ------------------------------------------------------------
             // The body: the icon size and a padding on each side. The surface: the
@@ -104,11 +123,13 @@ Scope {
             screen: modelData
             visible: mapped && !remapping
             color: "transparent"
+            // A fit surface is anchored to the bottom alone: the compositor
+            // centres it, and a single anchor still reserves its zone.
             anchors {
                 bottom: edge === "bottom" || vertical
                 top: vertical
-                left: edge !== "right"
-                right: edge !== "left"
+                left: edge === "left" || (edge === "bottom" && !fitSurface)
+                right: edge === "right" || (edge === "bottom" && !fitSurface)
             }
             margins {
                 bottom: edge === "bottom" ? layerMargin : 0
@@ -116,7 +137,7 @@ Scope {
                 right: edge === "right" ? layerMargin : 0
             }
             implicitHeight: vertical ? 0 : thickness
-            implicitWidth: vertical ? thickness : 0
+            implicitWidth: vertical ? thickness : fitSurface ? Math.max(1, surfaceLength > 0 ? surfaceLength : edgeLength) : 0
             exclusionMode: ExclusionMode.Normal
             exclusiveZone: zone
             WlrLayershell.namespace: "buchhwin-dock"
@@ -139,6 +160,8 @@ Scope {
             onExclusiveZoneChanged: remap()
             onEdgeChanged: remap()
             onThicknessChanged: remap()
+            // Its anchors change between fit and full.
+            onFitSurfaceChanged: { remap(); sizeSurface(false) }
             function remap() {
                 if (!window.visible) return
                 window.remapping = true
@@ -205,7 +228,7 @@ Scope {
                 decided = true
                 shown = want
             }
-            Component.onCompleted: { report(); decide() }
+            Component.onCompleted: { sizeSurface(false); report(); decide() }
             onWantChanged: {
                 if (!decided) {
                     decide()
@@ -262,7 +285,7 @@ Scope {
             readonly property real contentLength: Logic.zonesLength(lengths, Metrics.dockZoneGap)
             readonly property var starts: Logic.zoneStarts(lengths, full, bodyLength, Metrics.dockPadding, Metrics.dockZoneGap)
             readonly property real bodyLength: full ? Math.max(0, length - DockService.margin * 2)
-                : Math.min(length - DockService.margin * 2, contentLength + Metrics.dockPadding * 2)
+                : Math.min(edgeLength - DockService.margin * 2, contentLength + Metrics.dockPadding * 2)
             readonly property real bodyStart: full ? DockService.margin : Math.round((length - bodyLength) / 2)
             readonly property real bodyAcross: edge === "bottom" ? thickness - DockService.margin - across
                 : edge === "left" ? DockService.margin : thickness - DockService.margin - across
@@ -278,12 +301,48 @@ Scope {
                 && (leftZone.holdsApps || centerZone.holdsApps || rightZone.holdsApps)
             function restZoneLength(zone) { return zone.holdsApps ? zone.lengthBesideApps + (DockService.appsRestOn[screenName] || 0) : zoneLength(zone) }
             readonly property real restLength: !restMeasured ? bodyLength
-                : Math.min(length - DockService.margin * 2, Logic.zonesLength([restZoneLength(leftZone), restZoneLength(centerZone),
+                : Math.min(edgeLength - DockService.margin * 2, Logic.zonesLength([restZoneLength(leftZone), restZoneLength(centerZone),
                                                                               restZoneLength(rightZone)], Metrics.dockZoneGap) + Metrics.dockPadding * 2)
             readonly property real restStart: restMeasured ? Math.round((length - restLength) / 2) : bodyStart
             readonly property var restBody: vertical
                 ? { x: bodyAcross, y: restStart, width: across, height: restLength }
                 : { x: restStart, y: bodyAcross, width: restLength, height: across }
+
+            // ---- how long a fit surface is ------------------------------------------------
+            // The body at rest, the most magnification can add to it, and at
+            // each end half the widest name (it stands centred over an end
+            // icon, and a drag along the dock ends where the surface does):
+            // the edge's room while the editor works on the dock. Set in
+            // steps by sizeSurface, never bound to the content itself - the
+            // magnified body moves with every move of the pointer.
+            readonly property real surfaceNeed: !fitSurface ? 0 : editing ? edgeLength
+                : restLength + Metrics.dockLabelMaxWidth
+                  + (restMeasured ? Logic.magnifyGrowth(DockService.iconSize, Metrics.dockMagnifyScale, Metrics.dockMagnifyReach) : 0)
+            property real surfaceLength: 0
+            // Longer at once (with a step to spare while it is drawn), shorter
+            // only while nothing of it is drawn and nothing is dragged on it,
+            // and once its content has been still a moment: a layer surface
+            // that changes size shows a frame or two of its old buffer in the
+            // wrong place, and Hyprland's layer animation slides it (measured
+            // nested, round 22). A hidden dock - the user's - never shows one.
+            readonly property bool still: !contentShown && !dragging
+            function sizeSurface(shrink) {
+                if (!fitSurface || leaving) return
+                const next = Logic.surfaceLength(surfaceNeed, surfaceLength, edgeLength, Logic.SURFACE_STEP,
+                                                 shrink && still, contentShown ? Logic.SURFACE_STEP : 0)
+                if (next !== surfaceLength) surfaceLength = next
+                if (still && Logic.surfaceLength(surfaceNeed, surfaceLength, edgeLength, Logic.SURFACE_STEP, true, 0) !== surfaceLength)
+                    shrinkTimer.restart()
+                else shrinkTimer.stop()
+            }
+            onSurfaceNeedChanged: sizeSurface(false)
+            onEdgeLengthChanged: sizeSurface(false)
+            onStillChanged: sizeSurface(false)
+            Timer {
+                id: shrinkTimer
+                interval: Logic.SURFACE_SETTLE
+                onTriggered: window.sizeSurface(true)
+            }
 
             // The room the apps have along the body, measured without them
             // (DockLogic.appsRoom): the apps widget fits its icons into it, so a
@@ -292,7 +351,7 @@ Scope {
             function zoneRoom(zone) {
                 return zone.holdsApps ? { apps: true, beside: zone.lengthBesideApps } : { apps: false, length: zoneLength(zone) }
             }
-            readonly property real appsRoom: Logic.appsRoom(Math.max(0, length - DockService.margin * 2), Metrics.dockPadding,
+            readonly property real appsRoom: Logic.appsRoom(Math.max(0, edgeLength - DockService.margin * 2), Metrics.dockPadding,
                                                             Metrics.dockZoneGap, [zoneRoom(leftZone), zoneRoom(centerZone), zoneRoom(rightZone)])
             onAppsRoomChanged: if (!leaving) DockService.reportAppsRoom(screenName, appsRoom)
 
