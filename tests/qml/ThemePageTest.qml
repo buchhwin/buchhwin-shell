@@ -62,10 +62,7 @@ ShellRoot {
              "the Nothing card draws in Nothing's own colours")
         T.eq(String(looks[0].look.accent), "#8b6cf6", "the Default card in the chosen accent")
         T.eq(Colors.look, "default", "drawing a card switches nothing")
-        // Round 23: the Nothing card's clock asks for the dot font, which
-        // only the look in use loaded (it drew Inter at wght 900); and the
-        // sketch's switch knows whether the accent is the ink.
-        T.ok(Typography.dotDemand > 0 && Typography.dotLoader.active, "under Default the Nothing card loads the dot font")
+        // Round 23: the sketch's switch knows whether the accent is the ink.
         T.eq([looks[0].look.accentInk, looks[1].look.accentInk], [false, true], "the cards know which accent is the ink")
         T.ok(swatches().length === Colors.accentSwatches.length + 1 && swatches().every(swatch => swatch.enabledState), "the swatches and the Ink one choose")
 
@@ -105,7 +102,6 @@ ShellRoot {
     }
 
     function closed() {
-        T.eq([Typography.dotDemand, Typography.dotLoader.active], [0, false], "the page gone, the dot font goes too")
         T.finish("ThemePageTest")
     }
 }

@@ -126,9 +126,7 @@ GridLayout {
                         color: card.look.notchText
                     }
                     // Made only for a look with dots (round 22): a hidden dot
-                    // matrix was some hundred items on the default card. It
-                    // asks for the dot font while it is there, which only
-                    // the look in use loads otherwise (round 23).
+                    // matrix was some hundred items on the default card.
                     Loader {
                         id: clockDots
                         anchors.centerIn: parent
@@ -139,8 +137,6 @@ GridLayout {
                             pixelSize: Metrics.lookPreviewClock
                             bold: true
                             color: card.look.notchText
-                            Component.onCompleted: Typography.dotDemand += 1
-                            Component.onDestruction: Typography.dotDemand -= 1
                         }
                     }
                 }

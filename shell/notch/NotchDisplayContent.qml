@@ -28,8 +28,8 @@ Item {
     // digits: under dots the notch went from a dot clock to an Inter figure
     // on every volume key (round 22). Only a level's: a message ("Caps Lock
     // on", an output's name) comes without one and stays the words below,
-    // with their width cap and elide (round 23: it was a Doto sentence that
-    // widened the notch by the whole name). A level's words ("Muted", the
+    // with their width cap and elide (round 23: it was a dot-font sentence
+    // that widened the notch by the whole name). A level's words ("Muted", the
     // keyboard light's "Low") are the font too - DigitText decides that.
     readonly property bool figure: levelled && !(content.title !== undefined && String(content.title).length > 0)
         && content.value !== undefined && String(content.value).length > 0

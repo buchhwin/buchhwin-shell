@@ -23,9 +23,11 @@ ShellRoot {
     // desktop 364. Before lazy sections theme was 1572 and bar 1563. Round
     // 23 thinned the rows (the same sandbox): theme 672, input 319,
     // wallpaper 848, notifications 270, power 677, dock 690, desktop 332 -
-    // their budgets came down with them.
+    // their budgets came down with them. Theme then went back to 819: the
+    // Nothing card's clock is the drawn dot matrix again (an item per dot,
+    // the user's choice over the Doto font), as it was at round 22.
     readonly property var budgets: ({
-        theme: 810, bar: 1480, lockScreen: 310, input: 385, wallpaper: 1020,
+        theme: 860, bar: 1480, lockScreen: 310, input: 385, wallpaper: 1020,
         notifications: 325, power: 815, launcher: 480, dock: 830, desktop: 400
     })
     property var pages: Object.keys(budgets)
