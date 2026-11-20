@@ -146,12 +146,18 @@ function removeTip(app, tool) {
 }
 
 // By name, case and accents aside, then by id, so two entries of one name
-// keep their order.
+// keep their order. Compared by hand, not with localeCompare: Qt's ignores
+// its options and falls back to the bytes under the C locale (CI), where
+// every capital came before "bluez".
+function sortKey(text) {
+    return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+}
+function compareText(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0
+}
 function sortApps(apps) {
-    return (Array.isArray(apps) ? apps.slice() : []).sort((a, b) => {
-        const byName = String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" })
-        return byName !== 0 ? byName : String(a.id || "").localeCompare(String(b.id || ""))
-    })
+    return (Array.isArray(apps) ? apps.slice() : []).sort((a, b) =>
+        compareText(sortKey(a.name), sortKey(b.name)) || compareText(String(a.id || ""), String(b.id || "")))
 }
 
 // The rows a query leaves: every word of it in the name, the package or the
