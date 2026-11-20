@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/buchhwin/buchhwin-shell/main/.github/assets/banner-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/buchhwin/buchhwin-shell/main/.github/assets/banner-light.svg">
-    <img alt="buchhwin-shell" src="https://raw.githubusercontent.com/buchhwin/buchhwin-shell/main/.github/assets/banner-dark.svg" width="820">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
+    <img alt="buchhwin-shell" src=".github/assets/banner-dark.svg" width="820">
   </picture>
 </p>
 
