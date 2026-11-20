@@ -301,8 +301,8 @@ Singleton {
             "x11Scale": 0,
             // A color filter over the whole screen (Settings > Appearance,
             // Super+Ctrl+C; ScreenEffectsService): which one, and whether it
-            // is on. The machine's, with the displays: the eyes in front of
-            // this screen, not a profile's look.
+            // is on. A profile's since round 22 (the user), like night light;
+            // the rest of "display" is the machine's.
             "colorFilter": "grayscale",
             "colorFilterOn": false,
             // The external monitors' own brightness over DDC/CI (ddcutil):

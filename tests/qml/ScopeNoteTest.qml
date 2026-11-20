@@ -66,6 +66,8 @@ ShellRoot {
         T.eq(S.note("dock.screens"), "", "the dock's screens are a profile's (round 21)")
         T.eq(S.note("dock.enabled"), "", "the rest of the dock is the profile's, which goes without saying")
         T.eq([S.note("notch.size"), S.labelFor("notch.size")], ["", null], "the notch's size step is a profile's (round 22)")
+        T.eq([S.note("display.colorFilterOn"), S.labelFor("display.ddc")], ["", "the displays"],
+             "the colour filter is a profile's (round 22), DDC still the displays'")
         T.eq(S.note(""), "", "no path, no note")
 
         // A section says it in its title's "i", after its own hint, and only

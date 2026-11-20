@@ -19,7 +19,7 @@ var MACHINE_LABELS = [
     { entries: ["input.sensitivity", "input.accelProfile", "input.mouseNaturalScroll", "input.touchpadNaturalScroll",
                 "input.touchpadScrollFactor", "input.tapToClick", "input.disableWhileTyping"],
       label: "the mouse and the touchpad" },
-    { entries: ["display"], label: "the displays" },
+    { entries: ["display.xwaylandSharp", "display.x11Scale", "display.ddc"], label: "the displays" },
     { entries: ["power"], label: "power and the lid" },
     { entries: ["lock.fingerprint"], label: "fingerprint unlock" },
     { entries: ["lock.securityKey"], label: "security key unlock" },

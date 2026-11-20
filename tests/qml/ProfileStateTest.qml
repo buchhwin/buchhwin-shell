@@ -45,6 +45,9 @@ ShellRoot {
              "the dock is a profile's")
         T.ok(P.isProfileSetting("dock.screens") && P.isProfileSetting("notch.screens"),
              "and so are the screens the dock and the notch show on (round 21), as the bar's")
+        T.ok(P.isProfileSetting("display.colorFilter") && P.isProfileSetting("display.colorFilterOn")
+             && !P.isProfileSetting("display.ddc"),
+             "the colour filter is a profile's (round 22), the displays' DDC and X11 sizes the machine's")
         T.ok(P.isProfileSetting("notch.size") && !P.isGlobalSetting("notch.size"),
              "the notch's size step is a profile's too (round 22), like its height and corners")
         {
@@ -129,6 +132,7 @@ ShellRoot {
             calendar: ["enabled", "eventColor", "eventHint", "hintMinutes"],
             desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "hotCorner", "launcherHeight",
                       "launcherStyle", "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
+            display: ["colorFilter", "colorFilterOn"],
             dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "opacity", "position", "previews",
                    "runningOn", "screens", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
             emoji: ["tone"],
