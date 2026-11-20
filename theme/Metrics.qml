@@ -413,7 +413,8 @@ Singleton {
     readonly property int lookPreviewHeight: 92
     readonly property int lookPreviewNotch: 18
     readonly property int lookPreviewLine: 6
-    readonly property int lookPreviewClock: 9
+    // The sketch's clock, as a font size (the dots' capitals stand 0.7 of it).
+    readonly property int lookPreviewClock: 13
     readonly property int barPreviewText: 5
 
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded

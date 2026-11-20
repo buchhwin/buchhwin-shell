@@ -24,7 +24,7 @@ ShellRoot {
             LockClock { id: lockClock; time: new Date(2026, 10, 18, 9, 5) }
             WidgetBase { id: level; label: "47%"; digitLabel: true; icon: "x" }
             WidgetBase { id: plain; label: "47%"; icon: "x" }
-            DigitText { id: notDrawable; text: "AC power" }
+            DigitText { id: notDrawable; text: "9:05 PM" }
             // Round 22: the large clocks' spaced colon, a label on the notch,
             // a system readout.
             DigitText { id: spaced; text: "18 : 52" }
@@ -44,8 +44,10 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
-    function matrices(under) { return walk(under, item => item.hasOwnProperty("gapRatio") && item.hasOwnProperty("m") && item.visible, []) }
-    function shownDigits(under) { return walk(under, item => item.hasOwnProperty("dots") && item.hasOwnProperty("gapRatio") && item.visible, []) }
+    // DigitTexts (they carry `dots` and `shownText`) that draw in the dot
+    // font now - since round 22 the dots are a font (Doto), not a matrix.
+    function matrices(under) { return walk(under, item => item.hasOwnProperty("shownText") && item.dots && item.visible, []) }
+    function shownDigits(under) { return matrices(under) }
 
     Timer {
         interval: 50
@@ -67,26 +69,30 @@ ShellRoot {
         T.eq(Typography.besideCapsule(63.4), "63%", "a battery figure beside the capsule keeps its % in the font")
         T.eq(matrices(spaced).length, 0, "and a spaced clock is the font's text")
         SettingsService.set("appearance.digits", "dots")
-        Qt.callLater(root.underNothing)
+        // A frame later: the lock clock's dot face is a Row (the colon is
+        // drawn between the digits, round 22), sized as it is laid out.
+        nothingTimer.start()
     }
+
+    Timer { id: nothingTimer; interval: 200; onTriggered: root.underNothing() }
 
     function underNothing() {
         const lockDots = matrices(lockClock)
         // The glow and the clock itself: two faces, each one matrix.
         T.eq(lockDots.length, 2, "Nothing: the lock clock is a dot matrix (and its glow)")
         T.eq(lockDots[0].text, "09:05", "hour and minute with the colon")
-        T.eq(lockDots[0].gapRatio, Typography.dotGapHeavy, "in heavier dots")
-        T.ok(lockClock.implicitWidth > 0 && lockClock.implicitHeight >= lockDots[0].size, "it keeps a size the lock can place")
+        T.eq(lockDots[0].heavy, true, "in heavier dots")
+        T.ok(lockClock.implicitWidth > 0 && lockClock.implicitHeight >= lockDots[0].pixelSize * 0.7, "it keeps a size the lock can place (at least the dots' capitals)")
         T.eq(shownDigits(level).length, 1, "a numeric label is drawn in dots")
         T.eq(shownDigits(plain).length, 0, "a label that is no number keeps the font")
-        T.eq(notDrawable.dots, false, "what the matrix cannot draw stays text")
+        T.eq([notDrawable.dots, notDrawable.shownText], [true, "9:05 PM"], "the dot font draws letters too: a 12-hour time is all dots")
         T.eq(Typography.besideCapsule(63.4), "63", "beside the capsule the number alone (bar, notch, lock)")
         const tight = matrices(spaced)
-        T.eq(tight.length === 1 ? tight[0].text : "", "18:52", "a spaced colon is drawn tight in dots")
+        T.eq(tight.length === 1 ? tight[0].shownText : "", "18:52", "a spaced colon is drawn tight in dots")
         const notchDots = shownDigits(onNotch)
-        T.eq(notchDots.length === 1 ? notchDots[0].gapRatio : -1, Typography.dotGapBold, "a label on the notch is in bold dots")
+        T.eq(notchDots.length === 1 ? notchDots[0].bold : null, true, "a label on the notch is in bold dots")
         const barDots = shownDigits(level)
-        T.eq(barDots.length === 1 ? barDots[0].gapRatio : -1, Typography.dotGapBold, "and anywhere else: one weight for every label")
+        T.eq(barDots.length === 1 ? barDots[0].bold : null, true, "and anywhere else: one weight for every label")
         T.ok(stat.digitLabel, "a system readout is a number")
         T.eq([barWorkspaces.onNotch, notchWorkspaces.onNotch], [false, true], "workspaces know the notch by onDark, not by the ink")
         T.ok(Qt.colorEqual(notchWorkspaces.levelFill, Colors.notchAccent) && Qt.colorEqual(barWorkspaces.levelFill, Colors.accentFill),

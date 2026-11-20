@@ -131,9 +131,11 @@ GridLayout {
                         id: clockDots
                         anchors.centerIn: parent
                         active: card.look.digits === "dots"
-                        sourceComponent: DotDigits {
+                        sourceComponent: DigitText {
                             text: "12:34"
-                            size: Metrics.lookPreviewClock
+                            digitStyle: "dots"
+                            pixelSize: Metrics.lookPreviewClock
+                            bold: true
                             color: card.look.notchText
                         }
                     }

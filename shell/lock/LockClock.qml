@@ -32,9 +32,9 @@ Item {
     FontMetrics { id: suffixMetrics; font: root.suffixFont }
 
     // The digits as the look draws them (Typography.digitStyle): rolling
-    // digits in the interface font, or a dot matrix whose dots switch on the
-    // minute (DotDigits) - heavier dots than a small readout, as Nothing's
-    // own large clocks have. One of the two exists at a time.
+    // digits in the interface font, or the dot-matrix font switching on the
+    // minute (DigitText, heavy - as Nothing's own large clocks are). One of
+    // the two exists at a time.
     component Digits: Item {
         implicitWidth: face.item ? face.item.implicitWidth : 0
         implicitHeight: face.item ? face.item.implicitHeight : 0
@@ -79,10 +79,10 @@ Item {
             id: dotFace
             Row {
                 spacing: Metrics.spaceMd
-                DotDigits {
+                DigitText {
                     text: root.hour + ":" + root.minute
-                    size: Math.round(Typography.lockClockSize * Typography.dotCapHeight)
-                    gapRatio: Typography.dotGapHeavy
+                    pixelSize: Typography.lockClockSize
+                    heavy: true
                     color: Colors.lockClock
                 }
                 Text {

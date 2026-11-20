@@ -60,7 +60,7 @@ Item {
             text: SettingsService.locale.toString(clock.date, "d")
             color: root.textColor
             pixelSize: (root.sizeClass === "large" ? Typography.dateCardLarge : Typography.dateCard) * root.scaleFactor
-            gapRatio: Typography.dotGapHeavy
+            heavy: true
         }
         Text {
             text: SettingsService.locale.toString(clock.date, "MMMM")

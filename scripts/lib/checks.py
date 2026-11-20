@@ -1673,7 +1673,7 @@ def controls_imports(source):
 # The scan looks for what a number on screen is made of - a "%" put after a
 # value, a rounded or fixed value with a unit - in the `text:` of any element
 # that is not a DigitText, so a new figure cannot slip into the font unseen.
-DIGIT_ELEMENTS = {"DigitText", "NotchDigits", "LockDigits", "DotDigits"}
+DIGIT_ELEMENTS = {"DigitText", "NotchDigits", "LockDigits"}
 DIGIT_READING = re.compile(r'\+\s*"\s*%"|toFixed\(|Math\.round\([^\n]*\+\s*"\s*(%|°|px|ms| W)')
 DIGIT_REASON = re.compile(r"//\s*digits:\s*font\b")
 ELEMENT_OPEN = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\s*\{")

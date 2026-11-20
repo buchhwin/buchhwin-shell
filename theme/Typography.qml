@@ -5,20 +5,38 @@ import qs.services
 
 Singleton {
     // How digits are drawn (appearance.digits, round 20; a look card sets it) - "text"
-    // in the interface font, or "dots" as a dot matrix (DigitText, DotDigits)
-    // - and how far small upper-case labels are tracked.
+    // in the interface font, or "dots" in a dot-matrix font (DigitText) - and
+    // how far small upper-case labels are tracked.
     readonly property string digitStyle: SettingsService.value("appearance.digits") === "dots" ? "dots" : "text"
-    // A dot matrix stands as tall as the font's capitals at a size: about
-    // seven tenths of it. Large readouts (the lock's clock, a date card's
-    // day) take heavier dots - a smaller gap between them.
-    readonly property real dotCapHeight: 0.7
-    readonly property real dotGap: 0.22
-    readonly property real dotGapHeavy: 0.14
-    // Bold dots and a bigger matrix where a dot clock is the thing to read in
-    // a small place: the notch's time was too small and too thin under the
-    // Nothing look (round 20). The scale is the matrix's only; a font clock
-    // keeps its size.
-    readonly property real dotGapBold: 0.1
+    // The dots are a font since round 22 (the user: the Nothing look all of
+    // one piece): Doto, a dot-matrix face under the SIL Open Font License
+    // (theme/fonts/OFL-Doto.txt), shipped with the shell. It replaced a matrix
+    // the shell drew itself - an item per dot, a few hundred for a clock - and
+    // it draws every character, so a "PM" or a "%" is dots too. Its digits
+    // stand as tall as the interface font's capitals at the same size (0.70
+    // and 0.72 of the em), so a size is a size in either style. Loaded only
+    // while a look asks for dots; until it is, the interface font stands in.
+    // A LazyLoader around each FontLoader: one with an empty source logs a
+    // warning, and the font is only read once a look wants it.
+    readonly property LazyLoader dotLoader: LazyLoader {
+        active: digitStyle === "dots"
+        FontLoader { source: Qt.resolvedUrl("fonts/Doto.ttf") }
+    }
+    readonly property string dotFamily: dotLoader.item && dotLoader.item.status === FontLoader.Ready ? dotLoader.item.name : family
+    // The dots' size is Doto's weight axis (wght 100-900): heavier for a large
+    // readout (the lock's clock, a date card's day), whose thin dots read as a
+    // grey pattern rather than digits, and for a clock or a level that is the
+    // thing to read in a small place. Set on the axis itself: Qt's
+    // font.weight did not reach the variable font loaded by FontLoader (the
+    // dots stayed at the thinnest). Rounded dots, as Nothing's are (ROND,
+    // 0 square - 100 round).
+    readonly property int dotWeight: 700
+    readonly property int dotWeightHeavy: 800
+    readonly property int dotWeightBold: 900
+    function dotAxes(weight) { return { "ROND": 100, "wght": weight } }
+    // A larger matrix where a dot clock is read in a small place: the notch's
+    // time was too small under the Nothing look (round 20). The scale is the
+    // dots' only; a font clock keeps its size.
     readonly property real notchDotScale: 1.25
     readonly property real notchLargeDotScale: 1.15
     // The pill bar's clock is the same top-of-screen time as the notch's,
@@ -107,7 +125,21 @@ Singleton {
     readonly property real captionTracking: captionMono ? 1.8 : 1.4
     // Those labels' family: the interface font, or the monospace one where
     // appearance.labelFont "mono" sets its small caps that way.
-    readonly property string labelFamily: captionMono ? monoFamily : family
+    // The monospace small caps are Space Mono since round 22 (SIL Open Font
+    // License, theme/fonts/OFL-SpaceMono.txt): the grotesk-like mono of the
+    // Nothing look, shipped with the shell, loaded only while labels ask for
+    // it. The account's monospace font stands in until it is there.
+    readonly property LazyLoader labelMonoLoader: LazyLoader {
+        active: captionMono
+        FontLoader { source: Qt.resolvedUrl("fonts/SpaceMono-Regular.ttf") }
+    }
+    readonly property LazyLoader labelMonoBoldLoader: LazyLoader {
+        active: captionMono
+        FontLoader { source: Qt.resolvedUrl("fonts/SpaceMono-Bold.ttf") }
+    }
+    readonly property string labelMonoFamily: labelMonoLoader.item && labelMonoLoader.item.status === FontLoader.Ready
+        ? labelMonoLoader.item.name : monoFamily
+    readonly property string labelFamily: captionMono ? labelMonoFamily : family
     readonly property real clockTracking: 1.0
     readonly property real pillClockTracking: 0.3
     // Notch: small semibold time when collapsed, large light time expanded.

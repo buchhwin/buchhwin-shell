@@ -91,7 +91,7 @@ ShellRoot {
         font.expanded = false
         T.eq(rows(), opened, "and keeps them folded again")
         T.ok(walk(loader.item, item => item.lookId === "default", [])[0] !== undefined
-             && walk(walk(loader.item, item => item.lookId === "default", [])[0], item => item.gapRatio !== undefined && item.size !== undefined, []).length === 0,
+             && walk(walk(loader.item, item => item.lookId === "default", [])[0], item => item.shownText !== undefined && item.dots === true, []).length === 0,
              "the Default look card builds no dot matrix")
 
         SettingsService.setAll(LookTemplate.settingsFor("default"))
