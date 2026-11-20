@@ -198,7 +198,9 @@ Variants {
             onTriggered: if (!hover.hovered) window.page = 0
         }
 
-        readonly property real displayHeight: displayOpen && displayLoader.item
+        // The content's own height, opened or not: a notification in the
+        // collapsed notch has two lines, more than the body (round 23).
+        readonly property real displayHeight: displayLoader.item
             ? Math.min(maxBodyHeight, displayLoader.item.implicitHeight) : NotchService.bodyHeight
         readonly property real displayWidth: Math.max(collapsedWidth,
             Math.min(Metrics.notchMaxExpandedWidth,
@@ -369,6 +371,10 @@ Variants {
         // `forcedScreens`, and the notch built for it later started open.
         // The editor's hold stays - it holds every screen until it is done.
         Component.onDestruction: {
+            // A notification open in it lets go of its hold too: only
+            // closeDisplay gives it back, and a card left held had no expiry
+            // in the popup stack or another notch.
+            if (displayOpen) closeDisplay()
             LayoutService.reportNotchRect(screenName, null)
             NotchService.forget(screenName)
             if (!NotchService.arranging) NotchService.collapse(screenName)

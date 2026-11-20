@@ -183,7 +183,7 @@ Grid {
                 // changes with the slide, which is the motion already on
                 // screen.
                 // The number in the look's digits, as every number (round
-                // 22); a name the matrix cannot draw stays the font.
+                // 22); a name stays the font (DigitText takes only a reading).
                 DigitText {
                     id: label
                     anchors.centerIn: parent

@@ -6,7 +6,9 @@ import qs.theme
 // that way (Typography.digitStyle, theme/Looks.js; Doto since round 22, which
 // draws every character, a "PM" too). Takes what the Text took, so a clock
 // is one line whichever way it is drawn. The dots stand as tall as the
-// font's capitals, so the two sizes read alike.
+// font's capitals, so the two sizes read alike. What it is handed decides
+// too: only a reading is dots - a word ("Muted", "AC power", a workspace's
+// name, the keyboard light's "Low") stays the font by itself (`dots`).
 //
 // Which numbers are one (round 22, one rule for every surface): a number that
 // is the reading of its place - a clock, a level, a temperature, a count on a
@@ -39,21 +41,32 @@ Item {
     // (and a check that holds every text of a widget to it can ask).
     readonly property int textFormat: Text.PlainText
 
+    // Dots only for a reading: a digit in it and no word. Doto draws letters
+    // as well, so before round 23 a call site's "Muted" or "AC power" came
+    // out as a dot-matrix word beside the font's words (the matrix before
+    // Doto fell back to the font for what it could not draw, and the call
+    // sites still counted on that). Two letters are no word: "9:05 PM" and
+    // "H 21° L 12°" stay dots. Read from `text`, not `shownText`, which
+    // follows this.
+    readonly property bool dots: digitStyle === "dots" && /\d/.test(text) && !/[A-Za-zÀ-ɏ]{3,}/.test(text)
     // A spaced colon (" : ", the large clocks' in the font) stands tight in
     // the dots - spaced, it stood four pitches off its digits, where the lock
     // and the notch stand one (round 22). The font keeps its spacing.
-    readonly property bool dots: digitStyle === "dots"
     readonly property string shownText: dots && text.indexOf(" : ") >= 0 ? text.replace(/ : /g, ":") : text
     // Doto draws its colon as two crosses of five dots each, which read as a
     // "‡" at a clock's size; between the digits the colon is two plain dots
     // on the font's grid instead (round 22). Every other character is the
     // font's.
     readonly property bool splitColon: dots && shownText.indexOf(":") >= 0
-    readonly property real dotSize: Math.round(label.font.pixelSize * dotFontSize)
+    // Not rounded: a whole pixel made the colon's dots up to half as heavy
+    // again as the digits' beside them at the notch's size (2 px against
+    // Doto's 1.6) and lighter at 13-17 px. The rows stay on whole pixels.
+    readonly property real dotSize: label.font.pixelSize * dotFontSize
     // The grid: seven rows to the capitals (0.7 of the size), a dot a little
-    // under its pitch - fuller for bold dots.
+    // under its pitch - Doto's own dot at each weight, measured from the
+    // shipped font (wght 700/800/900: 0.075/0.082/0.09 of the size).
     readonly property real pitch: label.font.pixelSize * 0.1
-    readonly property real dotFontSize: bold ? 0.09 : heavy ? 0.085 : 0.08
+    readonly property real dotFontSize: bold ? 0.09 : heavy ? 0.082 : 0.075
     // What a Text calls contentWidth: the drawn width, whatever `width` is.
     readonly property real contentWidth: splitColon ? row.implicitWidth : label.contentWidth
     implicitWidth: splitColon ? row.implicitWidth : label.implicitWidth

@@ -32,7 +32,9 @@ Item {
             id: knob
             width: Metrics.toggleKnob
             height: Metrics.toggleKnob
-            radius: width / 2
+            // Flattened with the track around it (round 23: a round knob in
+            // a squarish track at small shell corners).
+            radius: Metrics.pillRadius(width)
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? parent.width - width - root.inset : root.inset
             color: root.checked ? Colors.knobOn : Colors.knob

@@ -24,14 +24,23 @@ Item {
     readonly property bool ringed: levelled && !content.segments && NotchService.osdRing
     readonly property real fraction: Math.max(0, Math.min(1, content && content.level ? content.level : 0))
 
-    // An OSD's value with no title is a reading ("40%"), drawn in the look's
+    // A level's value with no title is a reading ("40%"), drawn in the look's
     // digits: under dots the notch went from a dot clock to an Inter figure
-    // on every volume key (round 22). "Muted" falls back to the font itself.
-    readonly property bool figure: kind === "osd" && !(content.title !== undefined && String(content.title).length > 0)
+    // on every volume key (round 22). Only a level's: a message ("Caps Lock
+    // on", an output's name) comes without one and stays the words below,
+    // with their width cap and elide (round 23: it was a Doto sentence that
+    // widened the notch by the whole name). A level's words ("Muted", the
+    // keyboard light's "Low") are the font too - DigitText decides that.
+    readonly property bool figure: levelled && !(content.title !== undefined && String(content.title).length > 0)
         && content.value !== undefined && String(content.value).length > 0
 
     readonly property bool opened: open && kind === "notification"
-    implicitHeight: opened ? Math.max(NotchService.bodyHeight, row.implicitHeight + Metrics.spaceMd * 2) : NotchService.bodyHeight
+    // A notification is two lines even when it is not opened: on a small
+    // notch (0.85, 29 px) the title touched the top edge and the line under
+    // it the bottom radius, so it is as tall as the two need (round 23).
+    implicitHeight: opened ? Math.max(NotchService.bodyHeight, row.implicitHeight + Metrics.spaceMd * 2)
+        : kind === "notification" ? Math.max(NotchService.bodyHeight, row.implicitHeight + Metrics.spaceXs * 2)
+        : NotchService.bodyHeight
     implicitWidth: row.implicitWidth + NotchService.bodyPadding * 2
 
     RowLayout {
@@ -115,6 +124,8 @@ Item {
 
             DigitText {
                 visible: display.figure
+                Layout.maximumWidth: display.opened ? Metrics.notchDisplayOpenTextWidth : Metrics.notchDisplayTextWidth
+                elide: Text.ElideRight
                 text: display.figure ? String(display.content.value) : ""
                 pixelSize: Typography.smallSize
                 // The figure beside a ring is the reading, so it is set firmly;

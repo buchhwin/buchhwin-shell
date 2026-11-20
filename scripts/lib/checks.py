@@ -1262,10 +1262,9 @@ def env_drift(conf_env, lua_env):
 # layers fade on top of that doubled the first frames of every open and faded
 # an empty buffer out after every close, which is why their namespaces are in
 # a no_anim layer rule - and a new panel has to join it, or it gets both
-# silently. The colour picker's namespace is shared with the full-screen
-# picking overlay, which does not animate itself.
+# silently.
 PANEL_ID = re.compile(r'\bpanelId:\s*"(\w+)"')
-NO_ANIM_EXCEPT = {"colorPicker"}
+NO_ANIM_EXCEPT = set()
 
 
 def panel_ids():
@@ -1679,20 +1678,32 @@ DIGIT_REASON = re.compile(r"//\s*digits:\s*font\b")
 ELEMENT_OPEN = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\s*\{")
 
 
+# A `text:` at the start of a line, or after a `{` or `;` on it: a one-line
+# element (`ShellText { text: v + "%"; role: "small" }`) went unseen until
+# round 23, and five readings in the font had no reason on their line.
+DIGIT_TEXT = re.compile(r"(?:^|[{;])\s*text:\s*(.*)")
+
+
 def digit_problems(source):
     """(line, element) of every `text:` that builds a reading outside DigitText."""
     lines = source.splitlines()
     found = []
     for index, line in enumerate(lines):
-        match = re.match(r"\s*text:\s*(.*)", line)
+        match = DIGIT_TEXT.search(line)
         if not match or not DIGIT_READING.search(match.group(1)) or DIGIT_REASON.search(line):
             continue
+        # The element the `text:` belongs to: one opened earlier on its own
+        # line, else the nearest one opened on a line above.
         element = "?"
-        for back in range(index, -1, -1):
+        opened = ELEMENT_OPEN.findall(line[:match.start(1)])
+        if opened:
+            element = opened[-1]
+        for back in range(index - 1, -1, -1):
+            if element != "?":
+                break
             opened = ELEMENT_OPEN.findall(lines[back])
             if opened:
                 element = opened[-1]
-                break
         if element not in DIGIT_ELEMENTS:
             found.append((index + 1, element))
     return found

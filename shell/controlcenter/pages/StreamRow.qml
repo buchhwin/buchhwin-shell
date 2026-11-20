@@ -15,8 +15,11 @@ ColumnLayout {
     spacing: Metrics.spaceXxs
 
     // Panels hide instead of destroying their pages: read the routing
-    // metadata only while the row is on screen.
+    // metadata only while the row is on screen. In Settings also only while
+    // its window is in sight (PageActivity); the control center's layer
+    // window has no `inSight` and says nothing against it.
     readonly property bool routingWanted: showOutput && QsWindow.window !== null && QsWindow.window.visible
+        && QsWindow.window.inSight !== false
     property bool routingTracked: false
     onRoutingWantedChanged: syncRouting()
     Component.onCompleted: syncRouting()
@@ -61,7 +64,7 @@ ColumnLayout {
             }
         }
         ShellText { Layout.fillWidth: true; text: AudioService.streamLabel(root.node); role: "small"; elide: Text.ElideRight }
-        ShellText { text: root.node.audio ? Math.round(root.node.audio.volume * 100) + "%" : ""; role: "caption" }
+        ShellText { text: root.node.audio ? Math.round(root.node.audio.volume * 100) + "%" : ""; role: "small"; muted: true; font.features: { "tnum": 1 }; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
     }
     RowLayout {
         Layout.fillWidth: true

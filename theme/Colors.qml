@@ -53,6 +53,7 @@ Singleton {
             text: darkPanel ? entry.textDark : entry.textLight,
             muted: darkPanel ? entry.mutedDark : entry.mutedLight,
             accent: entry.template.accentInk ? (darkPanel ? entry.textDark : entry.textLight) : chosen,
+            accentInk: entry.template.accentInk === true,
             danger: darkPanel ? entry.dangerDark : entry.dangerLight,
             notchText: entry.notchText,
             digits: entry.template.digits,

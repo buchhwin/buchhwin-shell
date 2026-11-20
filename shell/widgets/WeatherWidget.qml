@@ -62,6 +62,10 @@ GridLayout {
             color: root.textColor
             pixelSize: (root.detailed ? Typography.headlineSize : Typography.bodyLargeSize) * root.scaleFactor
             weight: root.detailed ? Typography.light : Typography.regular
+            // Label-sized, so bold dots as every label-sized number beside it
+            // (WidgetBase.digitBold): this one is no WidgetBase and was the
+            // one thin reading in the strip (round 23). A headline is heavy.
+            bold: !root.detailed
         }
         Text {
             visible: root.detailed && root.current !== null

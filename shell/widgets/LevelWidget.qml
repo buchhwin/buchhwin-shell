@@ -46,6 +46,13 @@ Item {
     readonly property string glyph: target === "volume" ? AudioService.volumeIcon(AudioService.volume, AudioService.muted) : "󰃟"
     property real dragged: -1
     readonly property real shown: Math.max(0, Math.min(1, dragged >= 0 ? dragged : level))
+    // Whether the fill has reached the figure's middle, by the geometry, as
+    // the glyph at the foot is inked: a fixed 85% put the figure in the
+    // text ink on the fill from about 79% (standing) or 82% (lying) - white
+    // on white under Nothing - and in the fill's ink on the track past it.
+    readonly property bool figureCovered: standing
+        ? Math.max(track.width, track.height * shown) >= track.height - figure.y - figure.height / 2
+        : Math.max(track.height, track.width * shown) >= figure.x + figure.width / 2
 
     function apply(value) {
         const next = Math.max(0, Math.min(1, value))
@@ -97,13 +104,14 @@ Item {
             color: Colors.textOn(root.fillColor)
         }
         DigitText {
+            id: figure
             visible: root.sizeClass !== "small" || !root.standing
             x: root.standing ? (track.width - width) / 2 : track.width - width - Metrics.spaceSm
             y: root.standing ? Metrics.spaceSm : (track.height - height) / 2
             text: Math.round(root.shown * 100) + "%"
             pixelSize: Typography.captionSize * root.scaleFactor
             // Words on the fill once it reaches them: the label ink (4.5:1).
-            color: root.shown > 0.85 ? Colors.labelOn(root.fillColor) : root.textColor
+            color: root.figureCovered ? Colors.labelOn(root.fillColor) : root.textColor
             // Bold dots, as every label-sized number (WidgetBase, round 22).
             bold: true
         }

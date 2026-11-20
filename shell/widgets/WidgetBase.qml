@@ -184,8 +184,8 @@ GridLayout {
         renderType: Typography.renderType
     }
     // A label that is a number (a level, a time) in the look's digits: a
-    // dot matrix under Nothing, the font otherwise (DigitText falls back on
-    // its own for what the matrix cannot draw).
+    // dot font under Nothing, the font otherwise (DigitText falls back to
+    // the font for words).
     DigitText {
         id: labelDigits
         visible: root.showsLabel && root.digitLabel && dots
@@ -219,7 +219,8 @@ GridLayout {
         Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         implicitWidth: Metrics.widgetMeterWidth * root.scaleFactor
         implicitHeight: Metrics.widgetMeterHeight * root.scaleFactor
-        radius: height / 2
+        // Flattened with the shell's corners, as every level (round 23).
+        radius: Metrics.pillRadius(height)
         color: root.trackColor
         Rectangle {
             width: parent.width * Math.max(0, Math.min(1, root.meter))

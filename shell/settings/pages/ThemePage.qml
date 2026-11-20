@@ -126,7 +126,9 @@ GridLayout {
                         color: card.look.notchText
                     }
                     // Made only for a look with dots (round 22): a hidden dot
-                    // matrix was some hundred items on the default card.
+                    // matrix was some hundred items on the default card. It
+                    // asks for the dot font while it is there, which only
+                    // the look in use loads otherwise (round 23).
                     Loader {
                         id: clockDots
                         anchors.centerIn: parent
@@ -137,6 +139,8 @@ GridLayout {
                             pixelSize: Metrics.lookPreviewClock
                             bold: true
                             color: card.look.notchText
+                            Component.onCompleted: Typography.dotDemand += 1
+                            Component.onDestruction: Typography.dotDemand -= 1
                         }
                     }
                 }
@@ -164,7 +168,10 @@ GridLayout {
                         width: parent.height - Metrics.spaceXxs * 2
                         height: width
                         radius: width / 2
-                        color: card.look.panel
+                        // The real switch's knob (ShellToggle, Colors.knobOn):
+                        // white on the accent, or the ink's opposite where the
+                        // accent is the ink (round 23: it was the panel's colour).
+                        color: card.look.accentInk ? Colors.labelOn(card.look.accent) : Colors.knob
                     }
                 }
             }

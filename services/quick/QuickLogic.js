@@ -20,7 +20,7 @@ var catalogue = [
     { type: "microphone", label: "Microphone", icon: "󰍬", w: 1, h: 2 },
     { type: "fingerprint", label: "Fingerprint", icon: "󰈷", w: 2, h: 2 },
     { type: "brightness", label: "Brightness", icon: "󰃟", w: 1, h: 3, minH: 2 },
-    { type: "battery", label: "Battery", icon: "󰁹", w: 1, h: 3 },
+    { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 3 }, // Icons.battery
     { type: "media", label: "Media", icon: "󰎆", w: 1, h: 5, minH: 2 },
     { type: "audio", label: "Audio", icon: "󰕾", w: 1, h: 5, minH: 2 },
     { type: "drives", label: "Drives", icon: "󰋊", w: 2, h: 2, minW: 2 },

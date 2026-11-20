@@ -77,7 +77,9 @@ ColumnLayout {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: Metrics.meterHeight
-                radius: height / 2
+                // Flattened with the shell's corners, as the sliders beside
+                // it (round 23).
+                radius: Metrics.pillRadius(height)
                 color: Colors.track
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1, stat.entry.usage))

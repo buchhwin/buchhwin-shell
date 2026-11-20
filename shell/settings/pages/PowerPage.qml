@@ -52,9 +52,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
                 // The page's reading in the look's digits, as the control
-                // center's Power page draws the same row (round 22); "AC
-                // power" stays the font by itself.
-                DigitText { text: PowerService.hasBattery ? PowerService.percent + "%" : "AC power"; pixelSize: Typography.headlineSize }
+                // center's Power page draws the same row (round 22), beside
+                // the capsule by its rule (Typography.besideCapsule, round
+                // 23). "AC power" is words, so DigitText keeps it in the font.
+                DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize }
                 ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
             }
             ShellText {
@@ -202,7 +203,7 @@ ColumnLayout {
             Layout.fillWidth: true
             current: page.source
             options: [
-                { value: "battery", label: "On battery", icon: "󰁹", badge: PowerService.source === "battery" ? "Current" : "" },
+                { value: "battery", label: "On battery", icon: Icons.battery, badge: PowerService.source === "battery" ? "Current" : "" },
                 { value: "ac", label: "Plugged in", icon: "󰚥", badge: PowerService.source === "ac" ? "Current" : "" }
             ]
             onSelected: value => PowerService.pageSource = value

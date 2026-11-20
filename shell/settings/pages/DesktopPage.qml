@@ -195,7 +195,7 @@ ColumnLayout {
                 value: SettingsService.value("terminal.opacity")
                 onReleased: value => SettingsService.set("terminal.opacity", Math.round(value * 100) / 100)
             }
-            ShellText { text: Math.round((1 - SettingsService.value("terminal.opacity")) * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+            ShellText { text: Math.round((1 - SettingsService.value("terminal.opacity")) * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
         }
     }
 

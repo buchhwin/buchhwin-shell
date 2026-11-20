@@ -128,8 +128,8 @@ Item {
         }
     }
 
-    // A DigitText, not a Text: the look may draw the time as a dot matrix
-    // (a stacked two-line time stays a font either way).
+    // A DigitText, not a Text: the look may draw the time in its dots,
+    // a stacked two-line time too.
     DigitText {
         id: time
         // Centred clocks shift right by half the indicator width so time and

@@ -21,7 +21,7 @@ var catalogue = [
     { type: "weather", label: "Weather", icon: "󰖐", w: 1, h: 2 },
     { type: "media", label: "Now playing", icon: "󰎆", w: 2, h: 2, minW: 2, minH: 2 },
     { type: "events", label: "Next event", icon: "󰸗", w: 2, h: 1 },
-    { type: "battery", label: "Battery", icon: "󰁹", w: 1, h: 1 },
+    { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 1 }, // Icons.battery
     { type: "keyboard", label: "Keyboard layout", icon: "󰌌", w: 1, h: 1 }
 ]
 

@@ -15,11 +15,15 @@ Singleton {
     // it draws every character, so a "PM" or a "%" is dots too. Its digits
     // stand as tall as the interface font's capitals at the same size (0.70
     // and 0.72 of the em), so a size is a size in either style. Loaded only
-    // while a look asks for dots; until it is, the interface font stands in.
-    // A LazyLoader around each FontLoader: one with an empty source logs a
-    // warning, and the font is only read once a look wants it.
+    // while a look asks for dots, or something shown asks for them under
+    // another look (`dotDemand`: the Theme page's Nothing card, which drew
+    // the interface font at wght 900 instead, round 23); until it is, the
+    // interface font stands in. A LazyLoader around each FontLoader: one
+    // with an empty source logs a warning, and the font is only read once
+    // a look wants it.
+    property int dotDemand: 0
     readonly property LazyLoader dotLoader: LazyLoader {
-        active: digitStyle === "dots"
+        active: digitStyle === "dots" || dotDemand > 0
         FontLoader { source: Qt.resolvedUrl("fonts/Doto.ttf") }
     }
     readonly property string dotFamily: dotLoader.item && dotLoader.item.status === FontLoader.Ready ? dotLoader.item.name : family

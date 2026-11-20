@@ -33,7 +33,11 @@ ColumnLayout {
                 BatteryIcon { Layout.preferredWidth: Metrics.iconXl; size: Metrics.iconXl }
                 ColumnLayout {
                     spacing: 0
-                    DigitText { text: PowerService.hasBattery ? PowerService.percent + "%" : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
+                    // The figure beside the capsule, by the capsule's rule
+                    // (Typography.besideCapsule: under dots the number alone,
+                    // as the bar's and the notch's, round 23). "AC power" is
+                    // words, so DigitText keeps it in the font.
+                    DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
                     ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
                 }
             }

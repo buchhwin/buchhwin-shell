@@ -130,11 +130,16 @@ PanelWindow {
     // rather than drawing the same thing twice. There is no second timer: the
     // notch mirrors `showing`, which this one already owns.
     readonly property bool inNotch: showing && NotchService.takesDisplay("osd", screenName)
-    onInNotchChanged: publish()
-    onKindChanged: publish()
-    onLevelChanged: publish()
-    onMutedStateChanged: publish()
-    onShowingChanged: publish()
+    // Published once the bindings have settled: publish() reads valueText,
+    // icon and isMessage, bindings on the very properties whose handlers
+    // call it, and a handler can run before them (pitfall 214) - the notch
+    // showed the step before (40% at 45%, round 23). Qt.callLater also makes
+    // one call of the several handlers a key press sets off.
+    onInNotchChanged: Qt.callLater(publish)
+    onKindChanged: Qt.callLater(publish)
+    onLevelChanged: Qt.callLater(publish)
+    onMutedStateChanged: Qt.callLater(publish)
+    onShowingChanged: Qt.callLater(publish)
     // Whether the notch holds this OSD now, so the slot is cleared once when
     // it leaves and left alone while it is not there (OsdLogic.publishes).
     property bool published: false
@@ -395,7 +400,9 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: height / 2
+        // Flattened with the shell's corners, as its track (round 23: a
+        // round card around a square bar under square corners).
+        radius: Metrics.pillRadius(height)
         color: Colors.pillFor("osd")
         border.width: Metrics.borderWidth
         border.color: Colors.pillBorder
@@ -483,14 +490,17 @@ PanelWindow {
             }
 
             // The card's reading, as the notch's OSD and the overview's
-            // level draw it: the look's digits (round 22). "Muted" stays the
-            // font by itself.
+            // level draw it: the look's digits (round 22), in bold dots as
+            // every label-sized number (round 23: thin beside the notch's
+            // bold figure for the same key). "Muted" and the keyboard
+            // light's words stay the font: DigitText takes only a reading.
             DigitText {
                 visible: !window.isMessage
                 Layout.minimumWidth: Metrics.iconXl
                 horizontalAlignment: Text.AlignRight
                 text: window.valueText
                 pixelSize: Typography.smallSize
+                bold: true
             }
         }
     }

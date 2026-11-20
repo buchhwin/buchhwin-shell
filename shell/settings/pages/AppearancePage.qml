@@ -278,7 +278,7 @@ GridLayout {
                     value: SettingsService.blurStrength
                     onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
                 }
-                ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
             SettingToggle {
                 Layout.fillWidth: true

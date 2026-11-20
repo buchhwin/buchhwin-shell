@@ -148,4 +148,11 @@ Singleton {
     readonly property string logout: "󰍃"
     readonly property string reboot: "󰜉"
     readonly property string poweroff: "󰐥"
+    // The battery as a subject - Settings' Power page, the battery's tile,
+    // card and widget in the pickers - lying down, as the drawn capsule is
+    // everywhere else (round 21). Not a level: PowerService's glyphs say how
+    // full it is and whether it charges. Font Awesome's, which the font
+    // carries; mdi's batteries stand upright (round 23: the upright one was
+    // left in the nav, a segment and two catalogues).
+    readonly property string battery: "\u{f240}"
 }

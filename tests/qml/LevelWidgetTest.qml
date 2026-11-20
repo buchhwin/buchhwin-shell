@@ -49,6 +49,15 @@ ShellRoot {
             T.ok(Qt.colorEqual(onNotch.fillColor, Colors.notchAccent), "on the notch the accent made for black")
             T.ok(volume.muted ? Qt.colorEqual(volume.fillColor, volume.mutedTextColor) : Qt.colorEqual(volume.fillColor, Colors.accentFill),
                  "on a panel the accent's fill (muted: the muted ink)")
+            // Round 23: the figure takes the fill's ink once the fill reaches
+            // its middle, by the geometry - not at a fixed 85%, which left
+            // it in the text ink on the fill (white on white under Nothing)
+            // from about 80% on. `dragged` holds a level without a service.
+            const covered = (widget, share) => { widget.dragged = share; const result = widget.figureCovered; widget.dragged = -1; return result }
+            T.eq([covered(volume, 0.1), covered(volume, 1), covered(standing, 0.1), covered(standing, 1)], [false, true, false, true],
+                 "the text ink on the track, the fill's ink on the fill, lying and standing")
+            T.eq([covered(lying, 0.82), covered(volume, 0.82)], [true, false],
+                 "the geometry decides: at one level the fill covers the figure of a short capsule (90 px) and not yet a long one's")
             T.finish("LevelWidgetTest")
         }
     }

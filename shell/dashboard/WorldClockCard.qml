@@ -158,11 +158,13 @@ CardSection {
                 }
             }
             // A time, as the dashboard's own clock above: the look's digits
-            // (round 22). The dash for an unknown place stays the font.
+            // (round 22), bold as every label-sized reading (round 23). The
+            // dash for an unknown place stays the font: no digit, no dots.
             DigitText {
                 text: place.clock ? TimeFormat.time(place.clock.date, SettingsService.twelveHourClock, ":") : "–"
                 pixelSize: Typography.titleSize
                 weight: Typography.medium
+                bold: true
             }
         }
     }
