@@ -403,6 +403,7 @@ ShellPanel {
                 height: Math.max(implicitHeight, parent.height)
                 fillsCell: true
                 rows: gridH
+                cellHeight: parent.height
                 // The card has always been able to put the seven days beside
                 // the hourly strip instead of under it; nothing ever asked it
                 // to, so a card pulled two columns wide stayed a narrow stack

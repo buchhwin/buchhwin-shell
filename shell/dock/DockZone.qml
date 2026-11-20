@@ -22,6 +22,9 @@ GridLayout {
     required property string zone
     // The dock's window (Dock.qml): its scale, direction, thickness, origin.
     required property var dock
+    // The body is the notch's black (the dock on the edge): its pills take
+    // the notch's inks (Pill.darkInk).
+    property bool darkInk: false
 
     readonly property var pills: LayoutService.dockLayout[zone] || []
     // How many of its pills show anything: an empty zone takes no room.
@@ -114,6 +117,7 @@ GridLayout {
             dockEdge: root.dock.edge
             separator: root.flags[index] === true
             wiggleIndex: index
+            darkInk: root.darkInk
             onHasContentChanged: Qt.callLater(root.recount)
         }
     }

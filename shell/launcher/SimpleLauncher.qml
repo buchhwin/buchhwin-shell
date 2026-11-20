@@ -47,11 +47,27 @@ ColumnLayout {
                 id: input
                 width: parent.width
                 color: Colors.text
-                selectionColor: Colors.accentFill
-                selectedTextColor: Colors.accentFillText
+                // ShellTextField's selection: the soft accent under the text's
+                // own colour.
+                selectionColor: Colors.accentSoft
+                selectedTextColor: Colors.text
                 font.family: Typography.family
                 font.pixelSize: Typography.titleSize
                 clip: true
+                // ShellTextField's steady caret (pitfall 205): Qt's blinks
+                // twice a second, and every blink redrew the launcher's
+                // translucent surface and Hyprland blurred behind it again,
+                // the pointer still or not. Its own is cut at once (focus
+                // turns it on again) and this one is drawn instead.
+                onCursorVisibleChanged: if (cursorVisible) cursorVisible = false
+                Rectangle {
+                    visible: input.activeFocus && !input.readOnly
+                    x: input.cursorRectangle.x
+                    y: input.cursorRectangle.y
+                    width: Math.max(1, Metrics.borderWidth)
+                    height: input.cursorRectangle.height
+                    color: input.color
+                }
                 onTextChanged: { simple.launcher.query = text; simple.launcher.selectedIndex = 0 }
                 Keys.onPressed: event => simple.launcher.handleKey(event)
                 Accessible.name: "Search"

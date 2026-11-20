@@ -228,9 +228,11 @@ ColumnLayout {
         hint: "For a projector or a meeting room's screen: until a display is plugged in or out. "
             + ShortcutService.keyHint("SUPER + SHIFT + P", true) + " or the projector key."
 
+        // Not compact, as the switcher's own card is: a full-width row has
+        // room for every label, and the inactive choices as bare glyphs
+        // left a lone mirror mark at one end that said nothing.
         SegmentedControl {
             Layout.fillWidth: true
-            compact: true
             enabledState: !DisplayService.confirming && !DisplayService.dirty
             current: DisplayService.currentProjection
             options: DisplayService.projectionChoices.filter(item => item.enabled)

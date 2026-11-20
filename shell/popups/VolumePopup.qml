@@ -56,9 +56,16 @@ PopupPanel {
         }
 
         ScrollList {
+            id: outputs
             Layout.fillWidth: true
             title: "Output"
-            maxHeight: Metrics.rowHeight * 3
+            // Three whole rows and the two gaps between them (the list's
+            // spaceXxs) under the title: the height counts the card's
+            // padding and its title too (ScrollList.contentMax), and at three
+            // rows' height alone only two fitted - with the desk's three
+            // outputs the one in use, the one with the check, was the third.
+            // The title's height does not depend on this, so no loop.
+            maxHeight: Metrics.rowHeight * 3 + Metrics.spaceXxs * 2 + outputs.padding * 2 + outputs.headHeight
             Repeater {
                 // Kept rows (see AudioPage): PipeWire's nodes keep their
                 // identity, AudioService's lists do not.

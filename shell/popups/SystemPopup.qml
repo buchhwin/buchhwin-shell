@@ -41,6 +41,10 @@ PopupPanel {
         property string text: ""
         property bool figures: false
         Layout.fillWidth: true
+        // At the top of its card whatever the card's height: spare height a
+        // layout cannot give to the rows is shared out, and the heading sat
+        // centred in its share, lower than its neighbours'.
+        Layout.alignment: Qt.AlignTop
         spacing: Metrics.spaceSm
         SectionLabel { Layout.fillWidth: true; text: headingRow.text }
         SectionLabel { visible: headingRow.figures; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "CPU" }
@@ -126,6 +130,10 @@ PopupPanel {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredHeight: Metrics.controlHeightSm
+                        // A row of texts is no taller than its texts unless
+                        // told it may be: without this the rows kept their
+                        // pitch and the spare height went to the heading.
+                        Layout.maximumHeight: Number.POSITIVE_INFINITY
                         spacing: Metrics.spaceSm
                         ShellIcon {
                             glyph: sensor.entry.glyph
@@ -172,6 +180,8 @@ PopupPanel {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredHeight: Metrics.controlHeightSm
+                        // As the sensors' rows: free to spread.
+                        Layout.maximumHeight: Number.POSITIVE_INFINITY
                         spacing: Metrics.spaceSm
                         ShellText { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight }
                         ShellText {

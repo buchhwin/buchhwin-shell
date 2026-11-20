@@ -624,19 +624,19 @@ Scope {
                 // The three zones, placed along the body (`starts`), centred across it.
                 DockZone {
                     id: leftZone
-                    zone: "left"; dock: window
+                    zone: "left"; dock: window; darkInk: content.atEdge
                     x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + window.starts[0]
                     y: window.vertical ? window.body.y + window.starts[0] : window.body.y + (window.across - height) / 2
                 }
                 DockZone {
                     id: centerZone
-                    zone: "center"; dock: window
+                    zone: "center"; dock: window; darkInk: content.atEdge
                     x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + window.starts[1]
                     y: window.vertical ? window.body.y + window.starts[1] : window.body.y + (window.across - height) / 2
                 }
                 DockZone {
                     id: rightZone
-                    zone: "right"; dock: window
+                    zone: "right"; dock: window; darkInk: content.atEdge
                     x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + window.starts[2]
                     y: window.vertical ? window.body.y + window.starts[2] : window.body.y + (window.across - height) / 2
                 }

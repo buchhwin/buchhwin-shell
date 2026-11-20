@@ -524,6 +524,17 @@ ShellRoot {
             const before = WallpaperService.sizes
             WallpaperService.takeSizes(JSON.parse(JSON.stringify(found)))
             T.ok(WallpaperService.sizes === before, "the same sizes again change nothing")
+            // A run over another folder: the picture on a screen keeps the
+            // size it had, or the next start decodes it without the crop.
+            const onScreen = root.wallFolder + "/b.png"
+            WallpaperService.setWallpaper(onScreen, "TEST-1")
+            const other = {}
+            other[root.wallFolder + "/nature/c.png"] = [1920, 1080]
+            WallpaperService.takeSizes(other)
+            T.eq([WallpaperService.sizeOf(onScreen), WallpaperService.sizeOf(root.wallFolder + "/a.png"),
+                  WallpaperService.sizeOf(root.wallFolder + "/nature/c.png")], [[6000, 3750], null, [1920, 1080]],
+                 "a run of another folder: the picture on a screen keeps its size, the rest are the run's")
+            WallpaperService.resetScreen("TEST-1")
             sizesRead.start()
         }
     }

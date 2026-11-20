@@ -61,6 +61,11 @@ Rectangle {
     property string surface: "bar"
     property string dockEdge: "bottom"
     property int wiggleIndex: 0
+    // The dock on the edge (dock.shape "attached") is the notch's black in
+    // both themes, so its widgets take the notch's inks as the notch's strip
+    // hands them (NotchStrip): the light theme's dark text, track and state
+    // colours disappeared into it. DockZone says when.
+    property bool darkInk: false
 
     // The pill reports for itself and for its items: one place, so a delayed
     // call can never run against a delegate that is already gone.
@@ -321,7 +326,7 @@ Rectangle {
             : -Math.round((Metrics.barGroupGap * root.scaleFactor + width) / 2)
         y: root.vertical ? -Math.round((Metrics.barGroupGap * root.scaleFactor + height) / 2)
             : Math.round((parent.height - height) / 2)
-        color: Colors.barSeparator
+        color: root.darkInk ? Colors.notchButton : Colors.barSeparator
     }
 
     // A ColumnLayout when the bar is vertical and a RowLayout when it is not.
@@ -411,7 +416,7 @@ Rectangle {
                     radius: BarLogic.highlightRadius(root.barRadius, root.highlightInset,
                                                      root.vertical ? width : height,
                                                      segment.coverAt(false) || segment.coverAt(true))
-                    color: Colors.barItemHover
+                    color: root.darkInk ? Colors.notchHover : Colors.barItemHover
                     opacity: segment.hovered || segment.held || segment.keyFocus ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
@@ -494,6 +499,17 @@ Rectangle {
                         // hours over its minutes. A widget that has nothing
                         // to change simply ignores it.
                         if (item.vertical !== undefined) item.vertical = Qt.binding(() => root.vertical)
+                        // The inks of the surface it is on: bound, since the
+                        // dock's shape can change under a loaded widget. Only
+                        // on the dock - a bar is never black in both themes,
+                        // and its widgets keep their own defaults. The glyph
+                        // ink follows the text by itself (WidgetBase).
+                        if (root.surface === "dock") {
+                            if (item.textColor !== undefined) item.textColor = Qt.binding(() => root.darkInk ? Colors.notchText : Colors.text)
+                            if (item.mutedTextColor !== undefined) item.mutedTextColor = Qt.binding(() => root.darkInk ? Colors.notchMutedText : Colors.mutedText)
+                            if (item.trackColor !== undefined) item.trackColor = Qt.binding(() => root.darkInk ? Colors.notchTrack : Colors.track)
+                            if (item.onDark !== undefined) item.onDark = Qt.binding(() => root.darkInk)
+                        }
                     }
                 }
             }

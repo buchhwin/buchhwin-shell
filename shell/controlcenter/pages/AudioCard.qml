@@ -74,6 +74,13 @@ ShellCard {
             ListRow {
                 focusOnTab: false
                 Layout.fillWidth: true
+                // Out to the tile's padding: the row brings its own inset
+                // (ListRow's spaceLg), and inside the column's margins its
+                // glyph stood a step right of the mute glyph under it and
+                // of every other tile's glyph column. Its hover fill now
+                // reaches the tile's padding, as a popup row's does.
+                Layout.leftMargin: -Metrics.spaceLg
+                Layout.rightMargin: -Metrics.spaceLg
                 visible: root.showsDevice
                 readonly property var parts: AudioService.labelParts(AudioService.sink, AudioService.sinks)
                 icon: AudioService.deviceIcon(AudioService.sink, false)

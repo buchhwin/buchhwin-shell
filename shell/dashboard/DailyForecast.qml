@@ -19,15 +19,26 @@ CardSection {
     // Beside the hourly strip the forecast is half as wide, and the rain
     // chance is the one column that can go: the bar carries the day's shape.
     readonly property bool narrow: width > 0 && width < Metrics.forecastNarrowWidth
+    // How many days the card has room for, from the first (-1: all of them,
+    // the popup). A dashboard cell shorter than the week clipped it after two
+    // days and cut the card's bottom edge off (WeatherCard.dailyRows); the
+    // bars stay scaled to the whole week.
+    property int maxRows: -1
+    // One day's row as drawn, for the caller that counts how many fit: read
+    // from the first row, which is there whenever the card shows, so it does
+    // not depend on how many rows are shown.
+    property real rowPitch: 0
 
     Repeater {
-        model: root.days
+        model: root.maxRows < 0 ? root.days : root.days.slice(0, root.maxRows)
         RowLayout {
             id: dayRow
             required property var modelData
             required property int index
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
+            onImplicitHeightChanged: if (dayRow.index === 0) root.rowPitch = dayRow.implicitHeight
+            Component.onCompleted: if (dayRow.index === 0) root.rowPitch = dayRow.implicitHeight
 
             ShellText {
                 Layout.minimumWidth: Metrics.forecastDayWidth
@@ -57,7 +68,7 @@ CardSection {
                 implicitHeight: Metrics.progressTrack
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
+                    radius: Metrics.pillRadius(height)
                     color: Colors.track
                 }
                 Rectangle {
@@ -65,7 +76,7 @@ CardSection {
                     x: parent.width * (dayRow.modelData.min - root.weekMin) / root.span
                     width: Math.max(height, parent.width * (dayRow.modelData.max - dayRow.modelData.min) / root.span)
                     height: parent.height
-                    radius: height / 2
+                    radius: Metrics.pillRadius(height)
                     color: Colors.accentFill
                 }
             }

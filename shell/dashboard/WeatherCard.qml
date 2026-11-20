@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../services/arrange/FitLogic.js" as Fit
 
 // Current weather with details, hourly strip and seven-day forecast. Empty,
 // loading and offline states stay honest instead of showing sample data.
@@ -33,6 +34,20 @@ ColumnLayout {
     property bool fillsCell: false
     // How many grid rows the dashboard's cell is tall, 0 outside a grid.
     property int rows: 0
+    // The cell's height in pixels, 0 outside a grid. The grid rows above
+    // are the first guess at what fits; the pixels decide, since the
+    // conditions beside the current weather (and a look's larger type) make
+    // the top taller than the rows assume: the Nothing dashboard's card
+    // showed two of the seven days and lost its bottom edge to the cell.
+    property real cellHeight: 0
+    // The days that fit under (or, wide, beside) the current weather, the
+    // place line taken off; -1 outside a grid, all of them. Fewer than three
+    // days are no forecast, and the card gives the room to the rest.
+    readonly property int dailyRows: cellHeight <= 0 || daily.rowPitch <= 0 ? -1
+        : Fit.rowsFor(cellHeight - (wide ? 0 : nowColumn.implicitHeight + Metrics.spaceLg)
+                      - (showLocation ? placeRow.implicitHeight + Metrics.spaceLg : 0)
+                      - daily.padding * 2, daily.rowPitch, daily.spacing)
+    readonly property bool dailyShown: showDaily && (dailyRows < 0 || dailyRows >= 3)
     readonly property var current: WeatherService.current
     readonly property string status: WeatherService.status
     // Open-Meteo is asked for miles per hour with Fahrenheit (WeatherLogic's
@@ -126,18 +141,19 @@ ColumnLayout {
 
     ColumnLayout {
         Layout.fillWidth: true
-        Layout.fillHeight: root.fillsCell && root.showDaily
+        Layout.fillHeight: root.fillsCell && root.dailyShown
         visible: root.current !== null
         spacing: Metrics.spaceLg
 
         GridLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: root.fillsCell && root.showDaily
+            Layout.fillHeight: root.fillsCell && root.dailyShown
             columns: root.wide ? 2 : 1
             columnSpacing: Metrics.spaceLg
             rowSpacing: Metrics.spaceLg
 
             ColumnLayout {
+                id: nowColumn
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 spacing: Metrics.spaceLg
@@ -202,7 +218,9 @@ ColumnLayout {
             }
 
             DailyForecast {
-                visible: root.showDaily
+                id: daily
+                visible: root.dailyShown
+                maxRows: root.dailyRows
                 Layout.fillWidth: true
                 Layout.fillHeight: root.fillsCell
                 Layout.preferredWidth: root.columnWidth
@@ -212,6 +230,7 @@ ColumnLayout {
         }
 
         RowLayout {
+            id: placeRow
             visible: root.showLocation
             Layout.fillWidth: true
             spacing: Metrics.spaceXs
@@ -226,7 +245,7 @@ ColumnLayout {
     }
 
     Item {
-        visible: root.fillsCell && root.current !== null && !root.showDaily
+        visible: root.fillsCell && root.current !== null && !root.dailyShown
         Layout.fillHeight: true
     }
 }

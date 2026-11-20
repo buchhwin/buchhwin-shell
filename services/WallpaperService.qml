@@ -476,10 +476,22 @@ Singleton {
     function sizeOf(path) {
         return Object.prototype.hasOwnProperty.call(sizes, path) ? sizes[path] : null
     }
+    // A run knows the scanned folder's pictures only. The ones on the
+    // screens now - the configured picture and every monitor's own - keep
+    // the size they had when they are not in it (a picture from elsewhere,
+    // the picker on another folder): dropped, the next start decoded such a
+    // picture to cover the screen without the crop, ~10 MB more per 4K
+    // screen, and a size learnt later never decodes it again
+    // (WallpaperLogic.needsRedecode).
     function takeSizes(found) {
-        const text = Logic.sizesText(found)
+        const merged = Object.assign({}, Logic.parseSizes(found) || {})
+        for (const path of [current].concat(Object.values(state.screens))) {
+            if (path && !Object.prototype.hasOwnProperty.call(merged, path) && sizeOf(path) !== null)
+                merged[path] = sizeOf(path)
+        }
+        const text = Logic.sizesText(merged)
         if (text === Logic.sizesText(sizes)) return
-        sizes = Logic.parseSizes(found) || ({})
+        sizes = Logic.parseSizes(merged) || ({})
         // One write per run at most, and never from the file's own read.
         if (text !== sizesStored) {
             sizesStored = text

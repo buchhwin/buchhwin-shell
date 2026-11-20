@@ -77,6 +77,14 @@ ShellRoot {
         T.ok(wallpaper.indexOf("WlrLayer.Background") >= 0, "still the Background layer")
         T.ok(placementFile.text().indexOf("visible: slot.shown") >= 0 && placementFile.text().indexOf("WlrLayer.Bottom") >= 0,
              "a live widget's own window shows by the same slot")
+        // A reading that changes width does not resize the drawn surface
+        // (pitfall 213): sized as the dock is, shrinking only while hidden,
+        // and only the slot takes the pointer.
+        T.ok(placementFile.text().indexOf("DockLogic.surfaceLength(needWidth, surfaceWidth, roomWidth, surfaceStep, shrink, 0)") >= 0
+             && placementFile.text().indexOf("const shrink = !drawn") >= 0
+             && placementFile.text().indexOf("implicitWidth: slot.implicitWidth") < 0,
+             "a live widget's surface grows in steps and shrinks only while hidden")
+        T.ok(placementFile.text().indexOf("mask: Region { item: slot }") >= 0, "and only its slot takes the pointer")
         T.ok(hostFile.text().indexOf("LayoutService.placementIds(screenScope.modelData.name, false), true,") >= 0,
              "the host makes windows for the live ones only")
     }
