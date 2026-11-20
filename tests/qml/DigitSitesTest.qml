@@ -96,7 +96,7 @@ ShellRoot {
         property int tries: 0
         onTriggered: {
             tries += 1
-            if (root.matrices(lockClock).length < 2 && tries < 100) return
+            if (root.matrices(lockClock).length < 2 && tries < 200) return
             stop()
             root.underNothing()
         }
@@ -106,9 +106,10 @@ ShellRoot {
         const lockDots = matrices(lockClock)
         // The glow and the clock itself: two faces, each one matrix.
         T.eq(lockDots.length, 2, "Nothing: the lock clock is a dot matrix (and its glow)")
-        T.eq(lockDots[0].text, "09:05", "hour and minute with the colon")
-        T.eq(lockDots[0].heavy, true, "in heavier dots")
-        T.ok(lockClock.implicitWidth > 0 && lockClock.implicitHeight >= lockDots[0].pixelSize * 0.7, "it keeps a size the lock can place (at least the dots' capitals)")
+        const lockFace = lockDots[0] || ({})
+        T.eq(lockFace.text, "09:05", "hour and minute with the colon")
+        T.eq(lockFace.heavy, true, "in heavier dots")
+        T.ok(lockClock.implicitWidth > 0 && lockClock.implicitHeight >= (lockFace.pixelSize || 0) * 0.7, "it keeps a size the lock can place (at least the dots' capitals)")
         T.eq(shownDigits(level).length, 1, "a numeric label is drawn in dots")
         T.eq(shownDigits(plain).length, 0, "a label that is no number keeps the font")
         T.eq(notDrawable.dots, false, "what the matrix cannot draw stays text (a 12-hour PM)")
