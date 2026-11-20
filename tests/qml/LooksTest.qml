@@ -13,9 +13,14 @@ ShellRoot {
         // Round 20: a look is a palette and a template of starting values.
         T.eq([L.of("nothing").template.digits, L.of("default").template.digits], ["dots", "text"], "Nothing starts with dots, the default with the font")
         T.ok(L.LOOKS.every(name => ["panelDark", "panelLight", "textDark", "textLight", "mutedDark", "mutedLight", "subtleDark", "subtleLight",
-                                     "contrastBaseDark", "dangerDark", "dangerLight", "notchText", "template"]
+                                     "contrastBaseDark", "dangerDark", "dangerLight", "warningDark", "warningLight", "notchText", "template"]
                                     .every(key => L.of(name)[key] !== undefined)), "every look answers every value")
         T.ok(L.of("nothing").template.shellRadius > L.of("default").template.shellRadius, "Nothing starts rounder")
+        // Round 23 (#58): the warning is palette data. Nothing's is its red,
+        // Default keeps the amber.
+        T.eq([L.of("nothing").warningDark, L.of("nothing").warningLight], [L.of("nothing").dangerDark, L.of("nothing").dangerLight],
+             "Nothing warns in its red")
+        T.eq([L.of("default").warningDark, L.of("default").warningLight], ["#f2b84b", "#95600e"], "Default in amber")
         T.eq(Tpl.settingsFor("nothing"), { "appearance.look": "nothing", "appearance.digits": "dots", "appearance.labelFont": "mono",
              "appearance.accentInk": true, "appearance.statusColors": "accent", "appearance.shellRadius": 25 }, "a Nothing card writes its template")
         T.eq(Tpl.settingsFor("neon")["appearance.look"], "default", "an unknown look's card is the default's")

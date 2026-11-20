@@ -18,7 +18,8 @@ import "../../services/profile/ProfileLogic.js" as P
 // move, and what a widget wears from it: on the notch with the glyphs in the
 // accent a charging battery is that very accent, a low one stays red, and
 // the bar on the charger is the bar off it; a finished fingerprint
-// enrollment (Settings > Lock screen) is a good state too. Only Settings and
+// enrollment (Settings > Lock screen) is a good state too. Under the Nothing
+// look a warning is the look's red (round 23). Only Settings and
 // the panel style are touched, and the widgets are plain WidgetBase: no
 // service with a side effect (pitfall 82).
 ShellRoot {
@@ -197,6 +198,11 @@ ShellRoot {
                 look(theme, panel, "#4f8ff7", "status")
                 reads("nothing " + theme + " " + panel)
                 T.ok(hex(Colors.positive) !== hex(Colors.danger), "nothing " + theme + " " + panel + ": good is not red")
+                // Its warning is its red (round 23, #58), and reads where the red does.
+                T.eq([hex(Colors.warning), hex(Colors.warningOnDark)], [hex(Colors.danger), hex(Colors.dangerOnDark)],
+                     "nothing " + theme + " " + panel + ": a warning in the look's red")
+                T.ok(contrast(Colors.warning, Colors.contrastBase) >= 4.5 && contrast(Colors.warningOnDark, root.black) >= 3,
+                     "nothing " + theme + " " + panel + ": as a word on a card and a glyph on the notch")
             }
         put("appearance.look", "default")
 

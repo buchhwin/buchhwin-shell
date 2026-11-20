@@ -27,6 +27,9 @@ var TABLE = {
         subtleDark: "#6c7380", subtleLight: "#717784",
         contrastBaseDark: "#1a1d25",
         dangerDark: "#f07171", dangerLight: "#c53030",
+        // Amber beside the red: 11:1 on black, the light one made for light
+        // panels.
+        warningDark: "#f2b84b", warningLight: "#95600e",
         notchText: "#f5f5f7",
         // What choosing the card sets (LookTemplateLogic.settingsFor).
         template: { digits: "text", labelFont: "interface", accentInk: false, statusColors: "status", shellRadius: 20 }
@@ -40,6 +43,14 @@ var TABLE = {
         subtleDark: "#5a5a5a", subtleLight: "#8c8c8c",
         contrastBaseDark: "#171717",
         dangerDark: "#d71921", dangerLight: "#b5141c",
+        // Its red again (round 23, #58): Nothing OS marks recording and urgent
+        // states with the one signal colour it has, and amber was the only
+        // other hue in a black-and-white look. Not the ink: under Nothing the
+        // accent is the ink, and a warning drawn in it (the dock's urgent
+        // mark beside the active one, a meter past 75 %, a critical
+        // notification's border, the mic in use) would vanish. Warning and
+        // danger are one red here; the glyphs and figures tell them apart.
+        warningDark: "#d71921", warningLight: "#b5141c",
         notchText: "#ffffff",
         template: { digits: "dots", labelFont: "mono", accentInk: true, statusColors: "accent", shellRadius: 25 }
     }
