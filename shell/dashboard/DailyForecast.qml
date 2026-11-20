@@ -38,7 +38,7 @@ CardSection {
             ShellText {
                 visible: !root.narrow
                 Layout.minimumWidth: Metrics.iconXl + Metrics.spaceMd
-                text: dayRow.modelData.precipitation !== null && dayRow.modelData.precipitation >= 20 ? dayRow.modelData.precipitation + "%" : ""
+                text: dayRow.modelData.precipitation !== null && dayRow.modelData.precipitation >= 20 ? dayRow.modelData.precipitation + "%" : ""  // digits: font - a row of a list
                 role: "caption"
                 color: Colors.accentForeground
                 font.features: { "tnum": 1 }

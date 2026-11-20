@@ -59,7 +59,7 @@ ColumnLayout {
             }
             ShellText {
                 visible: PowerService.device !== null && PowerService.device.healthPercentage > 0
-                text: PowerService.device ? "Health " + Math.round(PowerService.device.healthPercentage) + "%" : ""
+                text: PowerService.device ? "Health " + Math.round(PowerService.device.healthPercentage) + "%" : ""  // digits: font - inside words
                 role: "small"; muted: true
             }
         }

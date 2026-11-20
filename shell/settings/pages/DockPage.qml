@@ -535,7 +535,7 @@ ColumnLayout {
             }
             ShellText {
                 Layout.minimumWidth: Metrics.iconXl
-                text: Math.round((1 - PanelStyleService.opacity("dock")) * 100) + "%"
+                text: Math.round((1 - PanelStyleService.opacity("dock")) * 100) + "%"  // digits: font - beside its own level
                 role: "small"
             }
             ShellButton {

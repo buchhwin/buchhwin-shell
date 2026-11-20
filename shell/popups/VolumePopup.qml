@@ -48,7 +48,7 @@ PopupPanel {
                 ShellText {
                     Layout.minimumWidth: Metrics.iconXl
                     horizontalAlignment: Text.AlignRight
-                    text: Math.round(AudioService.volume * 100) + "%"
+                    text: Math.round(AudioService.volume * 100) + "%"  // digits: font - beside its own level
                     role: "small"; muted: true
                     font.features: { "tnum": 1 }
                 }

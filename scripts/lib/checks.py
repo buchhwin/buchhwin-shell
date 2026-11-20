@@ -14,6 +14,8 @@
   checks.py reserved          names Qt 6.9's QML parser refuses (openSUSE Leap 16)
   checks.py plaintext         a raw Text in shell/ without textFormat (AutoText renders
                               markup in a string and fetches an <img> it names)
+  checks.py digits            a number shown as a reading (a percent, a rounded or fixed
+                              value) outside DigitText without `// digits: font - why`
   checks.py private           private data in the files Git would commit: places,
                               keys, tokens, e-mail addresses, this user's home
 """
@@ -1663,6 +1665,52 @@ def controls_imports(source):
             if CONTROLS_IMPORT.match(line) and not CONTROLS_REASON.search(line)]
 
 
+# ---- digits ---------------------------------------------------------------------
+# One rule for numbers since round 22 (shell/components/DigitText.qml): the
+# reading of a place is a DigitText, so it follows the look's digits (dots
+# under Nothing); a number inside words, in a list row or beside its own
+# level stays in the font, and says so on its line (`// digits: font - why`).
+# The scan looks for what a number on screen is made of - a "%" put after a
+# value, a rounded or fixed value with a unit - in the `text:` of any element
+# that is not a DigitText, so a new figure cannot slip into the font unseen.
+DIGIT_ELEMENTS = {"DigitText", "NotchDigits", "LockDigits", "DotDigits"}
+DIGIT_READING = re.compile(r'\+\s*"\s*%"|toFixed\(|Math\.round\([^\n]*\+\s*"\s*(%|°|px|ms| W)')
+DIGIT_REASON = re.compile(r"//\s*digits:\s*font\b")
+ELEMENT_OPEN = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\s*\{")
+
+
+def digit_problems(source):
+    """(line, element) of every `text:` that builds a reading outside DigitText."""
+    lines = source.splitlines()
+    found = []
+    for index, line in enumerate(lines):
+        match = re.match(r"\s*text:\s*(.*)", line)
+        if not match or not DIGIT_READING.search(match.group(1)) or DIGIT_REASON.search(line):
+            continue
+        element = "?"
+        for back in range(index, -1, -1):
+            opened = ELEMENT_OPEN.findall(lines[back])
+            if opened:
+                element = opened[-1]
+                break
+        if element not in DIGIT_ELEMENTS:
+            found.append((index + 1, element))
+    return found
+
+
+def check_digits():
+    failed = 0
+    checked = 0
+    for path in sorted((ROOT / "shell").rglob("*.qml")):
+        checked += 1
+        for line, element in digit_problems(path.read_text(encoding="utf-8")):
+            print(f"{path.relative_to(ROOT)}:{line}: a number shown in {element}, not a DigitText "
+                  f"(or `// digits: font - why` on the line)")
+            failed += 1
+    print(f"checked {checked} QML files for readings outside DigitText")
+    return failed
+
+
 # ---- private data -------------------------------------------------------------
 # What must never be committed (docs/testing.md, pitfall 17): where someone
 # lives, keys and tokens, an e-mail address, the developer's own home. The
@@ -1794,6 +1842,8 @@ def main(argv):
         return 1 if check_reserved() else 0
     if command == "plaintext":
         return 1 if check_plaintext() else 0
+    if command == "digits":
+        return 1 if check_digits() else 0
     if command == "private":
         return 1 if check_private() else 0
     print(__doc__)

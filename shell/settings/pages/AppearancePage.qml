@@ -44,7 +44,7 @@ GridLayout {
         }
         ShellText {
             Layout.minimumWidth: Metrics.iconXl
-            text: Math.round((1 - opacityRow.opacityValue) * 100) + "%"
+            text: Math.round((1 - opacityRow.opacityValue) * 100) + "%"  // digits: font - beside its own level
             role: "small"; muted: !opacityRow.highlighted
         }
         ShellText {
@@ -345,7 +345,7 @@ GridLayout {
                 }
                 ShellText {
                     // The figure follows the drag, whole numbers only.
-                    text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"
+                    text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"  // digits: font - beside its own level
                     role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
                 }
             }

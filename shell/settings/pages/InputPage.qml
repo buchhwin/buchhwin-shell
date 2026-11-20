@@ -104,7 +104,7 @@ ColumnLayout {
             ShellText {
                 readonly property int percent: Math.round((speedSlider.pressed ? speedSlider.liveValue * 2 - 1
                                                                                : SettingsService.value("input.sensitivity")) * 100)
-                text: percent === 0 ? "Default" : (percent > 0 ? "+" : "-") + Math.abs(percent) + "%"
+                text: percent === 0 ? "Default" : (percent > 0 ? "+" : "-") + Math.abs(percent) + "%"  // digits: font - beside its own level
                 role: "small"; muted: true
                 Layout.minimumWidth: Math.max(Metrics.iconXl, speedDefaultProbe.implicitWidth, speedEndProbe.implicitWidth)
                 ShellText { id: speedDefaultProbe; visible: false; role: "small"; text: "Default" }
@@ -152,7 +152,7 @@ ColumnLayout {
                 onReleased: value => SettingsService.set("input.touchpadScrollFactor", Math.round(value * 20) / 20)
             }
             ShellText {
-                text: Math.round((scrollSlider.pressed ? scrollSlider.liveValue : SettingsService.value("input.touchpadScrollFactor")) * 100) + "%"
+                text: Math.round((scrollSlider.pressed ? scrollSlider.liveValue : SettingsService.value("input.touchpadScrollFactor")) * 100) + "%"  // digits: font - beside its own level
                 role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
             }
         }

@@ -66,7 +66,7 @@ PopupPanel {
                 Layout.topMargin: Metrics.spaceXs
                 ShellText { Layout.fillWidth: true; text: "Battery health"; role: "small"; muted: true }
                 ShellText {
-                    text: PowerService.device ? Math.round(PowerService.device.healthPercentage) + "%" : ""
+                    text: PowerService.device ? Math.round(PowerService.device.healthPercentage) + "%" : ""  // digits: font - a row of a list
                     role: "small"
                     font.features: { "tnum": 1 }
                 }
@@ -80,7 +80,7 @@ PopupPanel {
                 Layout.fillWidth: true
                 ShellText { Layout.fillWidth: true; text: "Charge limit"; role: "small"; muted: true }
                 ShellText {
-                    text: PowerService.chargeOnceActive ? "100% this once" : PowerService.chargeLimit.end + "%"
+                    text: PowerService.chargeOnceActive ? "100% this once" : PowerService.chargeLimit.end + "%"  // digits: font - a row of a list
                     role: "small"
                     font.features: { "tnum": 1 }
                 }
@@ -90,7 +90,7 @@ PopupPanel {
                 visible: PowerService.device !== null && PowerService.device.changeRate > 0
                 ShellText { Layout.fillWidth: true; text: PowerService.charging ? "Charging rate" : "Power draw"; role: "small"; muted: true }
                 ShellText {
-                    text: PowerService.device ? PowerService.device.changeRate.toFixed(1) + " W" : ""
+                    text: PowerService.device ? PowerService.device.changeRate.toFixed(1) + " W" : ""  // digits: font - a row of a list
                     role: "small"
                     font.features: { "tnum": 1 }
                 }

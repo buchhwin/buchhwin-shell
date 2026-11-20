@@ -40,7 +40,7 @@ ColumnLayout {
             ShellText { visible: PowerService.remainingLabel.length > 0; text: PowerService.remainingLabel; muted: true }
             ShellText {
                 visible: PowerService.device !== null && PowerService.device.healthPercentage > 0
-                text: PowerService.device ? "Battery health " + Math.round(PowerService.device.healthPercentage) + "%" : ""
+                text: PowerService.device ? "Battery health " + Math.round(PowerService.device.healthPercentage) + "%" : ""  // digits: font - inside words
                 role: "small"; muted: true
             }
             // The limit while it is not what the state line already says

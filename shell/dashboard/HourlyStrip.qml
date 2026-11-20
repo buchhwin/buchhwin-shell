@@ -45,7 +45,7 @@ ShellCard {
                 }
                 ShellText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: modelData.precipitation === null ? " " : modelData.precipitation + "%"
+                    text: modelData.precipitation === null ? " " : modelData.precipitation + "%"  // digits: font - a row of a list
                     role: "caption"
                     // A figure to read, so mutedText: subtleText is for marks.
                     color: modelData.precipitation !== null && modelData.precipitation >= 40 ? Colors.accentForeground : Colors.mutedText

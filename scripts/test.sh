@@ -101,6 +101,7 @@ python3 "$project_dir/scripts/lib/checks.py" icons
 python3 "$project_dir/scripts/lib/checks.py" ipc
 python3 "$project_dir/scripts/lib/checks.py" reserved
 python3 "$project_dir/scripts/lib/checks.py" plaintext
+python3 "$project_dir/scripts/lib/checks.py" digits
 
 printf '== QML lint\n'
 # The Qt 6 one, by name first: on openSUSE `qmllint` is Qt 5's, which rejects

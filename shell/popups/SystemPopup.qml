@@ -180,13 +180,13 @@ PopupPanel {
                             // The whole machine's share, as the CPU meter
                             // gives it: the process figure is per CPU, so one
                             // busy process read 54.8 % beside "CPU 5 %".
-                            text: Logic.processShare(modelData.cpu, stats.cpus).toFixed(1) + "%"
+                            text: Logic.processShare(modelData.cpu, stats.cpus).toFixed(1) + "%"  // digits: font - a row of a list
                             font.features: { "tnum": 1 }
                         }
                         ShellText {
                             Layout.preferredWidth: Metrics.statColumnWidth
                             horizontalAlignment: Text.AlignRight
-                            text: modelData.memory.toFixed(1) + "%"
+                            text: modelData.memory.toFixed(1) + "%"  // digits: font - a row of a list
                             muted: true
                             font.features: { "tnum": 1 }
                         }
