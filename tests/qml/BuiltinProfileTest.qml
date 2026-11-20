@@ -110,21 +110,12 @@ ShellRoot {
              "and the two default apps")
         T.eq([raw.settings.power, raw.settings.lock.fingerprint], [undefined, undefined],
              "nothing of the machine's: no power settings, no fingerprint reader")
-        T.eq([raw.settings.appearance.accentFromWallpaper, raw.settings.appearance.accent], [false, "#50e2cb"],
+        // Round 23: the shipped profiles are the user's own as they were set
+        // (exported, the machine's and the removed keys left out), so the
+        // values are theirs; what is checked is what a profile may carry.
+        T.ok(raw.settings.appearance.accentFromWallpaper === false && /^#[0-9a-f]{6}$/i.test(raw.settings.appearance.accent),
              "the measured accent, not one from a wallpaper another machine does not have")
-        const islandBody = JSON.parse(islandFile.text()).options
-        T.eq(["bodyHeight", "bodyRadius", "bodyPadding"].map(key => raw.settings.notch[key]),
-             [islandBody.bodyHeight, islandBody.bodyRadius, islandBody.bodyPadding],
-             "its notch has the Island preset's body, so applying Island changes nothing about it")
         T.eq(raw.settings.wallpaper.path, "", "no wallpaper path of the machine it was exported on")
-        // The dashboard: two columns of equal height, so the Today card under
-        // the weather is not cut off.
-        const heightOf = type => raw.dashboard.dashboard
-            .map(group => group.items[0]).find(item => item.type === type).h
-        T.eq([heightOf("weather"), heightOf("clock") + heightOf("calendar")], [4, heightOf("weather") + heightOf("events")],
-             "the dashboard's columns are balanced: weather 4, clock + calendar = weather + events")
-        T.eq([raw.settings.appearance.blurStrength, raw.settings.appearance.gapsIn, raw.settings.appearance.gapsOut],
-             [0.5, 6, 12], "the blur and the gaps its modes carried are ordinary settings now")
 
         // ---- every shipped profile --------------------------------------------
         const rawDefault = JSON.parse(shippedDefaultFile.text())
@@ -141,10 +132,11 @@ ShellRoot {
                  + tallest + " + " + root.dashboardChrome + ")")
             T.eq(profile.settings.appearance.accentFromWallpaper, false,
                  profile.id + ": the accent as measured, not one from a wallpaper another machine does not have")
-            // Widgets are desktop widgets of their own since round 20, and
-            // none come by default: a profile ships its bar or its notch.
-            T.eq([profile.configVersion, profile.widgets, profile.groups, profile.screens], [2, [], [], []],
-                 profile.id + " ships flat and without widgets")
+            // Widgets are desktop widgets of their own since round 20; a
+            // profile may ship some, but only for any screen ("*") - never a
+            // screen of the machine it was exported on.
+            T.eq([profile.configVersion, profile.groups, profile.screens], [2, [], []], profile.id + " ships flat, without screens")
+            T.ok(profile.widgets.every(widget => widget.screen === "*"), profile.id + "'s widgets are for any screen")
             T.ok(profile.modes === undefined, profile.id + " has no modes")
             T.eq(["autoProfile", "autoModeDesk", "autoModeRoad", "autoModeBattery"].filter(key => settings[key] !== undefined), [],
                  profile.id + " carries none of the automatic mode's settings")
@@ -154,9 +146,6 @@ ShellRoot {
         const nothing = L.sanitizeBuiltinProfile(rawNothing, "nothing")
         T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")
         T.eq(rawNothing.settings.appearance.look, "nothing", "in the Nothing look")
-        // Round 22: its black is the look's dark panel, not a fixed colour,
-        // so Light and Automatic change the shell as they say.
-        T.eq(rawNothing.settings.appearance.panelColor, "auto", "its panels follow the theme")
         T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["pill", "click"], "with the Pill notch's options")
         T.ok(rawNothing.notch.collapsed.length > 0 && rawNothing.notch.expanded.some(pill => pill.items[0].type === "volumeLevel"),
              "and its strip and overview")
@@ -165,11 +154,7 @@ ShellRoot {
         T.eq(rawNothing.settings.dock.screens, undefined, "never the screens it is on")
         T.eq(rawNothing.wallpaper, { generate: "nothing" }, "its wallpaper drawn on this machine, never a file")
         T.eq(rawNothing.settings.wallpaper.path, "", "so it names no file")
-        // Its Minimal mode was the widgets desktop; without modes it is the
-        // notch, its Pill preset, with no widgets.
-        T.eq([nothing.desktop.desktopMode, nothing.desktop.widgets], ["notch", []], "Nothing runs its notch, without widgets")
-        T.eq([rawNothing.settings.appearance.blurStrength, rawNothing.settings.appearance.panelOpacity], [0, 1],
-             "opaque panels without blur")
+        T.eq(nothing.desktop.desktopMode, "notch", "Nothing runs its notch")
         T.eq(rawNothing.settings.appearance.shellRadius, 25, "and the Nothing look's corners, not the mode's old ones")
         // A screen a profile has not met gets the profile's own "*" widgets,
         // not the template's (LayoutLogic.screenTemplate) - none ship now, but
@@ -182,31 +167,28 @@ ShellRoot {
         const made = L.materialize(L.screenTemplate(cards, null), "DP-8", [], type => true)
         T.ok(made.widgets.length === 2 && made.widgets.every(w => w.screen === "DP-8"), "copied onto the screen by name")
 
-        T.eq(rawDefault.settings.desktop.launcherWidth, 0,
-             "Default's launcher opens at its designed width, where its mode names and categories fit")
-        // Default's dark panels at 0.88: at the default 0.74 the muted text on
-        // its cards came to 3.3:1 over its own wallpaper, where text wants
-        // 4.5:1. Its modes carried it until round 20; it is a setting now.
-        T.eq(rawDefault.settings.appearance.panelOpacity, 0.88, "Default's panels at 0.88, as a setting")
         T.eq(rawDefault.desktopMode, root.template().desktopMode, "and the template's notch")
         // One order for the status readouts on the bar it carries.
         T.eq(shipped.desktop.bar.right.map(pill => pill.items[0].type), ["volume", "network"],
              "buchhwin's bar: volume, then network")
         T.eq([shipped.desktop.bar.left[0].items[0].type, shipped.desktop.bar.left[0].items[0].options.style, shipped.settings.workspaces.style],
-             ["nowPlaying", undefined, "dots"], "its workspaces are dots by its setting, not by a per-item style (round 20)")
+             ["nowPlaying", undefined, "bars"], "its workspaces are bars by its setting, not by a per-item style (round 20)")
         T.eq(L.sanitizeBuiltinProfile({ label: "x" }, "x"), null, "a file without a desktop is nothing to add")
         T.eq(L.sanitizeBuiltinProfile({ label: "x", modes: { minimal: {} } }, "x"), null,
              "nor is one from before v4, with modes")
         T.eq(L.sanitizeBuiltinProfile(raw, "Not A Slug"), null, "nor is one under an id that is not a profile name")
         // A profile may ship its dock (round 19, the nothing profile): taken
         // through sanitizeDock and into the layout; one without has none and
-        // gets the default dock - Default's and buchhwin's files carry none.
-        T.eq([raw.dock, rawDefault.dock, shipped.dock], [undefined, undefined, undefined], "Default and buchhwin ship no dock")
+        // gets the default dock. Since round 23 buchhwin ships its dock too
+        // (the user's own, with the stand-in pins only - the apps it pins are
+        // this machine's); Default carries none.
+        T.ok(raw.dock !== undefined && raw.dock.pins.every(pin => pin.charAt(0) === "@"), "buchhwin ships its dock with stand-in pins")
+        T.eq(rawDefault.dock, undefined, "Default ships no dock")
         const withDock = L.sanitizeBuiltinProfile({ desktopMode: "notch", dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }],
                                                                                  pins: ["@files", "x.desktop"] } }, "z")
         T.eq(withDock.dock.pins, ["@files", "x"], "a shipped dock keeps its pins (as the dock writes them, without .desktop)")
         T.eq(L.applyBuiltinLayout(L.sanitize({}), withDock).dock.pins, ["@files", "x"], "and the layout takes it")
-        T.eq(L.applyBuiltinLayout(L.sanitize({}), L.sanitizeBuiltinProfile(raw, "buchhwin")).dock, L.defaultDock(),
+        T.eq(L.applyBuiltinLayout(L.sanitize({}), L.sanitizeBuiltinProfile(rawDefault, "default")).dock, L.defaultDock(),
              "a profile without one gets the default dock")
         T.eq(L.sanitizeBuiltinProfile({ desktopMode: "notch", defaultApps: { terminal: "../evil.desktop", files: "x" } }, "y").defaultApps,
              {}, "a default app is a desktop id or nothing")

@@ -130,10 +130,10 @@
         ]
       },
       {
-        "id": "quick-7",
+        "id": "quick-8",
         "items": [
           {
-            "type": "brightness",
+            "type": "battery",
             "display": "full",
             "size": "small",
             "w": 1,
@@ -143,10 +143,10 @@
         ]
       },
       {
-        "id": "quick-8",
+        "id": "quick-7",
         "items": [
           {
-            "type": "battery",
+            "type": "brightness",
             "display": "full",
             "size": "small",
             "w": 1,
@@ -307,39 +307,13 @@
         ]
       },
       {
-        "id": "launcher-3",
-        "items": [
-          {
-            "type": "pinned",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 1,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "launcher-4",
-        "items": [
-          {
-            "type": "categories",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 6,
-            "options": {}
-          }
-        ]
-      },
-      {
         "id": "launcher-5",
         "items": [
           {
             "type": "results",
             "display": "full",
             "size": "small",
-            "w": 3,
+            "w": 4,
             "h": 6,
             "options": {}
           }
@@ -372,20 +346,20 @@
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 1,
+            "h": 2,
             "options": {}
           }
         ]
       },
       {
-        "id": "notch-status-5",
+        "id": "notch-weather-2",
         "items": [
           {
-            "type": "status",
+            "type": "weather",
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 1,
+            "h": 2,
             "options": {}
           }
         ]
@@ -412,6 +386,19 @@
             "size": "small",
             "w": 2,
             "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "notch-status-5",
+        "items": [
+          {
+            "type": "status",
+            "display": "full",
+            "size": "small",
+            "w": 4,
+            "h": 1,
             "options": {}
           }
         ]
@@ -454,19 +441,18 @@
       "theme": "dark",
       "fontFamily": "Inter Variable",
       "monoFontFamily": "JetBrains Mono",
-      "accent": "#50e2cb",
+      "accent": "#e28d50",
       "fontScale": 1,
       "cursorTheme": "macOS",
       "cursorSize": 24,
       "accentFromWallpaper": false,
+      "statusColors": "status",
       "panelScrim": true,
       "panelColor": "auto",
       "screenCorners": true,
       "locale": "en_GB",
       "clockFormat": "locale",
-      "digits": "text",
-      "labelFont": "interface",
-      "accentInk": false,
+      "autoTheme": "clock",
       "panelOpacity": 0.88
     },
     "desktop": {
@@ -476,8 +462,8 @@
       "quickHeight": 0,
       "dashboardWidth": 889,
       "dashboardHeight": 0,
-      "launcherWidth": 0,
-      "launcherHeight": 422
+      "launcherWidth": 695,
+      "launcherHeight": 426
     },
     "notch": {
       "displayOsd": true,
@@ -492,6 +478,7 @@
       "middleAction": "none",
       "swipe": true,
       "panelOrigin": "below",
+      "accentGlyphs": "all",
       "rightAction": "none",
       "bodyHeight": 32,
       "bodyRadius": 11,
@@ -499,13 +486,16 @@
       "shape": "notch",
       "collapsedWidth": 0,
       "expandedWidth": 721,
-      "expandedHeight": 217
+      "expandedHeight": 217,
+      "dockDuplicates": "keep",
+      "size": "small"
     },
     "workspaces": {
       "mode": "open",
       "style": "numbers",
       "count": 5,
-      "perMonitor": true
+      "perMonitor": true,
+      "keepEmpty": false
     },
     "wallpaper": {
       "path": "",
@@ -525,10 +515,16 @@
     "notifications": {
       "popupTimeoutMs": 6000,
       "suppressFullscreen": true,
-      "suppressGames": true
+      "suppressGames": true,
+      "suppressSharing": true,
+      "fullscreenExceptions": "Wfica",
+      "sounds": false
     },
     "emoji": {
       "tone": 0
+    },
+    "timer": {
+      "sound": true
     },
     "launcher": {
       "fileSearch": true,
@@ -536,12 +532,29 @@
       "searchUrl": "",
       "modeOrder": "",
       "pinned": "",
-      "showPinned": false
+      "showPinned": false,
+      "windows": true,
+      "codeFolders": true,
+      "recentFiles": true,
+      "conversions": true,
+      "exchangeRates": false
     },
     "lock": {
       "showAvatar": true,
       "showStatus": false,
       "showPowerButtons": true
+    },
+    "network": {
+      "portalNotify": true
+    },
+    "bluetooth": {
+      "batteryWarning": true
+    },
+    "toasts": {
+      "output": false,
+      "charger": false,
+      "vpn": false,
+      "capsLock": false
     },
     "weather": {
       "enabled": true,
@@ -549,7 +562,8 @@
     },
     "input": {
       "repeatRate": 25,
-      "repeatDelay": 600
+      "repeatDelay": 600,
+      "passthroughCitrix": false
     },
     "gestures": {
       "enabled": true,
@@ -573,6 +587,10 @@
     "calendar": {
       "enabled": true,
       "hintMinutes": 15
+    },
+    "display": {
+      "colorFilter": "grayscale",
+      "colorFilterOn": false
     }
   },
   "defaultApps": {

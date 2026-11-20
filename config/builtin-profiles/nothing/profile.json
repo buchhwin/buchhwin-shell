@@ -2,7 +2,78 @@
   "configVersion": 2,
   "id": "nothing",
   "label": "Nothing",
-  "widgets": [],
+  "widgets": [
+    {
+      "id": "date-nothing",
+      "type": "date",
+      "screen": "*",
+      "anchorX": "right",
+      "x": 0.985,
+      "y": 0.04,
+      "scale": 1,
+      "size": "medium",
+      "style": "card",
+      "visible": false,
+      "group": "",
+      "options": {}
+    },
+    {
+      "id": "weather-nothing",
+      "type": "weather",
+      "screen": "*",
+      "anchorX": "right",
+      "x": 0.985,
+      "y": 0.2,
+      "scale": 1,
+      "size": "medium",
+      "style": "card",
+      "visible": false,
+      "group": "",
+      "options": {}
+    },
+    {
+      "id": "dayProgress-nothing",
+      "type": "dayProgress",
+      "screen": "*",
+      "anchorX": "right",
+      "x": 0.985,
+      "y": 0.34,
+      "scale": 1,
+      "size": "medium",
+      "style": "card",
+      "visible": false,
+      "group": "",
+      "options": {}
+    },
+    {
+      "id": "nowPlaying-nothing",
+      "type": "nowPlaying",
+      "screen": "*",
+      "anchorX": "right",
+      "x": 0.985,
+      "y": 0.44,
+      "scale": 1,
+      "size": "medium",
+      "style": "card",
+      "visible": false,
+      "group": "",
+      "options": {}
+    },
+    {
+      "id": "clock-nothing",
+      "type": "clock",
+      "screen": "*",
+      "anchorX": "left",
+      "x": 0.02,
+      "y": 0.04,
+      "scale": 1,
+      "size": "large",
+      "style": "minimal",
+      "visible": false,
+      "group": "",
+      "options": {}
+    }
+  ],
   "groups": [],
   "screens": [],
   "desktopMode": "notch",
@@ -143,6 +214,19 @@
         ]
       },
       {
+        "id": "quick-10",
+        "items": [
+          {
+            "type": "audio",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
         "id": "quick-8",
         "items": [
           {
@@ -163,20 +247,7 @@
             "display": "full",
             "size": "small",
             "w": 1,
-            "h": 5,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "quick-10",
-        "items": [
-          {
-            "type": "audio",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 5,
+            "h": 2,
             "options": {}
           }
         ]
@@ -186,32 +257,6 @@
         "items": [
           {
             "type": "drives",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "quick-12",
-        "items": [
-          {
-            "type": "phone",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "quick-13",
-        "items": [
-          {
-            "type": "shortcuts",
             "display": "full",
             "size": "small",
             "w": 2,
@@ -311,24 +356,24 @@
   "notch": {
     "collapsed": [
       {
-        "id": "notch-workspace-1",
+        "id": "notch-2",
         "items": [
           {
-            "type": "workspace",
+            "type": "weather",
             "display": "full",
             "size": "small",
-            "w": 1,
+            "w": 2,
             "h": 2,
             "options": {}
           }
         ]
       },
       {
-        "id": "notch-notificationIndicator-2",
+        "id": "notch-workspace-1",
         "items": [
           {
-            "type": "notificationIndicator",
-            "display": "icon",
+            "type": "workspace",
+            "display": "full",
             "size": "small",
             "w": 1,
             "h": 2,
@@ -350,10 +395,10 @@
         ]
       },
       {
-        "id": "notch-network-4",
+        "id": "notch-volume-5",
         "items": [
           {
-            "type": "network",
+            "type": "volume",
             "display": "icon",
             "size": "small",
             "w": 1,
@@ -384,22 +429,7 @@
             "type": "clock",
             "display": "full",
             "size": "small",
-            "w": 3,
-            "h": 1,
-            "options": {
-              "plain": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-status-8",
-        "items": [
-          {
-            "type": "status",
-            "display": "full",
-            "size": "small",
-            "w": 1,
+            "w": 4,
             "h": 1,
             "options": {
               "plain": true
@@ -423,7 +453,20 @@
         ]
       },
       {
-        "id": "notch-volumeLevel-3",
+        "id": "notch-3",
+        "items": [
+          {
+            "type": "ram",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 1,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "notch",
         "items": [
           {
             "type": "volumeLevel",
@@ -436,13 +479,13 @@
         ]
       },
       {
-        "id": "notch-brightnessLevel-4",
+        "id": "notch-4",
         "items": [
           {
-            "type": "brightnessLevel",
+            "type": "quickPanel",
             "display": "full",
             "size": "small",
-            "w": 2,
+            "w": 1,
             "h": 1,
             "options": {}
           }
@@ -484,45 +527,51 @@
   "settings": {
     "appearance": {
       "theme": "dark",
+      "look": "nothing",
+      "iconTheme": "breeze-dark",
       "fontFamily": "Inter Variable",
       "monoFontFamily": "JetBrains Mono",
-      "accent": "#50e2cb",
+      "accent": "#4f8ff7",
+      "animationMode": "full",
       "fontScale": 1,
       "cursorTheme": "macOS",
       "cursorSize": 24,
       "accentFromWallpaper": false,
-      "panelScrim": true,
-      "panelColor": "auto",
-      "screenCorners": true,
-      "locale": "en_GB",
-      "clockFormat": "locale",
-      "look": "nothing",
-      "statusColors": "accent",
+      "accentInk": true,
       "digits": "dots",
       "labelFont": "mono",
-      "accentInk": true,
-      "shellRadius": 25,
-      "blurStrength": 0,
-      "panelOpacity": 1,
-      "animationMode": "full",
+      "batteryNumber": false,
+      "blurWindowsBehind": true,
+      "statusColors": "accent",
+      "panelOpacity": 0.8,
+      "panelScrim": true,
+      "panelColor": "#000000",
+      "blurStrength": 0.5,
+      "animationPreset": "bouncy",
+      "windowAnimation": "gnomed",
+      "workspaceAnimation": "slide",
       "windowRadius": 12,
-      "borderEnabled": true,
+      "shellRadius": 25,
+      "screenCorners": true,
+      "borderEnabled": false,
       "borderSize": 1,
-      "gapsIn": 6,
-      "gapsOut": 12,
-      "animationPreset": "snappy",
-      "windowAnimation": "popin",
-      "workspaceAnimation": "slide"
+      "gapsIn": 4,
+      "gapsOut": 8,
+      "locale": "en_GB",
+      "clockFormat": "locale",
+      "autoTheme": "clock"
     },
     "desktop": {
       "clockIndicators": true,
+      "hotCorner": true,
       "osd": true,
       "quickWidth": 0,
       "quickHeight": 0,
       "dashboardWidth": 900,
       "dashboardHeight": 0,
-      "launcherWidth": 520,
-      "launcherHeight": 422
+      "launcherWidth": 588,
+      "launcherStyle": "simple",
+      "launcherHeight": 502
     },
     "notch": {
       "displayOsd": true,
@@ -530,28 +579,32 @@
       "displayMedia": true,
       "reserve": true,
       "fullscreen": "hide",
+      "visibility": "autohide",
       "hoverMode": "click",
       "openDelay": 120,
       "closeDelay": 350,
       "clickAction": "dashboard",
-      "middleAction": "none",
+      "middleAction": "controlCenter",
       "swipe": true,
-      "panelOrigin": "below",
-      "rightAction": "none",
+      "panelOrigin": "notch",
+      "accentGlyphs": "off",
+      "rightAction": "mediaPopup",
       "bodyHeight": 38,
       "bodyRadius": 19,
+      "size": "default",
       "bodyPadding": 18,
       "shape": "pill",
       "collapsedWidth": 0,
       "expandedWidth": 640,
       "expandedHeight": 0,
-      "visibility": "always"
+      "dockDuplicates": "keep"
     },
     "workspaces": {
       "mode": "open",
       "style": "bars",
       "count": 5,
-      "perMonitor": true
+      "perMonitor": true,
+      "keepEmpty": false
     },
     "wallpaper": {
       "path": "",
@@ -571,23 +624,68 @@
     "notifications": {
       "popupTimeoutMs": 6000,
       "suppressFullscreen": true,
-      "suppressGames": true
+      "suppressGames": true,
+      "suppressSharing": true,
+      "fullscreenExceptions": "Wfica",
+      "sounds": false
     },
     "emoji": {
       "tone": 0
     },
+    "timer": {
+      "sound": true
+    },
+    "display": {
+      "colorFilter": "grayscale",
+      "colorFilterOn": false
+    },
     "launcher": {
       "fileSearch": true,
-      "searchEngine": "duckduckgo",
+      "searchEngine": "startpage",
       "searchUrl": "",
       "modeOrder": "",
       "pinned": "",
-      "showPinned": false
+      "showPinned": false,
+      "windows": true,
+      "codeFolders": true,
+      "recentFiles": true,
+      "conversions": true,
+      "exchangeRates": false
+    },
+    "dock": {
+      "enabled": true,
+      "opacity": 0.5,
+      "visibility": "hidden",
+      "position": "bottom",
+      "span": "fit",
+      "shape": "floating",
+      "iconSize": 48,
+      "margin": 16,
+      "showRunning": true,
+      "magnification": false,
+      "startOpens": "startMenu",
+      "runningOn": "all",
+      "activeClick": "cycle",
+      "badges": true,
+      "previews": true,
+      "wheelVolume": true
     },
     "lock": {
-      "showAvatar": true,
+      "showAvatar": false,
       "showStatus": false,
-      "showPowerButtons": true
+      "showPowerButtons": false
+    },
+    "network": {
+      "portalNotify": true
+    },
+    "bluetooth": {
+      "batteryWarning": true
+    },
+    "toasts": {
+      "output": false,
+      "charger": false,
+      "vpn": false,
+      "capsLock": false
     },
     "weather": {
       "enabled": true,
@@ -595,7 +693,8 @@
     },
     "input": {
       "repeatRate": 25,
-      "repeatDelay": 600
+      "repeatDelay": 600,
+      "passthroughCitrix": false
     },
     "gestures": {
       "enabled": true,
@@ -619,27 +718,11 @@
     "calendar": {
       "enabled": true,
       "hintMinutes": 15
-    },
-    "dock": {
-      "enabled": true,
-      "visibility": "hidden",
-      "position": "bottom",
-      "span": "fit",
-      "shape": "floating",
-      "iconSize": 48,
-      "margin": 16,
-      "showRunning": true,
-      "magnification": false,
-      "activeClick": "cycle"
     }
   },
   "defaultApps": {
     "terminal": "Alacritty.desktop",
     "files": "org.kde.dolphin.desktop"
-  },
-  "fastfetch": {
-    "config": "fastfetch.jsonc",
-    "logo": "nothing.txt"
   },
   "dock": {
     "left": [],
@@ -648,7 +731,12 @@
         "id": "dock-apps",
         "items": [
           {
-            "type": "apps"
+            "type": "apps",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 1,
+            "options": {}
           }
         ]
       }
@@ -657,9 +745,12 @@
     "pins": [
       "@files",
       "@terminal",
-      "@settings",
       "@browser"
     ]
+  },
+  "fastfetch": {
+    "config": "fastfetch.jsonc",
+    "logo": "nothing.txt"
   },
   "wallpaper": {
     "generate": "nothing"
