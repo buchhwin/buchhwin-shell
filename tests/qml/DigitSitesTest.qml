@@ -83,12 +83,24 @@ ShellRoot {
         T.eq(Typography.besideCapsule(63.4), "63%", "a battery figure beside the capsule keeps its % in the font")
         T.eq(matrices(spaced).length, 0, "and a spaced clock is the font's text")
         SettingsService.set("appearance.digits", "dots")
-        // A frame later: the lock clock's dot face is a Row (the colon is
-        // drawn between the digits, round 22), sized as it is laid out.
+        // The lock clock's dot face comes from a Loader: wait until both of
+        // its faces (the clock and its glow) are there - a fixed 200 ms was
+        // too short while the whole suite ran beside it (round 23).
         nothingTimer.start()
     }
 
-    Timer { id: nothingTimer; interval: 200; onTriggered: root.underNothing() }
+    Timer {
+        id: nothingTimer
+        interval: 50
+        repeat: true
+        property int tries: 0
+        onTriggered: {
+            tries += 1
+            if (root.matrices(lockClock).length < 2 && tries < 100) return
+            stop()
+            root.underNothing()
+        }
+    }
 
     function underNothing() {
         const lockDots = matrices(lockClock)
