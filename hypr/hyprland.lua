@@ -528,18 +528,26 @@ hl.layer_rule({ name = "buchhwin-scrim-below", match = { namespace = "^(buchhwin
 -- The lock screen's preview (Settings > Lock screen): every screen covered in
 -- the opaque lock colour, so nothing behind it ever shows (round 22).
 hl.layer_rule({ name = "buchhwin-lock-preview-noblur", match = { namespace = "^(buchhwin-lock-preview)$" }, blur = false })
+-- The colour picker's frozen frame (shell/colorpicker/ColorPickerOverlay.qml):
+-- every screen covered in an opaque still of itself while the loupe moves, so
+-- a blur behind it would be redone at full size on every frame for nothing.
+-- Its own namespace, apart from the picker's panel, which keeps its blur.
+hl.layer_rule({ name = "buchhwin-colorPicker-frame-noblur", match = { namespace = "^(buchhwin-colorPicker-frame)$" }, blur = false })
 -- Surfaces that animate themselves: every ShellPanel and PopupPanel (the
 -- card fades and morphs, and the surface stays mapped until that close has
 -- finished - `closeTimer` in shell/components/ShellPanel.qml), the switcher
 -- and the OSD, which unmap the same way. The compositor's `layers` fade on
 -- top of that multiplied the card's own fade for the first frames of every
 -- open, and after every close faded an already empty screen-sized buffer
--- out for another hundred milliseconds. Not here: the notification popups,
--- which rely on the compositor's fade-out, and the colour picker, whose
--- namespace is shared with the full-screen picking overlay that does not
--- animate itself. One regex without a comma: the conf parser in
+-- out for another hundred milliseconds. The dock too: it never unmaps to
+-- show or hide (its reveal is its own), but it grows while shown and maps
+-- again on a zone, edge or thickness change, and every one of those got the
+-- compositor's slide or stretch on top (pitfall 213). Not here: the
+-- notification popups, which rely on the compositor's fade-out, and the
+-- desktop widgets' own windows, which show and hide by mapping and have no
+-- fade of their own. One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock-preview|startMenu|displaySwitcher|trayMenu))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|startMenu|colorPicker|displaySwitcher|trayMenu))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
 -- exactly "wfica") on a workspace of its choosing, such as 1 while the
 -- session sits on 2, which looks like a hung session. Floating, centred and

@@ -19,11 +19,18 @@ quickshell_held_inodes() {
 }
 
 # quickshell_sweep_dirs [MINUTES]: removes the directories of instances that
-# are gone and that have not changed for MINUTES (default 60), and the links
-# to them. An instance holds a POSIX lock on its instance.lock for as long as
-# it runs; a directory whose lock is held stays, and so does a newer one (a
-# crashed shell's log, read after the restart; an instance that has not
+# are gone, and the links to them. An instance holds a POSIX lock on its
+# instance.lock for as long as it runs; a directory whose lock is held stays.
+# So does the newest of the gone ones - by its log's last write, which is
+# when it ended: the last crash's log is what tells why, and it is read after
+# the restart -, and any made in the last minute (an instance that has not
 # taken its lock yet). Without /proc/locks nothing is removed.
+#
+# Gone ones went only once their directory was an hour old (round 23): the
+# directory's own time is its instance's start, so a shell that had run all
+# day lost its crash log at the restart, while every probe and nested run of
+# the last hour stayed - each 0.5-3 MB of detailed log in the tmpfs (memory),
+# which Quickshell neither caps nor filters.
 #
 # A by-shell directory goes once it is empty and has not changed for MINUTES
 # (its last link went that long ago), with the path link to it and its vfs
@@ -34,15 +41,21 @@ quickshell_held_inodes() {
 # (scripts/start-shell.sh), and the directory of a configuration that has
 # not run for an hour is the only one this can touch.
 quickshell_sweep_dirs() {
-  local minutes=${1:-60} root=${XDG_RUNTIME_DIR:-}/quickshell held dir inode link id
+  local minutes=${1:-60} root=${XDG_RUNTIME_DIR:-}/quickshell held dir inode link id ended newest="" newest_ended=-1
+  local gone=()
   [[ -n ${XDG_RUNTIME_DIR:-} && -d $root/by-id && $minutes =~ ^[0-9]+$ ]] || return 0
   held=$(quickshell_held_inodes) || return 0
   while IFS= read -r dir; do
     [[ ${dir##*/} =~ ^[a-z0-9]+$ && -f $dir/instance.lock ]] || continue
     inode=$(stat -c %i -- "$dir/instance.lock" 2>/dev/null) || continue
     [[ $held == *" $inode "* ]] && continue
-    rm -rf -- "$dir"
-  done < <(find "$root/by-id" -mindepth 1 -maxdepth 1 -type d -not -newermt "$minutes minutes ago" 2>/dev/null)
+    gone+=("$dir")
+    ended=$(stat -c %Y -- "$dir/log.qslog" 2>/dev/null || stat -c %Y -- "$dir" 2>/dev/null) || ended=0
+    if (( ended > newest_ended )); then newest=$dir; newest_ended=$ended; fi
+  done < <(find "$root/by-id" -mindepth 1 -maxdepth 1 -type d -not -newermt "1 minute ago" 2>/dev/null)
+  for dir in "${gone[@]}"; do
+    [[ $dir == "$newest" ]] || rm -rf -- "$dir"
+  done
   # The links that point at nothing any more: those of the directories just
   # removed, and any a sweep left when it was stopped half-way (a nested
   # session's stop ends the start that runs it) - every time, not only after

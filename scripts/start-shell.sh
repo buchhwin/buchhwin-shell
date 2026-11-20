@@ -285,7 +285,8 @@ if [[ -n $nested_note ]]; then note "the compositor is a nested session; taken f
 # Quickshell leaves an instance directory in the runtime directory (tmpfs)
 # for every shell, test and nested run, and nothing else removes them; those
 # of instances that are gone go with this start
-# (scripts/lib/quickshell-dirs.sh: unlocked and unchanged for an hour). In
+# (scripts/lib/quickshell-dirs.sh: every unlocked one but the one that ended
+# last, the crash log a restart is read for, and those under a minute old). In
 # the background, beside the first shell this script starts, and once that
 # shell is listed (or gone): the sweep costs ~4 ms a directory, the first one
 # of a runtime directory with a thousand took four seconds, and a start that

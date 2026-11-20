@@ -155,15 +155,17 @@ check '[[ $(cat "$COUNT") == 3 ]]' "a crash is restarted (got $(cat "$COUNT") ru
 check 'grep -q "died on signal 11, restarting (1 of 5)" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says so'
 
 # A start sweeps the instance directories of shells that are gone from its
-# runtime directory (scripts/lib/quickshell-dirs.sh): an unlocked one older
-# than an hour goes, a fresh one stays. In the sandbox's runtime directory,
-# never the host's.
+# runtime directory (scripts/lib/quickshell-dirs.sh): every unlocked one but
+# the one that ended last (its log is the newest) and those made in the last
+# minute. In the sandbox's runtime directory, never the host's.
 qs_dirs="$SB/run/quickshell/by-id"
-mkdir -p "$qs_dirs/deadold1" "$qs_dirs/deadnew1"
-: > "$qs_dirs/deadold1/instance.lock"; : > "$qs_dirs/deadnew1/instance.lock"
-touch -d '2 hours ago' "$qs_dirs/deadold1"
+mkdir -p "$qs_dirs/deadold1" "$qs_dirs/deadlast1" "$qs_dirs/deadnew1"
+for d in deadold1 deadlast1 deadnew1; do : > "$qs_dirs/$d/instance.lock"; : > "$qs_dirs/$d/log.qslog"; done
+touch -d '2 hours ago' "$qs_dirs/deadold1/log.qslog" "$qs_dirs/deadold1" "$qs_dirs/deadlast1"
+touch -d '1 minute ago' "$qs_dirs/deadlast1/log.qslog"
 echo 0 > "$COUNT"; CRASHES=0 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
-check '[[ ! -e $qs_dirs/deadold1 && -d $qs_dirs/deadnew1 ]]' "a start removes a gone instance's directory older than an hour, and keeps a new one"
+check '[[ ! -e $qs_dirs/deadold1 && -d $qs_dirs/deadlast1 && -d $qs_dirs/deadnew1 ]]' \
+  "a start removes a gone instance's directory, and keeps the one that ended last and a new one"
 # The shell does not wait for the sweep: the first one of a runtime directory
 # with a thousand directories took four seconds. A slow `find` stands in for
 # that; the shell starts first, and the sweep is still done when the script

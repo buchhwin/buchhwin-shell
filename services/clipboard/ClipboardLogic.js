@@ -62,11 +62,11 @@ function anyX11(ipcObjects) {
 }
 
 // The pause before the bridge starts again after its `failures`-th end in a
-// row: 5 s, doubling, and -1 after the fifth - a bridge that cannot stay up
+// row: 5 s, doubling, and -1 at the fifth - a bridge that cannot stay up
 // is not restarted forever. One that ran for a minute starts the count anew.
 function bridgeRestartDelay(failures) {
     if (failures < 1) return 0
-    if (failures > 5) return -1
+    if (failures >= 5) return -1
     return 5000 * Math.pow(2, failures - 1)
 }
 

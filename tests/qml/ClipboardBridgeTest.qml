@@ -48,9 +48,9 @@ ShellRoot {
              "one X11 window among them is enough")
         T.ok(!Logic.anyX11([{ xwayland: "true" }]), "only a real true counts")
 
-        T.eq([1, 2, 3, 4, 5].map(Logic.bridgeRestartDelay), [5000, 10000, 20000, 40000, 80000],
+        T.eq([1, 2, 3, 4].map(Logic.bridgeRestartDelay), [5000, 10000, 20000, 40000],
              "restart pauses double from 5 s")
-        T.eq(Logic.bridgeRestartDelay(6), -1, "after the fifth end in a row it stays stopped")
+        T.eq([5, 6].map(Logic.bridgeRestartDelay), [-1, -1], "at the fifth end in a row it stays stopped")
         T.eq(Logic.bridgeRestartDelay(0), 0, "no failure, no pause")
 
         latch.windows = [{ class: "Alacritty", xwayland: false }]

@@ -221,7 +221,8 @@ ShellRoot {
              "a disk's SMART refresh every ten minutes is no news")
         T.ok(D.watcherNews("12:00:00.000: /org/freedesktop/UDisks2/block_devices/sdb1: org.freedesktop.UDisks2.Filesystem: Properties Changed"),
              "a filesystem's change is")
-        T.eq([1, 2, 5, 6].map(D.watcherRestartDelay), [5000, 10000, 80000, -1], "watcher restarts double, five at most")
+        // Five ends in a row, as the warnings say: four restarts, then none.
+        T.eq([1, 2, 4, 5, 6].map(D.watcherRestartDelay), [5000, 10000, 40000, -1, -1], "watcher restarts double, five ends at most")
 
         // "Open automatically" waits behind the lock screen.
         T.eq(D.autoOpenAction(true, true, false), "open", "plugged in at the desktop: opened")

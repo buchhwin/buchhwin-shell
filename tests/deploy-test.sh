@@ -190,6 +190,13 @@ git -C "$dev" commit --quiet -am "chore: development tools"
 out=$(deploy --no-test)
 grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of smoke-session.sh and checks.py restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
+# Nor do the session's files (round 23): they run at login or per call.
+echo "# x" >> "$dev/session/buchhwin-shell-session"; echo "# x" >> "$dev/session/bin/xdg-open"
+git -C "$dev" commit --quiet -am "chore: session files"
+: > "$work/calls.log"
+out=$(deploy --no-test)
+grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of session/ restarted the shell"
+grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
 echo "# x" >> "$dev/scripts/drives.py"
 git -C "$dev" commit --quiet -am "fix: a helper"
 : > "$work/calls.log"

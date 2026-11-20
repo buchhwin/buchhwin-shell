@@ -68,8 +68,11 @@ reload_for_changes() {
   # scripts, doctor and the session check (run anew for every call), the
   # nested session's and the checks - a deploy of only smoke-session.sh
   # restarted the shell on every screen for nothing. A new helper still
-  # restarts it by default.
-  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/sddm/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\.sh$|scripts/nested-(keys|pointer)$|scripts/lib/(checks\.py|reload\.sh)$)' <<<"$changed"; then
+  # restarts it by default. Nor does session/ (round 23): the launcher and
+  # its wrapper run at login, xdg-open anew per call, the PAM files and the
+  # portal's conf are installed elsewhere, and a restarted shell would not
+  # see a new session environment anyway.
+  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\.sh$|scripts/nested-(keys|pointer)$|scripts/lib/(checks\.py|reload\.sh)$)' <<<"$changed"; then
     printf 'No shell files changed; the shell keeps running.\n'
   elif ! hyprland_session >/dev/null; then
     # A deploy from Plasma (or from a terminal whose Hyprland has gone): no

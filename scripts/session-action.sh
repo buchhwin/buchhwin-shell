@@ -35,7 +35,8 @@ unit_state() {
 # every 50, and an empty answer (systemctl cannot say) keeps waiting.
 # 2: the time is up. No longer than 3 s: a before-sleep lock holds logind's
 # suspend through this call (swayidle -w), and logind waits 5 s at most
-# (InhibitDelayMaxUSec), the backdrop capture before it included.
+# (InhibitDelayMaxUSec), the backdrop capture before it included - which has
+# 1.5 s of its own for that reason (lock_session).
 await_lock() {
   local unit=$1 dir=$2 i
   for i in {1..60}; do
@@ -91,7 +92,10 @@ lock_session() {
 
   install -d -m 700 -- "$dir"
   rm -f -- "$dir"/*.png "$dir/locked"
-  python3 "$project_dir/scripts/lock-backdrop.py" capture "$dir" >/dev/null 2>&1 || true
+  # 1.5 s at most (134 ms for two 4K screens): a grim that stalls on the way
+  # into a suspend must not use up logind's 5 s before the lock screen has
+  # even started. A missed backdrop is only the plain lock colour.
+  python3 "$project_dir/scripts/lock-backdrop.py" capture "$dir" --timeout 1.5 >/dev/null 2>&1 || true
 
   # The lock's quickshell runs with the shell's own process settings
   # (start-shell.sh has the measurements and the reasons), not with the user

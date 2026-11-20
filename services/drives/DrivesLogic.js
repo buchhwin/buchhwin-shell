@@ -445,10 +445,12 @@ function watcherNews(line) {
 }
 
 // The pause before a watcher that ended starts again: 5 s, doubling, and -1
-// after the fifth end in a row (one that ran for a minute counts anew).
+// at the fifth end in a row (one that ran for a minute counts anew) - the
+// count the callers' warnings give ("ended five times in a row"); `> 5`
+// gave up only at the sixth (round 23).
 function watcherRestartDelay(failures) {
     if (failures < 1) return 0
-    if (failures > 5) return -1
+    if (failures >= 5) return -1
     return 5000 * Math.pow(2, failures - 1)
 }
 

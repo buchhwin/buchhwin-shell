@@ -214,8 +214,10 @@ check(len(hidden) == 2 and all("bridge" in p for p in hidden), f"a class the rul
 check(checks.hidden_window_classes('var classes = ["a", "b"]\n') == ["a", "b"], "HiddenWindows.js's classes are read")
 
 layers = checks._conf_layer_rules("layerrule = no_anim on, match:namespace ^(buchhwin-(launcher|osd))$\n")
-check(checks.no_anim_problems({"launcher", "colorPicker"}, layers, "conf") == [],
-      "a panel in the no_anim rule passes, and the colour picker is left out on purpose")
+check(checks.no_anim_problems({"launcher"}, layers, "conf") == [],
+      "a panel in the no_anim rule passes")
+check(len(checks.no_anim_problems({"launcher", "colorPicker"}, layers, "conf")) == 1,
+      "the colour picker is a panel like any other since its overlay has a namespace of its own")
 missing_panel = checks.no_anim_problems({"launcher", "startMenu"}, layers, "conf")
 check(len(missing_panel) == 1 and "startMenu" in missing_panel[0], f"a panel outside it is reported: {missing_panel}")
 

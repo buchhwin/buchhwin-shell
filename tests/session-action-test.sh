@@ -162,6 +162,8 @@ check 'said "RestartSec=100ms"' 'the restart gap is 100ms, not a second'
 check 'said "Restart=on-failure"' 'a crashed lock screen still restarts'
 check '! said "^swaylock"' 'no fallback when the lock screen came up'
 check '! said "stop"' 'a lock screen that came up is not stopped'
+# The backdrops have a budget of their own inside logind's 5 s (round 23).
+check 'said "^python3 .*lock-backdrop.py capture .* --timeout 1.5$"' 'the backdrop capture is bounded to 1.5 s'
 
 # The name was refused and the unit is active: someone else won the race in the
 # moment between the guard and the run. Their screen writes the marker shortly

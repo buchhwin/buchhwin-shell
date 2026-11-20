@@ -34,7 +34,9 @@ Variants {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
-        WlrLayershell.namespace: "buchhwin-colorPicker"
+        // Apart from the picker's panel (buchhwin-colorPicker): this opaque
+        // frame has its blur off and the panel keeps its own (hypr/ rules).
+        WlrLayershell.namespace: "buchhwin-colorPicker-frame"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 

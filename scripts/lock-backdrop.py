@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Blurred lock screen backdrops from the current screen contents.
 
-  lock-backdrop.py capture DIR    one DIR/<monitor>.png per enabled monitor
+  lock-backdrop.py capture DIR [--timeout SECONDS]
+                                  one DIR/<monitor>.png per enabled monitor,
+                                  all within SECONDS (default 5)
 
 Every monitor is captured with grim through a pipe, reduced to at most
 MAX_SIDE pixels and blurred, so text and details cannot be recovered; only
@@ -34,8 +36,9 @@ def blur(image):
     return small.filter(ImageFilter.GaussianBlur(1.2))
 
 
-def monitors():
-    output = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=5, check=True).stdout
+def monitors(timeout=5):
+    output = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=timeout,
+                            check=True).stdout
     return [item["name"] for item in json.loads(output) if not item.get("disabled")]
 
 
@@ -50,10 +53,12 @@ def capture(directory, timeout=5):
     # lock waits for this script, and one capture after another put each
     # further screen's capture and decode on top (a 4K frame is 25 MB of
     # PPM). The frames are then read and reduced in turn, all within one
-    # `timeout` rather than one each.
+    # `timeout` rather than one each - hyprctl's question included: the lock
+    # before sleep has only logind's 5 s for this and the lock screen's start
+    # together (session-action.sh lock_session).
     deadline = time.monotonic() + timeout
     grims = []
-    for name in monitors():
+    for name in monitors(max(0.1, deadline - time.monotonic())):
         try:
             grims.append((name, subprocess.Popen(["grim", "-o", name, "-t", "ppm", "-"],
                                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)))
@@ -88,11 +93,18 @@ def capture(directory, timeout=5):
 
 
 def main(argv):
-    if len(argv) != 2 or argv[0] != "capture":
+    timeout = 5
+    if len(argv) == 4 and argv[2] == "--timeout":
+        try:
+            timeout = float(argv[3])
+        except ValueError:
+            timeout = -1
+        argv = argv[:2]
+    if len(argv) != 2 or argv[0] != "capture" or not timeout > 0:
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        print(json.dumps({"monitors": capture(argv[1])}))
+        print(json.dumps({"monitors": capture(argv[1], timeout)}))
     except (subprocess.SubprocessError, OSError, ValueError) as error:
         print(json.dumps({"error": str(error)}))
         return 1

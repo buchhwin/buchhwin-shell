@@ -5,8 +5,10 @@ import importlib.util
 import os
 import pathlib
 import stat
+import subprocess
 import sys
 import tempfile
+import time
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -97,6 +99,57 @@ with tempfile.TemporaryDirectory() as sandbox:
     ends = [int(stamp) for kind, _, stamp in events if kind == "end"]
     check(len(starts) == 3 and len(ends) == 2, "three monitors captured (%d starts, %d ends)" % (len(starts), len(ends)))
     check(starts and ends and max(starts) < min(ends), "every capture started before the first one ended")
+
+# One budget for the whole capture (round 23): the lock before sleep passes
+# 1.5 s, and a grim that stalls is cut at it while the others are kept; a
+# stalled hyprctl counts against the same budget.
+with tempfile.TemporaryDirectory() as sandbox:
+    sandbox = pathlib.Path(sandbox)
+    stubs = sandbox / "bin"
+    stubs.mkdir()
+    (stubs / "hyprctl").write_text(
+        "#!/bin/sh\n"
+        "[ -n \"$HYPRCTL_STALL\" ] && exec sleep 5\n"
+        "echo '[{\"name\": \"eDP-1\"}, {\"name\": \"DP-2\"}]'\n")
+    (stubs / "grim").write_text(
+        "#!/bin/sh\n"
+        "[ \"$2\" = DP-2 ] && exec sleep 5\n"
+        "printf 'P6\\n4 2\\n255\\n'\n"
+        "head -c 24 /dev/zero | tr '\\000' '\\200'\n")
+    for stub in stubs.iterdir():
+        stub.chmod(0o755)
+    saved = dict(os.environ)
+    os.environ["PATH"] = str(stubs) + os.pathsep + os.environ.get("PATH", "")
+    try:
+        began = time.monotonic()
+        written = module.capture(sandbox / "lock", timeout=0.6)
+        took = time.monotonic() - began
+        check(written == ["eDP-1"], "the stalled screen is left out, the other kept (%r)" % (written,))
+        check(took < 1.5, "a stalled grim is cut at the budget (%.2f s)" % took)
+        os.environ["HYPRCTL_STALL"] = "1"
+        began = time.monotonic()
+        try:
+            module.capture(sandbox / "lock2", timeout=0.6)
+            check(False, "a stalled hyprctl is an error")
+        except subprocess.TimeoutExpired:
+            pass
+        took = time.monotonic() - began
+        check(took < 1.5, "a stalled hyprctl is cut at the budget too (%.2f s)" % took)
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    # The command line: --timeout takes positive seconds; anything else is
+    # the usage, before any capture.
+    devnull = open(os.devnull, "w")
+    saved_err, sys.stderr = sys.stderr, devnull
+    try:
+        check(module.main(["capture", str(sandbox / "x"), "--timeout", "soon"]) == 2, "--timeout wants a number")
+        check(module.main(["capture", str(sandbox / "x"), "--timeout", "0"]) == 2, "--timeout wants more than 0")
+        check(module.main(["capture", str(sandbox / "x"), "--wait", "1"]) == 2, "unknown options are refused")
+    finally:
+        sys.stderr = saved_err
+        devnull.close()
+    check(not (sandbox / "x").exists(), "a refused command line captures nothing")
 
 if failures:
     for failure in failures:
