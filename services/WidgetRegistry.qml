@@ -17,6 +17,17 @@ import qs.theme
 //
 // An empty `action` is a widget that takes its own clicks: the tray's icons
 // (each its own app).
+//
+// `live: true` is a widget that changes by itself more often than once a
+// minute: the timer (every second while it runs), CPU, RAM, disk and
+// temperature (a reading every 2-3 s), the active window (its title follows
+// whatever the focused window writes there) and the tray (an app may blink
+// its icon). On the desktop such a widget keeps a small window of its own;
+// every other one is drawn into the wallpaper's surface of its screen
+// (shell/desktop/DesktopWidgets.qml). Qt redraws a whole window for any
+// change in it, so a clock's minute in the wallpaper is one 4K frame a
+// minute, while a reading every 2 s there would be a 4K frame - and a full
+// screen for the compositor to put together again - every 2 s.
 Singleton {
     readonly property var categories: [
         { id: "time", label: "Time" },
@@ -84,7 +95,7 @@ Singleton {
                        sizes: ["small"], action: "", available: true,
                        defaults: { anchorX: "left", x: 0.015, y: 0.02, style: "capsule" } },
         "activeWindow": { label: "Active window", icon: "󰖯", category: "desktop", file: "ActiveWindowWidget.qml",
-                          sizes: ["small", "medium", "large"], action: "", available: true,
+                          sizes: ["small", "medium", "large"], action: "", live: true, available: true,
                           defaults: { anchorX: "center", x: 0.5, y: 0.02, style: "minimal" } },
         "notificationIndicator": { pillDisplay: "icon", label: "Notifications", icon: "󰂚", category: "desktop",
                                    file: "NotificationIndicatorWidget.qml", sizes: ["small", "medium", "large"],
@@ -98,7 +109,7 @@ Singleton {
         // notch's strip draws its own chip for this type, and the pill bar
         // shows it on its own while one runs.
         "timer": { pillDisplay: "full", label: "Timer", icon: "󰔛", category: "time", file: "TimerWidget.qml",
-                   sizes: ["small", "medium", "large"], action: "", available: true,
+                   sizes: ["small", "medium", "large"], action: "", live: true, available: true,
                    defaults: { anchorX: "right", x: 0.985, y: 0.2, style: "capsule" } },
         "nowPlaying": { pillDisplay: "icon", pillDisplays: ["icon", "full", "expanded"], label: "Playback", icon: "󰎆", category: "media", file: "NowPlayingWidget.qml",
                         sizes: ["small", "medium"], action: "mediaPopup", available: true,
@@ -110,16 +121,16 @@ Singleton {
                              sizes: ["small", "medium"], action: "eventsPopup", available: true,
                              defaults: { anchorX: "right", x: 0.985, y: 0.14, style: "card" } },
         "cpu": { label: "CPU", icon: "󰻠", category: "optional", file: "SystemStatWidget.qml",
-                 sizes: ["small", "medium"], action: "systemPopup", available: true, options: { metric: "cpu" },
+                 sizes: ["small", "medium"], action: "systemPopup", live: true, available: true, options: { metric: "cpu" },
                  defaults: { anchorX: "left", x: 0.015, y: 0.95, style: "capsule" } },
         "ram": { label: "RAM", icon: "󰍛", category: "optional", file: "SystemStatWidget.qml",
-                 sizes: ["small", "medium", "large"], action: "systemPopup", available: true, options: { metric: "ram" },
+                 sizes: ["small", "medium", "large"], action: "systemPopup", live: true, available: true, options: { metric: "ram" },
                  defaults: { anchorX: "left", x: 0.08, y: 0.95, style: "capsule" } },
         "colorPicker": { label: "Color picker", icon: "󰈊", category: "optional", file: "ColorPickerWidget.qml",
                          sizes: ["small", "medium", "large"], action: "colorPicker", available: true,
                          defaults: { anchorX: "left", x: 0.22, y: 0.95, style: "capsule" } },
         "disk": { label: "Disk", icon: "󰋊", category: "optional", file: "SystemStatWidget.qml",
-                  sizes: ["small", "medium", "large"], action: "systemPopup", available: true, options: { metric: "disk" },
+                  sizes: ["small", "medium", "large"], action: "systemPopup", live: true, available: true, options: { metric: "disk" },
                   defaults: { anchorX: "left", x: 0.15, y: 0.95, style: "capsule" } },
         // A way into the control center that is not a keyboard shortcut, and a
         // readout of what is on while it is closed.
@@ -138,12 +149,12 @@ Singleton {
         // clicks, its menu opening out of it (TrayService). One look only:
         // the icons are what it is.
         "tray": { pillDisplay: "full", pillDisplays: ["full"], label: "Background apps", icon: "󰍜", category: "system",
-                  file: "TrayWidget.qml", sizes: ["small"], action: "", available: true,
+                  file: "TrayWidget.qml", sizes: ["small"], action: "", live: true, available: true,
                   defaults: { anchorX: "right", x: 0.74, y: 0.02, style: "capsule" } },
         // How hot the CPU is, with the GPU and the fan at large; a click
         // opens the system popup with every sensor (SystemStatsService).
         "temperature": { label: "Temperature", icon: "\u{f050f}", category: "optional", file: "TemperatureWidget.qml",
-                         sizes: ["small", "medium", "large"], action: "systemPopup", available: true,
+                         sizes: ["small", "medium", "large"], action: "systemPopup", live: true, available: true,
                          defaults: { anchorX: "left", x: 0.36, y: 0.95, style: "capsule" } }
     })
 
@@ -188,6 +199,12 @@ Singleton {
     function availableTypes(includeDockOnly) {
         return Object.keys(types).filter(name => isAvailable(name) && (includeDockOnly === true || !types[name].dockOnly))
             .map(name => Object.assign({ name: name }, types[name]))
+    }
+
+    // Whether a desktop widget of these types needs a window of its own
+    // (`live` above): a group does when any of its members does.
+    function ownSurface(names) {
+        return names.some(name => types[name] !== undefined && types[name].live === true)
     }
 
     function isDockOnly(name) {

@@ -5,7 +5,11 @@ import qs.theme
 import qs.services
 import "../../services/wallpaper/WallpaperLogic.js" as Logic
 
-// Desktop background per screen with a short cross-fade between images.
+// Desktop background per screen with a short cross-fade between images, and
+// the screen's desktop widgets drawn into the same surface (DesktopWidgets):
+// one render thread and one buffer chain per screen instead of a window per
+// widget. The input region is the widgets alone; everywhere else the pointer
+// passes through to the desktop, as it did before.
 Variants {
     model: Quickshell.screens
 
@@ -18,6 +22,7 @@ Variants {
         anchors { top: true; bottom: true; left: true; right: true }
         WlrLayershell.namespace: "buchhwin-wallpaper"
         WlrLayershell.layer: WlrLayer.Background
+        mask: Region { regions: widgets.regions }
 
         property bool showFirst: true
         // Decode for the screen's real pixel count. The old "logical size x 2"
@@ -129,55 +134,68 @@ Variants {
             }
         }
 
-        Image {
-            id: first
-            // The picture it holds and how it was decoded (`load`).
-            property string path: ""
-            property var geometry: null
+        // The two images, in one item: the cards blur it behind them.
+        Item {
+            id: images
             anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize.width: geometry ? geometry.width : window.textureWidth
-            sourceSize.height: geometry ? geometry.height : window.textureHeight
-            sourceClipRect: geometry && geometry.clip
-                ? Qt.rect(geometry.clip.x, geometry.clip.y, geometry.clip.width, geometry.clip.height) : Qt.rect(0, 0, 0, 0)
-            asynchronous: true
-            // Shared: two screens of the same size showing the same picture
-            // decode it once. A released image leaves Qt's cache soon after.
-            cache: true
-            opacity: window.showFirst ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    id: firstFade
-                    duration: Animations.enabled ? Animations.workspace * 3 : 0
-                    easing.type: Animations.easing
-                    onRunningChanged: if (!running) window.release(first)
+
+            Image {
+                id: first
+                // The picture it holds and how it was decoded (`load`).
+                property string path: ""
+                property var geometry: null
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: geometry ? geometry.width : window.textureWidth
+                sourceSize.height: geometry ? geometry.height : window.textureHeight
+                sourceClipRect: geometry && geometry.clip
+                    ? Qt.rect(geometry.clip.x, geometry.clip.y, geometry.clip.width, geometry.clip.height) : Qt.rect(0, 0, 0, 0)
+                asynchronous: true
+                // Shared: two screens of the same size showing the same picture
+                // decode it once. A released image leaves Qt's cache soon after.
+                cache: true
+                opacity: window.showFirst ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        id: firstFade
+                        duration: Animations.enabled ? Animations.workspace * 3 : 0
+                        easing.type: Animations.easing
+                        onRunningChanged: if (!running) window.release(first)
+                    }
                 }
+                onStatusChanged: if (status === Image.Ready) { if (!window.showFirst) window.showFirst = true; refitSoon.restart() }
             }
-            onStatusChanged: if (status === Image.Ready) { if (!window.showFirst) window.showFirst = true; refitSoon.restart() }
+
+            Image {
+                id: second
+                property string path: ""
+                property var geometry: null
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: geometry ? geometry.width : window.textureWidth
+                sourceSize.height: geometry ? geometry.height : window.textureHeight
+                sourceClipRect: geometry && geometry.clip
+                    ? Qt.rect(geometry.clip.x, geometry.clip.y, geometry.clip.width, geometry.clip.height) : Qt.rect(0, 0, 0, 0)
+                asynchronous: true
+                cache: true
+                opacity: window.showFirst ? 0 : 1
+                Behavior on opacity {
+                    NumberAnimation {
+                        id: secondFade
+                        duration: Animations.enabled ? Animations.workspace * 3 : 0
+                        easing.type: Animations.easing
+                        onRunningChanged: if (!running) window.release(second)
+                    }
+                }
+                onStatusChanged: if (status === Image.Ready) { if (window.showFirst) window.showFirst = false; refitSoon.restart() }
+            }
         }
 
-        Image {
-            id: second
-            property string path: ""
-            property var geometry: null
+        DesktopWidgets {
+            id: widgets
             anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize.width: geometry ? geometry.width : window.textureWidth
-            sourceSize.height: geometry ? geometry.height : window.textureHeight
-            sourceClipRect: geometry && geometry.clip
-                ? Qt.rect(geometry.clip.x, geometry.clip.y, geometry.clip.width, geometry.clip.height) : Qt.rect(0, 0, 0, 0)
-            asynchronous: true
-            cache: true
-            opacity: window.showFirst ? 0 : 1
-            Behavior on opacity {
-                NumberAnimation {
-                    id: secondFade
-                    duration: Animations.enabled ? Animations.workspace * 3 : 0
-                    easing.type: Animations.easing
-                    onRunningChanged: if (!running) window.release(second)
-                }
-            }
-            onStatusChanged: if (status === Image.Ready) { if (window.showFirst) window.showFirst = false; refitSoon.restart() }
+            screenModel: window.modelData
+            backdrop: images
         }
     }
 }

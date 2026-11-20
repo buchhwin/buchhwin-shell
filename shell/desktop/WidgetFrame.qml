@@ -2,8 +2,10 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import Quickshell.Widgets as QsWidgets
 import qs.theme
 import qs.services
+import "../../services/power/EffectsLogic.js" as EffectsLogic
 // Registers the widget module so widgets can share WidgetBase.
 import qs.shell.widgets
 
@@ -16,6 +18,15 @@ Item {
     // Screen position of this frame's window, so clicks can open panels next to it.
     property point screenOrigin: Qt.point(0, 0)
     property bool interactive: !editing
+    // The wallpaper behind the frame, when the frame is drawn into the
+    // wallpaper's own surface (DesktopWidgets), and where the frame's top-left
+    // lies on it. Hyprland blurs what is behind a translucent widget window
+    // (the buchhwin-* layer rule), but nothing is behind the wallpaper
+    // surface: the card blurs its piece of the wallpaper itself. Null in a
+    // window of its own and in the editor, where Hyprland's blur still works.
+    property Item backdrop: null
+    property point backdropOrigin: Qt.point(0, 0)
+    readonly property bool blursBehind: blurBehind.active
     readonly property bool isGroup: item !== null && item.members !== undefined
     readonly property var entries: isGroup ? LayoutService.members(item.id) : (item ? [item] : [])
     readonly property string styleName: item ? item.style : "minimal"
@@ -66,7 +77,63 @@ Item {
         Behavior on y { NumberAnimation { duration: Animations.move(Animations.hover); easing.type: Animations.easing } }
         Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
 
+        // Hyprland's blur, as the layer rule gives a widget window: only where
+        // the surface is at least 35 % opaque (ignore_alpha) - the card and
+        // the capsule, not the minimal frame's faint hover fill - and not
+        // while the blur is off (strength 0, lighter effects on battery).
+        // Inside the border: its pixels are fainter than that, and Hyprland
+        // leaves the wallpaper under them as it is.
+        Loader {
+            id: blurBehind
+            anchors.fill: parent
+            anchors.margins: background.border.width
+            active: root.backdrop !== null && root.styleName !== "minimal" && background.color.a > 0.35
+                && EffectsLogic.blurStrength(SettingsService.blurStrength, SettingsService.lightEffects === true) > 0
+            sourceComponent: QsWidgets.ClippingRectangle {
+                id: clip
+                // decoration:blur:size as AppearanceService sets it, two
+                // passes of Hyprland's dual Kawase blur (about four times the
+                // size in reach), measured against a widget window's blur.
+                readonly property int reach: Math.round((2 + SettingsService.blurStrength * 10) * 4)
+                radius: Math.max(0, background.radius - blurBehind.anchors.margins)
+                color: "transparent"
+                ShaderEffectSource {
+                    id: piece
+                    visible: false
+                    sourceItem: root.backdrop
+                    // A margin of the blur's reach, so the edge blurs the
+                    // wallpaper next to the card rather than nothing.
+                    sourceRect: Qt.rect(root.backdropOrigin.x + blurBehind.anchors.margins - clip.reach,
+                                        root.backdropOrigin.y + blurBehind.anchors.margins - clip.reach,
+                                        clip.width + clip.reach * 2, clip.height + clip.reach * 2)
+                    width: sourceRect.width
+                    height: sourceRect.height
+                }
+                MultiEffect {
+                    x: -clip.reach
+                    y: -clip.reach
+                    width: piece.width
+                    height: piece.height
+                    source: piece
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blur: 1
+                    blurMax: clip.reach
+                }
+                // Hyprland's contrast after the blur (decoration:blur:contrast,
+                // its default 0.8916 around the middle; the brightness is 1 by
+                // default in Hyprland 0.57): 0.8916 x + 0.0542, which a mid grey at
+                // 10.84 % draws exactly.
+                Rectangle {
+                    anchors.fill: parent
+                    color: Qt.rgba(0.5, 0.5, 0.5, 1) // style: the middle of Hyprland's contrast, not a theme colour
+                    opacity: 0.1084
+                }
+            }
+        }
+
         Rectangle {
+            id: background
             anchors.fill: parent
             // The capsule stays round like the bar's pills; the card takes
             // the card radius so it follows the shell corner setting with
