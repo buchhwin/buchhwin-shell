@@ -4,13 +4,10 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../../services/appearance/DateFormat.js" as DateFormat
 
 ColumnLayout {
     id: page
     spacing: Metrics.pageGap
-    // A date to show the choices with: today, as the page opens.
-    readonly property var dateSample: new Date()
     // Formats: English in its two date orders and the system's own; a value
     // set by hand in settings.json stays offered.
     readonly property var localeOptions: {
@@ -37,36 +34,10 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("appearance.clockFormat", value)
             }
         }
-        // The order of day and month in every date the shell writes
-        // (DateFormat.js), in the language's words either way.
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Date order"
-            hint: "Applies to the notch, the dashboard, the widgets, the popups and the lock screen."
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.dateOrder
-                options: [{ value: "locale", label: "Automatic" },
-                          { value: "dayMonth", label: DateFormat.date(page.dateSample, SettingsService.locale, "day", "dayMonth") },
-                          { value: "monthDay", label: DateFormat.date(page.dateSample, SettingsService.locale, "day", "monthDay") }]
-                onSelected: value => SettingsService.set("appearance.dateOrder", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Short dates in numbers"
-            hint: "Where a date has little room: " + DateFormat.date(page.dateSample, SettingsService.locale, "short", SettingsService.dateOrder, true)
-                + " instead of " + DateFormat.date(page.dateSample, SettingsService.locale, "short", SettingsService.dateOrder, false)
-            ShellToggle {
-                checked: SettingsService.shortDateNumbers
-                onToggled: value => SettingsService.set("appearance.shortDateNumbers", value)
-            }
-        }
         SettingRow {
             Layout.fillWidth: true
             label: "Formats"
-            hint: "The names of days and months, and what Automatic means for the time format and the date order."
+            hint: "The names of days and months, the order of day and month, and what Automatic means for the time format."
             ShellSelect {
                 Layout.fillWidth: true
                 options: page.localeOptions
@@ -80,6 +51,20 @@ ColumnLayout {
             label: "Hints next to the clock"
             // The battery's level is the one Settings > Power warns at.
             hint: "Only when needed: screen sharing, upcoming event, microphone in use, unread notifications or Do Not Disturb, charging, battery at or below " + PowerService.lowBatteryLevel + "%"
+        }
+        // How long before an event its icon comes (CalendarService.hintMinutes).
+        // One switch for the hints (round 23): the event's own on Calendar &
+        // weather only worked while this one was on.
+        SettingRow {
+            visible: SettingsService.value("desktop.clockIndicators") === true
+            label: "Lead time"
+            hint: "How long before an event its calendar icon shows next to the clock."
+            SegmentedControl {
+                Layout.fillWidth: true
+                current: String(SettingsService.value("calendar.hintMinutes"))
+                options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
+                onSelected: value => SettingsService.set("calendar.hintMinutes", parseInt(value))
+            }
         }
     }
 
@@ -173,29 +158,6 @@ ColumnLayout {
                 confirmText: "Clear history?"
                 onClicked: ClipboardService.wipe()
             }
-        }
-    }
-
-    // scripts/launch-alacritty.sh reads terminal.alacrittyDaemon itself
-    // (settings.json, true when it is not there): a window from the running
-    // `alacritty --daemon` instead of a new process each time, a plain
-    // Alacritty when that fails.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Alacritty"
-        hint: "Alacritty keeps its own configuration."
-        // Laid over the account's Alacritty configuration (scripts/launch-alacritty.sh).
-        SettingRow {
-            label: "Transparency"
-            hint: "Alacritty takes this transparency when it is your terminal (" + ShortcutService.keyHint("SUPER + RETURN", true) + ")"
-            ShellSlider {
-                slim: true
-                Layout.fillWidth: true
-                from: 0.5; to: 1
-                value: SettingsService.value("terminal.opacity")
-                onReleased: value => SettingsService.set("terminal.opacity", Math.round(value * 100) / 100)
-            }
-            ShellText { text: Math.round((1 - SettingsService.value("terminal.opacity")) * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
         }
     }
 

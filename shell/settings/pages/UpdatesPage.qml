@@ -211,8 +211,7 @@ ColumnLayout {
                                 : null
                             ShellText {
                                 Layout.fillWidth: true
-                                text: (newsItem.day ? DateFormat.date(newsItem.day, SettingsService.locale, "short", SettingsService.dateOrder,
-                                                                    SettingsService.shortDateNumbers) : modelData.date) + " · " + modelData.title
+                                text: (newsItem.day ? DateFormat.date(newsItem.day, SettingsService.locale, "short") : modelData.date) + " · " + modelData.title
                                 role: "small"
                                 wrapMode: Text.Wrap
                             }

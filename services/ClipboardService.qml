@@ -16,7 +16,9 @@ Singleton {
     id: root
 
     readonly property bool enabled: SettingsService.value("clipboard.history")
-    readonly property int maxItems: Math.max(20, Math.min(1000, SettingsService.value("clipboard.maxItems")))
+    // The newest 200 (cliphist -max-items; a setting without a row until
+    // round 23, never changed).
+    readonly property int maxItems: 200
     readonly property string dbPath: Paths.cacheDir + "/cliphist.db"
     // Next to the database, so nested sessions and wiped histories (cliphist
     // restarts its ids at 1) never show another history's images.

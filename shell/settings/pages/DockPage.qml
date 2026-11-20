@@ -366,20 +366,9 @@ ColumnLayout {
                 onToggled: value => SettingsService.set("dock.magnification", value)
             }
         }
-        // A click on the app in front: its next window, as the dock always
-        // did, or minimize it (the Taskbar preset's; DockLogic.clickPlan).
-        SettingRow {
-            label: "Click on the app in front"
-            hint: "Minimize: as on a Windows or KDE taskbar - the next click brings the window back. Next window: its other windows in turn."
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Click on the app in front"
-                current: SettingsService.value("dock.activeClick") === "minimize" ? "minimize" : "cycle"
-                options: [{ value: "cycle", label: "Next window" }, { value: "minimize", label: "Minimize" }]
-                onSelected: value => SettingsService.set("dock.activeClick", value)
-            }
-        }
+        // A click on the app in front (dock.activeClick): its next window, as
+        // the dock always did, or minimize it - the Taskbar preset's
+        // (DockLogic.clickPlan). No row since round 23: the presets set it.
         SettingToggle {
             path: "dock.badges"
             enabledState: page.enabled
@@ -503,17 +492,8 @@ ColumnLayout {
         }
     }
 
-    // Minimized windows (services/MinimizeService.qml) are not the dock's
-    // alone: the overview and Alt+Tab list them too, so this works with the
-    // dock off.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Minimize"
-        hint: ShortcutService.keyHint("SUPER + H", true) + " minimizes the window in front, " + ShortcutService.keyHint("SUPER + SHIFT + H", true) + " brings back the last one. Minimized windows stay on the dock (a hollow dot), in the overview and in Alt+Tab, and go back to their workspaces at every start."
-
-    }
-
-
+    // Two sections that were only a hint (Minimize, Keyboard) went in round
+    // 23: Super+H / Super+Shift+H and Super+Shift+D are on the shortcut sheet.
     SettingsSection {
         Layout.fillWidth: true
         title: "Transparency"
@@ -545,11 +525,5 @@ ColumnLayout {
                 onClicked: PanelStyleService.useDefaultOpacity("dock")
             }
         }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Keyboard"
-        hint: ShortcutService.keyHint("SUPER + SHIFT + D", true) + " shows the dock and gives it the keys: the arrow keys move along it, Enter starts or raises an app or opens an item, Shift+Enter opens a new window, the menu key the app's menu. Esc gives the keys back."
     }
 }

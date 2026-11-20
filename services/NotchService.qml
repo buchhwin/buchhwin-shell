@@ -150,7 +150,9 @@ Singleton {
     function stripTakes(type) {
         return NotchLogic.stripTakes(type)
     }
-    readonly property int eventCount: Math.max(1, Math.min(4, SettingsService.value("notch.eventCount") || 2))
+    // The overview's events: two (a setting without a row until round 23,
+    // never changed).
+    readonly property int eventCount: 2
 
     // ---- the notch as the display -----------------------------------------
     // Volume, a notification, a track change: shown *in* the notch instead of

@@ -179,7 +179,6 @@ ShellRoot {
                 ["notch.reserve", !SettingsService.value("notch.reserve")],
                 // The Shape row on Settings > Bar & notch.
                 ["notch.shape", SettingsService.value("notch.shape") === "pill" ? "notch" : "pill"],
-                ["notch.eventCount", SettingsService.value("notch.eventCount") === 3 ? 2 : 3],
                 ["notch.bodyHeight", SettingsService.value("notch.bodyHeight") === 32 ? 40 : 32],
                 ["notch.fullscreen", SettingsService.value("notch.fullscreen") === "show" ? "hide" : "show"]
             ]

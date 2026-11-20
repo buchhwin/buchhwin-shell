@@ -6,7 +6,6 @@ import QtQuick
 import "power/BatteryLogic.js" as BatteryLogic
 import "power/PowerSourceLogic.js" as PowerSourceLogic
 import "power/ChargeLimitLogic.js" as ChargeLimit
-import "power/EffectsLogic.js" as EffectsLogic
 import "lock/LockLogic.js" as LockLogic
 
 // Battery and power profile state from UPower and power-profiles (tuned-ppd),
@@ -110,7 +109,6 @@ Singleton {
         if (lockProcess || !IdleService.realSession) login = 0
         else loginCheck.check()
         sourceCheck.restart()
-        pushEffects()
     }
 
     // The lock screen's process (lock.qml) only shows the battery. Warnings and
@@ -201,24 +199,6 @@ Singleton {
         id: sourceCheck
         interval: 500
         onTriggered: root.checkSource()
-    }
-
-    // ---- Lighter effects on battery ----------------------------------------
-    // Settings > Power, per source: "light" turns the blur off and Full motion
-    // into Reduced while that source applies (EffectsLogic). Nothing stored
-    // changes: SettingsService.lightEffects is a value of the running shell
-    // that Animations and AppearanceService read beside the user's own
-    // settings. `effectsPreview` ("keep", "light", "" for none) is IPC's, so
-    // a nested session - which cannot unplug the host - can show it.
-    readonly property string effectsChoice: EffectsLogic.normal(current("effects"))
-    property string effectsPreview: ""
-    readonly property bool lightEffects: EffectsLogic.light(effectsChoice, effectsPreview)
-    onLightEffectsChanged: pushEffects()
-    // Read before it is written: a SettingsService from before the value
-    // existed has no such property, and the write would only warn.
-    function pushEffects() {
-        if (SettingsService.lightEffects === undefined || SettingsService.lightEffects === lightEffects) return
-        SettingsService.lightEffects = lightEffects
     }
 
     // ---- The battery's charge limit ----------------------------------------

@@ -123,7 +123,9 @@ JSON
 check 'grep -qx "blur=false" "$theme/theme.conf.user"' "login blur written"
 check 'grep -qx "accent=\"#62d394\"" "$theme/theme.conf.user"' "\"shell\" accent resolves to the shell accent"
 check 'grep -qx "font=Inter Variable" "$theme/theme.conf.user"' "\"shell\" font resolves to the shell font"
-check 'grep -qx "dateFormat=\"dd.MM.yyyy\"" "$theme/theme.conf.user"' "date format written"
+# The login date lost its row in round 23: a stored one is not carried over,
+# and the theme's own default (theme.conf) holds.
+check '! grep -q "^dateFormat=" "$theme/theme.conf.user"' "no date format written"
 
 # With the look's ink as the accent (the Nothing look) the shell draws no
 # stored swatch: "shell" is the look's ink as the lock screen draws it.

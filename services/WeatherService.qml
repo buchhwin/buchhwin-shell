@@ -18,7 +18,8 @@ Singleton {
     readonly property real lat: SettingsService.value("weather.lat")
     readonly property real lon: SettingsService.value("weather.lon")
     readonly property string unit: SettingsService.value("weather.unit")
-    readonly property int refreshMinutes: Math.max(10, Math.min(180, SettingsService.value("weather.refreshMinutes")))
+    // Every half hour (a setting without a row until round 23, never changed).
+    readonly property int refreshMinutes: 30
     readonly property bool hasLocation: locationName.length > 0 && Logic.validCoordinates(lat, lon)
     readonly property string locationKey: hasLocation ? Logic.roundCoordinate(lat) + "/" + Logic.roundCoordinate(lon) + "/" + unit : ""
 

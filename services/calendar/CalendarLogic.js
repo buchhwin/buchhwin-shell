@@ -156,15 +156,6 @@ function withId(ids, id, present) {
 
 // Flat descendants rows -> calendars grouped under their account.
 // rows: [{ id, name, icon, level, selectable }]
-// Colour of an event's bar: the shell accent (default, so the dashboard, the
-// notch and the widgets match the rest of the shell) or the calendar's own
-// colour, which tells calendars apart. Events without a colour always use the
-// accent.
-function eventColor(event, accent, mode) {
-    const own = event && typeof event.color === "string" ? event.color : ""
-    return mode === "calendar" && own.length ? own : accent
-}
-
 function groupCalendars(rows) {
     const groups = []
     let current = null

@@ -384,7 +384,7 @@ ShellPanel {
                     Layout.fillWidth: true
                     visible: !clockBody.tiny
                     text: DateFormat.date(clock.date, SettingsService.locale,
-                        clockBody.compact ? "short" : "long", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+                        clockBody.compact ? "short" : "long")
                     role: clockBody.compact ? "small" : "headline"
                     font.weight: Typography.light
                 }
@@ -600,7 +600,7 @@ ShellPanel {
                     }
                     Item { Layout.fillWidth: true }
                     ShellText {
-                        text: DateFormat.date(root.selectedDay, SettingsService.locale, "short", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+                        text: DateFormat.date(root.selectedDay, SettingsService.locale, "short")
                         role: "small"
                         muted: true
                     }

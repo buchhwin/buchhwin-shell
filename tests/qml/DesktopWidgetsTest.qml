@@ -161,7 +161,7 @@ ShellRoot {
             const date = slotFor(root.dateId)
             T.ok(date !== null && date === slotFor(root.dateId), "a date card joins")
             T.eq(slotFor(root.clockId), clock, "and the clock's slot is kept, not made again")
-            T.eq(date ? date.frame.blursBehind : null, SettingsService.blurStrength > 0 && SettingsService.lightEffects !== true,
+            T.eq(date ? date.frame.blursBehind : null, SettingsService.blurStrength > 0,
                  "a card blurs the wallpaper behind it itself while the blur is on")
             finish()
             break

@@ -90,7 +90,7 @@ def dock_layout(dock):
 # Folders that are kept, home-relative.
 PATHS = {"wallpaper.folder", "wallpaper.slideshowFolder"}
 # Pictures chosen by name: shipped empty (see above), wherever they are.
-FILES = {"wallpaper.path", "wallpaper.lightPath", "wallpaper.darkPath", "login.wallpaper"}
+FILES = {"wallpaper.path", "login.wallpaper"}
 # A search address of the user's own: an intranet's, or one with a token in
 # it (IpcLogic.PRIVATE_SETTINGS keeps it to itself too). Shipped empty, and
 # the custom engine it belongs to with it: an empty custom one searches

@@ -99,7 +99,7 @@ var REDUCED = {
 // decimals, because Hyprland takes them as text and a long float only makes
 // the command noisy.
 //
-// `speed` is the multiplier (`pace(setting)`; 1 is the designed pace) and it divides the
+// `speed` is the multiplier (`pace()`; 1 is the designed pace) and it divides the
 // duration, the same way it does for the shell's own animations - one control
 // has to mean the same thing on both sides of the session or the desktop
 // moves at two rhythms at once.
@@ -166,10 +166,10 @@ function curves(mode, speed, presetName, styles) {
     return SPRINGS.map(curve => Anim.scaleSpring(Anim.presetSpring(curve, shapeOf(curve.name)), scale))
 }
 
-// The speed setting as the multiplier `entries` and `curves` take
-// (AnimationLogic.pace: the slider's 1 is the session's base pace).
-function pace(setting) {
-    return Anim.pace(setting)
+// The multiplier `entries` and `curves` take: the session's base pace
+// (AnimationLogic.BASE_PACE), as theme/Animations.qml plays the shell's.
+function pace() {
+    return Anim.BASE_PACE
 }
 
 function pointerAnimated(mode) {

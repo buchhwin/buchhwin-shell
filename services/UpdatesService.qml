@@ -68,13 +68,6 @@ Singleton {
     readonly property var pacnew: extras.pacnew
     readonly property string pacnewNote: Logic.pacnewNote(pacnew)
     readonly property string pacdiffCommand: Logic.PACDIFF_COMMAND
-    // What the start after a core update says (scripts/updates-after-start.py,
-    // started by start-shell.sh, reads both from settings.json): "off",
-    // "problems" (only when the log or the IPC targets show some) or "always".
-    readonly property string coreCheck: ["off", "problems", "always"].indexOf(SettingsService.value("updates.coreCheck")) >= 0
-        ? SettingsService.value("updates.coreCheck") : "problems"
-    // One quiet notice with the commit subjects after the checkout moved.
-    readonly property bool whatsNew: SettingsService.value("updates.whatsNew") === true
     function openNews() { Quickshell.execDetached(["xdg-open", "https://archlinux.org/news/"]); PanelService.close("settings") }
 
     // Expanded lists on the page (kept here so IPC can open them for screenshots).

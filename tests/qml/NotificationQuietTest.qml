@@ -52,27 +52,6 @@ ShellRoot {
         T.eq(Q.reason(null), "", "no state, no reason")
         T.eq(Q.reason(with_({ shares: 1, suppressSharing: "yes" })), "", "only a real true turns a setting on")
 
-        // What came meanwhile.
-        const one = Q.withMissed({}, 4)
-        T.eq(one, { 4: true }, "one held back")
-        T.ok(Q.withMissed(one, 4) === one, "the same one twice is the same table")
-        T.eq(Q.withMissed(one, 7), { 4: true, 7: true }, "another")
-        T.ok(Q.withMissed(one, undefined) === one, "no id, no change")
-        const history = [{ id: 4 }, { id: 7 }, { id: 9 }]
-        T.eq(Q.missedCount({ 4: true, 7: true, 8: true }, history, { 4: true, 7: true, 9: true }), 2,
-             "the held ones still in the history and unread")
-        T.eq(Q.missedCount({ 4: true, 7: true }, history, { 7: true }), 1, "one read in the centre meanwhile is not said")
-        T.eq(Q.missedCount(null, history, null), 0, "nothing held, nothing said")
-        T.eq([Q.quietCause(true, "sharing"), Q.quietCause(false, "sharing"), Q.quietCause(false, "")], ["dnd", "sharing", ""],
-             "Do Not Disturb is the cause before the automatic one")
-        T.eq([Q.missedTitle(3), Q.missedTitle(1), Q.missedTitle(-2), Q.missedTitle("x")],
-             ["3 notifications", "1 notification", "0 notifications", "0 notifications"], "how many")
-        T.eq(Q.missedBody("dnd"), "Came in while Do Not Disturb was on", "the words for Do Not Disturb")
-        T.eq(Q.missedBody("sharing"), "Came in while you shared your screen", "while sharing")
-        T.eq(Q.missedBody("fullscreen"), "Came in during fullscreen", "fullscreen")
-        T.eq(Q.missedBody("game"), "Came in while you played", "a game")
-        T.eq(Q.missedBody(""), "Came in while Do Not Disturb was on", "no cause reads as Do Not Disturb")
-
         T.finish("NotificationQuietTest")
     }
 }

@@ -246,6 +246,13 @@ ShellRoot {
         // Danger starts from Nothing's red and is lifted only as far as words
         // on a card need (inksHold checks the 4.5:1).
         T.eq([Colors.accentFixed, Colors.solidOn, Colors.lookValues.dangerDark], [true, true, "#d71921"], "Nothing: the ink as accent, solid tiles, its red for danger")
+        // And for a warning (round 23, #58): the same red, measured the same
+        // way, on cards and on the black notch alike.
+        T.eq([hex(Colors.warningHue), hex(Colors.warning), hex(Colors.warningOnDark)],
+             [hex(Colors.dangerHue), hex(Colors.danger), hex(Colors.dangerOnDark)], "Nothing: a warning is its red")
+        set("light", "auto", "#ef5f67")
+        T.eq([hex(Colors.warningHue), hex(Colors.warning)], [hex(Colors.dangerHue), hex(Colors.danger)], "in the light theme too")
+        set("dark", "auto", "#ef5f67")
         T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#ffffff", "the lock's disc is white with dark ink")
         set("light", "auto", "#ef5f67")
         T.eq(hex(Colors.lockAccent), "#ffffff", "in the light theme too: never a black disc on the dark capture")
@@ -264,6 +271,7 @@ ShellRoot {
         set("dark", "auto", "#ef5f67")
         T.eq([Colors.accentFixed, Colors.solidOn, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, true, "#ffffff", "#ef5f67"],
              "Default: the swatch, solid tiles as in every look, a white knob, the accent on the lock")
+        T.eq([hex(Colors.warningHue), hex(Colors.warningOnDark)], ["#f2b84b", "#f2b84b"], "Default: the amber warning")
 
         set("dark", "auto", "#4f8ff7")
         SettingsService.set("appearance.panelOpacity", 0.74)

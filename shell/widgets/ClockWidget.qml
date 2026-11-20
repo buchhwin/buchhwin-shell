@@ -47,15 +47,17 @@ Item {
     // Context hints next to the time, only when something needs attention.
     readonly property bool showIndicators: !inGroup && SettingsService.value("desktop.clockIndicators")
     // The event hint needs the calendar while this clock can draw it; the
-    // backend no longer starts for the setting alone (CalendarService.wanted).
-    readonly property CalendarDemand calendarDemand: CalendarDemand { active: root.showIndicators && CalendarService.hintActive }
+    // backend no longer starts for the setting alone (CalendarService.wanted),
+    // and since round 23 not for the whole time the clock is shown either: a
+    // hint's demand is read now and then (CalendarService.hintTrackers).
+    readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showIndicators && CalendarService.hintActive }
     // A meeting from five minutes before its start until its end: the event
     // hint's place takes a Join glyph a click opens (CalendarService.join).
-    readonly property var joinEvent: showIndicators && CalendarService.hintActive ? CalendarService.nextJoin(clock.date) : null
+    readonly property var joinEvent: showIndicators && CalendarService.hintActive ? CalendarService.hintJoin(WallClock.minute) : null
     readonly property var indicators: {
         if (!showIndicators) return []
         const result = []
-        if (CalendarService.hintActive && root.joinEvent === null && CalendarService.upcoming(clock.date) !== null)
+        if (CalendarService.hintActive && root.joinEvent === null && CalendarService.upcoming(WallClock.minute) !== null)
             result.push({ icon: "󰸗", color: root.accentInk })
         if (HyprlandService.screencastActive) result.push({ icon: "󰹑", color: root.dangerInk })
         if (AudioService.micInUse) result.push({ icon: "󰍬", color: root.warningInk })
@@ -88,7 +90,6 @@ Item {
         + (detailShown ? detail.implicitHeight + Metrics.spaceXxs * scaleFactor : 0)
         + (secondaryShown ? secondary.implicitHeight : 0)
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
     Row {
         id: indicatorRow
@@ -142,9 +143,9 @@ Item {
         // `lineHeight` pulls the pair together so it reads as one time.
         lineHeight: root.stacked ? 0.92 : 1
         text: root.stacked
-            ? TimeFormat.hour(clock.date, SettingsService.twelveHourClock) + "\n" + TimeFormat.minute(clock.date)
-            : root.inGroup ? TimeFormat.time(clock.date, SettingsService.twelveHourClock, ":")
-            : TimeFormat.time(clock.date, SettingsService.twelveHourClock, " : ")
+            ? TimeFormat.hour(WallClock.minute, SettingsService.twelveHourClock) + "\n" + TimeFormat.minute(WallClock.minute)
+            : root.inGroup ? TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, ":")
+            : TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, " : ")
         color: root.textColor
         pixelSize: root.timeSize
         weight: root.inGroup ? Typography.semibold : Typography.clockWeight
@@ -165,9 +166,9 @@ Item {
         visible: root.detailShown
         opacity: root.sizeClass !== "small" || root.showHoverDate ? 1 : 0
         text: root.sizeClass === "medium"
-            ? DateFormat.date(clock.date, SettingsService.locale, "short", SettingsService.dateOrder, SettingsService.shortDateNumbers)
-            : root.sizeClass === "large" ? SettingsService.locale.toString(clock.date, "dddd")
-            : DateFormat.date(clock.date, SettingsService.locale, "long", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+            ? DateFormat.date(WallClock.minute, SettingsService.locale, "short")
+            : root.sizeClass === "large" ? SettingsService.locale.toString(WallClock.minute, "dddd")
+            : DateFormat.date(WallClock.minute, SettingsService.locale, "long")
         color: root.sizeClass === "large" ? root.textColor : root.mutedTextColor
         font.family: Typography.family
         font.pixelSize: (root.sizeClass === "large" ? Typography.headlineSize : Typography.bodySize) * root.scaleFactor
@@ -183,7 +184,7 @@ Item {
         width: root.width
         horizontalAlignment: root.textAlign
         visible: root.secondaryShown
-        text: DateFormat.date(clock.date, SettingsService.locale, "day", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+        text: DateFormat.date(WallClock.minute, SettingsService.locale, "day")
         color: root.mutedTextColor
         font.family: Typography.family
         font.pixelSize: Typography.titleSize * root.scaleFactor

@@ -174,8 +174,7 @@ and down to close a panel. Pinch to open the launcher.
   Quickshell's own `log.qslog` under `/run/user` or a `quickshell log -r "*.debug=true"` dump: they hold window titles,
   network names and device addresses.
 - Power: Settings › Power shows the battery's charge limit and switches it through UPower (with
-  "Charge to 100% once" for a trip), keeps Stay awake for an hour or until the charger is unplugged,
-  and can make the effects lighter on battery (no blur, reduced motion).
+  "Charge to 100% once" for a trip) and keeps Stay awake for an hour or until the charger is unplugged.
 - Something not working? `~/.local/share/buchhwin-shell/scripts/session-check.sh` checks the
   session without changing anything.
 - Settings › About › *Health* runs the same checks and the package doctor and gives the command

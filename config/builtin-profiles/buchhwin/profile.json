@@ -489,9 +489,6 @@
   "settings": {
     "appearance": {
       "theme": "dark",
-      "appsFollowTheme": false,
-      "appsAccent": false,
-      "appsRestoreOnLogout": true,
       "fontFamily": "Inter Variable",
       "monoFontFamily": "JetBrains Mono",
       "accent": "#50e2cb",
@@ -510,7 +507,6 @@
       "blurStrength": 0.5,
       "panelOpacity": 1,
       "animationMode": "full",
-      "animationSpeed": 1,
       "windowRadius": 16,
       "shellRadius": 20,
       "borderEnabled": false,
@@ -542,7 +538,6 @@
       "swipe": true,
       "panelOrigin": "below",
       "rightAction": "none",
-      "eventCount": 2,
       "bodyHeight": 34,
       "bodyRadius": 14,
       "bodyPadding": 22,
@@ -570,20 +565,17 @@
       "wallpaper": "",
       "blur": true,
       "accent": "shell",
-      "font": "shell",
-      "dateFormat": "dddd, d MMMM"
+      "font": "shell"
     },
     "notifications": {
       "popupTimeoutMs": 6000,
       "suppressFullscreen": true,
-      "suppressGames": true,
-      "dndTomorrowHour": 6
+      "suppressGames": true
     },
     "emoji": {
       "tone": 0
     },
     "launcher": {
-      "categories": true,
       "fileSearch": true,
       "searchEngine": "duckduckgo",
       "searchUrl": "",
@@ -598,8 +590,7 @@
     },
     "weather": {
       "enabled": true,
-      "unit": "celsius",
-      "refreshMinutes": 30
+      "unit": "celsius"
     },
     "input": {
       "repeatRate": 25,
@@ -615,8 +606,7 @@
       "fourDown": "none",
       "pinchIn": "launcher",
       "pinchOut": "none",
-      "naturalSwipe": true,
-      "createNew": false
+      "naturalSwipe": true
     },
     "nightLight": {
       "mode": "off",
@@ -627,9 +617,7 @@
     },
     "calendar": {
       "enabled": true,
-      "eventHint": true,
-      "hintMinutes": 15,
-      "eventColor": "accent"
+      "hintMinutes": 15
     }
   },
   "defaultApps": {

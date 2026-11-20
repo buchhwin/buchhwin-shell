@@ -1,6 +1,5 @@
 import QtQuick
 import qs.theme
-import qs.services
 import "ScrollLogic.js" as Logic
 
 // A browser's scrolling for one Flickable, ListView or GridView: a wheel
@@ -22,9 +21,10 @@ import "ScrollLogic.js" as Logic
 // every event it is shown, so a list at its end could not let the page around
 // it scroll on (tried offscreen, 16.10.).
 //
-// The way back to Qt's own scrolling: `input.browserScroll: false` in
-// settings.json for all of them, `enabled: false` for one. Disabled, this
-// receives nothing and the Flickable scrolls the way it always did.
+// The way back to Qt's own scrolling: `enabled: false` for one (one for all
+// of them in settings.json, input.browserScroll, went in round 23 - never
+// used). Disabled, this receives nothing and the Flickable scrolls the way it
+// always did.
 MouseArea {
     id: feel
 
@@ -52,7 +52,7 @@ MouseArea {
     width: view ? view.width : 0
     height: view ? view.height : 0
     z: -1
-    enabled: view !== null && view.interactive && SettingsService.value("input.browserScroll") !== false
+    enabled: view !== null && view.interactive
     // Only the wheel: presses, drags and hover belong to the rows and to the
     // Flickable's own dragging.
     acceptedButtons: Qt.NoButton

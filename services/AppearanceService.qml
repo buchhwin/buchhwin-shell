@@ -54,9 +54,7 @@ Singleton {
 
     function applyHyprland() {
         if (lockProcess) return
-        // No blur while the lighter effects on battery are on (Settings >
-        // Power); the size stays the user's, for when it comes back.
-        const blur = EffectsLogic.blurStrength(SettingsService.blurStrength, SettingsService.lightEffects === true)
+        const blur = SettingsService.blurStrength
         const blurSize = Math.round(2 + SettingsService.blurStrength * 10)
         HyprCompat.setOptions({
             "decoration:blur:enabled": blur > 0,
@@ -97,8 +95,8 @@ Singleton {
     // two configuration files are checked against.
     function applyAnimations() {
         if (lockProcess) return
-        const mode = EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true || SettingsService.focusMotion === true)
-        const pace = Anim.pace(SettingsService.animationSpeed)
+        const mode = EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.focusMotion === true)
+        const pace = Anim.pace()
         const preset = SettingsService.animationPreset
         const styles = { windows: SettingsService.windowAnimation, workspaces: SettingsService.workspaceAnimation }
         HyprCompat.configure(Commands.animationMode(Anim.entries(mode, pace, preset, styles),
@@ -160,11 +158,9 @@ Singleton {
         function onGapsInChanged() { debounce.restart() }
         function onGapsOutChanged() { debounce.restart() }
         function onAnimationModeChanged() { debounce.restart() }
-        function onAnimationSpeedChanged() { debounce.restart() }
         function onAnimationPresetChanged() { debounce.restart() }
         function onWindowAnimationChanged() { debounce.restart() }
         function onWorkspaceAnimationChanged() { debounce.restart() }
-        function onLightEffectsChanged() { debounce.restart() }
         function onFocusMotionChanged() { debounce.restart() }
         function onXwaylandSharpChanged() { debounce.restart(); root.announceX11Sizes(true) }
         function onCursorThemeChanged() { root.applyCursor() }

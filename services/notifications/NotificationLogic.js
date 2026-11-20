@@ -389,7 +389,7 @@ function dndOwner(mode, by) {
 // reads `hour` o'clock - this morning while it is still before that hour,
 // else tomorrow's. It always took the day after, so set at 00:30 it ran to
 // the morning after next: 29.5 hours of Do Not Disturb for a night. `hour`
-// is the setting (6 when it is missing). Unit tested.
+// is NotificationService's 6 (6 when it is no number). Unit tested.
 function tomorrowEnd(now, hour) {
     const current = new Date(Number(now))
     const wanted = Number(hour)

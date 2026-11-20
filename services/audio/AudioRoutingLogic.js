@@ -115,14 +115,10 @@ function outputOptions(sinks, defaultLabel) {
     return options
 }
 
-// node.name of the media popup's visualizer (cava, services/media/
-// VisualizerLogic.js NODE_NAME): it records the default output's monitor, the
-// sound that is playing, not a microphone.
-var VISUALIZER_NODE = "buchhwin-shell-visualizer"
-
-// The shell's own capture streams, which are no "microphone in use".
+// The shell's own capture stream (the input level meter), which is no
+// "microphone in use".
 function isShellCapture(name) {
-    return name === METER_NODE || name === VISUALIZER_NODE
+    return name === METER_NODE
 }
 
 // A capture stream that records an output, not a microphone (round 22):

@@ -79,12 +79,6 @@ ShellRoot {
             { id: 30, name: "Leeres Konto", icon: "folder", level: 1, selectable: false }
         ])
         T.eq(groups.map(group => group.name + ":" + group.calendars.map(item => item.id).join("+")), ["Local:2+8", "Konto:21+23"], "calendars grouped by account, empty groups dropped")
-        // Event bar colour: accent by default, the calendar's own colour on request.
-        const colored = { color: "#ff8800" }
-        const plain = { color: "" }
-        T.eq([C.eventColor(colored, "#50e2cb", "accent"), C.eventColor(colored, "#50e2cb", "calendar"),
-              C.eventColor(plain, "#50e2cb", "calendar"), C.eventColor(null, "#50e2cb", "calendar")],
-             ["#50e2cb", "#ff8800", "#50e2cb", "#50e2cb"], "event colour follows the setting")
         T.finish("CalendarTest")
     }
 }

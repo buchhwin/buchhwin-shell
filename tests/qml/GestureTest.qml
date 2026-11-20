@@ -11,7 +11,7 @@ ShellRoot {
             "gestures.enabled": true, "gestures.threeHorizontal": "workspace", "gestures.threeUp": "overview",
             "gestures.threeDown": "closePanel", "gestures.fourHorizontal": "none", "gestures.fourUp": "none",
             "gestures.fourDown": "none", "gestures.pinchIn": "launcher", "gestures.pinchOut": "none",
-            "gestures.naturalSwipe": true, "gestures.createNew": false
+            "gestures.naturalSwipe": true
         }
         const getter = overrides => path => (overrides && path in overrides) ? overrides[path] : defaults[path]
         const shell = "/home/user/.local/share/buchhwin-shell"
@@ -29,7 +29,7 @@ ShellRoot {
         T.eq(plan.slots.length, 8, "every slot is managed")
         T.eq(plan.options, { "gestures:workspace_swipe_invert": true, "gestures:workspace_swipe_create_new": false,
                              "gestures:workspace_swipe_direction_lock": true }, "workspace swipe options")
-        T.eq(G.plan(getter({ "gestures.naturalSwipe": false, "gestures.createNew": true }), shell).options["gestures:workspace_swipe_invert"], false, "natural direction off")
+        T.eq(G.plan(getter({ "gestures.naturalSwipe": false }), shell).options["gestures:workspace_swipe_invert"], false, "natural direction off")
         T.eq(G.plan(getter({ "gestures.enabled": false }), shell).gestures, [], "disabled removes all")
         T.eq(G.plan(getter({ "gestures.threeUp": "fullscreen", "gestures.fourHorizontal": "workspace" }), shell).gestures.slice(0, 3), [
             { fingers: 3, direction: "horizontal", action: "workspace" },

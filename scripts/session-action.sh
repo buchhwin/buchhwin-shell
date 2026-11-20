@@ -10,8 +10,8 @@ source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/lib/nested-guard.s
 # does not export: it hands you the nested WAYLAND_DISPLAY, signature and XDG
 # dirs. `nested_environment` recognises that session by its files as well, and
 # once recognised the whole script behaves as nested - the lock unit and its
-# directory get the -nested names, the Plasma restore is skipped, and the
-# helpers this script starts (apptheme-restore.py, lock.qml) inherit the flag.
+# directory get the -nested names, and the helpers this script starts
+# (lock.qml) inherit the flag.
 if nested_environment; then
   export BUCHHWIN_NESTED=1
 fi
@@ -208,12 +208,6 @@ case "${1:-}" in
     if lid_fallback_suspends; then systemctl suspend; fi
     ;;
   logout)
-    # Settings > Appearance "Apps follow theme" / "Use the shell accent in
-    # apps": give Plasma its colours back (only when the shell changed them and
-    # the restore option is on).
-    if [[ ${BUCHHWIN_NESTED:-0} != 1 ]]; then
-      timeout 30 python3 "$project_dir/scripts/apptheme-restore.py" || true
-    fi
     hypr_dispatch exit 'hl.dsp.exit()'
     ;;
   lock)

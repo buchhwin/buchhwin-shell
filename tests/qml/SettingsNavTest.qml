@@ -63,7 +63,7 @@ ShellRoot {
         T.eq(N.pageIds(N.rows("start menu")), ["dock", "launcher"], "the start menu: its button on the dock, its pins in the launcher")
         T.eq(N.pageIds(N.rows("angeheftet")), ["dock", "desktop", "launcher"], "German too")
         T.eq(N.pageIds(N.rows("anheften")), ["desktop", "launcher"], "the launcher's and the clipboard's German word for pinning")
-        T.eq(N.pageIds(N.rows("alacritty")), ["desktop"], "Alacritty's one process is on Desktop extras")
+        T.eq(N.pageIds(N.rows("alacritty")), [], "no Alacritty section any more (round 23: its transparency row went)")
         const sidebar = N.rows("")
         const firstOfDesktop = sidebar.findIndex(row => row.kind === "heading" && row.key === "desktop")
         T.eq([N.headingIndex(sidebar, "profiles"), N.headingIndex(sidebar, "shortcuts")], [firstOfDesktop, firstOfDesktop],

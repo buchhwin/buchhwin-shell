@@ -97,7 +97,7 @@ ShellRoot {
         T.ok(P.isProfileSetting("weather.unit") && P.isProfileSetting("input.repeatRate")
              && P.isProfileSetting("wallpaper.path") && P.isProfileSetting("lock.showAvatar"),
              "their neighbours are a profile's")
-        T.eq(["clipboard.history", "clipboard.maxItems", "input.tapToClick", "input.touchpadNaturalScroll",
+        T.eq(["clipboard.history", "clipboard.maxAgeHours", "input.tapToClick", "input.touchpadNaturalScroll",
               "input.mouseNaturalScroll", "input.sensitivity", "input.accelProfile", "input.touchpadScrollFactor",
               "input.disableWhileTyping", "autostart.apps", "autostart.system", "updates.checkHours",
               "updates.shellAuto", "drives.autoOpen", "terminal.alacrittyDaemon",
@@ -105,8 +105,8 @@ ShellRoot {
              "the clipboard history, the pointer, what the login starts, updates, drives, how Alacritty runs, "
              + "the world clock's places and the command widgets are the machine's")
         T.ok(P.isProfileSetting("input.repeatRate") && P.isProfileSetting("input.repeatDelay")
-             && P.isProfileSetting("input.browserScroll") && P.isProfileSetting("terminal.opacity"),
-             "the keys' repeat, the shell's own scrolling and the rest of the terminal stay a profile's")
+             && P.isProfileSetting("input.passthroughCitrix"),
+             "the keys' repeat and the Citrix passthrough stay a profile's")
 
         // Every entry of the two lists names a setting there is: a typo
         // ("dock.screen") would leave the real one a profile's, and nothing
@@ -119,45 +119,40 @@ ShellRoot {
         // decides. A profile's? Add it below. The machine's or the person's?
         // ProfileLogic.GLOBAL_SETTINGS and profile-export.py's DROP.
         const profileOwned = {
-            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "blurWindowsBehind", "digits", "labelFont", "appsAccent", "appsFollowTheme", "appsRestoreOnLogout",
-                         "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "dateOrder", "fontFamily", "fontScale", "iconTheme",
-                         "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners", "shortDateNumbers",
+            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "blurWindowsBehind", "digits", "labelFont",
+                         "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "fontFamily", "fontScale", "iconTheme",
+                         "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners",
                          "statusColors", "theme",
                          // What the modes owned until round 20.
-                         "blurStrength", "panelOpacity", "animationMode", "animationSpeed", "animationPreset",
+                         "blurStrength", "panelOpacity", "animationMode", "animationPreset",
                          "windowAnimation", "workspaceAnimation", "windowRadius", "shellRadius", "borderEnabled",
                          "borderSize", "gapsIn", "gapsOut"],
-            audio: ["micKeyAll"],
             bluetooth: ["batteryWarning"],
-            calendar: ["enabled", "eventColor", "eventHint", "hintMinutes"],
+            calendar: ["enabled", "hintMinutes"],
             desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "hotCorner", "launcherHeight",
-                      "launcherStyle", "launcherWidth", "mediaVisualizer", "osd", "quickHeight", "quickWidth"],
+                      "launcherStyle", "launcherWidth", "osd", "quickHeight", "quickWidth"],
             display: ["colorFilter", "colorFilterOn"],
             dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "opacity", "position", "previews",
                    "runningOn", "screens", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
             emoji: ["tone"],
-            gestures: ["createNew", "enabled", "fourDown", "fourHorizontal", "fourUp", "naturalSwipe", "pinchIn",
+            gestures: ["enabled", "fourDown", "fourHorizontal", "fourUp", "naturalSwipe", "pinchIn",
                        "pinchOut", "threeDown", "threeHorizontal", "threeUp"],
-            input: ["browserScroll", "passthroughCitrix", "repeatDelay", "repeatRate"],
-            launcher: ["categories", "codeFolders", "conversions", "exchangeRates", "fileSearch", "modeOrder", "pinned",
+            input: ["passthroughCitrix", "repeatDelay", "repeatRate"],
+            launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch", "modeOrder", "pinned",
                        "recentFiles", "searchEngine", "searchUrl", "showPinned", "windows"],
             lock: ["showAvatar", "showPowerButtons", "showStatus"],
-            login: ["accent", "blur", "dateFormat", "font", "wallpaper"],
+            login: ["accent", "blur", "font", "wallpaper"],
             network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
             notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "clickAction", "closeDelay",
                     "collapsedWidth", "displayMedia", "displayNotifications", "displayOsd", "dockDuplicates",
-                    "eventCount", "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
+                    "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
                     "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
-            notifications: ["dndTomorrowHour", "fullscreenElsewhere", "fullscreenExceptions", "missedSummary",
-                            "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
-            terminal: ["opacity"],
+            notifications: ["fullscreenExceptions", "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             timer: ["sound"],
             toasts: ["capsLock", "charger", "output", "vpn"],
-            wallpaper: ["darkPath", "folder", "intervalMinutes", "lightPath", "order", "path", "slideshow", "slideshowFolder",
-                        "slideshowSource", "themePair"],
-            weather: ["enabled", "refreshMinutes", "unit"],
-            windows: ["minimizeRequests"],
+            wallpaper: ["folder", "intervalMinutes", "order", "path", "slideshow", "slideshowFolder", "slideshowSource"],
+            weather: ["enabled", "unit"],
             workspaces: ["count", "keepEmpty", "mode", "perMonitor", "style"]
         }
         const listed = []
@@ -258,7 +253,7 @@ ShellRoot {
             // lists and the lock screen, the blur - and the machine's
             // own place and keyboard.
             SettingsService.setAll({ "appearance.panelColor": "#202020", "appearance.accent": "#aa0000",
-                                     "notch.bodyHeight": 32, "terminal.opacity": 0.6,
+                                     "notch.bodyHeight": 32, "wallpaper.intervalMinutes": 25,
                                      "weather.lat": 12.5, "input.kbLayout": "us",
                                      "power.ac.lidAction": "lock", "lock.fingerprint": "off" })
             SettingsService.set("appearance.blurStrength", 0.2)
@@ -297,7 +292,7 @@ ShellRoot {
         interval: 50
         onTriggered: {
             SettingsService.setAll({ "appearance.panelColor": "#303030", "appearance.accent": "#00aa00",
-                                     "notch.bodyHeight": 48, "terminal.opacity": 0.7,
+                                     "notch.bodyHeight": 48, "wallpaper.intervalMinutes": 35,
                                      "weather.lat": 23.5, "input.kbLayout": "fr",
                                      "power.ac.lidAction": "nothing", "lock.fingerprint": "on",
                                      "clipboard.history": false, "input.tapToClick": false,
@@ -308,7 +303,7 @@ ShellRoot {
             T.eq(SettingsService.value("appearance.panelColor"), "#202020", "its panel colour is back")
             T.eq(SettingsService.value("appearance.accent"), "#aa0000", "its accent")
             T.eq(SettingsService.value("notch.bodyHeight"), 32, "the notch's body")
-            T.eq(SettingsService.value("terminal.opacity"), 0.6, "the terminal's transparency")
+            T.eq(SettingsService.value("wallpaper.intervalMinutes"), 25, "the slideshow's interval")
             T.eq(LayoutService.notchLayout, root.homeNotch, "the notch's lists")
             T.eq(LayoutService.lockLayout, root.homeLock, "and the lock screen")
             T.eq(SettingsService.value("weather.lat"), 23.5, "the weather place stays what it is")
@@ -337,7 +332,7 @@ ShellRoot {
         interval: 50
         onTriggered: {
             const trimmed = JSON.parse(JSON.stringify(L.stateOf(LayoutService.config, root.studio)))
-            delete trimmed.settings.terminal.opacity
+            delete trimmed.settings.wallpaper.intervalMinutes
             delete trimmed.settings.dock
             delete trimmed.dock
             // As an older shell stored it: with power and the fingerprint
@@ -346,19 +341,19 @@ ShellRoot {
             older.profiles[root.studio].state.settings.power = { ac: { lidAction: "suspend" } }
             older.profiles[root.studio].state.settings.lock = { fingerprint: "auto" }
             LayoutService.config = older
-            SettingsService.setAll({ "terminal.opacity": 0.9, "dock.enabled": true, "dock.visibility": "always" })
+            SettingsService.setAll({ "wallpaper.intervalMinutes": 45, "dock.enabled": true, "dock.visibility": "always" })
             LayoutService.dockPin("org.example.App")
             T.eq(LayoutService.setActiveProfile(root.studio), true, "into Studio again")
             T.eq(SettingsService.value("appearance.panelColor"), "#303030", "its panel colour is back")
-            const opacityDefault = SettingsService.defaultOf("terminal.opacity")
-            T.eq(SettingsService.value("terminal.opacity"), opacityDefault, "a setting its state does not name is the default")
+            const intervalDefault = SettingsService.defaultOf("wallpaper.intervalMinutes")
+            T.eq(SettingsService.value("wallpaper.intervalMinutes"), intervalDefault, "a setting its state does not name is the default")
             T.eq([SettingsService.value("dock.enabled"), SettingsService.value("dock.visibility")],
                  [false, SettingsService.defaultOf("dock.visibility")], "a state from before the dock: the dock off, not Default's")
             T.eq(LayoutService.dockLayout, L.defaultDock(), "and the default dock, not Default's pins")
             T.eq([SettingsService.value("power.ac.lidAction"), SettingsService.value("lock.fingerprint")], ["nothing", "on"],
                  "a state stored with power and the fingerprint reader in it does not put them back")
             const twin = LayoutService.duplicateProfile(root.studio, "Studio copy")
-            T.eq(L.stateOf(LayoutService.config, twin).settings.terminal.opacity, opacityDefault,
+            T.eq(L.stateOf(LayoutService.config, twin).settings.wallpaper.intervalMinutes, intervalDefault,
                  "a duplicate of the profile in use takes the settings as they are now")
             // An undo step keeps only what undo puts back: the states, the
             // saved notch presets and the markers come from the config at hand.

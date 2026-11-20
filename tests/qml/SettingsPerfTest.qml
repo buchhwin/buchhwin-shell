@@ -20,10 +20,13 @@ ShellRoot {
     // Items per page, the budget; measured at round 22 (offscreen sandbox,
     // after lazy sections): theme 842, bar 1234, lockScreen 256, input 336,
     // wallpaper 925, notifications 277, power 690, launcher 400, dock 752,
-    // desktop 364. Before lazy sections theme was 1572 and bar 1563.
+    // desktop 364. Before lazy sections theme was 1572 and bar 1563. Round
+    // 23 thinned the rows (the same sandbox): theme 672, input 319,
+    // wallpaper 848, notifications 270, power 677, dock 690, desktop 332 -
+    // their budgets came down with them.
     readonly property var budgets: ({
-        theme: 1010, bar: 1480, lockScreen: 310, input: 400, wallpaper: 1110,
-        notifications: 330, power: 830, launcher: 480, dock: 900, desktop: 440
+        theme: 810, bar: 1480, lockScreen: 310, input: 385, wallpaper: 1020,
+        notifications: 325, power: 815, launcher: 480, dock: 830, desktop: 400
     })
     property var pages: Object.keys(budgets)
     property int at: 0

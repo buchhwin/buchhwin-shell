@@ -105,7 +105,10 @@ ColumnLayout {
                     label: "Slideshow"
                     ShellToggle { checked: WallpaperService.slideshow; onToggled: value => SettingsService.set("wallpaper.slideshow", value) }
                 }
+                // How it runs only while it runs: rows of choices for
+                // something that is off are rows to read past.
                 SettingRow {
+                    visible: WallpaperService.slideshow
                     label: "Interval"
                     SegmentedControl {
                         Layout.fillWidth: true
@@ -115,6 +118,7 @@ ColumnLayout {
                     }
                 }
                 SettingRow {
+                    visible: WallpaperService.slideshow
                     label: "Order"
                     SegmentedControl {
                         Layout.fillWidth: true
@@ -124,6 +128,7 @@ ColumnLayout {
                     }
                 }
                 SettingRow {
+                    visible: WallpaperService.slideshow
                     label: "Uses"
                     SegmentedControl {
                         Layout.fillWidth: true
@@ -137,7 +142,7 @@ ColumnLayout {
                     }
                 }
                 SettingRow {
-                    visible: WallpaperService.slideshowSource === "folder"
+                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "folder"
                     label: "Folder"
                     hint: "The subfolders of the wallpaper folder. Make a folder, put wallpapers in it, and the rotation can stay inside it."
                     ShellSelect {
@@ -150,7 +155,7 @@ ColumnLayout {
                 }
                 ShellText {
                     Layout.fillWidth: true
-                    visible: WallpaperService.slideshowSource === "folder"
+                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "folder"
                     text: WallpaperService.poolIsFallback
                         ? "That folder has no images, so the slideshow uses every one."
                         : WallpaperService.pool.length + " images in " + (WallpaperService.slideshowFolder.length
@@ -162,7 +167,7 @@ ColumnLayout {
                 // empty.
                 ShellText {
                     Layout.fillWidth: true
-                    visible: WallpaperService.slideshowSource === "chosen"
+                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
                     text: WallpaperService.poolIsFallback
                         ? "Nothing chosen yet, so the slideshow uses every image. Tick images below."
                         : WallpaperService.slideshowCount + " of " + WallpaperService.images.length + " images in the slideshow"
@@ -170,7 +175,7 @@ ColumnLayout {
                 }
                 ShellText {
                     Layout.fillWidth: true
-                    visible: WallpaperService.slideshowSource === "favourites" && WallpaperService.poolIsFallback
+                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "favourites" && WallpaperService.poolIsFallback
                     text: "No favorites yet, so the slideshow uses every image."
                     role: "small"; muted: true; wrapMode: Text.Wrap
                 }
@@ -212,71 +217,6 @@ ColumnLayout {
                             title: modelData
                             onClicked: WallpaperService.setFolder(SettingsService.expandHome(modelData))
                         }
-                    }
-                }
-            }
-        }
-        // A wallpaper for each theme (WallpaperService.themePair): it follows
-        // Colors.dark, so Automatic swaps the picture with the panels.
-        SettingsSection {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignTop
-            title: "Light and dark"
-
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "A wallpaper for each theme"
-                hint: "While this is on, the wallpaper you pick is kept for the theme you are in."
-                    + (WallpaperService.slideshow ? " Not while the slideshow runs." : "")
-                ShellToggle {
-                    checked: WallpaperService.themePair
-                    onToggled: value => SettingsService.set("wallpaper.themePair", value)
-                }
-            }
-            SettingRow {
-                visible: WallpaperService.themePair
-                Layout.fillWidth: true
-                label: "Light theme"
-                hint: WallpaperService.lightPath.length ? Logic.displayName(WallpaperService.lightPath) : "The shared wallpaper until one is picked"
-                RowLayout {
-                    spacing: Metrics.spaceSm
-                    ShellButton {
-                        compact: true
-                        text: "Use current"
-                        enabledState: WallpaperService.current.length > 0
-                        onClicked: WallpaperService.setThemeWallpaper(false, WallpaperService.current)
-                    }
-                    ShellButton {
-                        compact: true
-                        variant: "ghost"
-                        icon: Icons.reset
-                        toolTip: "Back to the shared wallpaper"
-                        visible: WallpaperService.lightPath.length > 0
-                        onClicked: WallpaperService.setThemeWallpaper(false, "")
-                    }
-                }
-            }
-            SettingRow {
-                visible: WallpaperService.themePair
-                Layout.fillWidth: true
-                label: "Dark theme"
-                hint: WallpaperService.darkPath.length ? Logic.displayName(WallpaperService.darkPath) : "The shared wallpaper until one is picked"
-                RowLayout {
-                    spacing: Metrics.spaceSm
-                    ShellButton {
-                        compact: true
-                        text: "Use current"
-                        enabledState: WallpaperService.current.length > 0
-                        onClicked: WallpaperService.setThemeWallpaper(true, WallpaperService.current)
-                    }
-                    ShellButton {
-                        compact: true
-                        variant: "ghost"
-                        icon: Icons.reset
-                        toolTip: "Back to the shared wallpaper"
-                        visible: WallpaperService.darkPath.length > 0
-                        onClicked: WallpaperService.setThemeWallpaper(true, "")
                     }
                 }
             }

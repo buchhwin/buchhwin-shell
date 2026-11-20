@@ -34,11 +34,10 @@ Item {
     // it at the right - in the danger ink on a weekend, as a calendar marks
     // Sundays - and the month as a small caption under it.
     readonly property bool cardFace: !vertical && Typography.digitStyle === "dots" && (sizeClass === "medium" || sizeClass === "large")
-    readonly property bool weekend: clock.date.getDay() === 0 || clock.date.getDay() === 6
+    readonly property bool weekend: WallClock.minute.getDay() === 0 || WallClock.minute.getDay() === 6
     implicitWidth: vertical ? stack.implicitWidth : cardFace ? card.implicitWidth : label.implicitWidth
     implicitHeight: vertical ? stack.implicitHeight : cardFace ? card.implicitHeight : label.implicitHeight
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
     Column {
         id: card
@@ -46,7 +45,7 @@ Item {
         spacing: Metrics.spaceXs
         Text {
             anchors.right: parent.right
-            text: SettingsService.locale.toString(clock.date, "ddd")
+            text: SettingsService.locale.toString(WallClock.minute, "ddd")
             color: root.weekend ? (root.onDark ? Colors.dangerOnDark : Colors.danger) : root.mutedTextColor
             font.family: Typography.labelFamily
             font.pixelSize: Typography.captionSize * root.scaleFactor
@@ -57,13 +56,13 @@ Item {
             renderType: Typography.renderType
         }
         DigitText {
-            text: SettingsService.locale.toString(clock.date, "d")
+            text: SettingsService.locale.toString(WallClock.minute, "d")
             color: root.textColor
             pixelSize: (root.sizeClass === "large" ? Typography.dateCardLarge : Typography.dateCard) * root.scaleFactor
             heavy: true
         }
         Text {
-            text: SettingsService.locale.toString(clock.date, "MMMM")
+            text: SettingsService.locale.toString(WallClock.minute, "MMMM")
             color: root.mutedTextColor
             font.family: Typography.labelFamily
             font.pixelSize: Typography.captionSize * root.scaleFactor
@@ -77,7 +76,7 @@ Item {
     Text {
         id: label
         visible: !root.vertical && !root.cardFace
-        text: DateFormat.date(clock.date, SettingsService.locale, (root.sizeClass === "small" || root.sizeClass === "icon") ? "short" : "long", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+        text: DateFormat.date(WallClock.minute, SettingsService.locale, (root.sizeClass === "small" || root.sizeClass === "icon") ? "short" : "long")
         color: root.textColor
         font.family: Typography.family
         font.pixelSize: (root.sizeClass === "large" ? Typography.headlineSize
@@ -96,7 +95,7 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: SettingsService.locale.toString(clock.date, "ddd")
+            text: SettingsService.locale.toString(WallClock.minute, "ddd")
             color: root.mutedTextColor
             font.family: Typography.family
             font.pixelSize: Typography.smallSize * root.scaleFactor
@@ -106,7 +105,7 @@ Item {
         // The day in the look's digits, as the card face draws it (round 22).
         DigitText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: SettingsService.locale.toString(clock.date, "d")
+            text: SettingsService.locale.toString(WallClock.minute, "d")
             color: root.textColor
             pixelSize: Typography.bodyLargeSize * root.scaleFactor
             weight: Typography.semibold

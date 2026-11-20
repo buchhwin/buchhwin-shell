@@ -136,6 +136,9 @@ ShellPanel {
     property var pendingResume: null
     // Set by the three ways out that mean "throw it away".
     property bool discard: false
+    // A kept form, or a save still on its way, keeps the editor built while
+    // it is closed (ShellPanel.holdsInput): let go, the form would be gone.
+    holdsInput: kept !== null || saving
 
     function closeAndDiscard() {
         discard = true
@@ -263,11 +266,11 @@ ShellPanel {
             subtitle: {
                 if (root.details && !root.editing) {
                     const event = root.event
-                    const day = DateFormat.date(event.start, SettingsService.locale, "long", SettingsService.dateOrder)
+                    const day = DateFormat.date(event.start, SettingsService.locale, "long")
                     return day + " · " + CalendarService.formatRange(event)
                 }
                 const date = Draft.parseDate(root.draft.date)
-                return date ? DateFormat.date(date, SettingsService.locale, "year", SettingsService.dateOrder) : "Choose a date"
+                return date ? DateFormat.date(date, SettingsService.locale, "year") : "Choose a date"
             }
         }
 

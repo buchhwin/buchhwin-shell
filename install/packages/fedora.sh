@@ -72,7 +72,7 @@ extras=(
                               # NOT switched; system-install.sh --use-sddm does
                               # that, on purpose and separately)
   python3-kf6-kcoreaddons python3-kf6-kcalendarcore  # writing calendar events
-  cmatrix cava                # terminal extras; cava draws the visualizer
+  cmatrix cava                # terminal extras
 )
 
 # Without these, Super+B and Super+E point at nothing on a fresh system.

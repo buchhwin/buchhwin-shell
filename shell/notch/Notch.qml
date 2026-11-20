@@ -160,7 +160,7 @@ Variants {
         readonly property var pageContent: page > 0
             ? { kind: "page", icon: MprisService.artUrl.length ? "" : (MprisService.playing ? Icons.play : Icons.pause),
                 iconSource: MprisService.artUrl, title: MprisService.title, subtitle: MprisService.artist }
-            : page < 0 ? Object.assign({ kind: "page", icon: "\u{f00ed}" }, window.dayPage(pageClock.date))
+            : page < 0 ? Object.assign({ kind: "page", icon: "\u{f00ed}" }, window.dayPage(WallClock.minute))
             : null
         function dayPage(now) {
             const next = CalendarService.remainingToday(now).find(event => !event.allDay)
@@ -168,14 +168,13 @@ Variants {
             // page says Join, and a click on it joins (below).
             const meeting = CalendarService.nextJoin(now)
             const found = meeting ? CalendarService.meetingFor(meeting) : null
-            const page = { title: DateFormat.date(now, SettingsService.locale, "long", SettingsService.dateOrder, SettingsService.shortDateNumbers),
+            const page = { title: DateFormat.date(now, SettingsService.locale, "long"),
                            subtitle: found ? found.label + " \u00b7 " + meeting.title + " \u00b7 " + CalendarService.formatRange(meeting)
                                : next ? next.title + " \u00b7 " + CalendarService.formatRange(next) : "Nothing else today",
                            join: meeting }
             if (found) page.icon = Icons.join
             return page
         }
-        SystemClock { id: pageClock; precision: SystemClock.Minutes; enabled: window.page < 0 && WallClock.ticking }
         readonly property CalendarDemand calendarDemand: CalendarDemand { active: window.page < 0 }
         readonly property real pageWidth: Math.max(collapsedWidth,
             Math.min(Metrics.notchMaxExpandedWidth, pageLoader.item ? pageLoader.item.implicitWidth : collapsedWidth))

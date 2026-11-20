@@ -3,9 +3,11 @@
 // Settings of features the shell no longer has - the assistant, the share
 // picker, screen recording, the session apps and the terminal page's
 // generated prompt and kitty look (round 19), the automatic mode switching
-// (round 20) - are dropped from settings.json
-// and from a profile's stored state as they are read
-// (LayoutLogic.migrateSettings). SettingsService drops an unknown key on its
+// (round 20), the rows Settings lost in round 23 - are dropped from
+// settings.json and from a profile's stored state as they are read
+// (LayoutLogic.migrateSettings; a stored state also as layout.json is
+// sanitized, LayoutLogic.sanitizeProfileState, so it is written back without
+// them). SettingsService drops an unknown key on its
 // next write anyway; a state in layout.json is written back as it was and
 // would carry them for good, and a switch into it would be refused one key
 // at a time. A whole group goes by its name, a key inside a kept group by
@@ -26,7 +28,28 @@ var REMOVED = ["assistant", "sharePicker", "recording", "autostart.workAtLogin",
                // Round 20: the command widgets are gone.
                "commandWidgets",
                // Round 21: Hyprland moves the Settings window.
-               "desktop.settingsMoveX", "desktop.settingsMoveY"]
+               "desktop.settingsMoveX", "desktop.settingsMoveY",
+               // Round 23, Settings thinned. Features nobody used, gone with
+               // their code: apps following the theme, the media popup's
+               // visualizer, a wallpaper for each theme, the summary after Do
+               // Not Disturb, a new workspace past the last one, the lighter
+               // effects on battery.
+               "appearance.appsFollowTheme", "appearance.appsAccent", "appearance.appsRestoreOnLogout",
+               "desktop.mediaVisualizer", "wallpaper.themePair", "wallpaper.lightPath", "wallpaper.darkPath",
+               "notifications.missedSummary", "gestures.createNew", "power.battery.effects", "power.ac.effects",
+               // One switch for the hint beside the clock (desktop.clockIndicators).
+               "calendar.eventHint",
+               // Rows out, their default for good: Alacritty's transparency
+               // (0.8), the date's order and numbers (the language's), the
+               // event colour (the accent), the login screen's date (the
+               // theme's own).
+               "terminal.opacity", "appearance.dateOrder", "appearance.shortDateNumbers", "calendar.eventColor",
+               "login.dateFormat",
+               // Keys without a row, at their default everywhere.
+               "launcher.categories", "appearance.animationSpeed", "notch.eventCount",
+               "notifications.dndTomorrowHour", "notifications.fullscreenElsewhere", "updates.coreCheck",
+               "updates.whatsNew", "weather.refreshMinutes", "clipboard.maxItems", "audio", "input.browserScroll",
+               "windows"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

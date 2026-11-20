@@ -404,9 +404,9 @@ mv "$sandbox/xdg-open.kept" "$sys/xdg-open"
 
 # ---- scripts/launch-alacritty.sh -------------------------------------------------
 # The account's Alacritty with the shell's terminal opacity on top (for every
-# cell background, not only the default one), in its own scope; the default
-# without a setting, and nothing but a number in [0, 1] reaches the command
-# line. A process of its own here: no display to name a daemon after, or the
+# cell background, not only the default one), in its own scope; 0.8 whatever
+# settings.json says (terminal.opacity lost its row in round 23). A process
+# of its own here: no display to name a daemon after, or the
 # daemon switched off (terminal.alacrittyDaemon); the daemon's cases follow.
 stub alacritty
 cfg="$sandbox/alacritty-cfg"; mkdir -p "$cfg/buchhwin-shell"
@@ -418,12 +418,8 @@ if command -v jq >/dev/null 2>&1; then
   printf '{ "terminal": { "opacity": 0.65, "alacrittyDaemon": false } }\n' > "$cfg/buchhwin-shell/settings.json"
   : > "$calls"
   WAYLAND_DISPLAY=wayland-9 XDG_CONFIG_HOME="$cfg" "$project_dir/scripts/launch-alacritty.sh"
-  check 'grep -q "^alacritty -o window.opacity=0.65 -o colors.transparent_background_colors=true$" "$calls" && ! grep -qE -- "--daemon| msg " "$calls"' \
-    "the opacity follows the setting, and the daemon switched off is a process of its own"
-  printf '{ "terminal": { "opacity": "1; rm -rf ~", "alacrittyDaemon": false } }\n' > "$cfg/buchhwin-shell/settings.json"
-  : > "$calls"
-  WAYLAND_DISPLAY=wayland-9 XDG_CONFIG_HOME="$cfg" "$project_dir/scripts/launch-alacritty.sh"
-  check 'grep -q "^alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true$" "$calls"' "anything but a number falls back to 0.8"
+  check 'grep -q "^alacritty -o window.opacity=0.8 -o colors.transparent_background_colors=true$" "$calls" && ! grep -qE -- "--daemon| msg " "$calls"' \
+    "a stored opacity is not read any more, and the daemon switched off is a process of its own"
 fi
 check 'grep -q "Alacritty.desktop) exec \"\$project_dir/scripts/launch-alacritty.sh\"" "$project_dir/scripts/launch-default.sh"' \
   "the session's default terminal goes through it"

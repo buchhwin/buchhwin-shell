@@ -58,12 +58,12 @@ ShellRoot {
     // the saved monitor settings; the battery warnings; input; the clipboard
     // history; the wallpaper's accent and Focus; night light; autostart; drive
     // notifications; the custom shortcuts and the touchpad gestures; the
-    // update check; apps following the theme; the weather place by IP;
+    // update check; the weather place by IP;
     // minimized windows coming back. Every other service waits for the panel
     // or the key that asks for it (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
                                   InputService, ClipboardService, AdaptiveService, NightLightService, AutostartService,
-                                  DrivesService, ShortcutService, GestureService, UpdatesService, AppThemeService, SessionService,
+                                  DrivesService, ShortcutService, GestureService, UpdatesService, SessionService,
                                   LocationService, MinimizeService]
     // A color filter chosen before is put back at the start; without one the
     // zoom and filter service is not made until a key or a panel asks for it.
@@ -90,10 +90,12 @@ ShellRoot {
 
     Launcher {}
     // The panels in a LazyLoader on `PanelService.demanded` are built on their
-    // first open and kept for the rest of the session: a panel is built at the
-    // start whether it opens or not (testing.md pitfall 101), and these are
-    // opened rarely or never in a session - Settings, the dialogs, the power
-    // menu, the shortcut sheet, the pickers, the history panels. Built at the
+    // first open and kept until they have been closed for a few minutes
+    // (PanelService.releaseAfterMs, round 23; never while one holds a typed
+    // form): a panel is built at the start whether it opens or not
+    // (testing.md pitfall 101), and these are opened rarely or never in a
+    // session - Settings, the dialogs, the power menu, the shortcut sheet,
+    // the pickers, the history panels. Built at the
     // start, ten of them held 13.6 MB nested (19.10.); built on the first
     // open, they add their build to it once - some 40 ms for Settings, 10-20
     // for the event editor and the power menu, a few for the others (offscreen,
@@ -363,11 +365,6 @@ ShellRoot {
     IpcHandler {
         id: settingsIpc
         target: "settings"
-        // The slider's value (0.5-2, 1 = the base pace), for the active mode.
-        function setAnimationSpeed(speed: real): bool {
-            if (!isFinite(speed) || speed < AnimationLogic.SPEED_MIN || speed > AnimationLogic.SPEED_MAX) return false
-            return SettingsService.set("appearance.animationSpeed", Math.round(speed * 20) / 20)
-        }
         // The character of the motion: balanced, snappy, bouncy or smooth, for the active mode.
         function setAnimationPreset(name: string): bool {
             return AnimationLogic.PRESET_NAMES.indexOf(name) >= 0 && SettingsService.set("appearance.animationPreset", name)
@@ -421,14 +418,6 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "appTheme"
-        // Commands for KDE/GTK apps (Settings > Appearance); test sessions only
-        // log them. Returns JSON with the plan, current and saved values.
-        function plan(): string { return AppThemeService.planJson() }
-        function refresh(): void { AppThemeService.refresh() }
-    }
-
-    IpcHandler {
         id: dashboardIpc
         target: "dashboard"
         function toggle(): void { PanelService.toggle("dashboard") }
@@ -479,8 +468,8 @@ ShellRoot {
         function get(): string { return PanelService.active }
     }
 
-    // The newer widgets, for checks: the tray, the command widgets, the
-    // sensors and the media popup's visualizer. Counts, flags and numbers -
+    // The newer widgets, for checks: the tray, the command widgets and the
+    // sensors. Counts, flags and numbers -
     // never an app's name, a command or what it printed.
     IpcHandler {
         target: "widgets"
@@ -491,7 +480,6 @@ ShellRoot {
             return item ? TrayService.openMenu(item, {}) : false
         }
         function sensors(): string { return JSON.stringify(SystemStatsService.sensorStatus()) }
-        function visualizer(): string { return JSON.stringify(MprisService.visualizerStatus()) }
     }
 
     IpcHandler {
@@ -753,8 +741,7 @@ ShellRoot {
                                     preview: UpdatesService.preview, checkHours: UpdatesService.checkHours,
                                     notify: UpdatesService.notifyEnabled,
                                     core: UpdatesService.corePackages.length, news: UpdatesService.news.length,
-                                    pacnew: UpdatesService.pacnew.length, coreCheck: UpdatesService.coreCheck,
-                                    whatsNew: UpdatesService.whatsNew,
+                                    pacnew: UpdatesService.pacnew.length,
                                     shell: { known: UpdatesService.shell.known, repo: UpdatesService.shell.repo,
                                              behind: UpdatesService.shell.behind, ahead: UpdatesService.shell.ahead,
                                              dirty: UpdatesService.shell.dirty, updatable: UpdatesService.shellUpdatable,
@@ -927,8 +914,7 @@ ShellRoot {
         function get(): string {
             return JSON.stringify({ open: PanelService.isOpen("wallpaperPicker"),
                                     images: WallpaperService.images.length,
-                                    favourites: WallpaperService.favourites.length,
-                                    themePair: WallpaperService.themePair, themeSide: WallpaperService.themeSide })
+                                    favourites: WallpaperService.favourites.length })
         }
     }
 
@@ -1170,17 +1156,10 @@ ShellRoot {
         function chargeOnce(): bool { return PowerService.chargeOnce() }
         function cancelChargeOnce(): bool { return PowerService.cancelChargeOnce() }
         function refreshChargeLimit(): void { PowerService.refreshChargeLimit() }
-        // Lighter effects as if their power source applied: keep, light, or
-        // "" to follow the source again - for a nested session, which cannot
-        // unplug the host.
-        function previewEffects(value: string): void {
-            PowerService.effectsPreview = ["keep", "light"].indexOf(value) >= 0 ? value : ""
-        }
         function get(): string {
             const settings = name => ({ screenOff: PowerService.sourceValue(name, "screenOffMinutes"), lock: PowerService.sourceValue(name, "lockMinutes"),
                                         suspend: PowerService.sourceValue(name, "suspendMinutes"), dim: PowerService.sourceValue(name, "dimBeforeScreenOff"),
-                                        lid: PowerService.sourceValue(name, "lidAction"), profile: PowerService.sourceValue(name, "profile"),
-                                        effects: PowerService.sourceValue(name, "effects") })
+                                        lid: PowerService.sourceValue(name, "lidAction"), profile: PowerService.sourceValue(name, "profile") })
             return JSON.stringify({ source: PowerService.source, hasBattery: PowerService.hasBattery,
                                     screenOff: IdleService.screenOffMinutes, lock: IdleService.lockMinutes, suspend: IdleService.suspendMinutes,
                                     dim: IdleService.dimBeforeScreenOff, lid: IdleService.lidAction, profileChoice: PowerService.profileChoice,
@@ -1190,7 +1169,7 @@ ShellRoot {
                                     chargeLimit: PowerService.chargeLimit, chargeLimitLabel: PowerService.chargeLimitLabel,
                                     chargeOnce: PowerService.chargeOnceActive, chargeWritable: PowerService.chargeWritable,
                                     chargeError: PowerService.chargeLimitError, stateLabel: PowerService.stateLabel,
-                                    lightEffects: PowerService.lightEffects, animationMode: Animations.mode,
+                                    animationMode: Animations.mode,
                                     realSession: IdleService.realSession,
                                     battery: settings("battery"), ac: settings("ac") })
         }
@@ -1384,8 +1363,7 @@ ShellRoot {
                                     routingTrackers: AudioService.routingTrackers, meterTrackers: AudioService.meterTrackers,
                                     meterRunning: AudioService.meterRunning, micInUse: AudioService.micInUse,
                                     level: AudioService.inputLevel, talking: AudioService.talking,
-                                    sources: AudioService.sources.length, micKeyAll: AudioService.micKeyAll,
-                                    micMuted: AudioService.micMuted })
+                                    sources: AudioService.sources.length, micMuted: AudioService.micMuted })
         }
     }
 
@@ -1425,8 +1403,8 @@ ShellRoot {
     }
 
     DashboardPanel {}
-    // The event editor keeps an unsaved draft in itself, one more reason it
-    // stays once built.
+    // The event editor keeps an unsaved draft in itself: it stays built
+    // while it holds one (EventEditor's holdsInput).
     LazyLoader { source: PanelService.demanded.eventEditor === true ? "shell/dashboard/EventEditor.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.wifiPassword === true ? "shell/network/WifiDialog.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.pairing === true ? "shell/bluetooth/PairingDialog.qml" : ""; active: source.length > 0 }

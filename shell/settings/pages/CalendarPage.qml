@@ -277,43 +277,6 @@ ColumnLayout {
         }
     }
 
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Event colors"
-        hint: "The bar next to an event in the dashboard, the notch and the widgets."
-
-        SettingRow {
-            label: "Color"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("calendar.eventColor")
-                options: [{ value: "accent", label: "Accent" }, { value: "calendar", label: "Calendar" }]
-                onSelected: value => SettingsService.set("calendar.eventColor", value)
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Hint next to the clock"
-        hint: "Shows a calendar icon next to the clock shortly before an event (when hints next to the clock are on)."
-
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "calendar.eventHint"
-            label: "Show upcoming events"
-        }
-        SettingRow {
-            label: "Lead time"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.value("calendar.hintMinutes"))
-                options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
-                onSelected: value => SettingsService.set("calendar.hintMinutes", parseInt(value))
-            }
-        }
-    }
-
     // The weather: its place and how it shows, beside the calendar it shares
     // the dashboard and the clock's hints with.
     WeatherSection { Layout.fillWidth: true }

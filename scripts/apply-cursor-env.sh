@@ -108,11 +108,11 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 
 # Rewrite only the two cursor keys and keep the rest of the file. One backup,
-# `settings.ini.buchhwin-backup`, holds the first version this script changed
-# (the rule scripts/app-scroll.py follows); a fresh timestamped copy per change
-# only piled up files nobody would ever restore. The replacement is written
-# beside the file, with the file's mode, and moved into place - and it is
-# removed again should the script die before the move.
+# `settings.ini.buchhwin-backup`, holds the first version this script changed;
+# a fresh timestamped copy per change only piled up files nobody would ever
+# restore. The replacement is written beside the file, with the file's mode,
+# and moved into place - and it is removed again should the script die before
+# the move.
 tmp=""
 trap '[[ -n $tmp ]] && rm -f -- "$tmp"' EXIT
 for version in 3 4; do

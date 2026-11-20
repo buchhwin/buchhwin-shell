@@ -2,7 +2,6 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import "appearance/AnimationLogic.js" as AnimationLogic
 import "LayoutLogic.js" as LayoutLogic
 import "lock/LockLogic.js" as LockLogic
 
@@ -22,11 +21,6 @@ Singleton {
             // "" is KDE's ([Icons] Theme), else by the panels. Read once by
             // start-shell.sh: a change restarts the shell (SessionService).
             "iconTheme": "",
-            // KDE/GTK apps follow the theme (AppThemeService, real session only).
-            "appsFollowTheme": false,
-            // KDE apps use the shell accent (AppThemeService, real session only).
-            "appsAccent": false,
-            "appsRestoreOnLogout": true,
             "fontFamily": "Inter Variable",
             "monoFontFamily": "JetBrains Mono",
             "accent": "#4f8ff7", // style: the default the user can change, not a look
@@ -62,10 +56,6 @@ Singleton {
             "panelScrim": true,
             "panelColor": "auto",
             "blurStrength": 0.5,
-            // How fast every animation runs, the shell's and the
-            // compositor's. 1 is the designed speed; the mode above still
-            // decides whether things move at all and how far.
-            "animationSpeed": 1.0,
             // The character of the motion (AnimationLogic.PRESETS: balanced
             // is the session as tuned, snappy, bouncy, smooth), how a window
             // comes and goes and how workspaces change - Hyprland's style
@@ -87,12 +77,6 @@ Singleton {
             // The shell could only ever show 24 hours before this, whatever
             // the locale said - the date followed it, the time did not.
             "clockFormat": "locale",
-            // The order of day and month in every date (DateFormat.js): "locale"
-            // as the language writes it, or "dayMonth" / "monthDay" with the
-            // language's words. Short dates in numbers ("Mon 19.10.") where a
-            // date has little room.
-            "dateOrder": "locale",
-            "shortDateNumbers": false,
             // What "auto" follows: "clock" (dark from 19:00 to 07:00) or "sun"
             // (sunset to sunrise at the weather place, SunService).
             "autoTheme": "clock"
@@ -125,11 +109,7 @@ Singleton {
             // its places as tz names, one comma-string ("Europe/London,
             // Asia/Tokyo") because the file cannot hold a list. The machine's
             // (ProfileLogic.GLOBAL_SETTINGS), like the weather's place.
-            "worldClocks": "",
-            // Bars that move with the music in the open media popup (cava,
-            // VisualizerLogic). Off: a surface redrawn on every frame is a
-            // look, not a fix, and the user turns it on.
-            "mediaVisualizer": false
+            "worldClocks": ""
         },
         // Desktop mode "notch" (shell/notch): exclusive zone, fullscreen and hover.
         "notch": {
@@ -173,7 +153,6 @@ Singleton {
             // Glyphs that show a state (charging, low, unread) keep its colour.
             "accentGlyphs": "off",
             "rightAction": "none",
-            "eventCount": 2,
             // The collapsed body: how tall it is, how round its bottom corners
             // are and how much air the strip keeps at both ends. These are the
             // theme's tokens (Metrics.notchHeight / notchRadius / notchPadding,
@@ -236,12 +215,7 @@ Singleton {
             // folder, the favourites, or a list the user picks. It replaced a
             // boolean that made favourites do two jobs at once.
             "slideshowSource": "all",
-            "slideshowFolder": "",
-            // A wallpaper for each theme (WallpaperLogic.themePath): off, and a
-            // side without a picture shows `path`.
-            "themePair": false,
-            "lightPath": "",
-            "darkPath": ""
+            "slideshowFolder": ""
         },
         "login": {
             // Which wallpaper the greeter shows. Empty means "whatever the
@@ -250,8 +224,7 @@ Singleton {
             "wallpaper": "",
             "blur": true,
             "accent": "shell",
-            "font": "shell",
-            "dateFormat": "dddd, d MMMM"
+            "font": "shell"
         },
         "notifications": {
             "popupTimeoutMs": 6000,
@@ -264,18 +237,12 @@ Singleton {
             // Window classes whose fullscreen window lets popups through
             // (QuietLogic.classList): a Citrix desktop is a workplace.
             "fullscreenExceptions": "Wfica",
-            // A fullscreen window on the focused screen sends the popups to
-            // a screen without one instead of holding them back.
-            "fullscreenElsewhere": true,
-            // One notice when the quiet ends: how many came meanwhile.
-            "missedSummary": false,
             // A short sound for a popup that is shown (pw-play, the
             // freedesktop sound theme).
             "sounds": false,
             // The newest 50 kept in a file only the user can read, across a
             // restart; the machine's (ProfileLogic.GLOBAL_SETTINGS).
-            "keepHistory": false,
-            "dndTomorrowHour": 6
+            "keepHistory": false
         },
         "emoji": {
             "tone": 0
@@ -319,15 +286,6 @@ Singleton {
             "directScanout": false
         },
         "launcher": {
-            // Where the app categories go is a layout question now (the
-            // `launcher` surface in layout.json) and this key has no UI any
-            // more. It stays until the one-shot that reads it has certainly
-            // run everywhere: this file rebuilds stored objects from the keys
-            // below, so taking it out now would strip it on the first
-            // unrelated write and a session that had the sidebar off would
-            // never be adopted. Same reason the notch's four booleans outlived
-            // their own adoption.
-            "categories": true,
             "fileSearch": true,
             "searchEngine": "duckduckgo",
             "searchUrl": "",
@@ -388,7 +346,8 @@ Singleton {
             "runningOn": "all",
             // A click on the app in front: "cycle" to its next window (the
             // dock as it was), or "minimize" it as a Windows or KDE taskbar
-            // does - the Taskbar preset's (DockLogic.clickPlan).
+            // does - the Taskbar preset's (DockLogic.clickPlan). Set by the
+            // presets and `dock setOption`; no row since round 23.
             "activeClick": "cycle",
             // Off until Settings > Dock turns them on: unread counts on the
             // icons (a web app's from its title, else its unread
@@ -398,13 +357,6 @@ Singleton {
             "badges": false,
             "previews": false,
             "wheelVolume": false
-        },
-        // Minimized windows (services/MinimizeService.qml): an app's own
-        // minimize button minimizes its window when Hyprland reports the
-        // request - 0.56.2 reports none from GTK or XWayland apps (testing.md
-        // pitfall 149). Per profile.
-        "windows": {
-            "minimizeRequests": true
         },
         "autostart": {
             "apps": "",
@@ -421,10 +373,6 @@ Singleton {
             "securityKey": "auto"
         },
         "terminal": {
-            // The transparency of the session's terminal: Alacritty takes it from
-            // scripts/launch-alacritty.sh, which reads this with jq and lays
-            // it over the account's own file.
-            "opacity": 0.8,
             // A new Alacritty window comes from one running Alacritty
             // (`alacritty msg create-window` into an `alacritty --daemon`)
             // rather than from a process of its own each time - faster, one
@@ -439,9 +387,9 @@ Singleton {
         },
         "clipboard": {
             "history": true,
-            "maxItems": 200,
             // Both off is how the history always behaved: kept across logins,
-            // and an entry kept until maxItems pushes it out. maxAgeHours is
+            // and an entry kept until the newest 200 push it out
+            // (ClipboardService.maxItems). maxAgeHours is
             // one of ClipboardLogic.AGE_CHOICES, 0 for no limit.
             "forgetAtLogout": false,
             "maxAgeHours": 0
@@ -465,12 +413,6 @@ Singleton {
         "bluetooth": {
             "batteryWarning": true
         },
-        // The microphone key mutes every microphone and, pressed again, turns
-        // back on the ones it muted (AudioService.micKey); false: the default
-        // input only, as before.
-        "audio": {
-            "micKeyAll": true
-        },
         // Short messages on the OSD for state changes (shell/osd/Osd.qml),
         // each off unless turned on in Settings > Desktop.
         "toasts": {
@@ -491,8 +433,7 @@ Singleton {
             "locationName": "",
             "lat": 0,
             "lon": 0,
-            "unit": "celsius",
-            "refreshMinutes": 30
+            "unit": "celsius"
         },
         "input": {
             "kbLayout": "de",
@@ -504,12 +445,6 @@ Singleton {
             "mouseNaturalScroll": false,
             "touchpadNaturalScroll": true,
             "touchpadScrollFactor": 1.0,
-            // The shell's own lists scroll as far as a browser does: 120 px a
-            // wheel notch, a swipe twice the touchpad's pixels and a short
-            // fling (ScrollFeel). false is Qt's own scrolling again
-            // (72 px a notch, the touchpad one to one) - the way back, one
-            // line in settings.json.
-            "browserScroll": true,
             "tapToClick": true,
             "disableWhileTyping": true,
             // Every key to a Citrix session in full screen while it has the
@@ -529,8 +464,7 @@ Singleton {
             "fourDown": "none",
             "pinchIn": "launcher",
             "pinchOut": "none",
-            "naturalSwipe": true,
-            "createNew": false
+            "naturalSwipe": true
         },
         "nightLight": {
             "mode": "off",
@@ -559,10 +493,7 @@ Singleton {
                 "suspendMinutes": 15,
                 "dimBeforeScreenOff": true,
                 "lidAction": "suspend",
-                "profile": "powerSaver",
-                // "light": no blur and reduced motion while this set applies
-                // (services/power/EffectsLogic.js); off until measured.
-                "effects": "keep"
+                "profile": "powerSaver"
             },
             "ac": {
                 "screenOffMinutes": 10,
@@ -571,18 +502,17 @@ Singleton {
                 "suspendMinutes": 0,
                 "dimBeforeScreenOff": true,
                 "lidAction": "suspend",
-                "profile": "balanced",
-                "effects": "keep"
+                "profile": "balanced"
             }
         },
         "calendar": {
             "enabled": true,
-            "eventHint": true,
+            // The calendar icon beside the clock this long before an event,
+            // while Settings > Desktop extras' hints next to the clock are on.
             "hintMinutes": 15,
             "hiddenCalendars": "",
             // Collection id last used for a new event.
-            "newEventCalendar": "",
-            "eventColor": "accent"
+            "newEventCalendar": ""
         },
         "updates": {
             "checkHours": 24,
@@ -590,14 +520,7 @@ Singleton {
             // The shell's own update, installed by the automatic check when it
             // finds the checkout behind its remote and clean. Off: an update
             // restarts the shell, and that is not a thing to do unasked.
-            "shellAuto": false,
-            // What the first start after a Quickshell or Hyprland update says
-            // (scripts/updates-after-start.py reads it from this file): "off",
-            // "problems" (only when its first minute found some) or "always".
-            "coreCheck": "problems",
-            // One quiet notice with the commit subjects when the shell starts
-            // from a newer checkout. Off: a notice nobody asked for.
-            "whatsNew": false
+            "shellAuto": false
         }
     })
 
@@ -613,16 +536,11 @@ Singleton {
     readonly property string animationPreset: value("appearance.animationPreset")
     readonly property string windowAnimation: value("appearance.windowAnimation")
     readonly property string workspaceAnimation: value("appearance.workspaceAnimation")
-    // Lighter effects on battery (Settings > Power): PowerService sets this
-    // while the power source's set asks for them, and Animations and
-    // AppearanceService run reduced motion and no blur for it
-    // (services/power/EffectsLogic.js). A value of the running shell, never
-    // written to the file: animationMode and blurStrength stay the user's.
-    property bool lightEffects: false
     // Focus's quieter motion (AdaptiveService, round 21): Full runs as
-    // Reduced while Focus is on, as for lightEffects. A value of the running
-    // shell too - Focus used to write Reduced into the settings, where a
-    // profile switch or a restart during Focus kept it for good.
+    // Reduced while Focus is on (services/power/EffectsLogic.js). A value of
+    // the running shell, never written to the file - Focus used to write
+    // Reduced into the settings, where a profile switch or a restart during
+    // Focus kept it for good.
     property bool focusMotion: false
     // Named here rather than read through `value()` at the point of use,
     // because `AppearanceService` pushes Hyprland's options on the *signals*
@@ -640,10 +558,6 @@ Singleton {
     readonly property int cursorSize: value("appearance.cursorSize")
     readonly property real panelOpacity: Math.max(0.4, Math.min(1, value("appearance.panelOpacity")))
     readonly property real blurStrength: Math.max(0, Math.min(1, value("appearance.blurStrength")))
-    // Half speed to double (AnimationLogic.speed): beyond that range the old
-    // slider only produced motion that felt broken or that the floors had to
-    // hold back anyway.
-    readonly property real animationSpeed: AnimationLogic.speed(value("appearance.animationSpeed"))
     readonly property int windowRadius: Math.max(0, Math.min(32, value("appearance.windowRadius")))
     readonly property bool borderEnabled: value("appearance.borderEnabled")
     readonly property int borderSize: Math.max(1, Math.min(8, value("appearance.borderSize")))
@@ -661,15 +575,10 @@ Singleton {
         if (mode === "24") return false
         return /a/i.test(locale.timeFormat(Locale.ShortFormat))
     }
-    // The date's order and its short form, passed to DateFormat.date by every
-    // caller beside `locale` (strings and a bool: an equal value notifies no one).
-    readonly property string dateOrder: value("appearance.dateOrder")
-    readonly property bool shortDateNumbers: value("appearance.shortDateNumbers") === true
 
     readonly property var allowed: ({
         "appearance.theme": ["dark", "light", "auto"],
         "appearance.clockFormat": ["locale", "24", "12"],
-        "appearance.dateOrder": ["locale", "dayMonth", "monthDay"],
         "appearance.autoTheme": ["clock", "sun"],
         "appearance.animationMode": ["full", "reduced", "off"],
         "appearance.statusColors": ["status", "accent"],
@@ -715,13 +624,9 @@ Singleton {
         "power.ac.lidAction": ["suspend", "lock", "screenOff", "nothing"],
         "power.battery.profile": ["keep", "powerSaver", "balanced", "performance"],
         "power.ac.profile": ["keep", "powerSaver", "balanced", "performance"],
-        "power.battery.effects": ["keep", "light"],
-        "power.ac.effects": ["keep", "light"],
         "power.stayAwakeLimit": ["1h", "unplug", "manual"],
         "power.lowBatteryLevel": [10, 15, 20, 25],
-        "calendar.eventColor": ["accent", "calendar"],
         "updates.checkHours": [0, 6, 12, 24],
-        "updates.coreCheck": ["off", "problems", "always"],
         "input.accelProfile": ["adaptive", "flat"],
         "gestures.threeHorizontal": ["workspace", "none"],
         "gestures.fourHorizontal": ["workspace", "none"],
@@ -732,7 +637,6 @@ Singleton {
         "gestures.pinchIn": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "gestures.pinchOut": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "appearance.fontScale": [0.9, 1, 1.1, 1.25],
-        "login.dateFormat": ["dddd, d MMMM", "dddd, d MMM", "d MMMM yyyy", "dd.MM.yyyy"],
         "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia", "custom"],
         "nightLight.mode": ["off", "manual", "schedule", "sun"],
         "nightLight.lastMode": ["manual", "schedule", "sun"],

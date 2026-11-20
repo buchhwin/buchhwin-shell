@@ -51,8 +51,10 @@ Singleton {
 
     readonly property bool enabled: SettingsService.value("calendar.enabled")
     readonly property int hintMinutes: Math.max(5, Math.min(120, SettingsService.value("calendar.hintMinutes")))
-    readonly property bool hintActive: enabled && SettingsService.value("calendar.eventHint")
-        && SettingsService.value("desktop.clockIndicators")
+    // One switch for the hint (round 23): Settings > Desktop extras' hints
+    // next to the clock; the event's own switch on Calendar & weather only
+    // worked while that one was on.
+    readonly property bool hintActive: enabled && SettingsService.value("desktop.clockIndicators") === true
     // Re-read on every settings write, whatever its key (`value` depends on
     // the whole document), and each new list re-ran `applySelection` over
     // every calendar and every binding below. An equal list hands back the
@@ -65,9 +67,10 @@ Singleton {
         lastHiddenIds.list = next
         return next
     }
-    // "accent" (default) or "calendar": colour of the bar next to an event.
-    readonly property string eventColorMode: SettingsService.value("calendar.eventColor")
-    function colorFor(event) { return Logic.eventColor(event, Colors.accent, eventColorMode) }
+    // The colour of the bar next to an event: the accent, so the dashboard,
+    // the notch and the widgets match the rest of the shell (round 23: the
+    // calendar's own colour, a choice nobody made, is gone).
+    function colorFor(event) { return Colors.accent }
 
     // Nested test sessions sandbox XDG_CONFIG_HOME and never load the Akonadi
     // plugin: a client without the host's server would start a second Akonadi
@@ -131,11 +134,12 @@ Singleton {
         return backendItem.eventsOn(inView ? backendItem.viewCalendar : backendItem.todayCalendar, date)
     }
     function remainingToday(now) { return Logic.remainingToday(todayEvents, now) }
-    function upcoming(now) {
-        const unused = revision
-        if (!backendItem) return null
-        const soon = todayEvents.concat(backendItem.eventsOn(backendItem.todayCalendar, Logic.addDays(now, 1)))
-        return Logic.nextUpcoming(soon, now, hintMinutes)
+    // The clock's event hint: from the copy the hint keeps (`hintEvents`,
+    // below), not from the backend, which it no longer holds.
+    function upcoming(now) { return Logic.nextUpcoming(hintEvents, now, hintMinutes) }
+    function hintJoin(now) {
+        const at = now || new Date()
+        return Meeting.nextJoin(Logic.remainingToday(hintEvents, at), at)
     }
     function formatRange(event) { return Logic.formatRange(event, SettingsService.twelveHourClock) }
 
@@ -687,7 +691,11 @@ Singleton {
     onHiddenIdsChanged: if (backendItem) backendItem.applySelection()
     // The 15-s wait below is for one start of the backend (CalendarLogic.status).
     onEnabledChanged: timedOut = false
-    onCalendarRowsChanged: if (calendarRows.length > 0) timedOut = false
+    onCalendarRowsChanged: {
+        if (calendarRows.length === 0) return
+        timedOut = false
+        if (sampling) hintSettle.restart()
+    }
     Connections {
         target: backend
         function onActiveChanged() { if (backend.active) root.timedOut = false }
@@ -699,7 +707,10 @@ Singleton {
     // next event. A jump of the wall clock asks for the day at once.
     Connections {
         target: WallClock
-        function onJumped() { if (root.backendItem) root.backendItem.newDay(new Date()) }
+        function onJumped() {
+            if (root.backendItem) root.backendItem.newDay(new Date())
+            root.sampleHint()
+        }
     }
 
     Timer {
@@ -742,7 +753,84 @@ Singleton {
         if (trackers === 0) coolDown.restart()
     }
     Timer { id: coolDown; interval: 300000; onTriggered: if (root.trackers === 0) root.warm = false }
-    readonly property bool wanted: trackers > 0 || warm
+    readonly property bool wanted: trackers > 0 || warm || sampling
+
+    // ---- the clock's event hint, read now and then (round 23) ---------------
+    // A desktop clock with hints (ClockWidget) shows a glyph from
+    // `hintMinutes` before an event's start, and Join for a meeting. It held
+    // the backend for as long as such a clock was there - all session in a
+    // profile with desktop clocks, for the start time of the next event. Now
+    // it samples (CalendarDemand's `hint`): the backend is started, or found
+    // running for a view, today's and tomorrow's events are copied once they
+    // have settled, and it is let go at once, without the cool-down a view
+    // gets. Again every `hintEveryMs`, after a jump of the wall clock (a
+    // resume), and whenever the backend is up for a view and its events
+    // change (the editor's own saves among them). Between samples the hint
+    // reads the copy. A change made elsewhere (Merkuro, a phone) reaches the
+    // hint within half an hour. What stays after the first sample are the
+    // libraries (Qt never unloads a plugin); the models, Akonadi's monitors
+    // and their wakeups go with each sample.
+    property int hintTrackers: 0
+    property bool sampling: false
+    // Plain copies (CalendarLogic.fromEventData), titles included: never logged.
+    property var hintEvents: []
+    readonly property int hintEveryMs: 1800000
+    function trackHint() {
+        hintTrackers += 1
+        if (hintTrackers === 1) sampleHint()
+    }
+    function untrackHint() {
+        hintTrackers = Math.max(0, hintTrackers - 1)
+        if (hintTrackers > 0) return
+        hintNext.stop()
+        hintSettle.stop()
+        hintGiveUp.stop()
+        sampling = false
+        hintEvents = []
+    }
+    function sampleHint() {
+        if (hintTrackers === 0 || !enabled || sandboxed) return
+        hintNext.stop()
+        sampling = true
+        hintGiveUp.restart()
+        if (calendarRows.length > 0) hintSettle.restart()
+    }
+    function takeHint() {
+        if (!backendItem || calendarRows.length === 0) return
+        hintEvents = todayEvents.concat(backendItem.eventsOn(backendItem.todayCalendar, Logic.addDays(new Date(), 1)))
+    }
+    function endSample() {
+        hintSettle.stop()
+        hintGiveUp.stop()
+        sampling = false
+        if (hintTrackers > 0) hintNext.restart()
+    }
+    // New events from the backend, for a sample or a view: copied once they
+    // have stopped coming for a while (the plugin delivers a month in pieces).
+    onRevisionChanged: if (hintTrackers > 0 && backendItem) hintSettle.restart()
+    Timer {
+        id: hintSettle
+        interval: 6000
+        onTriggered: {
+            root.takeHint()
+            if (root.sampling) root.endSample()
+        }
+    }
+    // Akonadi slow or not there: what came is taken, and the next sample is
+    // the regular one.
+    Timer {
+        id: hintGiveUp
+        interval: 45000
+        onTriggered: {
+            root.takeHint()
+            root.endSample()
+        }
+    }
+    Timer {
+        id: hintNext
+        interval: root.hintEveryMs
+        onTriggered: root.sampleHint()
+    }
 
     LazyLoader {
         id: backend

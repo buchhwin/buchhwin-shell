@@ -7,13 +7,9 @@ import qs.shell.components
 ColumnLayout {
     spacing: Metrics.pageGap
 
-    // A touchpad may have been connected since the page was last on screen,
-    // and VS Code's own scroll setting may have changed.
+    // A touchpad may have been connected since the page was last on screen.
     PageActivity {
-        onOpened: {
-            GestureService.refreshDevices()
-            InputService.refreshAppScroll()
-        }
+        onOpened: GestureService.refreshDevices()
     }
 
     SettingsSection {
@@ -156,34 +152,6 @@ ColumnLayout {
                 role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
             }
         }
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceXs
-            // VS Code scrolls much further per step than other apps; its own
-            // setting can be matched to the speed above.
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "Match VS Code"
-                hint: "VS Code scrolls with its own sensitivity. This writes it into its settings (a backup is kept)."
-                ShellButton {
-                    text: InputService.appScrollMatched ? "Undo" : "Match"
-                    compact: true
-                    enabledState: !InputService.appScrollBusy && InputService.appScrollError.length === 0
-                    onClicked: InputService.appScrollRun(InputService.appScrollMatched ? "reset" : "apply")
-                }
-            }
-            // What happened, not what the button is for: that is the hint.
-            ShellText {
-                Layout.fillWidth: true
-                visible: InputService.appScrollError.length > 0 || InputService.appScrollMatched
-                text: InputService.appScrollError.length > 0 ? InputService.appScrollError
-                    : "VS Code uses the speed above. Restart it to pick the change up."
-                role: "caption"
-                color: InputService.appScrollError.length > 0 ? Colors.danger : Colors.mutedText
-                wrapMode: Text.Wrap
-            }
-        }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
@@ -245,14 +213,6 @@ ColumnLayout {
                 label: "Natural swipe direction"
                 hint: "Workspaces move with your fingers, like natural scrolling"
                 ShellToggle { checked: SettingsService.value("gestures.naturalSwipe"); onToggled: value => SettingsService.set("gestures.naturalSwipe", value) }
-            }
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                visible: gestureSection.gesturesOn
-                label: "Create a new workspace at the end"
-                hint: "Swiping past the last workspace opens an empty one"
-                ShellToggle { checked: SettingsService.value("gestures.createNew"); onToggled: value => SettingsService.set("gestures.createNew", value) }
             }
         }
     }

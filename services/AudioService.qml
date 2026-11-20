@@ -162,13 +162,13 @@ Singleton {
     // The key muted the default input alone, and an app that had opened
     // another microphone (the laptop's own beside a headset) stayed live. Now
     // a press mutes every microphone, and the next one turns back on the
-    // ones it muted and the default. With a single microphone, or with
-    // Settings > Audio's switch off, it toggles the default as it always did.
+    // ones it muted and the default. With a single microphone it toggles the
+    // default as it always did (audio.micKeyAll, for the default alone, had
+    // no row and went in round 23).
     // The other microphones are bound for the press only (a bound node
     // reports its changes; nothing needs them otherwise): the press asks for
     // them, waits until they are ready - a few milliseconds, at most
     // `micKeyWait` - and lets them go a moment after.
-    readonly property bool micKeyAll: SettingsService.value("audio.micKeyAll") !== false
     // After a press with more than one microphone: `muted` what it did,
     // `changed` how many it turned on again, `total` how many there are
     // (the OSD's "All microphones muted").
@@ -182,7 +182,7 @@ Singleton {
     property var micMutedByKey: []
 
     function micKey() {
-        if (!micKeyAll || sources.length <= 1) {
+        if (sources.length <= 1) {
             if (source && source.audio) toggleMute(source)
             else Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
             return

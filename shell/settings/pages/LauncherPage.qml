@@ -232,47 +232,35 @@ ColumnLayout {
         hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
 
         lazyBody: ColumnLayout {
-            SettingToggle {
-                Layout.fillWidth: true
-                path: "launcher.windows"
-                label: "Open windows"
-                hint: "Enter switches to the window, on whichever workspace it is"
-            }
-            SettingToggle {
-                Layout.fillWidth: true
-                path: "launcher.codeFolders"
-                label: "VS Code folders"
-                hint: "The folders VS Code opened last and those under ~/git, opened in the editor; Ctrl+Enter opens the folder"
-            }
-            SettingToggle {
-                Layout.fillWidth: true
-                path: "launcher.recentFiles"
-                label: "Recent files"
-                hint: "What your applications opened lately; Ctrl+Enter opens the folder"
-            }
+            // One row of chips (round 23: five switch rows), each its own
+            // key. Exchange rates only go with conversions.
             SettingRow {
                 Layout.fillWidth: true
-                labelFills: true
-                label: "Unit and currency conversions"
-                hint: "10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone"
-                ShellToggle {
-                    checked: SettingsService.value("launcher.conversions")
-                    onToggled: value => {
-                        SettingsService.set("launcher.conversions", value)
-                        if (value) LauncherService.checkQalc()
+                label: "Lists"
+                hint: "Open windows: Enter switches to one, on whichever workspace it is. VS Code folders: the ones it opened last and those under ~/git. Recent files: what your applications opened lately; Ctrl+Enter opens the folder of either. Conversions: 10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone. Exchange rates: once a day, before a currency conversion, the European Central Bank's, over the network."
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Metrics.spaceSm
+                    Repeater {
+                        model: [{ key: "launcher.windows", label: "Open windows" },
+                                { key: "launcher.codeFolders", label: "VS Code folders" },
+                                { key: "launcher.recentFiles", label: "Recent files" },
+                                { key: "launcher.conversions", label: "Conversions" },
+                                { key: "launcher.exchangeRates", label: "Exchange rates" }]
+                        ChipButton {
+                            focusOnTab: true
+                            required property var modelData
+                            title: modelData.label
+                            enabledState: modelData.key !== "launcher.exchangeRates"
+                                || SettingsService.value("launcher.conversions") === true
+                            active: SettingsService.value(modelData.key) === true
+                            onClicked: {
+                                const on = !active
+                                SettingsService.set(modelData.key, on)
+                                if (on && modelData.key === "launcher.conversions") LauncherService.checkQalc()
+                            }
+                        }
                     }
-                }
-            }
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "Fetch exchange rates"
-                hint: "Once a day, before a currency conversion: the European Central Bank's rates, over the network"
-                enabled: SettingsService.value("launcher.conversions")
-                opacity: enabled ? 1 : Effects.disabledOpacity
-                ShellToggle {
-                    checked: SettingsService.value("launcher.exchangeRates")
-                    onToggled: value => SettingsService.set("launcher.exchangeRates", value)
                 }
             }
             // Installing needs root, so the page only says what to run.

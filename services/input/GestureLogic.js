@@ -98,7 +98,9 @@ function plan(get, shellPath) {
             // Hyprland's "invert" is the natural direction: the workspaces
             // follow the fingers.
             "gestures:workspace_swipe_invert": get("gestures.naturalSwipe") !== false,
-            "gestures:workspace_swipe_create_new": get("gestures.createNew") === true,
+            // Never a new workspace past the last one (Hyprland's default is
+            // to make one; a switch for it had no taker until round 23).
+            "gestures:workspace_swipe_create_new": false,
             "gestures:workspace_swipe_direction_lock": true
         }
     }

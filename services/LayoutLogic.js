@@ -280,7 +280,9 @@ function sameMembers(a, b) {
 function sanitizeProfileState(state) {
     if (!state || typeof state !== "object" || Array.isArray(state)) return null
     return {
-        settings: Profile.profileSettings(state.settings, ""),
+        // Without the settings the shell no longer has (RemovedLogic): a
+        // state kept them for good otherwise, written back as it was read.
+        settings: Profile.profileSettings(Removed.migrate(state.settings), ""),
         notch: state.notch && typeof state.notch === "object" ? sanitizeNotch(state.notch) : null,
         dock: state.dock && typeof state.dock === "object" ? sanitizeDock(state.dock) : null,
         lock: state.lock && typeof state.lock === "object" ? sanitizeLock(state.lock) : null,
@@ -1166,7 +1168,7 @@ function notchItems(notch, zone) {
 // the user's own live in the layout file beside the notch itself, and unlike
 // it they are global: one library for every profile. Applying one is a single undo step (LayoutService.applyNotchPreset).
 var NOTCH_PRESET_OPTIONS = ["shape", "collapsedWidth", "expandedWidth", "expandedHeight",
-                            "visibility", "hoverMode", "openDelay", "closeDelay", "clickAction", "middleAction", "rightAction", "swipe", "panelOrigin", "accentGlyphs", "eventCount",
+                            "visibility", "hoverMode", "openDelay", "closeDelay", "clickAction", "middleAction", "rightAction", "swipe", "panelOrigin", "accentGlyphs",
                             "bodyHeight", "bodyRadius", "bodyPadding"]
 
 function notchPresetOptions(options) {

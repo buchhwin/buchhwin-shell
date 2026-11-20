@@ -296,36 +296,6 @@ GridLayout {
             }
         }
 
-        // Opt-in: switches the colour scheme shared with Plasma (AppThemeService).
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Apps follow theme"
-            hint: "Also switches KDE and GTK apps. This changes the color scheme shared with Plasma."
-            ShellToggle {
-                checked: AppThemeService.enabled
-                onToggled: value => SettingsService.set("appearance.appsFollowTheme", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Use the shell accent in apps"
-            hint: "KDE apps such as Dolphin use the accent for folder icons and selections"
-            ShellToggle {
-                checked: AppThemeService.accentEnabled
-                onToggled: value => SettingsService.set("appearance.appsAccent", value)
-            }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            visible: AppThemeService.statusText.length > 0
-            text: AppThemeService.statusText
-            role: "caption"
-            color: AppThemeService.statusIsError ? Colors.danger : Colors.mutedText
-            wrapMode: Text.Wrap
-        }
-
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
@@ -435,15 +405,6 @@ GridLayout {
         scope: "appearance.animationMode"
 
         lazyBody: ColumnLayout {
-            // The lighter effects on battery (Settings > Power) run Full motion
-            // as Reduced while their power source applies; the choice here stays.
-            ShellText {
-                Layout.fillWidth: true
-                visible: SettingsService.lightEffects === true
-                text: "Lighter effects are on (Settings > Power): Full motion runs as Reduced"
-                role: "small"; muted: true
-                wrapMode: Text.Wrap
-            }
             SettingRow {
                 label: "Animations"
                 hint: "Full animates everything. Reduced keeps the fades and drops the movement, including a dragged window following the pointer. Off stops them entirely."
@@ -493,7 +454,6 @@ GridLayout {
                 Connections {
                     target: SettingsService
                     function onAnimationPresetChanged() { motionSample.play() }
-                    function onAnimationSpeedChanged() { motionSample.play() }
                 }
                 MouseArea {
                     anchors.fill: parent

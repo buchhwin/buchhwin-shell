@@ -729,7 +729,6 @@ Singleton {
         if (readOnly || !loaded || !SettingsService.loaded || !freshDecided) return
         let touched = false
         if (dropAgendaCards()) touched = true
-        if (dropLauncherCategories()) touched = true
         if (seedNotchSize()) touched = true
         if (seedScreens()) touched = true
         if (seedColorFilter()) touched = true
@@ -783,39 +782,6 @@ Singleton {
                 pill => !(pill.items && pill.items[0] && pill.items[0].type === "agenda"))
         }
         next.adopted = Logic.withAdopted(next, "dashboardAgenda")
-        config = Logic.sanitize(next)
-        revision++
-        return true
-    }
-
-    // `launcher.categories` was a switch in Settings > Launcher. The block
-    // being in the layout or not *is* that answer now, and two sources for one
-    // truth is the drift this repository spends its time undoing everywhere
-    // else - so a session that had the switch off has the block taken out
-    // once, and the setting is gone.
-    //
-    // The setting is read here rather than in the sanitizer for the same
-    // reason the notch's four booleans were: a sanitizer cannot ask
-    // SettingsService, and it runs on every load rather than once.
-    function dropLauncherCategories() {
-        if (Logic.hasAdopted(config, "launcherCategories")) return false
-        const off = SettingsService.value("launcher.categories") === false
-        const next = JSON.parse(JSON.stringify(config))
-        if (off) {
-            for (const profileName of Object.keys(next.profiles)) {
-                const surface = next.profiles[profileName].launcher
-                if (!surface) continue
-                // `side` is gone as a zone but a stored file may still
-                // carry one; the sanitizer folds it into the column, and
-                // this runs before that, so both are swept.
-                for (const zone of ["stack", "side"]) {
-                    if (!Array.isArray(surface[zone])) continue
-                    surface[zone] = surface[zone].filter(
-                        pill => !(pill.items && pill.items[0] && pill.items[0].type === "categories"))
-                }
-            }
-        }
-        next.adopted = Logic.withAdopted(next, "launcherCategories")
         config = Logic.sanitize(next)
         revision++
         return true
@@ -881,7 +847,7 @@ Singleton {
     // profile keeps them in its state with the rest). They are edited in the
     // editor, and Ctrl+Z there has to reach them, so an undo step carries them
     // along.
-    readonly property var notchKeys: ["notch.eventCount", "notch.visibility", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
+    readonly property var notchKeys: ["notch.visibility", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
                                       "notch.clickAction", "notch.middleAction", "notch.rightAction", "notch.swipe", "notch.panelOrigin", "notch.accentGlyphs", "notch.reserve",
                                       "notch.fullscreen", "notch.shape", "notch.size", "notch.collapsedWidth",
                                       "notch.expandedWidth", "notch.expandedHeight",

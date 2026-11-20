@@ -89,7 +89,7 @@ extras=(
   hyprland-guiutils           # Hyprland's own dialogs
   sddm                        # the login screen theme (the display manager is
                               # NOT switched); Arch's sddm is the Qt 6 build
-  cmatrix cava                # terminal extras; cava draws the visualizer
+  cmatrix cava                # terminal extras
 )
 
 app_packages=(dolphin vlc okular gwenview ark)

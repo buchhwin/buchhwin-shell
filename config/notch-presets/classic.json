@@ -35,7 +35,6 @@
     "openDelay": 150,
     "closeDelay": 400,
     "clickAction": "dashboard",
-    "eventCount": 2,
     "bodyHeight": 32,
     "bodyRadius": 11,
     "bodyPadding": 16

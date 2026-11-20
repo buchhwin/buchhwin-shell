@@ -287,20 +287,5 @@ ColumnLayout {
                 onSelected: value => page.setSourceValue("profile", value)
             }
         }
-        // Off by default, and meant to be measured before it is kept: the
-        // blur and the animations cost the GPU something on battery, how
-        // much on this laptop is BAT0's power_now with and without.
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: PowerService.hasBattery && SettingsService.defaultOf("power.battery.effects") !== undefined
-            label: "Lighter effects"
-            hint: (page.source === "battery" ? "On battery" : "Plugged in")
-                + ", the blur is off and Full motion runs as Reduced. Settings > Theme keeps your own choice for the rest of the time"
-            ShellToggle {
-                checked: page.sourceValue("effects") === "light"
-                onToggled: value => page.setSourceValue("effects", value ? "light" : "keep")
-            }
-        }
     }
 }

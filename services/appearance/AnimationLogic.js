@@ -2,35 +2,23 @@
 
 // The pace of the session, shared by both halves of it: the shell's own
 // motion (theme/Animations.qml) and the compositor's (services/hypr/
-// HyprAnimations.js). One setting, one place, or the desktop moves at two
+// HyprAnimations.js). One number, one place, or the desktop moves at two
 // rhythms at once.
 //
-// The slider runs from half speed to double. Beyond that the old range only
-// ever produced complaints in both directions - a 0.25x session that felt
-// broken, a 3x session that the floors had to hold back anyway.
+// The speed setting (half speed to double) lost its slider in an earlier
+// round and its key in round 23, never changed: the pace is BASE_PACE. The
+// range stays as the bounds of a multiplier (`rate`).
 var SPEED_MIN = 0.5
 var SPEED_MAX = 2
 
-function speed(value) {
-    const pace = Number(value)
-    if (!isFinite(pace) || pace <= 0) return 1
-    return Math.min(SPEED_MAX, Math.max(SPEED_MIN, pace))
-}
-
-// What "1x" plays at. The session was tuned at 1.5x and that is the pace
-// that feels normal, so the slider's 1 now means the
-// designed durations played 1.5 times as fast, on both sides of the session.
-// The tables keep their designed numbers; this is the one place that moves
-// them, and 1 here is the way back.
+// What the session plays at. It was tuned at 1.5x and that is the pace that
+// feels normal: the designed durations played 1.5 times as fast, on both
+// sides of the session. The tables keep their designed numbers; this is the
+// one place that moves them, and 1 here is the way back.
 var BASE_PACE = 1.5
 
-// The setting (the slider, 0.5-2) as the multiplier the animations play at.
-function pace(value) {
-    return speed(value) * BASE_PACE
-}
-
-// A multiplier kept sane: the slider's whole range at the base pace, and
-// nonsense is the base itself.
+// A multiplier kept sane: half to double the base pace, and nonsense is the
+// base itself.
 function rate(value) {
     const r = Number(value)
     if (!isFinite(r) || r <= 0) return 1

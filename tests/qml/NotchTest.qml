@@ -453,8 +453,8 @@ ShellRoot {
                  preset.label + ": strip of " + L.notchTypes(preset.layout, "collapsed").length + ", overview of " + cells + " cells")
         }
         T.eq(classic.options.hoverMode, "hover", "Classic opens on hover")
-        T.eq([classic.options.shape, classic.options.expandedWidth, classic.options.eventCount], ["notch", 0, 2],
-             "hanging from the edge, at the default width, two events")
+        T.eq([classic.options.shape, classic.options.expandedWidth, classic.options.eventCount], ["notch", 0, undefined],
+             "hanging from the edge, at the default width; no event count (round 23)")
         T.eq([classic.options.bodyHeight, classic.options.bodyRadius, classic.options.bodyPadding], [32, 11, 16],
              "Classic's body is the one before Island: 32 tall, corners of 11, 16 of air")
 

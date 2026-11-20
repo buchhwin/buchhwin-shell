@@ -102,7 +102,6 @@ Item {
         id: content
         anchors.fill: parent
 
-        SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
         // What the user arranged, above the login block. A grid like the
         // notch's and the dashboard's, on the same ArrangeArea - but never
@@ -420,7 +419,7 @@ Item {
             // itself - the default arrangement showed the date twice.
             LockClock {
                 anchors.centerIn: parent
-                time: clock.date
+                time: WallClock.minute
             }
         }
     }
@@ -433,7 +432,7 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                text: DateFormat.date(clock.date, SettingsService.locale, gridW >= 2 ? "long" : "short", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+                text: DateFormat.date(WallClock.minute, SettingsService.locale, gridW >= 2 ? "long" : "short")
                 font.pixelSize: Typography.lockDateSize
                 font.weight: Typography.semibold
             }
@@ -490,7 +489,7 @@ Item {
             readonly property CalendarDemand calendarDemand: CalendarDemand {}
             // The same "what is next" the notch asks for, from the same pure
             // function, so the two never disagree about which event that is.
-            readonly property var event: NotchLogic.nextEvent(CalendarService.eventsFor(clock.date), clock.date)
+            readonly property var event: NotchLogic.nextEvent(CalendarService.eventsFor(WallClock.minute), WallClock.minute)
             Column {
                 anchors.centerIn: parent
                 width: parent.width
@@ -508,7 +507,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     visible: gridH >= 2 && eventBody.event !== null
-                    text: eventBody.event ? NotchLogic.eventWhen(eventBody.event, clock.date, SettingsService.twelveHourClock) : ""
+                    text: eventBody.event ? NotchLogic.eventWhen(eventBody.event, WallClock.minute, SettingsService.twelveHourClock) : ""
                     color: Colors.lockMuted
                     role: "small"
                 }

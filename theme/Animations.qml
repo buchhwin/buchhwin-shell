@@ -10,15 +10,15 @@ import "../services/power/EffectsLogic.js" as EffectsLogic
 // setting's job - see AnimationLogic for why there is no longer a Fast and a
 // Normal to choose between.
 Singleton {
-    // Full runs as Reduced while the lighter effects on battery are on
-    // (Settings > Power); the stored mode stays the user's.
-    readonly property string mode: EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.lightEffects === true || SettingsService.focusMotion === true)
+    // Full runs as Reduced while Focus is on (SettingsService.focusMotion);
+    // the stored mode stays the user's.
+    readonly property string mode: EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.focusMotion === true)
     // The mode decides the rhythm, the speed setting scales it. `factor` is a
     // *duration* multiplier, so a faster speed divides it: at 2x an animation
     // takes half as long.
     readonly property real modeFactor: mode === "off" ? 0 : mode === "reduced" ? 0.6 : 1
-    // The slider's value times the base pace (AnimationLogic.BASE_PACE).
-    readonly property real speed: Logic.pace(SettingsService.animationSpeed)
+    // The session's pace (AnimationLogic.BASE_PACE), the compositor's too.
+    readonly property real speed: Logic.BASE_PACE
     // The character of the motion (Settings > Appearance; AnimationLogic.PRESETS):
     // the springs' stiffness and damping, and a factor on the timed durations.
     readonly property string preset: Logic.preset(SettingsService.animationPreset)

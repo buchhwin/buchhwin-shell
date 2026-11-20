@@ -415,14 +415,13 @@ end_fallback() {
 
 # ---- and what it says after an update ---------------------------------------
 # The first start after Quickshell or Hyprland changed is watched for a
-# minute, and the first after the checkout moved can name what changed
-# (scripts/updates-after-start.py, beside the shell, nothing in it): once per
+# minute (scripts/updates-after-start.py, beside the shell, nothing in it): once per
 # start of this script, not for a crash restart. Only for a configuration
 # that has it - a test's stand-in tree does not. A nested session's says
 # nothing: its notices would reach the host's server, so it only writes down
 # what it would have said. Its decisions go to after-start.log (the last
 # start's), not into the shell's log, which the smoke test and session-check
-# read for errors - a commit subject or a problem it quotes would be one.
+# read for errors - a problem it quotes would be one.
 after_start="$config_dir/scripts/updates-after-start.py"
 start_after_check() {
   [[ -r $after_start ]] && command -v python3 >/dev/null 2>&1 || return 0

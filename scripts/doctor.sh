@@ -281,10 +281,9 @@ if command -v fastfetch >/dev/null 2>&1; then
 else
   missing fastfetch "fastfetch (optional; $(distro_install_hint "$distro" fastfetch))"
 fi
-# Terminal extras: both from Fedora's and
-# Arch's repositories, only cava from Leap's. cava also draws the media popup's visualizer (Settings >
-# Audio > Media player). And xclip, which the clipboard bridge needs
-# to read what an X11 program copied - in every distribution's list.
+# Terminal extras: both from Fedora's and Arch's repositories, only cava
+# from Leap's. And xclip, which the clipboard bridge needs to read what an X11
+# program copied - in every distribution's list.
 for extra in cmatrix cava xclip; do
   if command -v "$extra" >/dev/null 2>&1; then
     printf 'ok       %s: %s\n' "$extra" "$(command -v "$extra")"

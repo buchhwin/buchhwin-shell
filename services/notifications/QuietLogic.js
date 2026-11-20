@@ -1,7 +1,7 @@
 .pragma library
 
-// When popups keep quiet by themselves, where they go instead, and what is
-// said once they may speak again. Unit tested (NotificationQuietTest).
+// When popups keep quiet by themselves and where they go instead. Unit
+// tested (NotificationQuietTest).
 
 // ---- the screen is shared ----------------------------------------------------
 //
@@ -74,49 +74,4 @@ function reason(state) {
     if (it.suppressFullscreen === true && it.fullscreenActive === true && it.elsewhere !== true
         && !isException(it.appId, it.exceptions)) return "fullscreen"
     return ""
-}
-
-// ---- what came meanwhile --------------------------------------------------------
-//
-// `missed` (id -> true) with one more held back. The same table when it is
-// in it already. Unit tested.
-function withMissed(missed, id) {
-    const table = missed || {}
-    if (id === undefined || id === null || table[id] === true) return table
-    const next = Object.assign({}, table)
-    next[id] = true
-    return next
-}
-
-// How many of the held-back ones are still to be seen: in the history and
-// unread (`unseen`, id -> true). One read in the centre meanwhile, or closed,
-// was seen or is gone - the notice is about what is still waiting. Unit
-// tested.
-function missedCount(missed, history, unseen) {
-    const held = missed || {}
-    const marks = unseen || {}
-    let count = 0
-    for (const notification of history || [])
-        if (notification && held[notification.id] === true && marks[notification.id] === true) count += 1
-    return count
-}
-
-// Why it was quiet, for the notice: Do Not Disturb first (it was what the
-// user chose), else the automatic reason.
-function quietCause(dndActive, autoReason) {
-    return dndActive ? "dnd" : String(autoReason || "")
-}
-
-// The notice's two lines: "3 notifications", then "Came in while Do Not
-// Disturb was on" and the like - one line of it was cut off on a popup.
-// Unit tested.
-function missedTitle(count) {
-    const number = Math.max(0, Math.floor(Number(count) || 0))
-    return number === 1 ? "1 notification" : number + " notifications"
-}
-function missedBody(cause) {
-    return cause === "sharing" ? "Came in while you shared your screen"
-        : cause === "game" ? "Came in while you played"
-        : cause === "fullscreen" ? "Came in during fullscreen"
-        : "Came in while Do Not Disturb was on"
 }

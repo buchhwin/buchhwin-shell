@@ -72,8 +72,8 @@ Singleton {
                 try { root.error = JSON.parse(text).error || "" } catch (error) { root.error = "Default app could not be saved" }
             }
         }
-        // The next action starts outside this exit handler, like
-        // AppThemeService's runner: next() waits while this one still runs.
+        // The next action starts outside this exit handler: next() waits
+        // while this one still runs.
         onExited: {
             root.refresh()
             Qt.callLater(root.next)

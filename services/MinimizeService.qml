@@ -24,12 +24,13 @@ Singleton {
     id: root
 
     readonly property bool realSession: !LockLogic.lockProcess(Quickshell)
-    // Settings > Dock > Minimize: an app's own minimize button minimizes its
-    // window, when Hyprland reports the request (`minimized>>`). On by
-    // default; it costs nothing while nothing is reported - and Hyprland
-    // 0.56.2 reported nothing for GTK3, GTK4 and XWayland apps nested
-    // (testing.md pitfall 149), so those buttons still do nothing there.
-    readonly property bool honoursRequests: realSession && SettingsService.value("windows.minimizeRequests") !== false
+    // An app's own minimize button minimizes its window, when Hyprland
+    // reports the request (`minimized>>`). Always (windows.minimizeRequests,
+    // which could turn it off, had no row and went in round 23); it costs
+    // nothing while nothing is reported - and Hyprland 0.56.2 reported
+    // nothing for GTK3, GTK4 and XWayland apps nested (testing.md pitfall
+    // 149), so those buttons still do nothing there.
+    readonly property bool honoursRequests: realSession
 
     // When the shell minimized each window, by address, for Super+Shift+H
     // (the one minimized last comes back first). Kept for the session only:

@@ -13,9 +13,8 @@ Singleton {
     readonly property var lookValues: Looks.of(look)
     // Every look by id, in the order the Theme page offers them.
     readonly property var looks: Looks.LOOKS
-    // The theme: what the apps follow (AppThemeService asks the same rule),
-    // what the desktop behind everything is and what the Dark mode switch
-    // says. "auto" is dark from 19:00 to 07:00, or from sunset to sunrise at
+    // The theme: what the desktop behind everything is and what the Dark mode
+    // switch says. "auto" is dark from 19:00 to 07:00, or from sunset to sunrise at
     // the weather place (SunService; the hours again while it has no answer).
     readonly property bool dark: AppTheme.effectiveDark(SettingsService.theme, clock.hours,
                                                         SunService.ready ? SunService.night : null)
@@ -386,7 +385,7 @@ Singleton {
     // icon), which keeps the dark ones as they are and darkens the light
     // ones a little on the theme's light panel.
     readonly property color successHue: surfaceDark ? "#62d394" : "#178048"
-    readonly property color warningHue: surfaceDark ? "#f2b84b" : "#95600e"
+    readonly property color warningHue: surfaceDark ? lookValues.warningDark : lookValues.warningLight
     readonly property color dangerHue: surfaceDark ? lookValues.dangerDark : lookValues.dangerLight
     readonly property color success: Contrast.readable(String(successHue), String(contrastBase))
     readonly property color warning: Contrast.readable(String(warningHue), String(contrastBase))
@@ -399,15 +398,17 @@ Singleton {
     // 3.8:1 there and change with the theme on a surface that does not.
     readonly property color dangerOnDark: lookValues.dangerDark
     // Warning on the same surfaces: the microphone in use, a busy CPU, Do
-    // Not Disturb on the strip. The dark theme's warning, 11:1 on black; the
-    // light theme's is made for light panels and is 4:1 there.
-    readonly property color warningOnDark: "#f2b84b"
+    // Not Disturb on the strip. The look's dark warning (Looks.js): Default's
+    // amber, 11:1 on black; Nothing's red, 4:1, as its danger. The light
+    // theme's is made for light panels and is 4:1 there.
+    readonly property color warningOnDark: lookValues.warningDark
     // What a good state wears - a battery charging, a tunnel up, the clock's
     // charging hint (appearance.statusColors, Settings > Power). "status"
     // keeps the green above; "accent" draws the state in the accent, so the
     // shell's own colour says "on and fine" instead of a second colour
     // beside it. Only the good states follow it: a low battery, a warning
-    // and a failure keep red and amber either way, because what needs
+    // and a failure keep red and the look's warning (Default's amber,
+    // Nothing's red) either way, because what needs
     // attention has to stand out from the accent, not turn into it. Every
     // surface that colours a good state asks these three rather than
     // `success`, so the choice is made here and nowhere else. With the

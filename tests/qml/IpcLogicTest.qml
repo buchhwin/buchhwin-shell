@@ -28,8 +28,7 @@ ShellRoot {
     Component.onCompleted: {
         // ---- settings get ------------------------------------------------------------
         T.eq(["weather.locationName", "weather.lat", "weather.lon", "colorPicker.history", "wallpaper.recentFolders",
-              "calendar.hiddenCalendars", "wallpaper.path", "wallpaper.lightPath", "wallpaper.darkPath", "wallpaper.folder",
-              "launcher.searchUrl"]
+              "calendar.hiddenCalendars", "wallpaper.path", "wallpaper.folder", "launcher.searchUrl"]
              .filter(path => !I.privateSetting(path)), [], "the place, the histories, the calendars, the paths")
         T.ok(I.privateSetting("weather") && I.privateSetting("calendar") && I.privateSetting("wallpaper"),
              "a group that holds one: its whole object would carry it")
@@ -43,7 +42,7 @@ ShellRoot {
         T.ok(JSON.stringify(I.withheldAnswer("Invented Town", "")).indexOf("Invented") < 0, "the value never in the answer")
         T.ok(I.privateSetting("login.wallpaper") && I.privateSetting("login"),
              "the login screen's picture, a path like wallpaper.path, and the group that holds it")
-        T.ok(!I.privateSetting("login.dateFormat") && !I.privateSetting("loginx"), "but not its other keys")
+        T.ok(!I.privateSetting("login.blur") && !I.privateSetting("loginx"), "but not its other keys")
 
         // ---- audio get -----------------------------------------------------------------
         const sinks = [{ id: 51, name: "alsa_output.pci-0000_00_1f.3.analog-stereo" },

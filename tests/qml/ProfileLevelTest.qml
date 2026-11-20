@@ -129,7 +129,7 @@ ShellRoot {
         // What the modes owned is an ordinary profile setting now; the
         // machine's settings are still nobody's but the machine's.
         T.ok(P.isProfileSetting("appearance.blurStrength") && P.isProfileSetting("appearance.gapsIn")
-             && P.isProfileSetting("appearance.animationSpeed"), "the blur, the gaps and the animation speed are the profile's")
+             && P.isProfileSetting("appearance.animationPreset"), "the blur, the gaps and the animation style are the profile's")
         T.ok(P.isProfileSetting("appearance.accent") && P.isProfileSetting("appearance.theme"),
              "as the theme and the accent are")
         T.ok(!P.isProfileSetting("weather.lat") && !P.isProfileSetting("power.lidAction") && !P.isProfileSetting(""),

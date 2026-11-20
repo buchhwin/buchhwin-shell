@@ -100,8 +100,7 @@ Singleton {
     // back (a Citrix desktop on the big screen, the portrait screen free). ""
     // is the focused screen, as always. Worked out only while the focused
     // window is fullscreen, and never in the lock screen's process.
-    readonly property string popupScreenName: popupsHere && SettingsService.value("notifications.fullscreenElsewhere") === true
-        && HyprlandService.fullscreenActive && Quickshell.screens.length > 1 ? elsewhereScreen() : ""
+    readonly property string popupScreenName: popupsHere && HyprlandService.fullscreenActive && Quickshell.screens.length > 1 ? elsewhereScreen() : ""
     function elsewhereScreen() {
         const focused = PanelService.focusedScreen()
         const name = focused ? focused.name : ""
@@ -136,7 +135,8 @@ Singleton {
         const current = Date.now()
         let until = 0
         if (mode === "1h") until = current + 3600000
-        else if (mode === "tomorrow") until = Logic.tomorrowEnd(current, SettingsService.value("notifications.dndTomorrowHour"))
+        // Six in the morning: a setting without a row until round 23, never changed.
+        else if (mode === "tomorrow") until = Logic.tomorrowEnd(current, 6)
         else if (mode !== "manual") mode = "off"
         dndMode = mode
         dndUntil = until
@@ -181,8 +181,6 @@ Singleton {
         if (marks !== unseen) unseen = marks
         const stamps = Logic.forHistory(arrivals, left)
         if (stamps !== arrivals) arrivals = stamps
-        const held = Logic.forHistory(missed, left)
-        if (held !== missed) missed = held
     }
 
     function hidePopup(notification) {
@@ -193,11 +191,9 @@ Singleton {
     // waits until it is closed again, the way a card waits under the pointer.
     property var heldPopup: null
 
-    // The centre opened: everything in it is seen, and the word about what
-    // came while it was quiet has been answered, however it was opened.
+    // The centre opened: everything in it is seen, however it was opened.
     function markRead() {
         unseen = ({})
-        if (missedNotice) hidePopup(missedNotice)
     }
 
     // Counted as unread unless the centre is open, where it is seen as it
@@ -211,10 +207,10 @@ Singleton {
     }
 
     // A notification came (or came again, replaced): a popup when it may be
-    // one, else held back - and noted for the word once the quiet ends - and
-    // its sound when it is shown. One still up that its sender changed shows
-    // the new words where it is: no second sound - a progress notification
-    // replaced every second would ring every time - and nothing held back.
+    // one, else held back in the history, and its sound when it is shown.
+    // One still up that its sender changed shows the new words where it is:
+    // no second sound - a progress notification replaced every second would
+    // ring every time - and nothing held back.
     function arrived(notification, rule) {
         const critical = isCritical(notification)
         const state = { suppressed: suppressed, dndMode: dndMode, dndBy: dndBy }
@@ -223,7 +219,6 @@ Singleton {
         const next = Logic.requeue(popups, notification, show, maxPopups)
         if (next !== popups) popups = next
         if (up) return
-        if (!show) noteHeld(notification, critical, rule)
         playFor(notification, show)
     }
 
@@ -250,39 +245,6 @@ Singleton {
         return notification && notification.urgency === NotificationUrgency.Critical
     }
 
-    // ---- what came while it was quiet -----------------------------------------
-    //
-    // "3 notifications - Came in while Do Not Disturb was on", once, when Do
-    // Not Disturb or the automatic muting ends - Focus over, the hour run
-    // out, the share or the video over - with "Show" opening the centre.
-    // Settings > Notifications, off by default. Counted only while it is on:
-    // the ones that would have popped up and were held back, of which the
-    // notice names those still unread (Quiet.missedCount).
-    readonly property bool missedWatched: serverWanted && SettingsService.value("notifications.missedSummary") === true
-    property var missed: ({})
-    property string missedCause: ""
-    function noteHeld(notification, critical, rule) {
-        if (!missedWatched || !notification || rule === "mute") return
-        if (!Logic.shouldPopup({ suppressed: false }, critical, rule)) return
-        missed = Quiet.withMissed(missed, notification.id)
-        if (!missedCause.length) missedCause = Quiet.quietCause(dndActive, quietReason)
-    }
-    // A moment later, not in the change itself: a fullscreen window left
-    // for another and back within the same turn is no end.
-    onSuppressedChanged: if (!suppressed) Qt.callLater(root.quietEnded)
-    function quietEnded() {
-        if (suppressed) return
-        const count = Quiet.missedCount(missed, history, unseen)
-        const cause = missedCause
-        missed = ({})
-        missedCause = ""
-        if (!missedWatched || count <= 0) return
-        if (missedNotice) hidePopup(missedNotice)
-        missedNotice = postNotice({ summary: Quiet.missedTitle(count), body: Quiet.missedBody(cause), actionText: "Show",
-                                    run: () => PanelService.open("notifications") })
-    }
-    property var missedNotice: null
-
     // ---- the shell's own notices -----------------------------------------------
     //
     // A popup of the shell's own beside the notifications: no server, no
@@ -290,8 +252,8 @@ Singleton {
     // popup does. `options`: summary, body, icon (a theme name), appName
     // (what the card's head says; "Notifications" when left out), urgent,
     // actionText with run (the button and the click), force (through every
-    // Do Not Disturb, like an app set to "always"). What came while it was
-    // quiet is one; IPC `notifications notice` another. Returns the notice,
+    // Do Not Disturb, like an app set to "always"). IPC `notifications
+    // notice` is one. Returns the notice,
     // or null when it may not pop up now.
     function postNotice(options) {
         const it = options || {}
@@ -350,7 +312,6 @@ Singleton {
             function retire() {
                 if (retired) return
                 retired = true
-                if (root.missedNotice === notice) root.missedNotice = null
                 notice.destroy(1000)
             }
         }
@@ -522,10 +483,14 @@ Singleton {
         scheduleExpiry()
     }
 
-    // The clock read again: at the expiry, and once a minute while a timed
-    // mode is on. The expiry alone runs on the monotonic clock, which stops in
+    // The clock read again: at the expiry, and with the shared minute while a
+    // timed mode is on (WallClock; round 23, instead of a minute timer of its
+    // own) and at once when the wall clock jumped, as IdleService's stay-awake
+    // hold does. The expiry alone runs on the monotonic clock, which stops in
     // suspend, so a night slept through ended Do Not Disturb hours late
-    // (Logic.dndAfter). A minute after waking is the most it can be off now.
+    // (Logic.dndAfter). A minute after waking is the most it can be off now,
+    // and swayidle's resume makes it none. The minute also moves the label's
+    // "(tomorrow)" on at midnight, as the timer did.
     function checkDnd() {
         now = Date.now()
         const next = Logic.dndAfter(dndMode, dndUntil, now)
@@ -540,11 +505,11 @@ Singleton {
         id: expiry
         onTriggered: root.checkDnd()
     }
-    Timer {
-        interval: 60000
-        repeat: true
-        running: root.dndTimed
-        onTriggered: root.checkDnd()
+    Connections {
+        target: WallClock
+        enabled: root.dndTimed
+        function onMinuteChanged() { root.checkDnd() }
+        function onJumped() { root.checkDnd() }
     }
 
     // ---- sounds -----------------------------------------------------------------
@@ -692,8 +657,6 @@ Singleton {
             concealed: concealed,
             quietReason: quietReason,
             popupScreen: popupScreenName,
-            missedSummary: missedWatched,
-            missed: Quiet.missedCount(missed, history, unseen),
             notices: popups.filter(item => item && item.internal === true).length,
             keepHistory: keepsHistory,
             earlier: earlierRecords.length,

@@ -147,7 +147,7 @@ ShellRoot {
         T.eq(Animations.scroll, Animations.motionEnabled ? 180 : 0, "the glide in Full, a jump otherwise")
 
         // ---- a page ---------------------------------------------------------
-        T.eq(pageFeel.enabled, SettingsService.value("input.browserScroll") !== false, "on unless settings.json says browserScroll: false")
+        T.eq(pageFeel.enabled, true, "on for a view that takes input")
         T.ok(pageFeel.parent === page.contentItem, "it sits in the content, after the rows and before the Flickable")
         T.eq(pageFeel.z, -1, "under the rows")
         T.eq(pageFeel.handle(root.wheel(-120)), true, "a notch is used")
@@ -191,7 +191,7 @@ ShellRoot {
         page.interactive = false
         T.eq(pageFeel.enabled, false, "a view that takes no input gets no scrolling from here either")
         page.interactive = true
-        T.eq(pageFeel.enabled, SettingsService.value("input.browserScroll") !== false, "and gets it back")
+        T.eq(pageFeel.enabled, true, "and gets it back")
 
         // ---- a glide --------------------------------------------------------
         T.eq(glideFeel.handle(root.wheel(-120)), true, "a notch starts a glide")

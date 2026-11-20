@@ -242,13 +242,12 @@ install_theme() {
     printf 'Using the bundled gradient as background.\n'
   fi
   if [[ -n $settings && -r $settings ]]; then
-    local blur accent font date_format shell_accent shell_font
+    local blur accent font shell_accent shell_font
     # `// empty` would swallow a real `false`, because jq's alternative
     # operator treats false like null.
     blur=$(jq -r 'if .login.blur == null then "" else (.login.blur | tostring) end' "$settings" 2>/dev/null || true)
     accent=$(jq -r '.login.accent // empty' "$settings" 2>/dev/null || true)
     font=$(jq -r '.login.font // empty' "$settings" 2>/dev/null || true)
-    date_format=$(jq -r '.login.dateFormat // empty' "$settings" 2>/dev/null || true)
     shell_accent=$(jq -r '.appearance.accent // empty' "$settings" 2>/dev/null || true)
     shell_font=$(jq -r '.appearance.fontFamily // empty' "$settings" 2>/dev/null || true)
     # The shell's accent as its lock screen draws it (Colors.lockAccent):
@@ -264,7 +263,6 @@ install_theme() {
     [[ $blur == "true" || $blur == "false" ]] && printf 'blur=%s\n' "$blur" >> "$user_conf"
     [[ $accent =~ ^#[0-9a-fA-F]{6}$ ]] && printf 'accent="%s"\n' "$accent" >> "$user_conf"
     [[ -n $font && $font != *$'\n'* ]] && printf 'font=%s\n' "$font" >> "$user_conf"
-    [[ -n $date_format && $date_format != *$'\n'* ]] && printf 'dateFormat="%s"\n' "$date_format" >> "$user_conf"
     printf 'Applied the login screen settings from %s\n' "$settings"
   fi
   # What the lock screen was arranged to show, so the login screen can follow

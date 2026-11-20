@@ -18,7 +18,7 @@ Item {
     id: root
     required property var notch
     readonly property CalendarDemand calendarDemand: CalendarDemand { active: NotchService.shows("events") }
-    readonly property date now: clock.date
+    readonly property date now: WallClock.minute
     // "6:52 PM" or "18:52", as the bar's clock says it.
     readonly property bool twelve: SettingsService.twelveHourClock
     readonly property bool mediaPreview: NotchService.mediaPreview
@@ -115,7 +115,6 @@ Item {
     Component.onCompleted: syncWeather()
     Component.onDestruction: { if (weatherTracked) WeatherService.untrack(); root.clearRects() }
 
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: WallClock.ticking }
 
     // Plain text, always: a track title, an artist or an event title is
     // somebody else's string, and Qt's default format renders one that looks
@@ -307,7 +306,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 visible: !clockBlock.oneRow || clockBlock.header
                 text: DateFormat.date(root.now, SettingsService.locale,
-                    clockBlock.columns >= 2 && !clockBlock.header ? "long" : "short", SettingsService.dateOrder, SettingsService.shortDateNumbers)
+                    clockBlock.columns >= 2 && !clockBlock.header ? "long" : "short")
                 muted: true
                 font.pixelSize: Typography.smallSize
             }

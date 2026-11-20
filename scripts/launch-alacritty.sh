@@ -2,13 +2,14 @@
 set -euo pipefail
 
 # Alacritty in this session: the account's own configuration - the file Plasma
-# reads too - with the shell's terminal transparency on top (terminal.opacity,
-# Settings > Desktop extras), so the window is translucent here,
-# where Hyprland blurs what lies behind it, and stays as the file says under
-# Plasma. Only window.opacity is overridden, plus transparent_background_colors:
-# without it the opacity reaches the default background only, and anything
-# that paints its cells black itself (cmatrix, Arch's build has no
-# use_default_colors) stays an opaque block. The rest is the user's.
+# reads too - with the shell's terminal transparency on top (0.8: a row on
+# Settings > Desktop extras chose it until round 23, never changed), so the
+# window is translucent here, where Hyprland blurs what lies behind it, and
+# stays as the file says under Plasma. Only window.opacity is overridden,
+# plus transparent_background_colors: without it the opacity reaches the
+# default background only, and anything that paints its cells black itself
+# (cmatrix, Arch's build has no use_default_colors) stays an opaque block. The
+# rest is the user's.
 #
 # One process for every window (terminal.alacrittyDaemon, on unless it says
 # false): the first window starts `alacritty --daemon` through
@@ -18,7 +19,7 @@ set -euo pipefail
 # to it. A window that way took about 90 ms from the command to the window, a
 # new process 190 (16.10., nested, round11/launch). The window keeps what a
 # new process would have had: the caller's working directory, the title,
-# --hold, the command after -e, the opacity as the settings say it now. All
+# --hold and the command after -e. All
 # windows share the one process: should it end, they all close (switch it
 # off for a process each, from the next window on). The socket is named
 # after the display and the Hyprland instance, so a daemon from an earlier
@@ -43,22 +44,14 @@ if [[ ${1:-} == --unit ]]; then
   shift 2
 fi
 settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
-opacity=0.8
 daemon=true
-# Both answers from one jq, apart by a unit separator (a tab is blank to
-# `read` and would swallow an empty field).
+# Only `false` turns the daemon off; anything else in the file is the default.
 if command -v jq >/dev/null 2>&1 && [[ -r $settings ]]; then
-  if answers=$(jq -r '"\(.terminal.opacity // "")\u001f\(.terminal.alacrittyDaemon | if . == null then "" else tostring end)"' \
-      "$settings" 2>/dev/null); then
-    value="" daemon_value=""
-    IFS=$'\x1f' read -r value daemon_value <<<"$answers" || true
-    # A number from 0 to 1, or the default: whatever else is in the file never
-    # reaches Alacritty's command line.
-    if [[ $value =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]]; then opacity=$value; fi
+  if daemon_value=$(jq -r '.terminal.alacrittyDaemon | if . == null then "" else tostring end' "$settings" 2>/dev/null); then
     if [[ $daemon_value == false ]]; then daemon=false; fi
   fi
 fi
-options=(-o "window.opacity=$opacity" -o colors.transparent_background_colors=true)
+options=(-o window.opacity=0.8 -o colors.transparent_background_colors=true)
 
 plain() {
   exec "$project_dir/scripts/launch-app.sh" "${unit_args[@]}" Alacritty alacritty "${options[@]}" "$@"

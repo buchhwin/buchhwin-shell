@@ -150,19 +150,6 @@ ColumnLayout {
                     onSelected: value => SettingsService.set("login.font", value)
                 }
             }
-            SettingRow {
-                label: "Date"
-                hint: "Above the clock"
-                SegmentedControl {
-                    Layout.fillWidth: true
-                    current: SettingsService.value("login.dateFormat")
-                    options: [{ value: "dddd, d MMMM", label: "Friday, 18 September" },
-                              { value: "dddd, d MMM", label: "Friday, 18 Sept" },
-                              { value: "d MMMM yyyy", label: "18 September 2026" },
-                              { value: "dd.MM.yyyy", label: "18.09.2026" }]
-                    onSelected: value => SettingsService.set("login.dateFormat", value)
-                }
-            }
         }
     }
 

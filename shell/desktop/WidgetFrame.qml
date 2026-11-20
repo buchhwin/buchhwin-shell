@@ -5,7 +5,6 @@ import QtQuick.Effects
 import Quickshell.Widgets as QsWidgets
 import qs.theme
 import qs.services
-import "../../services/power/EffectsLogic.js" as EffectsLogic
 // Registers the widget module so widgets can share WidgetBase.
 import qs.shell.widgets
 
@@ -80,7 +79,7 @@ Item {
         // Hyprland's blur, as the layer rule gives a widget window: only where
         // the surface is at least 35 % opaque (ignore_alpha) - the card and
         // the capsule, not the minimal frame's faint hover fill - and not
-        // while the blur is off (strength 0, lighter effects on battery).
+        // while the blur is off (strength 0).
         // Inside the border: its pixels are fainter than that, and Hyprland
         // leaves the wallpaper under them as it is.
         Loader {
@@ -88,7 +87,7 @@ Item {
             anchors.fill: parent
             anchors.margins: background.border.width
             active: root.backdrop !== null && root.styleName !== "minimal" && background.color.a > 0.35
-                && EffectsLogic.blurStrength(SettingsService.blurStrength, SettingsService.lightEffects === true) > 0
+                && SettingsService.blurStrength > 0
             sourceComponent: QsWidgets.ClippingRectangle {
                 id: clip
                 // decoration:blur:size as AppearanceService sets it, two

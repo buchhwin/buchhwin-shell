@@ -21,6 +21,21 @@ ShellRoot {
         T.eq([R.migrate(null), R.migrate("x"), R.migrate(undefined)], [null, "x", undefined], "not a document: handed back")
         T.eq(L.migrateSettings({ recording: { fps: 60 }, notch: { expandOnHover: false } }), { notch: { hoverMode: "click" } },
              "in the chain, before the other migrations")
+        // Round 23: the rows Settings lost - a whole group (windows, audio)
+        // by its name, the rest by its path, the kept keys beside them stay.
+        T.eq(R.migrate({ appearance: { appsFollowTheme: true, animationSpeed: 1.5, dateOrder: "monthDay", theme: "dark" },
+                         calendar: { eventHint: false, eventColor: "calendar", hintMinutes: 30 },
+                         power: { battery: { effects: "light", profile: "keep" }, ac: { effects: "keep" } },
+                         windows: { minimizeRequests: false }, audio: { micKeyAll: false },
+                         dock: { activeClick: "minimize" }, desktop: { clockIndicators: false, mediaVisualizer: true } }),
+             { appearance: { theme: "dark" }, calendar: { hintMinutes: 30 }, power: { battery: { profile: "keep" }, ac: {} },
+               dock: { activeClick: "minimize" }, desktop: { clockIndicators: false } },
+             "round 23's keys go; dock.activeClick (the presets') and the clock's one hint switch stay")
+        // A profile's stored state as layout.json is sanitized: written back
+        // without them, not carried for good (test's notch.osdStyle).
+        T.eq(L.sanitizeProfileState({ settings: { notch: { osdStyle: "ring", hoverMode: "click" },
+                                                  terminal: { opacity: 0.7 } } }).settings,
+             { notch: { hoverMode: "click" } }, "a stored state's removed leaves are dropped too")
         T.finish("RemovedSettingsTest")
     }
 }

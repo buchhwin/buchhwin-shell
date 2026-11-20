@@ -51,9 +51,6 @@ check(after.qt_version("", []) == "", "unknown without either")
 check(after.changes({"quickshell": "0.3.2", "qt": "6.12.0"}, {"quickshell": "0.3.2", "qt": "6.13.0"})
       == ["Qt 6.12.0 → 6.13.0"], "a Qt upgrade under the same Quickshell is a change")
 check(after.read_state("{broken") is None and after.read_state('{"version": 2}') is None, "no record")
-check(after.settings_of('{"updates": {"coreCheck": "always", "whatsNew": true}}') == ("always", True), "both settings")
-check(after.settings_of('{"updates": {"coreCheck": "loud", "whatsNew": "yes"}}') == ("problems", False), "the defaults for anything else")
-check(after.settings_of("") == ("problems", False), "and without a file")
 check(after.changes({"quickshell": "0.3.2", "hyprland": "0.56.2"}, {"quickshell": "0.3.3", "hyprland": "0.56.2"})
       == ["Quickshell 0.3.2 → 0.3.3"], "what changed")
 check(after.changes({"quickshell": "", "hyprland": "0.56.2"}, {"quickshell": "0.3.3", "hyprland": "0.57.0"})
@@ -73,25 +70,19 @@ check(after.compositor_line("T", "/srv/quickshell.log", "/home/u") == "T - see /
       and after.compositor_line("T", "/home/user2/q.log", "/home/u") == "T - see /home/user2/q.log", "elsewhere as it is")
 check(after.count_targets("target bar\n  function x\ntarget notch\n") == 2, "IPC targets")
 changed = ["Quickshell 0.3.2 → 0.3.3"]
-check(after.core_notice(changed, [], 40, "problems") is None, "clean and 'problems': nothing to say")
-clean = after.core_notice(changed, [], 40, "always")
-check(clean == ("Quickshell 0.3.2 → 0.3.3: the shell started cleanly",
-                "No errors in its log during the first minute, and it answers on 40 IPC targets.", False), "clean and 'always' (%s,)" % (clean,))
-bad = after.core_notice(changed, ["TypeError: x", "ERROR: y", "a" * 200, "fourth"], 0, "problems")
-check(bad[0] == "Quickshell 0.3.2 → 0.3.3: the shell found 5 problems" and bad[2] is True, "problems, IPC silence counted (%s)" % (bad,))
+check(after.core_notice(changed, [], 40) is None, "a clean start: nothing to say")
+bad = after.core_notice(changed, ["TypeError: x", "ERROR: y", "a" * 200, "fourth"], 0)
+check(bad[0] == "Quickshell 0.3.2 → 0.3.3: the shell found 5 problems" and len(bad) == 2, "problems, IPC silence counted (%s)" % (bad,))
 check(bad[1].count("\n") == 3 and "a" * 117 + "…" in bad[1], "three lines shown, cut to length")
-check(after.core_notice(changed, ["x"], 4, "off") is None and after.core_notice([], ["x"], 4, "always") is None, "off, or nothing changed")
-notice = after.whats_new_notice(["One", "Two"], 2)
-check(notice == ("buchhwin-shell updated: 2 changes", "· One\n· Two"), "what is new (%s,)" % (notice,))
-many = after.whats_new_notice(["S%d" % n for n in range(10)], 14)
-check(many[0] == "buchhwin-shell updated: 14 changes" and many[1].endswith("… and 4 more in Settings > About"), "ten shown of more")
-check(after.whats_new_notice([], 0) is None, "nothing without a subject")
+check(after.core_notice([], ["x"], 4) is None, "nothing changed")
+check(not hasattr(after, "settings_of") and not hasattr(after, "whats_new_notice"),
+      "no settings read any more (round 23: coreCheck and whatsNew are gone)")
 
 # ---- the script, dry, on stand-ins ---------------------------------------------------
 with tempfile.TemporaryDirectory(prefix="buchhwin-afterstart.") as raw:
     base = pathlib.Path(raw)
-    bin_dir, state, config, shell = base / "bin", base / "state", base / "config", base / "shell"
-    for directory in (bin_dir, state, config, shell):
+    bin_dir, state, shell = base / "bin", base / "state", base / "shell"
+    for directory in (bin_dir, state, shell):
         directory.mkdir()
     (bin_dir / "quickshell").write_text("""#!/bin/sh
 case "$1" in
@@ -119,7 +110,6 @@ esac
     commit("The first change")
     log_file = base / "quickshell.log"
     log_file.write_text("  INFO: Configuration Loaded\n")
-    settings = config / "settings.json"
 
     def run(qs="0.3.2", hypr="0.56.2", targets="2", pid=None, dry=True, signature=None):
         env = dict(os.environ, PATH="%s:%s" % (bin_dir, os.environ.get("PATH", "")), QS_VERSION=qs, HYPR_VERSION=hypr,
@@ -128,7 +118,7 @@ esac
         if signature:
             env["HYPRLAND_INSTANCE_SIGNATURE"] = signature
         args = [sys.executable, str(SCRIPT), "--shell-dir", str(shell), "--log", str(log_file), "--state-dir", str(state),
-                "--config-dir", str(config), "--settle", "0", "--server-wait", "0"] + (["--dry-run"] if dry else [])
+                "--settle", "0", "--server-wait", "0"] + (["--dry-run"] if dry else [])
         if pid is not None:
             args += ["--pid", str(pid)]
         done = subprocess.run(args, env=env, capture_output=True, text=True, timeout=60)
@@ -147,16 +137,12 @@ esac
           and len(head) == 7 and isinstance(qt, str), "the record")
     check([item["kind"] for item in run()[1]] == ["unchanged"], "the same versions: nothing")
 
-    # A core update, a clean minute: quiet by default, recorded.
+    # A core update, a clean minute: quiet, recorded.
     said = run(qs="0.3.3")[1]
     check([item["kind"] for item in said] == ["clean"] and record()["quickshell"] == "0.3.3", "clean after a core update (%s)" % said)
-    # 'always' says so.
-    settings.write_text(json.dumps({"updates": {"coreCheck": "always"}}))
     said = run(hypr="0.57.0", qs="0.3.3")[1]
-    check(said and said[-1]["kind"] == "core" and said[-1]["title"] == "Hyprland 0.56.2 → 0.57.0: the shell started cleanly",
-          "always: the clean start is told (%s)" % said)
+    check([item["kind"] for item in said] == ["clean"] and record()["hyprland"] == "0.57.0", "and after a Hyprland update (%s)" % said)
     # Problems in the log, and a shell that does not answer.
-    settings.write_text(json.dumps({"updates": {"coreCheck": "problems"}}))
     log_file.write_text("  WARN qml: TypeError: Cannot read property 'x' of null\n")
     said = run(qs="0.3.4", hypr="0.57.0", targets="0")[1]
     check(said and said[-1]["kind"] == "core" and said[-1]["problems"] == 1 and said[-1]["targets"] == 0
@@ -186,27 +172,10 @@ esac
     said = run(qs="0.3.5", hypr="0.57.3", pid=gone.pid, dry=False)[1]
     check(sent.read_text() == "" and not any(item["kind"] == "compositor" for item in said),
           "and nothing without a compositor (%s, %s)" % (sent.read_text(), said))
-    # Off: recorded, nothing said.
-    settings.write_text(json.dumps({"updates": {"coreCheck": "off"}}))
-    said = run(qs="0.3.6", hypr="0.57.0")[1]
-    check([item["kind"] for item in said] == ["checkOff"] and record()["quickshell"] == "0.3.6", "off (%s)" % said)
-
-    # The checkout moved: told only with whatsNew on.
+    # The checkout moved: recorded, nothing said.
     commit("Do Not Disturb ends with the mode")
-    commit("Workspaces that stay until closed")
-    said = run(qs="0.3.6", hypr="0.57.0")[1]
-    check([item["kind"] for item in said] == ["unchanged"] and record()["head"] != head, "off by default, the head recorded (%s)" % said)
-    commit("A third change")
-    settings.write_text(json.dumps({"updates": {"whatsNew": True}}))
-    said = run(qs="0.3.6", hypr="0.57.0")[1]
-    check(said and said[0]["kind"] == "whatsNew" and said[0]["title"] == "buchhwin-shell updated: 1 change"
-          and said[0]["body"] == "· A third change", "what is new since the last start (%s)" % said)
-    # A head the checkout does not have (history rewritten): nothing to list.
-    data = record()
-    data["head"] = "0000000"
-    (state / "versions.json").write_text(json.dumps(data))
-    said = run(qs="0.3.6", hypr="0.57.0")[1]
-    check([item["kind"] for item in said] == ["unchanged"], "an unknown head lists nothing (%s)" % said)
+    said = run(qs="0.3.5", hypr="0.57.3")[1]
+    check([item["kind"] for item in said] == ["unchanged"] and record()["head"] != head, "the head recorded, nothing said (%s)" % said)
 
 if failures:
     for failure in failures:

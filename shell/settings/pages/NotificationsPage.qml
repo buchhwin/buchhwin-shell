@@ -21,28 +21,31 @@ ColumnLayout {
             options: [{ value: "off", label: "Off" }, { value: "1h", label: "1 hour" }, { value: "tomorrow", label: "Until tomorrow" }, { value: "manual", label: "Indefinitely" }]
             onSelected: value => NotificationService.setDnd(value)
         }
+        // One row of chips (round 23: three switch rows), each its own key:
+        // a fullscreen window, a game in front (HyprlandService.gameActive:
+        // a Steam game or gamescope) and a share through the portal
+        // (NotificationService.screenShares, QuietLogic - not Hyprland's
+        // screencast event).
         SettingRow {
             Layout.fillWidth: true
-            labelFills: true
-            label: "Mute automatically in fullscreen"
-            ShellToggle { checked: SettingsService.value("notifications.suppressFullscreen"); onToggled: value => SettingsService.set("notifications.suppressFullscreen", value) }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Mute automatically while a game is focused"
-            // HyprlandService.gameActive: a Steam game or gamescope in front.
-            hint: "A Steam game or gamescope in front."
-            ShellToggle { checked: SettingsService.value("notifications.suppressGames"); onToggled: value => SettingsService.set("notifications.suppressGames", value) }
-        }
-        // NotificationService.screenShares: a share through the portal
-        // (QuietLogic), not Hyprland's screencast event.
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Mute automatically while sharing the screen"
-            hint: "A screen, window or region shared in a call or with OBS. An urgent one still shows its title, without the text."
-            ShellToggle { checked: SettingsService.value("notifications.suppressSharing"); onToggled: value => SettingsService.set("notifications.suppressSharing", value) }
+            label: "Mute automatically"
+            hint: "While a window is in fullscreen, a Steam game or gamescope is in front, or a screen, window or region is shared in a call or with OBS. While sharing, an urgent one still shows its title, without the text."
+            Flow {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceSm
+                Repeater {
+                    model: [{ key: "notifications.suppressFullscreen", label: "Fullscreen" },
+                            { key: "notifications.suppressGames", label: "Games" },
+                            { key: "notifications.suppressSharing", label: "Screen sharing" }]
+                    ChipButton {
+                        focusOnTab: true
+                        required property var modelData
+                        title: modelData.label
+                        active: SettingsService.value(modelData.key) === true
+                        onClicked: SettingsService.set(modelData.key, !active)
+                    }
+                }
+            }
         }
         SettingRow {
             Layout.fillWidth: true
@@ -55,13 +58,6 @@ ColumnLayout {
                 onCommit: value => SettingsService.set("notifications.fullscreenExceptions",
                                                        value.split(/[,\s]+/).filter(part => part.length).join(", "))
             }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Summary when Do Not Disturb ends"
-            hint: "And when the automatic muting ends: one notice says how many came meanwhile, with Show."
-            ShellToggle { checked: SettingsService.value("notifications.missedSummary"); onToggled: value => SettingsService.set("notifications.missedSummary", value) }
         }
     }
 

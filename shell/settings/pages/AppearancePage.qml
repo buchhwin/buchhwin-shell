@@ -286,16 +286,6 @@ GridLayout {
                 label: "Blur shows the windows behind"
                 hint: "A translucent window blurs what is under it instead of only the wallpaper; costs graphics power while things move"
             }
-            // The lighter effects on battery (Settings > Power) take the blur and
-            // Full motion away while their power source applies; the values here
-            // stay the user's and are back the moment it no longer does.
-            ShellText {
-                Layout.fillWidth: true
-                visible: SettingsService.lightEffects === true
-                text: "Lighter effects are on (Settings > Power): no blur, and Full motion runs as Reduced (Settings > Theme)"
-                role: "small"; muted: true
-                wrapMode: Text.Wrap
-            }
             // The pixel sliders below take whole steps (IntegerSlider): the
             // slider's own step is a twentieth of the range, and rounded it went
             // nowhere on Border width and unevenly on the gaps.
