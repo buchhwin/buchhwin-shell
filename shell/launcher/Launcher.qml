@@ -232,12 +232,14 @@ ShellPanel {
         (gridRoom - Metrics.spaceMd * (gridRows - 1)) / gridRows
 
     Loader {
+        id: simpleLoader
         width: parent.width
         // Its height said, or a Loader with a width alone stays 0 tall.
         height: item ? item.implicitHeight : 0
         active: root.simple
         sourceComponent: SimpleLauncher { launcher: root }
     }
+    placeHeight: simpleLoader.item ? simpleLoader.item.fullHeight + Metrics.panelPadding * 2 : -1
 
     // Hidden in the simple style and no height then: the card follows its
     // content there (cardHeight -1), and a column filling the room the panel
@@ -787,6 +789,10 @@ ShellPanel {
                         onValuesChanged: list.revealSelected()
                     }
                     currentIndex: root.selectedIndex
+                    // A new list can move the view's own currentIndex and break this
+                    // binding - the glide then stood on another row than the selection
+                    // (round 23, SimpleLauncher). Put it back when the two part.
+                    onCurrentIndexChanged: if (currentIndex !== root.selectedIndex) currentIndex = Qt.binding(() => root.selectedIndex)
                     // The selection glides from row to row, as in the simple
                     // list; moved by its own binding, never by the view
                     // (pitfall 97).

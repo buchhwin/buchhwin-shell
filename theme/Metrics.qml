@@ -329,6 +329,7 @@ Singleton {
     // icon tile, a name and what it is.
     readonly property int launcherSimpleWidth: 600
     readonly property int launcherSimpleRows: 7
+    readonly property int launcherSimpleEmptyRows: 2
     readonly property int launcherSimpleRow: 62
     readonly property int launcherSimpleTile: 46
     readonly property int launcherSimpleMark: 3

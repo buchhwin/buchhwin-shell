@@ -17,6 +17,17 @@ ColumnLayout {
     spacing: Metrics.spaceMd
 
     readonly property real rowPitch: Metrics.launcherSimpleRow + Metrics.spaceXxs
+    // As many rows as there are results, up to the list's seven: two results
+    // make a card two rows tall rather than a tall card with five empty rows
+    // (round 23, the user: it looked unfinished). Nothing found keeps two
+    // rows' room for the empty state. The card follows (ShellPanel's
+    // cardHeight -1) and glides between heights; the surface does not shrink
+    // while open, so nothing is resized while drawn (pitfall 213).
+    readonly property int shownRows: simple.launcher.results.length > 0
+        ? Math.min(simple.launcher.results.length, Metrics.launcherSimpleRows) : Metrics.launcherSimpleEmptyRows
+    // The height at seven rows, for placing the card: centred by its full
+    // height, it grows and shrinks at its bottom instead of moving on every key.
+    readonly property real fullHeight: implicitHeight + (Metrics.launcherSimpleRows - shownRows) * rowPitch
 
     // ---- the search line ------------------------------------------------
     RowLayout {
@@ -88,7 +99,7 @@ ColumnLayout {
     // ---- the list ---------------------------------------------------------
     Item {
         Layout.fillWidth: true
-        implicitHeight: simple.rowPitch * Metrics.launcherSimpleRows - Metrics.spaceXxs
+        implicitHeight: simple.rowPitch * simple.shownRows - Metrics.spaceXxs
 
         ListView {
             id: list
@@ -106,6 +117,13 @@ ColumnLayout {
                 onValuesChanged: list.revealSelected()
             }
             currentIndex: simple.launcher.selectedIndex
+            // A new list (a new query, or the launcher opened with one) can
+            // move the view's own currentIndex as rows come and go - it is
+            // then no longer this binding, and the glide stood on the last
+            // row while the first was the selection (round 23). Put the
+            // selection back whenever the two part.
+            onCurrentIndexChanged: if (currentIndex !== simple.launcher.selectedIndex)
+                currentIndex = Qt.binding(() => simple.launcher.selectedIndex)
             // The selection is one card that glides to the row it marks -
             // moved by this binding, not by the view (round 22, pitfall 97):
             // a view that follows its current item pulls a half-shown one into

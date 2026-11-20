@@ -120,7 +120,13 @@ ShellPanel {
                 // moved by its own binding, never by the view (pitfall 97).
                 highlightFollowsCurrentItem: false
                 highlight: GlideHighlight { target: list.currentItem; level: 1 }
-                onCurrentIndexChanged: if (!pointerSelects) positionViewAtIndex(currentIndex, ListView.Contain)
+                // A new list can move the view's own currentIndex and break the
+                // binding above - the glide then stood on another row than the
+                // selection (round 23). Put it back when the two part.
+                onCurrentIndexChanged: {
+                    if (currentIndex !== root.currentIndex) currentIndex = Qt.binding(() => root.currentIndex)
+                    else if (!pointerSelects) positionViewAtIndex(currentIndex, ListView.Contain)
+                }
                 ScrollFeel { view: list }
                 // The pointer moves the selection, as in the launcher, so the
                 // glide is the one card; never bringing a row into view, and

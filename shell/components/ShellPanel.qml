@@ -27,6 +27,10 @@ PanelWindow {
     id: window
     required property string panelId
     property string placement: "top-right"   // top-right, center, top-center, right
+    // The height a centred card is placed by (-1: its own). A card whose
+    // height follows what it lists (the simple launcher) gives its tallest
+    // here, so it keeps its top and changes at its bottom.
+    property real placeHeight: -1
     property real cardWidth: Metrics.controlCenterWidth
     property real cardHeight: -1               // -1 follows content height
     // The most the card may be. Growing up out of something (a widget in the
@@ -740,7 +744,8 @@ PanelWindow {
                 : window.dockAnchored && window.anchorBottom >= 0 ? Math.max(window.topClear, window.anchorBottom - targetHeight)
                 : window.dockAnchored && window.anchorY >= 0
                     ? Math.max(window.topClear, Math.min(window.screenH - targetHeight - window.bottomOffset, window.anchorY - targetHeight / 2))
-                : window.placement === "center" ? (window.screenH - targetHeight) / 2
+                : window.placement === "center" ? (window.screenH - (window.placeHeight > 0
+                    ? Math.min(window.placeHeight, window.maxCardHeight) : targetHeight)) / 2
                 : window.placement === "right" ? Metrics.screenMargin
                 // Centred on the pill that opened it, clamped into the screen
                 // and above a bottom dock (`bottomOffset` is the screen margin

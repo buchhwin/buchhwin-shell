@@ -917,6 +917,10 @@ ShellPanel {
                                 // The selection glides from row to row, the
                                 // launcher's way; never moved by the view (pitfall 97).
                                 currentIndex: selectedRow
+                                // A new list can move the view's own currentIndex and break this
+                                // binding - the glide then stood on another row than the selection
+                                // (round 23, SimpleLauncher). Put it back when the two part.
+                                onCurrentIndexChanged: if (currentIndex !== selectedRow) currentIndex = Qt.binding(() => selectedRow)
                                 highlightFollowsCurrentItem: false
                                 highlight: GlideHighlight { target: allList.currentItem; radius: Metrics.radiusCard; level: 1 }
 
@@ -985,6 +989,10 @@ ShellPanel {
                             readonly property int selectedRow: face.selection.zone === "results" ? face.selection.index : -1
                             onSelectedRowChanged: if (selectedRow >= 0 && !face.pointerSelects) positionViewAtIndex(selectedRow, ListView.Contain)
                             currentIndex: selectedRow
+                            // A new list can move the view's own currentIndex and break this
+                            // binding - the glide then stood on another row than the selection
+                            // (round 23, SimpleLauncher). Put it back when the two part.
+                            onCurrentIndexChanged: if (currentIndex !== selectedRow) currentIndex = Qt.binding(() => selectedRow)
                             highlightFollowsCurrentItem: false
                             highlight: GlideHighlight { target: resultList.currentItem; level: 1 }
 
