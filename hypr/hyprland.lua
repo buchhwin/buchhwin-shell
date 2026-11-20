@@ -64,6 +64,9 @@ hl.config({
     -- playing. See hyprland.conf for the long version.
     render = {
         new_render_scheduling = false,
+        -- Settings > Displays > Direct scanout sets this as the shell starts
+        -- (display.directScanout, off by default, round 22).
+        direct_scanout = 0,
         -- Colour management is a shader pass per surface, on every output,
         -- and only HDR or wide-gamut screens need it; on SDR panels it is
         -- work for nothing. Off since 2026-10-13; takes effect at the next

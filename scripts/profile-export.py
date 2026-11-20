@@ -56,7 +56,7 @@ DROP = {
     "weather.locationName", "weather.lat", "weather.lon", "weather.autoLocate",
     "wallpaper.recentFolders",
     "calendar.hiddenCalendars", "calendar.newEventCalendar",
-    "display.xwaylandSharp", "display.x11Scale", "display.ddc", "input.kbLayout", "input.kbVariant",
+    "display.xwaylandSharp", "display.x11Scale", "display.ddc", "display.directScanout", "input.kbLayout", "input.kbVariant",
     "input.sensitivity", "input.accelProfile", "input.mouseNaturalScroll",
     "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
     "input.disableWhileTyping",

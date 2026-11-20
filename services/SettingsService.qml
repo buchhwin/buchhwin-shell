@@ -309,7 +309,14 @@ Singleton {
             // sliders on Settings > Displays and the brightness keys on the
             // focused external screen. Asked once per hotplug, and only once
             // something wants it (BrightnessService).
-            "ddc": true
+            "ddc": true,
+            // Direct scanout (round 22, an idea of the review): a fullscreen
+            // window's buffer goes to the screen as it is, without Hyprland
+            // composing it - less GPU for a fullscreen video or a Citrix
+            // desktop. Off by default: some apps flicker with it, and only the
+            // live screens can tell (a nested Hyprland has no planes to test
+            // it on). The machine's, like the X11 sizes.
+            "directScanout": false
         },
         "launcher": {
             // Where the app categories go is a layout question now (the

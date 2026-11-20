@@ -46,6 +46,9 @@ Singleton {
     // Settings > Theme > Blur shows the windows behind (decoration:blur:xray).
     readonly property bool blurBehind: SettingsService.value("appearance.blurWindowsBehind") === true
     onBlurBehindChanged: debounce.restart()
+    // Settings > Displays > Direct scanout (display.directScanout, round 22).
+    readonly property bool directScanout: SettingsService.value("display.directScanout") === true
+    onDirectScanoutChanged: debounce.restart()
     readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
     onAccentHexChanged: debounce.restart()
 
@@ -80,7 +83,10 @@ Singleton {
             // something with fractional scaling, and there it is a trade
             // rather than a fix. The files ship `false` so a fresh install
             // behaves as it always did.
-            "xwayland:force_zero_scaling": SettingsService.xwaylandSharp
+            "xwayland:force_zero_scaling": SettingsService.xwaylandSharp,
+            // A fullscreen window straight to the screen (display.directScanout);
+            // the files ship 0, the setting's default.
+            "render:direct_scanout": root.directScanout ? 1 : 0
         })
         applyAnimations()
     }

@@ -516,4 +516,20 @@ ColumnLayout {
         }
     }
 
+    // Direct scanout (round 22): the compositor hands a fullscreen window's
+    // picture to the screen as it is. Off by default - only the real screens
+    // can show whether an app flickers with it.
+    SettingsSection {
+        Layout.fillWidth: true
+        title: "Fullscreen"
+        scope: "display.directScanout"
+
+        SettingToggle {
+            Layout.fillWidth: true
+            path: "display.directScanout"
+            label: "Direct scanout"
+            hint: "A fullscreen window goes to the screen without being composed: less graphics work for a fullscreen video or remote desktop. Turn it off again if a fullscreen app flickers or stays black"
+        }
+    }
+
 }
