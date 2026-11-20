@@ -7,54 +7,79 @@
 </p>
 
 <p align="center">
-  A complete desktop on Hyprland and Quickshell: a notch, panels, a layout editor,<br>
-  its own lock and login screens, built on the KDE services already on your machine.
+  A complete desktop on Hyprland and Quickshell, built on the KDE services already on your machine.
 </p>
 
 <p align="center">
   <a href="https://github.com/buchhwin/buchhwin-shell/actions/workflows/test.yml"><img alt="tests" src="https://github.com/buchhwin/buchhwin-shell/actions/workflows/test.yml/badge.svg"></a>
-  <img alt="Hyprland 0.56" src="https://img.shields.io/badge/Hyprland-0.56-58e1ff">
+  <img alt="Hyprland 0.57+" src="https://img.shields.io/badge/Hyprland-0.57%2B-58e1ff">
   <img alt="Quickshell 0.3" src="https://img.shields.io/badge/Quickshell-0.3-5fafff">
-  <img alt="Arch, Fedora, openSUSE Leap" src="https://img.shields.io/badge/Arch%20%C2%B7%20Fedora%20%C2%B7%20openSUSE%20Leap-supported-afd7ff">
+  <img alt="Arch, Fedora" src="https://img.shields.io/badge/Arch%20%C2%B7%20Fedora-supported-afd7ff">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
 </p>
 
-https://github.com/user-attachments/assets/467c2b76-ef77-41a0-a527-854d903a536b
-
-<p align="center"><sub>Also on <a href="https://www.youtube.com/watch?v=5ngu3fTjsfU">YouTube</a></sub></p>
+<!-- SCREENSHOTS: add pictures here, e.g. <p align="center"><img src=".github/assets/NAME.png" width="820"></p> -->
 
 ## What it is
 
-- **A quiet desktop.** One shape at a time: a notch at the top that expands on hover,
-  a bar of pills on any edge, or free-floating widgets. An optional dock with your
-  pinned and running apps hides as soon as a window touches it - or runs along the
-  whole edge as a taskbar, with the fastfetch Saturn as its start menu. Minimized windows
-  wait on it, in the overview and in Alt+Tab.
-- **Panels for everything:** launcher (apps, open windows, recent files, VS Code
-  folders, files, commands, calculator, unit and currency conversions, emoji, `$` to run
-  a command), control center, dashboard with weather, calendar, a world clock and notes,
-  notifications, clipboard history with pinned entries and a live workspace overview.
-- **Widgets for what is missing:** the tray's background apps, temperatures and the
-  network's speed, and up to three widgets that show what a command of your own prints.
-- **Notifications that know where they are.** None pop up on a shared screen or over
-  a fullscreen film, a fullscreen Citrix desktop still gets them (or another screen
-  does), and Teams and Outlook in the browser are apps of their own.
-- **Arranged by hand.** One layout editor for widgets, bar and notch, with snapping
-  and per-monitor layouts. Control center tiles and dashboard cards rearrange the same way.
-- **Profiles.** Each profile keeps its whole setup: one desktop and its settings. Three come
-  built in, `default`, `buchhwin` and `nothing`.
-- **Focus and timers.** Focus hides the desktop widgets and keeps notifications quiet;
-  "Focus: 25 minutes" in the launcher (or `buchhwin focus start 25m`) ends it by itself.
-  A timer's end is seen and heard even in Do Not Disturb.
-- **Its own lock screen and SDDM login theme**, with fingerprint support.
-- **No second stack.** Wi-Fi, VPN, Bluetooth, sound, calendar and passwords come from
-  NetworkManager, PipeWire, Akonadi and KWallet, and Plasma keeps working alongside.
+buchhwin-shell turns Hyprland into a full desktop session: a notch or a bar at the
+top, panels for apps, settings and notifications, its own lock and login screens, and
+one Settings window for all of it. It does not bring a second stack. Wi-Fi, sound,
+Bluetooth, calendars and passwords come from NetworkManager, PipeWire, BlueZ, Akonadi
+and KWallet, so Plasma keeps working next to it.
+
+## Features
+
+**Desktop**
+- Three shapes: a notch that opens on hover, a bar on any edge, or no bar at all.
+  Free-floating widgets on the desktop.
+- A dock with pinned and running apps that hides when a window touches it, or a
+  taskbar along the whole edge with a start menu.
+- One layout editor for widgets, bar and notch, with snapping and a layout per monitor.
+- Overview of workspaces and windows, Alt+Tab, minimized windows, a drop-down terminal,
+  a hot corner.
+
+**Panels**
+- Launcher: apps, open windows, recent files, VS Code folders, file search, commands,
+  settings, calculator, unit and currency conversion, emoji, web search, `$` to run a command.
+- Control center, dashboard (weather, calendar, world clock, notes), notification center,
+  clipboard history with pinned entries.
+
+**Notifications and focus**
+- Do Not Disturb, and no popups while you share your screen.
+- Focus hides the desktop widgets and keeps notifications quiet, with an optional end
+  ("Focus: 25 minutes" in the launcher, or `buchhwin focus start 25m`).
+
+**Lock and login**
+- Its own lock screen with fingerprint and security key (FIDO2) support.
+- An SDDM login theme in the same style.
+
+**System**
+- Settings for network (Wi-Fi, hotspot, VPN, WireGuard), Bluetooth, displays, audio per app,
+  input, power and battery, default apps and updates (system packages and Flatpaks; on Arch
+  also the Arch news and `.pacnew` files).
+- Calendar events from the KDE calendars and published ICS links, with a *Join* button
+  for Teams, Meet, Zoom and Webex links.
+- Screenshots, text from the screen (tesseract), a color picker, night light, zoom and
+  color filters.
+
+**Profiles**
+- A profile keeps a whole setup. Three are built in: *Default*, *buchhwin* and *Nothing*
+  (black and white, with dot-matrix digits).
+
+## Requirements
+
+- **Arch Linux** or **Fedora 44**. Derivatives such as EndeavourOS or CachyOS work with
+  `--distro arch`.
+- **Hyprland 0.57 or newer.** The session runs `hypr/hyprland.lua`.
+- **Quickshell 0.3**, the version the shell is made on (Fedora's own package is a 0.2.1 snapshot).
+
+The installer brings all packages, so a fresh system is fine.
 
 ## Install
 
-One line. It clones the shell and installs everything it needs: packages, fonts,
-the session and the lock screen. It runs as you and asks for `sudo` only where it
-has to.
+One line. It clones the shell and installs what it needs: packages, fonts, the session
+and the lock screen. It runs as you and asks for `sudo` only where it has to.
 
 ```sh
 git clone https://github.com/buchhwin/buchhwin-shell.git && cd buchhwin-shell && ./install/bootstrap.sh --apply
@@ -63,35 +88,28 @@ git clone https://github.com/buchhwin/buchhwin-shell.git && cd buchhwin-shell &&
 Then log out, pick **buchhwin-shell** on the login screen, and you're in.
 
 > [!TIP]
-> On Arch, bring the system up to date first with `sudo pacman -Syu`. To see every
-> command before anything changes, run the line without `--apply`.
-
-**Updating:** Settings › Updates › *The shell*, or `git pull --ff-only && ./install/install.sh --apply`. When the update notice names new packages or changed system files, run the command it gives (`./install/bootstrap.sh --apply`, `sudo ./install/system-install.sh`).
-
-On Arch, Settings › Updates shows the Arch news to read before an upgrade, marks Quickshell, Qt and Hyprland as *Shell core*, and lists the `.pacnew` files an upgrade left.
-
-<details>
-<summary><b>Distributions and options</b></summary>
-
-<br>
+> On Arch, update the system first with `sudo pacman -Syu`. Run the line without
+> `--apply` to see every command before anything changes.
 
 | Distribution | Notes |
 | --- | --- |
-| **Arch Linux** | Everything comes from the official repositories. Brave comes from the AUR (`brave-bin`, through paru or yay). Bluetooth needs `sudo systemctl enable --now bluetooth` once. |
-| **Fedora 44** | Hyprland comes from a Copr (`sachesi/hyprland`) and Brave from its RPM repository. Quickshell is Fedora's own package, a 0.2.1 snapshot from February 2026 (the shell is made on 0.3). |
-| **openSUSE Leap 16.0** | Quickshell comes from OBS. Hyprland 0.56 is built from pinned sources into `~/.local/opt/buchhwin-hyprland`, and `install/build-hyprland-leap.sh --remove --apply` removes it again. A later 16.x is untried and needs `--distro opensuse-leap`. |
+| **Arch Linux** | Everything from the official repositories, Brave from the AUR (`brave-bin`, through paru or yay). Bluetooth needs `sudo systemctl enable --now bluetooth` once. |
+| **Fedora 44** | Hyprland from a Copr (`sachesi/hyprland`), Brave from its own RPM repository, Quickshell from Fedora. |
 
-Re-running is safe. Derivatives such as EndeavourOS or CachyOS need `--distro arch`.
+<details>
+<summary><b>Options</b></summary>
+
+<br>
 
 | Flag | |
 | --- | --- |
-| `--minimal` | only what the shell itself needs: no fingerprint, phone, calendar writing or apps |
+| `--minimal` | only what the shell needs: no fingerprint, phone, calendar writing or apps |
 | `--skip-apps` | no browser, file manager or media apps |
 | `--skip-fonts` | leave fonts alone: no font packages, no Nerd Fonts download |
-| `--distro NAME` | `arch`, `fedora` or `opensuse-leap` instead of detecting it |
+| `--distro NAME` | `arch` or `fedora` instead of detecting it |
 
-The default apps it sets (Brave, Dolphin, Alacritty, VLC, Okular, Gwenview, Ark) apply to
-this session only. Plasma keeps its own.
+Re-running is safe. The default apps it sets (Brave, Dolphin, Alacritty, VLC, Okular,
+Gwenview, Ark) apply to this session only; Plasma keeps its own.
 
 </details>
 
@@ -107,16 +125,16 @@ Look first. None of these change anything:
 ./install/install.sh         # dry run: every file the user step would link
 ```
 
-Then install. The user step only creates symlinks into `~/.local` and `~/.config`
-and backs up anything it replaces. The root step installs the session entry and the
-lock screen's PAM files:
+Then install. The user step only creates symlinks into `~/.local` and `~/.config` and
+backs up anything it replaces. The root step installs the session entry and the lock
+screen's PAM files:
 
 ```sh
 ./install/install.sh --apply
 sudo ./install/system-install.sh
 ```
 
-**Login screen theme** (SDDM, in the lock screen's style):
+Login screen theme (SDDM):
 
 ```sh
 sudo ./install/system-install.sh --sddm-theme              # wallpaper from your settings
@@ -126,71 +144,70 @@ sudo ./install/system-install.sh --sddm-theme-remove       # undo
 
 </details>
 
+## Update
+
+Settings › Updates › *The shell*, or from the clone:
+
+```sh
+git pull --ff-only && ./install/install.sh --apply
+```
+
+When the update notice names new packages or changed system files, run the command it
+gives (`./install/bootstrap.sh --apply` or `sudo ./install/system-install.sh`).
+
+## Uninstall
+
+Log out of the session first (pick Plasma at the login screen), then from the clone:
+
+```sh
+# the login theme, if you installed it (and --fingerprint-lid-remove / --logind-lid-remove if you used those)
+sudo ./install/system-install.sh --sddm-theme-remove
+# the session entry and the lock screen's PAM files
+sudo rm -f /usr/local/bin/buchhwin-shell-session /usr/share/wayland-sessions/buchhwin-shell.desktop \
+  /etc/pam.d/buchhwin-lock /etc/pam.d/buchhwin-lock-password /etc/pam.d/buchhwin-lock-key
+# the links install.sh made
+find ~/.config ~/.local -type l -lname '*buchhwin-shell*' -print -delete
+# optional: settings, logs and cache
+rm -rf ~/.config/buchhwin-shell ~/.local/state/buchhwin-shell ~/.cache/buchhwin-shell
+```
+
+Files `install.sh` replaced are still beside their place as `NAME.backup-<time>`. The
+packages stay installed; remove them with your package manager if you no longer need them.
+
 ## Keys
 
 | Key | |
 | --- | --- |
-| `Super` `D` | Launcher (`>` commands · `/` files · `@` settings · `=` calculator · `:` emoji · `$` run) |
+| `Super` `D` | Launcher (`>` commands · `/` files · `@` settings · `=` calculator · `:` emoji · `?` web · `$` run) |
 | `Super` `Enter` · `B` · `E` | Terminal · browser · file manager |
-| `Super` `O` | Control center |
-| `Super` `K` | Dashboard: time, weather, calendar |
-| `Super` `N` | Notifications |
+| `Super` `O` · `K` · `N` | Control center · dashboard · notifications |
 | `Super` `I` | Settings |
-| `Super` `W` | Overview of workspaces and windows |
-| `Alt` `Tab` | Window switcher |
-| `Super` `V` · `.` | Clipboard history · emoji picker |
-| `Super` `S` · `Shift` `S` · `Alt` `S` | Screenshot: region (a click takes a window) · screen · window |
-| `Super` `Alt` `T` | Copy text from the screen (needs tesseract's language data) |
-| `Super` `Shift` `C` | Pick a color off the screen |
-| `Super` `Shift` `W` | Wallpaper picker |
-| `Super` `Shift` `D` | Dock (turns it on, then shows it) |
-| `Super` `Space` | Start menu (with the Taskbar's start button) |
-| `Super` `P` · `Alt` `P` | Profiles · next profile |
-| `Super` `Shift` `P` · projector key | Display switcher: laptop only · duplicate · extend · external only |
-| `Super` `Alt` `D` | Desktop shape: bar → notch → none |
+| `Super` `W` · `Alt` `Tab` | Overview · window switcher |
+| `Super` `V` · `.` | Clipboard history · emoji |
+| `Super` `S` · `Shift` `S` · `Alt` `S` | Screenshot of a region · the screen · a window |
+| `Super` `Space` | Start menu (with the taskbar) |
+| `Super` `P` | Profiles |
 | `Super` `Alt` `E` | Layout editor |
-| `Super` `L` · `M` | Lock · session and power menu |
-| `Super` `1`…`9` · `Shift` `1`…`9` | Go to workspace · move window there |
-| `Super` `Page Up` `Page Down` · wheel | Previous · next workspace of this screen (with `Shift` the window goes along) |
-| `Super` `+` `-` `0` | Zoom in · out · back to 100 % |
-| `Super` `Ctrl` `C` · `Ctrl` `T` | Color filter on and off (Settings › Appearance) · keep a window on top |
-| `Super` `^` | Drop-down terminal (the key left of `1`) |
-| `Super` `Esc` | Every key to the window in front - Citrix, a VM - until `Super` `Esc` again |
+| `Super` `L` · `M` | Lock · session menu |
+| `Super` `1`…`9` · `Shift` `1`…`9` | Go to workspace · move the window there |
 | `Super` `Q` · `F` · `C` | Close · fullscreen · floating |
-| `Super` `H` · `Shift` `H` | Minimize the window · bring back the one minimized last |
-| `Super` `Ctrl` `←` `→` `↑` `↓` | Arrange: move the window that way, into its neighbour's place |
-| `Super` `T` (hold) | Push to talk: the microphone is on while the key is down |
+| `Super` `Esc` | Pass every key to the window (Citrix, a VM) until `Super` `Esc` again |
 | `Super` `F1` | **All shortcuts, searchable** |
 
-Every key can be changed in Settings › Shortcuts. The microphone key mutes every
-microphone, not only the default one; pressed again, it turns back on the ones it muted.
-Touchpad gestures: swipe three fingers sideways to switch workspaces, up for the overview
-and down to close a panel. Pinch to open the launcher.
+Every key can be changed in Settings › Shortcuts. Touchpad: three fingers sideways switch
+workspaces, up opens the overview, down closes a panel; a pinch opens the launcher.
 
-## Configuration and help
+## Troubleshooting
 
-- Settings live in `~/.config/buchhwin-shell/` (`settings.json`, `layout.json`, …),
-  logs in `~/.local/state/buchhwin-shell/quickshell.log`. Share that log (or plain `quickshell log`) in an issue - never
-  Quickshell's own `log.qslog` under `/run/user` or a `quickshell log -r "*.debug=true"` dump: they hold window titles,
-  network names and device addresses.
-- Power: Settings › Power shows the battery's charge limit and switches it through UPower (with
-  "Charge to 100% once" for a trip) and keeps Stay awake for an hour or until the charger is unplugged.
-- Something not working? `~/.local/share/buchhwin-shell/scripts/session-check.sh` checks the
-  session without changing anything.
-- Settings › About › *Health* runs the same checks and the package doctor and gives the command
-  for each fix.
-- Meetings from Outlook or Google: Settings › Calendar › *Add calendar from a link …* takes a
-  published ICS link (read-only, fetched every 15 minutes; anyone with the link can read it).
-  A Teams, Meet, Zoom or Webex link in an event gets a *Join* button.
-- Settings › Theme: *Automatic* can follow sunset and sunrise at the weather place. The order
-  of day and month follows Settings › Desktop extras › Formats.
-- External monitors' brightness: with `ddcutil` installed, Settings › Displays has a slider for each monitor that
-  answers DDC/CI, and the brightness keys act on the screen with the focus.
-- `Super` `Ctrl` `R` restarts the shell. If it stops after five crashes in a minute, the screen
-  says so, and the lock before sleep keeps working until it is back.
+- `./scripts/doctor.sh` lists what the machine is missing, with the command to install it.
+- Inside the session, `~/.local/share/buchhwin-shell/scripts/session-check.sh` checks the
+  session without changing anything. Settings › About › *Health* runs the same checks.
+- `Super` `Ctrl` `R` restarts the shell.
 - Locked out? Switch to a TTY (`Ctrl` `Alt` `F3`), log in and run
   `systemctl --user restart buchhwin-shell-lock`.
-- The session runs `hypr/hyprland.lua`. If that fails, it falls back to `hypr/hyprland.conf`.
+- Settings live in `~/.config/buchhwin-shell/`, the log in
+  `~/.local/state/buchhwin-shell/quickshell.log`. Attach that log to an issue, not
+  Quickshell's own debug logs: they hold window titles, network names and device addresses.
 
 <details>
 <summary><b>Development</b></summary>
