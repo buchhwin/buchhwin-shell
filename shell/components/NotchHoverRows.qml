@@ -68,9 +68,12 @@ ColumnLayout {
     // A taskbar along the whole edge of a screen, always shown, already
     // holds the clock and the status glyphs; "Hide" leaves them out of that
     // screen's strip and its bar (notch.dockDuplicates, NotchLogic.dockDuplicates;
-    // the bar through BarLogic.withoutTypes).
+    // the bar through BarLogic.withoutTypes). Shown only while there is
+    // such a taskbar, as the Dock page shows "Start button" only with a start
+    // button: without one Keep and Hide made no difference.
     SettingRow {
         Layout.fillWidth: true
+        visible: DockService.enabled && DockService.span === "full" && DockService.visibility === "always"
         label: "Beside a taskbar"
         hint: "Leave out the clock and status icons a full taskbar on the same screen shows"
         SegmentedControl {

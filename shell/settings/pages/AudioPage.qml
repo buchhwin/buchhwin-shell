@@ -13,8 +13,11 @@ ColumnLayout {
     spacing: Metrics.pageGap
 
     // The level meter runs only while this page is on screen (the Settings
-    // panel hides instead of destroying the page).
+    // panel hides instead of destroying the page) - seen, not only shown, as
+    // PageActivity has it (round 22): left on another workspace, Settings
+    // kept the microphone open and recording.
     readonly property bool meterWanted: QsWindow.window !== null && QsWindow.window.visible
+        && QsWindow.window.inSight !== false
     property bool meterTracked: false
     onMeterWantedChanged: syncMeter()
     Component.onCompleted: syncMeter()
@@ -77,7 +80,7 @@ ColumnLayout {
                     value: AudioService.volume
                     onMoved: value => AudioService.setVolume(AudioService.sink, value)
                 }
-                ShellText { text: Math.round(AudioService.volume * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: Math.round(AudioService.volume * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
         }
 
@@ -121,11 +124,13 @@ ColumnLayout {
                     value: AudioService.micVolume
                     onMoved: value => AudioService.setVolume(AudioService.source, value)
                 }
-                ShellText { text: Math.round(AudioService.micVolume * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: Math.round(AudioService.micVolume * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
             SettingRow {
                 label: "Level"
-                hint: "Listens only while this page is open. Nothing is recorded, and it does not count as an app using the microphone."
+                hint: AudioService.meterBlocked
+                    ? "Off for a Bluetooth microphone: listening to it would switch the headset to its call mode, and the music to call quality."
+                    : "Listens only while this page is open. Nothing is recorded, and it does not count as an app using the microphone."
                 Item {
                     // Same horizontal inset as the slider track above, which runs
                     // the slider's whole width.
@@ -138,7 +143,7 @@ ColumnLayout {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         height: Metrics.meterHeight
-                        radius: height / 2
+                        radius: Metrics.pillRadius(height)
                         color: Colors.track
 
                         Rectangle {

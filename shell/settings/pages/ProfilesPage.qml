@@ -174,7 +174,7 @@ ColumnLayout {
         title: "This profile"
         // The machine's settings are pointed to rather than listed: every one
         // of them says so in its own "i", and the list grew into seven lines
-        // with every feature (ScopeLogic.MACHINE_LABELS keeps the words).
+        // with every feature.
         hint: "The active profile. Everything belongs to it, except the settings that say \u201cThe same in every profile\u201d."
 
         RowLayout {

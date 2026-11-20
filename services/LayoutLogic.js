@@ -166,15 +166,28 @@ function emptyDesktop() {
              quick: defaultQuick(), dashboard: defaultDashboard(), launcher: defaultLauncher() }
 }
 
+// A monitor a desktop can have widgets on. Hyprland's headless FALLBACK
+// output (shown while no monitor is, on undock or resume) and the empty name
+// an output has for a moment while it is plugged in are none: widget sets
+// made for them were kept in layout.json for good, copied by Duplicate and
+// carried by the export, and never drawn.
+function realScreen(name) {
+    const text = String(name)
+    return text.length > 0 && text !== "FALLBACK"
+}
+
 function sanitizeDesktop(desktop) {
     const source = desktop && typeof desktop === "object" ? desktop : {}
+    // A widget or group of such a screen goes with it (realScreen).
     const widgets = (Array.isArray(source.widgets) ? source.widgets : [])
         .filter(widget => widget && widget.id !== undefined && widget.type !== undefined && widget.screen !== undefined)
+        .filter(widget => realScreen(widget.screen))
         .filter(knownType)
         .map(sanitizeWidget)
     const ids = widgets.map(widget => widget.id)
     const groups = (Array.isArray(source.groups) ? source.groups : [])
         .filter(group => group && group.id !== undefined && group.screen !== undefined)
+        .filter(group => realScreen(group.screen))
         .map(sanitizeGroup)
         .map(group => Object.assign(group, { members: group.members.filter(id => ids.indexOf(id) >= 0) }))
         .filter(group => group.members.length > 0)
@@ -184,7 +197,7 @@ function sanitizeDesktop(desktop) {
     return {
         widgets: widgets,
         groups: groups,
-        screens: (Array.isArray(source.screens) ? source.screens : []).map(String),
+        screens: (Array.isArray(source.screens) ? source.screens : []).map(String).filter(realScreen),
         // `mode` was this field's name until v3. The migrations rename it;
         // reading both keeps a hand-edited or hand-restored file working.
         desktopMode: desktopModeName(source.desktopMode !== undefined ? source.desktopMode : source.mode),

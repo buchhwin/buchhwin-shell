@@ -1295,11 +1295,21 @@ ShellRoot {
         // Synthetic now-playing row for screenshots; controls stay disabled.
         function previewMedia(enabled: bool): void { NotchService.mediaPreview = enabled }
         function setOption(key: string, value: string): bool {
+            // Every option here is one of LayoutService.notchKeys, which every
+            // undo step snapshots: set past a step of its own, a later Undo
+            // of an earlier, unrelated step put the old value back. So each
+            // takes one (changeNotch), checked first as SettingsService.set
+            // checks, so that a refused value takes no empty step.
+            const step = (path, next) => {
+                const fallback = SettingsService.defaultOf(path)
+                const choices = SettingsService.allowed[path]
+                if (fallback === undefined || typeof next !== typeof fallback || (choices && choices.indexOf(next) < 0)) return false
+                return LayoutService.changeNotch(path, next) !== false
+            }
             if (["fullscreen", "hoverMode", "clickAction", "middleAction", "rightAction", "panelOrigin", "accentGlyphs"].indexOf(key) >= 0)
-                return SettingsService.set("notch." + key, value)
-            // Always on the screen, or hidden until the pointer reaches the edge: one undo step.
-            if (key === "visibility") return SettingsService.allowed["notch.visibility"].indexOf(value) >= 0
-                && LayoutService.changeNotch("notch.visibility", value) !== false
+                return step("notch." + key, value)
+            // Always on the screen, or hidden until the pointer reaches the edge.
+            if (key === "visibility") return step("notch.visibility", value)
             // The delays (openDelay 0-1000, closeDelay 0-2000 ms) and the
             // collapsed body (bodyHeight 24-64, bodyRadius 0-32, bodyPadding
             // 0-48): the ranges the notch clamps to, so a value outside them
@@ -1307,13 +1317,12 @@ ShellRoot {
             // (NotchLogic.optionNumber).
             if (NotchLogic.optionRange(key) !== null) {
                 const number = NotchLogic.optionNumber(key, value)
-                return number !== null && SettingsService.set("notch." + key, number)
+                return number !== null && step("notch." + key, number)
             }
-            if (key === "reserve") return SettingsService.set("notch.reserve", value === "true")
-            if (key === "swipe") return SettingsService.set("notch.swipe", value === "true")
-            // The form (notch or pill), the editor's switch: one undo step.
-            if (key === "shape") return SettingsService.allowed["notch.shape"].indexOf(value) >= 0
-                && LayoutService.changeNotch("notch.shape", value) !== false
+            if (key === "reserve") return step("notch.reserve", value === "true")
+            if (key === "swipe") return step("notch.swipe", value === "true")
+            // The form (notch or pill), the editor's switch.
+            if (key === "shape") return step("notch.shape", value)
             return false
         }
         // A built-in ("island") or saved preset, by id; one undo step.

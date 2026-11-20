@@ -173,6 +173,22 @@ ShellRoot {
         T.eq(L.knownSettings({ "notch.hoverMode": "off" }, path => known[path], allowed, path => now[path]),
              { "notch.hoverMode": "off" }, "an accepted one is written as it is")
 
+        // ---- screens that are none (LayoutLogic.realScreen) -----------------
+        // Hyprland's FALLBACK output and the empty name of a monitor being
+        // plugged in got widget sets of their own that stayed in layout.json.
+        const junk = L.sanitizeDesktop({ screens: ["DP-1", "", "FALLBACK", "eDP-1"],
+            widgets: [{ id: "clock-DP-1", type: "clock", screen: "DP-1" },
+                      { id: "clock-", type: "clock", screen: "" },
+                      { id: "clock-FALLBACK", type: "clock", screen: "FALLBACK" },
+                      { id: "date-FALLBACK", type: "date", screen: "FALLBACK", group: "group-FALLBACK" },
+                      { id: "any", type: "clock", screen: "*" }],
+            groups: [{ id: "group-FALLBACK", screen: "FALLBACK", members: ["date-FALLBACK"] }] })
+        T.eq(junk.screens, ["DP-1", "eDP-1"], "a stored FALLBACK or empty screen name goes")
+        T.eq(junk.widgets.map(w => w.id), ["clock-DP-1", "any"], "and the widgets made for them, not those kept for any screen")
+        T.eq(junk.groups, [], "and their groups")
+        T.ok(L.realScreen("eDP-1") && !L.realScreen("FALLBACK") && !L.realScreen(""),
+             "ensureScreens makes no set for them either")
+
         T.finish("LayoutEditTest")
     }
 }

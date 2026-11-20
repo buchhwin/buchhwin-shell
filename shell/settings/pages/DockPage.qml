@@ -37,9 +37,9 @@ ColumnLayout {
         && LayoutService.undoStack[LayoutService.undoStack.length - 1] === appliedStep
     function applyPreset(preset) {
         if (LayoutService.readOnly || !preset) return
-        // Switched on with it: choosing a dock is asking for one.
+        // Switched on with it, in the preset's own undo step: choosing a
+        // dock is asking for one.
         if (!LayoutService.applyDockPreset(preset.id, true)) return
-        if (!page.enabled) SettingsService.set("dock.enabled", true)
         page.appliedStep = LayoutService.undoStack.length ? LayoutService.undoStack[LayoutService.undoStack.length - 1] : null
         page.appliedLabel = preset.label
     }

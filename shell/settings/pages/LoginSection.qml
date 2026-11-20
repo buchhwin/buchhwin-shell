@@ -7,6 +7,7 @@ import qs.shell.components
 import Quickshell.Io
 import "../../../services/wallpaper/WallpaperLogic.js" as WallpaperLogic
 import "../../../services/settings/LoginLogic.js" as LoginLogic
+import "../../../services/appearance/ContrastLogic.js" as Contrast
 
 // Settings > Lock screen > Login screen: how the SDDM greeter looks. The
 // greeter runs as another user and cannot read these settings, so installing
@@ -93,7 +94,9 @@ ColumnLayout {
             }
             // One switch (round 21: an Accent and a Font row, each "the shell's
             // or own"): on, the login screen takes the shell's accent and font;
-            // off, its own two below, starting from the shell's.
+            // off, its own two below, starting from the shell's - the accent
+            // the lock screen draws (Colors.lockAccent), not the stored swatch,
+            // which nothing draws while the look's ink is the accent.
             SettingRow {
                 Layout.fillWidth: true
                 labelFills: true
@@ -103,7 +106,7 @@ ColumnLayout {
                     checked: root.accent === "shell" && root.font === "shell"
                     onToggled: value => SettingsService.setAll(value
                         ? { "login.accent": "shell", "login.font": "shell" }
-                        : { "login.accent": SettingsService.accent, "login.font": SettingsService.fontFamily })
+                        : { "login.accent": Contrast.toHex(Colors.lockAccent), "login.font": SettingsService.fontFamily })
                 }
             }
             // The installer copies only #rrggbb into the theme and dropped

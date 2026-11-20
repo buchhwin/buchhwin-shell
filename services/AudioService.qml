@@ -51,6 +51,12 @@ Singleton {
     property real inputLevel: 0
     property real inputPeak: 0
     readonly property bool meterRunning: levelProc.running
+    // Never on a Bluetooth microphone: WirePlumber switches a headset to its
+    // call profile (HSP/HFP, narrowband) for any stream that records from
+    // it (bluetooth.autoswitch-to-headset-profile), so the meter alone turned
+    // the music to telephone quality while the page was shown. Marking the
+    // stream a monitor would keep the profile, but say something untrue.
+    readonly property bool meterBlocked: !!source && String(source.name || "").startsWith("bluez_")
 
     function trackRouting() { routingTrackers += 1 }
     function untrackRouting() { routingTrackers = Math.max(0, routingTrackers - 1) }
@@ -127,10 +133,15 @@ Singleton {
         return value < 0.34 ? "󰕿" : value < 0.67 ? "󰖀" : "󰕾"
     }
 
+    // In whole percent, and only when that changes: a slider drag moved it
+    // on every pointer event, each one a PipeWire Props write and the
+    // WirePlumber save, OSD and notch updates after it, for steps of a
+    // fraction of a percent no one hears or sees.
     function setVolume(node, value) {
         if (!node || !node.audio) return
-        node.audio.volume = Math.max(0, Math.min(1, value))
-        if (value > 0 && node.audio.muted) node.audio.muted = false
+        const next = Math.round(Math.max(0, Math.min(1, Number(value) || 0)) * 100) / 100
+        if (Math.abs(node.audio.volume - next) >= 0.005) node.audio.volume = next
+        if (next > 0 && node.audio.muted) node.audio.muted = false
     }
 
     function toggleMute(node) {
@@ -312,7 +323,7 @@ Singleton {
     Process {
         id: levelProc
         stderr: ErrorLog { label: "AudioService.levelProc" }
-        running: root.meterTrackers > 0 && root.ready && !root.meterPaused
+        running: root.meterTrackers > 0 && root.ready && !root.meterPaused && !root.meterBlocked
         command: [Paths.script("audio-level.py")]
         stdout: SplitParser {
             onRead: data => {
@@ -327,7 +338,7 @@ Singleton {
             if (running) return
             root.inputLevel = 0
             root.inputPeak = 0
-            if (root.meterTrackers > 0 && root.ready) { root.meterPaused = true; meterRetry.restart() }
+            if (root.meterTrackers > 0 && root.ready && !root.meterBlocked) { root.meterPaused = true; meterRetry.restart() }
         }
     }
 

@@ -1013,7 +1013,9 @@ Singleton {
     function ensureScreens() {
         if (!loaded) return
         const target = activeDesktop()
-        const missing = Quickshell.screens.map(screen => screen.name).filter(name => target.screens.indexOf(name) < 0)
+        // Not FALLBACK or a name still empty (LayoutLogic.realScreen).
+        const missing = Quickshell.screens.map(screen => String(screen.name || ""))
+            .filter(name => Logic.realScreen(name) && target.screens.indexOf(name) < 0)
         if (!missing.length) return
         // Materialized in memory; written with the next edit. Only this desktop
         // is copied; the rest of the layout stays the objects it was.
@@ -1145,8 +1147,11 @@ Singleton {
         ensureScreens()
         if (Object.keys(values).length) SettingsService.setAll(values)
         // The monitors' own wallpapers are the profile's (round 22): none for
-        // a state stored before they were.
+        // a state stored before they were. A shipped setup names none either,
+        // so the profile left does not lend it its pictures while it is
+        // applied (finishBuiltin clears them again for a reset).
         if (stored) WallpaperService.setScreens(stored.wallpaperScreens || {})
+        else if (shipped) WallpaperService.setScreens({})
         revision++
         save()
         if (shipped) startBuiltin(id, name)
@@ -1554,6 +1559,11 @@ Singleton {
             values["wallpaper.path"] = result.wallpaper
         if (Object.keys(values).length) SettingsService.setAll(values)
         config = Logic.applyBuiltinLayout(config, data)
+        // A shipped profile names no wallpaper of a monitor's own, and one
+        // left set (by the profile left, or before a Restore of this one)
+        // would cover the shipped one (WallpaperLogic.pathFor asks the
+        // screen first) and be stored as this profile's below.
+        WallpaperService.setScreens({})
         // What was applied is the profile's state from now on: it keeps the
         // user's changes to it, and the next entry restores those rather than
         // the shipped setup.

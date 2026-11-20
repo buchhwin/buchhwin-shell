@@ -437,6 +437,10 @@ ColumnLayout {
             labelFills: true
             label: "Install shell updates automatically"
             hint: "When a check finds the checkout behind its remote and clean, it is fast-forwarded and the shell restarts itself"
+            // Not on a checkout that follows no remote (the development
+            // machine's stable worktree) or none at all: nothing would ever
+            // come of it there. Shown until the first check says which.
+            visible: UpdatesService.shell.repo !== "local" && UpdatesService.shell.repo !== "none"
             ShellToggle {
                 checked: UpdatesService.shellAuto
                 enabledState: UpdatesService.checkHours > 0

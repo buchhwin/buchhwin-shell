@@ -125,6 +125,21 @@ check 'grep -qx "accent=\"#62d394\"" "$theme/theme.conf.user"' "\"shell\" accent
 check 'grep -qx "font=Inter Variable" "$theme/theme.conf.user"' "\"shell\" font resolves to the shell font"
 check 'grep -qx "dateFormat=\"dd.MM.yyyy\"" "$theme/theme.conf.user"' "date format written"
 
+# With the look's ink as the accent (the Nothing look) the shell draws no
+# stored swatch: "shell" is the look's ink as the lock screen draws it.
+cat > "$sandbox/ink-settings.json" <<'JSON'
+{ "appearance": { "accent": "#4f8ff7", "accentInk": true, "look": "nothing" },
+  "login": { "accent": "shell" } }
+JSON
+"$project_dir/install/sddm-theme.sh" install --root "$root" --settings "$sandbox/ink-settings.json" >/dev/null
+check 'grep -qx "accent=\"#ffffff\"" "$theme/theme.conf.user"' "\"shell\" accent with the ink as accent is the look's ink"
+cat > "$sandbox/ink-settings.json" <<'JSON'
+{ "appearance": { "accent": "#4f8ff7", "accentInk": true, "look": "bogus" },
+  "login": { "accent": "shell" } }
+JSON
+"$project_dir/install/sddm-theme.sh" install --root "$root" --settings "$sandbox/ink-settings.json" >/dev/null
+check 'grep -qx "accent=\"#eceef2\"" "$theme/theme.conf.user"' "a look it does not know takes the default look's ink"
+
 # As much of the lock screen's arrangement as the login screen can draw: the
 # order and the presence, as a comma-string beside layout.json.
 cat > "$sandbox/layout.json" <<'JSON'

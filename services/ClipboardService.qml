@@ -398,15 +398,37 @@ Singleton {
         recorderRestart.restart()
     }
     Timer { id: recorderRestart; interval: 300; onTriggered: root.recordersRestarting = false }
+    // A recorder that ends on its own (killed when memory ran short, a crash)
+    // ended the history silently until the next shell start. Both start
+    // again after the bridge's growing pause (ClipboardLogic.bridgeRestartDelay:
+    // 5 s, doubling, and not forever; a minute up starts the count anew). The pause stops the other one too, and its end is no
+    // failure of its own. Nothing of this runs while they do.
+    property bool recordersPaused: false
+    property int recorderFailures: 0
+    function recorderRunning(running) {
+        if (running) { recorderHealthy.restart(); return }
+        recorderHealthy.stop()
+        if (!root.enabled || root.recordersRestarting || root.recordersPaused) return
+        root.recorderFailures += 1
+        const delay = Logic.bridgeRestartDelay(root.recorderFailures)
+        if (delay < 0) return
+        root.recordersPaused = true
+        recorderRetry.interval = delay
+        recorderRetry.restart()
+    }
+    Timer { id: recorderRetry; onTriggered: root.recordersPaused = false }
+    Timer { id: recorderHealthy; interval: 60000; onTriggered: root.recorderFailures = 0 }
     Process {
         stderr: ErrorLog { label: "ClipboardService.process" }
-        running: root.enabled && !root.recordersRestarting
+        running: root.enabled && !root.recordersRestarting && !root.recordersPaused
         command: Paths.bound(Logic.privately(root.dbPath, ["wl-paste", "--type", "text", "--watch", "cliphist", "-db-path", root.dbPath, "-max-items", String(root.maxItems), "store"], root.thumbDir))
+        onRunningChanged: root.recorderRunning(running)
     }
     Process {
         stderr: ErrorLog { label: "ClipboardService.process" }
-        running: root.enabled && !root.recordersRestarting
+        running: root.enabled && !root.recordersRestarting && !root.recordersPaused
         command: Paths.bound(Logic.privately(root.dbPath, ["wl-paste", "--type", "image", "--watch", "cliphist", "-db-path", root.dbPath, "-max-items", String(root.maxItems), "store"], root.thumbDir))
+        onRunningChanged: root.recorderRunning(running)
     }
 
     // Text and pictures an X11 program copies - not what a password manager

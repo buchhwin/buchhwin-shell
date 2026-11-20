@@ -255,13 +255,42 @@ FloatingWindow {
     }
     // A page opens on its first section; the others are titles to open
     // (round 20).
-    function openFirstSection(item) {
-        // A page found by a search shows everything: what was searched for
-        // may be in any of its sections.
+    //
+    // A page found by a search opens the sections that name what was
+    // searched for - in their title, description, hint or the rows they
+    // have built - and the first where none does. It used to open them all,
+    // which built every lazy body (Theme went back to its 1572 items) and
+    // opened Calendar's KDE PIM section, whose accounts poll then ran every
+    // 10 s for a weather search. `keepOpen`: the page shown already, whose
+    // sections the user may have opened, only opens more.
+    function openFirstSection(item, keepOpen) {
         const sections = collapsibles(item, [])
+        const words = root.search.toLowerCase().split(/\s+/).filter(word => word.length > 0)
+        if (words.length) {
+            const found = sections.filter(section => sectionNames(section, words))
+            sections.forEach((section, index) => {
+                const wanted = found.length ? found.indexOf(section) >= 0 : index === 0
+                if (wanted || !keepOpen) section.expanded = wanted
+            })
+            return
+        }
         const open = Nav.openSections(root.current.id)
-        sections.forEach((section, index) => section.expanded = root.search.length > 0
-            || (open.length ? open.indexOf(section.title) >= 0 : index === 0))
+        sections.forEach((section, index) => section.expanded = open.length ? open.indexOf(section.title) >= 0 : index === 0)
+    }
+    // Every search word is in the section's own words or in a row it has
+    // built (a folded lazy one has none yet).
+    function sectionNames(section, words) {
+        const parts = [section.title, section.description, section.hint]
+        const walk = item => {
+            for (const child of item.children) {
+                for (const key of ["label", "title", "text", "hint"])
+                    if (typeof child[key] === "string" && child[key].length) parts.push(child[key])
+                walk(child)
+            }
+        }
+        walk(section)
+        const text = parts.join(" ").toLowerCase()
+        return words.every(word => text.indexOf(word) >= 0)
     }
     function collapsibles(item, found) {
         if (!item) return found
@@ -298,7 +327,7 @@ FloatingWindow {
         // The page shown already is not loaded again, and its sections
         // stayed folded over what was searched for (round 22: "night light"
         // on Theme): they open here as on a page that loads.
-        if (visiblePageIds[0] === page && root.search.length) openFirstSection(pageLoader.item)
+        if (visiblePageIds[0] === page && root.search.length) openFirstSection(pageLoader.item, true)
         choosePage(visiblePageIds[0])
     }
     // A selection the timer has not made yet, made now.

@@ -5,13 +5,9 @@ import qs.shell.components
 import "Harness.js" as T
 import "../../shell/settings/pages"
 import "../../services/settings/ScopeLogic.js" as S
-import "../../services/profile/ProfileLogic.js" as P
 
-// Where a setting is kept, said where it is changed: the sentence on Settings >
-// Profiles that names the machine's settings, built from GLOBAL_SETTINGS, and
-// the note a section shows for its `scope`. A setting moved to the machine
-// without words for it fails here, rather than leaving the page
-// to say something it no longer means.
+// Where a setting is kept, said where it is changed: the note a section or a
+// row shows for its `scope`, read from GLOBAL_SETTINGS.
 ShellRoot {
     id: root
 
@@ -42,32 +38,18 @@ ShellRoot {
     }
 
     Component.onCompleted: {
-        // Every machine setting has words, or is bookkeeping nobody sets.
-        const unnamed = P.GLOBAL_SETTINGS.filter(entry => S.labelFor(entry) === null)
-        T.eq(unnamed, [], "every GLOBAL_SETTINGS entry is named on Settings > Profiles (ScopeLogic.MACHINE_LABELS)")
-        T.eq(S.labelFor("configVersion"), "", "the file's version is bookkeeping")
-        T.eq(S.labelFor("colorPicker.history"), "", "and so is a history the shell keeps by itself")
-        T.eq(S.labelFor("weather.lat"), "the weather place", "a group covers its leaves")
-        T.eq(S.labelFor("input.kbVariant"), "the keyboard layout", "a setting named on its own")
-        T.eq([S.labelFor("input.tapToClick"), S.labelFor("clipboard.history"), S.labelFor("notch.screens")],
-             ["the mouse and the touchpad", "the clipboard history", null],
-             "the pointer and the clipboard history are named too; the notch's screens are a profile's (round 21)")
-        T.eq(S.labelFor("input.repeatRate"), null, "the keys' repeat is a profile's")
-        T.eq(S.labelFor("appearance.accent"), null, "a profile setting has no machine label")
-
-        T.eq(S.sentence([]), "", "nothing")
-        T.eq(S.sentence(["a", "b"]), "a and b", "two")
-        T.eq(S.sentence(["a", "", "b", "c"]), "a, b and c", "three, an empty one dropped")
-
         // The note for one setting.
         T.eq(S.note("appearance.blurStrength"), "", "the blur is the profile's like any look (the modes are gone)")
         T.eq(S.note("power.lidAction"), "The same in every profile", "a machine setting")
         T.eq(S.note("lock.fingerprint"), "The same in every profile", "fingerprint unlock is the machine's")
         T.eq(S.note("dock.screens"), "", "the dock's screens are a profile's (round 21)")
         T.eq(S.note("dock.enabled"), "", "the rest of the dock is the profile's, which goes without saying")
-        T.eq([S.note("notch.size"), S.labelFor("notch.size")], ["", null], "the notch's size step is a profile's (round 22)")
-        T.eq([S.note("display.colorFilterOn"), S.labelFor("display.ddc")], ["", "the displays"],
-             "the colour filter is a profile's (round 22), DDC still the displays'")
+        T.eq(S.note("notch.size"), "", "the notch's size step is a profile's (round 22)")
+        T.eq([S.note("display.colorFilterOn"), S.note("display.ddc")], ["", "The same in every profile"],
+             "the colour filter is a profile's (round 22), DDC still the machine's")
+        T.eq([S.note("input.tapToClick"), S.note("input.repeatRate"), S.note("weather.lat")],
+             ["The same in every profile", "", "The same in every profile"],
+             "the touchpad is the machine's, the keys' repeat a profile's; a group covers its leaves")
         T.eq(S.note(""), "", "no path, no note")
 
         // A section says it in its title's "i", after its own hint, and only
