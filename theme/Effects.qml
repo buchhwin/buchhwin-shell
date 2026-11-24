@@ -53,7 +53,6 @@ Singleton {
     readonly property real lockSaturation: 0.25
     readonly property real lockBrightness: -0.04
     readonly property real lockZoom: 0.07             // backdrop zoom while entering/leaving
-    readonly property real lockEngagedScale: 1.08     // login block while typing
     // How far the wallpaper tiles that are not chosen sit back, so the one
     // being judged is the one that reads as chosen.
     readonly property real pickerRestScale: 0.96
@@ -62,8 +61,10 @@ Singleton {
     // sits in the middle of the screen. Not to nothing: the clock is what a
     // glance at a locked screen is usually for, and it should still be there
     // behind the field.
-    readonly property real lockYieldOpacity: 0.25
     readonly property real lockClockGlow: 0.28
+    // The digits let the capture through, so the clock takes the wallpaper's
+    // colour where it stands instead of sitting on it as plain white.
+    readonly property real lockClockGlass: 0.72
     // Blurred glow layers render at this share of their size: the blur hides
     // the missing detail and the layer is redrawn on every animated frame.
     readonly property real glowResolution: 0.5

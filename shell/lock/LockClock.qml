@@ -10,6 +10,8 @@ import "../../services/appearance/TimeFormat.js" as TimeFormat
 Item {
     id: root
     required property date time
+    // The digits' size: the cell's (LockLogic.clockSize), the theme's without one.
+    property int pixelSize: Typography.lockClockSize
     implicitWidth: digits.implicitWidth
     implicitHeight: digits.implicitHeight
 
@@ -21,8 +23,17 @@ Item {
     readonly property string hour: TimeFormat.hour(time, twelve)
     readonly property string minute: TimeFormat.minute(time)
     readonly property string suffix: TimeFormat.suffix(time, twelve)
+    // The font clock is Nunito at its heaviest (SIL Open Font License,
+    // theme/fonts/OFL-Nunito.txt): round, fat digits that carry the
+    // wallpaper showing through them (Effects.lockClockGlass). Shipped with
+    // the shell, loaded only here and only for a look that draws the font;
+    // the interface font stands in until it is there. One file for every
+    // weight, so the weight is its axis, not `weight`.
+    FontLoader { id: roundFont; source: Typography.digitStyle === "dots" ? "" : Qt.resolvedUrl("../../theme/fonts/Nunito.ttf") }
+    readonly property bool roundReady: roundFont.status === FontLoader.Ready
     readonly property font clockFont: Qt.font({
-        family: Typography.family, pixelSize: Typography.lockClockSize, weight: Typography.bold,
+        family: roundReady ? roundFont.name : Typography.family, pixelSize: root.pixelSize, weight: Typography.bold,
+        variableAxes: roundReady ? { "wght": 900 } : ({}),
         letterSpacing: -Typography.clockTracking * 2, features: { "tnum": 1 }
     })
     readonly property font suffixFont: Qt.font({
@@ -81,7 +92,7 @@ Item {
                 spacing: Metrics.spaceMd
                 DigitText {
                     text: root.hour + ":" + root.minute
-                    pixelSize: Typography.lockClockSize
+                    pixelSize: root.pixelSize
                     heavy: true
                     color: Colors.lockClock
                 }
@@ -120,6 +131,7 @@ Item {
 
     Digits {
         id: digits
+        opacity: Effects.lockClockGlass
         layer.enabled: true
         layer.effect: MultiEffect {
             autoPaddingEnabled: true

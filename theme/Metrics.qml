@@ -156,11 +156,8 @@ Singleton {
     readonly property int lockGridCell: 340
     readonly property int lockGridColumns: 2
     readonly property int lockGridWidth: 720
-    readonly property int lockAvatarSize: 76
     readonly property int lockFieldWidth: 260
-    readonly property int lockFieldHeight: 36
     readonly property int lockClockTop: 72
-    readonly property int lockBottomMargin: 110
     readonly property int lockMediaWidth: 360
     // Fingerprint glyph: enrollment in Settings, the hint on the lock screen.
     readonly property int fingerprintGlyph: 64

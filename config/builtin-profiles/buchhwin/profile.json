@@ -429,7 +429,7 @@
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 3,
+            "h": 5,
             "options": {}
           }
         ]
@@ -588,7 +588,6 @@
       "wheelVolume": true
     },
     "lock": {
-      "showAvatar": false,
       "showStatus": false,
       "showPowerButtons": false
     },

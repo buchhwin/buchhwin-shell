@@ -12,7 +12,7 @@ import "../../services/LayoutLogic.js" as LayoutLogic
 // scripts/session-action.sh in a systemd unit): ext-session-lock through
 // WlSessionLock with one surface per screen, one PAM conversation and one
 // password shared by all screens; only the screen whose surface has the
-// keyboard draws what is typed (`inputScreen`). If this process dies the
+// keyboard draws the field, in its notch (`inputScreen`, LockNotch). If this process dies the
 // compositor keeps the session locked and the unit restarts it
 // (misc:allow_session_lock_restore).
 Scope {
@@ -39,7 +39,6 @@ Scope {
     readonly property bool preview: testHooks && previewWanted
     readonly property string user: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
 
-    readonly property bool showAvatar: SettingsService.value("lock.showAvatar")
     readonly property bool showStatus: SettingsService.value("lock.showStatus")
     readonly property bool showPowerButtons: SettingsService.value("lock.showPowerButtons")
 
@@ -50,6 +49,7 @@ Scope {
     // first - two writers on one file, for a surface that only ever displays.
     // A FileView and the pure sanitizer are the whole of what is needed.
     property var lockItems: LayoutLogic.lockItems(LayoutLogic.defaultLock())
+    property string desktopMode: LayoutLogic.desktopModeName("")
     FileView {
         path: Paths.configDir + "/layout.json"
         watchChanges: true
@@ -68,6 +68,11 @@ Scope {
             // same items (both give the default to a file without one).
             const parsed = JSON.parse(text)
             const items = LayoutLogic.lockItems(LayoutLogic.sanitizeLock(parsed && typeof parsed === "object" ? parsed.lock : null))
+            // And the active profile's desktop mode, for the lock notch's
+            // shape (LockNotch): the same read, the same "only what it needs".
+            const profile = parsed && parsed.profiles && typeof parsed.profiles === "object"
+                ? parsed.profiles[parsed.activeProfile] : null
+            desktopMode = LayoutLogic.desktopModeName(profile && typeof profile === "object" ? profile.desktopMode : "")
             // The shell writes the file while the screen is locked (a mode
             // switch on docking), mostly without touching this section, and
             // a new array rebuilt every block on every screen, the rolling
@@ -80,25 +85,28 @@ Scope {
         }
     }
 
-    property string displayName: user
-    readonly property string initial: Logic.initial(displayName)
-    property string avatar: ""
     property string password: ""
     // The screen that draws the password (LockLogic.showsInput): the last one
     // whose surface gained the keyboard or received a key, reported by each
     // LockFace. "" until the first report.
     property string inputScreen: ""
+    // The connected screens, for the one that stands in until then.
+    readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
     property bool busy: false
     property bool submitPending: false
     property string status: ""
     property bool statusIsError: false
     property int shakes: 0
+    // A rejected attempt, with the length of what was typed - said before the
+    // buffer is cleared, so the dots that were wrong are the ones that shake.
+    signal shaking(int dots)
+    function shakeNow() {
+        shaking(Array.from(password).length)
+        shakes += 1
+    }
     property bool capsLock: false
     property string layout: ""
     property bool unlocking: false
-    // Typing moves the login block to the centre; it returns after a while
-    // without input while the field is empty.
-    property bool engaged: false
     // 0 → 1 while the lock screen appears, back to 0 when unlocking.
     property real fade: 0
 
@@ -188,11 +196,6 @@ Scope {
         readKeyTries()
     }
 
-    function engage() {
-        engaged = true
-        idleTimer.restart()
-    }
-
     // A face reports its surface gaining (or losing) the keyboard, and every
     // key it is given.
     function noteInput(screenName, gained) {
@@ -201,7 +204,6 @@ Scope {
 
     function type(text) {
         if (busy || unlocking) return
-        engage()
         password += text
         if (!statusIsError && !fingerprintStage && !keyStage) {
             status = ""
@@ -210,7 +212,6 @@ Scope {
     }
     function erase(word) {
         if (busy || unlocking) return
-        engage()
         password = word ? "" : Array.from(password).slice(0, -1).join("")
     }
     function clear() { if (!busy) password = "" }
@@ -530,7 +531,7 @@ Scope {
             root.fingerprint = ""
             const next = Logic.afterPam(result, { Success: PamResult.Success, Failed: PamResult.Failed, Error: PamResult.Error, MaxTries: PamResult.MaxTries },
                                         Logic.lockoutNotice(root.pamMessages))
-            if (next.shake) root.shakes += 1
+            if (next.shake) root.shakeNow()
             if (next.action === "unlock") {
                 root.unlock()
             } else if (next.action === "retry") {
@@ -554,10 +555,10 @@ Scope {
             root.fingerprintStage = false
             root.fingerprint = ""
             // No words for a rejected attempt: the shake is the answer.
+            root.shakeNow()
             root.password = ""
             root.status = ""
             root.statusIsError = false
-            root.shakes += 1
             restartTimer.restart()
         }
     }
@@ -568,14 +569,6 @@ Scope {
     Connections {
         target: SettingsService
         function onLoadedChanged() { root.tryStart(false) }
-    }
-    Timer {
-        id: idleTimer
-        interval: 12000
-        onTriggered: {
-            if (root.password.length || root.busy) restart()
-            else root.engaged = false
-        }
     }
     Timer { id: unlockTimer; interval: Animations.lockExit + 40; onTriggered: root.finish() }
     Timer { id: quitTimer; interval: 150; onTriggered: Qt.quit() }
@@ -607,48 +600,6 @@ Scope {
 
     // Preview windows are "locked" as soon as they exist.
     Timer { running: root.preview && root.dir.length > 0; interval: 200; onTriggered: marker.setText("1\n") }
-
-    Process {
-        running: root.user.length > 0
-        command: ["getent", "passwd", root.user]
-        stdout: StdioCollector { onStreamFinished: root.displayName = Logic.displayName(text, root.user) }
-    }
-
-    // The helper is asked only for a logo that can be a picture
-    // (LockLogic.logoMayBePicture). A plain-JSON file is read here; one with
-    // comments in it cannot be, and is asked about as before.
-    property bool logoMayBePicture: false
-    FileView {
-        path: Paths.configDir + "/fastfetch.jsonc"
-        printErrors: false
-        onLoaded: {
-            let logo = null
-            try {
-                const config = JSON.parse(text())
-                logo = config && typeof config === "object" ? config.logo : null
-            } catch (error) {
-                root.logoMayBePicture = true
-                return
-            }
-            root.logoMayBePicture = Logic.logoMayBePicture(logo)
-        }
-    }
-
-    Process {
-        running: root.showAvatar && root.logoMayBePicture
-        command: ["python3", Paths.script("fastfetch-image.py"), "get"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                // Only a picture: a text logo (the buchhwin profile's
-                // saturn.txt) is fastfetch's too, and as an image it only
-                // failed to decode before the initial took its place.
-                try {
-                    const logo = JSON.parse(text)
-                    root.avatar = logo.kind === "image" ? logo.source || "" : ""
-                } catch (error) { root.avatar = "" }
-            }
-        }
-    }
 
     Process {
         id: keyboardProc

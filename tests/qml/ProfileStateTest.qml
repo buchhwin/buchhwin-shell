@@ -95,7 +95,7 @@ ShellRoot {
               "power.battery.lidAction", "power.ac.suspendMinutes", "lock.fingerprint"].filter(P.isProfileSetting), [],
              "the machine's and the person's settings are global, power and the fingerprint reader too")
         T.ok(P.isProfileSetting("weather.unit") && P.isProfileSetting("input.repeatRate")
-             && P.isProfileSetting("wallpaper.path") && P.isProfileSetting("lock.showAvatar"),
+             && P.isProfileSetting("wallpaper.path") && P.isProfileSetting("lock.showStatus"),
              "their neighbours are a profile's")
         T.eq(["clipboard.history", "clipboard.maxAgeHours", "input.tapToClick", "input.touchpadNaturalScroll",
               "input.mouseNaturalScroll", "input.sensitivity", "input.accelProfile", "input.touchpadScrollFactor",
@@ -140,7 +140,7 @@ ShellRoot {
             input: ["passthroughCitrix", "repeatDelay", "repeatRate"],
             launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch", "modeOrder", "pinned",
                        "recentFiles", "searchEngine", "searchUrl", "showPinned", "windows"],
-            lock: ["showAvatar", "showPowerButtons", "showStatus"],
+            lock: ["showPowerButtons", "showStatus"],
             login: ["accent", "blur", "font", "wallpaper"],
             network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
@@ -172,12 +172,12 @@ ShellRoot {
         const raw = { settings: { appearance: { panelColor: "#202020", blurStrength: 0.3, list: [1] },
                                   weather: { lat: 12.5, unit: "fahrenheit" }, input: { kbLayout: "us" }, odd: null,
                                   power: { lowBatteryLevel: 15, ac: { lidAction: "nothing" } },
-                                  lock: { fingerprint: "off", showAvatar: false } },
+                                  lock: { fingerprint: "off", showStatus: false } },
                       notch: { collapsed: [], expanded: [] }, lock: { lock: [] } }
         const config = L.sanitize({ profiles: { default: { label: "Default", state: raw } } })
         const state = L.stateOf(config, "default")
         T.eq(state.settings, { appearance: { panelColor: "#202020", blurStrength: 0.3 }, weather: { unit: "fahrenheit" },
-                               lock: { showAvatar: false } },
+                               lock: { showStatus: false } },
              "the sanitizer keeps a profile's settings, the blur among them, and drops the machine's (a state "
              + "stored with power and the fingerprint reader in it too), lists and nulls")
         T.eq(state.notch, L.sanitizeNotch(raw.notch), "the notch through its own sanitizer")

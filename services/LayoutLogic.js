@@ -872,6 +872,25 @@ function withAdopted(config, name) {
 // now - what every profile looked like until then - and keeps its own from
 // there. A profile that already has one is left alone; one without a stored
 // state is built from its template when entered, as before.
+// The lock clock is as big as its cell since the password went into the
+// notch (LockLogic.clockSize), and its start cell is five rows where it was
+// three. Once, a clock still at the old start size - nobody dragged it - gets
+// the new one, in the lock screen in use and in every stored profile's.
+function growLockClock(config) {
+    const next = JSON.parse(JSON.stringify(config || {}))
+    const grow = surface => {
+        const tiles = surface && Array.isArray(surface.lock) ? surface.lock : []
+        for (const tile of tiles)
+            for (const item of (tile && Array.isArray(tile.items) ? tile.items : []))
+                if (item && item.type === "clock" && item.w === 2 && item.h === 3) item.h = LockCatalogue.size("clock").h
+    }
+    grow(next.lock)
+    const profiles = next.profiles && typeof next.profiles === "object" ? next.profiles : {}
+    for (const name of Object.keys(profiles)) grow(profiles[name] && profiles[name].state ? profiles[name].state.lock : null)
+    next.adopted = withAdopted(next, "lockClockCell")
+    return next
+}
+
 function seedNotchSize(config, size) {
     return seedProfileKeys(config, { "notch.size": size }, "notchSizePerProfile")
 }
@@ -1397,10 +1416,8 @@ const DASHBOARD = {
 }
 // The lock screen's own surface. It sits outside the desktop for the same
 // reason the notch does: there is one lock screen, whatever a desktop says
-// about monitors; each profile keeps its own copy in its state, like the notch. Its login block is not in here - avatar, name
-// and password field stay where they are, because the animation that carries
-// them to the centre while you type is an anchor margin, and an arranged cell
-// is an x and a y. Mixing the two is a whole afternoon.
+// about monitors; each profile keeps its own copy in its state, like the notch. The password is not in here: it is the lock's
+// notch (shell/lock/LockNotch.qml).
 const LOCK = {
     zone: "lock",
     defaults: ["clock", "date", "media"],

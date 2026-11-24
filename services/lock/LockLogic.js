@@ -55,16 +55,35 @@ function inputScreenAfter(current, screenName, gained) {
     return gained === true && name.length ? name : String(current || "")
 }
 
-// Whether `screenName` draws what is typed: the dots, the submit arrow and the
-// shake. Every other screen shows the empty field ("Enter password", or
-// "Checking …" while PAM works), the calmer of the two choices: a hint naming
-// the screen that takes the input would put words on every other monitor,
-// where the empty field already says enough. Until a surface has reported the
-// keyboard every screen draws, as before - with nothing typed yet that is the
-// empty field.
-function showsInput(screenName, inputScreen) {
+// Whether `screenName` draws the field: the lock notch opened, the dots, the
+// submit arrow, the shake and whatever is said under them. Exactly one screen
+// does, and every other keeps the closed notch - a field on each of them
+// looked like a lock screen asking twice. It is the screen the keyboard is on
+// (`inputScreen`); until a surface has reported the keyboard, or once that
+// screen is gone (`screens`, the connected ones' names), the first screen
+// stands in, so there is never a lock screen without a field.
+function showsInput(screenName, inputScreen, screens) {
+    var name = String(screenName || "")
+    var names = Array.isArray(screens) ? screens.map(function (s) { return String(s || "") }).filter(function (s) { return s.length > 0 }) : []
     var input = String(inputScreen || "")
-    return !input.length || String(screenName || "") === input
+    if (input.length && (!names.length || names.indexOf(input) >= 0)) return name === input
+    return !names.length || name === names[0]
+}
+
+// The lock notch's shape: attached to the top edge with its ears where the
+// desktop has that notch, the floating pill for a pill-shaped notch and for a
+// desktop with a bar or with neither.
+function notchAttached(desktopMode, shape) {
+    return String(desktopMode || "") === "notch" && String(shape || "") !== "pill"
+}
+
+// The clock's size for its cell: the digits fill the block the user gave
+// them (Settings > Lock Screen, a corner is dragged), by its height and never
+// wider than the cell. At the old default cell this is the old size.
+function clockSize(cellWidth, cellHeight) {
+    var w = Math.max(0, Number(cellWidth) || 0)
+    var h = Math.max(0, Number(cellHeight) || 0)
+    return Math.max(1, Math.round(Math.min(h * 0.72, w * 0.3)))
 }
 
 // Caps Lock and the active keyboard layout from `hyprctl -j devices`.

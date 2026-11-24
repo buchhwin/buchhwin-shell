@@ -11,18 +11,19 @@ import "../../services/notch/NotchLogic.js" as NotchLogic
 import "../../services/lock/LockLogic.js" as LockLogic
 import "../../services/appearance/DateFormat.js" as DateFormat
 
-// One screen of the lock screen (macOS style): the blurred capture of this
-// screen, date and a large clock at the top, avatar, name and password at the
-// bottom. Optional extras (Settings > Lock Screen): media, battery and keyboard
-// layout, power buttons. Keys go to the shared state in LockScreen; the typed
-// password is drawn only on the screen that has the keyboard.
+// One screen of the lock screen: the blurred capture of this screen, the
+// arranged blocks (a large clock, the date, …) in its middle and the password
+// in the notch at the top (LockNotch). Optional extras (Settings > Lock
+// Screen): media, battery and keyboard layout, power buttons. Keys go to the
+// shared state in LockScreen; the field is drawn only on the screen that has
+// the keyboard.
 Item {
     id: root
     required property var lockState
     required property string screenName
     focus: true
 
-    // Staggered entrance: backdrop, then date and clock, then the login block.
+    // Staggered entrance: backdrop, then the blocks and the notch, then the power buttons.
     // Unlocking reverses everything at once.
     readonly property real topIn: Math.max(0, Math.min(1, (lockState.fade * (1 + staggerSpan) - stagger(1)) ))
     readonly property real bottomIn: Math.max(0, Math.min(1, (lockState.fade * (1 + staggerSpan) - stagger(2)) ))
@@ -44,7 +45,7 @@ Item {
     onHasKeyboardChanged: lockState.noteInput(screenName, hasKeyboard)
     onScreenNameChanged: if (hasKeyboard) lockState.noteInput(screenName, true)
     Component.onCompleted: lockState.noteInput(screenName, hasKeyboard)
-    readonly property bool showsInput: LockLogic.showsInput(screenName, lockState.inputScreen)
+    readonly property bool showsInput: LockLogic.showsInput(screenName, lockState.inputScreen, lockState.screenNames)
 
     Keys.onPressed: event => {
         lockState.noteInput(root.screenName, true)
@@ -112,8 +113,9 @@ Item {
         ArrangeArea {
             id: lockGrid
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: Metrics.lockClockTop
+            // In the middle of the screen, which is the clock's since the
+            // password went into the notch - and never under the notch.
+            y: Math.max(Metrics.lockClockTop, (parent.height - height) / 2)
             width: Math.min(parent.width - Metrics.spaceXl * 2, Metrics.lockGridWidth)
             height: implicitHeight
             columns: Arrange.columnsFor(width, Metrics.lockGridCell, Metrics.lockGridColumns)
@@ -123,8 +125,7 @@ Item {
             editing: false
             model: root.lockState.lockItems.map(item => ({ id: item.id, w: item.w, h: item.h }))
 
-            opacity: root.topIn * (root.lockState.engaged ? Effects.lockYieldOpacity : 1)
-            Behavior on opacity { NumberAnimation { duration: Animations.lockExit; easing.type: Animations.easing } }
+            opacity: root.topIn
             transform: Translate { y: -root.travel * (1 - root.topIn) }
 
             Repeater {
@@ -162,158 +163,14 @@ Item {
             }
         }
 
-        // Avatar, name, password and status.
-        ColumnLayout {
-            id: loginBlock
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            // Glides to the middle of the screen while typing.
-            anchors.bottomMargin: root.lockState.engaged ? (parent.height - implicitHeight) / 2 : Metrics.lockBottomMargin
-            Behavior on anchors.bottomMargin {
-                NumberAnimation {
-                    duration: Animations.move(Animations.lockEnter)
-                    easing.type: Animations.easingControl
-                    easing.overshoot: Animations.overshootSoft
-                }
-            }
-            scale: root.lockState.engaged && Animations.motionEnabled ? Effects.lockEngagedScale : 1
-            Behavior on scale { NumberAnimation { duration: Animations.move(Animations.lockEnter); easing.type: Animations.easing } }
-            spacing: Metrics.spaceMd
-            opacity: root.bottomIn
-            transform: Translate { y: root.travel * (1 - root.bottomIn) }
-
-            Item {
-                id: avatarItem
-                Layout.alignment: Qt.AlignHCenter
-                visible: root.lockState.showAvatar
-                implicitWidth: Metrics.lockAvatarSize
-                implicitHeight: Metrics.lockAvatarSize
-                // Gentle pulse while the password is checked.
-                SequentialAnimation on scale {
-                    running: root.lockState.busy && Animations.motionEnabled
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 1.05; duration: Animations.lockPulse / 2; easing.type: Animations.easingBreathe }
-                    NumberAnimation { to: 1; duration: Animations.lockPulse / 2; easing.type: Animations.easingBreathe }
-                    onRunningChanged: if (!running) avatarItem.scale = 1
-                }
-                layer.enabled: true
-                layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Colors.lockBase; shadowOpacity: Effects.lockClockShadow; shadowBlur: 0.8; shadowVerticalOffset: Effects.shadowOffset / 2 }
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: Colors.lockAccent
-                    visible: avatar.status !== Image.Ready
-                    ShellText { anchors.centerIn: parent; text: root.lockState.initial; color: Colors.lockAccentText; font.pixelSize: Typography.avatarInitialSize; font.weight: Typography.semibold }
-                }
-                RoundedImage {
-                    id: avatar
-                    anchors.fill: parent
-                    radius: width / 2
-                    sourceWidth: Metrics.lockAvatarSize * 2
-                    source: root.lockState.avatar.length ? "file://" + root.lockState.avatar : ""
-                    visible: status === Image.Ready
-                }
-            }
-            // The words on the capture take LockLabel's shadow, as the grid's
-            // do: plain light text washed out over a bright wallpaper.
-            LockLabel {
-                Layout.alignment: Qt.AlignHCenter
-                text: root.lockState.displayName
-                font.pixelSize: Typography.lockNameSize
-                font.weight: Typography.semibold
-            }
-            PasswordField {
-                Layout.alignment: Qt.AlignHCenter
-                lockState: root.lockState
-                showsInput: root.showsInput
-            }
-            // Status: errors and Caps Lock, or the fingerprint hint (pam_fprintd).
-            LockLabel {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: Metrics.lockMediaWidth
-                visible: root.lockState.fingerprint.length === 0
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                text: root.lockState.status.length ? root.lockState.status : root.lockState.capsLock ? "Caps Lock is on" : " "
-                color: root.lockState.statusIsError ? Colors.lockError : Colors.lockMuted
-                role: "small"
-            }
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                visible: root.lockState.fingerprint.length > 0
-                spacing: Metrics.spaceXs
-                FingerprintGlyph {
-                    Layout.preferredWidth: implicitWidth
-                    Layout.preferredHeight: implicitHeight
-                    size: Metrics.fingerprintLockGlyph
-                    rippleCycles: Animations.fingerprintRippleCycles
-                    mode: root.lockState.fingerprintStage ? "scanning" : "idle"
-                    progress: root.lockState.fingerprintStage ? 1 : 0
-                    retries: root.lockState.fingerprintMisses
-                    color: root.lockState.fingerprint === "mismatch" ? Colors.lockError : Colors.lockText
-                    trackColor: Colors.lockMuted
-                    errorColor: Colors.lockError
-                    // After a timeout a click starts the reader again.
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !root.lockState.fingerprintStage
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: root.lockState.retryFingerprint()
-                    }
-                }
-                LockLabel {
-                    Layout.maximumWidth: Metrics.lockMediaWidth - Metrics.fingerprintLockGlyph * 2
-                    elide: Text.ElideRight
-                    text: root.lockState.status
-                    color: root.lockState.statusIsError ? Colors.lockError : Colors.lockMuted
-                    role: "small"
-                }
-            }
-            // Security key (LockScreen.keyStage): while the key asks, the way
-            // to the password (Escape does the same); after it, the way back
-            // to the key. Only on a lock that has a key set up.
-            Item {
-                id: keyLink
-                Layout.alignment: Qt.AlignHCenter
-                readonly property bool leaving: root.lockState.keyStage
-                visible: leaving || root.lockState.keyOffered
-                implicitWidth: keyRow.implicitWidth
-                implicitHeight: keyRow.implicitHeight
-                opacity: keyMouse.containsMouse ? 1 : Effects.mutedOpacity
-                RowLayout {
-                    id: keyRow
-                    anchors.centerIn: parent
-                    spacing: Metrics.spaceXs
-                    ShellIcon {
-                        glyph: keyLink.leaving ? Icons.lock : Icons.securityKey
-                        size: Metrics.iconSm
-                        color: Colors.lockText
-                    }
-                    LockLabel {
-                        text: keyLink.leaving ? "Use password instead" : "Use security key"
-                        role: "small"
-                    }
-                }
-                MouseArea {
-                    id: keyMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: keyLink.leaving ? root.lockState.leaveKey() : root.lockState.useKey()
-                }
-            }
-            // In the link's place while the key is not asked: why
-            // (LockScreen.keyNotice - few PIN tries left, or two wrong PINs).
-            LockLabel {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: Metrics.lockMediaWidth
-                visible: text.length > 0
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                text: root.lockState.keyNotice
-                color: Colors.lockMuted
-                role: "small"
-            }
+        // The password, where the desktop's notch is (LockNotch): the field
+        // on the screen that takes the input, the closed notch on the others.
+        LockNotch {
+            anchors.fill: parent
+            lockState: root.lockState
+            showsInput: root.showsInput
+            screenName: root.screenName
+            entrance: root.topIn
         }
 
         // Power buttons (optional): a second click confirms.
@@ -420,6 +277,7 @@ Item {
             LockClock {
                 anchors.centerIn: parent
                 time: WallClock.minute
+                pixelSize: LockLogic.clockSize(parent.width, parent.height)
             }
         }
     }

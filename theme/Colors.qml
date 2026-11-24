@@ -206,7 +206,6 @@ Singleton {
     readonly property color lockClock: "#ffffff" // style: the lock clock is white on the capture in every look
     readonly property color lockMuted: Qt.rgba(1, 1, 1, 0.72)
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
-    readonly property color lockFieldBorder: Qt.rgba(1, 1, 1, 0.22)
     readonly property color lockButton: Qt.rgba(1, 1, 1, 0.24)
     readonly property color lockButtonHover: Qt.rgba(1, 1, 1, 0.32)
     // A bare glyph on the lock screen (media controls, the retry target).

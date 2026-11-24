@@ -416,7 +416,7 @@
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 3,
+            "h": 5,
             "options": {}
           }
         ]
@@ -536,7 +536,6 @@
       "exchangeRates": false
     },
     "lock": {
-      "showAvatar": true,
       "showStatus": false,
       "showPowerButtons": true
     },

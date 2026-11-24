@@ -353,7 +353,6 @@ Singleton {
             "system": true
         },
         "lock": {
-            "showAvatar": true,
             "showStatus": false,
             "showPowerButtons": false,
             // Fingerprint unlock: auto (not while the lid is closed) | on | off.

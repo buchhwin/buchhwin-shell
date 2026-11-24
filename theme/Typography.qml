@@ -66,7 +66,6 @@ Singleton {
     // titles themselves.
     readonly property int pageTitleSize: size(26)
     // The initial in the lock screen avatar: a glyph, not a text role.
-    readonly property int avatarInitialSize: size(34)
     // The start menu's fastfetch Saturn: small enough to stand beside two
     // lines of text, large enough that it is still letters. At 8 px the
     // planet's and the ring's letters ran into one mass (the ring's tone moved off the planet's too, Colors.saturnRing). At 9
@@ -89,7 +88,6 @@ Singleton {
     // Lock screen (macOS style: date above a very large, heavy clock).
     readonly property int lockDateSize: size(22)
     readonly property int lockClockSize: size(118)
-    readonly property int lockNameSize: size(17)
 
     // Clock sizes per widget size class; the clock is thin like the mockups.
     readonly property int clockSmall: size(54)

@@ -110,7 +110,6 @@ Singleton {
     readonly property int lockDigit: travel(460)
     readonly property int lockExit: travel(380)
     readonly property int lockPop: travel(180)
-    readonly property int lockPulse: 1100
     // One turn of the media popup's vinyl record (33⅓ rpm would be 1800).
     readonly property int vinylTurn: 5000
     // Fingerprint glyph: ripple while scanning, fill per enrollment stage.

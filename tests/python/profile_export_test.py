@@ -131,7 +131,7 @@ with tempfile.TemporaryDirectory() as temp:
         "display": {"x11Scale": 1.5},
         "notch": {"headerAdopted": True, "bodyHeight": 32},
         "power": {"lowBatteryLevel": 20, "ac": {"lidAction": "nothing"}},
-        "lock": {"fingerprint": "on", "showAvatar": True},
+        "lock": {"fingerprint": "on", "showStatus": True},
     }
     layout = {
         "configVersion": 4, "activeProfile": "default",
@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory() as temp:
     check("display" not in profile["settings"], "the screens are this machine's")
     check(profile["settings"]["notch"] == {"bodyHeight": 32}, "a one-shot marker is this machine's files'")
     check("power" not in profile["settings"], "power - the lid, sleep, the battery - is this machine's")
-    check(profile["settings"]["lock"] == {"showAvatar": True}, "and so is the fingerprint reader, the rest of the lock screen is not")
+    check(profile["settings"]["lock"] == {"showStatus": True}, "and so is the fingerprint reader, the rest of the lock screen is not")
     check("autoLocate" not in weather, "asking where this machine is goes with the place")
     check(profile["label"] == "Default", "the label is the profile's own")
     check("modes" not in profile and profile["desktopMode"] == "notch" and profile["screens"] == ["DP-1"]

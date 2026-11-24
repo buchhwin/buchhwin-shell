@@ -16,7 +16,7 @@
 // A row is `Metrics.lockGridUnit` and a layout file clamps every cell to six
 // of them, so nothing may start above six.
 var catalogue = [
-    { type: "clock", label: "Time", icon: "󰥔", w: 2, h: 3, minW: 2, minH: 2 },
+    { type: "clock", label: "Time", icon: "󰥔", w: 2, h: 5, minW: 2, minH: 2 },
     { type: "date", label: "Date", icon: "󰃭", w: 2, h: 1 },
     { type: "weather", label: "Weather", icon: "󰖐", w: 1, h: 2 },
     { type: "media", label: "Now playing", icon: "󰎆", w: 2, h: 2, minW: 2, minH: 2 },

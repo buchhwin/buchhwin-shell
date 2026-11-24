@@ -31,7 +31,7 @@ ShellRoot {
         const d = L.defaultLock()
         T.eq(types(d), ["clock", "date", "media"], "what a fresh lock screen carries")
         T.ok(L.lockItems(d).every(item => item.id.indexOf("lock-") === 0), "its ids are its own")
-        T.eq(sizes(d), [[2, 3], [2, 1], [2, 2]], "and each starts at its catalogue size")
+        T.eq(sizes(d), [[2, 5], [2, 1], [2, 2]], "and each starts at its catalogue size")
         T.eq(types(L.sanitizeLock(null)), types(d), "a missing surface is the default one")
         T.eq(types(L.sanitizeLock({ lock: [] })), types(d), "and so is an empty one")
 

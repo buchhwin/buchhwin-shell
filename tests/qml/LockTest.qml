@@ -5,6 +5,7 @@ import qs.theme
 import qs.shell.lock
 import "Harness.js" as T
 import "../../services/lock/LockLogic.js" as L
+import "../../services/LayoutLogic.js" as LL
 
 ShellRoot {
     id: root
@@ -12,7 +13,7 @@ ShellRoot {
     // The runner copies the whole tree beside the test, lock.qml included.
     FileView { id: lockEntry; path: Quickshell.shellPath("lock.qml"); blockLoading: true }
 
-    // Two screens' password fields over one shared state, wired the way
+    // Two screens' lock notches over one shared state, wired the way
     // LockFace wires them: one buffer, and `showsInput` from LockLogic with
     // the screen the faces report. The connector names are generic ones.
     QtObject {
@@ -20,17 +21,28 @@ ShellRoot {
         property string password: ""
         property bool busy: false
         property int shakes: 0
+        signal shaking(int dots)
         property string inputScreen: ""
+        property var screenNames: ["DP-1", "HDMI-A-1"]
+        property string desktopMode: "notch"
+        property string status: ""
+        property bool capsLock: false
+        property string fingerprint: ""
+        property bool fingerprintStage: false
+        property int fingerprintMisses: 0
         property bool keyPin: false
         property bool keyTouch: false
+        property bool keyStage: false
+        property bool keyOffered: false
+        property string keyNotice: ""
         function noteInput(screenName, gained) { inputScreen = L.inputScreenAfter(inputScreen, screenName, gained) }
         function submit() {}
     }
     Item {
         width: 800
-        height: 200
-        PasswordField { id: fieldA; lockState: shared; showsInput: L.showsInput("DP-1", shared.inputScreen) }
-        PasswordField { id: fieldB; y: 100; lockState: shared; showsInput: L.showsInput("HDMI-A-1", shared.inputScreen) }
+        height: 400
+        LockNotch { id: fieldA; width: 800; height: 200; lockState: shared; showsInput: L.showsInput("DP-1", shared.inputScreen, shared.screenNames) }
+        LockNotch { id: fieldB; y: 200; width: 800; height: 200; lockState: shared; showsInput: L.showsInput("HDMI-A-1", shared.inputScreen, shared.screenNames) }
     }
 
     function find(item, test) {
@@ -51,8 +63,8 @@ ShellRoot {
         const label = find(field, item => item.role !== undefined && /^•/.test(item.text))
         return label !== null && label.visible ? label.text : ""
     }
-    // The pill carries the shake's Translate; the arrow is the MouseArea's button.
-    function offset(field) { return find(field, item => item.transform !== undefined && item.transform.length > 0).transform[0].x }
+    // The dots carry the shake's Translate; the arrow is the first MouseArea's button.
+    function offset(field) { return field.dotsShift }
     function arrow(field) { return find(field, item => item.containsMouse !== undefined).parent }
 
     // The shake and the arrow animate, so they are read over a few frames.
@@ -74,8 +86,10 @@ ShellRoot {
             // Read while the shake is under way (it lasts ~0.4 s), not after.
             if (swingA === 0 && ticks < 50) return
             // A wrong password typed on DP-1 shakes there and nowhere else.
-            T.ok(swingA > 0, "the field with the keyboard shakes (max offset " + swingA + ")")
-            T.eq(swingB, 0, "the other screen's field stands still")
+            T.ok(swingA > 0, "the dots on the screen with the keyboard shake (max offset " + swingA + ")")
+            T.eq(swingB, 0, "the other screen's notch stands still")
+            T.eq([dots(fieldA), shown(fieldA, "Enter password")], ["•••", false], "the wrong dots stay for their shake, the buffer already empty")
+            shared.password = "abc"
             // The keyboard leaves mid-shake: the field it left stops at rest.
             shared.noteInput("HDMI-A-1", true)
             T.eq(offset(fieldA), 0, "the field the keyboard left is back at rest at once")
@@ -300,21 +314,49 @@ ShellRoot {
         // Both orders a compositor may report a move in end on the new screen.
         T.eq(L.inputScreenAfter(L.inputScreenAfter("DP-1", "DP-1", false), "HDMI-A-1", true), "HDMI-A-1", "leave, then enter")
         T.eq(L.inputScreenAfter(L.inputScreenAfter("DP-1", "HDMI-A-1", true), "DP-1", false), "HDMI-A-1", "enter, then leave")
-        T.eq([L.showsInput("DP-1", "DP-1"), L.showsInput("HDMI-A-1", "DP-1")], [true, false], "only the input screen draws the password")
-        T.eq([L.showsInput("DP-1", ""), L.showsInput("HDMI-A-1", undefined)], [true, true], "before any report every screen draws, as before")
-        T.eq(L.showsInput("eDP-1", "eDP-1"), true, "a single monitor draws it")
+        const two = ["DP-1", "HDMI-A-1"]
+        T.eq([L.showsInput("DP-1", "DP-1", two), L.showsInput("HDMI-A-1", "DP-1", two)], [true, false], "only the input screen draws the field")
+        T.eq([L.showsInput("DP-1", "", two), L.showsInput("HDMI-A-1", undefined, two)], [true, false], "before any report the first screen stands in, and only it")
+        T.eq([L.showsInput("DP-1", "DP-9", two), L.showsInput("HDMI-A-1", "DP-9", two)], [true, false], "and once the input screen is gone")
+        T.eq([L.showsInput("eDP-1", "eDP-1", ["eDP-1"]), L.showsInput("eDP-1", "", []), L.showsInput("eDP-1", "eDP-1")], [true, true, true],
+             "a single monitor draws it, and a lock that knows no screens draws it everywhere")
+        T.eq([L.notchAttached("notch", "notch"), L.notchAttached("notch", "pill"), L.notchAttached("pills", "notch"),
+              L.notchAttached("none", "notch"), L.notchAttached(undefined, undefined)], [true, false, false, false, false],
+             "the lock notch is attached only where the desktop's is; a pill for a pill, a bar or neither")
+        T.eq([L.clockSize(696, 164), L.clockSize(696, 284), L.clockSize(696, 344), L.clockSize(340, 284), L.clockSize(0, 0)],
+             [118, 204, 209, 102, 1], "the clock fills its cell by height, never wider than it; the old cell gives the old size")
+        // The clock at its old start size grows once, wherever it is stored.
+        const grown = LL.growLockClock({ lock: { lock: [{ id: "a", items: [{ type: "clock", w: 2, h: 3 }] }, { id: "b", items: [{ type: "date", w: 2, h: 3 }] }] },
+            profiles: { one: { state: { lock: { lock: [{ id: "a", items: [{ type: "clock", w: 2, h: 4 }] }] } } },
+                        two: { state: { lock: { lock: [{ id: "a", items: [{ type: "clock", w: 2, h: 3 }] }] } } }, three: {} } })
+        T.eq([grown.lock.lock[0].items[0].h, grown.lock.lock[1].items[0].h, grown.profiles.one.state.lock.lock[0].items[0].h,
+              grown.profiles.two.state.lock.lock[0].items[0].h, LL.hasAdopted(grown, "lockClockCell")], [5, 3, 4, 5, true],
+             "a clock nobody sized takes the new start cell, a dragged one and every other block stay")
 
-        // The fields: nothing reported yet, nothing typed - both empty.
-        T.eq([shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [true, true], "both fields empty at the start")
+        // The notches: nothing reported yet, nothing typed - the first screen's is the field.
+        T.eq([fieldA.open, fieldB.open, shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [false, false, false, false],
+             "both notches closed at the start: a lock and nothing else")
+        // A click opens the one it is on, and only while it takes the input.
+        fieldA.wanted = true
+        fieldB.wanted = true
+        T.eq([shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [true, false], "a click opens the field on the input screen")
+        fieldA.wanted = false
+        fieldB.wanted = false
+        // What is said opens it; the reader's plain prompt does not.
+        shared.status = "The account is locked due to 3 failed logins."
+        T.eq([fieldA.open, fieldB.open], [true, false], "something to say opens the notch, on the input screen")
+        shared.fingerprint = "prompt"; shared.fingerprintStage = true; shared.status = "Place your finger on the fingerprint reader"
+        T.eq(fieldA.open, false, "the reader waiting keeps it closed")
+        shared.fingerprint = ""; shared.fingerprintStage = false; shared.status = ""
         // The keyboard on DP-1 (the face's report), then three keys.
         shared.noteInput("DP-1", true)
         shared.noteInput("HDMI-A-1", false)
         shared.password = "abc"
         T.eq([fieldA.length, fieldB.length], [3, 0], "one buffer, drawn on one screen")
         T.eq([dots(fieldA), dots(fieldB)], ["•••", ""], "dots only where the keys go")
-        T.eq([shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [false, true], "the other screen keeps the placeholder")
+        T.eq([shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [false, false], "the other screen shows no field at all")
         shared.busy = true
-        T.eq([dots(fieldA), shown(fieldB, "Checking …")], ["•••", true], "while PAM works the other screen says so, still without dots")
+        T.eq([dots(fieldA), shown(fieldB, "Checking …")], ["•••", false], "while PAM works the other screen still says nothing")
         shared.busy = false
         // The pointer takes the keyboard to HDMI-A-1: the dots follow.
         shared.noteInput("DP-1", false)
@@ -325,7 +367,8 @@ ShellRoot {
         T.eq([dots(fieldA), dots(fieldB)], ["•••", ""], "a key moves the dots to where it arrived")
 
         T.ok(Animations.motionEnabled, "the sandbox animates (the shake needs it)")
-        shared.shakes += 1
+        shared.shaking(3)
+        shared.password = ""
         frames.start()
     }
 }

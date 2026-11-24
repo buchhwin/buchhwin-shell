@@ -732,6 +732,7 @@ Singleton {
         if (seedNotchSize()) touched = true
         if (seedScreens()) touched = true
         if (seedColorFilter()) touched = true
+        if (growLockClock()) touched = true
         if (touched) save()
     }
 
@@ -754,6 +755,15 @@ Singleton {
         config = Logic.sanitize(Logic.seedProfileKeys(config, { "display.colorFilter": SettingsService.value("display.colorFilter"),
                                                                 "display.colorFilterOn": SettingsService.value("display.colorFilterOn") },
                                                       "colorFilterPerProfile"))
+        revision++
+        return true
+    }
+
+    // The lock clock at its old start size takes the new one, once
+    // (LayoutLogic.growLockClock).
+    function growLockClock() {
+        if (Logic.hasAdopted(config, "lockClockCell")) return false
+        config = Logic.sanitize(Logic.growLockClock(config))
         revision++
         return true
     }

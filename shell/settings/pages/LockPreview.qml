@@ -25,7 +25,7 @@ Rectangle {
     PageActivity { id: activity }
     HoverHandler { id: previewHover }
 
-    implicitHeight: grid.implicitHeight + loginSketch.height + Metrics.spaceXl * 3
+    implicitHeight: grid.implicitHeight + notchSketch.height + Metrics.spaceXl * 2
     radius: Metrics.radiusCard
     color: Colors.lockBase
     border.width: Metrics.borderWidth
@@ -39,7 +39,7 @@ Rectangle {
         id: grid
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: parent.top
+        anchors.top: notchSketch.bottom
         anchors.margins: Metrics.spaceLg
         height: implicitHeight
         columns: Arrange.columnsFor(width, Metrics.lockGridCell, Metrics.lockGridColumns)
@@ -134,34 +134,23 @@ Rectangle {
         }
     }
 
-    // Where the login block sits, so the arrangement above it can be judged.
-    // It is not arranged: the animation that carries it to the centre while
-    // you type is an anchor margin, and an arranged cell is an x and a y.
-    Column {
-        id: loginSketch
+    // Where the password goes: the lock's notch, at the top. It is not
+    // arranged - it is where the desktop's notch is.
+    Rectangle {
+        id: notchSketch
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Metrics.spaceLg
-        spacing: Metrics.spaceXs
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Metrics.iconXl
-            height: width
-            radius: width / 2
-            color: Colors.lockField
-        }
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Metrics.lockFieldWidth / 2
-            height: Metrics.controlHeightSm
-            radius: height / 2
-            color: Colors.lockField
-        }
-        ShellText {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "Password"
-            color: Colors.lockMuted
-            role: "caption"
+        anchors.top: parent.top
+        width: Metrics.lockFieldWidth / 2
+        height: Metrics.controlHeightSm
+        radius: Metrics.radiusInner
+        color: Colors.notch
+        border.width: Metrics.borderWidth
+        border.color: Colors.border
+        ShellIcon {
+            anchors.centerIn: parent
+            glyph: Icons.lock
+            size: Metrics.iconSm
+            color: Colors.notchMutedText
         }
     }
 }

@@ -91,11 +91,10 @@ ColumnLayout {
         title: "The corners"
         hint: "Applies the next time the screen locks."
 
-        keywords: "profile picture avatar initial fastfetch battery and keyboard layout top right sleep restart and shut down power buttons bottom right confirms ecken"
+        keywords: "battery and keyboard layout top right sleep restart and shut down power buttons bottom right confirms ecken"
         lazyBody: ColumnLayout {
             Repeater {
                 model: [
-                    { key: "lock.showAvatar", label: "Profile picture", hint: "The image your Fastfetch configuration names, otherwise your initial" },
                     { key: "lock.showStatus", label: "Battery and keyboard layout", hint: "Top right corner" },
                     { key: "lock.showPowerButtons", label: "Sleep, restart and shut down", hint: "Bottom right corner; a second click confirms" }
                 ]
