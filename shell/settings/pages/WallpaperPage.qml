@@ -90,6 +90,18 @@ ColumnLayout {
                     onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close("settings") }
                 }
             }
+            // The quick picker's look (Super+Shift+W, wallpaper.pickerStyle).
+            SettingRow {
+                Layout.fillWidth: true
+                label: "Quick picker"
+                hint: "Super+Shift+W: one line with the chosen picture in the middle, or a wall of thumbnails."
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: SettingsService.value("wallpaper.pickerStyle")
+                    options: [{ value: "strip", label: "Strip" }, { value: "grid", label: "Grid" }]
+                    onSelected: value => SettingsService.set("wallpaper.pickerStyle", value)
+                }
+            }
         }
 
         SettingsSection {

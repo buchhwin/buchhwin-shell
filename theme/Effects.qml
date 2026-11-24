@@ -56,6 +56,10 @@ Singleton {
     // How far the wallpaper tiles that are not chosen sit back, so the one
     // being judged is the one that reads as chosen.
     readonly property real pickerRestScale: 0.96
+    // The picker's strip: how much larger the middle picture is, and how
+    // faint the ones a tile and more away from it.
+    readonly property real pickerCentreScale: 1.35
+    readonly property real pickerFarOpacity: 0.55
     readonly property real lockClockShadow: 0.45
     // How far the lock screen's arranged grid fades back while the login block
     // sits in the middle of the screen. Not to nothing: the clock is what a

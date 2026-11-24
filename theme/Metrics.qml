@@ -255,6 +255,10 @@ Singleton {
     readonly property int wallpaperPickerWidth: 920
     readonly property int wallpaperPickerHeight: 600
     readonly property int wallpaperPickerTile: 260
+    // A picture of the picker's strip at rest (the middle one is drawn
+    // Effects.pickerCentreScale larger).
+    readonly property int wallpaperStripTile: 240
+    readonly property int wallpaperStripWidth: 1240
     // One cell of the image grid on Settings > Wallpaper; the column count
     // follows the card's width through this.
     readonly property int wallpaperGridCell: 170
@@ -557,6 +561,8 @@ Singleton {
     // Below this a preview stops showing anything and wrapping is the lesser
     // evil.
     readonly property int overviewCardMinWidth: 210
+    // The workspaces of one monitor in sight at once; a row with more scrolls.
+    readonly property int overviewColumns: 4
 
     // Alt+Tab window switcher cards.
     readonly property int switcherCardWidth: 208

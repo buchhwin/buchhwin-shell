@@ -6,31 +6,39 @@ import qs.services
 import qs.shell.components
 import "../../services/wallpaper/WallpaperLogic.js" as Logic
 
-// Super+Shift+W: switch the wallpaper without opening Settings.
+// Super+Shift+W: switch the wallpaper quickly, without opening Settings - a
+// search at the left, the folder shown as a quiet word at the right, the
+// pictures, and (with several displays) which display. Nothing else: no file
+// names, no count, no line of keys. The wallpaper folder itself and the
+// slideshow are Settings > Wallpaper's.
 //
-// A grid of the folder's images behind a scrim near enough to nothing, so
-// the wallpaper it is choosing stays visible around it: out of the notch
-// where the panels come out of it (NotchService.centrePlacement), in the
-// middle of the screen otherwise. Pictures and nothing else - no file names,
-// no line of keys under them; the selection is a ring that glides from tile
-// to tile, and the tiles come in one after another as it opens.
+// Two looks (wallpaper.pickerStyle, Settings > Wallpaper):
+//   strip - one line of pictures, the chosen one in the middle and larger,
+//           the wheel and Left/Right walk it;
+//   grid  - the wall of thumbnails, the selection a ring that glides.
+// Out of the notch where the panels come out of it
+// (NotchService.centrePlacement), in the middle of the screen otherwise,
+// behind a scrim near enough to nothing, so the wallpaper being chosen stays
+// visible around it.
 //
 // It does **not** preview on the wall. That was tried and taken out again: the
 // desktop changing under every arrow key is one more thing happening than was
 // asked for.
 //
-// Favourites come first, then the rest of the folder. Type to filter, left and
-// right to move, Ctrl+F marks a favourite, Ctrl+Up and Ctrl+Down walk the
-// chips, Tab reaches the buttons, the chips and the display choice. With
-// several displays a segment chooses which one the choice applies to. It
-// opens on the chip (subfolder or favourites) chosen last.
+// Favourites come first, then the rest of the folder. Left and Right move
+// (Up and Down too in the grid), Enter sets, Ctrl+F marks a favourite,
+// Ctrl+Up and Ctrl+Down (in the strip plain Up and Down as well) walk the
+// folders, Tab reaches the display choice. It opens on the folder (subfolder
+// or favourites) chosen last.
 ShellPanel {
     id: root
     keyForward: search
     panelId: "wallpaperPicker"
     placement: NotchService.centrePlacement(screen ? screen.name : "")
-    cardWidth: Metrics.wallpaperPickerWidth
-    cardHeight: Metrics.wallpaperPickerHeight
+    cardWidth: strip ? Metrics.wallpaperStripWidth : Metrics.wallpaperPickerWidth
+    readonly property bool strip: SettingsService.value("wallpaper.pickerStyle") !== "grid"
+    // The strip is as tall as what it holds; the grid has its wall's height.
+    cardHeight: strip ? keys.implicitHeight + Metrics.panelPadding * 2 : Metrics.wallpaperPickerHeight
     // Near enough to nothing: the wallpaper behind this panel is the thing
     // being chosen, so dimming it would defeat the point. What is left is
     // enough to lift the card off a bright image.
@@ -96,9 +104,12 @@ ShellPanel {
     // already, and pulling a half-shown one fully into view moved the grid
     // under a resting pointer, which then rested on another tile (16.10.:
     // scrolling "snapped back").
+    readonly property var view: body.item
     function select(index, reveal) {
-        grid.currentIndex = Math.max(0, Math.min(index, root.items.length - 1))
-        if (reveal !== false) grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
+        if (!view) return
+        view.currentIndex = Math.max(0, Math.min(index, root.items.length - 1))
+        // The strip keeps its current picture in the middle by itself.
+        if (reveal !== false && !strip) view.positionViewAtIndex(view.currentIndex, GridView.Contain)
     }
 
     function move(delta) {
@@ -114,7 +125,7 @@ ShellPanel {
         WallpaperService.toggleFavourite(item.path)
         Qt.callLater(keeper.settle)
     }
-    PickerSelection { id: keeper; view: grid; items: root.items }
+    PickerSelection { id: keeper; view: root.view; items: root.items }
 
     // A chip, the way a click chooses it.
     function chooseFilter(key) {
@@ -127,8 +138,8 @@ ShellPanel {
         // for no reason.
         select(0)
     }
-    // Ctrl+Up and Ctrl+Down walk the chips from the search field, as they
-    // walk the launcher's categories.
+    // Ctrl+Up and Ctrl+Down walk the chips, as they walk the launcher's
+    // categories.
     function stepFilter(delta) {
         if (filters.length < 2) return
         const keys = filters.map(item => item.key)
@@ -136,10 +147,20 @@ ShellPanel {
         const next = keys[Math.max(0, Math.min(keys.length - 1, (at < 0 ? 0 : at) + delta))]
         if (next !== filter) chooseFilter(next)
     }
+    // The folder's word, clicked: the next chip, round again after the last.
+    function nextFilter() {
+        if (filters.length < 2) return
+        const keys = filters.map(item => item.key)
+        chooseFilter(keys[(Math.max(0, keys.indexOf(filter)) + 1) % keys.length])
+    }
+    readonly property string filterLabel: {
+        const found = filters.find(item => item.key === filter)
+        return found ? found.label : ""
+    }
     onWantedChanged: {
         if (wanted) {
             // The field, not the query: the panel's body lives on between
-            // opens, and a field that kept its text over an unfiltered grid
+            // opens, and a field that kept its text over an unfiltered strip
             // filtered for "beachx" on the next key. The query follows it.
             search.text = ""
             const remembered = WallpaperService.pickerFilter
@@ -157,113 +178,287 @@ ShellPanel {
     // arrives. A change from a star is the keeper's to settle.
     onItemsChanged: if (!keeper.holding) select(root.currentIndex)
 
-    ColumnLayout {
-        // anchors.fill, not width: the grid needs a height to fill.
-        anchors.fill: parent
-        spacing: Metrics.panelGap
+    // One picture: its frame, the marks on it and the pointer. `picked` is
+    // the selection's (the strip's middle one, the grid's ringed one).
+    component WallTile: Rectangle {
+        id: tile
+        required property var item
+        required property int index
+        property bool picked: false
+        // The grid's selection follows the pointer; the strip's does not -
+        // it would run away under a resting pointer.
+        property bool hoverSelects: false
+        property bool gliding: false
+        readonly property bool active: item.path === WallpaperService.currentFor(
+            root.target.length ? root.target : (root.screen ? root.screen.name : ""))
+        radius: Metrics.radiusInner
+        color: Colors.surface2
+        clip: true
+        border.width: Metrics.borderWidth
+        border.color: tile.active ? Colors.accentBorder : Colors.border
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            ShellTextField {
-                id: search
+        // RoundedImage, not an Image inside a rounded Rectangle: a Rectangle
+        // does not clip its children to its radius. The cached thumbnail once
+        // it exists: a 6000x3750 PNG took 160-180 ms per tile to decode, its
+        // thumbnail 1-2 ms (WallpaperService, "thumbnails").
+        RoundedImage {
+            anchors.fill: parent
+            anchors.margins: parent.border.width
+            radius: parent.radius - parent.border.width
+            source: WallpaperService.thumbFor(tile.item.path) || Logic.folderUrl(tile.item.path)
+            fillMode: Image.PreserveAspectCrop
+            sourceWidth: Metrics.wallpaperPickerTile
+        }
+
+        // The whole tile, under the marks: declared before them, so the
+        // slideshow tick's own area stacks above this one.
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: tile.hoverSelects
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            // A tile gliding under a resting pointer is "entered" too: only a
+            // still grid selects, and the next real move does once it stops.
+            function point() {
+                if (tile.hoverSelects && !tile.picked && Logic.hoverSelects(tile.gliding, false))
+                    root.select(tile.index, false)
+            }
+            onEntered: point()
+            onPositionChanged: point()
+            onClicked: mouse => {
+                root.select(tile.index, false)
+                if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.item, false)
+                else root.apply(tile.item)
+            }
+        }
+
+        // Marks the image this display already shows.
+        Rectangle {
+            visible: tile.active
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Metrics.spaceXs
+            width: Metrics.thumbBadge
+            height: width
+            radius: width / 2
+            color: Colors.accentFill
+            ShellIcon { anchors.centerIn: parent; glyph: Icons.check; size: Metrics.iconXs; color: Colors.accentFillText }
+        }
+
+        ShellIcon {
+            visible: tile.item.favourite
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: Metrics.spaceXs
+            glyph: "󰓎"
+            size: Metrics.iconSm
+            color: Colors.warning
+        }
+
+        // The slideshow tick, only while the slideshow runs and takes a
+        // chosen list (Settings shows its rows then).
+        Rectangle {
+            readonly property bool chosen: WallpaperService.isInSlideshow(tile.item.path)
+            visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.margins: Metrics.spaceXs
+            width: Metrics.thumbBadge
+            height: width
+            radius: Metrics.radiusInner
+            color: chosen ? Colors.accentFill : Colors.pill
+            ShellIcon {
+                anchors.centerIn: parent
+                glyph: Icons.check
+                size: Metrics.iconXs
+                color: parent.chosen ? Colors.accentFillText : Colors.mutedText
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: WallpaperService.toggleSlideshow(tile.item.path)
+            }
+        }
+    }
+
+    // The keys, with no field to type into: the panel hands this the focus,
+    // and what the chips and the display choice do not take comes up to it.
+    Item {
+        id: keys
+        anchors.fill: parent
+        implicitHeight: content.implicitHeight
+        focus: true
+        Keys.onLeftPressed: root.move(-1)
+        Keys.onRightPressed: root.move(1)
+        Keys.onUpPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(-1) : root.move(-root.columns)
+        Keys.onDownPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(1) : root.move(root.columns)
+        Keys.onReturnPressed: root.apply(root.items[root.currentIndex])
+        Keys.onEnterPressed: root.apply(root.items[root.currentIndex])
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+                root.toggleFavourite(root.items[root.currentIndex], true)
+                event.accepted = true
+            }
+        }
+        Keys.onEscapePressed: PanelService.close("wallpaperPicker")
+
+        ColumnLayout {
+            id: content
+            anchors.fill: parent
+            spacing: Metrics.panelGap
+
+            // The search at the left, nothing but its glass and what is
+            // typed; at the right the folder shown, as one quiet word - a
+            // click (or Up and Down) goes to the next one. A subfolder of the
+            // wallpaper folder is a folder here, the favourites another.
+            RowLayout {
                 Layout.fillWidth: true
-                // In the Tab ring too, so Shift+Tab finds the way back.
-                icon: Icons.search
-                accessibleName: "Search wallpapers"
-                onTextChanged: root.query = text
-                onAccepted: root.apply(root.items[root.currentIndex])
-                Keys.onLeftPressed: root.move(-1)
-                Keys.onRightPressed: root.move(1)
-                Keys.onUpPressed: event => (event.modifiers & Qt.ControlModifier) ? root.stepFilter(-1) : root.move(-root.columns)
-                Keys.onDownPressed: event => (event.modifiers & Qt.ControlModifier) ? root.stepFilter(1) : root.move(root.columns)
-                Keys.onPressed: event => {
-                    if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
-                        root.toggleFavourite(root.items[root.currentIndex], true)
-                        event.accepted = true
+                spacing: Metrics.spaceMd
+                ShellTextField {
+                    id: search
+                    Layout.fillWidth: true
+                    icon: Icons.search
+                    accessibleName: "Search wallpapers"
+                    color: "transparent"
+                    border.color: "transparent"
+                    focusOutline: false
+                    onTextChanged: { root.query = text; root.select(0) }
+                    onAccepted: root.apply(root.items[root.currentIndex])
+                    Keys.onLeftPressed: root.move(-1)
+                    Keys.onRightPressed: root.move(1)
+                    Keys.onUpPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(-1) : root.move(-root.columns)
+                    Keys.onDownPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(1) : root.move(root.columns)
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+                            root.toggleFavourite(root.items[root.currentIndex], true)
+                            event.accepted = true
+                        }
+                    }
+                }
+                ShellText {
+                    id: folderWord
+                    visible: root.filters.length > 1
+                    text: root.filterLabel
+                    role: "small"
+                    color: folderMouse.containsMouse ? Colors.text : Colors.mutedText
+                    Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Folder: " + text
+                    MouseArea {
+                        id: folderMouse
+                        anchors.fill: parent
+                        anchors.margins: -Metrics.spaceSm
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.nextFilter()
                     }
                 }
             }
-            // Tab stops, like the chips and the display choice below: Tab
-            // and Shift+Tab from the field reach them (the arrows stay the
-            // grid's).
-            ShellButton {
-                icon: Icons.folder; toolTip: "Open the folder"; compact: true
-                onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close("wallpaperPicker") }
+            Divider { Layout.fillWidth: true }
+
+            // The displays numbered and named as Settings > Displays and its
+            // Identify overlay number them, so "which one is DP-8" has an answer.
+            SegmentedControl {
+                Layout.fillWidth: true
+                visible: Quickshell.screens.length > 1
+                accessibleName: "Set it on"
+                compact: true
+                current: root.target
+                options: Logic.screenChoices(Quickshell.screens.map(screen => screen.name),
+                                             name => DisplayService.displayNumber(name))
+                onSelected: value => root.target = value
             }
-            // The KDE folder dialog is a window of its own; the picker holds
-            // the keyboard, so it steps aside rather than sit on top of it.
-            ShellButton {
-                icon: Icons.modify; toolTip: "Choose another folder"; compact: true
-                onClicked: { PanelService.close("wallpaperPicker"); WallpaperService.chooseFolder() }
+
+            // In the pictures' place while there are none.
+            EmptyState {
+                Layout.fillWidth: true
+                Layout.fillHeight: !root.strip
+                Layout.preferredHeight: Metrics.wallpaperStripTile
+                visible: root.items.length === 0
+                icon: "󰋩"
+                title: WallpaperService.images.length === 0 ? "No images in " + WallpaperService.folder : "Nothing in this folder"
+            }
+
+            Loader {
+                id: body
+                Layout.fillWidth: true
+                Layout.fillHeight: !root.strip
+                Layout.preferredHeight: root.strip && item ? item.implicitHeight : -1
+                visible: root.items.length > 0
+                sourceComponent: root.strip ? stripView : gridView
             }
         }
+    }
 
-        // One chip per subfolder of the wallpaper folder, which is how the
-        // user groups their wallpapers: make a folder, get a chip. A filter
-        // rather than headings in the grid, so the grid stays one rectangle
-        // and the arrow keys keep walking a single run of cells.
-        //
-        // Hidden entirely when there is nothing to choose between: a row
-        // holding only "All" is a control that does nothing.
-        Flow {
-            Layout.fillWidth: true
-            visible: root.filters.length > 1
-            spacing: Metrics.spaceXs
-            Repeater {
-                model: root.filters
-                ChipButton {
-                    required property var modelData
-                    // One line and a word: the chip's compact form, which is
-                    // what it has for exactly this - a row of choices in a
-                    // place with no room for two lines.
-                    compact: true
-                    focusOnTab: true
-                    title: modelData.label
-                    active: root.filter === modelData.key
-                    onClicked: root.chooseFilter(modelData.key)
+    // ---- the strip -----------------------------------------------------------
+    // One line; the current picture is held in the middle (the view's
+    // highlight range) and drawn larger, its neighbours smaller and fainter
+    // the further out they are. A mouse wheel walks it a picture a notch; a
+    // touchpad flicks it and it comes to rest on one.
+    Component {
+        id: stripView
+        ListView {
+            id: line
+            readonly property real tileWidth: Metrics.wallpaperStripTile
+            readonly property real tileHeight: Math.round(tileWidth * 9 / 16)
+            implicitHeight: Math.round(tileHeight * Effects.pickerCentreScale) + Metrics.spaceSm * 2
+            orientation: ListView.Horizontal
+            clip: true
+            // Only while the panel is on screen: every thumbnail is a decoded
+            // image (see the grid).
+            model: root.shown ? root.items : []
+            boundsBehavior: Flickable.StopAtBounds
+            highlightRangeMode: ListView.StrictlyEnforceRange
+            preferredHighlightBegin: (width - tileWidth) / 2
+            preferredHighlightEnd: (width + tileWidth) / 2
+            highlightMoveDuration: Animations.motionEnabled ? Animations.move(Animations.popupOpen) : 0
+            highlightMoveVelocity: -1
+            snapMode: ListView.SnapToItem
+            onCurrentIndexChanged: root.currentIndex = currentIndex
+            // A notch of the wheel is a picture; what is left of a notch
+            // (a wheel with finer steps) is kept for the next.
+            property real wheelRest: 0
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse
+                onWheel: event => {
+                    line.wheelRest += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                    const steps = Math.trunc(line.wheelRest / 120)
+                    if (steps === 0) return
+                    line.wheelRest -= steps * 120
+                    root.move(-steps)
+                }
+            }
+            delegate: Item {
+                id: cell
+                required property var modelData
+                required property int index
+                width: line.tileWidth
+                height: line.height
+                // 1 in the middle of the strip, 0 a tile's width away and beyond.
+                readonly property real near: Math.max(0, 1 - Math.abs(x + width / 2 - line.contentX - line.width / 2) / width)
+                z: near
+                transform: Entrance { item: cell; index: cell.index; since: root.openedAt; limit: 9 }
+                WallTile {
+                    anchors.centerIn: parent
+                    width: line.tileWidth - Metrics.spaceSm
+                    height: line.tileHeight
+                    item: cell.modelData
+                    index: cell.index
+                    picked: cell.index === root.currentIndex
+                    scale: 1 + (Effects.pickerCentreScale - 1) * cell.near
+                    opacity: Effects.pickerFarOpacity + (1 - Effects.pickerFarOpacity) * cell.near
+                    border.width: picked ? Metrics.focusBorderWidth : Metrics.borderWidth
+                    border.color: picked ? Colors.accentLine : active ? Colors.accentBorder : Colors.border
                 }
             }
         }
+    }
 
-        // The displays numbered as Settings > Displays and its Identify
-        // overlay number them, so "which one is DP-8" has an answer.
-        SegmentedControl {
-            Layout.fillWidth: true
-            visible: Quickshell.screens.length > 1
-            accessibleName: "Set it on"
-            compact: true
-            current: root.target
-            // The numbers alone ("All", "1", "2"): Settings > Displays and its
-            // Identify overlay say which screen is which.
-            options: Logic.screenChoices(Quickshell.screens.map(screen => screen.name),
-                                         name => DisplayService.displayNumber(name), true)
-            onSelected: value => root.target = value
-        }
-
-        // Takes the grid's height while the grid is hidden: with no item
-        // left to fill it, the column spread the spare height between its
-        // rows and the search field drifted down the card.
-        EmptyState {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.items.length === 0
-            icon: "󰋩"
-            title: WallpaperService.images.length === 0
-                ? "No images in " + WallpaperService.folder
-                : root.query.length ? "No wallpaper matches the search"
-                : "Nothing in this folder"
-        }
-
-        // A grid, the way it always was - the strip read worse than the wall
-        // of thumbnails it replaced. What the strip was right about stays:
-        // the highlighted wallpaper is on the wall behind this card, so the
-        // grid is how you pick and the screen is how you judge.
+    // ---- the grid ------------------------------------------------------------
+    Component {
+        id: gridView
         GridView {
             id: grid
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.items.length > 0
             clip: true
             cellWidth: Math.floor(width / root.columns)
             cellHeight: Math.round(cellWidth * 9 / 16)
@@ -271,9 +466,6 @@ ShellPanel {
             // start and hides rather than closes, and every thumbnail is a
             // decoded image plus two layers and a mask effect: a folder of
             // forty wallpapers held 15-30 MB for a picker nobody had open.
-            // `shown` goes false after the close animation, so the grid is
-            // still there while the card fades out, and comes back before
-            // the open selects (ShellPanel sets it first).
             model: root.shown ? root.items : []
             boundsBehavior: Flickable.StopAtBounds
             // A view follows its current item by itself (probed 16.10.: a
@@ -282,9 +474,7 @@ ShellPanel {
             // only `select(index)` decides when the grid moves.
             highlightFollowsCurrentItem: false
             // The selection: a ring around the tile, gliding to the next one
-            // (the keys and the pointer both move it). Taken at once while
-            // the grid opens or is filtered, so it never flies in from a
-            // corner; nothing runs at rest.
+            // (the keys and the pointer both move it); nothing runs at rest.
             highlight: Rectangle {
                 readonly property Item target: grid.currentItem
                 x: target ? target.x : 0
@@ -302,147 +492,31 @@ ShellPanel {
                 Behavior on y { enabled: glides; NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
             }
             ScrollFeel { id: feel; view: grid }
-            // One direction only: the view is the owner, `root.currentIndex`
-            // is what everything else reads.
             onCurrentIndexChanged: root.currentIndex = currentIndex
             onCountChanged: positionViewAtIndex(currentIndex, GridView.Contain)
 
             delegate: Item {
-                id: tile
+                id: cell
                 required property var modelData
                 required property int index
-                readonly property bool selected: index === root.currentIndex
-                readonly property bool active: modelData.path === WallpaperService.currentFor(
-                    root.target.length ? root.target : (root.screen ? root.screen.name : ""))
                 width: grid.cellWidth
                 height: grid.cellHeight
                 // In one after another as the picker opens, three rows' worth.
-                transform: Entrance { item: tile; index: tile.index; since: root.openedAt; limit: root.columns * 3 }
-
-                Item {
+                transform: Entrance { item: cell; index: cell.index; since: root.openedAt; limit: root.columns * 3 }
+                WallTile {
                     anchors.fill: parent
                     // Room for the selection's ring around the picture.
                     anchors.margins: Metrics.spaceSm
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Metrics.radiusInner
-                        color: Colors.surface2
-                        clip: true
-                        border.width: Metrics.borderWidth
-                        border.color: tile.active ? Colors.accentBorder : Colors.border
-                        // The one under the hand lifts, the same way a dragged
-                        // tile does, so the two surfaces agree. The lift is
-                        // movement, so Reduced and Off jump to it.
-                        scale: tile.selected ? 1 : Effects.pickerRestScale
-                        Behavior on scale {
-                            NumberAnimation { duration: Animations.move(Animations.hover); easing.type: Animations.easing }
-                        }
-
-                        // RoundedImage, not an Image inside a rounded
-                        // Rectangle: a Rectangle does not clip its children to
-                        // its radius, so every thumbnail had square corners
-                        // inside a round frame.
-                        //
-                        // The cached thumbnail once it exists: a 6000x3750
-                        // PNG took 160-180 ms per tile to decode, its
-                        // thumbnail 1-2 ms (WallpaperService, "thumbnails").
-                        RoundedImage {
-                            anchors.fill: parent
-                            anchors.margins: parent.border.width
-                            radius: parent.radius - parent.border.width
-                            source: WallpaperService.thumbFor(tile.modelData.path) || Logic.folderUrl(tile.modelData.path)
-                            fillMode: Image.PreserveAspectCrop
-                            sourceWidth: Metrics.wallpaperPickerTile
-                        }
-
-                        // The whole tile, under the marks: declared before
-                        // them, so the slideshow tick's own area stacks above
-                        // this one. Declared after, it took the tick's click
-                        // too, and toggling the slideshow set the wallpaper.
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
-                            // A tile gliding under a resting pointer is
-                            // "entered" too (hover is delivered again every
-                            // frame): only a still grid selects, and the next
-                            // real move does once it stops.
-                            function point() {
-                                if (!tile.selected && Logic.hoverSelects(feel.scrolling, grid.moving))
-                                    root.select(tile.index, false)
-                            }
-                            onEntered: point()
-                            onPositionChanged: point()
-                            onClicked: mouse => {
-                                root.select(tile.index, false)
-                                if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.modelData, false)
-                                else root.apply(tile.modelData)
-                            }
-                        }
-
-                        // Marks the image this display already shows.
-                        Rectangle {
-                            visible: tile.active
-                            anchors.top: parent.top
-                            anchors.right: parent.right
-                            anchors.margins: Metrics.spaceXs
-                            width: Metrics.thumbBadge
-                            height: width
-                            radius: width / 2
-                            color: Colors.accentFill
-                            ShellIcon { anchors.centerIn: parent; glyph: Icons.check; size: Metrics.iconXs; color: Colors.accentFillText }
-                        }
-
-                        ShellIcon {
-                            visible: tile.modelData.favourite
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.margins: Metrics.spaceXs
-                            glyph: "󰓎"
-                            size: Metrics.iconSm
-                            color: Colors.warning
-                        }
-
-                        // The slideshow tick, only while the slideshow runs and
-                        // takes a chosen list (Settings shows its rows then).
-                        Rectangle {
-                            readonly property bool picked: WallpaperService.isInSlideshow(tile.modelData.path)
-                            visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
-                            anchors.bottom: parent.bottom
-                            anchors.left: parent.left
-                            anchors.margins: Metrics.spaceXs
-                            width: Metrics.thumbBadge
-                            height: width
-                            radius: Metrics.radiusInner
-                            color: picked ? Colors.accentFill : Colors.pill
-                            ShellIcon {
-                                anchors.centerIn: parent
-                                glyph: Icons.check
-                                size: Metrics.iconXs
-                                color: parent.picked ? Colors.accentFillText : Colors.mutedText
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: WallpaperService.toggleSlideshow(tile.modelData.path)
-                            }
-                        }
-                    }
-
+                    item: cell.modelData
+                    index: cell.index
+                    picked: cell.index === root.currentIndex
+                    hoverSelects: true
+                    gliding: feel.scrolling || grid.moving
+                    // The one under the hand lifts; Reduced and Off jump to it.
+                    scale: picked ? 1 : Effects.pickerRestScale
+                    Behavior on scale { NumberAnimation { duration: Animations.move(Animations.hover); easing.type: Animations.easing } }
                 }
             }
-        }
-
-        // How many are in the slideshow, only while it takes a chosen list.
-        ShellText {
-            Layout.fillWidth: true
-            visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
-            text: WallpaperService.slideshowCount + " of " + WallpaperService.images.length + " in the slideshow"
-            role: "caption"; muted: true
-            horizontalAlignment: Text.AlignHCenter
         }
     }
 }

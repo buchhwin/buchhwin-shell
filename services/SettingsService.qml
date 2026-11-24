@@ -204,6 +204,9 @@ Singleton {
             // Which images the slideshow rotates through: every one in the
             // folder, the favourites, or a list the user picks. It replaced a
             // boolean that made favourites do two jobs at once.
+            // The quick picker's look (Super+Shift+W): one line with the
+            // chosen picture in the middle, or the wall of thumbnails.
+            "pickerStyle": "strip",
             "slideshowSource": "all",
             "slideshowFolder": ""
         },
@@ -572,6 +575,7 @@ Singleton {
         "appearance.animationMode": ["full", "reduced", "off"],
         "appearance.statusColors": ["status", "accent"],
         "wallpaper.order": ["sequential", "random"],
+        "wallpaper.pickerStyle": ["strip", "grid"],
         "notch.hoverMode": ["hover", "click", "off"],
         "appearance.look": ["default", "nothing"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],

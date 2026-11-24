@@ -151,7 +151,7 @@ ShellRoot {
             notifications: ["fullscreenExceptions", "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             timer: ["sound"],
             toasts: ["capsLock", "charger", "output", "vpn"],
-            wallpaper: ["folder", "intervalMinutes", "order", "path", "slideshow", "slideshowFolder", "slideshowSource"],
+            wallpaper: ["folder", "intervalMinutes", "order", "path", "pickerStyle", "slideshow", "slideshowFolder", "slideshowSource"],
             weather: ["enabled", "unit"],
             workspaces: ["count", "keepEmpty", "mode", "perMonitor", "style"]
         }

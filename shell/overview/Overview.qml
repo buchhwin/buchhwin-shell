@@ -95,9 +95,13 @@ ShellPanel {
     readonly property int widestCards: Math.max(1, Math.min(columns, groups.reduce((most, group) => Math.max(most, group.workspaces.length), 1)))
     readonly property bool anyNewCard: groups.some(group => !!group.newCard)
     readonly property real plusWidth: Metrics.controlHeight * 2
+    // The plus is in sight beside a row that fits; a longer row scrolls it in.
+    readonly property bool overflowing: groups.some(group => group.workspaces.length > columns)
     readonly property real rowsWidth: widestCards * (workspaceWidth + Metrics.spaceXl) - Metrics.spaceXl
-        + (anyNewCard ? Metrics.spaceXl + plusWidth : 0)
-    readonly property int columns: Math.max(1, Math.min(widestRow,
+        + (anyNewCard && !overflowing ? Metrics.spaceXl + plusWidth : 0)
+    // Four cards in sight at most (Metrics.overviewColumns); a row with more
+    // is walked along (rowFlick).
+    readonly property int columns: Math.max(1, Math.min(widestRow, Metrics.overviewColumns,
         Math.floor((cardsRoom + Metrics.spaceXl) / (Metrics.overviewCardMinWidth + Metrics.spaceXl))))
     // Not `cardWidth`: that is the panel's own width. This is the width of one
     // workspace card inside it.
@@ -377,8 +381,42 @@ ShellPanel {
                             }
                         }
 
-                        Flow {
+                        // One line per monitor, four workspaces of it in sight
+                        // (`columns`): a row with more is walked - the wheel over
+                        // it, or the keys, whose selection is brought into sight.
+                        // Not dragged: a drag here is a window's thumbnail on its
+                        // way to another card.
+                        Flickable {
+                            id: rowFlick
                             Layout.fillWidth: true
+                            Layout.preferredHeight: rowLine.implicitHeight
+                            contentWidth: rowLine.implicitWidth
+                            contentHeight: rowLine.implicitHeight
+                            clip: contentWidth > width
+                            interactive: false
+                            boundsBehavior: Flickable.StopAtBounds
+                            readonly property real reach: Math.max(0, contentWidth - width)
+                            Behavior on contentX {
+                                enabled: Animations.motionEnabled
+                                NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing }
+                            }
+                            function reveal(item) {
+                                if (!item || reach <= 0) return
+                                if (item.x < contentX) contentX = Math.max(0, item.x)
+                                else if (item.x + item.width > contentX + width) contentX = Math.min(reach, item.x + item.width - width)
+                            }
+                            // A notch of the wheel is a card, in either direction of
+                            // the wheel; a row that fits leaves the wheel alone.
+                            WheelHandler {
+                                enabled: rowFlick.reach > 0
+                                onWheel: event => {
+                                    const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                                    const step = (window.workspaceWidth + Metrics.spaceXl) * delta / 120
+                                    rowFlick.contentX = Math.max(0, Math.min(rowFlick.reach, rowFlick.contentX - step))
+                                }
+                            }
+                        Row {
+                            id: rowLine
                             spacing: Metrics.spaceXl
 
                             Repeater {
@@ -398,6 +436,13 @@ ShellPanel {
                                 // In one after another as the overview opens.
                                 transform: Entrance { item: card; index: card.index; since: window.openedAt || 0; limit: window.columns * 2 }
                                 readonly property bool placeholder: modelData.placeholder === true
+                                // Where the keys are - on this card or on a window
+                                // of it - and the workspace in use: brought into
+                                // sight in a row that scrolls.
+                                readonly property bool holdsSelection: !!window.selectedStop && window.selectedStop.row >= 0
+                                    && window.selectedStop.workspace === modelData.id && window.navigated
+                                onHoldsSelectionChanged: if (holdsSelection) rowFlick.reveal(card)
+                                Component.onCompleted: if (modelData.active === true) Qt.callLater(() => rowFlick.reveal(card))
                                 readonly property bool dropHover: drop.containsDrag
                                 // The keys' selection on the card itself (an
                                 // empty workspace, or past its windows).
@@ -785,6 +830,7 @@ ShellPanel {
                                 }
                             }
                             }
+                        }
                         }
                     }
                 }
