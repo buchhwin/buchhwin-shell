@@ -108,6 +108,14 @@ Singleton {
     // Letter spacing for small upper-case section labels.
     readonly property bool captionMono: SettingsService.value("appearance.labelFont") === "mono"
     readonly property real captionTracking: captionMono ? 1.8 : 1.4
+    // The monospace small caps in the interface font's line box: Space Mono's
+    // is 1.48 em high against 1.21, and its taller ascent (1.12 em against
+    // 0.97) sets the capitals 0.15 em lower. `labelLift` is taken off above
+    // the line, `labelTrim` - the rest of the difference - off below it.
+    function labelLift(pixelSize) { return Math.round(pixelSize * 0.15) }
+    function labelTrim(pixelSize) {
+        return Math.max(0, Math.round(pixelSize * 1.48) - Math.round(pixelSize * 1.21) - labelLift(pixelSize))
+    }
     // Those labels' family: the interface font, or the monospace one where
     // appearance.labelFont "mono" sets its small caps that way.
     // The monospace small caps are Space Mono since round 22 (SIL Open Font
