@@ -11,7 +11,7 @@ ShellPanel {
     id: root
     keyForward: search
     panelId: "shortcutSheet"
-    placement: "center"
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.shortcutSheetWidth
     cardHeight: Metrics.shortcutSheetHeight
     scrimColor: Colors.scrimStrong

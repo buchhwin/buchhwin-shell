@@ -12,7 +12,7 @@ import "../../services/emoji/EmojiLogic.js" as Logic
 ShellPanel {
     id: root
     panelId: "emoji"
-    placement: "center"
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.emojiWidth
     cardHeight: Metrics.emojiHeight
     keyForward: search

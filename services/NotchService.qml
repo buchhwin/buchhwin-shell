@@ -43,6 +43,14 @@ Singleton {
     // Panels open out of the notch - or the pill - rather than below it
     // (ShellPanel; round 21: the pill too, by the same switch).
     readonly property bool panelsFromNotch: SettingsService.value("notch.panelOrigin") === "notch"
+    // Where a panel that otherwise stands in the middle of the screen opens:
+    // out of the notch at the top when panels open from it and this screen
+    // shows one, in the middle otherwise (the launcher, the session menu,
+    // emoji and the shortcut sheet - round 23: Super+M stood in the middle
+    // while every other panel came out of the notch).
+    function centrePlacement(screenName) {
+        return panelsFromNotch && LayoutService.notchShown && onScreen(screenName || "") ? "top-center" : "center"
+    }
     // ---- the collapsed body -----------------------------------------------
     // How tall it is, how round its bottom corners are and how much air the
     // strip keeps at both ends. The theme's tokens are the defaults and the

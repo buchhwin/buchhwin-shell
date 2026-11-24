@@ -9,7 +9,7 @@ ShellPanel {
     id: root
     keyForward: keyHandler
     panelId: "powerMenu"
-    placement: "center"
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.powerMenuWidth
     scrimColor: Colors.scrimStrong
 

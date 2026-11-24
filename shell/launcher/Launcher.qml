@@ -32,8 +32,7 @@ ShellPanel {
     // in the middle of the screen while every other panel came out of the
     // notch). In the middle otherwise - and on a screen `notch.screens` leaves
     // out (round 22: there it stuck to the top margin under nothing).
-    placement: NotchService.panelsFromNotch && LayoutService.notchShown
-        && NotchService.onScreen(screen ? screen.name : "") ? "top-center" : "center"
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     // Pulled from the grip on the card's bottom-left corner, like the control
     // center and the dashboard - and behind the arrange mode like both of
     // them. It used to be always on, on the reasoning that the launcher had no
