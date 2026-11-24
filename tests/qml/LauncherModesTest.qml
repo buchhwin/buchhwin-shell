@@ -32,7 +32,10 @@ ShellRoot {
         const later = row ? walk(row, item => item.toolTip === "Later in the switch", [])[0] : null
         return later && later.enabledState ? { id: id, row: row, later: later } : null
     }
-    Component.onCompleted: T.waitUntil(root, () => SettingsService.loaded, 3000, () => {
+    // The layout's first read applies the active profile's settings and can put
+    // the mode order back under a click made before it (testing.md 220b):
+    // wait for both.
+    Component.onCompleted: T.waitUntil(root, () => SettingsService.loaded && LayoutService.loaded, 6000, () => {
         loader.active = true
         T.waitUntil(root, () => root.second() !== null, 3000, () => {
             const found = root.second()
