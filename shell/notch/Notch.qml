@@ -212,7 +212,9 @@ Variants {
             && PanelService.active.length > 0 && PanelService.screen === modelData
         property real bodyOpacity: madeWay ? 0 : 1
         Behavior on bodyOpacity {
-            enabled: Animations.enabled
+            // At once while an open notch hands over to a panel: the panel
+            // stands where it stood, and a fade would show both.
+            enabled: Animations.enabled && !window.handingOver
             NumberAnimation {
                 duration: window.madeWay ? Animations.hover : Animations.popupClose
                 easing.type: Animations.easing
@@ -489,11 +491,43 @@ Variants {
             target: PanelService
             function onActiveChanged() {
                 if (PanelService.active.length === 0) return
-                window.hoverExpanded = false
                 openTimer.stop()
+                // Open: it stays as it is until the panel has taken its
+                // place (`madeWay`), and closes unseen under it - shrinking
+                // first and the panel growing after was two movements for
+                // one. A panel that does not come out of the notch lets it
+                // close a moment later (handTimer).
+                if (window.expanded && !NotchService.arranging) {
+                    window.handingOver = true
+                    handTimer.restart()
+                    return
+                }
+                window.hoverExpanded = false
                 if (!NotchService.arranging) NotchService.collapse(window.screenName)
             }
         }
+        property bool handingOver: false
+        function finishHandover() {
+            if (!handingOver) return
+            handingOver = false
+            handTimer.stop()
+            hoverExpanded = false
+            NotchService.collapse(screenName)
+        }
+        onMadeWayChanged: if (madeWay) Qt.callLater(finishHandover)
+        Timer { id: handTimer; interval: Animations.popupOpen; onTriggered: window.finishHandover() }
+        // The open shape, told to the panels (NotchService.expandedRects): as
+        // it will stand, not frame by frame, and a moment longer than it is
+        // open - a panel asks as it opens, which is when the notch closes.
+        readonly property var openShape: expanded && active && modelData
+            ? { x: Math.round((modelData.width - bodyWidth.to) / 2), y: shapeTop,
+                width: Math.round(bodyWidth.to), height: Math.round(bodyHeight.to) }
+            : null
+        onOpenShapeChanged: {
+            if (openShape) { shapeRest.stop(); NotchService.setExpandedRect(screenName, openShape) }
+            else shapeRest.restart()
+        }
+        Timer { id: shapeRest; interval: Animations.popupOpen; onTriggered: NotchService.setExpandedRect(window.screenName, null) }
 
         Timer {
             id: openTimer

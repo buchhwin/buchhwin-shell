@@ -262,10 +262,17 @@ PanelWindow {
         Qt.rgba(Colors.sheen.r, Colors.sheen.g, Colors.sheen.b, Effects.sheenTop)) // style: the sheen colour and its strength are both tokens
     readonly property bool hasOrigin: morph && Animations.motionEnabled
         && (originWidth > 0 || (notchOrigin !== null && notchOrigin !== undefined))
-    readonly property real fromX: originWidth > 0 ? originX : notchOrigin ? notchOrigin.x : 0
-    readonly property real fromY: originWidth > 0 ? originY : notchOrigin ? notchOrigin.y : 0
-    readonly property real fromWidth: originWidth > 0 ? originWidth : notchOrigin ? notchOrigin.width : 0
-    readonly property real fromHeight: originWidth > 0 ? originHeight : notchOrigin ? notchOrigin.height : 0
+    // Where the grow starts: the notch as it stands. Open, that is its
+    // expanded shape, taken as this panel opens (`heldOrigin`,
+    // NotchService.expandedRects) - the notch stays open under the panel and
+    // closes unseen, instead of shrinking first. The way back is into the
+    // closed notch.
+    property var heldOrigin: null
+    readonly property var startOrigin: heldOrigin || notchOrigin
+    readonly property real fromX: originWidth > 0 ? originX : startOrigin ? startOrigin.x : 0
+    readonly property real fromY: originWidth > 0 ? originY : startOrigin ? startOrigin.y : 0
+    readonly property real fromWidth: originWidth > 0 ? originWidth : startOrigin ? startOrigin.width : 0
+    readonly property real fromHeight: originWidth > 0 ? originHeight : startOrigin ? startOrigin.height : 0
 
     // The item that should have the keyboard when the panel opens, normally a
     // search field. Set it and the panel focuses it itself: keyScope steps
@@ -300,7 +307,7 @@ PanelWindow {
     // The open/close progress, for what lives in a Loader below: inside one,
     // a bare `progress` is the Loader's own loading progress, a number, and
     // `progress.value` was undefined (smoke test, 14.10.).
-    readonly property real openProgress: progress.value
+    readonly property real openProgress: handedOver ? 0 : progress.value
     // Open and done opening: what changes now is a page, not the morph
     // (card.shownHeight).
     readonly property bool glidesHeight: Animations.motionEnabled && shown && showCard && !sizing
@@ -472,11 +479,25 @@ PanelWindow {
         if (wanted) {
             opening()
         } else {
+            heldOrigin = null
+            // For a panel that opens in this one's place (PanelService.takeCard).
+            if (shown && showCard && fromNotch && screen)
+                PanelService.leaveCard(panelId, screen.name, { x: card.x, y: card.y, width: card.width, height: card.height })
             progress.target = 0
             closeTimer.restart()
         }
     }
+    // Its card was taken by the panel that opened over it: gone at once.
+    property bool handedOver: false
+    Connections {
+        target: PanelService
+        function onCardTaken(id) { if (id === window.panelId) window.handedOver = true }
+    }
     function opening() {
+        handedOver = false
+        // Out of what stands there: another panel's card, else the open notch.
+        const left = fromNotch && screen ? PanelService.takeCard(panelId, screen.name) : null
+        heldOrigin = left || (fromNotch && screen ? NotchService.expandedRect(screen.name) : null)
         openFrames = 0
         openWorstMs = 0
         progress.armed = false
@@ -812,7 +833,10 @@ PanelWindow {
             Keys.onPressed: event => window.navigateKey(event)
             color: "transparent"
             clip: window.showCard
-            opacity: progress.value
+            // Out of something that stood there (heldOrigin) it is there at
+            // once, in its place; handed over to the next panel it is gone
+            // at once. Otherwise it fades with the grow.
+            opacity: window.handedOver ? 0 : window.heldOrigin ? 1 : progress.value
 
             // The chrome is a child rather than the card itself, so `showCard:
             // false` can take the background, the border and the clipping away and

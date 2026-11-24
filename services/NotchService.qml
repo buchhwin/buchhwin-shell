@@ -244,6 +244,22 @@ Singleton {
     // An overview the hover opened is the notch's own (`hoverExpanded`), so
     // it is told as well (round 22): `notch collapse` left that one open.
     signal collapseRequested(string screenName)
+    // The open notch's shape per screen, in screen coordinates, while it is
+    // expanded and for a moment after (Notch.qml): a panel that opens out of
+    // the notch then grows out of that shape, not out of the closed one the
+    // notch would first have to shrink to (ShellPanel.heldOrigin).
+    property var expandedRects: ({})
+    function setExpandedRect(screenName, rect) {
+        const name = String(screenName || "")
+        if (!name.length) return
+        if (JSON.stringify(expandedRects[name] || null) === JSON.stringify(rect || null)) return
+        const next = Object.assign({}, expandedRects)
+        if (rect) next[name] = rect
+        else delete next[name]
+        expandedRects = next
+    }
+    function expandedRect(screenName) { return expandedRects[String(screenName || "")] || null }
+
     function collapse(screenName) {
         const name = screenName ? String(screenName) : ""
         const next = name.length ? forcedScreens.filter(item => item !== name) : []
