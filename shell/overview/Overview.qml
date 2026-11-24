@@ -42,6 +42,10 @@ ShellPanel {
     // both at the screen, and the rows scroll inside what is left.
     cardWidth: Math.max(Metrics.overviewSearchWidth, rowsWidth) + Metrics.panelPadding * 2
     cardHeight: content.implicitHeight + Metrics.panelPadding * 2
+    // Grown to its size: the previews are taken then, not while the card
+    // grows out of the notch - a capture per window in the middle of that
+    // was a frame or two of it lost (the live meter said 27 ms worst).
+    readonly property bool settledOpen: shown && openProgress >= 1
     property var workspaces: []
     // The monitors as `hyprctl` last described them, for the grouping.
     property var monitors: []
@@ -406,13 +410,22 @@ ShellPanel {
                                 else if (item.x + item.width > contentX + width) contentX = Math.min(reach, item.x + item.width - width)
                             }
                             // A notch of the wheel is a card, in either direction of
-                            // the wheel; a row that fits leaves the wheel alone.
-                            WheelHandler {
-                                enabled: rowFlick.reach > 0
+                            // the wheel; a row that fits hands the wheel on. A
+                            // MouseArea under the cards, as ScrollFeel is under a
+                            // list's rows: a WheelHandler here was never asked.
+                            MouseArea {
+                                parent: rowFlick.contentItem
+                                x: rowFlick.contentX
+                                width: rowFlick.width
+                                height: rowFlick.height
+                                z: -1
+                                acceptedButtons: Qt.NoButton
                                 onWheel: event => {
+                                    if (rowFlick.reach <= 0) { event.accepted = false; return }
                                     const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
                                     const step = (window.workspaceWidth + Metrics.spaceXl) * delta / 120
                                     rowFlick.contentX = Math.max(0, Math.min(rowFlick.reach, rowFlick.contentX - step))
+                                    event.accepted = true
                                 }
                             }
                         Row {
@@ -769,9 +782,13 @@ ShellPanel {
                                                     // Also asked a moment later (Qt.callLater): the overview may be
                                                     // let go meanwhile (PanelService releases a closed lazy panel),
                                                     // and `window` is gone then.
-                                                    function snapshot() { if (window && captureSource && window.wanted && thumb.visible) captureFrame() }
+                                                    function snapshot() { if (window && captureSource && window.wanted && window.settledOpen && thumb.visible) captureFrame() }
                                                     onCaptureSourceChanged: Qt.callLater(snapshot)
                                                     Component.onCompleted: Qt.callLater(snapshot)
+                                                    Connections {
+                                                        target: window
+                                                        function onSettledOpenChanged() { if (window.settledOpen) Qt.callLater(preview.snapshot) }
+                                                    }
                                                     Connections {
                                                         target: thumb
                                                         function onVisibleChanged() { Qt.callLater(preview.snapshot) }

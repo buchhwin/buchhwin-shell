@@ -7,10 +7,11 @@ import qs.shell.components
 import "../../services/wallpaper/WallpaperLogic.js" as Logic
 
 // Super+Shift+W: switch the wallpaper quickly, without opening Settings - a
-// search at the left, the folder shown as a quiet word at the right, the
-// pictures, and (with several displays) which display. Nothing else: no file
-// names, no count, no line of keys. The wallpaper folder itself and the
-// slideshow are Settings > Wallpaper's.
+// search at the left, the folder shown as a quiet word at the right, and the
+// pictures. Nothing else: no file names, no count, no line of keys, no mark
+// on the one in use. It sets the wallpaper of every display; one display's
+// own, the wallpaper folder itself and the slideshow are Settings >
+// Wallpaper's.
 //
 // Two looks (wallpaper.pickerStyle, Settings > Wallpaper):
 //   strip - one line of pictures, the chosen one in the middle and larger,
@@ -28,8 +29,7 @@ import "../../services/wallpaper/WallpaperLogic.js" as Logic
 // Favourites come first, then the rest of the folder. Left and Right move
 // (Up and Down too in the grid), Enter sets, Ctrl+F marks a favourite,
 // Ctrl+Up and Ctrl+Down (in the strip plain Up and Down as well) walk the
-// folders, Tab reaches the display choice. It opens on the folder (subfolder
-// or favourites) chosen last.
+// folders. It opens on the folder (subfolder or favourites) chosen last.
 ShellPanel {
     id: root
     keyForward: search
@@ -193,9 +193,10 @@ ShellPanel {
             root.target.length ? root.target : (root.screen ? root.screen.name : ""))
         radius: Metrics.radiusInner
         color: Colors.surface2
-        clip: true
+        // No clip: the picture is masked to the radius already, and a clip
+        // per tile is a draw call per tile for nothing.
         border.width: Metrics.borderWidth
-        border.color: tile.active ? Colors.accentBorder : Colors.border
+        border.color: Colors.border
 
         // RoundedImage, not an Image inside a rounded Rectangle: a Rectangle
         // does not clip its children to its radius. The cached thumbnail once
@@ -230,19 +231,6 @@ ShellPanel {
                 if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.item, false)
                 else root.apply(tile.item)
             }
-        }
-
-        // Marks the image this display already shows.
-        Rectangle {
-            visible: tile.active
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.margins: Metrics.spaceXs
-            width: Metrics.thumbBadge
-            height: width
-            radius: width / 2
-            color: Colors.accentFill
-            ShellIcon { anchors.centerIn: parent; glyph: Icons.check; size: Metrics.iconXs; color: Colors.accentFillText }
         }
 
         ShellIcon {
@@ -356,19 +344,6 @@ ShellPanel {
             }
             Divider { Layout.fillWidth: true }
 
-            // The displays numbered and named as Settings > Displays and its
-            // Identify overlay number them, so "which one is DP-8" has an answer.
-            SegmentedControl {
-                Layout.fillWidth: true
-                visible: Quickshell.screens.length > 1
-                accessibleName: "Set it on"
-                compact: true
-                current: root.target
-                options: Logic.screenChoices(Quickshell.screens.map(screen => screen.name),
-                                             name => DisplayService.displayNumber(name))
-                onSelected: value => root.target = value
-            }
-
             // In the pictures' place while there are none.
             EmptyState {
                 Layout.fillWidth: true
@@ -416,16 +391,25 @@ ShellPanel {
             snapMode: ListView.SnapToItem
             onCurrentIndexChanged: root.currentIndex = currentIndex
             // A notch of the wheel is a picture; what is left of a notch
-            // (a wheel with finer steps) is kept for the next.
+            // (a wheel with finer steps, a touchpad's stream) is kept for the
+            // next. A MouseArea under the tiles, as ScrollFeel is under a
+            // list's rows: a WheelHandler here was never asked (24.11.).
             property real wheelRest: 0
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse
+            MouseArea {
+                parent: line.contentItem
+                x: line.contentX
+                width: line.width
+                height: line.height
+                z: -1
+                acceptedButtons: Qt.NoButton
                 onWheel: event => {
                     line.wheelRest += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
                     const steps = Math.trunc(line.wheelRest / 120)
-                    if (steps === 0) return
-                    line.wheelRest -= steps * 120
-                    root.move(-steps)
+                    if (steps !== 0) {
+                        line.wheelRest -= steps * 120
+                        root.move(-steps)
+                    }
+                    event.accepted = true
                 }
             }
             delegate: Item {
@@ -447,8 +431,6 @@ ShellPanel {
                     picked: cell.index === root.currentIndex
                     scale: 1 + (Effects.pickerCentreScale - 1) * cell.near
                     opacity: Effects.pickerFarOpacity + (1 - Effects.pickerFarOpacity) * cell.near
-                    border.width: picked ? Metrics.focusBorderWidth : Metrics.borderWidth
-                    border.color: picked ? Colors.accentLine : active ? Colors.accentBorder : Colors.border
                 }
             }
         }
