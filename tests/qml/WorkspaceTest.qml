@@ -446,6 +446,18 @@ ShellRoot {
         T.eq(W.keepPlan([{ id: 27, monitor: "eDP-1" }], heldAtDesk, [], ["eDP-1"], W.keepLimit(1)), {},
              "the limit of the screens of the moment refused it")
 
+        // ---- the login's first look (round 23) --------------------------------
+        T.eq([W.signatureTime("abc123_1795511849_42"), W.signatureTime("nonsense"), W.signatureTime("")], [1795511849, 0, 0],
+             "the compositor's start time from its signature")
+        const loginDesk = ["DP-8", "DP-10"]
+        const loginDeskPlaced = [{ id: 1, monitor: "DP-8", windows: 0 }, { id: 2, monitor: "DP-8", windows: 0 },
+                            { id: 11, monitor: "DP-10", windows: 0 }]
+        T.eq(W.loginViews(loginDesk, loginDeskPlaced, [{ monitor: "DP-8", id: 2 }, { monitor: "DP-10", id: 11 }]),
+             [{ monitor: "DP-8", id: 1 }], "a screen left on an empty 2 after login is shown its 1; one already on its first stays")
+        T.eq(W.loginViews(loginDesk, loginDeskPlaced.map(item => item.id === 2 ? Object.assign({}, item, { windows: 1 }) : item),
+                          [{ monitor: "DP-8", id: 2 }]), [], "a workspace with a window is never left")
+        T.eq(W.loginViews(loginDesk, [{ id: 12, monitor: "DP-10", windows: 0 }], [{ monitor: "DP-10", id: 12 }]),
+             [{ monitor: "DP-10", id: 11 }], "the second screen's first is 11")
         T.finish("WorkspaceTest")
     }
 }

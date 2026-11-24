@@ -413,6 +413,41 @@ function views(order, placed, actives, moves, back) {
     return result
 }
 
+// When the compositor started (seconds since the epoch), from its instance
+// signature "<hash>_<start>_<random>"; 0 when the signature says nothing.
+function signatureTime(signature) {
+    const parts = String(signature || "").split("_")
+    const value = parts.length >= 3 ? Number(parts[1]) : NaN
+    return isFinite(value) && value > 0 ? value : 0
+}
+
+// The first look after a login (round 23): every screen that shows an empty
+// workspace other than the first of its own block is shown that first one.
+// Hyprland makes a workspace per monitor before the shell is up - the laptop
+// screen took 1, was turned off, 1 went to the desk screen, which kept
+// showing 2 - and with nothing moving any more once the shell came,
+// `views` had nothing to correct: every app the user opened went to 2.
+// Only empty workspaces are left (a window already open is never hidden),
+// and only right after the compositor started (HyprlandService asks once).
+function loginViews(order, placed, actives) {
+    const monitors = Array.isArray(order) ? order : []
+    const workspaces = (Array.isArray(placed) ? placed : []).filter(Boolean)
+    const windowsOf = id => {
+        const item = workspaces.find(other => Math.round(Number(other.id)) === id)
+        return item ? Number(item.windows) || 0 : 0
+    }
+    const result = []
+    for (const active of (Array.isArray(actives) ? actives : [])) {
+        if (!active) continue
+        const index = monitors.indexOf(String(active.monitor || ""))
+        if (index < 0) continue
+        const id = Math.round(Number(active.id))
+        const home = globalId(1, index)
+        if (id !== home && windowsOf(id) === 0) result.push({ monitor: monitors[index], id: home })
+    }
+    return result
+}
+
 // The screens that stayed on through a choice of the display switcher and
 // were left on a new, empty workspace, with the one each showed before, as
 // `views`' `back` ({ name: id }). `stays` is { name: the workspace it

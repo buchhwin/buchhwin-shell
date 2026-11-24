@@ -130,6 +130,11 @@ Singleton {
     // back. The rules are re-emitted after a config reload as well, because
     // that resets everything the shell set at runtime.
     property string appliedRules: ""
+    // A login's first look is asked for once (Workspaces.loginViews), and
+    // only when the compositor is under a minute and a half old: a shell
+    // restarted later in the session leaves every screen where it is.
+    property bool loginLookDone: false
+    readonly property real compositorStarted: Workspaces.signatureTime(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
     // The highest workspace id a rule was sent for since the last config
     // reload, for taking them back (releaseWorkspaceRules).
     property int ruledUpTo: 0
@@ -177,6 +182,17 @@ Singleton {
         const returns = DisplayService.mirrorReturns
         const back = Object.assign(Workspaces.stayedViews(order, placed, actives, DisplayService.stayViews), returns)
         const views = Workspaces.views(order, placed, actives, moves, back)
+        // The login's first look: on the first pass, and on a pass that moved
+        // workspaces between screens while the compositor is still young
+        // (the displays' own settings turning the laptop screen off a moment
+        // after the shell came) - never on a pass the user's own switching
+        // caused, which moves nothing.
+        const fresh = compositorStarted > 0 && Date.now() / 1000 - compositorStarted < 90
+        if (actives.length && fresh && (!loginLookDone || moves.length)) {
+            for (const view of Workspaces.loginViews(order, placed, actives))
+                if (!views.some(other => other.monitor === view.monitor)) views.push(view)
+        }
+        if (actives.length) loginLookDone = true
         const returned = actives.map(active => active.monitor).filter(name => returns[name] !== undefined)
         if (returned.length) DisplayService.mirrorViewsShown(returned)
         DisplayService.stayViewsShown()
