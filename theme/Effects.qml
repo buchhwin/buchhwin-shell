@@ -65,10 +65,15 @@ Singleton {
     // sits in the middle of the screen. Not to nothing: the clock is what a
     // glance at a locked screen is usually for, and it should still be there
     // behind the field.
-    readonly property real lockClockGlow: 0.28
-    // The digits let the capture through, so the clock takes the wallpaper's
-    // colour where it stands instead of sitting on it as plain white.
-    readonly property real lockClockGlass: 0.72
+    readonly property real lockClockGlow: 0.12
+    // The digits are glass, not paint: the (blurred) capture shows through
+    // them and they only lighten it, so the clock takes the wallpaper's
+    // colour where it stands. The font's digits, which are fat, let most of
+    // it through; the dot matrix has too little surface for that and stays
+    // nearly solid. The glow behind them is kept faint for the same reason -
+    // it whitened the very thing the glass was to show.
+    readonly property real lockClockGlass: 0.4
+    readonly property real lockClockGlassDots: 0.72
     // Blurred glow layers render at this share of their size: the blur hides
     // the missing detail and the layer is redrawn on every animated frame.
     readonly property real glowResolution: 0.5

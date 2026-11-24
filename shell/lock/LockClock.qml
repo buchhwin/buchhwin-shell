@@ -131,7 +131,7 @@ Item {
 
     Digits {
         id: digits
-        opacity: Effects.lockClockGlass
+        opacity: Typography.digitStyle === "dots" ? Effects.lockClockGlassDots : Effects.lockClockGlass
         layer.enabled: true
         layer.effect: MultiEffect {
             autoPaddingEnabled: true
