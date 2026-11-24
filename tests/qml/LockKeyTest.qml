@@ -187,7 +187,7 @@ ShellRoot {
         T.eq([few.unlocking, few.clicks, few.pinPrompts, few.keyPinsSent, few.keyPause], [true, 1, 0, 0, "few"],
              "3 tries left: the key is not asked, not even on a click, and the password unlocks")
         T.ok(/only 3 PIN tries/.test(few.keyNotice), "the lock says why: " + few.keyNotice)
-        T.eq([root.fewNoticeShown, root.fewLinkShown], [true, false], "the face shows the words in place of the link")
+        T.eq([root.fewNoticeShown, root.fewLinkShown], [false, false], "the face shows neither the key's button nor words about it")
         T.eq([unread.unlocking, unread.clicks, unread.pinPrompts, unread.keyPause], [true, 1, 0, "unknown"],
              "tries that could not be read: the key is not asked, the password unlocks")
         T.eq([twice.unlocking, twice.clicks, twice.pinPrompts, twice.keyPinsSent, twice.keyWrong, twice.keyPause], [true, 2, 2, 2, 2, "wrong"],

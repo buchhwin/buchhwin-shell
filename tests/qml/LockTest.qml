@@ -26,6 +26,7 @@ ShellRoot {
         property var screenNames: ["DP-1", "HDMI-A-1"]
         property string desktopMode: "notch"
         property string status: ""
+        property bool statusIsError: false
         property bool capsLock: false
         property string fingerprint: ""
         property bool fingerprintStage: false
@@ -55,14 +56,9 @@ ShellRoot {
         }
         return null
     }
-    function shown(field, words) {
-        const label = find(field, item => item.role !== undefined && item.text === words)
-        return label !== null && label.visible
-    }
-    function dots(field) {
-        const label = find(field, item => item.role !== undefined && /^•/.test(item.text))
-        return label !== null && label.visible ? label.text : ""
-    }
+    // The notch draws a dot per character and no words at all.
+    function dots(field) { return "•".repeat(field.dotCount) }
+    function words(field) { return find(field, item => item.role !== undefined && item.visible && /[A-Za-z]{2}/.test(item.text || "")) }
     // The dots carry the shake's Translate; the arrow is the first MouseArea's button.
     function offset(field) { return field.dotsShift }
     function arrow(field) { return find(field, item => item.containsMouse !== undefined && item.parent.objectName !== "keySwitch").parent }
@@ -88,7 +84,7 @@ ShellRoot {
             // A wrong password typed on DP-1 shakes there and nowhere else.
             T.ok(swingA > 0, "the dots on the screen with the keyboard shake (max offset " + swingA + ")")
             T.eq(swingB, 0, "the other screen's notch stands still")
-            T.eq([dots(fieldA), shown(fieldA, "Enter password")], ["•••", false], "the wrong dots stay for their shake, the buffer already empty")
+            T.eq(dots(fieldA), "•••", "the wrong dots stay for their shake, the buffer already empty")
             shared.password = "abc"
             // The keyboard leaves mid-shake: the field it left stops at rest.
             shared.noteInput("HDMI-A-1", true)
@@ -334,17 +330,23 @@ ShellRoot {
              "a clock nobody sized takes the new start cell, a dragged one and every other block stay")
 
         // The notches: nothing reported yet, nothing typed - the first screen's is the field.
-        T.eq([fieldA.open, fieldB.open, shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [false, false, false, false],
+        T.eq([fieldA.open, fieldB.open, words(fieldA), words(fieldB)], [false, false, null, null],
              "both notches closed at the start: a lock and nothing else")
+        T.eq([L.lockoutMinutes("The account is locked due to 3 failed logins. (9 minutes left to unlock)"), L.lockoutMinutes("(1 minute left to unlock)"),
+              L.lockoutMinutes("The account is locked due to 3 failed logins."), L.lockoutMinutes("Too many attempts. Try again in a moment."),
+              L.lockoutMinutes("Place your finger on the fingerprint reader"), L.lockoutMinutes(""), L.lockoutMinutes(undefined),
+              L.lockoutMinutes("The key did not unlock")],
+             [9, 1, 0, 0, -1, -1, -1, -1], "a locked account's minutes; a lock without a number is 0, anything else nothing")
         // A click opens the one it is on, and only while it takes the input.
         fieldA.wanted = true
         fieldB.wanted = true
-        T.eq([shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [true, false], "a click opens the field on the input screen")
+        T.eq([fieldA.open, fieldB.open, words(fieldA)], [true, false, null], "a click opens the notch on the input screen, without a word")
         fieldA.wanted = false
         fieldB.wanted = false
         // What is said opens it; the reader's plain prompt does not.
-        shared.status = "The account is locked due to 3 failed logins."
-        T.eq([fieldA.open, fieldB.open], [true, false], "something to say opens the notch, on the input screen")
+        shared.status = "The account is locked due to 3 failed logins. (9 minutes left to unlock)"
+        T.eq([fieldA.open, fieldB.open, fieldA.lockedMinutes, words(fieldA)], [true, false, 9, null],
+             "a locked account opens the notch on the input screen: its minutes, no words")
         shared.fingerprint = "prompt"; shared.fingerprintStage = true; shared.status = "Place your finger on the fingerprint reader"
         T.eq(fieldA.open, false, "the reader waiting keeps it closed")
         shared.fingerprint = ""; shared.fingerprintStage = false; shared.status = ""
@@ -354,9 +356,9 @@ ShellRoot {
         shared.password = "abc"
         T.eq([fieldA.length, fieldB.length], [3, 0], "one buffer, drawn on one screen")
         T.eq([dots(fieldA), dots(fieldB)], ["•••", ""], "dots only where the keys go")
-        T.eq([shown(fieldA, "Enter password"), shown(fieldB, "Enter password")], [false, false], "the other screen shows no field at all")
+        T.eq([fieldA.open, fieldB.open], [true, false], "the other screen's notch stays closed")
         shared.busy = true
-        T.eq([dots(fieldA), shown(fieldB, "Checking …")], ["•••", false], "while PAM works the other screen still says nothing")
+        T.eq([dots(fieldA), fieldB.open, words(fieldA)], ["•••", false, null], "while PAM works the dots stay and nothing is said")
         shared.busy = false
         // The pointer takes the keyboard to HDMI-A-1: the dots follow.
         shared.noteInput("DP-1", false)

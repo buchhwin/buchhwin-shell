@@ -41,6 +41,18 @@ function lockoutNotice(messages) {
         .filter(function (m) { return /lock/i.test(m) }).join(" ")
 }
 
+// A locked account's minutes out of what PAM said (lockoutNotice keeps
+// pam_faillock's "(9 minutes left to unlock)"): the number, 0 for a lock or
+// "too many attempts" without one, -1 for anything else. The lock notch draws
+// it as its one figure.
+function lockoutMinutes(status) {
+    var text = String(status || "")
+    // "locked", never "unlock": the key's refusal says that word.
+    if (!/\blocked\b|too many attempts|minutes?\s+left/i.test(text)) return -1
+    var found = /(\d+)\s+minutes?\s+left/i.exec(text)
+    return found ? Number(found[1]) : 0
+}
+
 // The typed password is drawn on one screen only. Every screen's lock surface
 // shares one buffer and one PAM conversation (LockScreen), and the field used
 // to draw that buffer everywhere: typing on one monitor put the password's

@@ -157,6 +157,11 @@ Singleton {
     readonly property int lockGridColumns: 2
     readonly property int lockGridWidth: 720
     readonly property int lockFieldWidth: 260
+    // The password's dots in the lock notch: their size, their gap and how
+    // many are drawn at most (a longer password stays at that many).
+    readonly property int lockDot: 7
+    readonly property int lockDotGap: 7
+    readonly property int lockDotLimit: 18
     readonly property int lockClockTop: 72
     readonly property int lockMediaWidth: 360
     // Fingerprint glyph: enrollment in Settings, the hint on the lock screen.
