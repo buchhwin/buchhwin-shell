@@ -65,7 +65,7 @@ ShellRoot {
     }
     // The dots carry the shake's Translate; the arrow is the first MouseArea's button.
     function offset(field) { return field.dotsShift }
-    function arrow(field) { return find(field, item => item.containsMouse !== undefined).parent }
+    function arrow(field) { return find(field, item => item.containsMouse !== undefined && item.parent.objectName !== "keySwitch").parent }
 
     // The shake and the arrow animate, so they are read over a few frames.
     property int phase: 0
@@ -271,9 +271,9 @@ ShellRoot {
               L.keyEvent("something else", false), L.keyEvent("", false)], ["pin", "pin", "touch", "", ""], "the key's prompt and cue")
         T.eq([L.afterKey(true, true, false).action, L.afterKey(false, true, false).action, L.afterKey(false, false, false).action],
              ["unlock", "refused", "next"], "what the key's end leads to")
-        T.eq([L.afterKey(false, false, false).text, L.afterKey(false, false, true).text], ["", "No security key found"],
+        T.eq([L.afterKey(false, false, false).text, L.afterKey(false, false, true).text], ["", "No key found"],
              "no key is said in words only when it was asked for")
-        T.ok(L.afterKey(false, true, true).text.indexOf("password") >= 0, "a refusal points to the password")
+        T.eq(L.afterKey(false, true, true).text, "The key did not unlock", "a refusal is said, briefly: the field under it is the password's")
 
         // Fingerprint mode and lid
         T.eq([L.fingerprintEnabled("auto", false), L.fingerprintEnabled("auto", true)], [true, false], "automatic follows the lid")
@@ -301,7 +301,7 @@ ShellRoot {
         T.eq(L.fingerprintEvent("Password: ", false, true, true), "", "password prompt is not a fingerprint message")
         T.eq(L.fingerprintEvent("You have new mail", false, false, false), "", "unrelated info")
         T.eq(L.fingerprintText("prompt", "Place your finger on the fingerprint reader"), "Place your finger on the fingerprint reader", "prompt text")
-        T.eq(L.fingerprintText("ended", "Verification timed out"), "Fingerprint timed out. Enter your password.", "timeout text")
+        T.eq(L.fingerprintText("ended", "Verification timed out"), "Fingerprint timed out", "timeout text")
         T.ok(L.fingerprintText("mismatch", "Failed to match fingerprint").indexOf("not recognized") >= 0, "mismatch text")
 
         // Which screen draws the typed password: the one with the keyboard.

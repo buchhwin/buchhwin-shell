@@ -14,8 +14,7 @@ import "../../services/lock/LockLogic.js" as LockLogic
 // Closed it is the notch with a lock in it and nothing else. On the screen
 // that takes the input it opens with the first key (or a click on it) into
 // the field - the lock, the dots, the arrow - and grows downwards by whatever
-// has to be said (Caps Lock, a locked account, the fingerprint, the security
-// key). Every other screen keeps the closed one.
+// has to be said (Caps Lock, a locked account, the fingerprint). Every other screen keeps the closed one.
 //
 // Drawn here rather than by shell/notch: the lock is a process of its own and
 // reads the settings, never NotchService, whose layout half belongs to the
@@ -151,7 +150,8 @@ Item {
             anchors.verticalCenter: field.verticalCenter
             x: root.open ? root.sidePadding : (body.width - width) / 2
             // The reader waiting is said by its glyph in the closed notch.
-            glyph: !root.open && root.showsInput && root.lockState.fingerprintStage ? "󰈷" : Icons.lock
+            glyph: root.showsInput && root.lockState.keyStage ? Icons.securityKey
+                : !root.open && root.showsInput && root.lockState.fingerprintStage ? "󰈷" : Icons.lock
             size: Metrics.iconSm
             color: Colors.notchMutedText
         }
@@ -173,9 +173,10 @@ Item {
                 visible: root.open && root.length === 0
                 // The key's conversation says what it waits for (LockScreen.keyStage):
                 // typing the password into a PIN prompt costs one of the key's tries.
-                text: root.lockState.keyTouch ? "Touch your security key"
+                // Short: the key's glyph stands before it.
+                text: root.lockState.keyTouch ? "Touch the key"
                     : root.lockState.busy ? "Checking …"
-                    : root.lockState.keyPin ? "Security key PIN"
+                    : root.lockState.keyPin ? "PIN"
                     : "Enter password"
                 role: "small"
                 color: Colors.notchMutedText
@@ -222,6 +223,40 @@ Item {
             }
         }
 
+        // The security key's way in and out, at the field's end while
+        // nothing is typed: the lock while the key asks (to the password,
+        // as Escape), the key after it (the key once more). A glyph, where
+        // a row of words stood under the field. Only on a lock with a key.
+        Rectangle {
+            id: keySwitch
+            objectName: "keySwitch"
+            readonly property bool leaving: root.lockState.keyStage
+            anchors.right: parent.right
+            anchors.rightMargin: Metrics.spaceXs
+            anchors.verticalCenter: field.verticalCenter
+            width: field.height - Metrics.spaceXs * 2
+            height: width
+            radius: width / 2
+            color: keyMouse.containsMouse ? Colors.lockButtonHover : "transparent"
+            opacity: root.open && root.typedLength === 0 && !root.lockState.busy && (leaving || root.lockState.keyOffered) ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+            Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+            ShellIcon {
+                anchors.centerIn: parent
+                glyph: keySwitch.leaving ? Icons.lock : Icons.securityKey
+                size: Metrics.iconSm
+                color: Colors.notchMutedText
+            }
+            MouseArea {
+                id: keyMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: keySwitch.leaving ? root.lockState.leaveKey() : root.lockState.useKey()
+            }
+        }
+
         // A click opens the closed notch on the screen it is on (the click
         // brings the keyboard there too).
         MouseArea {
@@ -248,7 +283,9 @@ Item {
                 visible: root.lockState.fingerprint.length === 0 && text.length > 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: root.lockState.status.length ? root.lockState.status : root.lockState.capsLock ? "Caps Lock is on" : ""
+                // Nothing while the key asks: the field says PIN, then touch.
+                text: root.lockState.keyStage ? ""
+                    : root.lockState.status.length ? root.lockState.status : root.lockState.capsLock ? "Caps Lock is on" : ""
                 color: Colors.notchMutedText
                 role: "small"
             }
@@ -283,41 +320,7 @@ Item {
                     role: "small"
                 }
             }
-            // Security key (LockScreen.keyStage): while the key asks, the way
-            // to the password (Escape does the same); after it, the way back
-            // to the key. Only on a lock that has a key set up.
-            Item {
-                id: keyLink
-                Layout.alignment: Qt.AlignHCenter
-                readonly property bool leaving: root.lockState.keyStage
-                visible: leaving || root.lockState.keyOffered
-                implicitWidth: keyRow.implicitWidth
-                implicitHeight: keyRow.implicitHeight
-                opacity: keyMouse.containsMouse ? 1 : Effects.mutedOpacity
-                RowLayout {
-                    id: keyRow
-                    anchors.centerIn: parent
-                    spacing: Metrics.spaceXs
-                    ShellIcon {
-                        glyph: keyLink.leaving ? Icons.lock : Icons.securityKey
-                        size: Metrics.iconSm
-                        color: Colors.notchText
-                    }
-                    ShellText {
-                        text: keyLink.leaving ? "Use password instead" : "Use security key"
-                        color: Colors.notchText
-                        role: "small"
-                    }
-                }
-                MouseArea {
-                    id: keyMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: keyLink.leaving ? root.lockState.leaveKey() : root.lockState.useKey()
-                }
-            }
-            // In the link's place while the key is not asked: why
+            // Why the key is not asked, where its button would be
             // (LockScreen.keyNotice - few PIN tries left, or two wrong PINs).
             ShellText {
                 Layout.alignment: Qt.AlignHCenter

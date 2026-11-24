@@ -368,8 +368,8 @@ function keyEvent(message, responseRequired) {
 // `manual`: the user asked for the key, so "no key" is said in words.
 function afterKey(success, asked, manual) {
     if (success === true) return { action: "unlock", text: "" }
-    if (asked === true) return { action: "refused", text: "The security key did not unlock. Enter your password." }
-    return { action: "next", text: manual === true ? "No security key found" : "" }
+    if (asked === true) return { action: "refused", text: "The key did not unlock" }
+    return { action: "next", text: manual === true ? "No key found" : "" }
 }
 
 // Classifies a PAM message from pam_fprintd (sent without a response).
@@ -394,8 +394,8 @@ function fingerprintEvent(message, isError, responseRequired, inStage) {
 
 // Status line for a fingerprint event.
 function fingerprintText(event, message) {
-    if (event === "mismatch") return "Fingerprint not recognized. Try again or enter your password."
-    if (event === "ended") return /timed out/i.test(message || "") ? "Fingerprint timed out. Enter your password."
-        : "Fingerprint is unavailable. Enter your password."
+    if (event === "mismatch") return "Fingerprint not recognized"
+    if (event === "ended") return /timed out/i.test(message || "") ? "Fingerprint timed out"
+        : "Fingerprint unavailable"
     return String(message || "")
 }

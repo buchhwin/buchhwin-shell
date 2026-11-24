@@ -141,7 +141,7 @@ ShellRoot {
                 if (screen.keyTries === null || screen.keyStage || screen.busy || screen.unlocking) continue
                 if (screen === few && !few.clicks) {
                     root.fewNoticeShown = root.shown(fewFace, few.keyNotice)
-                    root.fewLinkShown = root.shown(fewFace, "Use security key")
+                    root.fewLinkShown = root.find(fewFace, item => item.objectName === "keySwitch").visible
                 }
                 if (!screen.clicks) root.click(screen)
                 else root.answer(screen)
