@@ -43,35 +43,28 @@ ColumnLayout {
     CardSection {
         Layout.fillWidth: true
 
-        SettingRow {
+        // One name and a chip per occasion, as Settings > Notifications: three
+        // switches said "Mute automatically" three times. A game is a game's
+        // window in front (Steam, gamescope).
+        ShellText {
             Layout.fillWidth: true
-            labelFills: true
-            label: "Mute automatically in fullscreen"
-            ShellToggle {
-                focusOnTab: false
-                checked: SettingsService.value("notifications.suppressFullscreen")
-                onToggled: value => SettingsService.set("notifications.suppressFullscreen", value)
-            }
+            text: "Mute automatically"
         }
-        SettingRow {
+        Flow {
             Layout.fillWidth: true
-            labelFills: true
-            // A game's window in front (Steam, gamescope).
-            label: "Mute automatically while a game is focused"
-            ShellToggle {
-                focusOnTab: false
-                checked: SettingsService.value("notifications.suppressGames")
-                onToggled: value => SettingsService.set("notifications.suppressGames", value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Mute automatically while sharing the screen"
-            ShellToggle {
-                focusOnTab: false
-                checked: SettingsService.value("notifications.suppressSharing")
-                onToggled: value => SettingsService.set("notifications.suppressSharing", value)
+            spacing: Metrics.spaceSm
+            Repeater {
+                model: [{ key: "notifications.suppressFullscreen", label: "Fullscreen" },
+                        { key: "notifications.suppressGames", label: "Games" },
+                        { key: "notifications.suppressSharing", label: "Screen sharing" }]
+                ChipButton {
+                    compact: true
+                    toggle: true
+                    required property var modelData
+                    title: modelData.label
+                    active: SettingsService.value(modelData.key) === true
+                    onClicked: SettingsService.set(modelData.key, !active)
+                }
             }
         }
         // Why, when it is (NotificationService.quietReason).
