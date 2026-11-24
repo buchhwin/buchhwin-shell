@@ -16,10 +16,6 @@ ShellRoot {
     Component.onCompleted: {
         // ---- the three kinds, each on its own switch --------------------------
         T.eq(Display.KINDS, ["osd", "notification", "media"], "three things can ask for the notch")
-        T.eq(Display.KINDS.map(Display.setting),
-             ["notch.displayOsd", "notch.displayNotifications", "notch.displayMedia"],
-             "and each has its own setting, named in one place")
-        T.eq(Display.setting("nonsense"), "", "something that is not a kind has no setting")
 
         // ---- when the notch may take it ---------------------------------------
         T.ok(Display.takes("osd", state()), "with everything in place, the notch takes it")

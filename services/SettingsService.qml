@@ -113,14 +113,6 @@ Singleton {
         },
         // Desktop mode "notch" (shell/notch): exclusive zone, fullscreen and hover.
         "notch": {
-            // The notch **becomes** the display instead of opening a surface
-            // below it. One switch per kind, because a volume bar in the notch
-            // with notifications still under it is an ordinary thing to want.
-            // A screen with no notch does what it always did, whatever these
-            // say (services/notch/NotchDisplay.js).
-            "displayOsd": true,
-            "displayNotifications": true,
-            "displayMedia": true,
             // How a level shows in the notch: a ring with the figure beside it
             // (the Dynamic Island way), or the flat track it was before.
             "reserve": true,

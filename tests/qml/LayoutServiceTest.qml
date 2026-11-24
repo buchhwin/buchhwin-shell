@@ -194,7 +194,7 @@ ShellRoot {
                 T.eq(SettingsService.value(key), before, key + " comes back with undo")
                 T.eq(LayoutService.undoStack.length, depth, key + " and the step is gone")
             }
-            T.eq(LayoutService.changeNotch("notch.displayOsd", false), false,
+            T.eq(LayoutService.changeNotch("notch.screens", "DP-1"), false,
                  "a notch setting that is not a layout option is refused")
             // The value an option has already, as the editor's segments
             // re-emit it: no undo step that undoes nothing.

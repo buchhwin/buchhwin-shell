@@ -466,9 +466,6 @@
       "launcherHeight": 426
     },
     "notch": {
-      "displayOsd": true,
-      "displayNotifications": true,
-      "displayMedia": true,
       "reserve": true,
       "fullscreen": "hide",
       "hoverMode": "hover",

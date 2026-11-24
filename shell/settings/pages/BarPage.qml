@@ -14,13 +14,6 @@ ColumnLayout {
     spacing: Metrics.pageGap
 
     property string selectedPill: ""
-    // The notch stores items by id, the chips speak in types.
-    function notchIdOf(type) {
-        for (const zone of ["expanded", "collapsed"])
-            for (const pill of (LayoutService.notchLayout[zone] || []))
-                if (pill.items[0].type === type) return pill.id
-        return ""
-    }
     property int selectedItem: -1
     readonly property var bar: LayoutService.bar
     readonly property var typeOptions: WidgetRegistry.availableTypes()
@@ -144,55 +137,6 @@ ColumnLayout {
                 }
             }
         }
-        SettingRow {
-            label: "Show"
-            hint: "What the expanded notch carries"
-            // The same list the notch itself is arranged from, so a chip here
-            // and a drag on the notch are two ways to the one place.
-            Flow {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: [{ type: "weather", label: "Weather" }, { type: "media", label: "Media" },
-                            { type: "events", label: "Events" }, { type: "status", label: "Status" }]
-                    ChipButton {
-                        focusOnTab: true
-                        required property var modelData
-                        title: modelData.label
-                        active: NotchService.shows(modelData.type)
-                        onClicked: active ? LayoutService.notchRemove(page.notchIdOf(modelData.type))
-                                          : LayoutService.notchAdd(modelData.type, "expanded")
-                    }
-                }
-            }
-        }
-
-        // The notch *is* the display, instead of opening a surface below it.
-        // One row of three chips (round 21: they were three switch rows),
-        // each still its own: a volume bar in the notch with notifications
-        // still under it is an ordinary thing to want.
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Show in the notch"
-            hint: "What the notch shows itself instead of a box below it: the volume and brightness level, the newest notification, a new song for a few seconds"
-            Flow {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: [{ key: "notch.displayOsd", label: "Volume and brightness" },
-                            { key: "notch.displayNotifications", label: "Notifications" },
-                            { key: "notch.displayMedia", label: "Track changes" }]
-                    ChipButton {
-                        focusOnTab: true
-                        required property var modelData
-                        title: modelData.label
-                        active: SettingsService.value(modelData.key) === true
-                        onClicked: SettingsService.set(modelData.key, !active)
-                    }
-                }
-            }
-        }
-
         NotchHoverRows { Layout.fillWidth: true }
         // Notch options take an undo step (LayoutService.changeNotch), the
         // same as the Shape row, the presets and the hover rows above: an

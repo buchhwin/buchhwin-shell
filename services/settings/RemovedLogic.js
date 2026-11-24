@@ -13,7 +13,7 @@
 // at a time. A whole group goes by its name, a key inside a kept group by
 // its path. The document read is left as it was: a copy is made along the
 // way to a dropped key, and nothing else is touched.
-var REMOVED = ["notch.clickAction", "assistant", "sharePicker", "recording", "autostart.workAtLogin", "autostart.reopen",
+var REMOVED = ["notch.clickAction", "notch.displayOsd", "notch.displayNotifications", "notch.displayMedia", "assistant", "sharePicker", "recording", "autostart.workAtLogin", "autostart.reopen",
                "terminal.fontFamily", "terminal.fontSize", "terminal.padding",
                "terminal.cursorShape", "terminal.cursorBlink", "terminal.cursorBlinkStyle", "terminal.cursorTrail",
                "terminal.promptColor", "terminal.errorColor", "terminal.symbol", "terminal.errorSymbol",

@@ -28,17 +28,9 @@
 
 var KINDS = ["osd", "notification", "media"]
 
-// The setting that governs each kind. One place, so a page and a service
-// cannot disagree about which switch belongs to which display.
-var SETTINGS = {
-    osd: "notch.displayOsd",
-    notification: "notch.displayNotifications",
-    media: "notch.displayMedia"
-}
-
-function setting(kind) {
-    return SETTINGS[String(kind)] || ""
-}
+// Each kind is always the notch's where there is one (round 23: the three
+// switches that could send one to a box below were never turned off and
+// went with the Settings row).
 
 // Whether the notch on this screen may take this kind right now.
 //

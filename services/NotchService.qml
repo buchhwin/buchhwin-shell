@@ -165,11 +165,10 @@ Singleton {
     // The level in the notch is the sliders' capsule, as everywhere (round
     // 20); the ring it could be instead is gone with its setting.
     readonly property bool osdRing: false
-    // Each kind's own switch, by the setting NotchDisplay names for it: the
-    // one mapping of kind to setting, which this used to write out again.
+    // Every kind the notch can show is its own (the per-kind switches are
+    // gone, round 23).
     function displayEnabled(kind) {
-        const key = NotchDisplay.setting(kind)
-        return key.length > 0 && SettingsService.value(key) === true
+        return NotchDisplay.KINDS.indexOf(String(kind)) >= 0
     }
 
     // kind -> { stamp, content } | null. `stamp` only goes up, so "the most

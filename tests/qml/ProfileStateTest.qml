@@ -145,7 +145,7 @@ ShellRoot {
             network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
             notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "closeDelay",
-                    "collapsedWidth", "displayMedia", "displayNotifications", "displayOsd", "dockDuplicates",
+                    "collapsedWidth", "dockDuplicates",
                     "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
                     "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
             notifications: ["fullscreenExceptions", "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],

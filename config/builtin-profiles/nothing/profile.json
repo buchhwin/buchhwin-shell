@@ -574,9 +574,6 @@
       "launcherHeight": 502
     },
     "notch": {
-      "displayOsd": true,
-      "displayNotifications": true,
-      "displayMedia": true,
       "reserve": true,
       "fullscreen": "hide",
       "visibility": "autohide",

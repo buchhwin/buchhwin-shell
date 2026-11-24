@@ -72,7 +72,7 @@ check(len(global_settings) > 5, "ProfileLogic.GLOBAL_SETTINGS is found: %r" % gl
 for entry in global_settings:
     check(module.dropped(entry) and module.dropped(entry + ".leaf"),
           "the export drops %s (and what is under it), as ProfileLogic.GLOBAL_SETTINGS does" % entry)
-check(not module.dropped("displayX") and not module.dropped("notch.displayOsd"), "a group is matched whole")
+check(not module.dropped("displayX") and not module.dropped("notch.dockDuplicates"), "a group is matched whole")
 check(js_list("DESKTOP_KEYS", ROOT / "services" / "LayoutLogic.js") == list(module.DESKTOP),
       "the desktop's fields are LayoutLogic.DESKTOP_KEYS")
 
