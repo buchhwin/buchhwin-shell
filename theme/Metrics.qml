@@ -253,7 +253,7 @@ Singleton {
     // The wallpaper picker (Super+Shift+W): a grid of 16:9 thumbnails, with
     // room around it so the wall it is choosing stays visible at the edges.
     readonly property int wallpaperPickerWidth: 920
-    readonly property int wallpaperPickerHeight: 660
+    readonly property int wallpaperPickerHeight: 600
     readonly property int wallpaperPickerTile: 260
     // One cell of the image grid on Settings > Wallpaper; the column count
     // follows the card's width through this.

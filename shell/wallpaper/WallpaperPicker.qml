@@ -8,8 +8,12 @@ import "../../services/wallpaper/WallpaperLogic.js" as Logic
 
 // Super+Shift+W: switch the wallpaper without opening Settings.
 //
-// A grid of the folder's images, centred on the screen behind a scrim near
-// enough to nothing, so the wallpaper it is choosing stays visible around it.
+// A grid of the folder's images behind a scrim near enough to nothing, so
+// the wallpaper it is choosing stays visible around it: out of the notch
+// where the panels come out of it (NotchService.centrePlacement), in the
+// middle of the screen otherwise. Pictures and nothing else - no file names,
+// no line of keys under them; the selection is a ring that glides from tile
+// to tile, and the tiles come in one after another as it opens.
 //
 // It does **not** preview on the wall. That was tried and taken out again: the
 // desktop changing under every arrow key is one more thing happening than was
@@ -24,7 +28,7 @@ ShellPanel {
     id: root
     keyForward: search
     panelId: "wallpaperPicker"
-    placement: "center"
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.wallpaperPickerWidth
     cardHeight: Metrics.wallpaperPickerHeight
     // Near enough to nothing: the wallpaper behind this panel is the thing
@@ -184,13 +188,13 @@ ShellPanel {
             // and Shift+Tab from the field reach them (the arrows stay the
             // grid's).
             ShellButton {
-                icon: Icons.folder; text: "Folder"; compact: true
+                icon: Icons.folder; toolTip: "Open the folder"; compact: true
                 onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close("wallpaperPicker") }
             }
             // The KDE folder dialog is a window of its own; the picker holds
             // the keyboard, so it steps aside rather than sit on top of it.
             ShellButton {
-                icon: Icons.modify; text: "Change"; compact: true
+                icon: Icons.modify; toolTip: "Choose another folder"; compact: true
                 onClicked: { PanelService.close("wallpaperPicker"); WallpaperService.chooseFolder() }
             }
         }
@@ -260,7 +264,7 @@ ShellPanel {
             visible: root.items.length > 0
             clip: true
             cellWidth: Math.floor(width / root.columns)
-            cellHeight: Math.round(cellWidth * 9 / 16) + Metrics.rowHeight
+            cellHeight: Math.round(cellWidth * 9 / 16)
             // Only while the panel is on screen. The panel's body exists from
             // start and hides rather than closes, and every thumbnail is a
             // decoded image plus two layers and a mask effect: a folder of
@@ -275,6 +279,26 @@ ShellPanel {
             // fully into view). Here the selection follows the pointer, so
             // only `select(index)` decides when the grid moves.
             highlightFollowsCurrentItem: false
+            // The selection: a ring around the tile, gliding to the next one
+            // (the keys and the pointer both move it). Taken at once while
+            // the grid opens or is filtered, so it never flies in from a
+            // corner; nothing runs at rest.
+            highlight: Rectangle {
+                readonly property Item target: grid.currentItem
+                x: target ? target.x : 0
+                y: target ? target.y : 0
+                width: grid.cellWidth
+                height: grid.cellHeight
+                z: 2
+                visible: target !== null
+                radius: Metrics.radiusInner + Metrics.spaceXs
+                color: "transparent"
+                border.width: Metrics.focusBorderWidth
+                border.color: Colors.accentLine
+                readonly property bool glides: Animations.motionEnabled && root.shown && !feel.scrolling && !grid.moving
+                Behavior on x { enabled: glides; NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
+                Behavior on y { enabled: glides; NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
+            }
             ScrollFeel { id: feel; view: grid }
             // One direction only: the view is the owner, `root.currentIndex`
             // is what everything else reads.
@@ -290,21 +314,21 @@ ShellPanel {
                     root.target.length ? root.target : (root.screen ? root.screen.name : ""))
                 width: grid.cellWidth
                 height: grid.cellHeight
+                // In one after another as the picker opens, three rows' worth.
+                transform: Entrance { item: tile; index: tile.index; since: root.openedAt; limit: root.columns * 3 }
 
-                ColumnLayout {
+                Item {
                     anchors.fill: parent
-                    anchors.margins: Metrics.spaceXs
-                    spacing: Metrics.spaceXs
+                    // Room for the selection's ring around the picture.
+                    anchors.margins: Metrics.spaceSm
 
                     Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        anchors.fill: parent
                         radius: Metrics.radiusInner
                         color: Colors.surface2
                         clip: true
-                        border.width: tile.selected || tile.active ? Metrics.focusBorderWidth : Metrics.borderWidth
-                        border.color: tile.selected ? Colors.accentLine
-                            : tile.active ? Colors.accentBorder : Colors.border
+                        border.width: Metrics.borderWidth
+                        border.color: tile.active ? Colors.accentBorder : Colors.border
                         // The one under the hand lifts, the same way a dragged
                         // tile does, so the two surfaces agree. The lift is
                         // movement, so Reduced and Off jump to it.
@@ -406,24 +430,15 @@ ShellPanel {
                         }
                     }
 
-                    ShellText {
-                        Layout.fillWidth: true
-                        text: tile.modelData.name
-                        role: "caption"
-                        muted: !tile.selected
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideMiddle
-                    }
                 }
             }
         }
 
+        // How many are in the slideshow, only while it takes a chosen list.
         ShellText {
             Layout.fillWidth: true
-            text: (WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
-                    ? WallpaperService.slideshowCount + " of " + WallpaperService.images.length
-                      + " in the slideshow · " : "")
-                + "Enter sets · Ctrl+F or a right-click marks a favorite · Esc closes"
+            visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
+            text: WallpaperService.slideshowCount + " of " + WallpaperService.images.length + " in the slideshow"
             role: "caption"; muted: true
             horizontalAlignment: Text.AlignHCenter
         }
