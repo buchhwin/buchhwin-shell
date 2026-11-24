@@ -140,6 +140,10 @@ PanelWindow {
     onLevelChanged: Qt.callLater(publish)
     onMutedStateChanged: Qt.callLater(publish)
     onShowingChanged: Qt.callLater(publish)
+    // A second message while one shows changes neither kind nor showing:
+    // the notch kept the first one's words.
+    onMessageChanged: Qt.callLater(publish)
+    onMessageIconChanged: Qt.callLater(publish)
     // Whether the notch holds this OSD now, so the slot is cleared once when
     // it leaves and left alone while it is not there (OsdLogic.publishes).
     property bool published: false
