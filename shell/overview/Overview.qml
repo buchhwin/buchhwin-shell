@@ -23,11 +23,12 @@ import "SelectionLogic.js" as Selection
 // Enter brings one back to its workspace, a drag onto a card brings it back
 // there, and a window dragged onto that row is minimized.
 //
-// A ShellPanel without its chrome (`showCard: false`): the overview fills the
-// screen and draws its own dark backdrop, but focus, Escape, the scrim, the
-// click outside and the open and close transition are the panel system's, not
-// a second copy of them. It does not morph - a surface the size of the screen
-// growing out of the notch reads as a stutter, not as an origin.
+// A card as big as the workspaces it shows, out of the notch where the
+// panels come out of it (NotchService.centrePlacement) and in the middle of
+// the screen otherwise. It used to fill the screen behind a dark scrim, with
+// a line of keys under it and a heading over every card: now it says as
+// little as it can - a workspace is its number, a new one a plus at the end
+// of the row, a monitor its number (and only where there are several).
 //
 // Alt+Tab is deliberately *not* on ShellPanel (see Switcher.qml): it has to
 // let go of the keyboard itself, or the Alt release never reaches the window
@@ -35,14 +36,12 @@ import "SelectionLogic.js" as Selection
 ShellPanel {
     id: window
     panelId: "overview"
-    placement: "center"
-    showCard: false
-    shadow: false
-    morph: false
-    scrimColor: Colors.overviewScrim
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     keyForward: search
-    cardWidth: screenW
-    cardHeight: screenH - Metrics.panelTopOffset - Metrics.screenMargin
+    // As wide as its widest row and as tall as its rows; ShellPanel caps
+    // both at the screen, and the rows scroll inside what is left.
+    cardWidth: Math.max(Metrics.overviewSearchWidth, rowsWidth) + Metrics.panelPadding * 2
+    cardHeight: content.implicitHeight + Metrics.panelPadding * 2
     property var workspaces: []
     // The monitors as `hyprctl` last described them, for the grouping.
     property var monitors: []
@@ -72,7 +71,8 @@ ShellPanel {
     // bright wallpaper the labels came to 2.5-3.2:1. Measured
     // on the scrim at its lightest now (Colors.overviewAccent), in both
     // themes; the shipped teal on the dark scrim is 6.8:1 and stays.
-    readonly property color scrimAccent: Colors.overviewAccent
+    // On the card now, so the card's inks (the name is from the scrim's time).
+    readonly property color scrimAccent: Colors.accentForeground
     // **One row per monitor.** A monitor's "New workspace" card belongs beside
     // its workspaces, not under them, so the widest row decides the column
     // count and every row lines up with it. The count used to be the *session's*
@@ -89,7 +89,14 @@ ShellPanel {
     // the screen less a guess at the margins. Taking the screen made the count
     // one too high, and the card that did not fit wrapped to a line of its own,
     // which is the thing this is here to stop.
-    readonly property real cardsRoom: Math.max(0, cardsFlick.width)
+    readonly property real cardsRoom: Math.max(0, screenW - Metrics.screenMargin * 2 - Metrics.panelPadding * 2)
+    // The row with the most workspaces, without its plus, and whether any
+    // row has one: the plus is a narrow tile (`plusWidth`), not a card.
+    readonly property int widestCards: Math.max(1, Math.min(columns, groups.reduce((most, group) => Math.max(most, group.workspaces.length), 1)))
+    readonly property bool anyNewCard: groups.some(group => !!group.newCard)
+    readonly property real plusWidth: Metrics.controlHeight * 2
+    readonly property real rowsWidth: widestCards * (workspaceWidth + Metrics.spaceXl) - Metrics.spaceXl
+        + (anyNewCard ? Metrics.spaceXl + plusWidth : 0)
     readonly property int columns: Math.max(1, Math.min(widestRow,
         Math.floor((cardsRoom + Metrics.spaceXl) / (Metrics.overviewCardMinWidth + Metrics.spaceXl))))
     // Not `cardWidth`: that is the panel's own width. This is the width of one
@@ -249,14 +256,6 @@ ShellPanel {
         }
     }
 
-    // The card covers nearly the whole screen, so "click outside" would leave
-    // almost nowhere to click: the gaps between the cards close it instead.
-    MouseArea {
-        anchors.fill: parent
-        z: -1
-        onClicked: PanelService.close("overview")
-    }
-
     ColumnLayout {
         id: content
         // The panel gives the content its settled size; with five or more
@@ -271,7 +270,7 @@ ShellPanel {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Metrics.overviewSearchWidth
             icon: Icons.search
-            placeholder: "Search windows …"
+            accessibleName: "Search windows"
             color: Colors.panelFor("overview")
             // An outline in the ink for marks: the field's fill is the panel's
             // and the scrim under it is nearly as dark, so in the dark theme
@@ -304,6 +303,7 @@ ShellPanel {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: Metrics.iconXl * 3
             visible: search.text.length > 0 && window.stops.length === 0
             spacing: Metrics.spaceSm
 
@@ -312,22 +312,7 @@ ShellPanel {
                 Layout.alignment: Qt.AlignHCenter
                 glyph: Icons.search
                 size: Metrics.iconXl
-                color: Colors.scrimMutedText
-            }
-            ShellText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: "No window matches \u201c" + search.text + "\u201d"
-                color: Colors.scrimMutedText
-                wrapMode: Text.Wrap
-            }
-            ShellText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: "Escape clears the search"
-                role: "small"
-                color: Colors.scrimMutedText
-                wrapMode: Text.Wrap
+                color: Colors.mutedText
             }
             Item { Layout.fillHeight: true }
         }
@@ -336,6 +321,7 @@ ShellPanel {
             id: cardsFlick
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: cards.implicitHeight
             visible: !(search.text.length > 0 && window.stops.length === 0)
             contentHeight: cards.implicitHeight
             clip: true
@@ -350,7 +336,7 @@ ShellPanel {
             Column {
                 id: cards
                 x: Math.max(0, (cardsFlick.width - width) / 2)
-                width: Math.min(content.width, window.columns * (window.workspaceWidth + Metrics.spaceXl) - Metrics.spaceXl)
+                width: Math.min(content.width, window.rowsWidth)
                 spacing: Metrics.spaceXl
 
                 // Cards (with a rounded image each) only while shown; the
@@ -371,15 +357,24 @@ ShellPanel {
                         width: cards.width
                         spacing: Metrics.spaceSm
 
-                        ShellText {
-                            // Only worth a heading when there is more than one
-                            // screen to tell apart. Named by the model where
-                            // the monitor names one: the connector changes
-                            // with the port a dock hands out.
+                        // Only worth a heading when there is more than one
+                        // screen to tell apart: a screen's glyph and its
+                        // number, as Settings > Displays numbers them.
+                        Row {
                             visible: window.groups.length > 1 && row.modelData.monitor.length > 0
-                            text: "Monitor " + row.modelData.number + " \u00b7 " + row.modelData.title
-                            role: "label"
-                            color: row.modelData.focused ? window.scrimAccent : Colors.scrimMutedText
+                            spacing: Metrics.spaceXs
+                            ShellIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                glyph: Icons.monitor
+                                size: Metrics.iconSm
+                                color: row.modelData.focused ? window.scrimAccent : Colors.mutedText
+                            }
+                            ShellText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: String(row.modelData.number)
+                                role: "label"
+                                color: row.modelData.focused ? window.scrimAccent : Colors.mutedText
+                            }
                         }
 
                         Flow {
@@ -399,13 +394,16 @@ ShellPanel {
                             ColumnLayout {
                                 id: card
                                 required property var modelData
+                                required property int index
+                                // In one after another as the overview opens.
+                                transform: Entrance { item: card; index: card.index; since: window.openedAt || 0; limit: window.columns * 2 }
                                 readonly property bool placeholder: modelData.placeholder === true
                                 readonly property bool dropHover: drop.containsDrag
                                 // The keys' selection on the card itself (an
                                 // empty workspace, or past its windows).
                                 readonly property bool isSelected: !!window.selectedStop && window.selectedStop.kind !== "window"
                                     && window.selectedStop.key === (placeholder ? "n:" + row.modelData.monitor : "c:" + modelData.id)
-                                width: window.workspaceWidth
+                                width: placeholder ? window.plusWidth : window.workspaceWidth
                                 spacing: Metrics.spaceSm
                                 // The pointer anywhere on the card brings its
                                 // × up from faint.
@@ -418,19 +416,10 @@ ShellPanel {
                                         // per monitor the compositor's id can
                                         // be 23 while the card is that
                                         // monitor's third.
-                                        text: card.placeholder ? "New workspace" : "Workspace " + card.modelData.label
-                                        color: card.modelData.active ? window.scrimAccent : Colors.scrimText
+                                        text: card.placeholder ? "" : String(card.modelData.label)
+                                        color: card.modelData.active ? window.scrimAccent : Colors.text
                                     }
                                     Item { Layout.fillWidth: true }
-                                    // The monitor's name is the row's heading
-                                    // when there is more than one, so a card
-                                    // repeating it would be noise.
-                                    ShellText {
-                                        visible: !card.placeholder && window.groups.length <= 1
-                                        text: card.modelData.monitor
-                                        role: "caption"
-                                        color: Colors.scrimMutedText
-                                    }
                                     // Held open (Settings > Bar & notch > Keep
                                     // empty workspaces open), a workspace is
                                     // closed here. Its windows go to the one
@@ -460,8 +449,8 @@ ShellPanel {
                                         implicitHeight: Metrics.controlHeightSm
                                         implicitWidth: armed ? armedLabel.implicitWidth + Metrics.controlPaddingSm * 2 : implicitHeight
                                         radius: height / 2
-                                        color: closeMouse.pressed ? Colors.scrimPressed
-                                            : closeMouse.containsMouse || armed ? Colors.scrimHover : "transparent"
+                                        color: closeMouse.pressed ? Colors.pressed
+                                            : closeMouse.containsMouse || armed ? Colors.hover : "transparent"
                                         opacity: !closable ? 0 : cardHover.hovered || armed ? 1 : Effects.mutedOpacity
                                         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                                         Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
@@ -471,7 +460,7 @@ ShellPanel {
                                             visible: !closeMark.armed
                                             glyph: Icons.close
                                             size: Metrics.iconSm
-                                            color: closeMouse.containsMouse ? Colors.scrimText : Colors.scrimMutedText
+                                            color: closeMouse.containsMouse ? Colors.text : Colors.mutedText
                                         }
                                         ShellText {
                                             id: armedLabel
@@ -480,7 +469,7 @@ ShellPanel {
                                             text: closeMark.windowCount === 1 ? "Move 1 window and close"
                                                 : "Move " + closeMark.windowCount + " windows and close"
                                             role: "small"
-                                            color: Colors.dangerOnDark
+                                            color: Colors.danger
                                         }
                                         MouseArea {
                                             id: closeMouse
@@ -518,14 +507,14 @@ ShellPanel {
                                 Rectangle {
                                     id: frame
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: width * card.modelData.aspect
+                                    Layout.preferredHeight: (card.placeholder ? window.workspaceWidth : width) * card.modelData.aspect
                                     radius: Metrics.radiusCard
                                     color: card.dropHover ? Colors.accentSoft : Colors.panelFor("overview")
                                     // Selected by the keys: the scrim's own white,
                                     // which the accent ring of the active
                                     // workspace cannot be mistaken for.
                                     border.width: card.isSelected || card.modelData.active || card.dropHover ? Metrics.focusBorderWidth : Metrics.borderWidth
-                                    border.color: card.isSelected ? Colors.scrimText
+                                    border.color: card.isSelected ? Colors.text
                                         : card.modelData.active || card.dropHover ? window.scrimAccent : Colors.panelBorder
                                     clip: true
 
@@ -812,10 +801,10 @@ ShellPanel {
                     visible: window.minimized.length > 0 || window.draggingWindow
                     spacing: Metrics.spaceSm
 
-                    ShellText {
-                        text: "Minimized"
-                        role: "label"
-                        color: Colors.scrimMutedText
+                    ShellIcon {
+                        glyph: Icons.minimize
+                        size: Metrics.iconSm
+                        color: Colors.mutedText
                     }
 
                     Rectangle {
@@ -839,12 +828,12 @@ ShellPanel {
                             }
                         }
 
-                        ShellText {
+                        ShellIcon {
                             anchors.centerIn: parent
                             visible: window.minimized.length === 0
-                            text: "Drop a window here to minimize it"
-                            role: "small"
-                            color: Colors.scrimMutedText
+                            glyph: Icons.minimize
+                            size: Metrics.iconMd
+                            color: Colors.mutedText
                         }
 
                         Flow {
@@ -876,7 +865,7 @@ ShellPanel {
                                     radius: Metrics.radiusInner
                                     color: Colors.panelFor("overview")
                                     border.width: isSelected || chipHover.hovered ? Metrics.focusBorderWidth : Metrics.borderWidth
-                                    border.color: isSelected ? Colors.scrimText : chipHover.hovered ? Colors.borderStrong : Colors.panelBorder
+                                    border.color: isSelected ? Colors.text : chipHover.hovered ? Colors.borderStrong : Colors.panelBorder
                                     Drag.active: chipMouse.drag.active
                                     Drag.keys: ["buchhwin-window"]
                                     Drag.source: chip
@@ -955,12 +944,6 @@ ShellPanel {
             }
         }
 
-        ShellText {
-            Layout.alignment: Qt.AlignHCenter
-            text: "Arrows select · Enter opens · Del closes · Drag moves · Middle-click closes · Esc closes"
-            role: "caption"
-            color: Colors.scrimMutedText
-        }
     }
 
     // A window thumbnail being dragged (see `thumb`): above every card and

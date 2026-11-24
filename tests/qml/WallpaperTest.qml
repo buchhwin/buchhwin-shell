@@ -295,6 +295,8 @@ ShellRoot {
         T.eq(W.screenChoices(["B", "A"], () => 0).map(item => item.label), ["All displays", "B", "A"],
              "without numbers the bare names, in their order")
         T.eq(W.screenChoices([], null), [{ value: "", label: "All displays" }], "no screens is all displays")
+        T.eq(W.screenChoices(["DP-8", "eDP-1", "X"], name => ({ "eDP-1": 2, "DP-8": 1 })[name], true).map(item => item.label),
+             ["All", "1", "2", "X"], "the picker's brief choices: numbers alone, a name only without one")
 
         // ---- the desktop's url ----------------------------------------------
         // The layer loads W.folderUrl(path): a "#", "?" or "%25" in a file

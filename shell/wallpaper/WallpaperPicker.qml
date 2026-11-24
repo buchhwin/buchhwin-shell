@@ -170,7 +170,7 @@ ShellPanel {
                 Layout.fillWidth: true
                 // In the Tab ring too, so Shift+Tab finds the way back.
                 icon: Icons.search
-                placeholder: "Search wallpapers …"
+                accessibleName: "Search wallpapers"
                 onTextChanged: root.query = text
                 onAccepted: root.apply(root.items[root.currentIndex])
                 Keys.onLeftPressed: root.move(-1)
@@ -234,8 +234,10 @@ ShellPanel {
             accessibleName: "Set it on"
             compact: true
             current: root.target
+            // The numbers alone ("All", "1", "2"): Settings > Displays and its
+            // Identify overlay say which screen is which.
             options: Logic.screenChoices(Quickshell.screens.map(screen => screen.name),
-                                         name => DisplayService.displayNumber(name))
+                                         name => DisplayService.displayNumber(name), true)
             onSelected: value => root.target = value
         }
 
