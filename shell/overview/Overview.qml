@@ -732,7 +732,10 @@ ShellPanel {
                                                     // Not for a preview the
                                                     // search hides: its last frame stays.
                                                     live: window.wanted && thumb.visible && hover.hovered
-                                                    function snapshot() { if (captureSource && window.wanted && thumb.visible) captureFrame() }
+                                                    // Also asked a moment later (Qt.callLater): the overview may be
+                                                    // let go meanwhile (PanelService releases a closed lazy panel),
+                                                    // and `window` is gone then.
+                                                    function snapshot() { if (window && captureSource && window.wanted && thumb.visible) captureFrame() }
                                                     onCaptureSourceChanged: Qt.callLater(snapshot)
                                                     Component.onCompleted: Qt.callLater(snapshot)
                                                     Connections {
