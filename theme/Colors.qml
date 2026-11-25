@@ -163,6 +163,8 @@ Singleton {
     // Settings > Theme, with the opacity of the window group
     // (PanelStyleService: ShellPanel ids or group keys such as "widgets"),
     // a light one never below its floor.
+    // A colour let through: its own ink at this alpha (the workspace dots).
+    function withAlpha(color, alpha) { return Qt.rgba(color.r, color.g, color.b, alpha) }
     function panelFor(id) { return panelWithOpacity(PanelStyleService.opacity(id), id) }
     function panelWithOpacity(alpha, id) {
         const rgb = PanelStyleService.rgb(panelHex)

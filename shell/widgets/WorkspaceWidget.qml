@@ -156,9 +156,8 @@ Grid {
                 // are that accent let through, an occupied workspace brighter
                 // than an empty one (the user's reference, round 24).
                 color: slot.current ? root.levelFill
-                    : slot.bar ? Qt.rgba(root.levelFill.r, root.levelFill.g, root.levelFill.b,
-                                         pipMouse.containsMouse ? Effects.workspaceDotHover
-                                         : slot.modelData.occupied ? Effects.workspaceDotOccupied : Effects.workspaceDotEmpty)
+                    : slot.bar ? Colors.withAlpha(root.levelFill, pipMouse.containsMouse ? Effects.workspaceDotHover
+                                                  : slot.modelData.occupied ? Effects.workspaceDotOccupied : Effects.workspaceDotEmpty)
                     : slot.labelled ? (pipMouse.containsMouse ? root.fillHoverColor : root.fillColor)
                     : pipMouse.containsMouse ? root.textColor : root.mutedTextColor
                 opacity: slot.current || slot.bar || slot.modelData.occupied ? 1 : Effects.mutedOpacity
