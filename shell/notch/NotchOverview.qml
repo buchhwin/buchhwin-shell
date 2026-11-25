@@ -17,6 +17,10 @@ import "../../services/appearance/DateFormat.js" as DateFormat
 Item {
     id: root
     required property var notch
+    // Its time, for the clock that travels (ClockFlight: in from the strip,
+    // on into a panel), and hidden while it does.
+    property Item clock: null
+    property bool clockHidden: false
     readonly property CalendarDemand calendarDemand: CalendarDemand { active: NotchService.shows("events") }
     readonly property date now: WallClock.minute
     // "6:52 PM" or "18:52", as the bar's clock says it.
@@ -294,6 +298,9 @@ Item {
             columnSpacing: Metrics.spaceSm
             rowSpacing: 0
             NotchDigits {
+                id: blockTime
+                Component.onCompleted: root.clock = blockTime
+                Component.onDestruction: if (root.clock === blockTime) root.clock = null
                 Layout.fillWidth: !clockBlock.header
                 text: Logic.timeText(root.now, root.twelve)
                 pixelSize: clockBlock.oneRow ? Typography.notchTimeSize : Typography.notchLargeTimeSize
@@ -302,7 +309,7 @@ Item {
                 // and a little let through. It was light here, beside a bold
                 // strip.
                 weight: Typography.bold
-                opacity: Effects.notchClockGlass
+                opacity: root.clockHidden ? 0 : Effects.notchClockGlass
                 bold: true
                 dotScale: clockBlock.oneRow ? Typography.notchDotScale : Typography.notchLargeDotScale
             }

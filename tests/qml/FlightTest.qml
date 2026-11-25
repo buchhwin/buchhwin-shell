@@ -28,6 +28,15 @@ ShellRoot {
         T.eq(F.between(null, null, 0.3), null, "no place: nowhere")
         T.eq(F.between(strip, open, NaN).x, 300, "no progress: at the source")
 
+        // Weight and let-through: two weights cross over, the alpha mixes.
+        const bold = Object.assign({}, strip, { weight: 700, alpha: 0.8 })
+        const light = Object.assign({}, open, { weight: 300, alpha: 1 })
+        const mid = F.between(bold, light, 0.25)
+        T.eq([mid.fromWeight, mid.toWeight, mid.blend], [700, 300, 0.25], "two weights, the target's share")
+        T.near(mid.alpha, 0.85, "the let-through mixes")
+        T.eq(F.between(bold, light, 1.2).blend, 1, "the cross-over does not overshoot")
+        T.eq(F.between(strip, null, 0.5).alpha, 1, "an unsaid let-through is whole")
+
         // Progress is how far the carrying shape has come.
         T.eq(F.progressOf(164, 164, 640), 0, "the notch's width at its start: 0")
         T.eq(F.progressOf(640, 164, 640), 1, "at its end: 1")

@@ -334,38 +334,41 @@ Variants {
         }
 
         // ---- the clock that travels (round 24) ------------------------------
-        // One clock: the strip's time grows into the open notch's large one
-        // (the simple look) and back, moving with the shape that carries it
+        // One clock: the strip's time grows into the open notch's (either
+        // look's) and back, moving with the shape that carries it
         // (`progress` is how far the body's width has come), never fading
         // out and in. Both real clocks are hidden while `clockFlight` (1 out,
         // -1 back); the flying one is drawn above the content. Only in Full
         // motion; nothing of it runs at rest.
         property int clockFlight: 0
         property real flightFrom: 0
-        readonly property bool clockTravels: Animations.motionEnabled && simple && active
+        readonly property bool clockTravels: Animations.motionEnabled && active
             && strip.clockItem !== null && !NotchService.arranging
         function placeIn(item, target) {
             if (!item) return null
             const point = item.mapToItem(target, 0, 0)
-            return { x: point.x, y: point.y, size: item.pixelSize, color: item.color }
+            return { x: point.x, y: point.y, size: item.pixelSize, color: item.color, weight: item.weight,
+                     alpha: Effects.notchClockGlass }
         }
+        readonly property Item openClock: overviewLoader.item && overviewLoader.item.clock ? overviewLoader.item.clock : null
         function stripClockPlace() { return placeIn(strip.clockItem, hitArea) }
-        function simpleClockPlace() {
-            const overview = overviewLoader.item
-            return overview && overview.clock ? placeIn(overview.clock, hitArea) : null
-        }
+        function simpleClockPlace() { return placeIn(openClock, hitArea) }
         // On the screen, for a panel the clock flies into or out of
-        // (NotchService.clockPlace): only while the simple look is open.
-        function simpleClockScreenPlace() {
-            const overview = overviewLoader.item
-            if (!expanded || !simple || !overview || !overview.clock) return null
-            const place = placeIn(overview.clock, null)
+        // (NotchService.clockPlace): the strip's, or the open notch's while
+        // it is open.
+        function clockScreenPlace(kind) {
+            const item = kind === "strip" ? strip.clockItem : expanded ? openClock : null
+            const place = placeIn(item, null)
+            if (!place) return null
             place.x += reportOrigin.x
             place.y += reportOrigin.y
             return place
         }
         function startClockFlight(direction) {
             if (!clockTravels || returning || displaying || paging) { clockFlight = 0; return }
+            // An open look without a clock (the arranged one, arranged so):
+            // nothing to fly to.
+            if (!openClock) { clockFlight = 0; return }
             // Turned round half-way: from where it is now.
             const was = clockFlight !== 0 ? clockFlyer.place() : null
             clockFlyer.source = was ? (() => was) : direction > 0 ? stripClockPlace : simpleClockPlace
@@ -403,10 +406,7 @@ Variants {
         Timer { id: returnTimer; interval: Animations.popupClose + Animations.hover; onTriggered: window.returning = false }
         // A click on the open notch's time: the control center, out of the
         // notch, the clock flying on into its header.
-        function clockToPanel() {
-            const place = Animations.motionEnabled ? simpleClockScreenPlace() : null
-            openPanel("controlCenter", place ? { clockFrom: place } : {})
-        }
+        function clockToPanel() { openPanel("controlCenter") }
 
         // Hidden by a fullscreen window: an expansion asked for by a click or
         // over IPC goes with it (round 22), or the overview popped open again
@@ -424,7 +424,7 @@ Variants {
         Component.onCompleted: {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
-            NotchService.setClockFinder(screenName, () => window.simpleClockScreenPlace())
+            NotchService.setClockFinder(screenName, kind => window.clockScreenPlace(kind))
             // Built while its screen is already held open (the editor
             // arranging, round 22): the handler above does not run for the
             // value a property starts with, and the notch stayed collapsed
@@ -1028,7 +1028,7 @@ Variants {
                     // otherwise leave to the taskbar.
                     ownerScreen: window.fullscreenOn ? "" : window.screenName
                     reportOrigin: window.reportOrigin
-                    clockHidden: window.clockFlight !== 0
+                    clockHidden: window.clockFlight !== 0 || NotchService.heldClocks[window.screenName] === true
                 }
             }
 
@@ -1050,7 +1050,7 @@ Variants {
                         NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing }
                     }
                     sourceComponent: window.simple ? simpleOverview : arrangedOverview
-                    Component { id: arrangedOverview; NotchOverview { notch: window } }
+                    Component { id: arrangedOverview; NotchOverview { notch: window; clockHidden: window.clockFlight !== 0 } }
                     Component {
                         id: simpleOverview
                         NotchSimple {

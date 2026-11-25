@@ -8,6 +8,7 @@ import qs.theme
 import qs.services
 import "../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../services/dock/DockLogic.js" as DockLogic
+import "../../services/notch/NotchLogic.js" as NotchLogic
 import "NavLogic.js" as Nav
 import "PanelPlaceLogic.js" as Place
 
@@ -421,7 +422,7 @@ PanelWindow {
             heldRect = Qt.rect(x0, y0, x1 - x0, y1 - y0)
     }
     onCompactRectChanged: holdRect()
-    onShownChanged: holdRect()
+    onShownChanged: { holdRect(); if (!shown) endClockFlight() }
     onScreenChanged: heldRect = compactRect
     // A panel built while it is already the active one (a lazy loader that
     // went off, came back and was opened within one turn) opens now: the
@@ -430,10 +431,13 @@ PanelWindow {
         holdRect()
         if (wanted) opening()
         PanelService.reportPresent(panelId, true)
+        PanelService.setClockFinder(panelId, () => window.clockPlace())
         // Built and not opened (an open dropped meanwhile): idle from the start.
         if (releasable) PanelService.reportIdle(panelId, true)
     }
     Component.onDestruction: {
+        endClockFlight()
+        PanelService.setClockFinder(panelId, null)
         PanelService.reportIdle(panelId, false)
         PanelService.reportPresent(panelId, false)
     }
@@ -518,6 +522,7 @@ PanelWindow {
     property bool holdingCard: false
     function leaveSettled() {
         if (wanted || holdingCard || handedOver) return
+        clockHome()
         progress.target = 0
         closeTimer.restart()
     }
@@ -526,6 +531,9 @@ PanelWindow {
         holdingCard = false
         holdTimer.stop()
         handedOver = true
+        // Its clock goes on in the panel that took the card (if that one
+        // has one); a flight of this one's own ends here.
+        endClockFlight()
         if (wanted) return
         progress.target = 0
         closeTimer.restart()
@@ -566,7 +574,77 @@ PanelWindow {
         openedAt = Date.now()
         shown = true
         progress.target = 1
+        clockOut()
         Qt.callLater(focusEntry)
+    }
+
+    // ---- the clock that travels (round 24) -----------------------------------
+    // A panel with a clock of its own (`clockItem`: the control center's
+    // header, the dashboard's) shows the one clock the notch carries: opening
+    // out of the notch, the notch's time (the strip's, or the open notch's)
+    // flies into it as the card grows; opening over another panel, that
+    // panel's clock flies into it; closing into the notch, it flies back into
+    // the strip's time (or into the open notch's, `closeInto`) as the card
+    // shrinks. Never a fade out and in. The real clocks are hidden for the
+    // flight (the panel's own by `clockFlying`, the strip's by
+    // NotchService.holdClock); the flying one is made only for the flight,
+    // on this panel's overlay, which is above the notch. Full motion only,
+    // and only out of the notch (not out of a bar's pill).
+    property Item clockItem: null
+    // The clock's own let-through, as it stands at rest.
+    property real clockOpacity: Effects.notchClockGlass
+    property int clockFlight: 0     // 1 in, -1 home into the notch
+    readonly property bool clockFlying: clockFlight !== 0
+    property var clockSource: null
+    property var clockTarget: null
+    property string heldStripClock: ""
+    readonly property bool clockTravels: Animations.motionEnabled && fromNotch && originWidth <= 0 && screen !== null
+    function clockPlace() {
+        const item = clockItem
+        if (!item || !item.visible || !shown) return null
+        const point = item.mapToItem(overlayLayer, 0, 0)
+        return { x: point.x, y: point.y, size: item.pixelSize, color: item.color, weight: item.weight, alpha: clockOpacity }
+    }
+    function endClockFlight() {
+        clockFlight = 0
+        if (heldStripClock.length) { NotchService.holdClock(heldStripClock, false); heldStripClock = "" }
+    }
+    function flyClock(direction, from, target, holdStrip) {
+        endClockFlight()
+        if (!from || typeof target !== "function") return
+        clockSource = () => from
+        clockTarget = target
+        // The strip's time gives way once this surface draws the flying one
+        // (its first frame, `progress.armed`), not before: a closing panel
+        // has drawn long since.
+        if (holdStrip) {
+            heldStripClock = screen.name
+            if (progress.armed) NotchService.holdClock(heldStripClock, true)
+        }
+        clockFlight = direction
+    }
+    function clockOut() {
+        endClockFlight()
+        if (!clockTravels || !clockItem) return
+        const from = takenFrom.length ? PanelService.clockPlace(takenFrom)
+            : NotchService.clockPlace(screen.name, heldOrigin ? "open" : "strip")
+        flyClock(1, from, clockPlace, !takenFrom.length && !heldOrigin)
+    }
+    function clockHome() {
+        if (!clockTravels || !clockItem || !hasOrigin) { endClockFlight(); return }
+        const name = screen.name
+        const kind = heldOrigin ? "open" : "strip"
+        flyClock(-1, clockPlace(), () => NotchService.clockPlace(name, kind), kind === "strip")
+    }
+    function stepClockFlight() {
+        if (clockFlight > 0 && (openProgress >= 1 || !wanted)) endClockFlight()
+        // Home: the strip's time comes back as the flying one lands on it,
+        // a frame before this surface goes - the two surfaces draw apart,
+        // and letting go only at the unmap left a frame with no time at all.
+        if (clockFlight < 0 && openProgress <= 0 && heldStripClock.length) {
+            NotchService.holdClock(heldStripClock, false)
+            heldStripClock = ""
+        }
     }
 
     Connections {
@@ -609,6 +687,7 @@ PanelWindow {
         onArmedChanged: {
             if (armed && progress.target === 1 && window.fromNotch && PanelService.active === window.panelId)
                 PanelService.overNotchDrawn = true
+            if (armed && window.heldStripClock.length) NotchService.holdClock(window.heldStripClock, true)
             // On screen: the card it grew out of may go now.
             if (armed && window.takenFrom.length) {
                 PanelService.releaseCard(window.takenFrom)
@@ -1101,6 +1180,18 @@ PanelWindow {
             // Above the drag ghost: a tooltip explains a control, and a control is
             // never the thing being dragged.
             ToolTipLayer { id: tips; z: 1 }
+
+            // The clock in flight (above), made for the flight only.
+            Loader {
+                active: window.clockFlying && window.shown
+                sourceComponent: ClockFlight {
+                    progress: window.clockFlight > 0 ? window.openProgress : 1 - window.openProgress
+                    source: window.clockSource
+                    target: window.clockTarget
+                    text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+                    onStepped: window.stepClockFlight()
+                }
+            }
         }
     }
 }

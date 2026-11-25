@@ -135,6 +135,19 @@ Singleton {
     signal cardReleased(string panelId)
     property string lastTakenFrom: ""
     function releaseCard(panelId) { cardReleased(String(panelId || "")) }
+    // A panel's clock where it stands on its screen (ShellPanel.clockPlace),
+    // for the next panel's clock to fly out of in a handover.
+    property var clockFinders: ({})
+    function setClockFinder(panelId, finder) {
+        const next = Object.assign({}, clockFinders)
+        if (finder) next[panelId] = finder
+        else delete next[panelId]
+        clockFinders = next
+    }
+    function clockPlace(panelId) {
+        const finder = clockFinders[String(panelId || "")]
+        return typeof finder === "function" ? finder() : null
+    }
     function leaveCard(panelId, screenName, rect) {
         leftCard = rect && rect.width > 0 && rect.height > 0
             ? { panel: String(panelId || ""), screen: String(screenName || ""), rect: rect, time: Date.now() } : null

@@ -19,6 +19,12 @@ ShellPanel {
     readonly property CalendarDemand calendarDemand: CalendarDemand { active: root.shown }
     panelId: "dashboard"
     placement: "top-right"
+    // Its clock card's time is the notch's one clock (ShellPanel.clockItem):
+    // it flies in out of the notch or the panel before, and home again.
+    // Set by the card while it is there; drawn at its own weight and ink.
+    property Item cardClock: null
+    clockItem: cardClock
+    clockOpacity: 1
     // The dashboard is a grid the user sizes, the way the control center and
     // the notch are. Its own size is dragged from the grip on its bottom left
     // corner while the cards are being arranged; until it is, the default is
@@ -373,6 +379,10 @@ ShellPanel {
                 // so the digits do not shift every minute, and the look may
                 // draw it as a dot matrix.
                 DigitText {
+                    id: cardTime
+                    Component.onCompleted: root.cardClock = cardTime
+                    Component.onDestruction: if (root.cardClock === cardTime) root.cardClock = null
+                    opacity: root.clockFlying ? 0 : 1
                     // The plain colon the notch and the lock have (round 24:
                     // " : " was the one spaced clock).
                     text: TimeFormat.time(clock.date, SettingsService.twelveHourClock, ":")

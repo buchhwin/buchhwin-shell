@@ -261,10 +261,11 @@ Singleton {
     function expandedRect(screenName) { return expandedRects[String(screenName || "")] || null }
 
     // ---- the clock that travels (ClockFlight, round 24) --------------------
-    // Where the open notch's time stands on a screen, in screen coordinates
-    // ({ x, y, size, color }), for a panel the clock flies into or out of.
-    // Each notch hands in a function for its screen; nothing is measured
-    // until a flight asks.
+    // Where the notch's time stands on a screen, in screen coordinates
+    // ({ x, y, size, color, weight, alpha }): `kind` "strip" (the closed
+    // notch's) or "open" (the open notch's, either look), for a panel the
+    // clock flies into or out of. Each notch hands in a function for its
+    // screen; nothing is measured until a flight asks.
     property var clockFinders: ({})
     function setClockFinder(screenName, finder) {
         const next = Object.assign({}, clockFinders)
@@ -272,9 +273,20 @@ Singleton {
         else delete next[screenName]
         clockFinders = next
     }
-    function clockPlace(screenName) {
+    function clockPlace(screenName, kind) {
         const finder = clockFinders[String(screenName || "")]
-        return typeof finder === "function" ? finder() : null
+        return typeof finder === "function" ? finder(kind === "strip" ? "strip" : "open") : null
+    }
+    // The strip's time is hidden on a screen while a panel's clock flies
+    // into it or out of it (the flying one stands in its place).
+    property var heldClocks: ({})
+    function holdClock(screenName, held) {
+        const name = String(screenName || "")
+        if ((heldClocks[name] === true) === (held === true)) return
+        const next = Object.assign({}, heldClocks)
+        if (held === true) next[name] = true
+        else delete next[name]
+        heldClocks = next
     }
     // A panel out of the open notch goes back into it (the control center's
     // clock, clicked): the notch on that screen opens at once, underneath -

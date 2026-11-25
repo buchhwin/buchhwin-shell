@@ -11,8 +11,9 @@ function inkOf(color) {
     return { r: color.r, g: color.g, b: color.b, a: isFinite(color.a) ? color.a : 1 }
 }
 
-// A place is { x, y, size, color } (color a Qt color or anything with
-// r, g, b, a in 0..1; what comes back holds a plain { r, g, b, a }).
+// A place is { x, y, size, color, weight, alpha } (color a Qt color or
+// anything with r, g, b, a in 0..1; what comes back holds a plain
+// { r, g, b, a }; alpha is the clock's own let-through, 1 when not said).
 // Between two of them at `t` (0 the first, 1 the second; a spring may carry
 // it past 1 a little, and the clock goes with it). Only one known: that
 // one. Neither: null.
@@ -21,6 +22,10 @@ function between(from, to, t) {
     if (!from || !to) {
         const only = Object.assign({}, from || to)
         only.color = inkOf(only.color)
+        only.alpha = isFinite(only.alpha) ? only.alpha : 1
+        only.fromWeight = only.weight
+        only.toWeight = only.weight
+        only.blend = 1
         return only
     }
     const k = isFinite(t) ? t : 0
@@ -30,7 +35,11 @@ function between(from, to, t) {
     const a = inkOf(from.color), b = inkOf(to.color)
     const color = a && b ? { r: mix(a.r, b.r, c), g: mix(a.g, b.g, c), b: mix(a.b, b.b, c), a: mix(a.a, b.a, c) }
         : a || b
-    return { x: mix(from.x, to.x, k), y: mix(from.y, to.y, k), size: Math.max(1, mix(from.size, to.size, k)), color: color }
+    // Two clocks of another weight (the notch's bold, the dashboard's light)
+    // cross over in place as it travels: `blend` is the target's share.
+    const alphaFrom = isFinite(from.alpha) ? from.alpha : 1, alphaTo = isFinite(to.alpha) ? to.alpha : 1
+    return { x: mix(from.x, to.x, k), y: mix(from.y, to.y, k), size: Math.max(1, mix(from.size, to.size, k)), color: color,
+             alpha: mix(alphaFrom, alphaTo, c), fromWeight: from.weight, toWeight: to.weight, blend: c }
 }
 
 // How far a size has come from where it was when the flight began to where
