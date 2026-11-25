@@ -30,7 +30,7 @@ ColumnLayout {
                 spacing: Metrics.spaceMd
                 // The Wi-Fi page's box (NetworkPage), so the figure beside
                 // it starts where the Wi-Fi and Bluetooth titles do.
-                BatteryIcon { Layout.preferredWidth: Metrics.iconXl; size: Metrics.iconXl }
+                BatteryIcon { Layout.preferredWidth: Metrics.iconXl; size: Metrics.iconXl; showLimit: true }
                 ColumnLayout {
                     spacing: 0
                     // The figure beside the capsule, by the capsule's rule
@@ -38,7 +38,8 @@ ColumnLayout {
                     // as the bar's and the notch's, round 23). "AC power" is
                     // words, so DigitText keeps it in the font.
                     DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
-                    ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
+                    // Held at the limit: the tick in the capsule says it.
+                    ShellText { visible: !PowerService.limitReached; text: PowerService.stateLabel; role: "small"; muted: true }
                 }
             }
             ShellText { visible: PowerService.remainingLabel.length > 0; text: PowerService.remainingLabel; muted: true }
@@ -47,12 +48,11 @@ ColumnLayout {
                 text: PowerService.device ? "Battery health " + Math.round(PowerService.device.healthPercentage) + "%" : ""  // digits: font - inside words
                 role: "small"; muted: true
             }
-            // The limit while it is not what the state line already says
-            // ("Charge limit 80% reached" on the charger): charging towards
-            // it, or running down from it.
+            // The limit itself is the tick in the capsule (round 24); only
+            // a full charge this once is said.
             ShellText {
-                visible: (PowerService.chargeLimit.active && !PowerService.pendingCharge) || PowerService.chargeOnceActive
-                text: PowerService.chargeOnceActive ? "Charging to 100% this once" : PowerService.chargeLimitLabel
+                visible: PowerService.chargeOnceActive
+                text: "Charging to 100% this once"
                 role: "small"; muted: true
             }
         }

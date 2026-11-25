@@ -530,6 +530,8 @@ ColumnLayout {
                     large: true
                     glyph: PowerService.icon
                     level: PowerService.percent / 100
+                    // The charge limit as a tick (round 24).
+                    mark: PowerService.chargeLimit.active ? PowerService.chargeLimit.end / 100 : -1
                     fillColor: PowerService.charging ? Colors.positiveFill
                         : PowerService.low ? Colors.danger : Colors.accentFill
                 }

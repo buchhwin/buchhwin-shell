@@ -47,7 +47,7 @@ ColumnLayout {
         // page: a state colour only when there is a state to show.
         RowLayout {
             spacing: Metrics.spaceMd
-            BatteryIcon { size: Metrics.iconXl }
+            BatteryIcon { size: Metrics.iconXl; showLimit: true }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
@@ -56,7 +56,8 @@ ColumnLayout {
                 // the capsule by its rule (Typography.besideCapsule, round
                 // 23). "AC power" is words, so DigitText keeps it in the font.
                 DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize }
-                ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
+                // Held at the limit: the tick in the capsule says it.
+                ShellText { visible: !PowerService.limitReached; text: PowerService.stateLabel; role: "small"; muted: true }
             }
             ShellText {
                 visible: PowerService.device !== null && PowerService.device.healthPercentage > 0

@@ -17,6 +17,9 @@ Item {
     // `large` and `glyph`), for the battery tile beside the sliders.
     property bool large: false
     property string glyph: ""
+    // A mark on the bar at this share (0..1), -1 for none: the battery's
+    // charge limit, in place of a line of words that said it (round 24).
+    property real mark: -1
     implicitWidth: Metrics.sliderWidth
     implicitHeight: large ? Metrics.sliderTrackLarge : slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
 
@@ -40,6 +43,17 @@ Item {
             glyph: root.glyph
             size: Metrics.iconSm
             color: Colors.labelOn(fill.color)
+        }
+        // Through the bar, in the text's ink: it reads on the track and on
+        // the fill alike, also where the fill ends at it.
+        Rectangle {
+            visible: root.mark > 0 && root.mark < 1
+            width: Metrics.focusBorderWidth
+            height: parent.height - Metrics.spaceSm
+            radius: width / 2
+            x: Math.round(parent.width * root.mark - width / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            color: Colors.text
         }
     }
 }
