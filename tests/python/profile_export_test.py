@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as temp:
         "drives": {"autoOpen": True},
         "terminal": {"alacrittyDaemon": False, "fontSize": 12, "opacity": 0.8},
         "display": {"x11Scale": 1.5},
-        "notch": {"headerAdopted": True, "bodyHeight": 32},
+        "notch": {"bodyHeight": 32},
         "power": {"lowBatteryLevel": 20, "ac": {"lidAction": "nothing"}},
         "lock": {"fingerprint": "on", "showStatus": True},
     }
@@ -187,7 +187,6 @@ with tempfile.TemporaryDirectory() as temp:
           and "audio" not in profile["settings"],
           "a setting of a feature the shell no longer has is not shipped, by its key or its whole group")
     check("display" not in profile["settings"], "the screens are this machine's")
-    check(profile["settings"]["notch"] == {"bodyHeight": 32}, "a one-shot marker is this machine's files'")
     check("power" not in profile["settings"], "power - the lid, sleep, the battery - is this machine's")
     check(profile["settings"]["lock"] == {"showStatus": True}, "and so is the fingerprint reader, the rest of the lock screen is not")
     check("autoLocate" not in weather, "asking where this machine is goes with the place")

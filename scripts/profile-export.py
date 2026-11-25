@@ -51,7 +51,7 @@ SESSION = "buchhwin-shell"
 # tests/python/profile_export_test.py holds the two lists together), and this
 # may leave out more.
 DROP = {
-    "configVersion", "notch.headerAdopted", "desktop.quickSizesAdopted",
+    "configVersion",
     "onboarding",
     "colorPicker.history",
     "weather.locationName", "weather.lat", "weather.lon", "weather.autoLocate",
