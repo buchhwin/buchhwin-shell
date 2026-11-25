@@ -29,9 +29,9 @@ ShellRoot {
 
         // ---- the surface ---------------------------------------------------
         const d = L.defaultLock()
-        T.eq(types(d), ["clock", "date", "media"], "what a fresh lock screen carries")
+        T.eq(types(d), ["clock", "date"], "what a fresh lock screen carries (no player: it is added by hand)")
         T.ok(L.lockItems(d).every(item => item.id.indexOf("lock-") === 0), "its ids are its own")
-        T.eq(sizes(d), [[2, 5], [2, 1], [2, 2]], "and each starts at its catalogue size")
+        T.eq(sizes(d), [[2, 5], [2, 1]], "and each starts at its catalogue size")
         T.eq(types(L.sanitizeLock(null)), types(d), "a missing surface is the default one")
         T.eq(types(L.sanitizeLock({ lock: [] })), types(d), "and so is an empty one")
 
@@ -43,9 +43,9 @@ ShellRoot {
 
         // ---- the operations ------------------------------------------------
         const id0 = L.lockItems(d)[0].id
-        T.eq(types(L.moveLockItemTo(d, id0, 2)), ["date", "media", "clock"], "an item moves")
-        T.eq(types(L.removeLockItem(d, id0)), ["date", "media"], "and can be taken off")
-        T.eq(types(L.addLockItem(d, "weather")), ["clock", "date", "media", "weather"],
+        T.eq(types(L.moveLockItemTo(d, id0, 1)), ["date", "clock"], "an item moves")
+        T.eq(types(L.removeLockItem(d, id0)), ["date"], "and can be taken off")
+        T.eq(types(L.addLockItem(d, "weather")), ["clock", "date", "weather"],
              "and put back at the end")
         T.eq(types(L.addLockItem(d, "password")), types(d),
              "a type the catalogue does not know is refused")

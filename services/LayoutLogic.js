@@ -1420,7 +1420,7 @@ const DASHBOARD = {
 // notch (shell/lock/LockNotch.qml).
 const LOCK = {
     zone: "lock",
-    defaults: ["clock", "date", "media"],
+    defaults: ["clock", "date"],
     sizeOf: LockCatalogue.size,
     leastOf: LockCatalogue.minSize,
     knows: LockCatalogue.isKnown
