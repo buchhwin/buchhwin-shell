@@ -709,8 +709,12 @@ Item {
                     id: placeholderGlyph
                     anchors.verticalCenter: parent.verticalCenter
                     text: box.entry.icon
+                    // Alone, the glyph is the empty state: dim (round 24).
+                    color: placeholderText.visible ? Colors.notchText : Colors.notchSubtleText
                 }
                 NotchText {
+                    id: placeholderText
+                    visible: text.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     // Ends in "…" inside the cell rather than at its clip.
                     width: Math.min(implicitWidth, Math.max(0, placeholderRow.parent.width
@@ -858,8 +862,11 @@ Item {
                     id: emptyGlyph
                     anchors.verticalCenter: parent.verticalCenter
                     text: widgetBox.entry ? widgetBox.entry.icon : ""
+                    color: emptyLabel.visible ? Colors.notchText : Colors.notchSubtleText
                 }
                 NotchText {
+                    id: emptyLabel
+                    visible: text.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, Math.max(0, emptyRow.parent.width
                         - emptyGlyph.implicitWidth - emptyRow.spacing))

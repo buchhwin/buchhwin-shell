@@ -101,16 +101,18 @@ function statusItems(state) {
 // field that reads as broken - unless the item asks for exactly that
 // (`hidesEmpty`). `facts`: `weather` (WeatherService.status) and
 // `workspaceEmpty` (no window on the focused workspace). Anything else keeps
-// `fallback`, its name.
+// `fallback`, its name. Empty where the block's glyph alone says it (round
+// 24): a cloud with no place, a calendar with no events - the cell then
+// draws the glyph dim and no words.
 function emptyText(type, facts, fallback) {
     const f = facts || {}
     if (type === "weather") {
         return f.weather === "disabled" ? "Weather off"
-            : f.weather === "noLocation" ? "No location"
+            : f.weather === "noLocation" ? ""
             : f.weather === "error" ? "No forecast"
             : "Loading …"
     }
-    if (type === "events" || type === "calendarSummary") return "No events"
+    if (type === "events" || type === "calendarSummary") return ""
     if (type === "media" || type === "nowPlaying") return "Nothing playing"
     if (type === "activeWindow") return f.workspaceEmpty === true ? "Empty workspace" : "No window"
     return String(fallback || type || "")

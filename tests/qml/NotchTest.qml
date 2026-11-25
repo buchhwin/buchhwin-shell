@@ -528,12 +528,12 @@ ShellRoot {
         T.eq(N.delay(N.optionNumber("openDelay", "1000"), N.OPEN_DELAY), 1000, "what is stored is what the notch uses")
 
         // ---- what an empty overview cell says ------------------------------
-        T.eq(N.emptyText("weather", { weather: "noLocation" }, "Weather"), "No location", "weather without a place")
+        T.eq(N.emptyText("weather", { weather: "noLocation" }, "Weather"), "", "weather without a place: the glyph alone")
         T.eq(N.emptyText("weather", { weather: "disabled" }, "Weather"), "Weather off", "weather switched off")
         T.eq(N.emptyText("weather", { weather: "error" }, "Weather"), "No forecast", "no forecast to be had")
         T.eq(N.emptyText("weather", { weather: "loading" }, "Weather"), "Loading …", "on its way")
-        T.eq(N.emptyText("events", {}, "Events"), "No events", "a day without events")
-        T.eq(N.emptyText("calendarSummary", {}, "Events"), "No events", "the events widget too")
+        T.eq(N.emptyText("events", {}, "Events"), "", "a day without events: the glyph alone")
+        T.eq(N.emptyText("calendarSummary", {}, "Events"), "", "the events widget too")
         T.eq([N.emptyText("media", {}, "Media"), N.emptyText("nowPlaying", {}, "Playback")],
              ["Nothing playing", "Nothing playing"], "the media block and the Playback widget")
         T.eq(N.emptyText("activeWindow", { workspaceEmpty: true }, "Active window"), "Empty workspace", "nothing open here")
