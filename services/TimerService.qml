@@ -135,12 +135,26 @@ Singleton {
         if (plan.sound) Quickshell.execDetached(Logic.soundCommand(Logic.ALARM_SOUND))
     }
 
+    // Under the session lock the countdown is seen nowhere, and its second
+    // redrew the notch's chip for nobody: the tick waits for the first end
+    // instead, and the unlock and a jump of the wall clock (a resume, which
+    // this monotonic wait slept through) read the time again at once.
+    readonly property bool lockedQuiet: sessionSide && LockStateService.locked
+    readonly property real lockedWait: runs.length ? Math.max(1000, Math.min(2147483000, runs[0].endsAt - now + 50)) : 1000
     Timer {
-        interval: 1000
+        interval: root.lockedQuiet ? root.lockedWait : 1000
         repeat: true
         running: root.loaded && root.runs.length > 0
         triggeredOnStart: true
         onTriggered: root.tick()
+    }
+    Connections {
+        target: root.runs.length ? LockStateService : null
+        function onLockedChanged() { if (!LockStateService.locked) root.tick() }
+    }
+    Connections {
+        target: root.lockedQuiet && root.runs.length ? WallClock : null
+        function onJumped() { root.tick() }
     }
 
     // ---- kept across a restart ---------------------------------------------------

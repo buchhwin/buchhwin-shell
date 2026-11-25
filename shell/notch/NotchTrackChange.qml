@@ -57,7 +57,7 @@ QtObject {
             const hold = Media.trackHold(now - announcer.lastChangeAt, Metrics.notchTrackSettle, Metrics.notchTrackBurst)
             announcer.lastChangeAt = now
             settle.stop()
-            if (!announcer.armed || !announcer.title.length) return
+            if (!announcer.armed || !announcer.title.length || LockStateService.locked) return
             settle.interval = hold
             settle.restart()
         }
@@ -65,7 +65,7 @@ QtObject {
 
     property Timer settle: Timer {
         onTriggered: {
-            if (!Media.announceTrack(MprisService.playing, announcer.title)) return
+            if (LockStateService.locked || !Media.announceTrack(MprisService.playing, announcer.title)) return
             const focused = PanelService.focusedScreen()
             announcer.screenName = focused ? focused.name : ""
             announcer.showing = true
@@ -77,6 +77,20 @@ QtObject {
         interval: Animations.startupQuiet
         running: true
         onTriggered: announcer.armed = true
+    }
+
+    // Under the session lock nobody sees the notch: no track is announced
+    // (each was a morph open, a cover load, a hold and a morph closed behind
+    // the lock, a playlist's worth overnight), and one on show goes. The
+    // unlock announces nothing old; the next new track shows as ever.
+    property Connections lock: Connections {
+        target: LockStateService
+        function onLockedChanged() {
+            if (!LockStateService.locked) return
+            settle.stop()
+            hide.stop()
+            announcer.showing = false
+        }
     }
 
     property Timer hide: Timer {

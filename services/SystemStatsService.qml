@@ -113,11 +113,13 @@ Singleton {
     Timer { id: processSoon; interval: 500; onTriggered: root.readProcesses() }
 
     // One tick for all: the meters', the sensors' and the network's reads
-    // land together.
+    // land together. None under the session lock: the desktop's meters and
+    // a panel left open read /proc every 2 s for nobody (LockStateService);
+    // they are 2 s behind after the unlock at most.
     Timer {
         interval: 2000
         repeat: true
-        running: root.trackers > 0 || root.sensorTrackers > 0 || root.networkTrackers > 0
+        running: (root.trackers > 0 || root.sensorTrackers > 0 || root.networkTrackers > 0) && !LockStateService.locked
         onTriggered: {
             if (root.trackers > 0) root.sample()
             if (root.sensorTrackers > 0) root.sampleSensors()
@@ -213,7 +215,7 @@ Singleton {
     Timer {
         interval: 3000
         repeat: true
-        running: root.processTrackers > 0
+        running: root.processTrackers > 0 && !LockStateService.locked
         onTriggered: root.readProcesses()
     }
 }

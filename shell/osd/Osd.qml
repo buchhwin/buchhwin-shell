@@ -51,7 +51,7 @@ PanelWindow {
     property bool showing: false
 
     function show(nextKind) {
-        if (!armed || !SettingsService.value("desktop.osd")) return
+        if (!armed || !SettingsService.value("desktop.osd") || LockStateService.locked) return
         if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes)) return
         const notchState = NotchService.states[screenName]
         if (Logic.overviewShows(nextKind, !!(notchState && notchState.expanded), NotchService.expandedTypes)) return
@@ -63,7 +63,7 @@ PanelWindow {
     // A message is the answer to something the user just pressed, so it shows
     // even while a panel is open and without waiting for the arming timer.
     function showMessage(text, glyph) {
-        if (!SettingsService.value("desktop.osd")) return
+        if (!SettingsService.value("desktop.osd") || LockStateService.locked) return
         message = text
         messageIcon = glyph
         kind = "message"
@@ -207,6 +207,16 @@ PanelWindow {
         onTriggered: {
             if (window.kind === "mic" && AudioService.talking) restart()
             else window.showing = false
+        }
+    }
+    // Under the session lock nobody sees it: a volume key, a charger or a
+    // toast shows nothing there, and one on show goes as the lock comes.
+    Connections {
+        target: LockStateService
+        function onLockedChanged() {
+            if (!LockStateService.locked) return
+            hideTimer.stop()
+            window.showing = false
         }
     }
     // Ignore the initial values reported while services start.

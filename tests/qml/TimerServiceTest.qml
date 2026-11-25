@@ -104,6 +104,14 @@ ShellRoot {
             T.eq([kept.boot, kept.runs.map(item => item.kind + ":" + item.total)], [boot, ["focus:300"]],
                  "timer.json holds what runs, with the boot")
             TimerService.start(600)
+            // Under the session lock the tick waits for the first end (the
+            // focus session's, about five minutes), not a second.
+            T.eq(TimerService.lockedQuiet, false, "unlocked: the tick is a second's")
+            LockStateService.locked = true
+            T.eq(TimerService.lockedQuiet, true, "locked: quiet")
+            T.ok(TimerService.lockedWait > 250000 && TimerService.lockedWait <= 300050,
+                 "the wait runs to the first end (" + TimerService.lockedWait + " ms)")
+            LockStateService.locked = false
             T.eq([TimerService.kind, TimerService.stopTimer(), TimerService.runs.map(item => item.kind)],
                  ["focus", true, ["focus"]], "\"Timer: stop\" stops the timer, not the session shown for ending first")
             T.eq([TimerService.stopTimer(), root.stoppedKinds.slice(-2)], [true, ["timer", "focus"]],

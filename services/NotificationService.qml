@@ -41,7 +41,8 @@ Singleton {
     property var popups: []
     // The popup the notch shows, when the notch is the display: the newest
     // (Logic.notchPick). The popup stack and the notch's click both ask here.
-    readonly property var notchPopup: Logic.notchPick(popups)
+    // None under the lock (sessionLocked).
+    readonly property var notchPopup: sessionLocked ? null : Logic.notchPick(popups)
     // The notifications that came while the centre was closed, by id
     // (id -> true), and the count of them still in the history. A muted
     // app's are never marked: it was silenced, so it does not light the bell
@@ -83,6 +84,22 @@ Singleton {
     // notices (IPC `notifications notice`). The lock screen's process shows
     // none and asks nothing for them.
     readonly property bool popupsHere: !LockLogic.lockProcess(Quickshell)
+    // Under the session lock nobody sees a popup, and each one that came
+    // used to be built, mapped and animated behind it - a chat left open
+    // overnight, a playlist's track notices. While locked a notification
+    // goes to the history and counts as unread, and plays its sound, as
+    // before; only its popup is not queued (Logic.popsUnderLock: an urgent
+    // one is, and waits unseen for the unlock, as it would wait on screen).
+    // The popups up when the lock comes go with it, an urgent one excepted,
+    // so the unlock brings back no burst of stale ones; the stack and the
+    // notch show nothing until then. The shell's own notices likewise.
+    readonly property bool sessionLocked: LockStateService.locked
+    onSessionLockedChanged: {
+        if (!sessionLocked) return
+        const kept = Logic.underLock(popups, item => isCritical(item))
+        if (!Logic.sameSequence(kept, popups)) popups = kept
+        heldPopup = null
+    }
     // While the screen is shared (Settings > Notifications, on by default): an
     // Outlook preview or a chat popup landed on the shared screen in front of
     // everyone in the call. What a share is, and why not Hyprland's
@@ -216,7 +233,7 @@ Singleton {
         const state = { suppressed: suppressed, dndMode: dndMode, dndBy: dndBy }
         const show = Logic.shouldPopup(state, critical, rule)
         const up = popups.indexOf(notification) >= 0
-        const next = Logic.requeue(popups, notification, show, maxPopups)
+        const next = Logic.requeue(popups, notification, show && Logic.popsUnderLock(sessionLocked, critical), maxPopups)
         if (next !== popups) popups = next
         if (up) return
         playFor(notification, show)
@@ -259,6 +276,7 @@ Singleton {
         const it = options || {}
         const state = { suppressed: suppressed, dndMode: dndMode, dndBy: dndBy }
         if (!Logic.shouldPopup(state, it.urgent === true, it.force === true ? "always" : "default")) return null
+        if (!Logic.popsUnderLock(sessionLocked, it.urgent === true)) return null
         const notice = noticeComponent.createObject(root, {
             summary: String(it.summary || ""),
             body: String(it.body || ""),

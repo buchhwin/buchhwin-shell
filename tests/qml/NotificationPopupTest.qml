@@ -73,6 +73,16 @@ ShellRoot {
         T.ok(N.requeue(queued, "b", true, 3) === queued, "replaced while still up: the same queue, left alone")
         T.eq(N.requeue(queued, "c", true, 3), ["a", "b", "c"], "replaced after its popup went: back as the newest")
         T.ok(N.requeue(queued, "c", false, 3) === queued, "but not when it may not pop up now")
+
+        // Under the session lock only an urgent one is queued, and the lock
+        // takes the rest of the queue with it.
+        T.eq([N.popsUnderLock(false, false), N.popsUnderLock(true, false), N.popsUnderLock(true, true)],
+             [true, false, true], "unlocked every one, locked only an urgent one")
+        const urgent = name => name === "u"
+        T.eq(N.underLock(["a", "u", "b"], urgent), ["u"], "the lock keeps the urgent popup and lets the rest go")
+        const allUrgent = ["u"]
+        T.ok(N.underLock(allUrgent, urgent) === allUrgent, "nothing to let go: the same queue")
+        T.eq(N.underLock(null, urgent), [], "no queue: none")
         T.eq(N.requeue(["a", "b", "c"], "d", true, 3), ["b", "c", "d"], "within the limit")
         T.ok(N.requeue(queued, null, true, 3) === queued, "nothing replaced, nothing changed")
 

@@ -174,10 +174,12 @@ Singleton {
         return Logic.formatTime(seconds, reference)
     }
 
+    // Not under the session lock: a panel left open there moved its
+    // progress bar every second for nobody (LockStateService).
     Timer {
         interval: 1000
         repeat: true
-        running: root.trackers > 0 && root.playing
+        running: root.trackers > 0 && root.playing && !LockStateService.locked
         onTriggered: if (root.active) root.active.positionChanged()
     }
 

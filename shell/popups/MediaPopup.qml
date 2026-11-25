@@ -71,7 +71,8 @@ PopupPanel {
                     id: cover
                     anchors.fill: parent
                     source: MprisService.artUrl
-                    spinning: MprisService.playing
+                    // Standing still under the session lock, where nobody sees it.
+                    spinning: MprisService.playing && !LockStateService.locked
                 }
                 ShellIcon {
                     anchors.centerIn: parent

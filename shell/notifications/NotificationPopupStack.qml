@@ -131,8 +131,11 @@ PanelWindow {
 
     screen: targetScreen
     // Nothing until there is somewhere to be: a place worked out from a screen
-    // whose width is not known yet is the left-hand margin.
+    // whose width is not known yet is the left-hand margin. Nothing under
+    // the session lock either: an urgent popup waits there unseen
+    // (NotificationService.sessionLocked).
     visible: !inNotch && place !== null && NotificationService.popups.length > 0 && !PanelService.isOpen("notifications")
+        && !NotificationService.sessionLocked
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     // One pair of anchors for the surface's whole life; only the margins move.

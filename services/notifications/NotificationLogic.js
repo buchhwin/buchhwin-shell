@@ -242,6 +242,23 @@ function requeue(popups, notification, show, maxPopups) {
     return withPopup(list, notification, maxPopups)
 }
 
+// Under the session lock (NotificationService.sessionLocked) only an urgent
+// notification is queued as a popup: it would have stayed on screen until
+// closed, so it waits for the unlock instead; every other one would have
+// timed out behind the lock and is in the history. Unit tested.
+function popsUnderLock(locked, critical) {
+    return locked !== true || critical === true
+}
+
+// The popup queue as the lock comes: the urgent ones stay (popsUnderLock),
+// the rest go - they would run out unseen and came back as a burst of stale
+// cards at the unlock. The same queue when nothing goes. Unit tested.
+function underLock(popups, isCritical) {
+    const list = popups || []
+    const kept = list.filter(item => item && typeof isCritical === "function" && isCritical(item) === true)
+    return kept.length === list.length ? list : kept
+}
+
 // Whether a notification holds its picture itself: image data the sender
 // sent along, which Quickshell keeps for as long as the notification is
 // tracked and serves as image://qsimage/... An image path or an app icon is
