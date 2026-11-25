@@ -34,8 +34,24 @@ Singleton {
     property bool ticking: true
     signal jumped()
     // The current minute (seconds 0), for every binding that shows the time
-    // or the day: it changes once a minute, on the minute.
-    readonly property date minute: minuteClock.date
+    // or the day: it changes once a minute, on the minute. In the desktop
+    // shell it holds while the session is locked (LockStateService) and
+    // catches up as the lock goes: nobody sees those clocks then, and each
+    // minute drew a frame in every surface that shows one (the notch's strip
+    // on each screen, clock and date widgets). The lock screen's own process
+    // never holds it.
+    readonly property date minute: shownMinute
+    // The minute that goes on under the lock too, for what acts on the time
+    // rather than shows it (NightLightService's schedule).
+    readonly property date now: minuteClock.date
+    property date shownMinute
+    Binding {
+        target: root
+        property: "shownMinute"
+        value: minuteClock.date
+        when: !LockStateService.locked
+        restoreMode: Binding.RestoreNone
+    }
 
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
     // The wall clock at the last tick (or kick), in ms.

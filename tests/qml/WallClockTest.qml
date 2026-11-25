@@ -46,6 +46,17 @@ ShellRoot {
         const shown = WallClock.minute
         T.ok(shown instanceof Date && shown.getSeconds() === 0 && Math.abs(Date.now() - shown.getTime()) < 61000,
              "WallClock.minute is the current minute")
+        T.eq(WallClock.minute.getTime(), WallClock.now.getTime(), "unlocked, the shown minute is the one going on")
+
+        // Under the lock the shown minute holds (nobody sees the clocks) and
+        // catches up at the unlock; `now` goes on (the night light's schedule).
+        LockStateService.locked = true
+        const before = new Date(WallClock.now.getTime() - 5 * minute)
+        WallClock.shownMinute = before
+        T.eq(WallClock.minute.getTime(), before.getTime(), "locked: the minute holds what it showed")
+        T.ok(WallClock.now.getTime() > before.getTime(), "locked: now goes on")
+        LockStateService.locked = false
+        T.eq(WallClock.minute.getTime(), WallClock.now.getTime(), "unlocked: the minute catches up at once")
 
         // One kick is one jump (round 23). A minute clock re-armed on a
         // minute it has not shown yet ticks inside the kick's toggle; the

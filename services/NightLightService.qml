@@ -16,8 +16,9 @@ Singleton {
     readonly property string end: SettingsService.value("nightLight.end")
     // Only the schedule asks the time: a minute's work all session long for
     // a night light that is off or on its own (round 21), now the shared
-    // minute (WallClock) rather than a clock of its own.
-    readonly property bool scheduled: mode === "schedule" && Logic.scheduleActive(start, end, WallClock.minute)
+    // minute (WallClock) rather than a clock of its own - the one that goes
+    // on under the lock (WallClock.now): the screen shows the lock then.
+    readonly property bool scheduled: mode === "schedule" && Logic.scheduleActive(start, end, WallClock.now)
     // The weather's place only for "sun": read in any mode, it built the
     // weather service (and the network one behind it) at every start for a
     // night light that is off by default (round 21).
