@@ -204,11 +204,14 @@ Singleton {
     readonly property color lockShade: Qt.rgba(0, 0, 0, 0.12)
     readonly property color lockText: "#f5f6f8"
     readonly property color lockClock: "#ffffff" // style: the lock clock is white on the capture in every look
-    // How much of a font digit of the lock clock shows, top to bottom (the
-    // alpha; LockClock's mask): glass that is nearly white above and lets the
-    // capture through below.
-    readonly property color lockClockGlassTop: Qt.rgba(1, 1, 1, 0.76)
-    readonly property color lockClockGlassBottom: Qt.rgba(1, 1, 1, 0.33)
+    // The white over the lock clock's glass, top to bottom (LockClock): the
+    // glass is lit from above - nearly white at the top, the capture's hue
+    // showing more towards the bottom.
+    readonly property color lockClockGlassTop: Qt.rgba(1, 1, 1, 0.5)
+    readonly property color lockClockGlassBottom: Qt.rgba(1, 1, 1, 0.22)
+    // The shine along the inside of the glass digits' outline, top to bottom.
+    readonly property color lockClockRimTop: Qt.rgba(1, 1, 1, 0.95)
+    readonly property color lockClockRimBottom: Qt.rgba(1, 1, 1, 0.35)
     readonly property color lockMuted: Qt.rgba(1, 1, 1, 0.72)
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
     readonly property color lockButton: Qt.rgba(1, 1, 1, 0.24)

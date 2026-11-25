@@ -8,6 +8,7 @@ Item {
     property string value: "0"
     property font font
     property color color: Colors.lockClock
+    property int renderType: Typography.renderType
     implicitWidth: metrics.advanceWidth
     implicitHeight: metrics.height
     clip: true
@@ -36,7 +37,7 @@ Item {
         font: root.font
         color: root.color
         textFormat: Text.PlainText
-        renderType: Typography.renderType
+        renderType: root.renderType
         opacity: 0
     }
     Text {
@@ -47,7 +48,7 @@ Item {
         font: root.font
         color: root.color
         textFormat: Text.PlainText
-        renderType: Typography.renderType
+        renderType: root.renderType
     }
 
     ParallelAnimation {

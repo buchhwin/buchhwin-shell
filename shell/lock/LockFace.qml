@@ -70,6 +70,7 @@ Item {
         source: root.backdrop
     }
     MultiEffect {
+        id: backdropGlass
         anchors.fill: parent
         source: shot
         visible: shot.status === Image.Ready
@@ -277,6 +278,8 @@ Item {
             // itself - the default arrangement showed the date twice.
             LockClock {
                 anchors.centerIn: parent
+                backdrop: backdropGlass
+                frame: lockGrid
                 time: WallClock.minute
                 pixelSize: LockLogic.clockSize(parent.width, parent.height)
             }
