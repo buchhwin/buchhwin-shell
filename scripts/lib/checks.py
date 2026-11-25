@@ -2,15 +2,15 @@
 """Static repository checks for buchhwin-shell.
 
   checks.py json              validate every JSON file in config/ and tests/fixtures/
-  checks.py binds             duplicate Hyprland key combinations, two keys for one
-                              shell action, and the conf and Lua binding different keys
+  checks.py binds             duplicate Hyprland key combinations and two keys for one
+                              shell action in hyprland.lua
   checks.py style [--strict]  report hardcoded style values outside theme/ and the raw accent as a fill
   checks.py handlers          signal handlers using injected parameters, and
                               Connections handlers that match no signal
   checks.py icons             glyphs written out although theme/Icons.qml names them
   checks.py ipc               a property declared inside an IpcHandler, which cannot
                               cross IPC (Quickshell logs "Type QVariant cannot be used")
-  checks.py hypr              hyprland.conf, hyprland.lua and HyprAnimations.js drifting apart
+  checks.py hypr              hyprland.lua and HyprAnimations.js drifting apart
   checks.py reserved          names Qt 6.9's QML parser refuses
   checks.py plaintext         a raw Text in shell/ without textFormat (AutoText renders
                               markup in a string and fetches an <img> it names)
@@ -71,35 +71,6 @@ def normalize_combo(mods, key):
 # binding whose whole command is the call counts - a key that adjusts the
 # backlight and then asks the shell to re-read it shares that tail on purpose.
 IPC_CALL = re.compile(r"^\s*quickshell\s+--path\s+\S+\s+ipc\s+call\s+(.+?)\s*$")
-BIND_LINE = re.compile(r"^\s*bind([a-z]*)\s*=\s*(.*)$")
-
-
-def conf_bind(line):
-    """(flags, mods, key, dispatcher, argument) of a bind line, or None.
-
-    The `d` flag puts a description between the key and the dispatcher, so
-    the field a dispatcher sits in is not fixed: `bindd = SUPER, D, Launcher,
-    exec, ...` has its `exec` fourth, not third, and a reader that counted to
-    three took the description for the dispatcher and saw no action at all.
-    """
-    match = BIND_LINE.match(line)
-    if not match:
-        return None
-    flags, rest = match.groups()
-    described = "d" in flags
-    parts = [part.strip() for part in rest.split(",", 3 + described)]
-    if len(parts) < 3 + described:
-        return None
-    dispatcher = parts[2 + described]
-    argument = parts[3 + described] if len(parts) > 3 + described else ""
-    return flags, parts[0], parts[1], dispatcher, argument
-
-
-def ipc_action(line):
-    bind = conf_bind(line)
-    if bind is None or bind[3] != "exec":
-        return None
-    return ipc_action_of(bind[4])
 
 
 def ipc_action_of(command):
@@ -111,44 +82,7 @@ def ipc_action_of(command):
     return re.sub(r"\s+", " ", match.group(1).split("||", 1)[0]).strip()
 
 
-SUBMAP_LINE = re.compile(r"^\s*submap\s*=\s*(\S+)\s*$")
-
-
-def global_action_of(argument):
-    """`global, buchhwin:audio.talk` (a conf bind on the shell's global
-    shortcut) -> "audio talk", the action as ShellShortcuts names it."""
-    match = re.fullmatch(r"\s*buchhwin:(\S+)\s*", argument or "")
-    return match.group(1).replace(".", " ") if match else None
-
-
-def conf_binds():
-    """[(namespace, combo, action, where)] for every bind in hypr/*.conf."""
-    found = []
-    for conf in sorted((ROOT / "hypr").glob("*.conf")):
-        # A bind between `submap = NAME` and `submap = reset` is that
-        # submap's, a key of its own: the keyboard passthrough's way out is
-        # the key that leads into it.
-        submap = ""
-        for number, line in enumerate(conf.read_text().splitlines(), 1):
-            code = line.split("#", 1)[0]
-            entered = SUBMAP_LINE.match(code)
-            if entered:
-                submap = "" if entered.group(1) == "reset" else entered.group(1)
-                continue
-            bind = conf_bind(code)
-            if bind is None:
-                continue
-            flags, mods, key, dispatcher, argument = bind
-            combo = normalize_combo(mods, key)
-            # Mouse bindings (bindm) live in a separate namespace from key presses.
-            namespace = ("mouse" if "m" in flags else "key",) + combo + ((submap,) if submap else ())
-            action = (ipc_action_of(argument) if dispatcher == "exec"
-                      else global_action_of(argument) if dispatcher == "global" else None)
-            found.append((namespace, combo, action, f"{conf.name}:{number}"))
-    return found
-
-
-# ---- the same bindings, in the Lua dialect ---------------------------------
+# ---- the bindings, as hyprland.lua writes them ------------------------------
 # `hl.bind(keyFor("SUPER + D"), exec(ipc .. "launcher toggle"), { ... })`, and
 # inside `for i = 1, 9 do ... end` a combo of `"SUPER + " .. i`. Every call is
 # read as text, never run: the first argument is the combo, the second is the
@@ -233,7 +167,8 @@ def lua_binds(text):
     loops = [(match.start(4), match.end(4), match.group(1), int(match.group(2)), int(match.group(3)))
              for match in LUA_FOR.finditer(source)]
     # The binds made inside `hl.define_submap("NAME", function() ... end)`
-    # are that submap's, as in the conf dialect.
+    # are that submap's, a key of its own: the keyboard passthrough's way
+    # out is the key that leads into it.
     submaps = []
     for match in re.finditer(r"\bhl\.define_submap\s*\(\s*\"([^\"]+)\"", source):
         start = source.index("(", match.start())
@@ -274,7 +209,7 @@ def lua_binds(text):
 
 
 def _bind_problems(binds):
-    """Duplicate combos and two combos for one shell action, in one dialect."""
+    """Duplicate combos and two combos for one shell action."""
     seen = {}
     actions = {}
     problems = []
@@ -290,35 +225,6 @@ def _bind_problems(binds):
         else:
             actions[action] = where
     return problems, seen, actions
-
-
-# Keys the Lua dialect sends to the shell while the conf dialect runs the
-# backend itself: an IPC client per repeat would cost more there than the
-# backend (wpctl), so the two differ on purpose.
-CONF_RUNS_BACKEND = {"audio up", "audio down", "audio mute"}
-
-
-def bind_drift(conf, lua):
-    """The two dialects binding different keys, or one key to different actions.
-
-    The Lua's nine-workspace loop is two `hl.bind` lines for eighteen bindings,
-    which is why a count of the calls (60) never matched a count of the conf
-    lines (76); expanded, the sets are the same and this holds them so.
-    """
-    problems = []
-    conf_keys = {namespace: where for namespace, _, _, where in conf}
-    lua_keys = {namespace: where for namespace, _, _, where in lua}
-    for namespace in sorted(set(conf_keys) - set(lua_keys)):
-        problems.append(f"{' + '.join(filter(None, namespace[1:]))}: bound only in the conf ({conf_keys[namespace]})")
-    for namespace in sorted(set(lua_keys) - set(conf_keys)):
-        problems.append(f"{' + '.join(filter(None, namespace[1:]))}: bound only in the Lua ({lua_keys[namespace]})")
-    conf_actions = {namespace: action for namespace, _, action, _ in conf}
-    for namespace, _, action, where in lua:
-        if namespace in conf_actions and conf_actions[namespace] != action:
-            if conf_actions[namespace] is None and action in CONF_RUNS_BACKEND:
-                continue
-            problems.append(f"{' + '.join(filter(None, namespace[1:]))}: conf calls {conf_actions[namespace]!r}, Lua calls {action!r} ({where})")
-    return problems
 
 
 def registered_shortcuts():
@@ -382,10 +288,9 @@ def shortcut_problems(lua_text):
         parts = action.split()
         if len(parts) < 2 or parts[1] not in functions.get(parts[0], set()):
             problems.append(f"hyprland.lua:{line}: shell(\"{action}\") names no IpcHandler function in shell.qml")
-        # The Lua dialect's key reaches the shell as a global shortcut, which
-        # shell.qml answers through `shortcutTargets`: a handler that is not
-        # in it logs "unknown shortcut" and the key does nothing, while the
-        # conf dialect's `ipc call` of the same key works.
+        # The key reaches the shell as a global shortcut, which shell.qml
+        # answers through `shortcutTargets`: a handler that is not in it logs
+        # "unknown shortcut" and the key does nothing.
         elif parts[0] not in ids or targets.get(parts[0]) != ids[parts[0]]:
             problems.append(f"hyprland.lua:{line}: shell(\"{action}\"): the IpcHandler \"{parts[0]}\" is not in "
                             "shell.qml's shortcutTargets under its id")
@@ -393,17 +298,12 @@ def shortcut_problems(lua_text):
 
 
 def check_binds():
-    conf = conf_binds()
     lua_text = (ROOT / "hypr" / "hyprland.lua").read_text()
-    lua = lua_binds(lua_text)
-    problems, seen, actions = _bind_problems(conf)
+    problems, seen, actions = _bind_problems(lua_binds(lua_text))
     problems += shortcut_problems(lua_text)
-    lua_problems, lua_seen, lua_actions = _bind_problems(lua)
-    problems += lua_problems
-    problems += bind_drift(conf, lua)
     for problem in problems:
         print(problem)
-    print(f"checked {len(seen)} conf and {len(lua_seen)} Lua bindings, {len(actions)} and {len(lua_actions)} shell actions")
+    print(f"checked {len(seen)} bindings and {len(actions)} shell actions")
     return len(problems)
 
 
@@ -941,71 +841,21 @@ def check_ipc():
     return failed
 
 
-# ---- Hyprland: two dialects and a runtime copy of the same numbers ----------
-# hypr/hyprland.conf and hypr/hyprland.lua are the same session written twice,
-# and services/hypr/HyprAnimations.js is a third copy of the animation table
-# that the shell re-emits when the animation mode changes. Nothing held them
-# together: `--verify-config` only says each file parses on its own.
+# ---- Hyprland: the config and the shell's runtime copy of its numbers -------
+# services/hypr/HyprAnimations.js is a second copy of hyprland.lua's animation
+# table that the shell re-emits when the animation mode changes, and
+# Metrics.windowGap a copy of its outer gap. Nothing held them together:
+# `--verify-config` only says the file parses. Beside that, every panel's
+# place in the no_anim layer rule and the hidden helpers' window rule.
 #
-# Deliberately narrow. Only the look-and-feel scalars and the animation table
-# are compared, because those are what a design change touches in one file and
-# forgets in the other. Bindings stay out of this one: checks.py binds reads
-# both dialects with a parser of their own and holds them to the same keys.
-#
-# `render` and `animations` are in the list because they were not: the frame
-# scheduling flag and the animations switch are the two settings the shell
-# itself re-emits at runtime, and neither was being compared.
+# The sections hyprland.lua's settings are read from (_hypr_lua).
 HYPR_SECTIONS = ("general", "decoration", "misc", "input", "dwindle", "xwayland", "render", "animations")
-# Legitimately different between the two files, with the reason.
-HYPR_ALLOWED = {
-    # The conf spells the nested blur/shadow blocks inline; the Lua nests them
-    # as tables and the flattener already agrees on the key, so nothing here
-    # yet. Kept as the place to put a difference that is meant.
-}
-
-
 def _hypr_number(text):
     try:
         value = float(text)
     except ValueError:
         return text.strip()
     return round(value, 4)
-
-
-def _hypr_conf(text):
-    """section:key -> value, plus animation:<leaf> and bezier:<name>."""
-    values = {}
-    stack = []
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line:
-            continue
-        if line.endswith("{"):
-            stack.append(line[:-1].strip())
-            continue
-        if line == "}":
-            if stack:
-                stack.pop()
-            continue
-        if "=" not in line:
-            continue
-        key, value = (part.strip() for part in line.split("=", 1))
-        if key == "animation":
-            parts = [part.strip() for part in value.split(",")]
-            # The speed is a number in both files but spelled `1` in one and
-            # `1.0` in the other; the style is text and stays as it is.
-            tail = [parts[1]] + [_fmt(parts[2])] + parts[3:] if len(parts) > 2 else parts[1:]
-            values["animation:" + parts[0]] = ",".join(tail)
-            continue
-        if key == "bezier":
-            parts = [part.strip() for part in value.split(",")]
-            values["bezier:" + parts[0]] = ",".join(_fmt(part) for part in parts[1:])
-            continue
-        if not stack or stack[0] not in HYPR_SECTIONS:
-            continue
-        path = ":".join(stack + key.replace("-", "_").split("."))
-        values[path] = _hypr_number(value)
-    return values
 
 
 def _fmt(text):
@@ -1046,7 +896,8 @@ def _strip_lua_comments(text):
 
 
 def _hypr_lua(source):
-    """The same map, from hl.config / hl.animation / hl.curve."""
+    """section:key -> value, plus animation:<leaf>, bezier:<name> and
+    spring:<name>, from hl.config / hl.animation / hl.curve."""
     text = _strip_lua_comments(source)
     values = {}
     for match in re.finditer(r"hl\.animation\(\{([^}]*)\}\)", text):
@@ -1054,9 +905,8 @@ def _hypr_lua(source):
         leaf = fields.get("leaf", "").strip('"')
         if not leaf:
             continue
-        # A leaf animates with a spring or a bezier; the Lua dialect may use
-        # either, the legacy one only beziers - hypr_drift leaves the curve
-        # out of the comparison and animation_drift holds each to the table.
+        # A leaf animates with a spring or a bezier; animation_drift holds
+        # it to the table's.
         curve = fields.get("spring", fields.get("bezier", "")).strip('"')
         parts = ["1" if fields.get("enabled") == "true" else "0",
                  _fmt(fields.get("speed", "0")), curve]
@@ -1130,31 +980,6 @@ def _lua_scalars(body, path, values):
     return values
 
 
-def _conf_layer_rules(text):
-    """layer:<namespace>:<property> -> value, from `layerrule = ...` lines."""
-    values = {}
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line.startswith("layerrule"):
-            continue
-        _, _, body = line.partition("=")
-        effect, _, match = body.partition(",")
-        namespace = re.search(r"namespace\s+(\S+)", match)
-        if not namespace:
-            continue
-        parts = effect.strip().split()
-        if not parts:
-            continue
-        name = parts[0]
-        value = " ".join(parts[1:])
-        if value in ("on", "true"):
-            value = "1"
-        elif value in ("off", "false"):
-            value = "0"
-        values[f"layer:{namespace.group(1)}:{name}"] = _fmt(value) if value else "1"
-    return values
-
-
 def _lua_layer_rules(text):
     """The same map, from hl.layer_rule."""
     values = {}
@@ -1175,24 +1000,6 @@ def _lua_layer_rules(text):
     return values
 
 
-def _conf_env(text):
-    """NAME -> value, from `env = NAME,VALUE` lines."""
-    values = {}
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        match = re.match(r"env\s*=\s*([^,\s]+)\s*,\s*(.*)$", line)
-        if match:
-            values[match.group(1)] = match.group(2).strip()
-    return values
-
-
-def _lua_env(source):
-    """The same map, from hl.env("NAME", "VALUE")."""
-    text = _strip_lua_comments(source)
-    return {match.group(1): match.group(2)
-            for match in re.finditer(r'hl\.env\(\s*"([^"]+)"\s*,\s*"([^"]*)"\s*\)', text)}
-
-
 def _rule_value(value):
     value = str(value).strip().strip('"')
     if value in ("on", "true", "yes"):
@@ -1200,27 +1007,6 @@ def _rule_value(value):
     if value in ("off", "false", "no"):
         return "false"
     return _fmt(value)
-
-
-def _conf_window_rules(text):
-    """name -> {field: value}, from `windowrule { ... }` blocks."""
-    rules = {}
-    fields = None
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if re.match(r"windowrule\s*\{$", line):
-            fields = {}
-            continue
-        if fields is None:
-            continue
-        if line == "}":
-            rules[fields.pop("name", f"unnamed-{len(rules)}")] = fields
-            fields = None
-            continue
-        if "=" in line:
-            key, value = (part.strip() for part in line.split("=", 1))
-            fields[key] = value if key == "name" else _rule_value(value)
-    return rules
 
 
 def _lua_window_rules(source):
@@ -1232,30 +1018,6 @@ def _lua_window_rules(source):
         fields = {key: _rule_value(value) for key, value in scalars.items() if key != "name"}
         rules[str(scalars.get("name", f"unnamed-{len(rules)}"))] = fields
     return rules
-
-
-def window_rule_drift(conf_rules, lua_rules):
-    """Messages for window rules the two dialects write differently."""
-    problems = []
-    for name in sorted(set(conf_rules) | set(lua_rules)):
-        if name not in lua_rules:
-            problems.append(f"window rule {name}: only in the conf dialect")
-        elif name not in conf_rules:
-            problems.append(f"window rule {name}: only in hyprland.lua")
-        elif conf_rules[name] != lua_rules[name]:
-            conf_fields, lua_fields = conf_rules[name], lua_rules[name]
-            for key in sorted(set(conf_fields) | set(lua_fields)):
-                if conf_fields.get(key) != lua_fields.get(key):
-                    problems.append(f"window rule {name}: {key} conf {conf_fields.get(key)!r} vs lua {lua_fields.get(key)!r}")
-    return problems
-
-
-def env_drift(conf_env, lua_env):
-    problems = []
-    for name in sorted(set(conf_env) | set(lua_env)):
-        if conf_env.get(name) != lua_env.get(name):
-            problems.append(f"env {name}: conf {conf_env.get(name)!r} vs lua {lua_env.get(name)!r}")
-    return problems
 
 
 # Panels animate themselves (ShellPanel's card fade and morph); Hyprland's
@@ -1295,8 +1057,8 @@ def _matches(pattern, text):
 
 # Helper windows the session keeps running but never shows: the shell skips
 # the classes in services/hypr/HiddenWindows.js, and the rule of this name
-# hides them in both dialects. A class in one list and not in the other is a
-# black window on workspace 1, or one the shell counts.
+# hides them. A class in one list and not in the other is a black window on
+# workspace 1, or one the shell counts.
 HIDDEN_RULE = "buchhwin-hidden-windows"
 
 
@@ -1305,57 +1067,33 @@ def hidden_window_classes(source):
     return re.findall(r'"([^"]+)"', match.group(1)) if match else []
 
 
-def hidden_window_problems(classes, conf_rules, lua_rules):
+def hidden_window_problems(classes, rules):
     problems = [] if classes else ["services/hypr/HiddenWindows.js: no classes read"]
-    for dialect, rules in (("hyprland.conf", conf_rules), ("hyprland.lua", lua_rules)):
-        rule = rules.get(HIDDEN_RULE)
-        if rule is None:
-            problems.append(f"{dialect}: no window rule {HIDDEN_RULE}")
-            continue
-        pattern = str(rule.get("match:class", ""))
-        for name in classes:
-            if not _matches(pattern, name):
-                problems.append(f"{dialect}: {HIDDEN_RULE} does not match {name} (HiddenWindows.js)")
+    rule = rules.get(HIDDEN_RULE)
+    if rule is None:
+        return problems + [f"hyprland.lua: no window rule {HIDDEN_RULE}"]
+    pattern = str(rule.get("match:class", ""))
+    for name in classes:
+        if not _matches(pattern, name):
+            problems.append(f"hyprland.lua: {HIDDEN_RULE} does not match {name} (HiddenWindows.js)")
     return problems
 
 
 def check_hypr():
-    conf = _hypr_conf((ROOT / "hypr" / "hyprland.conf").read_text())
-    lua = _hypr_lua((ROOT / "hypr" / "hyprland.lua").read_text())
-
-    # Layer rules, which this check could not see for a long time and which
-    # therefore drifted: `blur off` for the screen corners was written into the
-    # Lua dialect only, so a legacy session went on blurring every monitor on
-    # every frame behind four rounded corners - the very defect the comment
-    # beside that rule describes as fixed. They live in `windowrules.conf`,
-    # which `hyprland.conf` sources, so both files are read here.
-    conf_text = "\n".join((ROOT / "hypr" / name).read_text()
-                          for name in ("hyprland.conf", "windowrules.conf"))
     lua_text = (ROOT / "hypr" / "hyprland.lua").read_text()
-    conf.update(_conf_layer_rules(conf_text))
+    lua = _hypr_lua(lua_text)
     lua.update(_lua_layer_rules(lua_text))
-
-    problems = hypr_drift(conf, lua)
-
-    # What the settings above do not cover and nothing else compared: the
-    # environment both dialects set, the window rules (Citrix's dialogs, the
-    # hidden helpers), every panel's place in the no_anim rule, and the
-    # hidden classes the shell skips.
-    conf_env, lua_env = _conf_env(conf_text), _lua_env(lua_text)
-    problems += env_drift(conf_env, lua_env)
-    conf_rules, lua_rules = _conf_window_rules(conf_text), _lua_window_rules(lua_text)
-    problems += window_rule_drift(conf_rules, lua_rules)
+    rules = _lua_window_rules(lua_text)
     ids = panel_ids()
-    problems += no_anim_problems(ids, conf, "the conf dialect")
-    problems += no_anim_problems(ids, lua, "hyprland.lua")
+    problems = no_anim_problems(ids, lua, "hyprland.lua")
     hidden = hidden_window_classes((ROOT / "services" / "hypr" / "HiddenWindows.js").read_text())
-    problems += hidden_window_problems(hidden, conf_rules, lua_rules)
+    problems += hidden_window_problems(hidden, rules)
 
     # The shell's own copy of the animation table, which it re-emits when the
     # animation mode changes. A leaf that drifts here is a mode switch that
     # silently changes the look.
     source = (ROOT / "services" / "hypr" / "HyprAnimations.js").read_text()
-    problems += animation_drift(conf, source, lua)
+    problems += animation_drift(lua, source)
 
     # The shell's own copy of the compositor's outer gap. A surface that wants
     # room under itself reserves that much less, because Hyprland already
@@ -1365,15 +1103,14 @@ def check_hypr():
     match = re.search(r"readonly property int windowGap:\s*(\d+)", metrics)
     if not match:
         problems.append("theme/Metrics.qml: no windowGap")
-    elif "general:gaps_out" not in conf:
-        problems.append("hyprland.conf: no general:gaps_out for windowGap to match")
-    elif _fmt(conf["general:gaps_out"]) != _fmt(match.group(1)):
-        problems.append(f"windowGap: Metrics {match.group(1)} vs gaps_out {conf['general:gaps_out']}")
+    elif "general:gaps_out" not in lua:
+        problems.append("hyprland.lua: no general:gaps_out for windowGap to match")
+    elif _fmt(lua["general:gaps_out"]) != _fmt(match.group(1)):
+        problems.append(f"windowGap: Metrics {match.group(1)} vs gaps_out {lua['general:gaps_out']}")
 
     for problem in problems:
         print(problem)
-    print(f"compared {len(set(conf) | set(lua))} Hyprland settings, {len(set(conf_env) | set(lua_env))} env lines, "
-          f"{len(set(conf_rules) | set(lua_rules))} window rules and {len(ids)} panels across both dialects")
+    print(f"read {len(lua)} Hyprland settings, {len(rules)} window rules and {len(ids)} panels")
     return bool(problems)
 
 
@@ -1381,30 +1118,6 @@ def _without_curve(value):
     """An animation value without its curve: on, speed and style."""
     parts = str(value).split(",")
     return ",".join(parts[:2] + parts[3:])
-
-
-def hypr_drift(conf, lua):
-    """Keys the two parsed dialects disagree on, as messages.
-
-    Springs exist in the Lua dialect only, and a leaf's curve is the one
-    place the two are meant to differ (a spring there, its bezier stand-in
-    here); animation_drift holds each dialect's curve to the shared table.
-    """
-    problems = []
-    for key in sorted(set(conf) | set(lua)):
-        if key in HYPR_ALLOWED or key.startswith("spring:"):
-            continue
-        if key.startswith("animation:") and key in conf and key in lua:
-            if _without_curve(conf[key]) != _without_curve(lua[key]):
-                problems.append(f"{key}: conf {conf[key]!r} vs lua {lua[key]!r}")
-            continue
-        if key not in lua:
-            problems.append(f"{key}: only in hyprland.conf ({conf[key]})")
-        elif key not in conf:
-            problems.append(f"{key}: only in hyprland.lua ({lua[key]})")
-        elif str(conf[key]) != str(lua[key]):
-            problems.append(f"{key}: conf {conf[key]!r} vs lua {lua[key]!r}")
-    return problems
 
 
 def animation_table(source):
@@ -1488,13 +1201,14 @@ def spring_table(source):
     return table
 
 
-def animation_drift(conf, source, lua=None):
-    """The animation leaves the conf and HyprAnimations.js disagree on.
+def animation_drift(lua, source):
+    """The animation leaves hyprland.lua and HyprAnimations.js disagree on.
 
-    Both directions: a leaf the table has and the conf lacks, and a leaf the
-    conf has and the table lacks - which is the one that was never reported,
-    so an `animation = X` line in both config files and missing from BASE
-    was a leaf the shell's mode switch silently left at whatever it was.
+    Both directions: a leaf the table has and the config lacks, and a leaf
+    the config has and the table lacks - so a leaf missing from BASE is not
+    one the shell's mode switch silently leaves at whatever it was. A leaf's
+    curve is its spring where it has one, and the springs the config defines
+    are the table's, number for number.
     """
     problems = []
     try:
@@ -1503,30 +1217,22 @@ def animation_drift(conf, source, lua=None):
         return [str(error)]
     table = {}
     for entry in entries:
-        key = "animation:" + entry["leaf"]
-        parts = ["0" if entry["off"] else "1", _fmt(entry["speed"]), entry["bezier"]]
+        parts = ["0" if entry["off"] else "1", _fmt(entry["speed"]), entry["spring"] or entry["bezier"]]
         if entry["style"]:
             parts.append(entry["style"])
-        table[key] = ",".join(parts)
-    for key in sorted(set(table) | {key for key in conf if key.startswith("animation:")}):
-        if key not in conf:
-            problems.append(f"{key}: in HyprAnimations.js but not in hyprland.conf")
-        elif key not in table:
-            problems.append(f"{key}: in hyprland.conf but not in HyprAnimations.js")
-        elif conf[key] != table[key]:
-            problems.append(f"{key}: HyprAnimations.js {table[key]!r} vs hyprland.conf {conf[key]!r}")
-    if lua is None:
-        return problems
-    # The Lua dialect: each leaf's curve is its spring where it has one, and
-    # the springs it defines are the table's, number for number.
-    for entry in entries:
-        key = "animation:" + entry["leaf"]
+        table["animation:" + entry["leaf"]] = ",".join(parts)
+    for key in sorted(set(table) | {key for key in lua if key.startswith("animation:")}):
         if key not in lua:
-            continue
-        wanted = entry["spring"] or entry["bezier"]
-        curve = str(lua[key]).split(",")[2] if len(str(lua[key]).split(",")) > 2 else ""
-        if curve != wanted:
-            problems.append(f"{key}: hyprland.lua animates with {curve!r}, HyprAnimations.js says {wanted!r}")
+            problems.append(f"{key}: in HyprAnimations.js but not in hyprland.lua")
+        elif key not in table:
+            problems.append(f"{key}: in hyprland.lua but not in HyprAnimations.js")
+        elif _without_curve(lua[key]) != _without_curve(table[key]):
+            problems.append(f"{key}: HyprAnimations.js {table[key]!r} vs hyprland.lua {lua[key]!r}")
+        else:
+            curve = str(table[key]).split(",")[2]
+            used = str(lua[key]).split(",")[2] if len(str(lua[key]).split(",")) > 2 else ""
+            if used != curve:
+                problems.append(f"{key}: hyprland.lua animates with {used!r}, HyprAnimations.js says {curve!r}")
     springs = spring_table(source)
     lua_springs = {key[len("spring:"):]: value for key, value in lua.items() if key.startswith("spring:")}
     for name in sorted(set(springs) | set(lua_springs)):

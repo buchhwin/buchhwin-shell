@@ -10,7 +10,8 @@ set -euo pipefail
 #   scripts/nested-session.sh start [WIDTHxHEIGHT] [SCALE]   prints env lines
 #   scripts/nested-session.sh stop
 # BUCHHWIN_NESTED_FRESH=1 starts from an empty sandbox (see below; the deploy
-# does), BUCHHWIN_NESTED_LUA=1 with hypr/hyprland.lua.
+# does). It runs hypr/hyprland.lua, which reads the nested settings from the
+# environment.
 
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 # In the runtime directory (this user's, mode 0700) rather than a fixed name
@@ -172,15 +173,15 @@ fi
 # 92) - a wallpaper path another profile left failed a good deploy, a bar mode
 # a failed smoke run left switched carried into the next one - and a first
 # start (a fresh layout, the migrations) is otherwise never what a run tests.
-# Only a sandbox this script built before (its hypr/hyprland.conf and
-# hyprland.log are there), and only once nothing of it runs any more; else
+# Only a sandbox this script built before (its hyprland.log is there), and
+# only once nothing of it runs any more; else
 # it is kept, and said. settings.json is
 # seeded with the welcome tour done: it opens by itself a few seconds after a
 # first start, over whatever the test opened (pitfall 102: written before the
 # start, never under a running shell).
 if [[ ${BUCHHWIN_NESTED_FRESH:-0} == 1 ]]; then
   fresh=1
-  if [[ -f $base/hypr/hyprland.conf && -f $base/hyprland.log ]]; then
+  if [[ -f $base/hyprland.log ]]; then
     # stop_nested has just sent them TERM; a scan of /proc takes ~20 ms.
     running=""
     for _ in {1..10}; do
@@ -200,7 +201,7 @@ if [[ ${BUCHHWIN_NESTED_FRESH:-0} == 1 ]]; then
     printf '{ "configVersion": 1, "onboarding": { "completed": true } }\n' > "$base/config/buchhwin-shell/settings.json"
   fi
 fi
-mkdir -p -- "$base/config" "$base/state" "$base/cache" "$base/hypr"
+mkdir -p -- "$base/config" "$base/state" "$base/cache"
 # Never share the host's Akonadi configuration with the sandbox: an Akonadi
 # client that cannot reach the server starts its own akonadi_control with the
 # sandboxed data dirs, which registered duplicate default resources in the
@@ -211,29 +212,9 @@ if [[ -L "$base/config/akonadi" ]]; then
   rm -f -- "$base/config/akonadi"
 fi
 
-# Rebuild the session config from the repository without session-only steps.
-for file in "$project_dir"/hypr/*.conf; do
-  sed -e "s|^\$projectPath = .*|\$projectPath = $project_dir|" \
-      -e 's|^exec-once = \$projectPath/scripts/session-init.sh|exec-once = $projectPath/scripts/start-shell.sh|' \
-      -e "s|^monitor = .*|monitor = , $resolution, 0x0, $scale|" \
-      "$file" > "$base/hypr/$(basename -- "$file")"
-done
-# BUCHTEST's place belongs in the configuration too, not only in the runtime
-# rule further down: `hyprctl reload` forgets runtime rules, the headless
-# output then took the catch-all's 0x0 on top of the nested window's, and the
-# per-monitor workspace blocks swapped screens by connector name (pitfall
-# 120). A rule for an output that does not exist yet is harmless, and a named
-# rule wins over the catch-all. hypr/hyprland.lua's nested branch has the
-# same one.
-printf '\n# The headless test output below (scripts/nested-session.sh).\nmonitor = BUCHTEST, %s@60, 4000x0, %s\n' \
-  "$resolution" "$scale" >> "$base/hypr/hyprland.conf"
-
-# BUCHHWIN_NESTED_LUA=1 runs hypr/hyprland.lua (the Hyprland 0.57+ format)
-# directly; it reads the nested settings from the environment.
-config_file="$base/hypr/hyprland.conf"
-if [[ ${BUCHHWIN_NESTED_LUA:-0} == 1 ]]; then
-  config_file="$project_dir/hypr/hyprland.lua"
-fi
+# hypr/hyprland.lua's nested branch places BUCHTEST in the configuration, so
+# a `hyprctl reload` keeps it (pitfall 120).
+config_file="$project_dir/hypr/hyprland.lua"
 BUCHHWIN_NESTED=1 BUCHHWIN_NESTED_MODE="$resolution" BUCHHWIN_NESTED_SCALE="$scale" BUCHHWIN_SHELL_PATH="$project_dir" \
 XDG_CONFIG_HOME="$base/config" XDG_STATE_HOME="$base/state" XDG_CACHE_HOME="$base/cache" \
   Hyprland --config "$config_file" >"$base/hyprland.log" 2>&1 &
@@ -280,18 +261,9 @@ fi
 output=""
 if HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl output create headless BUCHTEST >/dev/null 2>&1; then
   output=BUCHTEST
-  if [[ ${BUCHHWIN_NESTED_LUA:-0} == 1 ]]; then
-    HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl eval "hl.monitor({ output = \"BUCHTEST\", mode = \"${resolution}@60\", position = \"4000x0\", scale = ${scale} })" >/dev/null
-  else
-    HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl keyword monitor "BUCHTEST,${resolution}@60,4000x0,${scale}" >/dev/null
-  fi
-  if [[ ${BUCHHWIN_NESTED_LUA:-0} == 1 ]]; then
-    HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl dispatch 'hl.dsp.focus({ monitor = "BUCHTEST" })' >/dev/null
-    HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl dispatch 'hl.dsp.cursor.move({ x = 4960, y = 600 })' >/dev/null
-  else
-    HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl dispatch focusmonitor BUCHTEST >/dev/null
-    HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl dispatch movecursor 4960 600 >/dev/null
-  fi
+  HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl eval "hl.monitor({ output = \"BUCHTEST\", mode = \"${resolution}@60\", position = \"4000x0\", scale = ${scale} })" >/dev/null
+  HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl dispatch 'hl.dsp.focus({ monitor = "BUCHTEST" })' >/dev/null
+  HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl dispatch 'hl.dsp.cursor.move({ x = 4960, y = 600 })' >/dev/null
 fi
 
 # Read by scripts/lib/nested-guard.sh to recognise this nested session.

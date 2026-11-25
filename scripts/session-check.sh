@@ -139,10 +139,8 @@ if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then ok "Hyprland is running ($(hy
 [[ ${XDG_CURRENT_DESKTOP:-} == buchhwin-shell:Hyprland ]] && ok "XDG_CURRENT_DESKTOP=$XDG_CURRENT_DESKTOP" || warn "XDG_CURRENT_DESKTOP is '${XDG_CURRENT_DESKTOP:-}' (expected buchhwin-shell:Hyprland)"
 if hypr_is_lua; then
   ok "configuration: Lua"
-elif [[ ${BUCHHWIN_HYPR_CONFIG_FALLBACK:-0} == 1 ]]; then
-  warn "configuration: hyprland.conf (the Lua start failed; see the display manager log)"
 else
-  ok "configuration: hyprland.conf"
+  warn "configuration: not hyprland.lua (the session needs Hyprland 0.57+)"
 fi
 command -v hyprland-dialog >/dev/null 2>&1 && ok "hyprland-guiutils installed" || { install_fix hyprland-guiutils; warn "hyprland-guiutils is missing (Hyprland dialogs; $(distro_install_hint "$distro" hyprland-guiutils))"; }
 errors=$(hyprctl configerrors 2>/dev/null | grep -v '^$' || true)
@@ -187,14 +185,12 @@ fi
 dialect=$(quickshell ipc --path "$shell_path" call displays get 2>/dev/null \
   | python3 -c 'import json,sys; print(json.load(sys.stdin).get("dialect",""))' 2>/dev/null || true)
 # What the compositor runs is asked the way the shell asks it (HyprCompat):
-# only a Lua config manager answers `eval`. The checkout's hypr/ always has
-# both files, so hyprland.lua being there said nothing - a session started
-# from hyprland.conf (a nested test session) read as Lua and failed here.
+# only a Lua config manager answers `eval`.
 config_is_lua=false
 [[ $(hyprctl eval 'return 1' 2>/dev/null) == ok ]] && config_is_lua=true
 case "$dialect" in
   lua)     $config_is_lua && ok "shell speaks the Lua dialect, like the configuration" \
-             || warn "shell speaks Lua but the session started from hyprland.conf" ;;
+             || warn "shell speaks Lua but the session's configuration is not Lua" ;;
   legacy)  $config_is_lua && fail "shell speaks the legacy dialect but the session runs hyprland.lua (settings will not reach the compositor)" \
              || ok "shell speaks the legacy dialect, like the configuration" ;;
   unknown) warn "shell has not worked out which Hyprland dialect to speak" ;;

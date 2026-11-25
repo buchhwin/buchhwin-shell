@@ -8,10 +8,9 @@ import "../../services/shortcuts/ShellShortcuts.js" as Shell
 // The keys of the neighbouring workspace, the zoom, the color filter, keep on
 // top, the drop-down terminal and the keyboard passthrough: in the
 // configuration, as the shell registers them, and as Settings > Shortcuts
-// and the sheet read them in both dialects.
+// and the sheet read them.
 ShellRoot {
     FileView { id: lua; path: Qt.resolvedUrl("../../hypr/hyprland.lua").toString().replace("file://", ""); blockLoading: true }
-    FileView { id: conf; path: Qt.resolvedUrl("../../hypr/keybinds.conf").toString().replace("file://", ""); blockLoading: true }
 
     Component.onCompleted: {
         // Every new key starts where the configuration says, with its title.
@@ -36,14 +35,10 @@ ShellRoot {
         T.eq(canons.filter((canon, index) => canons.indexOf(canon) !== index), [], "every built-in combination once")
         T.ok(/hl\.define_submap\("passthrough"[\s\S]*?keyFor\("SUPER \+ Escape"\), hl\.dsp\.submap\("reset"\)/.test(lua.text()),
              "the Lua passthrough's way out is bound in the submap itself, through the same keyFor")
-        T.ok(/^submap = passthrough\nbind = SUPER, Escape, submap, reset\nsubmap = reset$/m.test(conf.text()),
-             "and the conf's")
-        // The hardware keys work in every submap, in both dialects.
+        // The hardware keys work in every submap.
         const hardware = lua.text().split("\n").filter(line => /hl\.bind\(keyFor\("(XF86|switch:)/.test(line))
         T.ok(hardware.length >= 15 && hardware.every(line => line.indexOf("submap_universal = true") >= 0),
              "every hardware key and the lid are bound for every submap in Lua")
-        const confHardware = conf.text().split("\n").filter(line => /^bind\w* = , (XF86|switch:)/.test(line))
-        T.ok(confHardware.length >= 15 && confHardware.every(line => /^bind\w*u\w* = /.test(line)), "and in the conf")
 
         // The shell's side: registered, parsed, offered.
         for (const action of ["workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",

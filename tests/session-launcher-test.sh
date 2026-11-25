@@ -26,9 +26,6 @@ stub systemctl
 stub hyprctl
 stub dbus-update-activation-environment
 stub setsid
-# The installed Hyprland's version decides the conf fallback (hypr_reads_conf):
-# the machine's own must not.
-stub Hyprland 'printf "Hyprland %s built from branch test\\n" "${STUB_HYPR_VERSION:-0.56.2}"'
 # start-hyprland fails for configs named in $STUB_FAIL_CONFIG.
 stub start-hyprland 'case "$*" in *"${STUB_FAIL_CONFIG:-none}"*) exit 3 ;; esac; exit 0'
 export PATH="$bin:$PATH"
@@ -48,7 +45,7 @@ cp "$project_dir/scripts/lib/autostart-skip.sh" "$project/scripts/lib/"
 cp "$project_dir/scripts/lib/hypr.sh" "$project/scripts/lib/"
 printf '#!/bin/sh\nexit 0\n' > "$project/scripts/start-shell.sh"
 chmod +x "$project/scripts/start-shell.sh"
-touch "$project/hypr/hyprland.conf" "$project/hypr/hyprland.lua"
+touch "$project/hypr/hyprland.lua"
 
 # The sandbox has to be the whole environment, not most of it. A stray
 # XDG_STATE_HOME from whoever ran the suite sent the startup timeline somewhere
@@ -59,48 +56,17 @@ runtime="$sandbox/run"
 mkdir -p "$runtime"
 launch() {
   : > "$calls"
-  env -u BUCHHWIN_SHELL_PATH -u BUCHHWIN_HYPR_CONFIG -u XDG_CONFIG_HOME -u BUCHHWIN_NESTED \
+  env -u BUCHHWIN_SHELL_PATH -u XDG_CONFIG_HOME -u BUCHHWIN_NESTED \
     HOME="$home" XDG_STATE_HOME="$home/.local/state" XDG_CACHE_HOME="$home/.cache" XDG_RUNTIME_DIR="$runtime" \
     "$@" bash "$project/session/buchhwin-shell-session" 2>"$sandbox/stderr.log"
 }
 configs() { sed -n 's/^start-hyprland -- --config //p' "$calls" | xargs -rn1 basename | paste -sd' '; }
 
-# Configuration format choice.
-launch; check '[[ $(configs) == hyprland.lua ]]' "Lua is the default when hyprland.lua exists"
-launch BUCHHWIN_HYPR_CONFIG=conf; check '[[ $(configs) == hyprland.conf ]]' "BUCHHWIN_HYPR_CONFIG=conf"
-printf 'conf\n' > "$home/.config/buchhwin-shell/hypr-config"
-launch; check '[[ $(configs) == hyprland.conf ]]' "hypr-config file selects conf"
-launch BUCHHWIN_HYPR_CONFIG=lua; check '[[ $(configs) == hyprland.lua ]]' "environment wins over the file"
-printf 'nonsense' > "$home/.config/buchhwin-shell/hypr-config"
-launch; check '[[ $(configs) == hyprland.lua ]] && grep -q "ignoring unknown" "$sandbox/stderr.log"' "unknown file value falls back to the default"
-rm "$home/.config/buchhwin-shell/hypr-config"
-mv "$project/hypr/hyprland.lua" "$sandbox/hyprland.lua"
-launch; check '[[ $(configs) == hyprland.conf ]]' "conf without hyprland.lua"
-launch BUCHHWIN_HYPR_CONFIG=lua; check '[[ $(configs) == hyprland.conf ]]' "requested Lua without the file uses conf"
-mv "$sandbox/hyprland.lua" "$project/hypr/hyprland.lua"
-
-# The packaged Hyprland is the one started.
-launch; check 'grep -q "^start-hyprland " "$calls"' "the packaged Hyprland is started"
-
-# Safety net: a fast Lua failure retries once with conf.
+# The packaged Hyprland is the one started, with hyprland.lua; a failing
+# start is not retried, its status goes back to the greeter.
+launch; check '[[ $(configs) == hyprland.lua ]] && grep -q "^start-hyprland " "$calls"' "the packaged Hyprland is started with hyprland.lua"
 status=0; launch STUB_FAIL_CONFIG=hyprland.lua || status=$?
-check '[[ $(configs) == "hyprland.lua hyprland.conf" && $status -eq 0 ]]' "failing Lua start retries with conf"
-status=0; launch STUB_FAIL_CONFIG=hyprland STUB=1 || status=$?
-check '[[ $(configs) == "hyprland.lua hyprland.conf" && $status -eq 3 ]]' "one retry only, its status is returned"
-status=0; launch STUB_FAIL_CONFIG=hyprland.lua BUCHHWIN_LUA_FALLBACK_SECONDS=0 || status=$?
-check '[[ $(configs) == hyprland.lua && $status -eq 3 ]]' "no retry after the fallback window"
-status=0; launch STUB_FAIL_CONFIG=hyprland.conf BUCHHWIN_HYPR_CONFIG=conf || status=$?
-check '[[ $(configs) == hyprland.conf && $status -eq 3 ]]' "conf failures are not retried"
-# Hyprland 0.57+ reads no hyprland.conf: no retry into a session of config
-# errors, the failure goes back to the greeter (round 22).
-for version in 0.57.2 1.0.0; do
-  status=0; launch STUB_FAIL_CONFIG=hyprland.lua STUB_HYPR_VERSION=$version || status=$?
-  check '[[ $(configs) == hyprland.lua && $status -eq 3 ]] && grep -q "reads no hyprland.conf" "$sandbox/stderr.log"' \
-    "Hyprland $version: no conf retry"
-done
-status=0; launch STUB_FAIL_CONFIG=hyprland.lua STUB_HYPR_VERSION=unknown || status=$?
-check '[[ $(configs) == "hyprland.lua hyprland.conf" && $status -eq 0 ]]' "an unreadable version retries, as before"
-launch; check '! grep -q "^Hyprland " "$calls"' "a good start never asks for the version"
+check '[[ $(configs) == hyprland.lua && $status -eq 3 ]]' "a failing start is returned, not retried"
 
 # After the session: the autostart units session-init.sh masked are
 # unmasked - only those, by the links `mask --runtime` left, since an unmask
@@ -388,7 +354,7 @@ check 'cmp -s "$derivative_root/etc/pam.d/buchhwin-lock" "$project_dir/session/p
 status=0; BUCHHWIN_DISTRO=arch "$project_dir/install/system-install.sh" --fingerprint-lid >/dev/null 2>"$sandbox/stderr.log" || status=$?
 check '[[ $status -eq 1 ]] && grep -q "needs authselect" "$sandbox/stderr.log"' "Arch: --fingerprint-lid refuses"
 : > "$calls"
-status=0; env -u BUCHHWIN_SHELL_PATH -u BUCHHWIN_HYPR_CONFIG -u XDG_CONFIG_HOME HOME="$home" "$wrapper" 2>/dev/null || status=$?
+status=0; env -u BUCHHWIN_SHELL_PATH -u XDG_CONFIG_HOME HOME="$home" "$wrapper" 2>/dev/null || status=$?
 check '[[ $status -eq 0 && $(configs) == hyprland.lua ]]' "wrapper runs the launcher from the home directory"
 status=0; env -u BUCHHWIN_SHELL_PATH HOME="$sandbox/nobody" "$wrapper" 2>"$sandbox/stderr.log" || status=$?
 check '[[ $status -eq 1 ]] && grep -q "is missing" "$sandbox/stderr.log"' "wrapper explains a missing launcher"

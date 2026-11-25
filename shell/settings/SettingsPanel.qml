@@ -74,7 +74,7 @@ FloatingWindow {
     // translucent, Hyprland blurred all of a nearly screen-sized window on
     // every frame (page switches 15-16 of 284 frames over 16 ms and 30 % GPU,
     // opaque 3-4 and 17 %). The panels' colour without their transparency;
-    // the window rule says opaque and no blur (hyprland.lua, windowrules.conf).
+    // the window rule says opaque and no blur (hyprland.lua).
     Rectangle {
         anchors.fill: parent
         color: Colors.panelHex

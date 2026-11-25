@@ -6,7 +6,7 @@ import "switcher/SwitcherLogic.js" as Logic
 import "overview/OverviewLogic.js" as Overview
 
 // Alt+Tab window switcher state. Hyprland calls `next`/`previous` on Alt+Tab
-// and `confirm` when Alt is released (hypr/keybinds.conf); the overlay
+// and `confirm` when Alt is released (hypr/hyprland.lua); the overlay
 // (shell/switcher/Switcher.qml) sends the same calls for keys it receives
 // itself. Every call is safe to repeat: a confirm without an open switcher
 // only remembers the time, because a quick Alt+Tab may deliver the release

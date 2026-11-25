@@ -6,7 +6,7 @@
 // tested.
 
 // Hyprland blurs buchhwin-* layers only above ignore_alpha 0.35
-// (hypr/windowrules.conf), so the minimum keeps a margin above it.
+// (hypr/hyprland.lua), so the minimum keeps a margin above it.
 var MIN_OPACITY = 0.4
 var MAX_OPACITY = 1
 // A light panel is dark ink on a light glass, and what shows through a dark

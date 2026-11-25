@@ -177,7 +177,7 @@ Singleton {
             Quickshell.execDetached(["brightnessctl", "-q", "-d", dimDevice, "set", String(dimState.saved)])
     }
 
-    // Called by the Hyprland lid switch bindings (hypr/keybinds.conf).
+    // Called by the Hyprland lid switch bindings (hypr/hyprland.lua).
     //
     // **All four actions are the shell's**, including suspend. It used to hand
     // that one back to logind - the inhibitor below was taken only while the

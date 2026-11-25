@@ -159,7 +159,7 @@ grep -q 'hyprctl reload' "$work/calls.log" && fail "a deploy that changed nothin
 
 # A shell and Hyprland change restarts both.
 echo "// test" >> "$dev/shell.qml"
-echo "# test" >> "$dev/hypr/hyprland.conf"
+echo "-- test" >> "$dev/hypr/hyprland.lua"
 git -C "$dev" commit --quiet -am "fix: shell and hypr change"
 : > "$work/calls.log"
 deploy --no-test >/dev/null
@@ -322,10 +322,6 @@ for line in HYPRLAND_INSTANCE_SIGNATURE=nested-stub WAYLAND_DISPLAY=wayland-nest
   grep -qxF -- "$line" <<<"$lines" || fail "nested-session.sh start does not print $line ($lines)"
 done
 grep -q '^BUCHHWIN_NESTED_MODE=' <<<"$lines" && fail "nested-session.sh prints the compositor's own marker"
-# BUCHTEST's place is in the configuration, so a `hyprctl reload` keeps it
-# (pitfall 120).
-grep -qx 'monitor = BUCHTEST, 1920x1200@60, 4000x0, 1' "$work/nested/hypr/hyprland.conf" \
-  || fail "the sandbox's conf has no rule for BUCHTEST"
 # A deploy from a terminal with those exports, or with only the nested
 # signature and display (or the signature alone), is refused before stable
 # moves; --status still answers.
@@ -366,7 +362,6 @@ nested BUCHHWIN_NESTED_FRESH=1 "$dev/scripts/nested-session.sh" start >/dev/null
 [[ ! -e $work/nested/config/buchhwin-shell/layout.json && ! -e $work/nested/state/buchhwin-shell/launcher.json ]] \
   || fail "a fresh start keeps the last layout or state"
 nested "$dev/scripts/nested-session.sh" stop
-grep -q 'start-shell.sh' "$work/nested/hypr/hyprland.conf" 2>/dev/null || fail "the sandbox's conf does not start start-shell.sh"
 
 # reload-shell.sh from the development checkout acts on the stable copy.
 : > "$work/calls.log"

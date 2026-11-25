@@ -1,7 +1,6 @@
--- buchhwin-shell — Hyprland Lua configuration (Hyprland 0.56+, required from 0.57).
--- Same session as hyprland.conf + keybinds.conf + windowrules.conf; keep both in
--- sync. Started by session/buchhwin-shell-session; it never replaces the user's
--- own ~/.config/hypr/hyprland.lua.
+-- buchhwin-shell — Hyprland Lua configuration (Hyprland 0.57+). Started by
+-- session/buchhwin-shell-session; it never replaces the user's own
+-- ~/.config/hypr/hyprland.lua.
 
 local home = os.getenv("HOME") or ""
 local projectPath = os.getenv("BUCHHWIN_SHELL_PATH") or (home .. "/.local/share/buchhwin-shell")
@@ -61,7 +60,9 @@ hl.config({
     -- three-monitor dock it decides when a frame starts for *which output*. The
     -- reported symptom is that shape exactly - a video on the left monitor
     -- nearly freezes when focus moves to the second one while its audio keeps
-    -- playing. See hyprland.conf for the long version.
+    -- playing. If the laptop's own animations step again with one screen,
+    -- this is the line to look at first - and then it belongs behind a
+    -- condition, not on or off for both cases.
     render = {
         new_render_scheduling = false,
         -- Settings > Displays > Direct scanout sets this as the shell starts
@@ -180,7 +181,7 @@ hl.config({
 -- an effects family that is critically damped - with values of this session's
 -- own. services/hypr/HyprAnimations.js re-emits the same table, scaled, when
 -- the animation speed changes (a spring ignores `speed`); checks.py holds the
--- three copies together. hyprland.conf has no springs and uses the beziers.
+-- two copies together.
 hl.curve("buchhwinSpatialFast", { type = "spring", mass = 1, stiffness = 700, dampening = 50 })
 hl.curve("buchhwinSpatial", { type = "spring", mass = 1, stiffness = 380, dampening = 34 })
 hl.curve("buchhwinSpatialSlow", { type = "spring", mass = 1, stiffness = 200, dampening = 26 })
@@ -454,7 +455,7 @@ hl.bind(keyFor("SUPER + mouse:273"), hl.dsp.window.resize(), { mouse = true, des
 -- Except the volume keys, which the shell answers in the PipeWire connection
 -- it holds anyway (the same 5 % steps, up to 100 %): a held key repeats about
 -- 25 times a second, and each repeat was a `wpctl` process connecting to
--- PipeWire. Without a shell they run wpctl, as the conf dialect's do.
+-- PipeWire. Without a shell they run wpctl.
 hl.bind(keyFor("XF86AudioRaiseVolume"), shellOr("audio up", exec("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Volume up" })
 hl.bind(keyFor("XF86AudioLowerVolume"), shellOr("audio down", exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Volume down" })
 hl.bind(keyFor("XF86AudioMute"), shellOr("audio mute", exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")), { locked = true, submap_universal = true, description = "Mute audio" })
@@ -562,8 +563,7 @@ hl.window_rule({
     pin = true,
 })
 -- The shell's Settings is a window of its own (round 20): floating and centred
--- when it opens, then moved and sized as any window. Keep it the same as in
--- windowrules.conf.
+-- when it opens, then moved and sized as any window.
 hl.window_rule({
     name = "buchhwin-settings",
     match = { class = "^(org.quickshell|quickshell)$", title = "^(Settings)$" },
@@ -615,8 +615,7 @@ hl.window_rule({
 -- which a Teams call in Brave opens as a small window of its own: tiled, it
 -- squeezed the windows beside it for the length of the call. Floating at the
 -- bottom centre on every workspace, and it does not take the focus. English
--- and German titles; `[.]`, not a backslash, so both dialects spell it the
--- same (a Lua string would need two).
+-- and German titles; `[.]`, not a backslash (a Lua string would need two).
 hl.window_rule({
     name = "screen-share-indicator",
     match = { title = "^(.* is sharing (your screen|a window|a tab)[.]|.* gibt (Ihren Bildschirm|ein Fenster|einen Tab) frei[.])$" },

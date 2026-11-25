@@ -5,7 +5,7 @@ import QtQuick
 import "hypr/HyprCommands.js" as Commands
 
 // Runs Hyprland actions in the syntax of the active configuration: legacy
-// `dispatch`/`keyword` for hyprland.conf, Lua `dispatch`/`eval` for
+// `dispatch`/`keyword` for a legacy config, Lua `dispatch`/`eval` for
 // hyprland.lua (Hyprland 0.57+). The dialect is detected at startup with
 // `hyprctl eval`, which only the Lua config manager accepts; commands issued
 // before that are queued.

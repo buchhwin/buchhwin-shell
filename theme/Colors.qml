@@ -290,7 +290,7 @@ Singleton {
     readonly property color panelBorder: surfaceDark ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.14)
     readonly property color borderStrong: surfaceDark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.22)
     // Scrims stay at or below the layer rule's ignore_alpha 0.35
-    // (hypr/windowrules.conf) so Hyprland does not blur the screen behind
+    // (hypr/hyprland.lua) so Hyprland does not blur the screen behind
     // them; the session menu's stronger scrim has its own 0.5 rule. Panel
     // backgrounds stay at 0.4 or more (PanelStyleLogic MIN_OPACITY), light
     // ones at 0.9 or more (LIGHT_MIN_OPACITY).

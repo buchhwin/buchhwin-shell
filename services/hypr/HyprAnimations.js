@@ -3,18 +3,17 @@
 
 // The compositor's animation table, in one place.
 //
-// The same numbers live in hypr/hyprland.conf and hypr/hyprland.lua, which is
-// what Hyprland reads at startup; this copy is what the shell re-emits when
-// the animation mode changes, because Hyprland has no global speed multiplier.
-// `scripts/lib/checks.py hypr` holds the three against each other.
+// The same numbers live in hypr/hyprland.lua, which is what Hyprland reads at
+// startup; this copy is what the shell re-emits when the animation mode
+// changes, because Hyprland has no global speed multiplier.
+// `scripts/lib/checks.py hypr` holds the two against each other.
 //
 // Hyprland's `speed` is a duration in deciseconds, so a larger number is a
 // slower animation - it scales the same way theme/Animations.qml's `factor`
 // does, which is why one setting can drive both.
 
-// Springs, for everything that moves (Hyprland reads them from the Lua
-// config only; hyprland.conf has no spring syntax and uses each leaf's
-// `bezier` instead). Material 3 in spirit - a spatial family that may
+// Springs, for everything that moves (a Hyprland running a legacy config has
+// no spring syntax and uses each leaf's `bezier` instead). Material 3 in spirit - a spatial family that may
 // overshoot a little and an effects family that is critically damped - with
 // values of this session's own. Mass 1 throughout; the damping ratio
 // d / (2·√k) is in the comment.
@@ -28,18 +27,13 @@ var SPRINGS = [
     { name: "buchhwinEffectsSlow", mass: 1, stiffness: 700, dampening: 53 }    // 1.00
 ]
 
-// Beziers: the layers keep a timed curve (a surface fading in has nothing to
-// spring), and the legacy configuration uses them for every leaf.
+// Beziers (hl.curve in hypr/hyprland.lua): the layers keep a timed curve (a
+// surface fading in has nothing to spring), and a legacy config uses them for
+// every leaf.
 //   buchhwinFast      fast off the mark, long soft landing (OutQuint-like)
 //   buchhwinSpring    a hint of push, the bezier stand-in for a spatial spring
 //   buchhwinStandard  Material's standard curve
 //   buchhwinAccel     Material's emphasized accelerate, for leaving
-var BEZIERS = [
-    { name: "buchhwinFast", points: [0.22, 1.0, 0.36, 1.0] },
-    { name: "buchhwinSpring", points: [0.2, 1.12, 0.32, 1.0] },
-    { name: "buchhwinStandard", points: [0.2, 0.0, 0.0, 1.0] },
-    { name: "buchhwinAccel", points: [0.3, 0.0, 0.8, 0.15] }
-]
 
 // The leaves. `spring` is what the Lua configuration animates with; `bezier`
 // and `speed` are what the legacy one does (and what a leaf without a spring

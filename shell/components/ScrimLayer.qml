@@ -102,8 +102,8 @@ PanelWindow {
     // surfaces too, and inside one layer the compositor stacks by creation -
     // which put this surface over them whenever it was made after them (a
     // move to another screen did it before round 22, every open since). The
-    // layer rule `order = 1` on `buchhwin-scrim` (hypr/hyprland.lua, hypr/
-    // windowrules.conf) keeps it under them however late it is made
+    // layer rule `order = 1` on `buchhwin-scrim` (hypr/hyprland.lua) keeps
+    // it under them however late it is made
     // (`hyprctl layers`: scrim, notch, dock from the bottom up) - it never
     // dims them, and a click on them goes to them; the panel's focus grab
     // closes the panel then. Leaving the dock undimmed is decided.

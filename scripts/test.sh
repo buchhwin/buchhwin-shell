@@ -42,29 +42,13 @@ zsh -n "$project_dir/shell-completion/_buchhwin"
 sh -n "$project_dir/session/pam/buchhwin-lid-closed"
 
 printf '== Hyprland configuration\n'
-# The two dialects are the same session written twice; nothing but the drift
-# check holds them together, because --verify-config only says each file parses
-# on its own. That check is pure Python, so it runs whether or not Hyprland is
-# installed - only the two parses need the binary.
+# The bindings and the shell's runtime copies of the config's numbers
+# (HyprAnimations.js, Metrics.windowGap): --verify-config only says the file
+# parses. That check is pure Python, so it runs whether or not Hyprland is
+# installed - only the parse needs the binary.
 python3 "$project_dir/scripts/lib/checks.py" binds
 python3 "$project_dir/scripts/lib/checks.py" hypr
-# Hyprland 0.57 reads every config file as Lua: hyprland.conf fails on its
-# first comment there, and a nested session cannot start with it. The conf
-# dialect is still the one older Hyprland reads (Fedora's, for now), so
-# it is checked wherever one of those is installed. An unreadable version
-# counts as an older one - the checks run, as they always did.
-# The check is scripts/lib/hypr.sh's, shared with the session launcher.
-# shellcheck source=lib/hypr.sh
-source "$project_dir/scripts/lib/hypr.sh"
-hyprland_reads_conf() { hypr_reads_conf; }
 if command -v Hyprland >/dev/null; then
-  if hyprland_reads_conf; then
-    verify_output=$(Hyprland --verify-config --config "$project_dir/hypr/hyprland.conf" 2>&1)
-    grep -q 'config ok' <<<"$verify_output" || { printf '%s\n' "$verify_output"; exit 1; }
-    printf 'config ok\n'
-  else
-    note_skip 'hyprland.conf parses (this Hyprland reads only hyprland.lua, 0.57+)'
-  fi
   lua_output=$(Hyprland --verify-config --config "$project_dir/hypr/hyprland.lua" 2>&1)
   grep -q 'config ok' <<<"$lua_output" || { printf '%s\n' "$lua_output"; exit 1; }
   printf 'lua config ok\n'
@@ -244,13 +228,7 @@ smoke() {
 }
 if [[ ${1:-} == --session ]]; then
   printf '== Nested session smoke test\n'
-  if ! command -v Hyprland >/dev/null || hyprland_reads_conf; then
-    smoke 'Nested session smoke test'
-  else
-    note_skip 'Nested session smoke test with hyprland.conf (this Hyprland reads only hyprland.lua, 0.57+)'
-  fi
-  printf '== Nested session smoke test (Lua config)\n'
-  BUCHHWIN_NESTED_LUA=1 smoke 'Nested session smoke test (Lua config)'
+  smoke 'Nested session smoke test'
 fi
 
 if (( ${#skipped[@]} )); then
