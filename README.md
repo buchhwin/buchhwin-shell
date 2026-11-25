@@ -74,7 +74,8 @@ and KWallet, so Plasma keeps working next to it.
 - **Hyprland 0.57 or newer.** The session runs `hypr/hyprland.lua`.
 - **Quickshell 0.3**, the version the shell is made on (Fedora's own package is a 0.2.1 snapshot).
 
-The installer brings all packages, so a fresh system is fine.
+The installer brings all packages, so a fresh system is fine - a minimal one needs only
+`git` first (`sudo dnf install git`, `sudo pacman -S git`).
 
 ## Install
 
@@ -85,7 +86,10 @@ and the lock screen. It runs as you and asks for `sudo` only where it has to.
 git clone https://github.com/buchhwin/buchhwin-shell.git && cd buchhwin-shell && ./install/bootstrap.sh --apply
 ```
 
-Then log out, pick **buchhwin-shell** on the login screen, and you're in.
+Then log out, pick **buchhwin-shell** on the login screen, and you're in. A system without
+a login screen (a minimal install that boots to a console) gets SDDM with the shell's login
+theme and boots to it from then on (`graphical.target`); the installer says so. One that is
+there stays.
 
 > [!TIP]
 > On Arch, update the system first with `sudo pacman -Syu`. Run the line without
@@ -109,7 +113,9 @@ Then log out, pick **buchhwin-shell** on the login screen, and you're in.
 | `--distro NAME` | `arch` or `fedora` instead of detecting it |
 
 Re-running is safe. The default apps it sets (Brave, Dolphin, Alacritty, VLC, Okular,
-Gwenview, Ark) apply to this session only; Plasma keeps its own.
+Gwenview, Ark) apply to this session only, where you have not chosen one yourself; Plasma
+keeps its own. The keyboard layout is the system's (`localectl`) until you pick one in
+Settings › Input.
 
 </details>
 

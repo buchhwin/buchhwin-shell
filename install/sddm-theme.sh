@@ -81,6 +81,18 @@ active_display_manager() {
   [[ -L $link ]] && basename -- "$(readlink -- "$link")" || true
 }
 
+# The target the system boots into: graphical.target starts the display
+# manager, multi-user.target (a minimal Fedora, an Arch base) stops at a
+# console. Under --root, the link systemctl set-default makes.
+default_target() {
+  if [[ -n $root ]]; then
+    local link="$root/etc/systemd/system/default.target"
+    [[ -L $link ]] && basename -- "$(readlink -- "$link")" || true
+  else
+    systemctl get-default 2>/dev/null || true
+  fi
+}
+
 run_systemctl() {
   if [[ -n $root ]]; then
     printf 'Would run: systemctl %s\n' "$*"
@@ -318,7 +330,18 @@ install_theme() {
     [[ -n $manager ]] && run_systemctl disable "$manager"
     run_systemctl enable sddm.service
     printf 'SDDM becomes the display manager at the next boot (was %s).\n' "${manager:-none}"
-  elif [[ $manager != sddm.service ]]; then
+  fi
+  # A display manager is only started by graphical.target: a system that
+  # boots to a console (a minimal install) would never show it. Set once,
+  # the target it had kept for the remove.
+  local target
+  target=$(default_target)
+  if $use_sddm && [[ -n $target && $target != graphical.target ]]; then
+    [[ -e $state_dir/default-target ]] || printf '%s\n' "$target" > "$state_dir/default-target"
+    run_systemctl set-default graphical.target
+    printf 'The system now starts to the login screen (graphical.target, was %s).\n' "$target"
+  fi
+  if ! $use_sddm && [[ $manager != sddm.service ]]; then
     printf 'Note: the active display manager is %s; the theme is only used by SDDM.\n' "${manager:-unknown}"
     printf 'Switch at the next boot with: sudo %s/install/system-install.sh --sddm-theme --use-sddm\n' "$project_dir"
   fi
@@ -355,6 +378,14 @@ remove_theme() {
       rm -f -- "$faces_dir/$face_user.face.icon"
     fi
     printf 'Removed the avatar of %s\n' "$face_user"
+  fi
+  if [[ -f $state_dir/default-target ]]; then
+    local target
+    target=$(<"$state_dir/default-target")
+    if [[ $target =~ ^[a-z.-]+\.target$ ]]; then
+      run_systemctl set-default "$target"
+      printf 'The system starts to %s again from the next boot.\n' "$target"
+    fi
   fi
   if [[ -f $state_dir/display-manager ]]; then
     local previous

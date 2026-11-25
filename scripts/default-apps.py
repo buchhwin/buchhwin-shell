@@ -3,6 +3,9 @@
 
   default-apps.py list              JSON: categories, current default, candidates
   default-apps.py get CATEGORY      print the default desktop id (may be empty)
+  default-apps.py chosen CATEGORY   the same, only when the user chose it (a
+                                    mimeapps.list of theirs, the session's
+                                    terminal list); empty for a system default
   default-apps.py set CATEGORY ID   make ID the session default
   default-apps.py unset CATEGORY    drop the session default (Plasma's applies)
 
@@ -362,12 +365,41 @@ def get_default(category_id):
     return (terminal_default(apps) if kind == "terminal" else default_for(mimes[0], apps))[0]
 
 
+def user_lists():
+    """The mimeapps.list files that are the user's own: the config home's
+    (the session's, the desktops', the plain one) and the old data-home one.
+    /etc/xdg and /usr/share are the distribution's."""
+    own = (config_home(), data_home() / "applications")
+    return [path for path in mime_lists() if path.parent in own]
+
+
+def chosen_default(category_id):
+    """The category's default when someone chose it, else "".
+
+    What only the system's mimeinfo.cache lists is whatever registered the
+    type - on a fresh Fedora Brave, for PDF documents and images - and no one's
+    choice; install/bootstrap.sh's step 7 sets its own there (Okular,
+    Gwenview) and keeps only a choice."""
+    _, _, mimes, kind = category(category_id)
+    apps = InstalledApps()
+    if kind == "terminal":
+        desktop_id, source = terminal_default(apps)
+        return desktop_id if source == "session" else ""
+    for path in user_lists():
+        for desktop_id in read_groups(path).get("Default Applications", {}).get(mimes[0], []):
+            if desktop_id in apps:
+                return desktop_id
+    return ""
+
+
 def main(argv):
     try:
         if argv == ["list"]:
             print(json.dumps(list_all()))
         elif len(argv) == 2 and argv[0] == "get":
             print(get_default(argv[1]))
+        elif len(argv) == 2 and argv[0] == "chosen":
+            print(chosen_default(argv[1]))
         elif len(argv) == 3 and argv[0] == "set":
             set_default(argv[1], argv[2])
             print(json.dumps({"ok": True}))

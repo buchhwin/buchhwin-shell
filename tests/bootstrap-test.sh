@@ -158,6 +158,21 @@ check 'an unknown --distro is refused' '! "$script" --distro debian >/dev/null 2
 # sudo drops the environment; the system step gets the distribution by hand.
 check 'the system step is told the distribution through sudo' \
   '[[ $arch == *"sudo env BUCHHWIN_DISTRO=arch "*"/install/system-install.sh"* ]]'
+# A system without a display manager (a minimal Fedora) booted to a console
+# with no login screen: SDDM with the shell's theme, booting to it. One that
+# is there stays. Step 5 does not send the reader to step 6 by hand.
+dm_none=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" "$script" --distro fedora)
+check 'without a display manager, step 6 sets up SDDM with the login theme and says so' \
+  '[[ $dm_none == *"no display manager is set up: SDDM"*"graphical.target"*"/install/system-install.sh --sddm-theme --use-sddm"* ]]'
+ln -s /usr/lib/systemd/system/plasmalogin.service "$stub_bin/display-manager.service"
+dm_there=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/display-manager.service" "$script" --distro fedora)
+check 'with one, it stays and nothing is switched' \
+  '[[ $dm_there == *"the display manager stays plasmalogin.service"* && $dm_there != *"--use-sddm"* ]]'
+dm_minimal=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" "$script" --distro fedora --minimal)
+check 'with --minimal (no sddm) nothing is switched either, and the way in is said' \
+  '[[ $dm_minimal == *"no display manager is set up: install sddm"* && $dm_minimal != *"--use-sddm"* ]]'
+check 'step 5 runs install.sh as the bootstrap'"'"'s, which does not name step 6 as still to do' \
+  '[[ $arch == *"env BUCHHWIN_BOOTSTRAP=1 "*"/install/install.sh --apply"* ]]'
 
 # ---- Arch: pkg_install_safe against a stub pacman ----------------------------
 # The check before an --apply install, called on its own with a `run` that
@@ -265,22 +280,40 @@ step7_out=$(step7 browser:brave-browser.desktop files:org.kde.dolphin.desktop ar
 session_list="$xdg/config/buchhwin-shell-mimeapps.list"
 check "step 7 goes on past an application that is not installed (status $step7_status: $step7_out)" \
   '[[ $step7_status -eq 0 && $step7_out == *"browser   brave-browser.desktop is not installed; skipped"*end ]]'
-check 'the file manager is Dolphin, never kitty'"'"'s helper' '[[ $step7_out == *"files     keeps org.kde.dolphin.desktop"* ]]'
+check 'the file manager is Dolphin, never kitty'"'"'s helper' \
+  '[[ $step7_out == *"+ files     org.kde.dolphin.desktop"* ]] && grep -qx "inode/directory=org.kde.dolphin.desktop;" "$session_list"'
 check 'a category without a default gets the one named' \
   '[[ $step7_out == *"+ archives  org.kde.ark.desktop"* ]] && grep -qx "application/zip=org.kde.ark.desktop;" "$session_list"'
 check 'nothing is written for the browser' '! grep -q brave "$session_list"'
 # kitty's helper named in a mimeapps.list (Plasma's, say) is still no file
 # manager for this session.
+sed -i "/^inode\\/directory=/d" "$session_list"
 printf '[Default Applications]\ninode/directory=kitty-open.desktop;\n' > "$xdg/config/mimeapps.list"
 step7_out=$(step7 files:org.kde.dolphin.desktop) || true
 check "kitty's helper as a choice is replaced ($step7_out)" \
   '[[ $step7_out == *"+ files     org.kde.dolphin.desktop"* ]] && grep -qx "inode/directory=org.kde.dolphin.desktop;" "$session_list"'
+rm -f -- "$xdg/config/mimeapps.list"
+# What the system's cache alone lists is no one's choice: on a fresh Fedora
+# Brave registers PDF documents and images and was kept for both (round 24).
+desktop_entry brave-browser.desktop Brave $'Categories=Network;WebBrowser;\nMimeType=application/pdf;image/png;'
+desktop_entry org.kde.okular.desktop Okular $'Categories=Office;Viewer;\nMimeType=application/pdf;'
+printf '[MIME Cache]\ninode/directory=kitty-open.desktop;org.kde.dolphin.desktop;\napplication/pdf=brave-browser.desktop;org.kde.okular.desktop;\n' \
+  > "$xdg/data/applications/mimeinfo.cache"
+step7_out=$(step7 pdf:org.kde.okular.desktop) || true
+check "a system default is no choice: PDF documents get Okular ($step7_out)" \
+  '[[ $step7_out == *"+ pdf       org.kde.okular.desktop"* ]] && grep -qx "application/pdf=org.kde.okular.desktop;" "$session_list"'
+printf '[Default Applications]\napplication/pdf=brave-browser.desktop;\n' > "$xdg/config/mimeapps.list"
+sed -i '/^application\/pdf=/d' "$session_list"
+step7_out=$(step7 pdf:org.kde.okular.desktop) || true
+check "the user's own choice is kept ($step7_out)" '[[ $step7_out == *"pdf       keeps brave-browser.desktop"* ]]'
+rm -f -- "$xdg/config/mimeapps.list" "$xdg/data/applications/brave-browser.desktop"
 # The session's terminal is Alacritty: the one step 7 names, and the one a
 # session without a choice gets (default-apps.py's fallback).
 check 'step 7 names Alacritty for the terminal' 'grep -qx "  \"terminal:Alacritty.desktop\"" "$script"'
 desktop_entry Alacritty.desktop Alacritty 'Categories=System;TerminalEmulator;'
 step7_out=$(step7 terminal:Alacritty.desktop) || true
-check "without a choice the terminal is Alacritty already ($step7_out)" '[[ $step7_out == *"terminal  keeps Alacritty.desktop"* ]]'
+check "without a choice the terminal is set to Alacritty ($step7_out)" \
+  '[[ $step7_out == *"+ terminal  Alacritty.desktop"* ]] && grep -qx Alacritty.desktop "$xdg/config/buchhwin-shell-xdg-terminals.list"'
 
 # ---- what a system without Plasma needs -----------------------------------
 # Each of these came only through Plasma's own packages: without them a fresh

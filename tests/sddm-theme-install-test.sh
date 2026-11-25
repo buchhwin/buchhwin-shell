@@ -36,6 +36,8 @@ printf '[General]\nNumlock=on\n\n[Theme]\nCurrent=breeze\nCursorTheme=Breeze\n\n
 printf '[Theme]\n  Current = maya\n' > "$root/etc/sddm.conf.d/10-other.conf"
 printf '[Wayland]\nCurrent=not-a-theme\n' > "$root/etc/sddm.conf.d/20-unrelated.conf"
 ln -s /usr/lib/systemd/system/plasmalogin.service "$root/etc/systemd/system/display-manager.service"
+# A minimal install boots to a console: no display manager starts there.
+ln -s /usr/lib/systemd/system/multi-user.target "$root/etc/systemd/system/default.target"
 # Synthetic files that start like the formats they are named after.
 printf 'RIFF\044\000\000\000WEBPVP8 synthetic' > "$home/Pictures/Wall.WEBP"
 printf '\211PNG\r\n\032\nsynthetic face' > "$sandbox/face.png"
@@ -58,6 +60,10 @@ check 'cmp -s "$sandbox/20-unrelated.conf.orig" "$root/etc/sddm.conf.d/20-unrela
 check 'cmp -s "$sandbox/face.png" "$root/usr/share/sddm/faces/tester.face.icon"' "avatar installed"
 check '[[ $(stat -c %a "$root/usr/share/sddm/faces/tester.face.icon") == 644 ]]' "the avatar is readable by the greeter"
 check 'grep -q "Would run: systemctl disable plasmalogin.service" <<<"$output" && grep -q "Would run: systemctl enable sddm.service" <<<"$output"' "display manager switch planned"
+check 'grep -q "Would run: systemctl set-default graphical.target" <<<"$output" && grep -q "starts to the login screen (graphical.target, was multi-user.target)" <<<"$output"' \
+  "a system that boots to a console is set to boot to the login screen, and the run says so"
+output=$("$project_dir/install/sddm-theme.sh" install --root "$root" --settings "$sandbox/missing.json")
+check '! grep -q "set-default" <<<"$output"' "without --use-sddm the boot target is left alone"
 
 # Unsupported files are refused; a second install keeps the first backups.
 printf 'text' > "$sandbox/notes.txt"
@@ -179,6 +185,7 @@ check 'cmp -s "$sandbox/sddm.conf.expected" "$root/etc/sddm.conf"' "sddm.conf's 
 check 'cmp -s "$sandbox/10-other.conf.orig" "$root/etc/sddm.conf.d/10-other.conf"' "a conf.d file that was gone restored from its backup"
 check '[[ ! -e $root/usr/share/sddm/faces/tester.face.icon ]]' "avatar removed"
 check 'grep -q "Would run: systemctl enable plasmalogin.service" <<<"$output"' "previous display manager restored"
+check 'grep -q "Would run: systemctl set-default multi-user.target" <<<"$output"' "and the boot target it had"
 check '[[ ! -e $root/var/lib/buchhwin-shell/sddm-theme ]]' "state removed"
 
 if (( failures )); then

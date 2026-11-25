@@ -56,6 +56,15 @@ with tempfile.TemporaryDirectory() as temp:
           "mimeinfo.cache fallback, past the hidden kitty-open helper: " + listing["files"]["current"])
     check([c["id"] for c in listing["files"]["candidates"]] == ["org.kde.dolphin.desktop"], "file managers only")
     check(module.get_default("files") == "org.kde.dolphin.desktop", "get (InstalledApps) answers the same")
+    # What only the system's cache lists is no one's choice (bootstrap.sh's
+    # step 7 sets its own there): Brave for PDFs and images on a fresh Fedora.
+    check(module.chosen_default("files") == "", "a default from the system's cache alone is not a choice")
+    check(module.chosen_default("browser") == "brave-browser.desktop", "one in the user's mimeapps.list is")
+    check(module.chosen_default("terminal") == "", "nor is the terminal fallback")
+    (base / "etc").mkdir(parents=True, exist_ok=True)
+    (base / "etc" / "mimeapps.list").write_text("[Default Applications]\ninode/directory=org.kde.dolphin.desktop;\n", encoding="utf-8")
+    check(module.chosen_default("files") == "", "nor the distribution's mimeapps.list in XDG_CONFIG_DIRS")
+    (base / "etc" / "mimeapps.list").unlink()
     check([c["id"] for c in listing["images"]["candidates"]] == ["org.kde.gwenview.desktop"], "browsers are not offered as image viewers")
     check(sorted(c["id"] for c in listing["terminal"]["candidates"]) == ["Alacritty.desktop", "broken.desktop", "kde4-konsole.desktop"], "terminals incl. subdirectory ids, hidden excluded")
     check(listing["terminal"]["current"] == "Alacritty.desktop", "Alacritty is the terminal fallback")
@@ -66,6 +75,8 @@ with tempfile.TemporaryDirectory() as temp:
     check(module.get_default("browser") == "firefox.desktop", "session default wins over mimeapps.list")
     check({item["id"]: item for item in module.list_all()["categories"]}["browser"]["session"], "session source reported")
     check(module.get_default("terminal") == "kde4-konsole.desktop", "terminal list written")
+    check([module.chosen_default("files"), module.chosen_default("terminal")] == ["org.kde.dolphin.desktop", "kde4-konsole.desktop"],
+          "the session's own choices are choices")
     text = (config / "buchhwin-shell-mimeapps.list").read_text(encoding="utf-8")
     check("x-scheme-handler/https=firefox.desktop;" in text and "text/html=firefox.desktop;" in text, "all browser types set")
     check("brave" not in (config / "buchhwin-shell-mimeapps.list").read_text() and "brave" in (config / "mimeapps.list").read_text(), "Plasma's mimeapps.list untouched")

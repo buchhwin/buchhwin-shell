@@ -25,7 +25,7 @@
 #
 # Re-running it is safe: dnf and pacman skip what is installed, the
 # repositories are only added when missing, a default application is only
-# set when the category has none, and a session that runs from the stable
+# set when nobody chose one, and a session that runs from the stable
 # worktree scripts/deploy.sh keeps stays there. On Arch the package step
 # first lets pacman resolve every name, then pacman asks itself.
 set -euo pipefail
@@ -142,7 +142,11 @@ say() { printf '\n%s\n' "$1"; }
 # terminal, the bug this step is for).
 app_default() {
   local category=$1 desktop_id=$2 current
-  current=$("$defaults_tool" get "$category" 2>/dev/null || true)
+  # Only a choice counts (a mimeapps.list of the user's, the session's
+  # terminal list): what the system's mimeinfo.cache lists first is whatever
+  # registered the type - Brave for PDF documents and images on a fresh
+  # Fedora - and was kept as if someone had chosen it.
+  current=$("$defaults_tool" chosen "$category" 2>/dev/null || true)
   # kitty's package registers kitty-open.desktop for inode/directory, and
   # without a choice of anyone's that system default won over Dolphin
   # (mimeinfo.cache order): Super+E opened a terminal.
@@ -302,7 +306,25 @@ say '6. The session entry, the launcher wrapper and the lock PAM services'
 # clean environment, and system-install.sh would detect again without a
 # --distro or BUCHHWIN_DISTRO given here (an Arch derivative then reads as
 # nothing it knows).
-run sudo env BUCHHWIN_DISTRO="$distro" "$project_dir/install/system-install.sh"
+#
+# A system without a display manager (a minimal Fedora, an Arch base) had no
+# login screen to choose the session in, and booted to a console. Then SDDM
+# (an extra, so not with --minimal) becomes the display manager with the
+# shell's own login theme, and the system boots to it (graphical.target,
+# install/sddm-theme.sh --use-sddm) - Fedora's sddm alone named a theme it
+# does not ship (01-breeze-fedora). One that is there stays as it is.
+system_args=()
+dm_link=${BUCHHWIN_DISPLAY_MANAGER_LINK:-/etc/systemd/system/display-manager.service}
+if [[ -L $dm_link || -e $dm_link ]]; then
+  printf '  the display manager stays %s (the login theme: sudo %s/install/system-install.sh --sddm-theme)\n' \
+    "$(basename -- "$(readlink -- "$dm_link" 2>/dev/null || printf '%s' "$dm_link")")" "$project_dir"
+elif $minimal; then
+  printf '  no display manager is set up: install sddm, or start buchhwin-shell-session from a console\n'
+else
+  system_args=(--sddm-theme --use-sddm)
+  printf '  no display manager is set up: SDDM with the shell'"'"'s login theme, and the system boots to it (graphical.target)\n'
+fi
+run sudo env BUCHHWIN_DISTRO="$distro" "$project_dir/install/system-install.sh" "${system_args[@]}"
 
 say '7. Default applications for this session'
 if ! $apps || $minimal; then
@@ -315,7 +337,7 @@ else
     if $apply; then
       app_default "$category" "$desktop_id"
     else
-      printf '  %-9s %s (only if the category has none)\n' "$category" "$desktop_id"
+      printf '  %-9s %s (unless one was chosen)\n' "$category" "$desktop_id"
     fi
   done
 fi
