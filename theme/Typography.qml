@@ -135,5 +135,7 @@ Singleton {
     // Notch: small semibold time when collapsed, large light time expanded.
     readonly property int notchTimeSize: size(14)
     readonly property int notchLargeTimeSize: size(36)
+    // The simple overview's time, the one large thing in it.
+    readonly property int notchSimpleTimeSize: size(48)
     readonly property int notchTemperatureSize: size(26)
 }

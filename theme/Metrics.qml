@@ -507,9 +507,13 @@ Singleton {
     // The two widths the notch used to be able to be. They are the default and
     // the ceiling now: the size itself is dragged, not picked.
     readonly property int notchExpandedWidth: 384
-    // The simple overview's width, and the least its hairline is long.
-    readonly property int notchSimpleWidth: 560
-    readonly property int notchSimpleRule: 160
+    // The simple overview (round 24, after the user's reference: larger, its
+    // clock and cover filling the pill): its width, the least its hairline is
+    // long, its cover and the air at its ends.
+    readonly property int notchSimpleWidth: 640
+    readonly property int notchSimpleRule: 240
+    readonly property int notchSimpleCover: 56
+    readonly property int notchSimpleSide: spaceMd
     readonly property int notchWideWidth: 700
     readonly property int notchColumnGap: spaceMd
     // One row of the overview's grid, measured so the blocks fit their cells

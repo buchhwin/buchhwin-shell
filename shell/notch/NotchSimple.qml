@@ -29,26 +29,28 @@ Item {
         id: line
         anchors.fill: parent
         anchors.margins: Metrics.notchExpandedPadding
-        anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.spaceSm
-        anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.spaceSm
+        anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
+        anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
         spacing: Metrics.spaceXl
 
         ColumnLayout {
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
+            // One item, named: the clock that is to travel between the strip,
+            // this and the control center (a shared element, later).
             DigitText {
+                objectName: "notchSimpleClock"
                 text: Logic.timeText(root.now, SettingsService.twelveHourClock)
                 color: Colors.notchText
                 // As the strip's time and the lock's clock: a quieter white.
                 opacity: Effects.notchClockGlass
-                pixelSize: Typography.notchLargeTimeSize
+                pixelSize: Typography.notchSimpleTimeSize
                 weight: Typography.bold
                 bold: true
                 letterSpacing: Typography.pillClockTracking
             }
             ShellText {
                 text: DateFormat.date(root.now, SettingsService.locale, "long")
-                role: "small"
                 color: Colors.notchMutedText
             }
         }
@@ -78,7 +80,6 @@ Item {
                             Layout.maximumWidth: Metrics.notchDisplayTextWidth
                             horizontalAlignment: Text.AlignRight
                             text: root.mediaPreview ? "Preview" : MprisService.title
-                            role: "small"
                             font.weight: Typography.semibold
                             color: Colors.notchText
                         }
@@ -93,8 +94,8 @@ Item {
                         }
                     }
                     Rectangle {
-                        Layout.preferredWidth: Metrics.notchCover
-                        Layout.preferredHeight: Metrics.notchCover
+                        Layout.preferredWidth: Metrics.notchSimpleCover
+                        Layout.preferredHeight: Metrics.notchSimpleCover
                         radius: Metrics.radiusInner
                         color: Colors.notchCoverFallback
                         RoundedImage {
@@ -104,7 +105,7 @@ Item {
                             source: root.mediaPreview ? "" : MprisService.artUrl
                             visible: status === Image.Ready
                             fillMode: Image.PreserveAspectCrop
-                            sourceWidth: Metrics.notchCover * 2
+                            sourceWidth: Metrics.notchSimpleCover * 2
                         }
                         // No cover: the note, as the arranged overview and
                         // the media card draw it.
@@ -112,7 +113,7 @@ Item {
                             anchors.centerIn: parent
                             visible: simpleCover.status !== Image.Ready
                             glyph: "󰎆"
-                            size: Metrics.iconMd
+                            size: Metrics.iconLg
                             color: Colors.notchMutedText
                         }
                     }
