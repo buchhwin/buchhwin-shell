@@ -352,7 +352,13 @@ else
 fi
 
 if $apply; then
-  printf '\nDone. Log out and choose **buchhwin-shell** from the session list.\n'
+  if (( ${#system_args[@]} )); then
+    # From a console there is nothing to log out to: the login screen comes
+    # with the next boot.
+    printf '\nDone. Reboot, and choose **buchhwin-shell** on the login screen.\n'
+  else
+    printf '\nDone. Log out and choose **buchhwin-shell** from the session list.\n'
+  fi
   printf 'Then, inside the session:  %s/scripts/session-check.sh\n' "$project_dir"
 else
   printf '\nNothing was changed. Run %s --apply to continue.\n' "$0"
