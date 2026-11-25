@@ -87,8 +87,11 @@ ColumnLayout {
             // The state is the title, as in every other empty state; the card's
             // name is not news. The description is only where there is more to
             // say than the buttons under it already do.
+            // No place: the cloud and the two ways to one say it (round 24);
+            // what "Find my place" asks is its tooltip, Settings > Weather
+            // keeps the whole text.
             title: root.status === "disabled" ? "Weather is turned off"
-                : root.status === "noLocation" ? "No location set"
+                : root.status === "noLocation" ? ""
                 : root.status === "error" ? "Weather is unavailable"
                 : "Loading weather …"
             description: root.status === "disabled" ? "Settings > Calendar & weather"
@@ -96,7 +99,7 @@ ColumnLayout {
                 : root.status !== "noLocation" ? ""
                 : LocationService.detecting ? "Asking ipinfo.io …"
                 : root.locating && LocationService.detectError.length ? LocationService.detectError
-                : "Find it from this connection (asks ipinfo.io) or choose a city"
+                : ""
 
             // The welcome tour's two ways to a place: from the connection
             // (ipinfo.io sees this computer's address, so it is a button and
