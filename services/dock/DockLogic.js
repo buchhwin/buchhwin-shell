@@ -86,6 +86,8 @@ function optionValue(key, value) {
     case "activeClick": return ACTIVE_CLICK.indexOf(text) >= 0 ? text : null
     case "iconSize": return ICON_SIZES.indexOf(Number(text)) >= 0 && /^\d+$/.test(text) ? Number(text) : null
     case "margin": return MARGINS.indexOf(Number(text)) >= 0 && /^\d+$/.test(text) ? Number(text) : null
+    // The dock's own opacity 0-1, or -1 to follow the panels.
+    case "opacity": return text.length && (Number(text) === -1 || (Number(text) >= 0 && Number(text) <= 1)) ? Number(text) : null
     // Output names (eDP-1, DP-8, HDMI-A-1), comma-separated; "" is every screen.
     case "screens": return /^[\w.:-]*(,[\w.:-]+)*$/.test(text) ? text : null
     }

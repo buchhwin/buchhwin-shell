@@ -1285,7 +1285,7 @@ ShellRoot {
                 if (fallback === undefined || typeof next !== typeof fallback || (choices && choices.indexOf(next) < 0)) return false
                 return LayoutService.changeNotch(path, next) !== false
             }
-            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "overviewStyle"].indexOf(key) >= 0)
+            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "overviewStyle", "size", "dockDuplicates"].indexOf(key) >= 0)
                 return step("notch." + key, value)
             // Always on the screen, or hidden until the pointer reaches the edge.
             if (key === "visibility") return step("notch.visibility", value)
