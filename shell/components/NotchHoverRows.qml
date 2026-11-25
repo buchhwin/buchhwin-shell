@@ -41,6 +41,18 @@ ColumnLayout {
             onSelected: value => root.set("hoverMode", value)
         }
     }
+    // What the open notch shows (notch.overviewStyle).
+    SettingRow {
+        Layout.fillWidth: true
+        label: "Overview"
+        hint: "Custom is the overview you arrange in the editor. Simple is one fixed line: the time and date, what is playing and the workspaces."
+        SegmentedControl {
+            Layout.fillWidth: true
+            current: NotchService.overviewStyle
+            options: [{ value: "custom", label: "Custom" }, { value: "simple", label: "Simple" }]
+            onSelected: value => root.set("overviewStyle", value)
+        }
+    }
     SettingRow {
         Layout.fillWidth: true
         label: "Panels open"

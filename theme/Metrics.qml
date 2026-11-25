@@ -503,6 +503,9 @@ Singleton {
     // The two widths the notch used to be able to be. They are the default and
     // the ceiling now: the size itself is dragged, not picked.
     readonly property int notchExpandedWidth: 384
+    // The simple overview's width, and the least its hairline is long.
+    readonly property int notchSimpleWidth: 560
+    readonly property int notchSimpleRule: 160
     readonly property int notchWideWidth: 700
     readonly property int notchColumnGap: 12
     // One row of the overview's grid, measured so the blocks fit their cells

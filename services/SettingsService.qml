@@ -171,6 +171,10 @@ Singleton {
             // or the clock: the notch strip there keeps its own clock, Wi-Fi
             // and battery ("keep") or leaves them to the taskbar ("hide").
             "dockDuplicates": "keep",
+            // The open notch: "custom" is the overview arranged in the
+            // editor, "simple" one fixed line - the time and date, what is
+            // playing, the workspaces (NotchSimple).
+            "overviewStyle": "custom",
             // The screens that show the notch, a comma-string of output names
             // like dock.screens, "" for every screen. A profile's (round 21),
             // as the bar's screens are.
@@ -608,6 +612,7 @@ Singleton {
         "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
         "notch.fullscreen": ["hide", "show"],
         "notch.dockDuplicates": ["keep", "hide"],
+        "notch.overviewStyle": ["custom", "simple"],
         "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "weather.unit": ["celsius", "fahrenheit"],
         "lock.fingerprint": ["auto", "on", "off"],

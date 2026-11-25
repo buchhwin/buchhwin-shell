@@ -76,6 +76,9 @@ Singleton {
     // preset any more; "wide" and "stacked" were the two sizes on offer and
     // are read once, here, to fill the width in for a session that had them.
     readonly property string shape: SettingsService.value("notch.shape") === "pill" ? "pill" : "notch"
+    // What the open notch shows: the overview the user arranges, or the
+    // one fixed line (shell/notch/NotchSimple.qml).
+    readonly property string overviewStyle: SettingsService.value("notch.overviewStyle") === "simple" ? "simple" : "custom"
     readonly property bool pill: shape === "pill"
     readonly property real storedCollapsedWidth: SettingsService.value("notch.collapsedWidth")
     readonly property real storedExpandedWidth: SettingsService.value("notch.expandedWidth")

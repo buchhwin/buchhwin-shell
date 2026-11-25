@@ -147,7 +147,7 @@ ShellRoot {
             notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "closeDelay",
                     "collapsedWidth", "dockDuplicates",
                     "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
-                    "openDelay", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
+                    "openDelay", "overviewStyle", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
             notifications: ["fullscreenExceptions", "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             timer: ["sound"],
             toasts: ["capsLock", "charger", "output", "vpn"],

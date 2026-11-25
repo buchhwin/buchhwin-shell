@@ -237,8 +237,13 @@ Variants {
         // The size the overview was dragged to, bounded by the surface. The
         // height is a floor: what the grid needs always wins, or an item would
         // be cut off with no way to reach it.
+        // The simple look (notch.overviewStyle, NotchSimple) is one fixed
+        // line: its own width, and as tall as it is - the dragged size is the
+        // arranged overview's.
+        readonly property bool simple: NotchService.overviewStyle === "simple"
         readonly property var expandedSize: Logic.expandedSize(
-            NotchService.expandedWidth, NotchService.storedExpandedHeight, contentHeight,
+            simple ? Metrics.notchSimpleWidth : NotchService.expandedWidth,
+            simple ? 0 : NotchService.storedExpandedHeight, contentHeight,
             { minWidth: Metrics.notchMinExpandedWidth, maxWidth: Metrics.notchMaxExpandedWidth,
               maxHeight: maxBodyHeight, width: Metrics.notchExpandedWidth })
         readonly property int expandedWidth: expandedSize.width
@@ -948,7 +953,9 @@ Variants {
                     active: window.expanded || opacity > 0
                     opacity: window.contentShown ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing } }
-                    sourceComponent: NotchOverview { notch: window }
+                    sourceComponent: window.simple ? simpleOverview : arrangedOverview
+                    Component { id: arrangedOverview; NotchOverview { notch: window } }
+                    Component { id: simpleOverview; NotchSimple { notch: window } }
                 }
             }
         }

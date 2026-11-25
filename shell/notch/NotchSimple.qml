@@ -1,0 +1,145 @@
+import Quickshell
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+import qs.services
+import qs.shell.components
+import "../../services/notch/NotchLogic.js" as Logic
+import "../../services/appearance/DateFormat.js" as DateFormat
+
+// The expanded notch's simple look (notch.overviewStyle "simple", Settings >
+// Bar & notch > Overview): one fixed line instead of the grid the user
+// arranges - the time, large and a little let through, over the date at the
+// left; at the right what is playing with its cover, a hairline, and the
+// workspaces. Nothing to arrange and nothing else in it: the arranged
+// overview (NotchOverview) is the other choice.
+//
+// Loaded only while the notch is expanded, as the overview is.
+Item {
+    id: root
+    required property var notch
+    readonly property date now: WallClock.minute
+    readonly property bool mediaPreview: NotchService.mediaPreview
+    readonly property bool hasMedia: mediaPreview || (MprisService.hasPlayer && MprisService.title.length > 0)
+    // What it draws, for the notch's report (the smoke test counts them).
+    readonly property var bodyTypes: hasMedia ? ["clock", "media", "workspace"] : ["clock", "workspace"]
+    implicitHeight: line.implicitHeight + Metrics.notchExpandedPadding * 2
+
+    RowLayout {
+        id: line
+        anchors.fill: parent
+        anchors.margins: Metrics.notchExpandedPadding
+        anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.spaceSm
+        anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.spaceSm
+        spacing: Metrics.spaceXl
+
+        ColumnLayout {
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 0
+            DigitText {
+                text: Logic.timeText(root.now, SettingsService.twelveHourClock)
+                color: Colors.notchText
+                // As the strip's time and the lock's clock: a quieter white.
+                opacity: Effects.notchClockGlass
+                pixelSize: Typography.notchLargeTimeSize
+                weight: Typography.bold
+                bold: true
+                letterSpacing: Typography.pillClockTracking
+            }
+            ShellText {
+                text: DateFormat.date(root.now, SettingsService.locale, "long")
+                role: "small"
+                color: Colors.notchMutedText
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        ColumnLayout {
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+            spacing: Metrics.spaceSm
+
+            // What is playing: a click plays or pauses it.
+            Item {
+                id: media
+                Layout.alignment: Qt.AlignRight
+                visible: root.hasMedia
+                implicitWidth: mediaRow.implicitWidth
+                implicitHeight: mediaRow.implicitHeight
+                opacity: mediaMouse.pressed ? Effects.mutedOpacity : 1
+                RowLayout {
+                    id: mediaRow
+                    spacing: Metrics.spaceMd
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 0
+                        ShellText {
+                            Layout.alignment: Qt.AlignRight
+                            Layout.maximumWidth: Metrics.notchDisplayTextWidth
+                            horizontalAlignment: Text.AlignRight
+                            text: root.mediaPreview ? "Preview" : MprisService.title
+                            role: "small"
+                            font.weight: Typography.semibold
+                            color: Colors.notchText
+                        }
+                        ShellText {
+                            Layout.alignment: Qt.AlignRight
+                            Layout.maximumWidth: Metrics.notchDisplayTextWidth
+                            horizontalAlignment: Text.AlignRight
+                            visible: text.length > 0
+                            text: root.mediaPreview ? "Artist" : MprisService.artist
+                            role: "small"
+                            color: Colors.notchMutedText
+                        }
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: Metrics.notchCover
+                        Layout.preferredHeight: Metrics.notchCover
+                        radius: Metrics.radiusInner
+                        color: Colors.notchCoverFallback
+                        RoundedImage {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            source: root.mediaPreview ? "" : MprisService.artUrl
+                            visible: status === Image.Ready
+                            fillMode: Image.PreserveAspectCrop
+                            sourceWidth: Metrics.notchCover * 2
+                        }
+                    }
+                }
+                MouseArea {
+                    id: mediaMouse
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: MprisService.togglePlaying()
+                }
+            }
+
+            Rectangle {
+                Layout.alignment: Qt.AlignRight
+                Layout.preferredWidth: Math.max(Metrics.notchSimpleRule, media.visible ? media.implicitWidth : 0, spaces.item ? spaces.item.implicitWidth : 0)
+                visible: root.hasMedia
+                implicitHeight: Metrics.borderWidth
+                color: Colors.notchFieldBorder
+            }
+
+            // The workspaces of this screen, as the strip draws them (the
+            // style is Settings > Bar & notch's): a click goes there.
+            Loader {
+                id: spaces
+                Layout.alignment: Qt.AlignRight
+                readonly property var entry: WidgetRegistry.type("workspace")
+                source: WidgetRegistry.source("workspace")
+                onLoaded: {
+                    item.instance = { id: "notch-simple-workspace", type: "workspace", screen: root.notch.screenName,
+                                      options: Object.assign({}, entry && entry.options ? entry.options : {}) }
+                    item.sizeClass = "small"
+                    item.inGroup = true
+                    item.textColor = Colors.notchText
+                    item.mutedTextColor = Colors.notchMutedText
+                    if (item.onDark !== undefined) item.onDark = true
+                }
+            }
+        }
+    }
+}

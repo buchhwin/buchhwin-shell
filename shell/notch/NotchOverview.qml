@@ -297,7 +297,12 @@ Item {
                 Layout.fillWidth: !clockBlock.header
                 text: Logic.timeText(root.now, root.twelve)
                 pixelSize: clockBlock.oneRow ? Typography.notchTimeSize : Typography.notchLargeTimeSize
-                weight: Typography.light
+                // The notch's time in one hand, whichever of its three places
+                // it stands in (the strip, the simple overview, here): bold
+                // and a little let through. It was light here, beside a bold
+                // strip.
+                weight: Typography.bold
+                opacity: Effects.notchClockGlass
                 bold: true
                 dotScale: clockBlock.oneRow ? Typography.notchDotScale : Typography.notchLargeDotScale
             }
