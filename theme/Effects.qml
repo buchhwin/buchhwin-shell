@@ -74,6 +74,9 @@ Singleton {
     // it whitened the very thing the glass was to show.
     readonly property real lockClockGlass: 0.4
     readonly property real lockClockGlassDots: 0.72
+    // The notch's time in its strip: only a little, so it stays the
+    // strip's first reading (about 12:1 on the notch's black at this).
+    readonly property real notchClockGlass: 0.8
     // Blurred glow layers render at this share of their size: the blur hides
     // the missing detail and the layer is redrawn on every animated frame.
     readonly property real glowResolution: 0.5

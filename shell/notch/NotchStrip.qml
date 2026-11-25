@@ -210,6 +210,9 @@ Item {
         DigitText {
             text: Logic.timeText(WallClock.minute, SettingsService.twelveHourClock)
             color: Colors.notchText
+            // A little let through, as the lock's clock: a quieter white in
+            // the middle of the notch (Effects.notchClockGlass).
+            opacity: Effects.notchClockGlass
             pixelSize: Typography.notchTimeSize * root.scaleFactor
             weight: Typography.semibold
             bold: true

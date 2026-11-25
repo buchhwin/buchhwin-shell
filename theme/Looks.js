@@ -31,6 +31,9 @@ var TABLE = {
         // panels.
         warningDark: "#f2b84b", warningLight: "#95600e",
         notchText: "#f5f5f7",
+        // No hairline around the floating notch pill: black on the wallpaper
+        // is outline enough (the user, 25.11.).
+        pillOutline: false,
         // What choosing the card sets (LookTemplateLogic.settingsFor).
         template: { digits: "text", labelFont: "interface", accentInk: false, statusColors: "status", shellRadius: 20 }
     },
@@ -52,6 +55,9 @@ var TABLE = {
         // danger are one red here; the glyphs and figures tell them apart.
         warningDark: "#d71921", warningLight: "#b5141c",
         notchText: "#ffffff",
+        // The pill keeps its hairline: on Nothing's black wallpaper it would
+        // have no edge at all.
+        pillOutline: true,
         template: { digits: "dots", labelFont: "mono", accentInk: true, statusColors: "accent", shellRadius: 25 }
     }
 }
