@@ -1,4 +1,5 @@
 .pragma library
+.import "../appearance/TimeFormat.js" as TimeFormat
 
 // Update check for Settings > Updates: parses the report of
 // scripts/updates-check.sh (dnf5 JSON, rpm versions, advisories, flatpak
@@ -320,19 +321,16 @@ function notifyBody(result) {
     return parts.join(" · ")
 }
 
-function pad(value) {
-    return (value < 10 ? "0" : "") + value
-}
-
-// "Just now", "5 minutes ago", "Today, 14:05", "Yesterday, 09:30", "Sep 12, 18:00".
-function checkedText(time, now) {
+// "Just now", "5 minutes ago", "Today, 14:05", "Yesterday, 09:30", "Sep 12, 18:00";
+// the time on a 12-hour clock when `twelve` (SettingsService.twelveHourClock).
+function checkedText(time, now, twelve) {
     if (!time) return "Never"
     const diff = now - time
     if (diff >= 0 && diff < MINUTE) return "Just now"
     if (diff >= 0 && diff < HOUR) return plural(Math.floor(diff / MINUTE), "minute", "minutes") + " ago"
     const date = new Date(time)
     const today = new Date(now)
-    const clock = pad(date.getHours()) + ":" + pad(date.getMinutes())
+    const clock = TimeFormat.time(date, twelve === true, ":")
     // Calendar days, not 24-hour windows: on the night the clocks change a
     // day is 23 or 25 hours long, and "yesterday" measured as `dayStart -
     // 24h` then started an hour into it or an hour before it.

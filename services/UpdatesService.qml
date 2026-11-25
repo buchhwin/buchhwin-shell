@@ -46,7 +46,7 @@ Singleton {
     readonly property int total: Logic.total(result)
     readonly property string summary: checking && !result.packagesKnown && !result.flatpaksKnown ? "Checking for updates …" : Logic.summary(result)
     readonly property real lastCheck: preview ? previewTime : state.lastCheck
-    readonly property string checkedText: Logic.checkedText(lastCheck, now)
+    readonly property string checkedText: Logic.checkedText(lastCheck, now, SettingsService.twelveHourClock)
     readonly property bool flatpakUpdating: flatpakJob.busy
     readonly property bool actionsAllowed: realSession && !preview
     readonly property string flatpakInstallations: Logic.installationsText(result)
