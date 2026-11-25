@@ -128,6 +128,38 @@ ShellRoot {
             const revision = LayoutService.revision
             LayoutService.load()
             T.eq(LayoutService.revision, revision, "reading its own write back changes nothing")
+            // Two writes of ours, A then B, and the watch reads A late: an
+            // older own write is not loaded over the newer one.
+            root.newer = LayoutService.fileText
+            root.older = JSON.stringify(JSON.parse(root.newer)) + "\n"
+            LayoutService.ownWrites = [root.older, root.newer]
+            root.revisionBefore = LayoutService.revision
+            putBack.command = ["sh", "-c", "umask 077; printf '%s' \"$2\" > \"$1.tmp\" && mv -f -- \"$1.tmp\" \"$1\"", "sh", Paths.configDir + "/layout.json", root.older]
+            putBack.running = true
+        }
+    }
+    property string newer: ""
+    property string older: ""
+    property int revisionBefore: 0
+    property int putBacks: 0
+    Process {
+        id: putBack
+        onExited: lateRead.start()
+    }
+    Timer {
+        id: lateRead
+        interval: 300
+        onTriggered: {
+            root.putBacks += 1
+            if (root.putBacks === 1) {
+                T.eq([LayoutService.fileText === root.newer, LayoutService.revision], [true, root.revisionBefore],
+                     "a late read of an older own write is not loaded")
+                putBack.command = ["sh", "-c", "umask 077; printf '%s' \"$2\" > \"$1.tmp\" && mv -f -- \"$1.tmp\" \"$1\"", "sh", Paths.configDir + "/layout.json", root.newer]
+                putBack.running = true
+                return
+            }
+            T.eq([LayoutService.ownWrites.length, LayoutService.revision], [0, root.revisionBefore],
+                 "the newest read back ends the list, and loads nothing either")
             placementReports.start()
         }
     }

@@ -757,6 +757,13 @@ Singleton {
     // mode put right, the watch reading it) ends it.
     property bool readOnly: false
     property string readOnlyReason: ""
+    // The file did not parse at the first read, so what is set is the
+    // defaults, not the user's (until a read of the file that parses).
+    property bool defaultsOnly: false
+    // What is set is the user's and may be stored elsewhere: LayoutService
+    // takes a profile's state from it only then - a state taken from the
+    // defaults was stored over the profile being left.
+    readonly property bool trusted: loaded && !readOnly && !defaultsOnly
     function refuseWrites(reason) {
         if (!readOnly)
             console.warn("buchhwin-shell: settings.json is not readable (" + reason
@@ -782,6 +789,10 @@ Singleton {
     // than asked of the FileView, whose text() stays empty for a file that
     // did not exist when it was first read.
     property string fileText: ""
+    // The writes of ours the watch has not read back yet, the last few: a read
+    // of an older one (A, then B written, the watch still reading A) put A
+    // back over B, and a change made then built on A - B's key was lost.
+    property var ownWrites: []
     Timer {
         id: writeTimer
         interval: 0
@@ -789,6 +800,7 @@ Singleton {
             if (unreadableBackup.running || root.readOnly) return
             settingsFile.setText(root.pendingText)
             root.fileText = root.pendingText
+            root.ownWrites = root.ownWrites.concat([root.pendingText]).slice(-4)
         }
     }
     // The copy is as private as the file (see keepPrivate).
@@ -893,13 +905,16 @@ Singleton {
         // `data` would re-run every value() binding in the shell for nothing.
         // Nothing is pending from before the load either: earlyValues only
         // fill while `loaded` is still false.
-        if (loaded && text === fileText) return
+        if (loaded && text === fileText) { ownWrites = []; return }
+        if (loaded && ownWrites.indexOf(text) >= 0) return
         fileText = text
+        ownWrites = []
         try {
             // The same chain runs on a profile's stored settings and on a
             // shipped profile's when one is entered.
             data = text.trim().length ? LayoutLogic.migrateSettings(JSON.parse(text)) : defaults
             dataSanitized = false
+            defaultsOnly = false
         } catch (error) {
             if (loaded) {
                 console.warn("buchhwin-shell: settings file unreadable, keeping current settings:", error)
@@ -913,6 +928,7 @@ Singleton {
             unreadableBackup.running = true
             data = defaults
             dataSanitized = false
+            defaultsOnly = true
         }
         applyEarly()
         loaded = true

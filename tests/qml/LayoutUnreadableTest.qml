@@ -58,10 +58,25 @@ ShellRoot {
         }
     }
 
-    // The user puts it right: a file again, written from outside.
+    // The user puts it right: a file again, written from outside - by an
+    // editor that empties it first. That empty read is no layout to take: the
+    // service stays read-only, and the one-shots write nothing over the fix.
     Process {
         id: readable
-        command: ["sh", "-c", "rmdir -- \"$1\" && printf '%s\\n' \"$2\" > \"$1\"", "sh",
+        command: ["sh", "-c", "rmdir -- \"$1\" && : > \"$1\"", "sh", Paths.configDir + "/layout.json"]
+        onExited: emptied.start()
+    }
+    Timer {
+        id: emptied
+        interval: 300
+        onTriggered: {
+            T.eq([LayoutService.readOnly, LayoutService.pendingText], [true, ""], "an emptied file keeps the layout read-only, nothing queued")
+            filled.running = true
+        }
+    }
+    Process {
+        id: filled
+        command: ["sh", "-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh",
                   Paths.configDir + "/layout.json", JSON.stringify(L.sanitize({}))]
         onExited: { root.tries = 0; reread.start() }
     }

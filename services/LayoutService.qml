@@ -682,18 +682,24 @@ Singleton {
         // for that read: the one-shots, the built-in profiles and the settling
         // all ran on the config it was written from, and a file this shell
         // wrote is never one to migrate.
-        if (loaded && text === fileText) return
+        if (loaded && text === fileText) { ownWrites = []; return }
+        // An older write of ours read back late (see ownWrites): the newer
+        // one is on its way.
+        if (loaded && ownWrites.indexOf(text) >= 0) return
         // A reload can catch the file while it is being replaced (empty, missing
         // or half written): keep the current layout rather than resetting to an
         // empty one that the next change would save over the user's pills and
-        // widgets.
-        if (loaded && !readOnly && !text.trim().length) return
+        // widgets. Read-only too: an editor that empties the file before it
+        // writes it ended the read-only state on nothing, and the one-shots
+        // then saved over the user's fix.
+        if (loaded && !text.trim().length) return
         const result = Migrations.migrate(text)
         if (loaded && !readOnly && !result.ok) {
             console.warn("buchhwin-shell: layout file unreadable, keeping current layout:", result.error)
             return
         }
         fileText = text
+        ownWrites = []
         readOnly = result.readOnly || unreadableReason.length > 0
         readOnlyReason = unreadableReason.length ? unreadableReason : result.error || ""
         if (readOnly)
@@ -726,7 +732,7 @@ Singleton {
     // writes of the same file in the same turn of the event loop drop the
     // first one, which Quickshell says in the log and the smoke test fails on.
     function adoptOnce() {
-        if (readOnly || !loaded || !SettingsService.loaded || !freshDecided) return
+        if (readOnly || !loaded || !SettingsService.trusted || !freshDecided) return
         let touched = false
         if (dropAgendaCards()) touched = true
         if (seedNotchSize()) touched = true
@@ -799,8 +805,10 @@ Singleton {
 
     Connections {
         target: SettingsService
-        function onLoadedChanged() {
-            if (!SettingsService.loaded) return
+        // Trusted: read, writable and not the defaults of a file that did
+        // not parse (SettingsService.trusted) - nothing is stored from those.
+        function onTrustedChanged() {
+            if (!SettingsService.trusted) return
             root.noteSettings()
             root.ensureBuiltinProfiles()
             root.adoptOnce()
@@ -808,7 +816,7 @@ Singleton {
         }
     }
     // A shell whose settings were in before this service was made.
-    Component.onCompleted: if (SettingsService.loaded) noteSettings()
+    Component.onCompleted: if (SettingsService.trusted) noteSettings()
 
     // One write per turn of the event loop, and never from inside the load
     // that is finishing. `load()` and `adoptOnce()` run from the file's own
@@ -832,7 +840,18 @@ Singleton {
     // The file as last read or written, for the backup before a profile
     // switch (backupToday); see SettingsService.fileText.
     property string fileText: ""
-    Timer { id: writeTimer; interval: 0; onTriggered: { layoutFile.setText(root.pendingText); root.fileText = root.pendingText } }
+    // Our writes the watch has not read back yet, the last few
+    // (SettingsService.ownWrites says why).
+    property var ownWrites: []
+    Timer {
+        id: writeTimer
+        interval: 0
+        onTriggered: {
+            layoutFile.setText(root.pendingText)
+            root.fileText = root.pendingText
+            root.ownWrites = root.ownWrites.concat([root.pendingText]).slice(-4)
+        }
+    }
     // The copy a migration keeps of the file it read, written the same way
     // and for the same reason: it is asked for from `load()`.
     property string pendingBackup: ""
@@ -1070,8 +1089,9 @@ Singleton {
         // request to put its stored state back over what is set; Restore is.
         if (name === activeProfile) return true
         // A state taken before settings.json has been read would be the
-        // defaults, stored over the profile being left.
-        if (!loaded || !SettingsService.loaded) return false
+        // defaults, stored over the profile being left - and so would one
+        // taken while it cannot be read or did not parse.
+        if (!loaded || !SettingsService.trusted) return false
         // A copy of the top two levels: enterProfile changes nothing deeper.
         const next = Object.assign({}, config, { profiles: Object.assign({}, config.profiles) })
         if (!waitingForShipped(activeProfile))
@@ -1179,7 +1199,7 @@ Singleton {
     }
 
     function settleActiveState() {
-        if (stateSettled || !loaded || readOnly || !SettingsService.loaded || !freshDecided) return
+        if (stateSettled || !loaded || readOnly || !SettingsService.trusted || !freshDecided) return
         if (!builtinProfileNames.every(id => builtinRead[id] === true)) return
         stateSettled = true
         const name = activeProfile
@@ -1303,7 +1323,7 @@ Singleton {
         // forgotten by Restore) is copied with its shipped setup (round 22),
         // as entering it would have set it up; the one in use as it is now.
         const shipped = waitingForShipped(name) ? Logic.shippedState(builtinProfiles[Logic.builtinOf(config, name)]) : null
-        const state = shipped ? shipped : name === activeProfile && SettingsService.loaded ? currentState() : null
+        const state = shipped ? shipped : name === activeProfile && SettingsService.trusted ? currentState() : null
         const step = Logic.duplicateProfile(config, name, label, state)
         config = step.config
         revision++
@@ -1326,7 +1346,7 @@ Singleton {
     function removeProfile(name) {
         if (readOnly || profileNames.length < 2 || isBuiltinProfile(name)) return false
         if (name === activeProfile) {
-            if (!loaded || !SettingsService.loaded) return false
+            if (!loaded || !SettingsService.trusted) return false
             const next = Logic.removeProfile(config, name)
             enterProfile(JSON.parse(JSON.stringify(next)), next.activeProfile)
             return true
@@ -1506,7 +1526,7 @@ Singleton {
             // on its own: the profile keeps what is set, as one of the user's
             // would, until Restore. Left waiting for it, every switch away
             // stored nothing and every start applied it again.
-            if (!readOnly && SettingsService.loaded && activeProfile === forProfile && waitingForShipped(forProfile)) {
+            if (!readOnly && SettingsService.trusted && activeProfile === forProfile && waitingForShipped(forProfile)) {
                 config = Logic.withState(config, forProfile, currentState())
                 revision++
                 save()

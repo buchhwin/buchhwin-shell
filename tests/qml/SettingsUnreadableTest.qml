@@ -33,6 +33,7 @@ ShellRoot {
             stop()
             T.eq(SettingsService.loaded, true, "the service gives up on the file and runs")
             T.eq(SettingsService.readOnly, true, "but not as on a first start: it writes nothing")
+            T.eq(SettingsService.trusted, false, "and what is set is not trusted as the user's (no profile state is taken from it)")
             T.ok(SettingsService.readOnlyReason.length > 0, "and says why (" + SettingsService.readOnlyReason + ")")
             T.eq(SettingsService.value("appearance.theme"), "dark", "on the defaults")
             T.eq(SettingsService.set("appearance.theme", "light"), true, "a change is taken")
@@ -73,7 +74,7 @@ ShellRoot {
             if (SettingsService.value("workspaces.count") !== 3 && root.tries < 50) return
             stop()
             T.eq(SettingsService.value("workspaces.count"), 3, "the watch reads the file once it can be read")
-            T.eq(SettingsService.readOnly, false, "and the service writes again")
+            T.eq([SettingsService.readOnly, SettingsService.trusted], [false, true], "and the service writes again")
             T.eq(SettingsService.set("workspaces.count", 4), true, "a change after that")
             T.ok(SettingsService.pendingText.indexOf("\"count\": 4") >= 0, "is queued for the file")
             T.finish("SettingsUnreadable")
