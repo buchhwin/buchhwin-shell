@@ -90,8 +90,27 @@ ShellPanel {
         / (Metrics.wallpaperPickerTile + Metrics.spaceSm)))
 
     function apply(item) {
+        afterGlide.stop()
+        gliding = null
         if (!item) return
         WallpaperService.setWallpaper(item.path, "")
+    }
+    // A picture beside the middle one, clicked in the strip: it glides to the
+    // middle first and is set once it is there. Set in the same frame, the
+    // new wallpaper's decode, its upload and its cross-fade on every screen
+    // (three 4K layers and the blur over them) landed in the middle of the
+    // glide and took its frames - the click felt laggy (25.11.).
+    property var gliding: null
+    function applyAfterGlide(item) {
+        gliding = item
+        afterGlide.restart()
+    }
+    Timer {
+        id: afterGlide
+        // As long as the glide (the strip's highlightMoveDuration); the
+        // decode that follows is asynchronous and lands after it.
+        interval: Animations.move(Animations.popupOpen)
+        onTriggered: root.apply(root.gliding)
     }
 
     // The strip owns the index and `currentIndex` follows it. Binding the two
@@ -192,6 +211,8 @@ ShellPanel {
             Qt.callLater(landOnCurrent)
             WallpaperService.refresh()
         } else {
+            // Closed while a clicked picture glides: it is set all the same.
+            if (gliding) apply(gliding)
             awaitedFilter = ""
             seekCurrent = false
         }
@@ -262,8 +283,10 @@ ShellPanel {
             onEntered: point()
             onPositionChanged: point()
             onClicked: mouse => {
+                const away = root.strip && !tile.picked && Animations.motionEnabled
                 root.select(tile.index, false)
                 if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.item, false)
+                else if (away) root.applyAfterGlide(tile.item)
                 else root.apply(tile.item)
             }
         }
