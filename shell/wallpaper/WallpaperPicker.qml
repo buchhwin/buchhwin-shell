@@ -441,9 +441,29 @@ ShellPanel {
             // image (see the grid).
             model: root.shown ? root.items : []
             boundsBehavior: Flickable.StopAtBounds
+            // The chosen picture is held in the middle only where the row
+            // reaches past both sides of it: at the row's start (and end) the
+            // row stays put against the strip's edge and the chosen picture
+            // is grown where it stands (round 24: the first picture in the
+            // middle left half the strip empty). A row that fits the strip
+            // starts at the left. `grow` is the room the grown picture takes
+            // on each side.
+            readonly property real grow: (Effects.pickerCentreScale - 1) * (tileWidth - Metrics.spaceSm) / 2
+            // Where the row would start with the chosen one in the middle,
+            // held between the row's own start and its end.
+            readonly property real rowStart: Math.min(Math.max(-grow, count * tileWidth + grow - width),
+                Math.max(-grow, currentIndex * tileWidth + tileWidth / 2 - width / 2))
+            readonly property real focusTarget: currentIndex * tileWidth + tileWidth / 2 - rowStart
+            // The grown place glides from picture to picture (the range itself
+            // must not: the view would carry the row along with it).
+            property real focusX: focusTarget
+            Behavior on focusX {
+                enabled: Animations.motionEnabled
+                NumberAnimation { duration: Animations.move(Animations.popupOpen); easing.type: Animations.easing }
+            }
             highlightRangeMode: ListView.StrictlyEnforceRange
-            preferredHighlightBegin: (width - tileWidth) / 2
-            preferredHighlightEnd: (width + tileWidth) / 2
+            preferredHighlightBegin: focusTarget - tileWidth / 2
+            preferredHighlightEnd: focusTarget + tileWidth / 2
             highlightMoveDuration: Animations.motionEnabled ? Animations.move(Animations.popupOpen) : 0
             highlightMoveVelocity: -1
             snapMode: ListView.SnapToItem
@@ -479,9 +499,10 @@ ShellPanel {
                 required property int index
                 width: line.tileWidth
                 height: line.height
-                // How far from the middle of the strip, and 1 in the middle,
-                // 0 a tile's width away and beyond.
-                readonly property real offset: x + width / 2 - line.contentX - line.width / 2
+                // How far from the chosen place (the strip's middle, or where
+                // the chosen picture stands while all fit), and 1 there, 0 a
+                // tile's width away and beyond.
+                readonly property real offset: x + width / 2 - line.contentX - line.focusX
                 readonly property real near: Math.max(0, 1 - Math.abs(offset) / width)
                 z: near
                 // The middle picture grows by a share of its width on each
