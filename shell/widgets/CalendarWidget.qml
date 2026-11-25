@@ -81,6 +81,7 @@ ColumnLayout {
                     : TimeFormat.time(row.modelData.start, SettingsService.twelveHourClock, ":")
                 color: row.running ? root.accentInk : root.mutedTextColor
                 font.family: Typography.family
+                font.weight: Typography.regular
                 font.pixelSize: Typography.bodySize * root.scaleFactor
                 font.features: { "tnum": 1 }
                 textFormat: Text.PlainText
@@ -96,6 +97,7 @@ ColumnLayout {
                 elide: Text.ElideRight
                 color: root.textColor
                 font.family: Typography.family
+                font.weight: Typography.regular
                 font.pixelSize: Typography.bodyLargeSize * root.scaleFactor
                 textFormat: Text.PlainText
                 renderType: Typography.renderType

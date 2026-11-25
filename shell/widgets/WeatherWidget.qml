@@ -75,6 +75,7 @@ GridLayout {
                 + " / " + WeatherService.formatTemperature(root.current.min) : ""
             color: root.mutedTextColor
             font.family: Typography.family
+            font.weight: Typography.regular
             font.pixelSize: Typography.smallSize * root.scaleFactor
             font.features: { "tnum": 1 }
             textFormat: Text.PlainText

@@ -65,6 +65,7 @@ Item {
             text: SettingsService.locale.toString(WallClock.minute, "MMMM")
             color: root.mutedTextColor
             font.family: Typography.labelFamily
+            font.weight: Typography.regular
             font.pixelSize: Typography.captionSize * root.scaleFactor
             font.capitalization: Font.AllUppercase
             font.letterSpacing: Typography.captionTracking
@@ -98,6 +99,7 @@ Item {
             text: SettingsService.locale.toString(WallClock.minute, "ddd")
             color: root.mutedTextColor
             font.family: Typography.family
+            font.weight: Typography.regular
             font.pixelSize: Typography.smallSize * root.scaleFactor
             textFormat: Text.PlainText
             renderType: Typography.renderType

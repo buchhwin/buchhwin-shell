@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import qs.services
+import "FontLogic.js" as FontLogic
 
 Singleton {
     // How digits are drawn (appearance.digits, round 20; a look card sets it) - "text"
@@ -40,8 +41,15 @@ Singleton {
     // A date card's day number (DateWidget under a dot look).
     readonly property int dateCard: size(52)
     readonly property int dateCardLarge: size(72)
-    // Font families are user settings (Settings > Appearance).
-    readonly property string family: SettingsService.fontFamily.length ? SettingsService.fontFamily : "Inter Variable"
+    // Font families are user settings (Settings > Appearance). The interface
+    // family is resolved once against the system's families (FontLogic): a
+    // name with a weight in it ("Inter Medium") is its family at that base
+    // weight, so semibold and bold stay real faces; a missing one falls back
+    // to Inter, then Inter Variable, never to fontconfig's pick.
+    readonly property var installedFamilies: FontLogic.familySet(Qt.fontFamilies())
+    readonly property var interfaceFont: FontLogic.resolve(SettingsService.fontFamily, installedFamilies)
+    readonly property string family: interfaceFont.family
+    readonly property int baseWeight: interfaceFont.weight
     readonly property string monoFamily: SettingsService.monoFontFamily.length ? SettingsService.monoFontFamily : "JetBrains Mono"
     readonly property string iconFamily: "FiraCode Nerd Font Propo"
     // Native glyph rendering snaps to whole pixels and looks uneven at
@@ -95,12 +103,14 @@ Singleton {
     // The dashboard's own clock, between the desktop widget's sizes.
     readonly property int dashboardClockSize: size(84)
 
-    readonly property int light: Font.Light
-    readonly property int regular: Font.Normal
-    readonly property int medium: Font.Medium
-    readonly property int semibold: Font.DemiBold
-    readonly property int bold: Font.Bold
-    readonly property int clockWeight: Font.Light
+    // Never lighter than the interface font's base weight (above): under
+    // "Inter Medium" light and regular text is Medium, as that name drew it.
+    readonly property int light: FontLogic.weight(Font.Light, baseWeight)
+    readonly property int regular: FontLogic.weight(Font.Normal, baseWeight)
+    readonly property int medium: FontLogic.weight(Font.Medium, baseWeight)
+    readonly property int semibold: FontLogic.weight(Font.DemiBold, baseWeight)
+    readonly property int bold: FontLogic.weight(Font.Bold, baseWeight)
+    readonly property int clockWeight: light
 
     // Letter spacing for small upper-case section labels.
     readonly property bool captionMono: SettingsService.value("appearance.labelFont") === "mono"

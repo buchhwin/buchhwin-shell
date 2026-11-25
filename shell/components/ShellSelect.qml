@@ -233,6 +233,7 @@ ColumnLayout {
                     clip: true
                     color: Colors.text
                     font.family: Typography.family
+                    font.weight: Typography.regular
                     font.pixelSize: Typography.smallSize
                     onTextChanged: root.filter = text
                     onActiveFocusChanged: if (!activeFocus) root.quietFilter = false

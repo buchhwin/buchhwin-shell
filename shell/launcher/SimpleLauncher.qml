@@ -66,6 +66,7 @@ ColumnLayout {
                 selectionColor: Colors.accentSoft
                 selectedTextColor: Colors.text
                 font.family: Typography.family
+                font.weight: Typography.regular
                 font.pixelSize: Typography.bodySize
                 clip: true
                 // ShellTextField's steady caret (pitfall 205): Qt's blinks

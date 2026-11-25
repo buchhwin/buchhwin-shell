@@ -179,6 +179,7 @@ GridLayout {
         text: root.name
         color: root.mutedTextColor
         font.family: Typography.family
+        font.weight: Typography.regular
         font.pixelSize: Typography.bodyLargeSize * root.scaleFactor
         textFormat: Text.PlainText
         renderType: Typography.renderType
@@ -204,6 +205,7 @@ GridLayout {
         elide: Text.ElideRight
         color: root.textColor
         font.family: Typography.family
+        font.weight: Typography.regular
         font.pixelSize: Typography.bodyLargeSize * root.scaleFactor
         font.features: { "tnum": 1 }
         // Plain, always: a label is often somebody else's string - a window
@@ -238,6 +240,7 @@ GridLayout {
         elide: Text.ElideRight
         color: root.mutedTextColor
         font.family: Typography.family
+        font.weight: Typography.regular
         font.pixelSize: Typography.smallSize * root.scaleFactor
         textFormat: Text.PlainText
         renderType: Typography.renderType

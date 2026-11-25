@@ -106,7 +106,7 @@ WidgetBase {
                 text: "!"
                 textFormat: Text.PlainText
                 font.family: Typography.family
-                font.weight: Font.Bold
+                font.weight: Typography.bold
                 font.pixelSize: Typography.smallSize * root.scaleFactor
                 color: root.onDark ? Colors.warningOnDark : Colors.warning
                 renderType: Typography.renderType

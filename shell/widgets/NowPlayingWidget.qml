@@ -90,6 +90,7 @@ GridLayout {
             elide: Text.ElideRight
             color: root.mutedTextColor
             font.family: Typography.family
+            font.weight: Typography.regular
             font.pixelSize: (root.expanded ? Typography.captionSize : Typography.smallSize) * root.scaleFactor
             textFormat: Text.PlainText
             renderType: Typography.renderType

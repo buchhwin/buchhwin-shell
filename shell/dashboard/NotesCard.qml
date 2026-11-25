@@ -112,6 +112,7 @@ CardSection {
             selectionColor: Colors.accentSoft
             selectedTextColor: Colors.text
             font.family: Typography.family
+            font.weight: Typography.regular
             font.pixelSize: Typography.bodySize
             renderType: Typography.renderType
             Accessible.role: Accessible.EditableText

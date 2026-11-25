@@ -102,6 +102,7 @@ Rectangle {
             color: Colors.text
             selectionColor: Colors.accentSoft
             font.family: Typography.family
+            font.weight: Typography.regular
             font.pixelSize: root.large ? Typography.titleSize : Typography.bodySize
             selectedTextColor: Colors.text
             clip: true

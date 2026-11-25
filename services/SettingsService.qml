@@ -21,7 +21,7 @@ Singleton {
             // "" is KDE's ([Icons] Theme), else by the panels. Read once by
             // start-shell.sh: a change restarts the shell (SessionService).
             "iconTheme": "",
-            "fontFamily": "Inter Variable",
+            "fontFamily": "Inter Medium",
             "monoFontFamily": "JetBrains Mono",
             "accent": "#4f8ff7", // style: the default the user can change, not a look
             "animationMode": "full",
@@ -173,7 +173,7 @@ Singleton {
             // The open notch: "custom" is the overview arranged in the
             // editor, "simple" one fixed line - the time and date, what is
             // playing, the workspaces (NotchSimple).
-            "overviewStyle": "custom",
+            "overviewStyle": "simple",
             // The screens that show the notch, a comma-string of output names
             // like dock.screens, "" for every screen. A profile's (round 21),
             // as the bar's screens are.

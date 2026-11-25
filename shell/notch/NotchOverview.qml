@@ -128,6 +128,7 @@ Item {
         property bool muted: false
         color: muted ? Colors.notchMutedText : Colors.notchText
         font.family: Typography.family
+        font.weight: Typography.regular
         font.pixelSize: Typography.bodySize
         elide: Text.ElideRight
         textFormat: Text.PlainText
