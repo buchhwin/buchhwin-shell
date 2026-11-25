@@ -212,10 +212,27 @@ Item {
             color: Colors.notchText
             // A little let through, as the lock's clock: a quieter white in
             // the middle of the notch (Effects.notchClockGlass).
+            id: timeText
             opacity: Effects.notchClockGlass
             pixelSize: Typography.notchTimeSize * root.scaleFactor
-            weight: Typography.semibold
+            // A step fatter than the strip's other readings: it is the one
+            // thing the closed notch is read for (the user, 25.11.).
+            weight: Typography.bold
             bold: true
+            // The digits in the notch's middle, not their line: a line's
+            // ascent and height are whole pixels, and on the user's pill the
+            // digits stood one screen pixel high (18 above, 20 below,
+            // measured live at scale 1.5). Moved by what the line is off,
+            // to the screen's pixel grid. The matrix is its own height.
+            // A digit's own box (its top is above the baseline, so negative).
+            TextMetrics { id: digitBox; font.family: timeText.family; font.pixelSize: timeText.pixelSize; font.weight: timeText.weight; text: "0" }
+            readonly property real digitsMiddle: baselineOffset + digitBox.tightBoundingRect.y + digitBox.tightBoundingRect.height / 2
+            readonly property real drop: {
+                if (dots) return 0
+                const off = (implicitHeight / 2 - digitsMiddle) * Screen.devicePixelRatio
+                return isFinite(off) ? Math.round(off) / Screen.devicePixelRatio : 0
+            }
+            transform: Translate { y: timeText.drop }
             dotScale: Typography.notchDotScale
             letterSpacing: Typography.pillClockTracking
         }

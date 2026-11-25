@@ -57,6 +57,9 @@ Item {
     readonly property real contentWidth: dots ? matrix.implicitWidth : label.contentWidth
     implicitWidth: dots ? matrix.implicitWidth : label.implicitWidth
     implicitHeight: dots ? Math.max(label.implicitHeight, matrix.implicitHeight) : label.implicitHeight
+    // Where the font's baseline stands in this item (0 for the matrix), for
+    // a place that centres the digits themselves rather than their line.
+    baselineOffset: dots ? 0 : label.baselineOffset
 
     Text {
         id: label
