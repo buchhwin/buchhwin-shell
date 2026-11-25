@@ -102,7 +102,7 @@ ShellRoot {
         T.eq([Colors.dark, Colors.surfaceDark], [false, true], "light theme, black panels: the theme is light, the panels dark")
         T.ok(contrast(Colors.text, "#000000") >= 15, "light text on the black panel")
         T.ok(Colors.surface1.r > 0.5 && Colors.border.r > 0.5, "card steps and lines lighten, as on any dark panel")
-        T.eq(hex(Colors.panel), "#000000", "the panel is the colour chosen")
+        T.eq(hex(Colors.panelFor("widgets")), "#000000", "the panel is the colour chosen")
         inksHold("light theme, black panel")
 
         set("dark", "#ffffff", "#4f8ff7")
@@ -117,8 +117,7 @@ ShellRoot {
         T.near(P.surfaceOpacity(0.74, false), 0.74, "a dark one as chosen")
         T.near(P.surfaceOpacity(0.95, true), 0.95, "above the floor, as chosen")
         T.near(P.surfaceOpacity(0.1, false), P.MIN_OPACITY, "and never below the minimum")
-        T.near(Colors.panel.a, P.LIGHT_MIN_OPACITY, "the light panel at the 0.74 default is drawn at the floor", 0.005)
-        T.near(Colors.panelFor("widgets").a, P.LIGHT_MIN_OPACITY, "every group", 0.005)
+        T.near(Colors.panelFor("widgets").a, P.LIGHT_MIN_OPACITY, "the light panel at the 0.74 default is drawn at the floor", 0.005)
         T.near(Colors.pillFor("pillBar").a, P.LIGHT_MIN_OPACITY, "and the pills", 0.005)
         T.near(SettingsService.panelOpacity, 0.74, "the setting keeps what was chosen")
         T.eq(hex(Colors.panelBase), C.over("#f8f9fb", P.LIGHT_MIN_OPACITY, "#000000"), "light inks are measured at the floor over black")
@@ -127,7 +126,7 @@ ShellRoot {
         inksHold("light")
         // The light panel over a dark teal wallpaper (#036b5c). At 0.74 the
         // muted text was 3.5:1 on a card; at the floor it reads.
-        const tealCard = C.over("#000000", 0.05, C.over("#f8f9fb", Colors.panel.a, "#036b5c"))
+        const tealCard = C.over("#000000", 0.05, C.over("#f8f9fb", Colors.panelFor("widgets").a, "#036b5c"))
         T.ok(C.contrast(hex(Colors.mutedText), tealCard) >= 4.5, "muted text on a card over a teal wallpaper: " + C.contrast(hex(Colors.mutedText), tealCard))
         T.ok(C.contrast(hex(Colors.accentForeground), tealCard) >= 4.5, "accent text there too")
 
@@ -160,14 +159,6 @@ ShellRoot {
                 // the teal's half-white ring was 1.25:1 from its planet.
                 T.ok(contrast(Colors.saturnPlanet, Colors.saturnRing) >= Colors.saturnSeparation,
                      label + ": planet and ring apart " + contrast(Colors.saturnPlanet, Colors.saturnRing))
-                // The overview's labels and outlines on its scrim at its
-                // lightest, over a white wallpaper: 2.5-3.2:1 in the light
-                // theme before.
-                T.ok(contrast(Colors.overviewAccent, Colors.overviewBackdrop) >= 4.5,
-                     label + ": an accent label on the overview's scrim " + contrast(Colors.overviewAccent, Colors.overviewBackdrop))
-                T.ok(contrast(Colors.scrimText, Colors.overviewBackdrop) >= 4.5, label + ": the overview's text on its scrim")
-                const mutedOnScrim = C.over("#ffffff", Colors.scrimMutedText.a, hex(Colors.overviewBackdrop))
-                T.ok(C.contrast(mutedOnScrim, hex(Colors.overviewBackdrop)) >= 4.5, label + ": and its grey labels " + C.contrast(mutedOnScrim, hex(Colors.overviewBackdrop)))
             }
         }
         // What the components draw. Their colours glide (a Behavior on each),
@@ -183,7 +174,6 @@ ShellRoot {
         }
         SettingsService.set("appearance.animationMode", "full")
         set("dark", "auto", "#50e2cb")
-        T.eq(hex(Colors.overviewAccent), "#50e2cb", "the shipped teal on the dark overview scrim stays as it is")
         // A level is drawn in the accent made for a fill: the raw teal was 1.08:1 on a light track.
         T.ok(Qt.colorEqual(root.meterWidget.meterColor, Colors.accentFill), "a dark panel's meter: the accent itself")
         set("light", "auto", "#50e2cb")
@@ -266,10 +256,9 @@ ShellRoot {
         T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#ffffff", "the lock's disc is white with dark ink")
         set("light", "auto", "#ef5f67")
         T.eq(hex(Colors.lockAccent), "#ffffff", "in the light theme too: never a black disc on the dark capture")
-        // Round 22: the notch and the overview's scrim are dark in both themes
-        // too, so the Ink accent there is the white, not #111 lifted to grey.
-        T.eq([hex(Colors.notchAccent), hex(Colors.overviewAccent)], ["#ffffff", "#ffffff"],
-             "the notch's and the overview's accent stay white in the light theme")
+        // Round 22: the notch is dark in both themes too, so the Ink accent
+        // there is the white, not #111 lifted to grey.
+        T.eq(hex(Colors.notchAccent), "#ffffff", "the notch's accent stays white in the light theme")
         // A black panel colour stays when a card is picked: the cards show it.
         set("light", "#000000", "#ef5f67")
         const preview = Colors.lookPreview("default")

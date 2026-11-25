@@ -157,10 +157,9 @@ Singleton {
 
     readonly property color background: dark ? lookValues.backgroundDark : lookValues.backgroundLight
     // Panel backgrounds: the theme colour or the panel colour chosen in
-    // Settings > Appearance, with the opacity of the window group
+    // Settings > Theme, with the opacity of the window group
     // (PanelStyleService: ShellPanel ids or group keys such as "widgets"),
     // a light one never below its floor.
-    readonly property color panel: panelWithOpacity(Effects.panelOpacity)
     function panelFor(id) { return panelWithOpacity(PanelStyleService.opacity(id), id) }
     function panelWithOpacity(alpha, id) {
         const rgb = PanelStyleService.rgb(panelHex)
@@ -308,28 +307,8 @@ Singleton {
     // strip is choosing the wallpaper, so dimming it would defeat the point.
     // Enough to lift the card off a bright image and no more.
     readonly property color scrimFaint: Qt.rgba(0, 0, 0, dark ? 0.08 : 0.05)
-    // Overview backdrop: dark enough (and above the blur threshold) to hide
-    // window content behind the previews.
-    // The same in both themes: what is written on it is light in both, and
-    // the light theme's thinner 0.62 let a bright wallpaper through - its
-    // accent labels came to 2.5-3.2:1 there and the grey ones under 4:1 over
-    // white.
-    readonly property color overviewScrim: Qt.rgba(0.02, 0.024, 0.03, 0.78)
-    // The lightest that scrim gets: over a white wallpaper. What is written
-    // on it is measured there, not against a dark guess.
-    readonly property color overviewBackdrop: flat(overviewScrim, "#ffffff")
-    // The accent as text and outline on that scrim: 4.5:1 at its lightest.
-    // The Ink swatch takes the dark theme's ink here too: the scrim is dark
-    // in both themes (round 22, as notchAccent).
-    readonly property color overviewAccent: Contrast.readable(String(accentFixed ? lookValues.textDark : accent), String(overviewBackdrop))
-    // Text directly on the dark overview scrim, in both themes.
+    // Text directly on a dark scrim, in both themes.
     readonly property color scrimText: "#f5f6f8"
-    readonly property color scrimMutedText: Qt.rgba(1, 1, 1, 0.7)
-    // A small control drawn straight on that scrim (the overview card's ×):
-    // the theme's hover tints are for panels and vanish on it in the light
-    // theme.
-    readonly property color scrimHover: onDarkHover
-    readonly property color scrimPressed: Qt.rgba(1, 1, 1, 0.24)
     // Soft halo behind minimal widgets on the wallpaper: dark behind light
     // text, light behind the dark text of light panels (a dark shadow there
     // only smudged the glyphs). It follows the ink, so the panels' side.

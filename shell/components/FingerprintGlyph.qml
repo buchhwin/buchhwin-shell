@@ -29,13 +29,6 @@ Item {
 
     onRetriesChanged: if (retries > 0 && Animations.motionEnabled) shake.restart()
 
-    // How many times the ripples run while scanning; 0 means for as long as
-    // the scan lasts. The lock passes a count: fprintd can wait for a long
-    // time, and two endless animations on three full-screen surfaces redraw
-    // the whole lock, blur included, on every frame of that wait. A new
-    // attempt (a retry) starts them again.
-    property int rippleCycles: 0
-
     // Ripples while scanning.
     Repeater {
         model: 2
@@ -59,7 +52,7 @@ Item {
             SequentialAnimation {
                 id: rippleRun
                 running: ripple.visible
-                loops: root.rippleCycles > 0 ? root.rippleCycles : Animation.Infinite
+                loops: Animation.Infinite
                 PauseAnimation { duration: ripple.index * Animations.fingerprintRipple / 2 }
                 ParallelAnimation {
                     NumberAnimation { target: ripple; property: "scale"; from: 0.8; to: 1.45; duration: Animations.fingerprintRipple; easing.type: Animations.easingEnter }

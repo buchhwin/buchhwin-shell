@@ -21,19 +21,15 @@ var accent = "#4f8ff7"
 var accentText = "#ffffff"
 
 // Metrics.
-var spaceXxs = 2
 var spaceXs = 4
 var spaceSm = 8
 var spaceMd = 12
 var spaceLg = 16
 var spaceXl = 20
-var spaceXxl = 28
 var radiusSm = 10
 var radiusMd = 12
-var radiusLg = 16
 var borderWidth = 1
 var controlHeight = 40
-var controlHeightSm = 30
 var pillHeight = 32
 var menuRowHeight = 34
 var menuMinWidth = 220
@@ -55,7 +51,6 @@ var bodySize = 14
 var dateSize = 22
 var clockSize = 118
 var nameSize = 17
-var initialSize = 34
 var clockTracking = 1.0
 var dotTracking = 1.4
 

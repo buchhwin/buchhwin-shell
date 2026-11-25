@@ -18,7 +18,6 @@ ShellRoot {
         T.eq(S.spaceXl, Metrics.spaceXl, "space step xl")
         T.eq(S.borderWidth, Metrics.borderWidth, "border width")
         T.eq(S.controlHeight, Metrics.controlHeight, "control height")
-        T.eq(S.controlHeightSm, Metrics.controlHeightSm, "small control height")
         T.eq(S.iconSm, Metrics.iconSm, "icon size sm")
         T.eq(S.iconMd, Metrics.iconMd, "icon size md")
         T.eq(S.captionSize, Typography.captionSize, "caption size")

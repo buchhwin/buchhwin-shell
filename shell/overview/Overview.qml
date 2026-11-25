@@ -67,16 +67,9 @@ ShellPanel {
     property bool navigated: false
     readonly property var selectedStop: stops.length ? stops[Selection.clamp(selected, stops.length)] : null
     readonly property var selectedWindow: selectedStop && selectedStop.kind === "window" ? selectedStop.window : null
-    // The accent as text and outline on the scrim, which is dark in both
-    // themes. accentForeground is made for cards: the light theme darkens it
-    // for light ones, and on the scrim it sank into the dark. It was then
-    // made readable against the lock's base, as dark as the scrim reads over
-    // a dark wallpaper - but the light theme's scrim is thinner, and over a
-    // bright wallpaper the labels came to 2.5-3.2:1. Measured
-    // on the scrim at its lightest now (Colors.overviewAccent), in both
-    // themes; the shipped teal on the dark scrim is 6.8:1 and stays.
-    // On the card now, so the card's inks (the name is from the scrim's time).
-    readonly property color scrimAccent: Colors.accentForeground
+    // The accent as text and outline: the card is a panel, so the panels'
+    // accent ink.
+    readonly property color accentInk: Colors.accentForeground
     // **One row per monitor.** A monitor's "New workspace" card belongs beside
     // its workspaces, not under them, so the widest row decides the column
     // count and every row lines up with it. The count used to be the *session's*
@@ -89,10 +82,10 @@ ShellPanel {
     // wrapping is the lesser evil.
     readonly property int widestRow: groups.reduce(
         (most, group) => Math.max(most, group.workspaces.length + (group.newCard ? 1 : 0)), 1)
-    // The room the rows really have, which is the flickable they sit in - not
-    // the screen less a guess at the margins. Taking the screen made the count
-    // one too high, and the card that did not fit wrapped to a line of its own,
-    // which is the thing this is here to stop.
+    // The room the rows have: the screen less its margins and the card's
+    // padding. Taking the whole screen made the count one too high, and the
+    // card that did not fit wrapped to a line of its own, which is the thing
+    // this is here to stop.
     readonly property real cardsRoom: Math.max(0, screenW - Metrics.screenMargin * 2 - Metrics.panelPadding * 2)
     // The row with the most workspaces, without its plus, and whether any
     // row has one: the plus is a narrow tile (`plusWidth`), not a card.
@@ -282,10 +275,9 @@ ShellPanel {
             icon: Icons.search
             accessibleName: "Search windows"
             color: Colors.panelFor("overview")
-            // An outline in the ink for marks: the field's fill is the panel's
-            // and the scrim under it is nearly as dark, so in the dark theme
-            // the field was there at 1.03:1 and found by its placeholder.
-            // Grey in both themes, and the scrim is dark in both.
+            // An outline in the ink for marks: the field's fill is the card's
+            // own, so without one it was there at 1.03:1 and found by its
+            // placeholder.
             border.color: Colors.subtleText
             onAccepted: window.activate(window.selectedStop)
             onEscapePressed: if (!text.length) PanelService.close("overview")
@@ -306,10 +298,6 @@ ShellPanel {
         // because switching to an empty workspace is a thing to do; once a
         // query is on screen the question is about windows and the honest
         // reply is that there are none.
-        //
-        // EmptyState's centred column, in the scrim's inks: its own are panel
-        // inks, and the light theme's dark grey vanished on the scrim, which
-        // stays dark in both themes.
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -377,13 +365,13 @@ ShellPanel {
                                 anchors.verticalCenter: parent.verticalCenter
                                 glyph: Icons.monitor
                                 size: Metrics.iconSm
-                                color: row.modelData.focused ? window.scrimAccent : Colors.mutedText
+                                color: row.modelData.focused ? window.accentInk : Colors.mutedText
                             }
                             ShellText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: String(row.modelData.number)
                                 role: "label"
-                                color: row.modelData.focused ? window.scrimAccent : Colors.mutedText
+                                color: row.modelData.focused ? window.accentInk : Colors.mutedText
                             }
                         }
 
@@ -486,7 +474,7 @@ ShellPanel {
                                         // be 23 while the card is that
                                         // monitor's third.
                                         text: card.placeholder ? "" : String(card.modelData.label)
-                                        color: card.modelData.active ? window.scrimAccent : Colors.text
+                                        color: card.modelData.active ? window.accentInk : Colors.text
                                     }
                                     Item { Layout.fillWidth: true }
                                     // Held open (Settings > Bar & notch > Keep
@@ -495,9 +483,7 @@ ShellPanel {
                                     // before it (HyprlandService.closeWorkspace),
                                     // so on one with windows the first click
                                     // only asks, as ShellButton's `confirm`
-                                    // does - drawn in the scrim's inks, which a
-                                    // ShellButton has not got: the scrim stays
-                                    // dark in both themes. Not on the new
+                                    // does. Not on the new
                                     // workspace card, nor on a monitor's only
                                     // workspace, which has nothing to close
                                     // into - there it keeps its place, unseen,
@@ -579,12 +565,12 @@ ShellPanel {
                                     Layout.preferredHeight: (card.placeholder ? window.workspaceWidth : width) * card.modelData.aspect
                                     radius: Metrics.radiusCard
                                     color: card.dropHover ? Colors.accentSoft : Colors.panelFor("overview")
-                                    // Selected by the keys: the scrim's own white,
+                                    // Selected by the keys: the text ink,
                                     // which the accent ring of the active
                                     // workspace cannot be mistaken for.
                                     border.width: card.isSelected || card.modelData.active || card.dropHover ? Metrics.focusBorderWidth : Metrics.borderWidth
                                     border.color: card.isSelected ? Colors.text
-                                        : card.modelData.active || card.dropHover ? window.scrimAccent : Colors.panelBorder
+                                        : card.modelData.active || card.dropHover ? window.accentInk : Colors.panelBorder
                                     clip: true
 
                                     // The wallpaper of the monitor this workspace is
@@ -632,8 +618,8 @@ ShellPanel {
                                         // photograph that many times over is not worth
                                         // the sharpness nobody can see at this size.
                                         sourceWidth: Metrics.overviewCardSourceWidth
-                                        // The windows sit above it, the scrim below the
-                                        // labels stays legible over it.
+                                        // The windows sit above it; dimmed, so the
+                                        // card's labels stay legible over it.
                                         opacity: Effects.overviewWallpaperOpacity
                                     }
 
@@ -890,7 +876,7 @@ ShellPanel {
                         radius: Metrics.radiusCard
                         color: minimizedDrop.containsDrag ? Colors.accentSoft : "transparent"
                         border.width: minimizedDrop.containsDrag ? Metrics.focusBorderWidth : Metrics.borderWidth
-                        border.color: minimizedDrop.containsDrag ? window.scrimAccent : Colors.panelBorder
+                        border.color: minimizedDrop.containsDrag ? window.accentInk : Colors.panelBorder
 
                         DropArea {
                             id: minimizedDrop
@@ -974,8 +960,7 @@ ShellPanel {
                                         asynchronous: true
                                     }
                                     // On the chip's panel fill, so the panel's
-                                    // inks: the scrim's white would vanish on
-                                    // a light panel.
+                                    // inks.
                                     Column {
                                         anchors.left: chipIcon.right
                                         anchors.right: parent.right

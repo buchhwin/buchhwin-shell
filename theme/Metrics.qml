@@ -164,10 +164,8 @@ Singleton {
     readonly property int lockDotGap: 6
     readonly property int lockDotLimit: 18
     readonly property int lockClockTop: 72
-    readonly property int lockMediaWidth: 360
-    // Fingerprint glyph: enrollment in Settings, the hint on the lock screen.
+    // Fingerprint glyph: enrollment in Settings.
     readonly property int fingerprintGlyph: 64
-    readonly property int fingerprintLockGlyph: 24
     readonly property int coverSize: 72
 
     // One UI switch: a large soft capsule with a big round knob.
@@ -182,8 +180,6 @@ Singleton {
     readonly property int sliderTrackCompact: 16
     readonly property int sliderStroke: 3
     readonly property int sliderHit: 24
-    // The old knob's size: still the height of rows laid out beside sliders.
-    readonly property int sliderHandle: 20
     // A bar widget's level meter (volume, the system meters): thin, and not
     // the slider's capsule.
     readonly property int widgetMeterHeight: 8
@@ -322,8 +318,7 @@ Singleton {
     readonly property int layoutPreviewChip: 72
     readonly property int layoutPreviewChipWide: 94
     readonly property int layoutPreviewOffer: 116
-    // The overview preview's grid: a row's height and how many rows it offers.
-    readonly property int layoutPreviewRow: 56
+    // The overview preview's grid: how many rows it offers.
     readonly property int layoutPreviewRows: 6
     // The editor's typed scale, in percent.
     readonly property int editorScaleField: 72
@@ -357,7 +352,6 @@ Singleton {
 
     // Content-width breakpoints for responsive panel layouts.
     readonly property int compactWidth: 520
-    readonly property int wideWidth: 900
 
     // Desktop widgets and layout editor.
     readonly property real widgetScaleMin: 0.7
