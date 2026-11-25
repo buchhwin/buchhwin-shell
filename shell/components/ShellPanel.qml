@@ -607,6 +607,7 @@ PanelWindow {
     }
     function endClockFlight() {
         clockFlight = 0
+        if (!wanted) awaitedClock = null
         if (heldStripClock.length) { NotchService.holdClock(heldStripClock, false); heldStripClock = "" }
     }
     function flyClock(direction, from, target, holdStrip) {
@@ -625,10 +626,23 @@ PanelWindow {
     }
     function clockOut() {
         endClockFlight()
-        if (!clockTravels || !clockItem) return
+        awaitedClock = null
+        if (!clockTravels) return
         const from = takenFrom.length ? PanelService.clockPlace(takenFrom)
             : NotchService.clockPlace(screen.name, heldOrigin ? "open" : "strip")
-        flyClock(1, from, clockPlace, !takenFrom.length && !heldOrigin)
+        const fromStrip = !takenFrom.length && !heldOrigin
+        // A clock built with the panel's first open (the dashboard's cards)
+        // is not there yet: the flight starts as it arrives, from where the
+        // clock stood as the panel opened.
+        if (!clockItem) { if (from) awaitedClock = { from: from, strip: fromStrip }; return }
+        flyClock(1, from, clockPlace, fromStrip)
+    }
+    property var awaitedClock: null
+    onClockItemChanged: {
+        const waiting = awaitedClock
+        if (!waiting || !clockItem) return
+        awaitedClock = null
+        if (wanted && openProgress < 1) flyClock(1, waiting.from, clockPlace, waiting.strip)
     }
     function clockHome() {
         if (!clockTravels || !clockItem || !hasOrigin) { endClockFlight(); return }
