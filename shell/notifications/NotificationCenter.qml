@@ -96,13 +96,14 @@ ShellPanel {
             Layout.fillWidth: true
             title: "Notifications"
 
+            // A glyph like every other header action, and at once (the user,
+            // 25.11.: the second click to confirm was in the way - what it
+            // clears is notifications already read).
             ShellButton {
                 focusOnTab: false
                 visible: NotificationService.listed > 0
-                text: "Clear all"; compact: true; variant: "ghost"
-                // Every notification of every app, with no way back: it asks
-                // twice, like every button that destroys something.
-                confirm: true; confirmText: "Clear all?"
+                icon: Icons.remove; variant: "ghost"; iconSize: Metrics.iconMd
+                toolTip: "Clear all"
                 onClicked: NotificationService.clearAll()
             }
         }
@@ -122,10 +123,13 @@ ShellPanel {
             Layout.fillWidth: true
             icon: NotificationService.dndActive ? "󰂛" : "󰂚"
             title: "Do Not Disturb"
-            subtitle: NotificationService.dndLabel
+            // Its end when it has one, never "Off": the circle says that.
+            subtitle: NotificationService.dndActive && (NotificationService.dndTimed || NotificationService.dndBy === "focus")
+                ? NotificationService.dndLabel : ""
             checked: NotificationService.dndActive
+            showChevron: true
             onToggled: value => NotificationService.setDnd(value ? "manual" : "off")
-            onActivated: PanelService.open("controlCenter", { page: "dnd" })
+            onDetailsRequested: PanelService.open("controlCenter", { page: "dnd" })
         }
 
         Item {
