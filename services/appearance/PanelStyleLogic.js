@@ -26,14 +26,12 @@ var LIGHT_LUMINANCE = 0.179
 
 // The window groups a panel id maps to (groupFor); the dock's is the one
 // with an opacity of its own.
-var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notificationCenter", "notificationPopups",
-              "sessionMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "widgets", "osd", "dock"]
+var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notifications", "notificationPopups",
+              "powerMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "widgets", "osd", "dock"]
 
 // ShellPanel ids whose group has another name. Unknown ids (pill popups,
 // Wi-Fi and pairing dialogs, future panels) fall back to FALLBACK_GROUP.
 var PANEL_GROUPS = {
-    notifications: "notificationCenter",
-    powerMenu: "sessionMenu",
     // The emoji picker is a launcher with one kind of result in it, and the
     // start menu a launcher with the pins and the places around it (not the
     // dock's group, which may go to nothing).
