@@ -282,7 +282,8 @@ function sanitizeProfileState(state) {
     return {
         // Without the settings the shell no longer has (RemovedLogic): a
         // state kept them for good otherwise, written back as it was read.
-        settings: Profile.profileSettings(Removed.migrate(state.settings), ""),
+        // The notch's own step first: it reads bodyHeight before it goes.
+        settings: Profile.profileSettings(Removed.migrate(NotchLogic.migrate(state.settings)), ""),
         notch: state.notch && typeof state.notch === "object" ? sanitizeNotch(state.notch) : null,
         dock: state.dock && typeof state.dock === "object" ? sanitizeDock(state.dock) : null,
         lock: state.lock && typeof state.lock === "object" ? sanitizeLock(state.lock) : null,
@@ -1181,14 +1182,14 @@ function notchItems(notch, zone) {
 
 // ---- notch presets ---------------------------------------------------------
 // A preset is a whole notch: both lists and the options that shape it (size,
-// outline, how it opens, and the collapsed body's height, corner radius and
-// padding - Classic's 32 / 11 / 16 against Island's 34 / 14 / 22). The
+// outline, how it opens, and the collapsed body's corner radius and padding -
+// Classic's 11 / 16 against Island's 14 / 22; the height is the size step's). The
 // built-in ones are files in config/notch-presets/ written in a short form;
 // the user's own live in the layout file beside the notch itself, and unlike
 // it they are global: one library for every profile. Applying one is a single undo step (LayoutService.applyNotchPreset).
 var NOTCH_PRESET_OPTIONS = ["shape", "collapsedWidth", "expandedWidth", "expandedHeight",
                             "visibility", "hoverMode", "openDelay", "closeDelay", "middleAction", "rightAction", "swipe", "panelOrigin", "accentGlyphs",
-                            "bodyHeight", "bodyRadius", "bodyPadding"]
+                            "bodyRadius", "bodyPadding"]
 
 function notchPresetOptions(options) {
     const result = {}

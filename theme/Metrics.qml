@@ -431,14 +431,11 @@ Singleton {
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
     // on hover into a small overview. The surface is sized for the expanded
     // shape; input only reaches the shape.
-    // The Island body, which a notch without stored values gets too
-    // (notch.bodyHeight / bodyRadius / bodyPadding fall back to these): twice
-    // the clock's line at the default text size, its bottom corners round at
-    // two fifths of that, and the strip keeps a clear margin at both ends.
-    // The reference island's 40 read as too thick for a strip of one line;
-    // 34 still leaves the tallest strip glyph (a status icon at the largest
-    // text size, a 26 px line) room above and below.
-    readonly property int notchHeight: 34
+    // The Island body's corners and air, which a notch without stored values
+    // gets too (notch.bodyRadius / bodyPadding fall back to these), at the
+    // Default step's 32 px: its bottom corners round at about two fifths of
+    // the height, and the strip keeps a clear margin at both ends. The height
+    // itself is the size step's (NotchLogic.SIZES).
     readonly property int notchMinWidth: 164
     readonly property int notchPadding: 22
     // The notch while it *is* the display: how wide a level track is, and how

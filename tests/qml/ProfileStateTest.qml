@@ -37,7 +37,7 @@ ShellRoot {
     Component.onCompleted: {
         // ---- which settings are a profile's -------------------------------------
         T.ok(P.isProfileSetting("appearance.panelColor"), "the panel colour is a profile's")
-        T.ok(P.isProfileSetting("notch.bodyHeight") && P.isProfileSetting("notch.hoverMode"), "and the notch's options")
+        T.ok(P.isProfileSetting("notch.bodyRadius") && P.isProfileSetting("notch.hoverMode"), "and the notch's options")
         T.ok(P.isProfileSetting("notch.displayOsd"), "a group name is matched whole (notch.displayOsd is not display.*)")
         T.ok(P.isProfileSetting("appearance.blurStrength") && P.isProfileSetting("appearance.gapsOut"),
              "the blur and the gaps the modes owned are a profile's now")
@@ -49,17 +49,17 @@ ShellRoot {
              && !P.isProfileSetting("display.ddc"),
              "the colour filter is a profile's (round 22), the displays' DDC and X11 sizes the machine's")
         T.ok(P.isProfileSetting("notch.size") && !P.isGlobalSetting("notch.size"),
-             "the notch's size step is a profile's too (round 22), like its height and corners")
+             "the notch's size step is a profile's too (round 22), like its corners")
         {
             const stored = { profiles: {
-                a: { state: { settings: { notch: { bodyHeight: 32 } } } },
+                a: { state: { settings: { notch: { bodyRadius: 11 } } } },
                 b: { state: { settings: { notch: { size: "large" } } } },
                 c: { state: { settings: { appearance: { accent: "#123456" } } } },
                 d: {} } }
             const seeded = L.seedNotchSize(stored, "small")
             T.eq([seeded.profiles.a.state.settings.notch, seeded.profiles.b.state.settings.notch.size,
                   seeded.profiles.c.state.settings.notch.size, seeded.profiles.d.state],
-                 [{ bodyHeight: 32, size: "small" }, "large", "small", undefined],
+                 [{ bodyRadius: 11, size: "small" }, "large", "small", undefined],
                  "seeding: a stored profile without a step gets the one shown now, one with its own keeps it, none without a state")
             T.ok(L.hasAdopted(seeded, "notchSizePerProfile") && !L.hasAdopted(stored, "notchSizePerProfile"),
                  "the seed is marked once, and the input is left alone")
@@ -144,7 +144,7 @@ ShellRoot {
             login: ["accent", "blur", "font", "wallpaper"],
             network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
-            notch: ["accentGlyphs", "bodyHeight", "bodyPadding", "bodyRadius", "closeDelay",
+            notch: ["accentGlyphs", "bodyPadding", "bodyRadius", "closeDelay",
                     "collapsedWidth", "dockDuplicates",
                     "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
                     "openDelay", "overviewStyle", "panelOrigin", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
@@ -253,7 +253,7 @@ ShellRoot {
             // lists and the lock screen, the blur - and the machine's
             // own place and keyboard.
             SettingsService.setAll({ "appearance.panelColor": "#202020", "appearance.accent": "#aa0000",
-                                     "notch.bodyHeight": 32, "wallpaper.intervalMinutes": 25,
+                                     "notch.bodyRadius": 11, "wallpaper.intervalMinutes": 25,
                                      "weather.lat": 12.5, "input.kbLayout": "us",
                                      "power.ac.lidAction": "lock", "lock.fingerprint": "off" })
             SettingsService.set("appearance.blurStrength", 0.2)
@@ -268,7 +268,7 @@ ShellRoot {
             T.eq(LayoutService.setActiveProfile(root.studio), true, "into it")
             const left = L.stateOf(LayoutService.config, home)
             T.eq(left.settings.appearance.panelColor, "#202020", "leaving Default stores its panel colour")
-            T.eq(left.settings.notch.bodyHeight, 32, "the notch's body")
+            T.eq(left.settings.notch.bodyRadius, 11, "the notch's body")
             T.eq(left.notch, root.homeNotch, "the notch's lists")
             T.eq(left.lock, root.homeLock, "and the lock screen")
             T.eq(left.settings.weather.lat, undefined, "but not the weather place")
@@ -292,7 +292,7 @@ ShellRoot {
         interval: 50
         onTriggered: {
             SettingsService.setAll({ "appearance.panelColor": "#303030", "appearance.accent": "#00aa00",
-                                     "notch.bodyHeight": 48, "wallpaper.intervalMinutes": 35,
+                                     "notch.bodyRadius": 20, "wallpaper.intervalMinutes": 35,
                                      "weather.lat": 23.5, "input.kbLayout": "fr",
                                      "power.ac.lidAction": "nothing", "lock.fingerprint": "on",
                                      "clipboard.history": false, "input.tapToClick": false,
@@ -302,7 +302,7 @@ ShellRoot {
             T.eq(LayoutService.setActiveProfile("default"), true, "back to Default")
             T.eq(SettingsService.value("appearance.panelColor"), "#202020", "its panel colour is back")
             T.eq(SettingsService.value("appearance.accent"), "#aa0000", "its accent")
-            T.eq(SettingsService.value("notch.bodyHeight"), 32, "the notch's body")
+            T.eq(SettingsService.value("notch.bodyRadius"), 11, "the notch's body")
             T.eq(SettingsService.value("wallpaper.intervalMinutes"), 25, "the slideshow's interval")
             T.eq(LayoutService.notchLayout, root.homeNotch, "the notch's lists")
             T.eq(LayoutService.lockLayout, root.homeLock, "and the lock screen")
@@ -315,7 +315,7 @@ ShellRoot {
                  "a clipboard history turned off stays off, and so do the touchpad and the login's own choices")
             T.eq(SettingsService.value("appearance.blurStrength"), 0.2, "and its blur")
             const away = L.stateOf(LayoutService.config, root.studio)
-            T.eq([away.settings.appearance.panelColor, away.settings.notch.bodyHeight], ["#303030", 48],
+            T.eq([away.settings.appearance.panelColor, away.settings.notch.bodyRadius], ["#303030", 20],
                  "Studio keeps its own")
             T.eq(away.notch, L.defaultNotch(), "with its notch")
             missing.start()

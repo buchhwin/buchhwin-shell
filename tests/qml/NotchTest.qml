@@ -184,7 +184,7 @@ ShellRoot {
         T.eq([N.collapsedRadius(14, 48), N.collapsedRadius(14, 28)], [14, 14],
              "a taller or lower body keeps the corners' number while they fit")
         T.eq(N.collapsedRadius(22, 34), 17, "large shell corners round off at half the height")
-        T.eq(N.collapsedRadius(N.BODY_RADIUS.max, N.BODY_HEIGHT.min), N.BODY_HEIGHT.min / 2,
+        T.eq(N.collapsedRadius(N.BODY_RADIUS.max, N.SIZES.small), N.SIZES.small / 2,
              "the roundest corners on the lowest body: a pill's ends")
         T.eq([N.collapsedRadius(-3, 34), N.collapsedRadius("x", 34), N.collapsedRadius(14, undefined)], [0, 0, 0],
              "nonsense is square")
@@ -371,24 +371,48 @@ ShellRoot {
 
         // The collapsed body: clamped to its ranges, rounded, and the theme's
         // token (the caller's fallback) for anything that is not a number.
-        T.eq([N.bodySize(32, N.BODY_HEIGHT, 40), N.bodySize(10, N.BODY_HEIGHT, 40), N.bodySize(999, N.BODY_RADIUS, 16),
+        T.eq([N.bodySize(999, N.BODY_RADIUS, 16),
               N.bodySize(11.4, N.BODY_RADIUS, 16), N.bodySize("x", N.BODY_PADDING, 22), N.bodySize(undefined, N.BODY_PADDING, 22)],
-             [32, 24, 32, 11, 22, 22], "body sizes clamped and rounded, nonsense falls back to the token")
-        T.eq(Object.keys(N.BODY_RANGES), ["bodyHeight", "bodyRadius", "bodyPadding"], "one range per body setting, under its key")
-        // Round 20: size steps like a cursor's, growing in order, Default 1.
-        T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name)), [0.85, 1, 1.2, 1.4], "four steps, growing")
-        T.eq([N.sizeName("huge"), N.sizeName(undefined), N.sizeScale("x")], ["default", "default", 1], "an unknown step is Default")
-        T.ok(N.SIZE_NAMES.every(name => Math.round(38 * N.sizeScale(name)) <= N.BODY_HEIGHT.max),
-             "the tallest preset body at the largest step stays in the height range")
-        T.ok(N.BODY_HEIGHT.min <= 32 && N.BODY_RADIUS.min <= 11 && N.BODY_PADDING.min <= 16, "Classic's body is inside the ranges")
-        T.ok(N.BODY_HEIGHT.max >= 34 && N.BODY_RADIUS.max >= 14 && N.BODY_PADDING.max >= 22, "and so is Island's")
+             [32, 11, 22, 22], "body sizes clamped and rounded, nonsense falls back to the token")
+        T.eq(Object.keys(N.BODY_RANGES), ["bodyRadius", "bodyPadding"], "one range per body setting, under its key")
+        // Round 24: the steps are heights, the same four in every profile,
+        // and the strip scales with the height over the Default's 32.
+        T.eq(N.SIZE_NAMES.map(name => N.sizeHeight(name)), [28, 32, 38, 46], "four heights, growing")
+        T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name)), [0.875, 1, 1.1875, 1.4375], "the strip scales with them")
+        T.eq([N.sizeName("huge"), N.sizeName(undefined), N.sizeHeight("x"), N.sizeScale("x")], ["default", "default", 32, 1],
+             "an unknown step is Default")
+        T.eq([24, 30, 32, 34, 35, 38, 41, 42, 45.6, 60].map(height => N.nearestSize(height)),
+             ["small", "small", "default", "default", "default", "large", "large", "large", "xlarge", "xlarge"],
+             "a height takes the nearest step, the lower one between two")
+        T.eq(SettingsService.defaultOf("notch.bodyHeight"), undefined, "no height of its own any more")
+        T.ok(N.BODY_RADIUS.min <= 11 && N.BODY_PADDING.min <= 16, "Classic's body is inside the ranges")
+        T.ok(N.BODY_RADIUS.max >= 14 && N.BODY_PADDING.max >= 22, "and so is Island's")
         // A notch without stored values is Island's: the settings' defaults
         // and the theme's fallback tokens are the preset file's body.
         const islandBody = JSON.parse(islandFile.text()).options
-        T.eq([Metrics.notchHeight, Metrics.notchRadius, Metrics.notchPadding],
-             [islandBody.bodyHeight, islandBody.bodyRadius, islandBody.bodyPadding], "the theme's fallback is Island's body")
-        T.eq(["bodyHeight", "bodyRadius", "bodyPadding"].map(key => SettingsService.defaultOf("notch." + key)),
-             [islandBody.bodyHeight, islandBody.bodyRadius, islandBody.bodyPadding], "and so are the settings' defaults")
+        T.eq([Metrics.notchRadius, Metrics.notchPadding],
+             [islandBody.bodyRadius, islandBody.bodyPadding], "the theme's fallback is Island's body")
+        T.eq(["bodyRadius", "bodyPadding"].map(key => SettingsService.defaultOf("notch." + key)),
+             [islandBody.bodyRadius, islandBody.bodyPadding], "and so are the settings' defaults")
+
+        // A stored height becomes the step nearest to what it drew; radius and
+        // air are taken to the Default's 32 so they draw as before.
+        T.eq(N.migrate({ notch: { bodyHeight: 38, bodyRadius: 14, bodyPadding: 22, size: "default" } }).notch,
+             { bodyRadius: 12, bodyPadding: 19, size: "large" }, "38 is large, its corners and air as drawn")
+        T.eq(N.migrate({ notch: { bodyHeight: 38, bodyRadius: 19, bodyPadding: 18, size: "default" } }).notch,
+             { bodyRadius: 16, bodyPadding: 15, size: "large" }, "a round 38 stays round")
+        T.eq(N.migrate({ notch: { bodyHeight: 32, bodyRadius: 11, bodyPadding: 16, size: "default", shape: "pill" } }).notch,
+             { bodyRadius: 11, bodyPadding: 16, size: "default", shape: "pill" }, "32 is the Default step, nothing else moves")
+        T.eq(N.migrate({ notch: { bodyHeight: 34, size: "default" } }).notch, { size: "default" }, "34 is default")
+        T.eq(N.migrate({ notch: { bodyHeight: 34, bodyRadius: 14, bodyPadding: 22, size: "small" } }).notch,
+             { bodyRadius: 14, bodyPadding: 21, size: "small" }, "a stored step drew its factor: 34 small was 29, now small")
+        T.eq([N.migrate({ notch: { bodyHeight: 32, size: "small" } }).notch.size, N.migrate({ notch: { bodyHeight: 32, size: "large" } }).notch.size,
+              N.migrate({ notch: { bodyHeight: 32, size: "xlarge" } }).notch.size, N.migrate({ notch: { size: "large" } }).notch.size],
+             ["small", "large", "xlarge", "large"], "a stored step keeps its name")
+        T.eq(N.migrate({ notch: { bodyHeight: "x", size: "large" } }).notch, { size: "large" }, "a height that is no number just goes")
+        const migrated = { notch: { bodyHeight: 38 } }
+        N.migrate(migrated)
+        T.eq(migrated.notch.bodyHeight, 38, "the document read is left as it was")
 
         T.eq(N.migrate({ notch: { expandOnHover: false, reserve: true } }).notch, { reserve: true, hoverMode: "click" },
              "expandOnHover off becomes click")
@@ -400,14 +424,14 @@ ShellRoot {
         // Presets: the short form, sanitizing, and the user's own.
         const spec = { label: "Test", collapsed: ["workspace", "clock"],
                        expanded: [{ type: "clock", w: 4, h: 1 }, { type: "media", w: 1, h: 1 }, "", { type: 3 }],
-                       options: { hoverMode: "click", openDelay: 90, bodyHeight: 32, evil: "x", shape: { nested: 1 } } }
+                       options: { hoverMode: "click", openDelay: 90, bodyRadius: 11, bodyHeight: 32, evil: "x", shape: { nested: 1 } } }
         const fromSpec = L.sanitizeNotchPreset(spec, true)
         T.eq(L.notchTypes(fromSpec.layout, "collapsed"), ["workspace", "clock"], "strip from the short form")
         T.eq(L.notchItems(fromSpec.layout, "expanded").map(item => [item.type, item.w, item.h]),
              [["clock", 4, 1], ["media", 2, 2]], "sizes kept, the media floor applied, junk entries dropped")
-        T.eq(fromSpec.options, { hoverMode: "click", openDelay: 90, bodyHeight: 32 }, "only known, primitive options kept")
-        T.ok(["bodyHeight", "bodyRadius", "bodyPadding"].every(key => L.NOTCH_PRESET_OPTIONS.indexOf(key) >= 0),
-             "a preset carries the collapsed body")
+        T.eq(fromSpec.options, { hoverMode: "click", openDelay: 90, bodyRadius: 11 }, "only known, primitive options kept (no height: the step's)")
+        T.ok(["bodyRadius", "bodyPadding"].every(key => L.NOTCH_PRESET_OPTIONS.indexOf(key) >= 0)
+             && L.NOTCH_PRESET_OPTIONS.indexOf("bodyHeight") < 0, "a preset carries the collapsed body's corners and air")
         T.eq([fromSpec.id, fromSpec.builtin], ["test", true], "id from the label, marked built-in")
         T.eq(L.sanitizeNotchPreset({ label: "  " }), null, "a preset needs a name")
 
@@ -429,8 +453,8 @@ ShellRoot {
         T.eq(L.sanitizeWidget({ id: "w", type: "workspace", screen: "*", options: { style: "dots" } }).options, {},
              "a desktop workspace widget follows the settings too")
         T.eq(island.options.hoverMode, "hover", "Island opens on hover")
-        T.eq([island.options.bodyHeight, island.options.bodyRadius, island.options.bodyPadding], [34, 14, 22],
-             "Island's body is the theme's: 34 tall, corners of 14, 22 of air")
+        T.eq([island.options.bodyHeight, island.options.bodyRadius, island.options.bodyPadding], [undefined, 14, 22],
+             "Island's body is the theme's: corners of 14, 22 of air")
 
         // Classic is the notch as it was before Island: the time alone in the
         // strip, the overview of five on hover, at the default width.
@@ -454,8 +478,8 @@ ShellRoot {
         T.eq(classic.options.hoverMode, "hover", "Classic opens on hover")
         T.eq([classic.options.shape, classic.options.expandedWidth, classic.options.eventCount], ["notch", 0, undefined],
              "hanging from the edge, at the default width; no event count (round 23)")
-        T.eq([classic.options.bodyHeight, classic.options.bodyRadius, classic.options.bodyPadding], [32, 11, 16],
-             "Classic's body is the one before Island: 32 tall, corners of 11, 16 of air")
+        T.eq([classic.options.bodyHeight, classic.options.bodyRadius, classic.options.bodyPadding], [undefined, 11, 16],
+             "Classic's body is the one before Island: corners of 11, 16 of air")
 
         // The files themselves: sanitizing drops an unknown option without a
         // word, and a body size outside its range would be clamped on screen
@@ -467,7 +491,7 @@ ShellRoot {
                  files[i][0] + ": every option in the file is one a preset carries")
             T.ok(Object.keys(N.BODY_RANGES).every(key => N.bodySize(options[key], N.BODY_RANGES[key], -1) === options[key]),
                  files[i][0] + ": the body sizes are inside their ranges")
-            T.eq(N.collapsedRadius(options.bodyRadius, options.bodyHeight), options.bodyRadius,
+            T.eq(N.collapsedRadius(options.bodyRadius, N.SIZES["default"]), options.bodyRadius,
                  files[i][0] + ": its corners are drawn as the file says, at the designed corner scale")
         }
 
@@ -488,7 +512,8 @@ ShellRoot {
         // ---- numbers the IPC sets: one rule, the notch's own ranges --------
         T.eq(N.optionRange("openDelay"), N.OPEN_DELAY, "the open delay's range is the one the notch clamps to")
         T.eq(N.optionRange("closeDelay"), N.CLOSE_DELAY, "and the close delay's")
-        T.eq(N.optionRange("bodyHeight"), N.BODY_HEIGHT, "the body keys by their setting")
+        T.eq([N.optionRange("bodyRadius"), N.optionRange("bodyHeight")], [N.BODY_RADIUS, null],
+             "the body keys by their setting; the height is a step, no number")
         T.eq([N.optionRange("reserve"), N.optionRange("toString"), N.optionRange("")], [null, null, null], "no range for anything else")
         T.eq(N.optionNumber("openDelay", "1500"), null, "1500 ms is refused for opening, not stored and clamped to 1000")
         T.eq(N.optionNumber("openDelay", "1000"), 1000, "the open delay's top")
@@ -497,8 +522,8 @@ ShellRoot {
         T.eq(N.optionNumber("openDelay", "149.6"), 150, "rounded to whole ms")
         T.eq([N.optionNumber("openDelay", "-1"), N.optionNumber("openDelay", "soon"), N.optionNumber("openDelay", ""),
               N.optionNumber("openDelay", " ")], [null, null, null, null], "negative, not a number or nothing")
-        T.eq(N.optionNumber("bodyHeight", "64"), 64, "a body size inside its range")
-        T.eq(N.optionNumber("bodyHeight", "65"), null, "and one outside it")
+        T.eq(N.optionNumber("bodyPadding", "48"), 48, "a body size inside its range")
+        T.eq(N.optionNumber("bodyPadding", "49"), null, "and one outside it")
         T.eq(N.optionNumber("reserve", "1"), null, "a key that takes no number")
         T.eq(N.delay(N.optionNumber("openDelay", "1000"), N.OPEN_DELAY), 1000, "what is stored is what the notch uses")
 

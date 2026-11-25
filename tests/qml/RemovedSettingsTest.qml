@@ -36,6 +36,24 @@ ShellRoot {
         T.eq(L.sanitizeProfileState({ settings: { notch: { osdStyle: "ring", hoverMode: "click" },
                                                   terminal: { opacity: 0.7 } } }).settings,
              { notch: { hoverMode: "click" } }, "a stored state's removed leaves are dropped too")
+        // Round 24: the notch's own height went into the size step. A stored
+        // state takes the step nearest to what it drew as layout.json is
+        // sanitized, and so does settings.json through the chain.
+        const heights = L.sanitize({ profiles: {
+            default: { label: "Default", state: { settings: { notch: { bodyHeight: 32, bodyRadius: 11, bodyPadding: 16, size: "default", shape: "pill" } } } },
+            tall: { label: "Tall", state: { settings: { notch: { bodyHeight: 38, bodyRadius: 14, bodyPadding: 22, size: "default" } } } },
+            round: { label: "Round", state: { settings: { notch: { bodyHeight: 38, bodyRadius: 19, bodyPadding: 18, size: "default" } } } },
+            low: { label: "Low", state: { settings: { notch: { bodyHeight: 34, bodyRadius: 14, bodyPadding: 22, size: "small" } } } },
+            plain: { label: "Plain", state: { settings: { notch: { size: "xlarge" } } } } } })
+        T.eq(["default", "tall", "round", "low", "plain"].map(name => heights.profiles[name].state.settings.notch),
+             [{ bodyRadius: 11, bodyPadding: 16, size: "default", shape: "pill" },
+              { bodyRadius: 12, bodyPadding: 19, size: "large" },
+              { bodyRadius: 16, bodyPadding: 15, size: "large" },
+              { bodyRadius: 14, bodyPadding: 21, size: "small" },
+              { size: "xlarge" }],
+             "every stored profile on its step: 32 default, 38 large, 34 small small, a bare step kept")
+        T.eq(L.migrateSettings({ notch: { bodyHeight: 38, size: "default" } }), { notch: { size: "large" } },
+             "settings.json the same way")
         T.finish("RemovedSettingsTest")
     }
 }

@@ -1290,8 +1290,8 @@ ShellRoot {
             // Always on the screen, or hidden until the pointer reaches the edge.
             if (key === "visibility") return step("notch.visibility", value)
             // The delays (openDelay 0-1000, closeDelay 0-2000 ms) and the
-            // collapsed body (bodyHeight 24-64, bodyRadius 0-32, bodyPadding
-            // 0-48): the ranges the notch clamps to, so a value outside them
+            // collapsed body (bodyRadius 0-32, bodyPadding 0-48; its height
+            // is the size step): the ranges the notch clamps to, so a value outside them
             // is refused here rather than stored and silently clamped
             // (NotchLogic.optionNumber).
             if (NotchLogic.optionRange(key) !== null) {

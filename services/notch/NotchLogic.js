@@ -519,31 +519,44 @@ function glyphsInAccent(setting, where) {
 }
 
 // ---- the collapsed body ------------------------------------------------------
-// How tall the collapsed shape is, how round its bottom corners are and how
-// much air the strip keeps at both ends (notch.bodyHeight / bodyRadius /
-// bodyPadding). The theme's tokens are the defaults (Island's 34 / 14 / 22); a
-// preset carries all three, which is how Classic gets back the 32 / 11 / 16
-// body the notch had before Island without the tokens changing. The height
-// is also a slider (NotchHoverRows). `BODY_RANGES` names them by their
-// setting, for the IPC, the slider and the preset files' checks.
-var BODY_HEIGHT = { min: 24, max: 64 }
+// How round the collapsed shape's bottom corners are and how much air the
+// strip keeps at both ends (notch.bodyRadius / bodyPadding), as numbers at the
+// Default step's 32 px; the size step scales them with the height. The
+// theme's tokens are the defaults (14 / 22); a preset carries both, which is
+// how Classic gets back the 11 / 16 of the notch before Island.
+// `BODY_RANGES` names them by their setting, for the IPC and the preset
+// files' checks.
 var BODY_RADIUS = { min: 0, max: 32 }
 var BODY_PADDING = { min: 0, max: 48 }
-var BODY_RANGES = { bodyHeight: BODY_HEIGHT, bodyRadius: BODY_RADIUS, bodyPadding: BODY_PADDING }
+var BODY_RANGES = { bodyRadius: BODY_RADIUS, bodyPadding: BODY_PADDING }
 
 // notch.size: steps like a cursor's size (round 20, the user: one too small
-// should simply be made bigger). The step scales the collapsed body - its
-// height, air and corners - and everything in the strip together, on top of
-// whatever the preset set; a preset keeps its own numbers.
-var SIZES = { small: 0.85, "default": 1, large: 1.2, xlarge: 1.4 }
+// should simply be made bigger), as the body's height in pixels - the same
+// four in every profile (round 24; they were factors on a profile's own
+// height, so each profile showed other numbers). The air, the corners and
+// everything in the strip scale with the height over the Default's 32.
+var SIZES = { small: 28, "default": 32, large: 38, xlarge: 46 }
 var SIZE_NAMES = ["small", "default", "large", "xlarge"]
+var SIZE_BASE = 32
 
 function sizeName(value) {
     return SIZE_NAMES.indexOf(value) >= 0 ? value : "default"
 }
 
-function sizeScale(value) {
+function sizeHeight(value) {
     return SIZES[sizeName(value)]
+}
+
+function sizeScale(value) {
+    return sizeHeight(value) / SIZE_BASE
+}
+
+// The step nearest to a height; the lower one between two.
+function nearestSize(height) {
+    let best = SIZE_NAMES[0]
+    for (const name of SIZE_NAMES)
+        if (Math.abs(SIZES[name] - height) < Math.abs(SIZES[best] - height)) best = name
+    return best
 }
 
 // Like `delay`, but the fallback is the caller's: the theme's token, which
@@ -572,14 +585,41 @@ function collapsedRadius(radius, height) {
 // settings.json from before hoverMode: expandOnHover false meant "a click
 // opens it". The old key is dropped either way; SettingsService would drop it
 // as unknown anyway, and this keeps what it meant.
+// And from before the steps were heights (round 24): notch.bodyHeight was the
+// profile's own height under factors 0.85 / 1 / 1.2 / 1.4. What it drew becomes
+// the nearest step (38 -> large, 32 and 34 -> default), and a stored radius and
+// air are taken to the Default's 32 so they draw as before at that step.
+var OLD_FACTORS = { small: 0.85, "default": 1, large: 1.2, xlarge: 1.4 }
+
+function migrateBody(notch) {
+    const stored = Number(notch.bodyHeight)
+    const next = {}
+    for (const key of Object.keys(notch))
+        if (key !== "bodyHeight") next[key] = notch[key]
+    if (!isFinite(stored)) return next
+    const old = Math.max(24, Math.min(64, stored)) * OLD_FACTORS[sizeName(notch.size)]
+    next.size = nearestSize(old)
+    const rescale = (key, range) => {
+        const value = Number(notch[key])
+        if (notch[key] === undefined || !isFinite(value)) return
+        next[key] = Math.round(Math.max(range.min, Math.min(range.max, value * old / stored * SIZE_BASE / SIZES[next.size])))
+    }
+    rescale("bodyRadius", BODY_RADIUS)
+    rescale("bodyPadding", BODY_PADDING)
+    return next
+}
+
 function migrate(document) {
     if (!document || typeof document !== "object") return document
     const notch = document.notch
-    if (!notch || typeof notch !== "object" || notch.expandOnHover === undefined) return document
-    const next = {}
+    if (!notch || typeof notch !== "object" || (notch.expandOnHover === undefined && notch.bodyHeight === undefined))
+        return document
+    let next = {}
     for (const key of Object.keys(notch))
         if (key !== "expandOnHover") next[key] = notch[key]
-    if (next.hoverMode === undefined) next.hoverMode = notch.expandOnHover === false ? "click" : "hover"
+    if (notch.expandOnHover !== undefined && next.hoverMode === undefined)
+        next.hoverMode = notch.expandOnHover === false ? "click" : "hover"
+    if (next.bodyHeight !== undefined) next = migrateBody(next)
     const result = Object.assign({}, document)
     result.notch = next
     return result

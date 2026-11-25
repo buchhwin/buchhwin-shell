@@ -34,7 +34,6 @@
     "hoverMode": "hover",
     "openDelay": 150,
     "closeDelay": 400,
-    "bodyHeight": 32,
     "bodyRadius": 11,
     "bodyPadding": 16
   }

@@ -211,7 +211,7 @@ ShellRoot {
                 ["notch.reserve", !SettingsService.value("notch.reserve")],
                 // The Shape row on Settings > Bar & notch.
                 ["notch.shape", SettingsService.value("notch.shape") === "pill" ? "notch" : "pill"],
-                ["notch.bodyHeight", SettingsService.value("notch.bodyHeight") === 32 ? 40 : 32],
+                ["notch.size", SettingsService.value("notch.size") === "large" ? "small" : "large"],
                 ["notch.fullscreen", SettingsService.value("notch.fullscreen") === "show" ? "hide" : "show"]
             ]
             for (let i = 0; i < cases.length; i++) {

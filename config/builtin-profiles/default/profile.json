@@ -463,7 +463,6 @@
       "panelOrigin": "below",
       "accentGlyphs": "all",
       "rightAction": "none",
-      "bodyHeight": 32,
       "bodyRadius": 11,
       "bodyPadding": 16,
       "shape": "notch",

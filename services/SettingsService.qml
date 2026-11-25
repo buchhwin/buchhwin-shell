@@ -142,15 +142,15 @@ Singleton {
             // Glyphs that show a state (charging, low, unread) keep its colour.
             "accentGlyphs": "off",
             "rightAction": "none",
-            // The collapsed body: how tall it is, how round its bottom corners
-            // are and how much air the strip keeps at both ends. These are the
-            // theme's tokens (Metrics.notchHeight / notchRadius / notchPadding,
-            // the Island body: 34 / 14 / 22); the notch before Island was
-            // 32 / 11 / 16, and the Classic preset carries that.
+            // The collapsed body: how round its bottom corners are and how
+            // much air the strip keeps at both ends, at the Default step's
+            // 32 px. These are the theme's tokens (Metrics.notchRadius /
+            // notchPadding, Island's 14 / 22); the notch before Island was
+            // 11 / 16, and the Classic preset carries that.
             // NotchLogic.bodySize clamps them.
-            "bodyHeight": 34,
             "bodyRadius": 14,
-            // A size step over the body and the strip (NotchLogic.SIZES).
+            // The body's height, a step: 28 / 32 / 38 / 46 px, the strip's
+            // contents scaled with it (NotchLogic.SIZES).
             "size": "default",
             "bodyPadding": 22,
             // The notch is not nailed to a size: both shapes are dragged in

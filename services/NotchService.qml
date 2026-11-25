@@ -52,18 +52,15 @@ Singleton {
         return panelsFromNotch && LayoutService.notchShown && onScreen(screenName || "") ? "top-center" : "center"
     }
     // ---- the collapsed body -----------------------------------------------
-    // How tall it is, how round its bottom corners are and how much air the
-    // strip keeps at both ends. The theme's tokens are the defaults and the
-    // fallback; a preset carries all three, which is how Classic gets the
-    // 32 / 11 / 16 body the notch had before Island. The expanded shape keeps
-    // the theme's own sizes.
-    // The size step (notch.size) over all of it: what is drawn is the stored
-    // number times the step; `storedBodyHeight` is the number itself, which
-    // the Height row edits.
+    // How tall it is (the size step, notch.size: 28 / 32 / 38 / 46 px in
+    // every profile), how round its bottom corners are and how much air the
+    // strip keeps at both ends. Radius and air are numbers at the Default's
+    // 32 px (a preset carries them, which is how Classic gets the 11 / 16 of
+    // the notch before Island) and grow with the step, as the strip's
+    // contents do (`sizeScale`). The expanded shape keeps the theme's own sizes.
     readonly property string size: NotchLogic.sizeName(SettingsService.value("notch.size"))
     readonly property real sizeScale: NotchLogic.sizeScale(size)
-    readonly property int storedBodyHeight: NotchLogic.bodySize(SettingsService.value("notch.bodyHeight"), NotchLogic.BODY_HEIGHT, Metrics.notchHeight)
-    readonly property int bodyHeight: Math.round(storedBodyHeight * sizeScale)
+    readonly property int bodyHeight: NotchLogic.sizeHeight(size)
     readonly property int bodyRadius: NotchLogic.bodySize(SettingsService.value("notch.bodyRadius"), NotchLogic.BODY_RADIUS, Metrics.notchRadius)
     // The radius the body is drawn with: the setting under the shell corner
     // scale, as every other corner is (Metrics.cornerScale, 1 at the designed
