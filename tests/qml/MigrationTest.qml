@@ -20,6 +20,16 @@ ShellRoot {
     Component.onCompleted: {
         const empty = Migrations.migrate("")
         T.ok(empty.ok && !empty.readOnly && !empty.changed, "empty file uses defaults without writing")
+        T.eq(empty.blank, true, "and is no layout of the user's (a first start)")
+        // What install.sh wrote for a new user until round 24: no layout of
+        // the user's either. Migrated, it was a Default with no bar and no
+        // notch on every fresh install.
+        const skeleton = Migrations.migrate('{\n  "configVersion": 1,\n  "monitors": {}\n}\n')
+        T.eq([skeleton.ok, skeleton.readOnly, skeleton.changed, skeleton.blank, skeleton.from],
+             [true, false, false, true, 0], "the installer's empty v1 file is a missing one")
+        T.eq(desktop(Logic.sanitize(skeleton.config)).desktopMode, "notch", "with the template's notch, not \"none\"")
+        T.eq(Migrations.migrate({ configVersion: 1, monitors: {}, activeProfile: "x" }).blank, false,
+             "anything more in it is the user's")
 
         const result = Migrations.migrate(legacy.text())
         T.ok(result.ok && result.changed, "v1 migrates")
@@ -36,7 +46,9 @@ ShellRoot {
         T.eq(profile.screens, ["eDP-1"], "migrated screen is materialized")
         T.eq(profile.desktopMode, "none", "a layout of widgets alone keeps showing them alone")
 
+        T.eq(result.blank, false, "a real v1 layout is the user's")
         const plain = Migrations.migrate({ configVersion: 1, monitors: { "HDMI-A-1": { widgets: {} } } })
+        T.eq(plain.blank, false, "and so is one with a monitor in it")
         T.eq(desktop(Logic.sanitize(plain.config)).widgets.length, 1, "v1 screen without entries keeps default clock")
 
         const newer = Migrations.migrate(future.text())

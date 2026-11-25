@@ -64,6 +64,13 @@ Singleton {
     property string missingPath: ""
     property string checkedPath: ""
     readonly property bool configuredMissing: configuredPath.length > 0 && missingPath === configuredPath
+    // Known to have no picture to show: the folder and wallpapers.json read,
+    // nothing configured (or what is configured is not there) and nothing in
+    // the folder. The desktop then draws its own (WallpaperLayer's `drawn`) -
+    // never before that is known, so a picture on its way is not preceded
+    // by it at a start.
+    readonly property bool nothingToShow: imagesReady && stateLoaded && !current.length
+        && (!configuredPath.length || configuredMissing)
     onConfiguredPathChanged: checkConfigured()
     // The folder's list is debounced: it changes in bursts while files move,
     // and the path is already known meanwhile.

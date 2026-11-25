@@ -293,7 +293,9 @@ for entry in "${fetched_binaries[@]}"; do
 done
 
 say '5. The shell itself, into your home directory'
-run "$project_dir/install/install.sh" --apply
+# BUCHHWIN_BOOTSTRAP: install.sh run alone names step 6 as a step still to
+# do; here it is the next one.
+run env BUCHHWIN_BOOTSTRAP=1 "$project_dir/install/install.sh" --apply
 
 say '6. The session entry, the launcher wrapper and the lock PAM services'
 # The distribution this run settled on, handed through: sudo starts with a

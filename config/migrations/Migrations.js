@@ -12,11 +12,26 @@ function emptyConfig() {
              profiles: { [V2.DEFAULT_PROFILE]: Object.assign({ label: V2.DEFAULT_LABEL }, V3.TEMPLATE_DESKTOP) } }
 }
 
+// What install.sh wrote until round 24 for a new user: a v1 layout with no
+// monitor in it. Nothing the user made, and taken as one it migrated into a
+// Default with desktopMode "none" - no bar, no notch, no shipped setup - on
+// every fresh install (Fedora VM, round 24). It is a missing file: a first
+// start (`blank`, LayoutService.freshLayout).
+function installerSkeleton(parsed) {
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return false
+    const keys = Object.keys(parsed).sort()
+    if (keys.join(",") !== "configVersion,monitors" || parsed.configVersion !== 1) return false
+    const monitors = parsed.monitors
+    return monitors !== null && typeof monitors === "object" && !Array.isArray(monitors) && !Object.keys(monitors).length
+}
+
+// `blank`: there is no layout of the user's - an empty file, or the
+// installer's skeleton - so a first start may take the shipped Default.
 function migrate(input) {
     let parsed = input
     if (typeof input === "string") {
         if (!input.trim().length)
-            return { ok: true, readOnly: false, changed: false, from: 0, to: CURRENT_VERSION, config: emptyConfig() }
+            return { ok: true, readOnly: false, changed: false, blank: true, from: 0, to: CURRENT_VERSION, config: emptyConfig() }
         try {
             parsed = JSON.parse(input)
         } catch (error) {
@@ -28,6 +43,9 @@ function migrate(input) {
         return { ok: false, readOnly: true, changed: false, from: -1, to: CURRENT_VERSION,
                  config: emptyConfig(), error: "layout is not an object" }
 
+    if (installerSkeleton(parsed))
+        return { ok: true, readOnly: false, changed: false, blank: true, from: 0, to: CURRENT_VERSION, config: emptyConfig() }
+
     const from = typeof parsed.configVersion === "number" ? parsed.configVersion : 1
     if (from > CURRENT_VERSION)
         return { ok: false, readOnly: true, changed: false, from: from, to: CURRENT_VERSION,
@@ -37,6 +55,6 @@ function migrate(input) {
     if (from < 2) config = V1.migrate(parsed)
     if (from < 3) config = V2.migrate(config)
     if (from < 4) config = V3.migrate(config)
-    return { ok: true, readOnly: false, changed: from !== CURRENT_VERSION, from: from,
+    return { ok: true, readOnly: false, changed: from !== CURRENT_VERSION, blank: false, from: from,
              to: CURRENT_VERSION, config: config }
 }

@@ -425,6 +425,7 @@ ShellRoot {
             T.eq(WallpaperService.subfolders, [root.wallFolder + "/nature"], "the subfolder is a group, not an image")
             T.ok(WallpaperService.configuredMissing, "the configured image is known to be gone")
             T.eq(WallpaperService.current, root.wallFolder + "/a.png", "and the first image of the folder is the wallpaper")
+            T.eq(WallpaperService.nothingToShow, false, "so the desktop draws no wallpaper of its own")
             SettingsService.set("wallpaper.path", root.wallFolder + "/b.png")
             T.eq(WallpaperService.current, root.wallFolder + "/b.png", "an image the folder lists is taken at once")
             // The same list again is not a new one.
@@ -555,6 +556,29 @@ ShellRoot {
         onTriggered: {
             root.sizesPath = Paths.cacheDir + "/wallpaper-sizes.json"
             T.eq(sizesBack.text(), WallpaperService.sizesStored, "the cache holds what was written")
+            // A folder with no picture and none configured (a fresh install,
+            // round 24): known to have nothing, so the desktop draws its own.
+            SettingsService.setAll({ "wallpaper.folder": root.wallFolder + "/empty", "wallpaper.path": "" })
+            root.waits = 0
+            nothing.start()
+        }
+    }
+    Timer {
+        id: nothing
+        interval: 50
+        repeat: true
+        onTriggered: {
+            root.waits += 1
+            if (!WallpaperService.nothingToShow && root.waits < 100) return
+            stop()
+            T.eq([WallpaperService.images, WallpaperService.current], [[], ""], "an empty folder has no picture")
+            T.eq(WallpaperService.nothingToShow, true, "and is known to have none once it was read")
+            const layer = layerSource.text()
+            T.ok(layer.indexOf("readonly property bool drawnWanted: WallpaperService.nothingToShow && !targetPath.length") >= 0
+                 && layer.indexOf("visible: window.drawnShown") >= 0,
+                 "the desktop draws its gradient then, under the images")
+            T.ok(layer.indexOf("if (!path.length) {\n                load(target, \"\")\n                show(target)") >= 0,
+                 "and a switch to no picture takes the shown one away instead of keeping it")
             T.finish("WallpaperTest")
         }
     }

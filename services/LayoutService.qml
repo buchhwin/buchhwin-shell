@@ -712,7 +712,7 @@ Singleton {
         const migrated = result.ok && result.changed && result.from >= 1
         backupVersion = migrated ? result.from : 0
         config = Logic.sanitize(result.config)
-        if (!loaded) layoutWasEmpty = result.ok && !text.trim().length && !unreadableReason.length
+        if (!loaded) layoutWasEmpty = result.ok && result.blank === true && !unreadableReason.length
         loaded = true
         decideFresh()
         ensureScreens()

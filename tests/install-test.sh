@@ -115,7 +115,11 @@ HOME="$xdghome" XDG_CONFIG_HOME="$sandbox/xdg/config" XDG_DATA_HOME="$sandbox/xd
 check '[[ -L "$sandbox/xdg/config/systemd/user/buchhwin-shell-session.target" ]]' 'the systemd target goes under XDG_CONFIG_HOME'
 check '[[ -L "$sandbox/xdg/config/xdg-desktop-portal/buchhwin-shell-portals.conf" ]]' 'the portal configuration too'
 check '[[ ! -e "$sandbox/xdg/config/buchhwin-shell/shell.zsh" ]]' 'and no zsh fragment (the terminal is the account'"'"'s own)'
-check '[[ -f "$sandbox/xdg/config/buchhwin-shell/layout.json" ]]' 'layout.json is created under XDG_CONFIG_HOME'
+# No layout.json: the shell's first start writes the shipped Default. The
+# empty v1 file this wrote was taken for the user's own layout (round 24).
+check '[[ -d "$sandbox/xdg/config/buchhwin-shell" && ! -e "$sandbox/xdg/config/buchhwin-shell/layout.json" ]]' \
+  'no layout.json is written: the shell'"'"'s first start makes the shipped Default'
+check 'grep -q "install/system-install.sh" "$sandbox/xdg.log"' 'run alone, it names the session entry'"'"'s step'
 check '[[ -r "$sandbox/xdg/config/buchhwin-shell/fastfetch.jsonc" ]]' 'the Fastfetch configuration too'
 check '[[ ! -e "$xdghome/.config" ]]' 'nothing is written to ~/.config when XDG_CONFIG_HOME is elsewhere'
 check '[[ -L "$sandbox/xdg/data/zsh/site-functions/_buchhwin" ]]' 'the completion goes under XDG_DATA_HOME'
@@ -178,7 +182,7 @@ check '[[ $unknown -eq 2 ]]' 'an unknown option is refused before anything happe
 # ---- no user manager to reload ----------------------------------------------
 # su or sudo -iu from another login, a container: `systemctl --user` cannot
 # reach a manager. The links are all there is to do, and the run goes on to
-# layout.json and the Fastfetch configuration - it used to stop at the
+# the Fastfetch configuration - it used to stop at the
 # reload, and the bootstrap with it, before the session entry.
 nomanager_bin="$sandbox/nomanager-bin"
 mkdir -p "$nomanager_bin"
@@ -192,8 +196,8 @@ nm_status=0
 PATH="$nomanager_bin:$PATH" HOME="$nmhome" XDG_CONFIG_HOME="$nmhome/.config" \
   "$nmcheckout/install/install.sh" --apply > "$sandbox/nomanager.log" 2>&1 || nm_status=$?
 check '[[ $nm_status -eq 0 ]]' "without a user manager the run still succeeds (status $nm_status)"
-check '[[ -f $nmhome/.config/buchhwin-shell/layout.json && -r $nmhome/.config/buchhwin-shell/fastfetch.jsonc ]]' \
-  'and still creates layout.json and the Fastfetch configuration'
+check '[[ -r $nmhome/.config/buchhwin-shell/fastfetch.jsonc ]]' \
+  'and still installs the Fastfetch configuration'
 check 'grep -q "no user manager reachable" "$sandbox/nomanager.log"' 'and says why the targets wait for the next login'
 
 # ---- scripts/install-cursor-macos.sh ------------------------------------------

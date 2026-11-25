@@ -38,6 +38,7 @@ Variants {
         // once and is let go here, since no fade ends to let it go.
         function show(image) {
             const other = image === first ? second : first
+            if (image.path.length) drawnShown = false
             fades = other.path.length > 0 && other.path !== image.path && other.status === Image.Ready
             showFirst = image === first
             if (!fades) release(other)
@@ -69,6 +70,12 @@ Variants {
         readonly property int textureHeight: liveMonitor && liveMonitor.height > 0
             ? (turned ? liveMonitor.width : liveMonitor.height) : Math.ceil(window.height * pixelRatio)
         readonly property string targetPath: WallpaperService.currentFor(modelData.name)
+        // The drawn wallpaper below the images: from the moment there is
+        // known to be no picture until a picture is up again, so a picture
+        // fading out shows it through and a new one comes in over it.
+        readonly property bool drawnWanted: WallpaperService.nothingToShow && !targetPath.length
+        property bool drawnShown: false
+        onDrawnWantedChanged: if (drawnWanted) drawnShown = true
         onTargetPathChanged: if (sized) apply(targetPath)
         // The first picture waits for the mode and for the pictures' sizes
         // kept from the last run (at most 2 s): a size that arrives after the
@@ -87,6 +94,16 @@ Variants {
         // `again` decodes a picture that is there already once more (refit).
         function apply(path, again) {
             const target = showFirst ? second : first
+            // No picture (a profile without one of its own, after one with):
+            // the shown one goes - faded out where it fades - instead of
+            // staying until a picture comes. An empty image never reaches
+            // Ready, which is what shows one, so the picture of the profile
+            // left stayed on (round 24: Nothing's dots over Default).
+            if (!path.length) {
+                load(target, "")
+                show(target)
+                return
+            }
             if (!again && target.path === path) {
                 // A change undone during the fade: the picture is still in
                 // the image fading out, so it fades back in.
@@ -155,6 +172,21 @@ Variants {
         Item {
             id: images
             anchors.fill: parent
+
+            // No picture to show at all: a calm gradient in the look's own
+            // colours rather than the bare background - a fresh install has
+            // an empty wallpaper folder, and the shipped Default names no
+            // picture. Drawn once; the surface does not redraw for it.
+            Rectangle {
+                id: drawn
+                anchors.fill: parent
+                visible: window.drawnShown
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Colors.wallpaperDrawnTop }
+                    GradientStop { position: 0.55; color: Colors.wallpaperDrawnMiddle }
+                    GradientStop { position: 1; color: Colors.background }
+                }
+            }
 
             Image {
                 id: first

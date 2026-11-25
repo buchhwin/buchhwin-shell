@@ -129,7 +129,7 @@ done
 # Without a user manager to talk to (su or sudo -iu from another login, a
 # container) the links are all there is to do: systemd reads the targets at
 # the next login. Under set -e a failing reload ended the run here, before
-# layout.json and the Fastfetch configuration - and the bootstrap with it.
+# the Fastfetch configuration - and the bootstrap with it.
 systemctl --user daemon-reload 2>/dev/null \
   || printf 'Note: no user manager reachable; the targets load at the next login.\n'
 
@@ -143,12 +143,12 @@ if ! grep -qx -- "$completion_dir" <<<"$zsh_fpath"; then
     "$completion_dir"
 fi
 
+# No layout.json: the shell writes it at its first start, from the shipped
+# Default (a missing file is a first start, LayoutService.freshLayout). The
+# empty v1 file this wrote until round 24 was taken for a layout of the
+# user's, and a fresh install came up with no bar, no notch and no shipped
+# setup (config/migrations/Migrations.js now reads that file as missing).
 mkdir -p -- "$config_home/buchhwin-shell"
-if [[ ! -e "$config_home/buchhwin-shell/layout.json" ]]; then
-  printf '{\n  "configVersion": 1,\n  "monitors": {}\n}\n' \
-    > "$config_home/buchhwin-shell/layout.json"
-  printf 'Created %s\n' "$config_home/buchhwin-shell/layout.json"
-fi
 
 # Reuse the Fedora dwl session's Fastfetch look as an independent copy. The
 # source is only read, and an existing session copy is never replaced.
@@ -167,4 +167,7 @@ else
 fi
 
 printf 'The terminal is Alacritty with your own configuration; nothing of it was changed.\n'
-printf 'Install the SDDM entry separately with: sudo %s/install/system-install.sh\n' "$project_dir"
+# bootstrap.sh runs that step itself next (step 6) and says so.
+if [[ ${BUCHHWIN_BOOTSTRAP:-0} != 1 ]]; then
+  printf 'Install the session entry separately with: sudo %s/install/system-install.sh\n' "$project_dir"
+fi

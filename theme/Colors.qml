@@ -159,6 +159,11 @@ Singleton {
     }
 
     readonly property color background: dark ? lookValues.backgroundDark : lookValues.backgroundLight
+    // The desktop with no picture at all (a fresh install's empty folder, a
+    // profile that names none): the background with the accent let into its
+    // top, fading out towards the middle (WallpaperLayer's `drawn`).
+    readonly property color wallpaperDrawnTop: Qt.tint(background, withAlpha(accent, dark ? 0.2 : 0.16))
+    readonly property color wallpaperDrawnMiddle: Qt.tint(background, withAlpha(accent, dark ? 0.05 : 0.04))
     // Panel backgrounds: the theme colour or the panel colour chosen in
     // Settings > Theme, with the opacity of the window group
     // (PanelStyleService: ShellPanel ids or group keys such as "widgets"),
