@@ -171,6 +171,15 @@ Variants {
                 // Shared: two screens of the same size showing the same picture
                 // decode it once. A released image leaves Qt's cache soon after.
                 cache: true
+                // A change of picture is more than a fade: the one that
+                // comes settles in from a little larger, the one that goes
+                // drifts out to it (Effects.wallpaperZoom). Only with the
+                // fade and only in full motion; a textured quad either way.
+                scale: window.showFirst ? 1 : Effects.wallpaperZoom
+                Behavior on scale {
+                    enabled: window.fades && Animations.motionEnabled
+                    NumberAnimation { duration: Animations.workspace * 4; easing.type: Easing.OutCubic }
+                }
                 opacity: window.showFirst ? 1 : 0
                 Behavior on opacity {
                     enabled: window.fades
@@ -196,6 +205,15 @@ Variants {
                     ? Qt.rect(geometry.clip.x, geometry.clip.y, geometry.clip.width, geometry.clip.height) : Qt.rect(0, 0, 0, 0)
                 asynchronous: true
                 cache: true
+                // A change of picture is more than a fade: the one that
+                // comes settles in from a little larger, the one that goes
+                // drifts out to it (Effects.wallpaperZoom). Only with the
+                // fade and only in full motion; a textured quad either way.
+                scale: !window.showFirst ? 1 : Effects.wallpaperZoom
+                Behavior on scale {
+                    enabled: window.fades && Animations.motionEnabled
+                    NumberAnimation { duration: Animations.workspace * 4; easing.type: Easing.OutCubic }
+                }
                 opacity: window.showFirst ? 0 : 1
                 Behavior on opacity {
                     enabled: window.fades

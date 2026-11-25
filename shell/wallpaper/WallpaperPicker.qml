@@ -22,9 +22,10 @@ import "../../services/wallpaper/WallpaperLogic.js" as Logic
 // behind a scrim near enough to nothing, so the wallpaper being chosen stays
 // visible around it.
 //
-// It does **not** preview on the wall. That was tried and taken out again: the
-// desktop changing under every arrow key is one more thing happening than was
-// asked for.
+// It does **not** preview on the wall: a click or Enter sets. A live preview
+// was tried and taken out again - the desktop changing under every arrow key
+// is one more thing happening than was asked for - and the user, asked again
+// with the strip (25.11.), decided against it once more.
 //
 // Favourites come first, then the rest of the folder. Left and Right move
 // (Up and Down too in the grid), Enter sets, Ctrl+F marks a favourite,
@@ -116,6 +117,22 @@ ShellPanel {
         select(Logic.moveIndex(root.currentIndex, delta, root.items.length, root.columns))
     }
 
+    function currentPath() {
+        return WallpaperService.currentFor(root.target.length ? root.target : (root.screen ? root.screen.name : ""))
+    }
+    // It opens on the wallpaper in use, where the folder shown has it: the
+    // views land on it as their pictures arrive (`seekCurrent`), without the
+    // strip running there from its first picture.
+    property bool seekCurrent: false
+    function landOnCurrent() {
+        if (!seekCurrent || !view || !root.items.length) return
+        seekCurrent = false
+        const path = currentPath()
+        const at = root.items.findIndex(item => item && item.path === path)
+        view.currentIndex = Math.max(0, at)
+        view.positionViewAtIndex(view.currentIndex, strip ? ListView.Center : GridView.Contain)
+    }
+
     // Starring moves the image (favourites first): the selection stays on
     // it, not on its old place (PickerSelection). `reveal` for the key; the
     // pointer's right click leaves the grid where it is.
@@ -167,16 +184,22 @@ ShellPanel {
             filter = Logic.openingFilter(remembered, filters)
             awaitedFilter = filter === remembered ? "" : remembered
             select(0)
+            seekCurrent = true
+            Qt.callLater(landOnCurrent)
             if (Quickshell.screens.length <= 1) target = ""
             WallpaperService.refresh()
         } else {
             awaitedFilter = ""
+            seekCurrent = false
         }
     }
     // The folder is read asynchronously, so the list is usually still empty
     // when the picker opens; the selection has to come back into range once it
     // arrives. A change from a star is the keeper's to settle.
-    onItemsChanged: if (!keeper.holding) select(root.currentIndex)
+    onItemsChanged: {
+        if (seekCurrent) Qt.callLater(landOnCurrent)
+        else if (!keeper.holding) select(root.currentIndex)
+    }
 
     // One picture: its frame, the marks on it and the pointer. `picked` is
     // the selection's (the strip's middle one, the grid's ringed one).
@@ -390,6 +413,7 @@ ShellPanel {
             highlightMoveVelocity: -1
             snapMode: ListView.SnapToItem
             onCurrentIndexChanged: root.currentIndex = currentIndex
+            onCountChanged: if (count > 0) Qt.callLater(root.landOnCurrent)
             // A notch of the wheel is a picture; what is left of a notch
             // (a wheel with finer steps, a touchpad's stream) is kept for the
             // next. A MouseArea under the tiles, as ScrollFeel is under a
@@ -475,7 +499,7 @@ ShellPanel {
             }
             ScrollFeel { id: feel; view: grid }
             onCurrentIndexChanged: root.currentIndex = currentIndex
-            onCountChanged: positionViewAtIndex(currentIndex, GridView.Contain)
+            onCountChanged: { if (count > 0 && root.seekCurrent) Qt.callLater(root.landOnCurrent); else positionViewAtIndex(currentIndex, GridView.Contain) }
 
             delegate: Item {
                 id: cell
