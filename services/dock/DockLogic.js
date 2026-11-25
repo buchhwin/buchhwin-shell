@@ -525,6 +525,44 @@ function needsPoll(windows, views, bodies, active, slack) {
     return false
 }
 
+// How often that poll asks (round 24): every POLL_STEPS[step] ms. A floating
+// window that has the focus and does not move - a calculator, a player, a
+// dialog left open overnight - was read once a second for as long as it had
+// the focus. Each poll whose answer is the same as the last one's steps the
+// pace down (1 s, 5 s, 15 s); a poll that finds a window moved, and every
+// compositor event that can move one or change the focus, bring it back to
+// the first step. Hyprland sends no event for a floating window dragged or
+// moved by keys, so the poll stays.
+var POLL_STEPS = [1000, 5000, 15000]
+
+function pollInterval(step) {
+    const index = Math.max(0, Math.min(POLL_STEPS.length - 1, Math.floor(Number(step) || 0)))
+    return POLL_STEPS[index]
+}
+
+function nextPollStep(step, unchanged) {
+    if (unchanged !== true) return 0
+    return Math.min(POLL_STEPS.length - 1, Math.max(0, Math.floor(Number(step) || 0)) + 1)
+}
+
+// What a poll compares: the place of every floating window on a drawn dock's
+// view (needsPoll's windows), and whether each dock is covered. A string, so
+// two polls compare by value.
+function pollAnswer(windows, views, bodies, slack) {
+    const parts = []
+    for (const view of views || []) {
+        const body = view ? (bodies || {})[view.monitor] : null
+        if (!validRect(body)) continue
+        parts.push(view.monitor + (covered(body, windows, view, slack) ? "+" : "-"))
+        for (const window of windows || []) {
+            if (!window || window.floating !== true || !onView(window, view)) continue
+            const rect = windowRect(window)
+            parts.push(String(window.address) + "@" + (rect ? [rect.x, rect.y, rect.width, rect.height].join(",") : "?"))
+        }
+    }
+    return parts.join(" ")
+}
+
 // The special workspace open on each monitor, from `hyprctl -j monitors`
 // (`specialWorkspace.name`, "" for none). Hyprland tells of one only as it
 // opens or closes (activespecial), so one that was open before the dock

@@ -411,11 +411,26 @@ Singleton {
         interval: Animations.dockCoverRefresh
         onTriggered: root.refresh()
     }
+    // Slower while the answer stays the same (DockLogic.pollInterval: 1, 5,
+    // 15 s), back to 1 s when a window moved or an event came.
+    property int pollStep: 0
+    property string pollLast: ""
+    function pollNow() {
+        const answer = Logic.pollAnswer(coverWindows, views, bodies, Metrics.dockCoverSlack)
+        pollStep = Logic.nextPollStep(pollStep, answer === pollLast)
+        pollLast = answer
+        refresh()
+    }
+    function pollAgain() {
+        pollLast = ""
+        if (pollStep !== 0) pollStep = 0
+    }
+    onPollingChanged: if (!polling) pollAgain()
     Timer {
-        interval: Animations.dockCoverPoll
+        interval: Logic.pollInterval(root.pollStep)
         repeat: true
         running: root.polling
-        onTriggered: root.refresh()
+        onTriggered: root.pollNow()
     }
     Connections {
         target: Hyprland
@@ -435,7 +450,12 @@ Singleton {
                 // Newer than a read of the monitors still under way.
                 if (specialsReader.running) root.freshSpecials[monitor] = true
             }
-            if (root.intellihide && Logic.COVER_EVENTS.indexOf(name) >= 0) refreshTimer.restart()
+            if (root.intellihide && Logic.COVER_EVENTS.indexOf(name) >= 0) {
+                refreshTimer.restart()
+                root.pollAgain()
+            } else if (root.intellihide && (name === "activewindowv2" || name === "activewindow")) {
+                root.pollAgain()
+            }
         }
     }
 

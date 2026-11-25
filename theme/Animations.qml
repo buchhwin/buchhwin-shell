@@ -244,11 +244,11 @@ Singleton {
     // right corner before the control center opens there - long enough that
     // a pointer passing through opens nothing. A wait, not motion: not scaled.
     readonly property int hotCornerDelay: 300
-    // The windows are read again this long after the last compositor event,
-    // and every this long while a floating window - which moves without an
-    // event - could come over a dock or leave it (DockLogic.needsPoll).
+    // The windows are read again this long after the last compositor event;
+    // while a floating window - which moves without an event - could come
+    // over a dock or leave it, DockLogic.pollInterval says how often
+    // (DockLogic.needsPoll).
     readonly property int dockCoverRefresh: 120
-    readonly property int dockCoverPoll: 1000
     // The app's name over its icon.
     readonly property int dockLabelDelay: 350
     // The start menu's "up 2 h 14 min", read again this often while it is open.

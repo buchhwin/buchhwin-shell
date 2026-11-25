@@ -188,6 +188,17 @@ ShellRoot {
              "no body reported - fullscreen, or no dock drawn there: no poll")
         T.ok(!D.needsPoll([placed(Object.assign({ floating: false }, onIt))], [view], bodies, "0x1", 4), "tiled only: the events say everything")
         T.ok(!D.needsPoll([placed({ floating: true, workspace: 4, workspaceName: "4" })], [view], bodies, "0x1", 4), "floating elsewhere: no poll")
+        // The poll's pace: slower while nothing moves, back at once when something does.
+        T.eq([D.pollInterval(0), D.pollInterval(1), D.pollInterval(2), D.pollInterval(9), D.pollInterval(-1)],
+             [1000, 5000, 15000, 15000, 1000], "1 s, 5 s, 15 s, and no further")
+        T.eq([D.nextPollStep(0, true), D.nextPollStep(1, true), D.nextPollStep(2, true), D.nextPollStep(2, false), D.nextPollStep(1)],
+             [1, 2, 2, 0, 0], "the same answer steps down, another one starts over")
+        const still = [placed({ floating: true })]
+        const answer = D.pollAnswer(still, [view], bodies, 4)
+        T.eq(D.pollAnswer([placed({ floating: true })], [view], bodies, 4), answer, "a window that stayed: the same answer")
+        T.ok(D.pollAnswer([placed({ floating: true, at: [130, 300] })], [view], bodies, 4) !== answer, "one that moved: another answer")
+        T.ok(D.pollAnswer([placed(Object.assign({ floating: true }, onIt))], [view], bodies, 4) !== answer, "one grown over the dock: another")
+        T.eq(D.pollAnswer(still, [view], {}, 4), "", "no dock drawn: nothing to compare")
         // Special workspaces open before the dock listened.
         T.eq(D.specialsFrom([{ name: "eDP-1", specialWorkspace: { id: -98, name: "special:term" } },
                              { name: "DP-8", specialWorkspace: { id: 0, name: "" } }, { name: "" }, null]),
