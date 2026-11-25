@@ -378,7 +378,7 @@ ShellRoot {
         // Round 24: the steps are heights, the same four in every profile,
         // and the strip scales with the height over the Default's 32.
         T.eq(N.SIZE_NAMES.map(name => N.sizeHeight(name)), [28, 32, 38, 46], "four heights, growing")
-        T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name)), [0.875, 1, 1.1875, 1.4375], "the strip scales with them")
+        T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name) * 32), [28, 32, 38, 46], "the strip scales with them over the Default's 32")
         T.eq([N.sizeName("huge"), N.sizeName(undefined), N.sizeHeight("x"), N.sizeScale("x")], ["default", "default", 32, 1],
              "an unknown step is Default")
         T.eq([24, 30, 32, 34, 35, 38, 41, 42, 45.6, 60].map(height => N.nearestSize(height)),
