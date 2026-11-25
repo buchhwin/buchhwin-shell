@@ -81,36 +81,34 @@ function indexOf(list, key, fallback) {
     return found >= 0 ? found : clamp(fallback, (list || []).length)
 }
 
-// Up (-1) and Down (+1): the nearest card one line above or below, on the
-// grid the cards are drawn on - `columns` cards a line, and every monitor's
-// row starting a line of its own, so from the last line of one row they reach
-// the other monitor's. From a window they go by the card it is on. Where there
-// is no line that way (a single line of cards, the first or the last line, or
-// a search that leaves windows only) they step like Left and Right, as they
-// always did, so the arrows never go dead - which is also how Down from the
-// last line reaches the minimized windows under the cards, and Up leaves them.
-function vertical(list, selected, delta, columns) {
+// Up (-1) and Down (+1): the nearest card in the monitor's row above or
+// below. A row is one line of cards that scrolls sideways (Overview's
+// rowFlick), so they never stay within a row: from any card the next row is
+// the other monitor's, and the card there nearest by its place in the row.
+// From a window they go by the card it is on. Where there is no row that way
+// (a single monitor, the first or the last row, or a search that leaves
+// windows only) they step like Left and Right, as they always did, so the
+// arrows never go dead - which is also how Down from the last row reaches the
+// minimized windows under the cards, and Up leaves them.
+function vertical(list, selected, delta) {
     const all = list || []
     const current = clamp(selected, all.length)
     const here = all[current]
-    const width = Math.max(1, Math.floor(Number(columns)) || 1)
     const lines = []
     all.forEach((stop, index) => {
         if (stop.kind === "window" || stop.kind === "minimized") return
-        const line = Math.floor(stop.card / width)
         let last = lines[lines.length - 1]
-        if (!last || last.row !== stop.row || last.line !== line) {
-            last = { row: stop.row, line: line, cards: [] }
+        if (!last || last.row !== stop.row) {
+            last = { row: stop.row, cards: [] }
             lines.push(last)
         }
-        last.cards.push({ column: stop.card % width, index: index })
+        last.cards.push({ column: stop.card, index: index })
     })
-    const at = here ? lines.findIndex(line => line.row === here.row && line.line === Math.floor(here.card / width)) : -1
+    const at = here ? lines.findIndex(line => line.row === here.row) : -1
     const target = at >= 0 ? lines[at + (delta < 0 ? -1 : 1)] : null
     if (!target) return step(current, delta < 0 ? -1 : 1, all.length)
-    const column = here.card % width
     let best = target.cards[0]
     for (const card of target.cards)
-        if (Math.abs(card.column - column) < Math.abs(best.column - column)) best = card
+        if (Math.abs(card.column - here.card) < Math.abs(best.column - here.card)) best = card
     return best.index
 }

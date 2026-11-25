@@ -101,16 +101,17 @@ ShellPanel {
     readonly property real plusWidth: Metrics.controlHeight * 2
     // The plus is in sight beside a row that fits; a longer row scrolls it in.
     readonly property bool overflowing: groups.some(group => group.workspaces.length > columns)
-    readonly property real rowsWidth: widestCards * (workspaceWidth + Metrics.spaceXl) - Metrics.spaceXl
-        + (anyNewCard && !overflowing ? Metrics.spaceXl + plusWidth : 0)
+    readonly property real plusRoom: anyNewCard && !overflowing ? Metrics.spaceXl + plusWidth : 0
+    readonly property real rowsWidth: widestCards * (workspaceWidth + Metrics.spaceXl) - Metrics.spaceXl + plusRoom
     // Four cards in sight at most (Metrics.overviewColumns); a row with more
     // is walked along (rowFlick).
     readonly property int columns: Math.max(1, Math.min(widestRow, Metrics.overviewColumns,
         Math.floor((cardsRoom + Metrics.spaceXl) / (Metrics.overviewCardMinWidth + Metrics.spaceXl))))
     // Not `cardWidth`: that is the panel's own width. This is the width of one
-    // workspace card inside it.
+    // workspace card inside it - with room left for the plus beside a row
+    // that fits, which was cut off where the cards took the whole width.
     readonly property real workspaceWidth: Math.min(Metrics.overviewCardWidth,
-        (cardsRoom - Metrics.spaceXl * (columns - 1)) / columns)
+        (cardsRoom - plusRoom - Metrics.spaceXl * (columns - 1)) / columns)
 
     function refresh() {
         Hyprland.refreshToplevels()
@@ -259,7 +260,8 @@ ShellPanel {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (window.wanted && ["openwindow", "closewindow", "movewindow", "movewindowv2", "workspace", "workspacev2", "createworkspacev2", "destroyworkspacev2"].indexOf(event.name) >= 0)
+            if (window.wanted && ["openwindow", "closewindow", "movewindow", "movewindowv2", "workspace", "workspacev2", "createworkspacev2", "destroyworkspacev2",
+                                  "moveworkspace", "moveworkspacev2", "monitoradded", "monitoraddedv2", "monitorremoved", "monitorremovedv2"].indexOf(event.name) >= 0)
                 refreshTimer.restart()
         }
     }
@@ -292,8 +294,8 @@ ShellPanel {
             // (SelectionLogic.vertical).
             Keys.onLeftPressed: event => { if (text.length) { event.accepted = false; return } window.select(Selection.step(window.selected, -1, window.stops.length)) }
             Keys.onRightPressed: event => { if (text.length) { event.accepted = false; return } window.select(Selection.step(window.selected, 1, window.stops.length)) }
-            Keys.onUpPressed: window.select(Selection.vertical(window.stops, window.selected, -1, window.columns))
-            Keys.onDownPressed: window.select(Selection.vertical(window.stops, window.selected, 1, window.columns))
+            Keys.onUpPressed: window.select(Selection.vertical(window.stops, window.selected, -1))
+            Keys.onDownPressed: window.select(Selection.vertical(window.stops, window.selected, 1))
             onDeleteOnEmpty: window.remove(window.selectedStop)
         }
 
@@ -404,8 +406,14 @@ ShellPanel {
                                 enabled: Animations.motionEnabled
                                 NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing }
                             }
+                            // Before the row has its width every card is out of
+                            // sight: the reveal waits for it (`waiting`).
+                            property Item waiting: null
+                            onWidthChanged: if (width > 0 && waiting) { const item = waiting; waiting = null; reveal(item) }
                             function reveal(item) {
-                                if (!item || reach <= 0) return
+                                if (!item) return
+                                if (width <= 0) { waiting = item; return }
+                                if (reach <= 0) return
                                 if (item.x < contentX) contentX = Math.max(0, item.x)
                                 else if (item.x + item.width > contentX + width) contentX = Math.min(reach, item.x + item.width - width)
                             }
@@ -455,7 +463,10 @@ ShellPanel {
                                 readonly property bool holdsSelection: !!window.selectedStop && window.selectedStop.row >= 0
                                     && window.selectedStop.workspace === modelData.id && window.navigated
                                 onHoldsSelectionChanged: if (holdsSelection) rowFlick.reveal(card)
-                                Component.onCompleted: if (modelData.active === true) Qt.callLater(() => { if (rowFlick && card) rowFlick.reveal(card) })
+                                Component.onCompleted: if (active) Qt.callLater(() => { if (rowFlick && card) rowFlick.reveal(card) })
+                                // A reopen keeps the cards and changes `active` in place.
+                                readonly property bool active: modelData.active === true
+                                onActiveChanged: if (active) rowFlick.reveal(card)
                                 readonly property bool dropHover: drop.containsDrag
                                 // The keys' selection on the card itself (an
                                 // empty workspace, or past its windows).
@@ -731,6 +742,9 @@ ShellPanel {
                                                 window.draggingWindow = dragging
                                                 if (!dragging) Qt.callLater(rehome)
                                             }
+                                            // A window closed or moved mid-drag takes its
+                                            // thumbnail along without a word of the drag's end.
+                                            Component.onDestruction: if (dragging) window.draggingWindow = false
                                             Timer {
                                                 interval: Animations.overviewSentTimeout
                                                 running: thumb.sent

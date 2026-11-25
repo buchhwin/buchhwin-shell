@@ -59,26 +59,32 @@ ShellRoot {
         T.eq(S.indexOf(fewer, "w:0xb", 1), 1, "a selected window that closed leaves the selection where it was")
         T.eq([S.indexOf(fewer, "", 99), S.indexOf([], "c:1", 3)], [fewer.length - 1, 0], "held inside the list")
 
-        // Up and Down: the nearest card a line above or below. Each row is a
-        // line here (four columns); from a window they go by its card.
-        T.eq(list[S.vertical(list, 2, 1, 4)].key, "c:11", "Down from DP-1's first card is DP-2's first")
-        T.eq(list[S.vertical(list, 0, 1, 4)].key, "c:11", "and from a window on it, the same")
-        T.eq(list[S.vertical(list, 4, 1, 4)].key, "n:DP-2", "the third card's nearest below is the new one at the third place")
-        T.eq(list[S.vertical(list, 5, 1, 4)].key, "n:DP-2", "the fourth place has nothing below: the nearest, the last")
-        T.eq(list[S.vertical(list, 8, -1, 4)].key, "c:2", "Up from DP-2's second card is DP-1's second")
-        T.eq(list[S.vertical(list, 7, -1, 4)].key, "c:2", "and from the window on it")
-        // Two columns: DP-1's four cards make two lines.
-        T.eq(list[S.vertical(list, 2, 1, 2)].key, "c:3", "with two columns Down goes one line within the row")
-        T.eq(list[S.vertical(list, 4, 1, 2)].key, "c:11", "and from its last line to the next row")
-        T.eq(list[S.vertical(list, 6, -1, 2)].key, "c:3", "Up from the next row lands on the line above it")
-        // No line that way: like Left and Right, so the arrows never go dead.
-        T.eq(S.vertical(list, 2, -1, 4), 1, "Up from the first line steps back")
-        T.eq(S.vertical(list, 9, 1, 4), 9, "Down at the very end stays")
-        T.eq(S.vertical(list, 8, 1, 4), 9, "Down from the last line steps on")
+        // Up and Down: the nearest card in the row above or below. A row is
+        // one line that scrolls sideways; from a window they go by its card.
+        T.eq(list[S.vertical(list, 2, 1)].key, "c:11", "Down from DP-1's first card is DP-2's first")
+        T.eq(list[S.vertical(list, 0, 1)].key, "c:11", "and from a window on it, the same")
+        T.eq(list[S.vertical(list, 4, 1)].key, "n:DP-2", "the third card's nearest below is the new one at the third place")
+        T.eq(list[S.vertical(list, 5, 1)].key, "n:DP-2", "the fourth place has nothing below: the nearest, the last")
+        T.eq(list[S.vertical(list, 8, -1)].key, "c:2", "Up from DP-2's second card is DP-1's second")
+        T.eq(list[S.vertical(list, 7, -1)].key, "c:2", "and from the window on it")
+        T.eq(list[S.vertical(list, 9, -1)].key, "c:3", "Up from DP-2's new card is DP-1's third card, not its own row")
+        // A wide row does not wrap: Down from any of its cards leaves it.
+        const many = [{ id: 1, name: "1", monitorID: 0 }, { id: 2, name: "2", monitorID: 0 }, { id: 3, name: "3", monitorID: 0 },
+                      { id: 4, name: "4", monitorID: 0 }, { id: 5, name: "5", monitorID: 0 }, { id: 6, name: "6", monitorID: 0 },
+                      { id: 11, name: "11", monitorID: 1 }, { id: 12, name: "12", monitorID: 1 }]
+        const wide = S.stops(O.groups(O.build([], monitors, many, "open", 5, true), monitors, true), "")
+        T.eq(wide.map(stop => stop.key), ["c:1", "c:2", "c:3", "c:4", "c:5", "c:6", "n:DP-1", "c:11", "c:12", "n:DP-2"], "six cards in one row")
+        T.eq([1, 3, 5, 6].map(at => wide[S.vertical(wide, at, 1)].key), ["c:12", "n:DP-2", "n:DP-2", "n:DP-2"],
+             "Down from the second to the last card of a wide row goes to the next row, never along its own")
+        T.eq(wide[S.vertical(wide, 8, -1)].key, "c:2", "Up from the second card below is the wide row's second")
+        // No row that way: like Left and Right, so the arrows never go dead.
+        T.eq(S.vertical(list, 2, -1), 1, "Up from the first row steps back")
+        T.eq(S.vertical(list, 9, 1), 9, "Down at the very end stays")
+        T.eq(S.vertical(list, 8, 1), 9, "Down from the last row steps on")
         const typed = S.stops(rows, "e")
         T.eq(typed.map(stop => stop.key), ["w:0xa", "w:0xb", "w:0xc"], "with a search the stops are windows")
-        T.eq([S.vertical(typed, 0, 1, 4), S.vertical(typed, 2, -1, 4)], [1, 1], "and Up and Down step through them as before")
-        T.eq([S.vertical([], 0, 1, 4), S.vertical(list, 2, 1, 0)], [0, 3], "nothing to walk, or no columns given")
+        T.eq([S.vertical(typed, 0, 1), S.vertical(typed, 2, -1)], [1, 1], "and Up and Down step through them as before")
+        T.eq(S.vertical([], 0, 1), 0, "nothing to walk")
 
         T.finish("OverviewSelectionTest")
     }
