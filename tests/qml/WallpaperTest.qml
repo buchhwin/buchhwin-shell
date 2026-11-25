@@ -315,7 +315,7 @@ ShellRoot {
         // (both Behaviors wait for `fades`, which needs another Ready picture
         // to fade from).
         const layer = layerSource.text()
-        T.eq(layer.split("enabled: window.fades").length - 1, 2, "both images fade only when the switch fades")
+        T.eq(layer.split("enabled: window.fades").length - 1, 4, "both images fade - and settle from a little larger - only when the switch fades")
         T.ok(layer.indexOf("fades = other.path.length > 0 && other.path !== image.path && other.status === Image.Ready") >= 0
              && layer.indexOf("if (!fades) release(other)") >= 0,
              "and it fades from another picture alone; without a fade the hidden image is let go at once")
