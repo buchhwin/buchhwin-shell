@@ -129,7 +129,12 @@ Singleton {
     // its card here (`leaveCard`), the one that opens in the same moment on
     // the same screen takes it (`takeCard`) and says so (`cardTaken`).
     property var leftCard: null
+    // Taken: the old card stands until the new panel has drawn (ShellPanel's
+    // `holdingCard`), then `releaseCard` lets it go.
     signal cardTaken(string panelId)
+    signal cardReleased(string panelId)
+    property string lastTakenFrom: ""
+    function releaseCard(panelId) { cardReleased(String(panelId || "")) }
     function leaveCard(panelId, screenName, rect) {
         leftCard = rect && rect.width > 0 && rect.height > 0
             ? { panel: String(panelId || ""), screen: String(screenName || ""), rect: rect, time: Date.now() } : null
@@ -138,6 +143,7 @@ Singleton {
         const left = leftCard
         leftCard = null
         if (!left || left.panel === panelId || left.screen !== String(screenName || "") || Date.now() - left.time > 100) return null
+        lastTakenFrom = left.panel
         cardTaken(left.panel)
         return left.rect
     }

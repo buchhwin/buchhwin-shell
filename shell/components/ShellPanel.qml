@@ -485,23 +485,63 @@ PanelWindow {
             opening()
         } else {
             heldOrigin = null
+            // A card taken by a panel still waiting for its first frame
+            // (`takenFrom`) is let go: nothing is going to draw it.
+            if (takenFrom.length) { PanelService.releaseCard(takenFrom); takenFrom = "" }
             // For a panel that opens in this one's place (PanelService.takeCard).
-            if (shown && showCard && fromNotch && screen)
+            if (shown && showCard && fromNotch && screen) {
                 PanelService.leaveCard(panelId, screen.name, { x: card.x, y: card.y, width: card.width, height: card.height })
+                // Taken or not is known by the end of this turn: the open
+                // that takes it runs in the same assignment.
+                Qt.callLater(leaveSettled)
+                return
+            }
             progress.target = 0
             closeTimer.restart()
         }
     }
-    // Its card was taken by the panel that opened over it: gone at once.
+    // Its card was taken by the panel that opened over it (`holdingCard`):
+    // it stands where it is, untouched, until that panel has put its first
+    // frame on the screen, and is gone at once then (`handedOver`). Gone at
+    // the take itself, the new panel's surface still needed its round trip,
+    // and for those frames neither card was there - the overview and the
+    // wallpaper picker blinked out between each other (25.11.).
     property bool handedOver: false
+    property bool holdingCard: false
+    function leaveSettled() {
+        if (wanted || holdingCard || handedOver) return
+        progress.target = 0
+        closeTimer.restart()
+    }
+    function letCardGo() {
+        if (!holdingCard) return
+        holdingCard = false
+        holdTimer.stop()
+        handedOver = true
+        if (wanted) return
+        progress.target = 0
+        closeTimer.restart()
+    }
+    // Never longer than an open: a panel that does not draw lets it go.
+    Timer { id: holdTimer; interval: Animations.popupOpen; onTriggered: window.letCardGo() }
     Connections {
         target: PanelService
-        function onCardTaken(id) { if (id === window.panelId) window.handedOver = true }
+        function onCardTaken(id) {
+            if (id !== window.panelId) return
+            window.holdingCard = true
+            holdTimer.restart()
+        }
+        function onCardReleased(id) { if (id === window.panelId) window.letCardGo() }
     }
+    // The panel whose card this one grew out of, until this one's first
+    // frame is drawn.
+    property string takenFrom: ""
     function opening() {
         handedOver = false
+        if (holdingCard) { holdingCard = false; holdTimer.stop() }
         // Out of what stands there: another panel's card, else the open notch.
         const left = fromNotch && screen ? PanelService.takeCard(panelId, screen.name) : null
+        takenFrom = left ? PanelService.lastTakenFrom : ""
         heldOrigin = left || (fromNotch && screen ? NotchService.expandedRect(screen.name) : null)
         openFrames = 0
         openWorstMs = 0
@@ -558,8 +598,15 @@ PanelWindow {
         // does not start until the surface has put one frame on the screen.
         property bool armed: false
         // The notch stands aside from that frame on, not before it (round 21).
-        onArmedChanged: if (armed && progress.target === 1 && window.fromNotch && PanelService.active === window.panelId)
-            PanelService.overNotchDrawn = true
+        onArmedChanged: {
+            if (armed && progress.target === 1 && window.fromNotch && PanelService.active === window.panelId)
+                PanelService.overNotchDrawn = true
+            // On screen: the card it grew out of may go now.
+            if (armed && window.takenFrom.length) {
+                PanelService.releaseCard(window.takenFrom)
+                window.takenFrom = ""
+            }
+        }
         property real value: 0
         Behavior on value {
             // Off until the first frame: an animation that is already running
