@@ -115,8 +115,7 @@ PopupPanel {
                             active: modelData.connected
                             subtitle: modelData.stateChanging ? "Connecting …"
                                 : modelData.connected ? "Connected"
-                                : modelData.known ? "Saved"
-                                : NetworkService.securityLabel(modelData)
+                                : modelData.known ? "Saved" : ""  // the padlock is the security (round 24)
                             // Without returnArgs the dialog reopens this popup at the same place.
                             onClicked: NetworkService.activate(modelData)
                             ShellIcon { visible: !NetworkService.isOpen(modelData); glyph: Icons.lock; size: Metrics.iconXs; color: Colors.mutedText }

@@ -90,9 +90,7 @@ ColumnLayout {
                 active: modelData.connected
                 subtitle: modelData.stateChanging ? "Connecting …"
                     : modelData.connected ? "Connected"
-                    : modelData.known ? "Saved"
-                    : NetworkService.isOpen(modelData) ? "Open"
-                    : NetworkService.securityLabel(modelData)
+                    : modelData.known ? "Saved" : ""  // the padlock is the security (round 24)
                 onClicked: NetworkService.activate(modelData, { page: "network" })
                 ShellIcon { visible: !NetworkService.isOpen(modelData); glyph: Icons.lock; size: Metrics.iconXs; color: Colors.mutedText }
             }

@@ -85,13 +85,18 @@ ColumnLayout {
                 icon: NetworkService.signalIcon(modelData.signalStrength)
                 title: modelData.name
                 active: modelData.connected
+                // Only a state there is (round 24): the bars are the strength,
+                // the padlock the security, the button the connection.
                 subtitle: modelData.stateChanging ? "Connecting …"
-                    : (modelData.connected ? "Connected" : modelData.known ? "Saved" : "Not connected")
-                      + " · " + (NetworkService.isOpen(modelData) ? "Open" : NetworkService.securityLabel(modelData))
-                      + " · " + Math.round(modelData.signalStrength * 100) + "%"
+                    : modelData.connected ? "Connected" : modelData.known ? "Saved" : ""
                 onClicked: NetworkService.activate(modelData, root.back)
                 Row {
                     spacing: Metrics.spaceSm
+                    ShellIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !NetworkService.isOpen(modelData)
+                        glyph: Icons.lock; size: Metrics.iconXs; color: Colors.mutedText
+                    }
                     ShellButton {
                         visible: modelData.known
                         icon: Icons.remove
