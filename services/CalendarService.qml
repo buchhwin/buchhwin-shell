@@ -767,14 +767,19 @@ Singleton {
     // resume), and whenever the backend is up for a view and its events
     // change (the editor's own saves among them). Between samples the hint
     // reads the copy. A change made elsewhere (Merkuro, a phone) reaches the
-    // hint within half an hour. What stays after the first sample are the
-    // libraries (Qt never unloads a plugin); the models, Akonadi's monitors
-    // and their wakeups go with each sample.
+    // hint within the hour (every 30 min until round 24: each sample keeps
+    // the backend and Akonadi up 6-45 s, and the copy already knows when the
+    // next hint lights up). Under the session lock no clock is seen: a
+    // sample due then waits for the unlock (`hintAfterLock`), so a night
+    // locked costs one sample in the morning, not sixteen. What stays after
+    // the first sample are the libraries (Qt never unloads a plugin); the
+    // models, Akonadi's monitors and their wakeups go with each sample.
     property int hintTrackers: 0
     property bool sampling: false
     // Plain copies (CalendarLogic.fromEventData), titles included: never logged.
     property var hintEvents: []
-    readonly property int hintEveryMs: 1800000
+    readonly property int hintEveryMs: 3600000
+    property bool hintAfterLock: false
     function trackHint() {
         hintTrackers += 1
         if (hintTrackers === 1) sampleHint()
@@ -786,11 +791,17 @@ Singleton {
         hintSettle.stop()
         hintGiveUp.stop()
         sampling = false
+        hintAfterLock = false
         hintEvents = []
     }
     function sampleHint() {
         if (hintTrackers === 0 || !enabled || sandboxed) return
         hintNext.stop()
+        if (LockStateService.locked) {
+            hintAfterLock = true
+            return
+        }
+        hintAfterLock = false
         sampling = true
         hintGiveUp.restart()
         if (calendarRows.length > 0) hintSettle.restart()
@@ -830,6 +841,10 @@ Singleton {
         id: hintNext
         interval: root.hintEveryMs
         onTriggered: root.sampleHint()
+    }
+    Connections {
+        target: root.hintAfterLock ? LockStateService : null
+        function onLockedChanged() { if (!LockStateService.locked) root.sampleHint() }
     }
 
     LazyLoader {
