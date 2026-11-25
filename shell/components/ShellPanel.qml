@@ -550,7 +550,11 @@ PanelWindow {
         // has one); a flight of this one's own ends here.
         endClockFlight()
         if (wanted) return
-        progress.target = 0
+        // Drawn at 0 from here, it keeps its geometry until its surface
+        // goes: closing it moved and shrank the card nobody saw for the
+        // whole close, every step laying out and walking all of its content
+        // - 11-12 frames of the dashboard's surface under the control center
+        // opening over it, now 2-3 (round 24).
         closeTimer.restart()
     }
     // Never longer than an open: a panel that does not draw lets it go.
