@@ -64,11 +64,11 @@ ShellPanel {
             // height glides (ShellPanel).
             PageFade { target: column; key: root.pendingAction; live: root.openProgress === 1 }
 
-            // The key is for the menu; a confirmation is answered here.
+            // A confirmation is answered here. No key caps (round 24): the
+            // shortcut sheet has them, the header is a title like the others.
             PanelHeader {
                 Layout.fillWidth: true
                 title: root.pending ? root.pending.label + "?" : "Session"
-                shortcut: root.pending ? "" : "SUPER + M"
             }
 
             // The gap of every grid of cards (the control center's tiles, the

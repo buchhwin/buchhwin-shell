@@ -132,7 +132,6 @@ ShellPanel {
             id: header
             Layout.fillWidth: true
             title: "Dashboard"
-            shortcut: "SUPER + K"
 
             ShellButton {
                 focusOnTab: false
