@@ -186,6 +186,12 @@ Item {
                 // null for the parts the strip draws itself.
                 readonly property var widget: item && item.item !== undefined ? item.item : null
                 anchors.verticalCenter: parent.verticalCenter
+                // The time stands in the exact middle: a centred anchor is
+                // moved to a whole pixel by default, which put a line of odd
+                // height half a pixel up (three quarters of a screen pixel
+                // at the user's 1.5; the rest of the measured pixel was the
+                // digits in their line, `drop` below).
+                anchors.alignWhenCentered: !isClock
                 // Nothing to say, nothing drawn: the explicit flag, which the
                 // Row goes by (pitfall 89), so the part takes no room and no
                 // gap and the symmetric strip is measured without it.
@@ -220,17 +226,23 @@ Item {
             weight: Typography.bold
             bold: true
             // The digits in the notch's middle, not their line: a line's
-            // ascent and height are whole pixels, and on the user's pill the
-            // digits stood one screen pixel high (18 above, 20 below,
-            // measured live at scale 1.5). Moved by what the line is off,
-            // to the screen's pixel grid. The matrix is its own height.
-            // A digit's own box (its top is above the baseline, so negative).
-            TextMetrics { id: digitBox; font.family: timeText.family; font.pixelSize: timeText.pixelSize; font.weight: timeText.weight; text: "0" }
-            readonly property real digitsMiddle: baselineOffset + digitBox.tightBoundingRect.y + digitBox.tightBoundingRect.height / 2
+            // ascent and height are whole pixels while the glyphs are drawn
+            // where they fall, and on the user's pill the digits stood most
+            // of a screen pixel high (18 above, 20 below at scale 1.5,
+            // measured live). Moved by exactly what the line is off - no
+            // rounding: the text is not snapped to the pixel grid, and
+            // rounding (tried, with the screen's whole-number
+            // devicePixelRatio of 2 at 1.5) only put the error back. The
+            // matrix is its own height.
+            //
+            // A digit's own box (its top is above the baseline, so negative),
+            // measured ten times as large: the box comes in whole pixels.
+            TextMetrics { id: digitBox; font.family: timeText.family; font.pixelSize: timeText.pixelSize * 10; font.weight: timeText.weight; text: "0" }
             readonly property real drop: {
                 if (dots) return 0
-                const off = (implicitHeight / 2 - digitsMiddle) * Screen.devicePixelRatio
-                return isFinite(off) ? Math.round(off) / Screen.devicePixelRatio : 0
+                const box = digitBox.tightBoundingRect
+                const off = implicitHeight / 2 - (baselineOffset + (box.y + box.height / 2) / 10)
+                return isFinite(off) ? off : 0
             }
             transform: Translate { y: timeText.drop }
             dotScale: Typography.notchDotScale
