@@ -441,11 +441,3 @@ function fingerprintEvent(message, isError, responseRequired, inStage) {
     if (inStage && isError) return "ended"
     return ""
 }
-
-// Status line for a fingerprint event.
-function fingerprintText(event, message) {
-    if (event === "mismatch") return "Fingerprint not recognized"
-    if (event === "ended") return /timed out/i.test(message || "") ? "Fingerprint timed out"
-        : "Fingerprint unavailable"
-    return String(message || "")
-}

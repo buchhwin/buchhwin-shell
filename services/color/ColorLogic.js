@@ -38,18 +38,3 @@ function addToHistory(history, colour) {
     return [added].concat((history || []).filter(entry => entry !== added))
         .slice(0, HISTORY_MAX).join(",")
 }
-
-// Whether a swatch is light enough to want dark ink on it, by the same
-// relative luminance rule the rest of the shell uses for contrast. A
-// judgement, not a colour: which two colours those are is the theme's to say,
-// and this file may not name one.
-function isLight(colour) {
-    const hex = normalize(colour)
-    if (!hex.length) return false
-    const channel = start => {
-        const value = parseInt(hex.substr(start, 2), 16) / 255
-        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
-    }
-    const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
-    return luminance > 0.179
-}

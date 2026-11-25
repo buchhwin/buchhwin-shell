@@ -29,13 +29,16 @@ ShellRoot {
         }
     }
 
+    // How tall a cell of `rows` steps is, gaps between them included.
+    function cellHeight(rows, unit, gap) { return rows * unit + Math.max(0, rows - 1) * gap }
+
     function check() {
         const unit = Metrics.dashboardGridUnit
         const gap = Metrics.cardGridGap
         const least = D.minSize("calendar")
         T.ok(card.implicitHeight > 0, "the month card has a height")
-        T.ok(D.cellHeight(least.h, unit, gap) >= card.implicitHeight,
-             "the smallest month cell holds all six weeks: " + D.cellHeight(least.h, unit, gap)
+        T.ok(cellHeight(least.h, unit, gap) >= card.implicitHeight,
+             "the smallest month cell holds all six weeks: " + cellHeight(least.h, unit, gap)
              + " px for a card of " + card.implicitHeight)
         T.ok(least.h <= 6, "and fits the grid's ceiling of six rows")
 
@@ -46,8 +49,6 @@ ShellRoot {
         T.eq(D.shownSize("weather", 1, 1), { w: 1, h: 2 }, "the forecast's minimum as well")
         T.eq(D.shownSize("cpu", 1, 1), { w: 1, h: 1 }, "a desktop widget has none")
         T.eq(D.shownSize("clock", 0, 0), { w: 1, h: 1 }, "nothing stored is one step")
-
-        T.eq([D.cellHeight(1, 64, 12), D.cellHeight(5, 64, 12)], [64, 368], "a cell is its rows and the gaps between them")
 
         T.finish("DashboardCardTest")
     }

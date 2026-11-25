@@ -24,9 +24,6 @@
 // derived from the cell the packer granted, every time, and no layout file
 // carries one.
 
-// The five shapes a granted cell can have.
-var CLASSES = ["icon", "small", "wide", "tall", "large"]
-
 function step(value, fallback) {
     const number = Math.round(Number(value))
     return isFinite(number) && number >= 1 ? number : fallback
@@ -102,16 +99,6 @@ function rowsFor(height, rowHeight, gap) {
     const space = Number(gap) || 0
     if (!isFinite(room) || !isFinite(row) || row <= 0) return 1
     return Math.max(1, Math.floor((room + space) / (row + space)))
-}
-
-// Whether a block of `wanted` pixels has room in `height`. The same question
-// as `rowsFor` for something that is not a list: a forecast strip, a cover, a
-// row of controls. Hiding it is what leaves the rest legible.
-function roomFor(height, wanted) {
-    const room = Number(height)
-    const need = Number(wanted)
-    if (!isFinite(room) || !isFinite(need)) return false
-    return room >= need
 }
 
 // The smallest cell a tile may be pulled to. A catalogue entry says so with

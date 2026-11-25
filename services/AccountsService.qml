@@ -50,9 +50,6 @@ Singleton {
     readonly property int offlineCount: status.accounts.filter(item => !item.online).length
 
     readonly property bool actionsAllowed: realSession && !preview && status.server
-    readonly property string blockedReason: preview ? "Preview data: account actions are disabled"
-        : !realSession ? "Account actions only run in the buchhwin-shell session"
-        : !status.server ? "KDE PIM (Akonadi) is not running" : ""
 
     function track() { trackers += 1 }
     function untrack() {

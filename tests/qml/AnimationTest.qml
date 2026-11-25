@@ -130,17 +130,6 @@ ShellRoot {
         T.eq(H.entries("full").filter(e => e.leaf === "windows")[0].style, "popin 87%", "a window grows far enough to be seen")
         T.eq(H.entries("full").filter(e => e.leaf === "windowsOut")[0].style, "popin 87%", "and shrinks the same way")
 
-        // ---- three modes, and what happens to the sessions that had four --
-
-        T.eq(A.MODES, ["full", "reduced", "off"], "three modes")
-        T.eq(A.mode("full"), "full", "a stored Full is Full")
-        T.eq(A.mode("reduced"), "reduced", "Reduced survives")
-        T.eq(A.mode("off"), "off", "so does Off")
-        T.eq(A.mode("fast"), "full", "Fast was the default mode and becomes Full")
-        T.eq(A.mode("normal"), "full", "and so does Normal")
-        T.eq(A.mode("nonsense"), "full", "an unknown mode is Full, the way an unknown theme is dark")
-        T.eq(A.mode(undefined), "full", "and so is none at all")
-
         // The compositor's plan lost a branch with Normal; Full is the table.
         T.eq(H.entries("full").filter(e => e.leaf === "windows")[0].speed, 2, "Full is the table as written")
         T.eq(H.entries("reduced").filter(e => e.leaf === "windows")[0].speed, 1.2, "Reduced is shorter")

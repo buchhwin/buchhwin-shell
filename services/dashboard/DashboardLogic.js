@@ -87,11 +87,6 @@ function shownSize(type, w, h) {
     return { w: Math.max(least.w, Number(w) || 1), h: Math.max(least.h, Number(h) || 1) }
 }
 
-// How tall a cell of `rows` steps is, gaps between them included.
-function cellHeight(rows, unit, gap) {
-    return rows * unit + Math.max(0, rows - 1) * gap
-}
-
 function isKnown(type) {
     return entry(type) !== null
 }

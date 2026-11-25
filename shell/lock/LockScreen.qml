@@ -529,7 +529,9 @@ Scope {
                 root.fingerprintStage = event !== "ended"
                 root.fingerprint = event
                 if (event === "mismatch") root.fingerprintMisses += 1
-                root.status = Logic.fingerprintText(event, message)
+                // The reader's glyph says it; no words (`status` is read for
+                // a lockout's minutes only).
+                root.status = ""
                 root.statusIsError = event === "mismatch"
                 if (Logic.passwordInstead(root.fingerprintStage, root.submitPending, root.mainService, root.passwordService))
                     Qt.callLater(root.passwordNow)

@@ -138,9 +138,6 @@ Singleton {
         HyprCompat.dispatchInOrder(plan)
         return plan.length
     }
-    function toggle(address) {
-        return isMinimized(address) ? restore(address, true, 0) : minimize(address)
-    }
     function forget(address) {
         if (order[address] === undefined) return
         const next = Object.assign({}, order)

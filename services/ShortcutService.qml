@@ -87,7 +87,6 @@ Singleton {
     function keyFor(defaultCombo) { return Logic.currentCombo(keyOverrides, defaultCombo) }
     function keyHint(defaultCombo, compact) { return Logic.comboLabel(keyFor(defaultCombo), compact === true) }
     function keyHintParts(defaultCombo) { return Logic.comboParts(keyFor(defaultCombo)) }
-    function movable(modmask, key) { return entryFor(modmask, key) !== null }
     function movedFrom(modmask, key) {
         const item = entryFor(modmask, key)
         return item && keyOverrides[item.combo] ? item.combo : ""

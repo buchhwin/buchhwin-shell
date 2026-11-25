@@ -14,7 +14,7 @@ ShellRoot {
         T.eq([P.groupFor("pillBar"), P.groupFor("osd"), P.groupFor("widgets"), P.groupFor("notificationPopups")],
              ["pillBar", "osd", "widgets", "notificationPopups"], "surface groups")
         T.eq(P.GROUPS.length, 15, "all groups listed")
-        T.ok(P.GROUPS.every(group => group.label.length > 0 && P.groupFor(group.key) === group.key), "every group has a label and maps to itself")
+        T.ok(P.GROUPS.every(key => P.groupFor(key) === key), "every group maps to itself")
 
         T.near(P.effectiveOpacity("controlCenter", -1, 0.74), 0.74, "default follows the global value")
         T.near(P.effectiveOpacity("controlCenter", 0.5, 0.74), 0.5, "own value wins")
@@ -40,9 +40,6 @@ ShellRoot {
         T.eq(["auto", "#101218", "nope", "", 12].map(P.colorSetting), ["auto", "#101218", "auto", "auto", "auto"], "stored colour setting")
         T.eq(P.parseHex("#ff8000"), { r: 1, g: 128 / 255, b: 0 }, "parse channels")
         T.eq(P.parseHex("#12"), null, "parse invalid")
-        T.eq(P.rgba("#000000", 0.5), { r: 0, g: 0, b: 0, a: 0.5 }, "rgba with alpha")
-        T.eq(P.rgba("#ffffff", 2).a, 1, "alpha is clamped")
-        T.eq(P.rgba("x", 0.5), null, "rgba of an invalid colour")
 
         T.near(P.luminance("#000000"), 0, "black luminance")
         T.near(P.luminance("#ffffff"), 1, "white luminance", 1e-6)

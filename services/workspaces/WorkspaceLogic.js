@@ -478,12 +478,6 @@ function stayedViews(order, placed, actives, stays) {
     return result
 }
 
-// `views` for screens without moves: `actives` with -1 for a workspace that
-// is being moved away (the form it had before the moves were its business).
-function homes(order, placed, actives) {
-    return views(order, placed, actives, [])
-}
-
 // ---- The neighbouring workspace (Super+Page Up/Down, Super+wheel) ---------
 //
 // Where a step goes from `activeId` on one monitor: `pips` are that

@@ -339,9 +339,6 @@ ShellRoot {
         T.eq(L.fingerprintEvent("An unknown error occurred", true, false, false), "", "other errors outside the stage")
         T.eq(L.fingerprintEvent("Password: ", false, true, true), "", "password prompt is not a fingerprint message")
         T.eq(L.fingerprintEvent("You have new mail", false, false, false), "", "unrelated info")
-        T.eq(L.fingerprintText("prompt", "Place your finger on the fingerprint reader"), "Place your finger on the fingerprint reader", "prompt text")
-        T.eq(L.fingerprintText("ended", "Verification timed out"), "Fingerprint timed out", "timeout text")
-        T.ok(L.fingerprintText("mismatch", "Failed to match fingerprint").indexOf("not recognized") >= 0, "mismatch text")
 
         // Which screen draws the typed password: the one with the keyboard.
         T.eq(L.inputScreenAfter("", "DP-1", true), "DP-1", "a surface gaining the keyboard takes the input")

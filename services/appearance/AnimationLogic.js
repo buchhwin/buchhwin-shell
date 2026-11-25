@@ -156,28 +156,3 @@ function scaleSpring(curve, scale) {
              stiffness: Math.round(curve.stiffness * s * s * 10) / 10,
              dampening: Math.round(curve.dampening * s * 10) / 10 }
 }
-
-// ---- the modes, and the one that stopped meaning anything -----------------
-
-// Fast and Normal differed in exactly two numbers: a duration factor of 1
-// against 1.25, and the notch spring. Everything else - whether movement
-// happens at all, whether a dragged window interpolates, whether the
-// compositor animates - was identical. Since the speed setting arrived, "Fast
-// at 0.8x" and "Normal at 1x" are the same session, so the two were a choice
-// between a thing and itself.
-//
-// Reduced and Off are not like that. They turn *movement* off and keep the
-// fades, and Reduced stops a dragged or resized window following the pointer.
-// No pace can say that. So: Full, Reduced, Off, and the slider carries the
-// pace it was built to carry.
-var MODES = ["full", "reduced", "off"]
-
-// What a stored value means now. `fast` and `normal` are what sessions written
-// before this have; anything unknown is Full, the same way an unknown theme is
-// dark.
-function mode(value) {
-    if (value === "off" || value === "reduced") return value
-    return "full"
-}
-
-

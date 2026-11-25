@@ -11,7 +11,7 @@ ShellRoot {
         let unknown = 0
         for (let w = 1; w <= 4; ++w)
             for (let h = 1; h <= 6; ++h)
-                if (F.CLASSES.indexOf(F.fitClass(w, h)) < 0) unknown += 1
+                if (["icon", "small", "wide", "tall", "large"].indexOf(F.fitClass(w, h)) < 0) unknown += 1
         T.eq(unknown, 0, "every cell of the 4x6 grid has a known class")
 
         T.eq(F.fitClass(1, 1), "icon", "one step each way is an icon")
@@ -63,9 +63,6 @@ ShellRoot {
         T.eq(F.rowsFor(100, 0, 2), 1, "a row with no height cannot be counted")
         T.eq(F.rowsFor(100, 10, undefined), 10, "no gap means no gap")
 
-        T.eq(F.roomFor(40, 40), true, "exactly enough room is room")
-        T.eq(F.roomFor(39, 40), false, "one pixel short is not")
-        T.eq(F.roomFor(undefined, 40), false, "an unknown height has no room")
 
         T.eq(F.minSize({ minW: 2, minH: 3 }), { w: 2, h: 3 }, "a declared minimum is used")
         T.eq(F.minSize({}), { w: 1, h: 1 }, "without one a tile may go to a single step")

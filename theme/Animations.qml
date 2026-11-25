@@ -3,7 +3,7 @@ import Quickshell
 import QtQuick
 import qs.services
 import "../services/appearance/AnimationLogic.js" as Logic
-import "../services/power/EffectsLogic.js" as EffectsLogic
+import "../services/appearance/FocusMotionLogic.js" as FocusMotion
 
 // Durations follow Promt §11. Animation Mode scales them: Full (default),
 // Reduced (shorter, no movement) and Off. The pace inside Full is the speed
@@ -12,7 +12,7 @@ import "../services/power/EffectsLogic.js" as EffectsLogic
 Singleton {
     // Full runs as Reduced while Focus is on (SettingsService.focusMotion);
     // the stored mode stays the user's.
-    readonly property string mode: EffectsLogic.animationMode(SettingsService.animationMode, SettingsService.focusMotion === true)
+    readonly property string mode: FocusMotion.animationMode(SettingsService.animationMode, SettingsService.focusMotion === true)
     // The mode decides the rhythm, the speed setting scales it. `factor` is a
     // *duration* multiplier, so a faster speed divides it: at 2x an animation
     // takes half as long.
@@ -116,10 +116,6 @@ Singleton {
     readonly property int vinylTurn: 5000
     // Fingerprint glyph: ripple while scanning, fill per enrollment stage.
     readonly property int fingerprintRipple: 1800
-    // How often the ripples run per scan before they rest (a new attempt
-    // starts them again): fprintd can wait for minutes, and each cycle
-    // redraws every lock surface, blur included, on every frame.
-    readonly property int fingerprintRippleCycles: 5
     readonly property int fingerprintFill: travel(420)
 
     // A rejected password shakes the field: three fast swings at full
@@ -203,8 +199,6 @@ Singleton {
     // One UI's control curve: fast start, soft landing with a hint of spring.
     readonly property int easingControl: Easing.OutBack
     readonly property real overshoot: 1.2
-    // A large surface needs less of it than a small control.
-    readonly property real overshootSoft: 0.8
     // A pop that is meant to be seen (the fingerprint glyph finishing).
     readonly property real overshootStrong: 2
     // Something breathing in place, back and forth (the lock screen's pulse).

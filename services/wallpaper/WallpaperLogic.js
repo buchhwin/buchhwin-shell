@@ -483,7 +483,7 @@ function needsRedecode(shown, wanted) {
 // and its Identify overlay number them ("1 · eDP-1"), in that order; a screen
 // without a number (0) keeps its bare name, last. `numberOf(name)` is
 // DisplayService.displayNumber.
-function screenChoices(names, numberOf, brief) {
+function screenChoices(names, numberOf) {
     const number = name => {
         const value = typeof numberOf === "function" ? Math.round(Number(numberOf(name))) : 0
         return isFinite(value) && value > 0 ? value : 0
@@ -492,11 +492,6 @@ function screenChoices(names, numberOf, brief) {
     const screens = (names || []).map(name => String(name || "")).filter(name => name.length)
         .map(name => ({ name: name, number: number(name) }))
         .sort((a, b) => rank(a) - rank(b))
-    // `brief`: the picker's - "All" and the numbers, a name only where a
-    // screen has no number.
-    if (brief === true)
-        return [{ value: "", label: "All" }].concat(screens.map(screen => ({
-            value: screen.name, label: screen.number > 0 ? String(screen.number) : screen.name })))
     return [{ value: "", label: "All displays" }].concat(screens.map(screen => ({
         value: screen.name, label: screen.number > 0 ? screen.number + " \u00b7 " + screen.name : screen.name })))
 }

@@ -10,16 +10,6 @@
 // on the bar, the notch or the desktop, wherever it is placed, and marks the
 // ones asking for attention with a dot.
 
-// SNI's Status, as Quickshell numbers it (Quickshell.Services.SystemTray
-// Status: Passive, Active, NeedsAttention).
-var PASSIVE = 0
-var ACTIVE = 1
-var NEEDS_ATTENTION = 2
-
-function attention(status) {
-    return status === NEEDS_ATTENTION
-}
-
 // What an item is called: its tooltip's title, its title, or its id.
 function label(item) {
     if (!item) return ""

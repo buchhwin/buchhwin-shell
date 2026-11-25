@@ -38,14 +38,6 @@ ShellRoot {
         T.eq(C.parseHistory(C.addToHistory(full, "#ffffff")).indexOf(full[full.length - 1]), -1,
              "and the oldest falls off the end")
 
-        // Which ink reads on a swatch. A judgement, not a colour: naming the
-        // two colours is the theme's job and this file may not do it.
-        T.eq(C.isLight("#ffffff"), true, "white wants dark ink")
-        T.eq(C.isLight("#000000"), false, "black wants light ink")
-        T.eq(C.isLight("#ffff00"), true, "and so does yellow")
-        T.eq(C.isLight("#0000ff"), false, "while blue does not")
-        T.eq(C.isLight("nonsense"), false, "nothing readable is treated as dark")
-
         T.finish("ColorTest")
     }
 }

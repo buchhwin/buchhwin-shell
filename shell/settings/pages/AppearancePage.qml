@@ -14,55 +14,6 @@ GridLayout {
     columnSpacing: Metrics.pageGap
     rowSpacing: Metrics.pageGap
 
-    // Transparency slider row of the Panels section (shown as transparency,
-    // stored as opacity). `highlighted` marks an own value; reset returns to the default.
-    // The same label column every other settings row has. `caption` is the
-    // row's state - "Own value" or "Default" - and sits after the value, where
-    // the accent can mark it; an explanation goes in `hint` like anywhere else.
-    component OpacityRow: SettingRow {
-        id: opacityRow
-        property string caption: ""
-        property bool highlighted: true
-        property bool resettable: true
-        property real opacityValue: 1
-        // The lowest the slider goes: the dock may go to nothing.
-        property real minimum: PanelStyleService.minOpacity
-        signal preview(real value)
-        signal commit(real value)
-        signal reset()
-        Layout.fillWidth: true
-
-        ShellSlider {
-
-            slim: true
-            Layout.fillWidth: true
-            from: opacityRow.minimum; to: 1
-            value: opacityRow.opacityValue
-            opacity: opacityRow.highlighted || pressed ? 1 : Effects.mutedOpacity
-            onMoved: value => opacityRow.preview(value)
-            onReleased: value => opacityRow.commit(value)
-        }
-        ShellText {
-            Layout.minimumWidth: Metrics.iconXl
-            text: Math.round((1 - opacityRow.opacityValue) * 100) + "%"  // digits: font - beside its own level
-            role: "small"; muted: !opacityRow.highlighted
-        }
-        ShellText {
-            visible: opacityRow.caption.length > 0
-            Layout.minimumWidth: Metrics.formLabelWidth
-            text: opacityRow.caption
-            role: "caption"
-            color: opacityRow.highlighted && opacityRow.resettable ? Colors.accentForeground : Colors.mutedText
-        }
-        ShellButton {
-            icon: Icons.reset; variant: "ghost"; compact: true
-            toolTip: "Use default"
-            opacity: opacityRow.resettable ? (opacityRow.highlighted ? 1 : Effects.disabledOpacity) : 0
-            enabledState: opacityRow.resettable && opacityRow.highlighted
-            onClicked: opacityRow.reset()
-        }
-    }
-
     SettingsSection {
         Layout.fillWidth: true
         title: "Night Light"
@@ -238,20 +189,32 @@ GridLayout {
             }
         }
 
-        OpacityRow {
+        // One transparency for every panel (shown as transparency, stored
+        // as opacity); the dock may have its own on the Dock page.
+        SettingRow {
+            Layout.fillWidth: true
             label: "Transparency"
             // A light panel has a floor (PanelStyleLogic.LIGHT_MIN_OPACITY),
             // so a slider set further does less than it says; the hint says why.
-            hint: Colors.surfaceDark ? "Default for all windows"
-                : "Default for all windows. A light panel stays at most "
+            hint: Colors.surfaceDark ? "For every panel"
+                : "For every panel. A light panel stays at most "
                   + Math.round((1 - PanelStyleService.lightMinOpacity) * 100)
                   + "% transparent, so its text keeps its contrast."
-            // The mode's own, said after the hint in the same bubble.
+            // The profile's own, said after the hint in the same bubble.
             scope: "appearance.panelOpacity"
-            opacityValue: PanelStyleService.defaultOpacity
-            resettable: false
-            onPreview: value => PanelStyleService.setPreview("default", value)
-            onCommit: value => PanelStyleService.setDefaultOpacity(value)
+            ShellSlider {
+                slim: true
+                Layout.fillWidth: true
+                from: PanelStyleService.minOpacity; to: 1
+                value: PanelStyleService.defaultOpacity
+                onMoved: value => PanelStyleService.setPreview("default", value)
+                onReleased: value => PanelStyleService.setDefaultOpacity(value)
+            }
+            ShellText {
+                Layout.minimumWidth: Metrics.iconXl
+                text: Math.round((1 - PanelStyleService.defaultOpacity) * 100) + "%"  // digits: font - beside its own level
+                role: "small"
+            }
         }
 
     }

@@ -8,7 +8,6 @@ import "../../services/tray/TrayLogic.js" as Tray
 // the widget sits in, placed as wlr-layer-shell places it.
 ShellRoot {
     Component.onCompleted: {
-        T.eq([Tray.attention(Tray.NEEDS_ATTENTION), Tray.attention(Tray.ACTIVE)], [true, false], "the dot")
         T.eq([Tray.label({ id: "a", title: "B", tooltipTitle: "C" }), Tray.label({ id: "a", title: "B" }),
               Tray.label({ id: "a" }), Tray.label(null)], ["C", "B", "a", ""], "an app by its tooltip, title or id")
 

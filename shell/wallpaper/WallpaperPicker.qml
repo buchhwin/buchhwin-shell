@@ -51,8 +51,6 @@ ShellPanel {
     // exists: it guarded a live preview that a stray click would have thrown
     // away, and the preview was removed.
 
-    // "" is every display, a monitor name is that one only.
-    property string target: ""
     property int currentIndex: 0
     readonly property var items: Logic.pickerItems(WallpaperService.images, WallpaperService.favourites,
                                                    query, filter, WallpaperService.folder)
@@ -93,7 +91,7 @@ ShellPanel {
 
     function apply(item) {
         if (!item) return
-        WallpaperService.setWallpaper(item.path, root.target)
+        WallpaperService.setWallpaper(item.path, "")
     }
 
     // The strip owns the index and `currentIndex` follows it. Binding the two
@@ -119,7 +117,7 @@ ShellPanel {
     }
 
     function currentPath() {
-        return WallpaperService.currentFor(root.target.length ? root.target : (root.screen ? root.screen.name : ""))
+        return WallpaperService.currentFor(root.screen ? root.screen.name : "")
     }
     // It opens on the wallpaper in use, where the folder shown has it: the
     // views land on it as their pictures arrive (`seekCurrent`), without the
@@ -192,7 +190,6 @@ ShellPanel {
             select(0)
             seekCurrent = true
             Qt.callLater(landOnCurrent)
-            if (Quickshell.screens.length <= 1) target = ""
             WallpaperService.refresh()
         } else {
             awaitedFilter = ""
@@ -229,8 +226,6 @@ ShellPanel {
         // it would run away under a resting pointer.
         property bool hoverSelects: false
         property bool gliding: false
-        readonly property bool active: item.path === WallpaperService.currentFor(
-            root.target.length ? root.target : (root.screen ? root.screen.name : ""))
         radius: Metrics.radiusInner
         color: Colors.surface2
         // No clip: the picture is masked to the radius already, and a clip
@@ -500,6 +495,9 @@ ShellPanel {
             highlightFollowsCurrentItem: false
             // The selection: a ring around the tile, gliding to the next one
             // (the keys and the pointer both move it); nothing runs at rest.
+            // A ring of its own rather than GlideHighlight's fill: the
+            // fill would sit over the pictures. The strip has no ring - its
+            // middle picture is the selection.
             highlight: Rectangle {
                 readonly property Item target: grid.currentItem
                 x: target ? target.x : 0

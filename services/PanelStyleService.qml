@@ -3,13 +3,12 @@ import Quickshell
 import QtQuick
 import "appearance/PanelStyleLogic.js" as Logic
 
-// Panel background colour and transparency per window group
-// (Settings > Appearance > Panels). Sliders preview values here while they
-// are dragged, so open panels follow at once; settings.json is written on release.
+// Panel background colour and transparency (Settings > Theme; the dock's own
+// on the Dock page). Sliders preview values here while they are dragged, so
+// open panels follow at once; settings.json is written on release.
 Singleton {
     id: root
 
-    readonly property var groups: Logic.GROUPS
     readonly property real minOpacity: Logic.MIN_OPACITY
     // A group's own floor (the dock goes to 0).
     function minOpacityFor(group) { return Logic.minOpacity(Logic.groupFor(group)) }

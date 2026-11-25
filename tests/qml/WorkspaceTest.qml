@@ -4,6 +4,10 @@ import "Harness.js" as T
 import "../../services/workspaces/WorkspaceLogic.js" as W
 
 ShellRoot {
+    // `views` for screens without moves: `actives` with -1 for a workspace
+    // that is being moved away.
+    function homes(order, placed, actives) { return W.views(order, placed, actives, []) }
+
     Component.onCompleted: {
         const ids = list => list.map(item => item.id)
         // Windows on 2 and 7, focused 2, all on DP-1; special workspace ignored.
@@ -187,24 +191,24 @@ ShellRoot {
              "the second block belongs to whoever is second now")
         // After the moves: a monitor left showing a stranger (Hyprland filled
         // it with the next free number) goes to one of its own.
-        T.eq(W.homes(order, [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 12 }],
+        T.eq(homes(order, [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 12 }],
                      [{ monitor: "DP-3", id: 1 }, { monitor: "DP-1", id: 12 }, { monitor: "DP-2", id: 2 }]),
              [{ monitor: "DP-2", id: 21 }], "the third screen showing 2 goes to 21")
-        T.eq(W.homes(order, [{ id: 1 }, { id: 14 }, { id: 12 }],
+        T.eq(homes(order, [{ id: 1 }, { id: 14 }, { id: 12 }],
                      [{ monitor: "DP-1", id: 3 }]),
              [{ monitor: "DP-1", id: 12 }], "to the lowest of its own that exists")
-        T.eq(W.homes(order, [], [{ monitor: "DP-3", id: 4 }, { monitor: "DP-1", id: 15 }, { monitor: "HDMI-1", id: 2 }]), [],
+        T.eq(homes(order, [], [{ monitor: "DP-3", id: 4 }, { monitor: "DP-1", id: 15 }, { monitor: "HDMI-1", id: 2 }]), [],
              "nothing to do when every screen shows its own, and an unknown screen is left alone")
         // Undocked: Hyprland hands the gone monitor's block to the laptop
         // with its ids. Those are strays to visit, not mistakes: the screen
         // showing 12 stays there (it was sent home 400 ms after the next
         // workspace came or went), just as `misplaced` leaves 11 and 12 alone.
         const undocked = [{ id: 3, monitor: "eDP-1" }, { id: 11, monitor: "eDP-1" }, { id: 12, monitor: "eDP-1" }]
-        T.eq(W.homes(["eDP-1"], undocked, [{ monitor: "eDP-1", id: 12 }]), [], "a workspace from a gone monitor's block is stayed on")
+        T.eq(homes(["eDP-1"], undocked, [{ monitor: "eDP-1", id: 12 }]), [], "a workspace from a gone monitor's block is stayed on")
         T.eq(W.misplaced(["eDP-1"], undocked), [], "and nothing moves it either")
-        T.eq(W.homes(["DP-3", "DP-1"], [{ id: 1 }, { id: 25 }], [{ monitor: "DP-3", id: 25 }, { monitor: "DP-1", id: 1 }]),
+        T.eq(homes(["DP-3", "DP-1"], [{ id: 1 }, { id: 25 }], [{ monitor: "DP-3", id: 25 }, { monitor: "DP-1", id: 1 }]),
              [{ monitor: "DP-1", id: 11 }], "the one beyond the blocks stays, a screen showing another's block still goes home")
-        T.eq(W.homes(["eDP-1"], undocked, [{ monitor: "eDP-1", id: -1 }]), [{ monitor: "eDP-1", id: 3 }],
+        T.eq(homes(["eDP-1"], undocked, [{ monitor: "eDP-1", id: -1 }]), [{ monitor: "eDP-1", id: 3 }],
              "a screen whose workspace is being moved away still gets one of its own")
 
         // Turning the setting off takes the rules back (Lua config).

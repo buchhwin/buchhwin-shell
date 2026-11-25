@@ -1,8 +1,9 @@
 .pragma library
 
-// Panel background colour and per-window opacity (Settings > Appearance).
-// Opacity values are stored per group in settings.json `panelOpacity.<group>`;
-// a negative value means "use the default transparency". Unit tested.
+// Panel background colour and opacity (Settings > Theme). One transparency
+// is every panel's (appearance.panelOpacity); only the dock may have its own
+// (dock.opacity), where a negative value means "follow the panels". Unit
+// tested.
 
 // Hyprland blurs buchhwin-* layers only above ignore_alpha 0.35
 // (hypr/windowrules.conf), so the minimum keeps a margin above it.
@@ -23,24 +24,10 @@ var LIGHT_MIN_OPACITY = 0.9
 // WCAG relative luminance where black and white text have equal contrast.
 var LIGHT_LUMINANCE = 0.179
 
-// Order and labels of Settings > Appearance > Individual windows.
-var GROUPS = [
-    { key: "settings", label: "Settings" },
-    { key: "controlCenter", label: "Control center" },
-    { key: "dashboard", label: "Dashboard" },
-    { key: "launcher", label: "Launcher" },
-    { key: "notificationCenter", label: "Notification center" },
-    { key: "notificationPopups", label: "Notification popups" },
-    { key: "sessionMenu", label: "Session menu" },
-    { key: "clipboard", label: "Clipboard" },
-    { key: "overview", label: "Overview" },
-    { key: "switcher", label: "Window switcher" },
-    { key: "popups", label: "Pill popups & dialogs" },
-    { key: "pillBar", label: "Pill bar" },
-    { key: "widgets", label: "Desktop widgets" },
-    { key: "osd", label: "Volume & brightness OSD" },
-    { key: "dock", label: "Dock" }
-]
+// The window groups a panel id maps to (groupFor); the dock's is the one
+// with an opacity of its own.
+var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notificationCenter", "notificationPopups",
+              "sessionMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "widgets", "osd", "dock"]
 
 // ShellPanel ids whose group has another name. Unknown ids (pill popups,
 // Wi-Fi and pairing dialogs, future panels) fall back to FALLBACK_GROUP.
@@ -56,7 +43,7 @@ var PANEL_GROUPS = {
 var FALLBACK_GROUP = "popups"
 
 function isGroup(key) {
-    return GROUPS.some(function (group) { return group.key === key })
+    return GROUPS.indexOf(key) >= 0
 }
 
 function groupFor(id) {
@@ -124,12 +111,6 @@ function parseHex(text) {
         g: parseInt(hex.slice(3, 5), 16) / 255,
         b: parseInt(hex.slice(5, 7), 16) / 255
     }
-}
-
-function rgba(text, alpha) {
-    const rgb = parseHex(text)
-    if (!rgb) return null
-    return { r: rgb.r, g: rgb.g, b: rgb.b, a: Math.max(0, Math.min(1, Number(alpha))) }
 }
 
 // WCAG 2 relative luminance (0 black … 1 white), -1 for invalid colours.
