@@ -10,8 +10,7 @@ import "../../../services/appearance/DateFormat.js" as DateFormat
 // updates first, the shell's own foundation tagged "Shell core") and Flatpaks
 // as expandable lists, hand-off to Discover and a Flatpak update for the user
 // installation; on Arch the news to read before the upgrade and the .pacnew
-// files left after one; automatic check settings and what the shell says
-// after an update.
+// files left after one; and the automatic check's settings.
 ColumnLayout {
     id: root
     spacing: Metrics.pageGap

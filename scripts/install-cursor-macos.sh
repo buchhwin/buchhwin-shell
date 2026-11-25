@@ -36,4 +36,4 @@ for theme in "$work"/macOS*; do
   cp -r -- "$theme" "$target/$name"
   printf 'Installed %s\n' "$target/$name"
 done
-printf 'Done. Choose the cursor in buchhwin-shell Settings > Appearance.\n'
+printf 'Done. Choose the cursor in buchhwin-shell Settings > Theme.\n'

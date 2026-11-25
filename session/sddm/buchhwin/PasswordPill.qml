@@ -1,8 +1,8 @@
 import QtQuick
 import "Style.js" as S
 
-// Password pill like the lock screen (shell/lock/PasswordField.qml): dots,
-// an arrow button once something is typed, a shake after a failed login.
+// Password pill: dots, an arrow button once something is typed, a shake
+// after a failed login.
 Item {
     id: root
     property string fontFamily: S.fontFamily

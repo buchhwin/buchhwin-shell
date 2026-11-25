@@ -5,10 +5,10 @@
 // settings every profile has anyway: how digits are drawn, the small caps'
 // font, the accent as the ink, the status colours, the corners. Choosing a
 // look card writes those settings once (Settings > Theme); after that each
-// is free to change, in any look. Nothing outside the palette is the look's
-// any more: what used to be (capsule controls, solid tiles when on, the
-// floating pill's hairline, an opaque lock clock, no sheen) is the same for
-// every look.
+// is free to change, in any look. Outside the palette only the floating
+// pill's hairline is the look's (`pillOutline`); what used to be (capsule
+// controls, solid tiles when on, an opaque lock clock, no sheen) is the same
+// for every look.
 //   default  graphite panels, a blue accent, Inter.
 //   nothing  after Nothing OS (values only): pure black and white, the ink as
 //            the accent, Nothing's red for what needs attention, dot digits,

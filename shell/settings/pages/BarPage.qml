@@ -72,8 +72,8 @@ ColumnLayout {
         // Which of the notch's displays wins is said once, for the three
         // switches below that put something in it: the newer one, because a
         // key you just pressed must show what it did.
-        hint: "Hover the notch for the time, weather, events, media and status; hotkey panels open below it."
-            + "\n\nWhile the overview is open, what would show in the notch appears below it. When two ask at once the newer one wins."
+        hint: "What the strip and the open notch show, and how it opens."
+            + "\n\nWhile the notch is open, what would show in it appears below it. When two ask at once the newer one wins."
         visible: LayoutService.notchShown
 
         // The notch, large, arranged here (round 20): its strip and its

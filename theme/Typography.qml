@@ -65,7 +65,6 @@ Singleton {
     // The title of a page inside a panel (Settings), one step above the panel
     // titles themselves.
     readonly property int pageTitleSize: size(26)
-    // The initial in the lock screen avatar: a glyph, not a text role.
     // The start menu's fastfetch Saturn: small enough to stand beside two
     // lines of text, large enough that it is still letters. At 8 px the
     // planet's and the ring's letters ran into one mass (the ring's tone moved off the planet's too, Colors.saturnRing). At 9

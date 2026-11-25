@@ -113,8 +113,7 @@ Singleton {
         },
         // Desktop mode "notch" (shell/notch): exclusive zone, fullscreen and hover.
         "notch": {
-            // How a level shows in the notch: a ring with the figure beside it
-            // (the Dynamic Island way), or the flat track it was before.
+            // Windows keep out of the notch's band (an exclusive zone).
             "reserve": true,
             "fullscreen": "hide",
             // On the screen always, or "autohide": off the top edge until the
@@ -205,12 +204,12 @@ Singleton {
             "slideshow": false,
             "intervalMinutes": 15,
             "order": "sequential",
-            // Which images the slideshow rotates through: every one in the
-            // folder, the favourites, or a list the user picks. It replaced a
-            // boolean that made favourites do two jobs at once.
             // The quick picker's look (Super+Shift+W): one line with the
             // chosen picture in the middle, or the wall of thumbnails.
             "pickerStyle": "strip",
+            // Which images the slideshow rotates through: every one in the
+            // folder, the favourites, or a list the user picks. It replaced a
+            // boolean that made favourites do two jobs at once.
             "slideshowSource": "all",
             "slideshowFolder": ""
         },
@@ -533,7 +532,7 @@ Singleton {
     readonly property string windowAnimation: value("appearance.windowAnimation")
     readonly property string workspaceAnimation: value("appearance.workspaceAnimation")
     // Focus's quieter motion (AdaptiveService, round 21): Full runs as
-    // Reduced while Focus is on (services/power/EffectsLogic.js). A value of
+    // Reduced while Focus is on (services/appearance/FocusMotionLogic.js). A value of
     // the running shell, never written to the file - Focus used to write
     // Reduced into the settings, where a profile switch or a restart during
     // Focus kept it for good.

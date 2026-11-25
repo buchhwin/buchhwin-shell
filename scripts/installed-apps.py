@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The installed programs, for Settings > Installed (services/InstalledService.qml).
+"""The installed programs, for Settings > Apps (services/InstalledService.qml).
 
   installed-apps.py --json [--console] [--refresh]   the list, as JSON
   installed-apps.py --remove-web ID                  delete a web app's desktop file

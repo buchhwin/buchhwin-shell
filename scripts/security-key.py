@@ -3,7 +3,7 @@
 
 The lock screen asks a key first once /etc/pam.d/buchhwin-lock-key is in
 place (session/pam/buchhwin-lock-key, pam_u2f): its PIN, then a touch. This
-helper is what Settings > Lock Screen > Security key runs.
+helper is what Settings > Lock screen > Security key runs.
 
   security-key.py status   -> one JSON object; asks the key nothing
   security-key.py pins     -> the plugged keys' PIN tries, for the lock screen

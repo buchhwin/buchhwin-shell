@@ -4,8 +4,9 @@ import qs.theme
 import qs.services
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
-// How the notch opens, on the Bar & notch page: the mode, what a click does
-// and the two delays - and the colour of its status glyphs and its height.
+// How the notch shows and opens, on the Bar & notch page: its visibility,
+// what opens it, what the open notch shows, where panels open, the strip
+// beside a taskbar and its size.
 // Each change is an undo step (LayoutService.changeNotch), so Ctrl+Z in the
 // layout editor reaches it. (The editor showed these rows too, until it
 // became arranging only; the rows kept their file.)
@@ -44,8 +45,8 @@ ColumnLayout {
     // What the open notch shows (notch.overviewStyle).
     SettingRow {
         Layout.fillWidth: true
-        label: "Overview"
-        hint: "Custom is the overview you arrange in the editor. Simple is one fixed line: the time and date, what is playing and the workspaces."
+        label: "Open notch"
+        hint: "Custom is the one you arrange in the editor. Simple is one fixed line: the time and date, what is playing and the workspaces."
         SegmentedControl {
             Layout.fillWidth: true
             current: NotchService.overviewStyle

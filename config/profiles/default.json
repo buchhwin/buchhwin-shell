@@ -2,6 +2,6 @@
   "configVersion": 4,
   "name": "default",
   "label": "Default",
-  "description": "Just the notch; widgets are added in the editor or in Settings > Widgets",
+  "description": "Just the notch; widgets are added in the layout editor",
   "desktopMode": "notch"
 }

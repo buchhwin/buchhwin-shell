@@ -234,7 +234,7 @@ wallet_step() {
 wallet_step
 
 # Standard XDG autostart (entries matching XDG_CURRENT_DESKTOP, e.g. KDE
-# Connect, calendar reminders) unless turned off in Settings > Autostart.
+# Connect, calendar reminders) unless turned off in Settings > Apps.
 if ! command -v jq >/dev/null 2>&1 || [[ ! -r $settings ]] || [[ $(jq -r '.autostart.system' "$settings" 2>/dev/null || echo true) != false ]]; then
   # Entries that are useless here (scripts/lib/autostart-skip.sh) are kept
   # out of this session. install/install.sh links a drop-in for each
