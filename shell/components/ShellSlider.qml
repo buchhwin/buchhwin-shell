@@ -191,8 +191,8 @@ Item {
                         Math.min(parent.width - parent.height / 2 - width / 2,
                                  parent.width * root.shownRatio - (root.shownRatio >= root.originRatio ? parent.height / 2 : -parent.height / 2) - width / 2))
             color: Colors.labelOn(fill.color)
-            // Not over the glyph at the start of a large bar.
-            visible: !glyphIcon.visible || x > parent.height
+            // Not on a large bar: its fill's edge is the value (round 24).
+            visible: !root.large
             opacity: Effects.mutedOpacity
             Behavior on height { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
         }

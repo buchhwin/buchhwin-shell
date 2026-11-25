@@ -731,9 +731,9 @@ ColumnLayout {
     }
 
     // A round button of the shortcuts row (round 24): the switch tiles'
-    // circle - filled while `active` - over its name, and no card around it.
-    // A cell one grid row tall keeps the circle alone. What a chip's second
-    // line said (the profile, the screens, Focus's end) is its description.
+    // circle - filled while `active` - and no card and no word: the name is
+    // its tooltip and what a screen reader says, with what a chip's second
+    // line said (the profile, the screens, Focus's end).
     component RoundChip: Item {
         id: chip
         property string icon: ""
@@ -744,9 +744,9 @@ ColumnLayout {
         property bool focusOnTab: false
         signal clicked()
         readonly property bool down: chipMouse.pressed && chipMouse.containsMouse
-        readonly property real diameter: compact ? Math.min(Metrics.controlHeightSm, height) : Metrics.controlHeight
-        implicitWidth: Math.max(diameter, label.implicitWidth)
-        implicitHeight: diameter + (compact ? 0 : Metrics.spaceXs + label.implicitHeight)
+        readonly property real diameter: compact ? Math.min(Metrics.controlHeightSm, height) : Metrics.tileCircle
+        implicitWidth: diameter
+        implicitHeight: diameter
         activeFocusOnTab: focusOnTab
         Keys.onSpacePressed: chip.clicked()
         Keys.onReturnPressed: chip.clicked()
@@ -757,42 +757,36 @@ ColumnLayout {
         Accessible.onPressAction: chip.clicked()
         Rectangle {
             id: circle
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.centerIn: parent
             width: chip.diameter
             height: chip.diameter
             radius: width / 2
             color: chip.active ? (chipMouse.containsMouse ? Colors.accentFillHover : Colors.accentFill)
-                : chipMouse.containsMouse ? Colors.surface2Hover : Colors.surface2
+                : chipMouse.containsMouse ? Colors.trackHover : Colors.track
             scale: chip.down ? Effects.pressScaleWide : 1
             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
             Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
             ShellIcon {
                 anchors.centerIn: parent
                 glyph: chip.icon
-                size: Metrics.iconSm
+                size: Metrics.iconMd
                 color: chip.active ? Colors.accentFillText : Colors.text
             }
             FocusRing { active: chip.activeFocus; controlRadius: circle.radius }
         }
-        ShellText {
-            id: label
-            visible: !chip.compact
-            anchors.top: circle.bottom
-            anchors.topMargin: Metrics.spaceXs
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(implicitWidth, chip.width)
-            horizontalAlignment: Text.AlignHCenter
-            text: chip.title
-            role: "small"
-            muted: !chip.active
-            elide: Text.ElideRight
-        }
         MouseArea {
             id: chipMouse
-            anchors.fill: parent
+            anchors.fill: circle
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: chip.clicked()
+            onEntered: chipTip.arm()
+            onExited: chipTip.release()
+            onClicked: { chipTip.release(); chip.clicked() }
+        }
+        ToolTipHost {
+            id: chipTip
+            anchorItem: circle
+            text: chip.subtitle.length ? chip.title + " · " + chip.subtitle : chip.title
         }
     }
 

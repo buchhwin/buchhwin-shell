@@ -4,9 +4,9 @@ import qs.theme
 
 // Control-center tile: a switch as a pill (round 24, after the user's
 // reference). The filled circle around the glyph is the state - the accent
-// when on, a quiet circle when off - and the whole tile is the switch. A tile
-// with a page of its own (`showChevron`) has a small chevron at its end that
-// opens it; a right-click or Return does too.
+// when on, the quiet track tone when off - and the whole tile is the switch.
+// A tile with a page of its own (`showChevron`) opens it on a right-click or
+// Return, which its tooltip says; no chevron is drawn (signs, not marks).
 //
 // Three forms, one per shape of the cell it was given (`shape`, from
 // FitLogic; the surface hands it over):
@@ -45,8 +45,8 @@ ShellCard {
 
     readonly property bool down: tileMouse.pressed && tileMouse.containsMouse
     readonly property bool lit: root.checked && root.available
-    // The page behind the tile, where there is room for its chevron.
-    readonly property bool chevronShown: root.showChevron && !root.iconOnly
+    // The page behind the tile, said where the pointer rests.
+    readonly property string toolTip: root.showChevron ? root.title + " - right-click for more" : ""
 
     function press() {
         if (!root.available) return
@@ -88,7 +88,18 @@ ShellCard {
         enabled: root.available
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: mouse => mouse.button === Qt.RightButton ? root.openDetails() : root.press()
+        onEntered: tip.arm()
+        onExited: tip.release()
+        onClicked: mouse => {
+            tip.release()
+            if (mouse.button === Qt.RightButton) root.openDetails()
+            else root.press()
+        }
+    }
+    ToolTipHost {
+        id: tip
+        anchorItem: root
+        text: root.toolTip
     }
 
     // The state: filled with the accent while on, a quiet circle while off.
@@ -99,7 +110,9 @@ ShellCard {
         width: diameter
         height: diameter
         radius: diameter / 2
-        color: root.lit ? Colors.accentFill : Colors.surface2
+        // Off, the sliders' track: every tile keeps its circle, and only the
+        // fill says on or off.
+        color: root.lit ? Colors.accentFill : Colors.track
         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
         ShellIcon {
             anchors.centerIn: parent
@@ -141,15 +154,6 @@ ShellCard {
             muted: true
             visible: text.length > 0
         }
-        ShellButton {
-            focusOnTab: false
-            Layout.alignment: Qt.AlignHCenter
-            visible: root.chevronShown
-            icon: Icons.forward
-            variant: "ghost"; compact: true; iconSize: Metrics.iconXs
-            toolTip: root.leavesPanel ? "Settings" : root.title
-            onClicked: root.openDetails()
-        }
     }
 
     // ---- row: the circle, the title, the line under it ------------------
@@ -162,7 +166,7 @@ ShellCard {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: (Math.min(root.height, Metrics.tileHeight) - circle.diameter) / 2
-        anchors.rightMargin: root.chevronShown ? Metrics.spaceSm : Metrics.spaceLg
+        anchors.rightMargin: Metrics.spaceLg
         spacing: Metrics.spaceMd
 
         StateCircle {
@@ -174,14 +178,6 @@ ShellCard {
             spacing: 0
             ShellText { Layout.fillWidth: true; text: root.title; font.weight: Typography.semibold }
             ShellText { Layout.fillWidth: true; text: root.subtitle; role: "small"; muted: true; visible: text.length > 0 }
-        }
-        ShellButton {
-            focusOnTab: false
-            visible: root.chevronShown
-            icon: Icons.forward
-            variant: "ghost"; compact: true; iconSize: Metrics.iconXs
-            toolTip: root.leavesPanel ? "Settings" : root.title
-            onClicked: root.openDetails()
         }
     }
 }
