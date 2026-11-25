@@ -609,6 +609,20 @@ text_antialiasing=${QSG_DISTANCEFIELD_ANTIALIASING:-gray}
 # Quickshell's crash handler, off: a crash is this script's to restart and
 # count (the watching below).
 crash_handler_off=${QS_DISABLE_CRASH_HANDLER:-1}
+# Quickshell's detailed log, off: it hands every debug line of Quickshell's
+# own internals to a thread of its own that writes log.qslog in the runtime
+# directory (memory) - two wakeups or more per line, all session. On a busy
+# Wi-Fi NetworkManager alone gives some hundred lines a minute, locked or not
+# (each access point's LastSeen after every scan): nested 8.4 -> 3.5
+# switches/s unlocked and 6.5 -> 0.9 locked, and the live file grew 1.4 MB an
+# hour (round 24). Warnings and info stay in it (`quickshell log`, the smoke)
+# and in quickshell.log. BUCHHWIN_QS_DETAILED_LOGS=1 keeps it for a
+# diagnosis; a Quickshell that does not know the flag starts without it.
+detailed_logs=()
+if [[ ${BUCHHWIN_QS_DETAILED_LOGS:-0} != 1 ]] \
+  && grep -qaF -- --no-detailed-logs "$(command -v quickshell)" 2>/dev/null; then
+  detailed_logs=(--no-detailed-logs)
+fi
 # All of the above is the shell's alone, and quickshell's environment is what
 # every process it starts inherits: applications opened from the launcher
 # ran with two arenas, without Mesa's threads and without the Plasma look.
@@ -668,7 +682,7 @@ while true; do
     QT_WAYLAND_DISABLE_WINDOWDECORATION="$disable_decorations" QSG_DISTANCEFIELD_ANTIALIASING="$text_antialiasing" \
     QS_DISABLE_CRASH_HANDLER="$crash_handler_off" \
     BUCHHWIN_APP_ENV_UNSET="${app_unset[*]}" BUCHHWIN_APP_QPA_THEME="$app_qpa_theme" \
-    quickshell --no-duplicate --path "$config_dir" >>"$log_file" 2>&1 &
+    quickshell --no-duplicate "${detailed_logs[@]}" --path "$config_dir" >>"$log_file" 2>&1 &
   child=$!
   start_sweep "$child"
   if (( first_start )); then

@@ -48,6 +48,9 @@ if [[ ${1:-} == hold ]]; then
 fi
 n=$(cat "$COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$COUNT"
 echo "run $n"
+# Its arguments, one a line. This stand-in knows --no-detailed-logs, as
+# Quickshell 0.3 does (start-shell.sh looks for the flag in the binary).
+[[ -n ${ARGDUMP:-} ]] && printf '%s\n' "$@" > "$ARGDUMP"
 [[ -n ${ORDER:-} ]] && echo started >> "$ORDER"
 # The environment the shell was given, and that of an application it starts
 # through scripts/launch-app.sh, as /proc has them.
@@ -298,6 +301,19 @@ echo 0 > "$COUNT"; env "${in_session[@]}" BUCHHWIN_NESTED=1 TRAY_OWNER="$tray kd
 check 'kill -0 "$tray" 2>/dev/null' 'a nested session never ends the tray owner'
 echo 0 > "$COUNT"; env "${in_session[@]}" TRAY_OWNER="$tray other" CRASHES=0 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check 'kill -0 "$tray" 2>/dev/null' 'a tray owner that is not kded6 is left alone'
+# Quickshell's detailed log is off where the binary knows the flag, kept with
+# BUCHHWIN_QS_DETAILED_LOGS=1, and a Quickshell without the flag starts as
+# before.
+echo 0 > "$COUNT"; env "${in_session[@]}" ARGDUMP="$SB/shell.args" TRAY_OWNER="$tray other" CRASHES=0 FINAL_EXIT=0 \
+  bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
+check '[[ $(head -n2 "$SB/shell.args" | tr "\n" " ") == "--no-duplicate --no-detailed-logs " ]]' 'the shell starts without the detailed log'
+echo 0 > "$COUNT"; env "${in_session[@]}" ARGDUMP="$SB/shell.args" BUCHHWIN_QS_DETAILED_LOGS=1 TRAY_OWNER="$tray other" \
+  CRASHES=0 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
+check '[[ $(cat "$COUNT") == 1 ]] && ! grep -qx -- --no-detailed-logs "$SB/shell.args"' 'BUCHHWIN_QS_DETAILED_LOGS=1 keeps it'
+mkdir -p "$SB/oldbin"; grep -v -- no-detailed-logs "$SB/bin/quickshell" > "$SB/oldbin/quickshell"; chmod +x "$SB/oldbin/quickshell"
+echo 0 > "$COUNT"; env "${in_session[@]}" PATH="$SB/oldbin:$PATH" ARGDUMP="$SB/shell.args" TRAY_OWNER="$tray other" \
+  CRASHES=0 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
+check '[[ $(cat "$COUNT") == 1 ]] && ! grep -qx -- --no-detailed-logs "$SB/shell.args"' 'a Quickshell without the flag starts without it'
 echo 0 > "$COUNT"; env "${in_session[@]}" TRAY_OWNER="$tray kded6" CRASHES=0 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 for _ in {1..20}; do kill -0 "$tray" 2>/dev/null || break; sleep 0.05; done
 check '! kill -0 "$tray" 2>/dev/null' 'a kded6 holding the tray name is ended before the shell starts'
