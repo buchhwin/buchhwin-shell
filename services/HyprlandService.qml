@@ -87,7 +87,10 @@ Singleton {
         // that only at its next monitor read (DisplayService asks for one). A
         // block for it would send workspaces where nothing can show them
         // (testing.md pitfall 117).
-        .filter(screen => !!screen && DisplayService.mirrorNames.indexOf(screen.name) < 0)
+        // Nor Hyprland's FALLBACK, the stand-in while no output is there
+        // (an undock with the lid shut, a slow resume): workspaces bound and
+        // moved to it were kept on it (keptOn).
+        .filter(screen => !!screen && screen.name !== "FALLBACK" && DisplayService.mirrorNames.indexOf(screen.name) < 0)
         .map(screen => ({ name: screen.name, x: screen.x, y: screen.y }))
     readonly property string focusedMonitorName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     // The monitors in the order their blocks go, empty without blocks: what

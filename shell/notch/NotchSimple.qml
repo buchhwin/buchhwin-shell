@@ -110,6 +110,9 @@ Item {
                 MouseArea {
                     id: mediaMouse
                     anchors.fill: parent
+                    // The preview's track (NotchService.mediaPreview) is drawn
+                    // only: a click there played or paused the real player.
+                    enabled: !root.mediaPreview && MprisService.hasPlayer
                     cursorShape: Qt.PointingHandCursor
                     onClicked: MprisService.togglePlaying()
                 }

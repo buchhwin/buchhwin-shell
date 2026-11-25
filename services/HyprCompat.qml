@@ -74,7 +74,9 @@ Singleton {
     // cost ~10 ms of CPU per step.
     function dispatchInOrder(list) {
         if (!list.length) return
-        if (!detected) { for (const command of list) run("dispatch", command); return }
+        // Queued as one: steps queued one by one ran as separate hyprctl
+        // runs once the dialect was known, in no promised order.
+        if (!detected) { queue = queue.concat([{ kind: "batch", command: list.slice() }]); return }
         const batch = Commands.dispatchBatch(list)
         if (lua) Quickshell.execDetached(["hyprctl", "eval", batch.lua])
         else Quickshell.execDetached(["hyprctl", "--batch", batch.legacy])
@@ -96,7 +98,10 @@ Singleton {
         root.detected = true
         const pending = root.queue
         root.queue = []
-        for (const item of pending) root.run(item.kind, item.command)
+        for (const item of pending) {
+            if (item.kind === "batch") root.dispatchInOrder(item.command)
+            else root.run(item.kind, item.command)
+        }
     }
 
     Timer {
