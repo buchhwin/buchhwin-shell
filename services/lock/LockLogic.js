@@ -191,6 +191,22 @@ function testHooksAllowed(nested, lockDir) {
     return /\/lock-nested\/?$/.test(String(lockDir || ""))
 }
 
+// What the lock screen's marker (`locked` in its directory) says to the
+// desktop shell (LockStateService). The lock writes the compositor's instance
+// signature into it once the session is locked, and removes it on unlock; a
+// marker of another compositor is one a crash left behind (a Hyprland that
+// died locked, a session logged in again on the same runtime directory) and
+// says nothing about this one. One that is there but empty (read mid-write)
+// or holds "1" (a lock from before the signature was written) counts as
+// locked, as the file's being there always did; so does any marker when the
+// reader knows no signature of its own. Unit tested.
+function markerLocked(text, signature) {
+    var written = String(text === undefined || text === null ? "" : text).trim()
+    var own = String(signature || "")
+    if (!written.length || written === "1" || !own.length) return true
+    return written === own
+}
+
 // Only nested test sessions may use the test PAM services (tests/fixtures/pam).
 // `hooks` is testHooksAllowed.
 var TEST_SERVICES = ["test-permit", "test-deny", "test-fingerprint", "test-password", "test-fingerprint-late"]

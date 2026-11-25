@@ -333,33 +333,11 @@ Singleton {
     // on the charger, a locked laptop kept its panel lit for as long as it was
     // locked - three hours one afternoon. Counted from the lock, because an
     // idle monitor starts counting when it is enabled, and this one is
-    // enabled while the lock screen's marker is there (LockScreen writes
-    // `locked` into session-action.sh's directory once the session is locked,
-    // and removes it on unlock).
+    // enabled while the session is locked (LockStateService, the lock
+    // screen's marker).
     readonly property int lockedScreenOffMinutes: Math.max(0, Number(PowerService.current("lockedScreenOffMinutes")) || 0)
-    readonly property string lockDir: (Quickshell.env("XDG_RUNTIME_DIR") || "") + "/buchhwin-shell/lock"
-        + (Quickshell.env("BUCHHWIN_NESTED") === "1" ? "-nested" : "")
-    property bool lockDirReady: false
-    property bool locked: false
+    readonly property bool locked: LockStateService.locked
     property bool lockedOff: false
-    // A FileView does not see a file appear in a directory that does not
-    // exist yet (probed offscreen), and the lock makes its directory only
-    // the first time it runs: made here first, the same way.
-    Process {
-        stderr: ErrorLog { label: "IdleService.lockDir" }
-        running: !root.lockProcess && root.lockedScreenOffMinutes > 0 && !root.lockDirReady
-            && (Quickshell.env("XDG_RUNTIME_DIR") || "").length > 0
-        command: ["install", "-d", "-m", "700", "--", root.lockDir]
-        onExited: code => { if (code === 0) root.lockDirReady = true }
-    }
-    FileView {
-        path: root.lockDirReady && root.lockedScreenOffMinutes > 0 ? root.lockDir + "/locked" : ""
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.locked = true
-        onLoadFailed: root.locked = false
-    }
     IdleMonitor {
         enabled: !root.lockProcess && !root.stayAwake && root.locked && root.lockedScreenOffMinutes > 0
         timeout: Math.max(1, root.lockedScreenOffMinutes) * 60

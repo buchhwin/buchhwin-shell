@@ -598,7 +598,9 @@ Scope {
     WlSessionLock {
         id: lock
         locked: root.surfaces && !root.preview
-        onSecureChanged: if (secure) marker.setText("1\n")
+        // The compositor's signature, so the desktop shell can tell its own
+        // lock from a marker a crash left behind (LockLogic.markerLocked).
+        onSecureChanged: if (secure) marker.setText((Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "1") + "\n")
 
         WlSessionLockSurface {
             id: surface

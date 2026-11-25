@@ -127,22 +127,24 @@ Singleton {
 
     // ---- opening by itself, not behind the lock screen ---------------------------
     // "Open automatically" waits while the screen is locked
-    // (DrivesLogic.autoOpenAction): the lock screen's marker file says so,
-    // and the drives waiting are opened once it is gone - looked at every
-    // 3 s, and only while something waits.
-    readonly property string lockMarker: Paths.runtimeDir + "/lock/locked"
+    // (DrivesLogic.autoOpenAction): LockStateService says so, and the drives
+    // waiting are opened once the lock is gone. It used to look at the lock's
+    // marker every 3 s while something waited, at the real session's path
+    // in a nested one too.
     property var autoOpenIds: []
 
     function queueAutoOpen(id) {
         if (autoOpenIds.indexOf(id) < 0) autoOpenIds = autoOpenIds.concat([id])
-        if (!lockCheck.running) lockCheck.running = true
+        Qt.callLater(root.settleAutoOpen)
     }
 
     function forgetAutoOpen(id) {
         autoOpenIds = autoOpenIds.filter(item => item !== id)
     }
 
-    function settleAutoOpen(screenLocked) {
+    function settleAutoOpen() {
+        if (!autoOpenIds.length) return
+        const screenLocked = LockStateService.locked
         const waiting = []
         for (const id of autoOpenIds) {
             const drive = find(id)
@@ -155,18 +157,11 @@ Singleton {
             else if (action === "open") openPhone(phone)
         }
         autoOpenIds = waiting
-        if (waiting.length) lockPoll.restart()
     }
-
-    Process {
-        id: lockCheck
-        command: ["test", "-e", root.lockMarker]
-        onExited: code => root.settleAutoOpen(code === 0)
-    }
-    Timer {
-        id: lockPoll
-        interval: 3000
-        onTriggered: if (root.autoOpenIds.length && !lockCheck.running) lockCheck.running = true
+    Connections {
+        target: LockStateService
+        enabled: root.autoOpenIds.length > 0
+        function onLockedChanged() { if (!LockStateService.locked) root.settleAutoOpen() }
     }
 
     // ---- notifications (notify-send to the shell's own server) -------------

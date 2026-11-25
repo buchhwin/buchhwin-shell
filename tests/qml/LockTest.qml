@@ -199,6 +199,14 @@ ShellRoot {
              ["test-password", "test-fingerprint-late"], "the password-checking fixtures are test services too")
         T.eq(L.pamService("yes", "test-permit"), "buchhwin-lock", "only a real true opens the test services")
 
+        // The marker as the desktop shell reads it (LockStateService): this
+        // compositor's signature, or the older "1", or empty mid-write, is
+        // locked; another compositor's is a crash's leftover.
+        T.eq([L.markerLocked("sig_a\n", "sig_a"), L.markerLocked("1\n", "sig_a"), L.markerLocked("", "sig_a"),
+              L.markerLocked(undefined, "sig_a")], [true, true, true, true], "this compositor's marker, an old one, one mid-write")
+        T.eq(L.markerLocked("sig_b\n", "sig_a"), false, "another compositor's marker is not this session's lock")
+        T.eq(L.markerLocked("sig_b\n", ""), true, "without a signature of its own any marker counts")
+
         // The test hooks need the nested lock directory as well as the flag:
         // session-action.sh names the real session's `…/lock`, and a flag
         // that leaked into it must not reach a fixture.
