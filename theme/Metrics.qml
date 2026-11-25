@@ -319,8 +319,6 @@ Singleton {
     readonly property int timeFieldWidth: 84
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
-    // Settings: the page head's icon circle, and how many pages Back remembers.
-    readonly property int settingsHeadIcon: 64
     // The circle behind a page's icon in Settings' sidebar.
     readonly property int settingsNavIcon: 28
     // A chip of Settings' bar and notch preview (LayoutPreview).

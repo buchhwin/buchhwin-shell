@@ -630,7 +630,17 @@ FloatingWindow {
                         toolTip: "Forward"
                         onClicked: root.goForward()
                     }
-                    Item { Layout.fillWidth: true }
+                    // The page's name in the row (round 24), where a 140 px
+                    // card with its icon in a circle said it under the row;
+                    // the sidebar shows the icon.
+                    ShellText {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Metrics.spaceSm
+                        text: root.current.title
+                        role: "headline"
+                        font.weight: Typography.semibold
+                        elide: Text.ElideRight
+                    }
                 }
 
                 Flickable {
@@ -646,37 +656,6 @@ FloatingWindow {
                         id: pageColumn
                         width: contentFlick.width
                         spacing: Metrics.panelGap
-
-                        // The page's head: its icon in a circle and its name,
-                        // nothing more (round 20); it scrolls away with the page.
-                        ShellCard {
-                            Layout.fillWidth: true
-                            implicitHeight: headColumn.implicitHeight + Metrics.spaceXl * 2
-                            ColumnLayout {
-                                id: headColumn
-                                anchors.centerIn: parent
-                                spacing: Metrics.spaceMd
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    implicitWidth: Metrics.settingsHeadIcon
-                                    implicitHeight: Metrics.settingsHeadIcon
-                                    radius: width / 2
-                                    color: Colors.surface2
-                                    ShellIcon {
-                                        anchors.centerIn: parent
-                                        glyph: root.current.icon || ""
-                                        size: Metrics.iconLg
-                                        color: Colors.accentForeground
-                                    }
-                                }
-                                ShellText {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: root.current.title
-                                    role: "headline"
-                                    font.weight: Typography.semibold
-                                }
-                            }
-                        }
 
                         // Panels hide instead of closing, and the page stays with the
                         // panel: unloaded on every close, each open paid the first
