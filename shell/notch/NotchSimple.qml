@@ -23,6 +23,12 @@ Item {
     readonly property bool hasMedia: mediaPreview || (MprisService.hasPlayer && MprisService.title.length > 0)
     // What it draws, for the notch's report (the smoke test counts them).
     readonly property var bodyTypes: hasMedia ? ["clock", "media", "workspace"] : ["clock", "workspace"]
+    // The time, for the clock that travels (ClockFlight: in from the strip,
+    // on into the control center), and hidden while it does.
+    readonly property Item clock: simpleClock
+    property bool clockHidden: false
+    // A click on the time opens the control center out of the open notch.
+    signal clockClicked()
     implicitHeight: line.implicitHeight + Metrics.notchExpandedPadding * 2
 
     RowLayout {
@@ -39,11 +45,18 @@ Item {
             // One item, named: the clock that is to travel between the strip,
             // this and the control center (a shared element, later).
             DigitText {
+                id: simpleClock
                 objectName: "notchSimpleClock"
                 text: Logic.timeText(root.now, SettingsService.twelveHourClock)
                 color: Colors.notchText
                 // As the strip's time and the lock's clock: a quieter white.
-                opacity: Effects.notchClockGlass
+                opacity: root.clockHidden ? 0 : clockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
+                MouseArea {
+                    id: clockMouse
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.clockClicked()
+                }
                 pixelSize: Typography.notchSimpleTimeSize
                 weight: Typography.bold
                 bold: true

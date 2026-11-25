@@ -10,6 +10,7 @@ import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/dock/RevealLogic.js" as Reveal
 import "../../services/appearance/DateFormat.js" as DateFormat
+import "../../services/appearance/FlightLogic.js" as Flight
 
 // Desktop mode "notch": a black notch at the top centre of every screen, like
 // a MacBook notch, showing what its strip is given (the time, by default).
@@ -214,7 +215,7 @@ Variants {
         Behavior on bodyOpacity {
             // At once while an open notch hands over to a panel: the panel
             // stands where it stood, and a fade would show both.
-            enabled: Animations.enabled && !window.handingOver
+            enabled: Animations.enabled && !window.handingOver && !window.returning
             NumberAnimation {
                 duration: window.madeWay ? Animations.hover : Animations.popupClose
                 easing.type: Animations.easing
@@ -267,6 +268,7 @@ Variants {
             function onValueChanged() { Qt.callLater(window.settleCollapsedWidth) }
         }
         NotchValue { id: bodyWidth
+                     instant: window.returning
                      minimum: Math.min(window.collapsedWidth, window.restingCollapsedWidth || window.collapsedWidth, to)
                      to: window.expanded ? window.expandedWidth
                          : window.displaying ? window.displayWidth
@@ -277,16 +279,16 @@ Variants {
         // The collapsed height and radius are the user's (NotchService.body*:
         // the theme's tokens unless a preset - Classic - says otherwise); the
         // expanded shape keeps the theme's own.
-        NotchValue { id: bodyHeight; minimum: NotchService.bodyHeight
+        NotchValue { id: bodyHeight; minimum: NotchService.bodyHeight; instant: window.returning
                      to: window.expanded ? window.overviewHeight
                          : window.displaying ? window.displayHeight : NotchService.bodyHeight }
-        NotchValue { id: bodyEar; minimum: Metrics.notchEar; to: window.expanded ? Metrics.notchExpandedEar : Metrics.notchEar }
+        NotchValue { id: bodyEar; minimum: Metrics.notchEar; instant: window.returning; to: window.expanded ? Metrics.notchExpandedEar : Metrics.notchEar }
         // The collapsed corners at no more than half the body's height (the
         // height is a slider, the radius its own number; Logic.collapsedRadius
         // says why clamped and not scaled). The outline and the shadow both
         // take it from here; the pill is round at its ends anyway.
         readonly property real collapsedRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, NotchService.bodyHeight)
-        NotchValue { id: bodyRadius; minimum: window.collapsedRadius; to: window.expanded ? Metrics.notchExpandedRadius : window.collapsedRadius }
+        NotchValue { id: bodyRadius; minimum: window.collapsedRadius; instant: window.returning; to: window.expanded ? Metrics.notchExpandedRadius : window.collapsedRadius }
         // The body's geometry, shared by the outline, the pill and the shadow.
         readonly property var bodyShape: Logic.geometry(window.width / 2,
             bodyWidth.value, bodyHeight.value, bodyEar.value, bodyRadius.value)
@@ -320,12 +322,90 @@ Variants {
             if (wantExpanded) {
                 collapseTimer.stop()
                 expanded = true
-                contentTimer.restart()
+                // Under a panel that goes back into it: all there at once.
+                if (returning) { contentTimer.stop(); contentShown = true }
+                else contentTimer.restart()
             } else {
                 contentTimer.stop()
                 contentShown = false
                 collapseTimer.restart()
             }
+            startClockFlight(wantExpanded ? 1 : -1)
+        }
+
+        // ---- the clock that travels (round 24) ------------------------------
+        // One clock: the strip's time grows into the open notch's large one
+        // (the simple look) and back, moving with the shape that carries it
+        // (`progress` is how far the body's width has come), never fading
+        // out and in. Both real clocks are hidden while `clockFlight` (1 out,
+        // -1 back); the flying one is drawn above the content. Only in Full
+        // motion; nothing of it runs at rest.
+        property int clockFlight: 0
+        property real flightFrom: 0
+        readonly property bool clockTravels: Animations.motionEnabled && simple && active
+            && strip.clockItem !== null && !NotchService.arranging
+        function placeIn(item, target) {
+            if (!item) return null
+            const point = item.mapToItem(target, 0, 0)
+            return { x: point.x, y: point.y, size: item.pixelSize, color: item.color }
+        }
+        function stripClockPlace() { return placeIn(strip.clockItem, hitArea) }
+        function simpleClockPlace() {
+            const overview = overviewLoader.item
+            return overview && overview.clock ? placeIn(overview.clock, hitArea) : null
+        }
+        // On the screen, for a panel the clock flies into or out of
+        // (NotchService.clockPlace): only while the simple look is open.
+        function simpleClockScreenPlace() {
+            const overview = overviewLoader.item
+            if (!expanded || !simple || !overview || !overview.clock) return null
+            const place = placeIn(overview.clock, null)
+            place.x += reportOrigin.x
+            place.y += reportOrigin.y
+            return place
+        }
+        function startClockFlight(direction) {
+            if (!clockTravels || returning || displaying || paging) { clockFlight = 0; return }
+            // Turned round half-way: from where it is now.
+            const was = clockFlight !== 0 ? clockFlyer.place() : null
+            clockFlyer.source = was ? (() => was) : direction > 0 ? stripClockPlace : simpleClockPlace
+            clockFlyer.target = direction > 0 ? simpleClockPlace : stripClockPlace
+            flightFrom = bodyWidth.value
+            clockFlight = direction
+            flightGuard.restart()
+        }
+        function stepClockFlight() {
+            const out = clockFlight > 0
+            // A display or a page took the strip's place: nothing to land on.
+            if (!out && (displaying || paging)) { clockFlight = 0; return }
+            if (Flight.landed(bodyWidth.value, out ? expandedWidth : collapsedWidth,
+                              out ? overviewLoader.opacity : collapsedContent.opacity))
+                clockFlight = 0
+        }
+        // Never stuck in the air.
+        Timer { id: flightGuard; interval: Animations.popupOpen * 3; onTriggered: window.clockFlight = 0 }
+        onClockTravelsChanged: if (!clockTravels) clockFlight = 0
+
+        // ---- back out of a panel (the control center's clock, clicked) -----
+        // The notch opens at once, shape and content, underneath the panel
+        // that shrinks into it (ShellPanel.closeInto); the panel carries the
+        // clock down into this one's place.
+        property bool returning: false
+        Connections {
+            target: NotchService
+            function onReturnRequested(name) {
+                if (name !== window.screenName) return
+                window.clockFlight = 0
+                window.returning = true
+                returnTimer.restart()
+            }
+        }
+        Timer { id: returnTimer; interval: Animations.popupClose + Animations.hover; onTriggered: window.returning = false }
+        // A click on the open notch's time: the control center, out of the
+        // notch, the clock flying on into its header.
+        function clockToPanel() {
+            const place = Animations.motionEnabled ? simpleClockScreenPlace() : null
+            openPanel("controlCenter", place ? { clockFrom: place } : {})
         }
 
         // Hidden by a fullscreen window: an expansion asked for by a click or
@@ -344,6 +424,7 @@ Variants {
         Component.onCompleted: {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
+            NotchService.setClockFinder(screenName, () => window.simpleClockScreenPlace())
             // Built while its screen is already held open (the editor
             // arranging, round 22): the handler above does not run for the
             // value a property starts with, and the notch stayed collapsed
@@ -386,6 +467,7 @@ Variants {
             // the window, and a panel opened later grew out of a notch that
             // was not there (heldOrigin).
             NotchService.setExpandedRect(screenName, null)
+            NotchService.setClockFinder(screenName, null)
             NotchService.forget(screenName)
             if (!NotchService.arranging) NotchService.collapse(screenName)
         }
@@ -501,6 +583,9 @@ Variants {
             function onActiveChanged() {
                 if (PanelService.active.length === 0) return
                 openTimer.stop()
+                // The clock goes on with the panel (the control center's
+                // own flight), not back into the strip.
+                window.clockFlight = 0
                 // Open: it stays as it is until the panel has taken its
                 // place (`madeWay`), and closes unseen under it - shrinking
                 // first and the panel growing after was two movements for
@@ -919,7 +1004,10 @@ Variants {
                 width: window.collapsedWidth
                 height: NotchService.bodyHeight
                 opacity: window.expanded || window.displaying || window.paging ? 0 : 1
-                visible: opacity > 0
+                // Kept laid out while the clock flies back into it: hidden,
+                // the strip's row puts nothing in place, and the clock flew
+                // to where its time was not.
+                visible: opacity > 0 || window.clockFlight !== 0
                 Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
                 NotchStrip {
@@ -940,6 +1028,7 @@ Variants {
                     // otherwise leave to the taskbar.
                     ownerScreen: window.fullscreenOn ? "" : window.screenName
                     reportOrigin: window.reportOrigin
+                    clockHidden: window.clockFlight !== 0
                 }
             }
 
@@ -956,11 +1045,31 @@ Variants {
                     width: window.expandedWidth
                     active: window.expanded || opacity > 0
                     opacity: window.contentShown ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing } }
+                    Behavior on opacity {
+                        enabled: !window.returning
+                        NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing }
+                    }
                     sourceComponent: window.simple ? simpleOverview : arrangedOverview
                     Component { id: arrangedOverview; NotchOverview { notch: window } }
-                    Component { id: simpleOverview; NotchSimple { notch: window } }
+                    Component {
+                        id: simpleOverview
+                        NotchSimple {
+                            notch: window
+                            clockHidden: window.clockFlight !== 0
+                            onClockClicked: window.clockToPanel()
+                        }
+                    }
                 }
+            }
+
+            // The clock in flight between the strip and the open notch.
+            ClockFlight {
+                id: clockFlyer
+                flying: window.clockFlight !== 0
+                progress: Flight.progressOf(bodyWidth.value, window.flightFrom,
+                    window.clockFlight > 0 ? window.expandedWidth : window.collapsedWidth)
+                text: Logic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+                onStepped: window.stepClockFlight()
             }
         }
     }

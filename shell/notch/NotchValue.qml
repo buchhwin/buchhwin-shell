@@ -11,10 +11,13 @@ QtObject {
     property real minimum: 0
     property real spring: to
     property real eased: to
+    // At once to `to`: the notch opening underneath a panel that goes back
+    // into it (Notch.returning) is already its whole shape.
+    property bool instant: false
     readonly property real value: Math.max(minimum, Animations.motionEnabled ? spring : Animations.enabled ? eased : to)
 
     Behavior on spring {
-        enabled: Animations.motionEnabled
+        enabled: Animations.motionEnabled && !root.instant
         SpringAnimation {
             spring: Animations.notchSpring
             damping: Animations.notchDamping
@@ -23,7 +26,7 @@ QtObject {
         }
     }
     Behavior on eased {
-        enabled: Animations.enabled && !Animations.motionEnabled
+        enabled: Animations.enabled && !Animations.motionEnabled && !root.instant
         NumberAnimation { duration: Animations.notchMorph; easing.type: Animations.easing }
     }
 }

@@ -72,6 +72,64 @@ ShellPanel {
     property bool keepOverview: true
     property bool overviewBuilt: false
 
+    // ---- the clock that travels (round 24) ----------------------------------
+    // Opened by a click on the open notch's time (simple look), the time
+    // flies on into this header's clock as the card grows out of the notch;
+    // a click on this clock sends the panel back into the open notch, the
+    // time flying down into its place there. One clock all the way: the
+    // notch's strip, the open notch, this header and back (Notch.qml carries
+    // the first leg). Drawn on this panel's overlay, which is above the
+    // notch. Only in Full motion and only out of the notch.
+    readonly property bool clockReturns: fromNotch && NotchService.overviewStyle === "simple"
+        && !corner && screen !== null
+    property int clockFlight: 0     // 1 in from the notch, -1 back into it
+    readonly property bool clockFlying: clockFlight !== 0
+    function headerClockPlace() {
+        if (!quickClock.visible) return null
+        const point = quickClock.mapToItem(overlay, 0, 0)
+        return { x: point.x, y: point.y, size: quickClock.pixelSize, color: quickClock.color }
+    }
+    function returnToNotch() {
+        if (!clockReturns) return
+        const name = screen.name
+        NotchService.returnTo(name)
+        const shape = NotchService.expandedRect(name)
+        if (Animations.motionEnabled && shape) {
+            closeInto = shape
+            clockFlyer.source = headerClockPlace
+            clockFlyer.target = () => NotchService.clockPlace(name)
+            clockFlight = -1
+        }
+        PanelService.close("controlCenter")
+    }
+    Connections {
+        target: PanelService
+        function onActiveChanged() {
+            if (PanelService.active !== "controlCenter") return
+            const from = PanelService.args.clockFrom
+            root.clockFlight = 0
+            if (!from || !Animations.motionEnabled) return
+            // Out of the open notch only (`heldOrigin` is taken as the panel
+            // opens, in this same assignment, before this runs).
+            Qt.callLater(() => {
+                if (!root.wanted || !root.heldOrigin) return
+                clockFlyer.source = () => from
+                clockFlyer.target = root.headerClockPlace
+                root.clockFlight = 1
+            })
+        }
+    }
+    ClockFlight {
+        id: clockFlyer
+        parent: root.overlay
+        flying: root.clockFlying && root.shown
+        progress: root.clockFlight > 0 ? root.openProgress : 1 - root.openProgress
+        text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+        // In: landed once the card has grown. Back: until the panel is gone,
+        // the notch's own time showing at once in its place.
+        onStepped: if (root.clockFlight > 0 && root.openProgress >= 1) root.clockFlight = 0
+    }
+
     onWantedChanged: {
         if (wanted) {
             page = PanelService.args.page || ""
@@ -92,6 +150,7 @@ ShellPanel {
     // close: the card is still drawn through the close animation, so clearing
     // it any earlier flashes the overview page back for those frames.
     onShownChanged: if (!shown) {
+        clockFlight = 0
         page = ""
         LayoutService.quickEditing = false
         // A dropped pointer grab never releases the grip, and the flag used to
@@ -140,15 +199,24 @@ ShellPanel {
             // let through - one item, so it can later travel between the two.
             showLeading: root.page.length === 0
             leading: DigitText {
+                id: quickClock
                 objectName: "quickClock"
                 Layout.alignment: Qt.AlignVCenter
                 text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
                 color: Colors.text
-                opacity: Effects.notchClockGlass
+                opacity: root.clockFlying ? 0 : clockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
                 pixelSize: Typography.headlineSize
                 weight: Typography.bold
                 bold: true
                 letterSpacing: Typography.pillClockTracking
+                // Out of the open notch, a click goes back into it.
+                MouseArea {
+                    id: clockMouse
+                    anchors.fill: parent
+                    enabled: root.clockReturns
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.returnToNotch()
+                }
             }
             title: root.page === "network" ? "Network"
                 : root.page === "bluetooth" ? "Bluetooth"

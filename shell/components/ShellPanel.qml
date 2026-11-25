@@ -268,6 +268,10 @@ PanelWindow {
     // closes unseen, instead of shrinking first. The way back is into the
     // closed notch.
     property var heldOrigin: null
+    // Set just before a close: the rect (screen coordinates) the card
+    // shrinks into instead of the closed notch - opaque to the end, as it
+    // grew out of it (NotchService.returnTo).
+    property var closeInto: null
     readonly property var startOrigin: heldOrigin || notchOrigin
     readonly property real fromX: originWidth > 0 ? originX : startOrigin ? startOrigin.x : 0
     readonly property real fromY: originWidth > 0 ? originY : startOrigin ? startOrigin.y : 0
@@ -484,7 +488,11 @@ PanelWindow {
         if (wanted) {
             opening()
         } else {
-            heldOrigin = null
+            // Back into what it came out of, standing open again
+            // (`closeInto`, the open notch the control center's clock
+            // returns to), else into the closed notch.
+            heldOrigin = closeInto
+            closeInto = null
             // A card taken by a panel still waiting for its first frame
             // (`takenFrom`) is let go: nothing is going to draw it.
             if (takenFrom.length) { PanelService.releaseCard(takenFrom); takenFrom = "" }

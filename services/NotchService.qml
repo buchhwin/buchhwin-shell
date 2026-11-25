@@ -260,6 +260,32 @@ Singleton {
     }
     function expandedRect(screenName) { return expandedRects[String(screenName || "")] || null }
 
+    // ---- the clock that travels (ClockFlight, round 24) --------------------
+    // Where the open notch's time stands on a screen, in screen coordinates
+    // ({ x, y, size, color }), for a panel the clock flies into or out of.
+    // Each notch hands in a function for its screen; nothing is measured
+    // until a flight asks.
+    property var clockFinders: ({})
+    function setClockFinder(screenName, finder) {
+        const next = Object.assign({}, clockFinders)
+        if (finder) next[screenName] = finder
+        else delete next[screenName]
+        clockFinders = next
+    }
+    function clockPlace(screenName) {
+        const finder = clockFinders[String(screenName || "")]
+        return typeof finder === "function" ? finder() : null
+    }
+    // A panel out of the open notch goes back into it (the control center's
+    // clock, clicked): the notch on that screen opens at once, underneath -
+    // shape and content already standing -, and the panel shrinks into it.
+    signal returnRequested(string screenName)
+    function returnTo(screenName) {
+        const name = String(screenName || "")
+        returnRequested(name)
+        expand(name)
+    }
+
     function collapse(screenName) {
         const name = screenName ? String(screenName) : ""
         const next = name.length ? forcedScreens.filter(item => item !== name) : []

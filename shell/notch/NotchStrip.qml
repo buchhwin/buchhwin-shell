@@ -27,6 +27,10 @@ Item {
     // values do no harm: `hasClock` is read from the list itself.
     property real clockX: -1
     property real clockWidth: 0
+    // The time itself, for the clock that travels into the open notch
+    // (ClockFlight), and hidden while it does.
+    property Item clockItem: null
+    property bool clockHidden: false
     readonly property bool hasClock: items.some(item => item && item.type === "clock")
     readonly property int clockIndex: items.findIndex(item => item && item.type === "clock")
     readonly property var symmetry: Logic.stripSymmetry(row.implicitWidth,
@@ -200,6 +204,8 @@ Item {
                 onWidthChanged: { reportTimer.restart(); if (isClock) root.clockWidth = width }
                 onXChanged: if (isClock) root.clockX = x
                 Component.onCompleted: if (isClock) { root.clockX = x; root.clockWidth = width }
+                onItemChanged: if (isClock) root.clockItem = item
+                Component.onDestruction: if (isClock && root.clockItem === item) root.clockItem = null
                 // The pad's inner half. `x` stays the row's own, which is what
                 // `clockX` measures; the drawn and the hit-tested place carry
                 // the shift, and so does `screenRect`, which maps through it.
@@ -219,7 +225,7 @@ Item {
             // A little let through, as the lock's clock: a quieter white in
             // the middle of the notch (Effects.notchClockGlass).
             id: timeText
-            opacity: Effects.notchClockGlass
+            opacity: root.clockHidden ? 0 : Effects.notchClockGlass
             pixelSize: Typography.notchTimeSize * root.scaleFactor
             // A step fatter than the strip's other readings: it is the one
             // thing the closed notch is read for (the user, 25.11.).
