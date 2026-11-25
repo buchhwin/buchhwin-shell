@@ -119,6 +119,12 @@ ShellRoot {
     // Each step runs a turn after the one before: the open of a panel built
     // on demand waits for the panel (Qt.callLater), as it does in the shell.
     property int step: 0
+    property var cardSignals: []
+    Connections {
+        target: PanelService
+        function onCardTaken(id) { root.cardSignals = root.cardSignals.concat(["taken " + id]) }
+        function onCardReleased(id) { root.cardSignals = root.cardSignals.concat(["released " + id]) }
+    }
     Timer {
         interval: 50
         repeat: true
@@ -357,6 +363,21 @@ ShellRoot {
                 T.eq(PanelService.active, "startMenu", "and the dialog hands back to it")
                 PanelService.reportIdle("startMenu", false)
                 PanelService.close()
+                // A handover out of the notch (round 24): the card left is
+                // taken by the next panel on the same screen, which says so
+                // (the old one holds it, ShellPanel.holdingCard), and lets it
+                // go once it has drawn (`cardReleased`).
+                root.cardSignals = []
+                PanelService.leaveCard("overview", "DP-1", { x: 10, y: 0, width: 800, height: 400 })
+                T.eq(PanelService.takeCard("overview", "DP-1"), null, "a panel does not take its own card")
+                PanelService.leaveCard("overview", "DP-1", { x: 10, y: 0, width: 800, height: 400 })
+                T.eq(PanelService.takeCard("wallpaperPicker", "DP-2"), null, "nor one on another screen")
+                PanelService.leaveCard("overview", "DP-1", { x: 10, y: 0, width: 800, height: 400 })
+                T.eq(PanelService.takeCard("wallpaperPicker", "DP-1"), { x: 10, y: 0, width: 800, height: 400 }, "the next one takes it")
+                T.eq(PanelService.lastTakenFrom, "overview", "and knows whose it was")
+                T.eq(PanelService.takeCard("launcher", "DP-1"), null, "taken once")
+                PanelService.releaseCard(PanelService.lastTakenFrom)
+                T.eq(root.cardSignals, ["taken overview", "released overview"], "held, then let go")
                 T.finish("PanelServiceTest")
                 running = false
                 break
