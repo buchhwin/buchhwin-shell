@@ -157,7 +157,7 @@ Grid {
                 // keep no width animation (the frame cost below).
                 Behavior on width {
                     enabled: slot.bar && Animations.motionEnabled
-                    NumberAnimation { id: widthMotion; duration: Animations.control; easing.type: Easing.OutCubic }
+                    NumberAnimation { id: widthMotion; duration: Animations.control; easing.type: Animations.easing }
                 }
                 // A soft halo in the capsule's own ink, on the active bar only:
                 // a layer of a few pixels, drawn again only when it changes.

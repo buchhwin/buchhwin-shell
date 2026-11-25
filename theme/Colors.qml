@@ -204,7 +204,8 @@ Singleton {
     // Lock screen: always light text on the darkened, blurred screen capture.
     readonly property color lockBase: "#15161c"
     readonly property color lockShade: Qt.rgba(0, 0, 0, 0.12)
-    readonly property color lockText: "#f5f6f8"
+    // The scrim's text, which it always was in value (round 24: one ink).
+    readonly property color lockText: scrimText
     readonly property color lockClock: "#ffffff" // style: the lock clock is white on the capture in every look
     // The white over the lock clock's glass, top to bottom (LockClock): the
     // glass is lit from above - nearly white at the top, the capture's hue
@@ -300,10 +301,6 @@ Singleton {
     // Cast shadows. A dark panel needs a deeper shadow to read at all; a
     // light one needs a softer one or the card looks dirty.
     readonly property color shadow: Qt.rgba(0, 0, 0, surfaceDark ? 0.55 : 0.22)
-    // The light a large surface catches along its top edge. Only a dark
-    // panel takes any of it (Effects.sheenTop): 3 % white over a light panel
-    // is invisible, so a light panel stays flat on purpose.
-    readonly property color sheen: "#ffffff"
     readonly property color scrim: Qt.rgba(0, 0, 0, dark ? 0.22 : 0.12)
     readonly property color scrimStrong: Qt.rgba(0, 0, 0, dark ? 0.45 : 0.3)
     // For a panel whose whole job is to let you look past it: the wallpaper
@@ -468,7 +465,7 @@ Singleton {
     readonly property color notchFieldBorder: Qt.rgba(1, 1, 1, 0.08)
     // The hairline around a floating notch pill, where the look draws one
     // (Looks.pillOutline): transparent otherwise.
-    readonly property color notchPillOutline: lookValues.pillOutline === true ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
+    readonly property color notchPillOutline: lookValues.pillOutline === true ? notchTrack : "transparent"
     readonly property color notchButton: Qt.rgba(1, 1, 1, 0.14)
     readonly property color notchCoverFallback: Qt.rgba(1, 1, 1, 0.1)
     // The frame around a pill or a dock group in the layout editor

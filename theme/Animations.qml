@@ -87,6 +87,10 @@ Singleton {
     readonly property int popupClose: travel(240)
     readonly property int navigation: travel(210)
     readonly property int workspace: travel(200)
+    // A new wallpaper: the cross-fade, and the settle from a little larger
+    // that runs with it and lands after it (WallpaperLayer).
+    readonly property int wallpaperFade: workspace * 3
+    readonly property int wallpaperSettle: workspace * 4
     // Level meter updates arrive every 50 ms; glide between them. Longer than
     // the gap on purpose, so the bar is always travelling rather than landing
     // and waiting - that stutter is what a four-frame glide looks like.
@@ -196,6 +200,9 @@ Singleton {
     // The bouncy preset lands with a hint of overshoot, as its springs do.
     readonly property int easingEnter: preset === "bouncy" ? Easing.OutBack : Easing.OutCubic
     readonly property int easingExit: Easing.InQuad
+    // Leaving for good, gathering speed to the end (the lock screen as it
+    // unlocks); `easing` is its way in.
+    readonly property int easingLeave: Easing.InCubic
     // One UI's control curve: fast start, soft landing with a hint of spring.
     readonly property int easingControl: Easing.OutBack
     readonly property real overshoot: 1.2

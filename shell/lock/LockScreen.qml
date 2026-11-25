@@ -196,7 +196,7 @@ Scope {
     Behavior on fade {
         NumberAnimation {
             duration: root.unlocking ? Animations.lockExit : Animations.lockEnter
-            easing.type: root.unlocking ? Easing.InCubic : Easing.OutCubic
+            easing.type: root.unlocking ? Animations.easingLeave : Animations.easing
         }
     }
     Component.onCompleted: {

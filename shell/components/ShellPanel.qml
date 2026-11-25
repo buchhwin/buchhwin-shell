@@ -257,9 +257,9 @@ PanelWindow {
     readonly property bool fromPill: fromNotch && NotchService.pill
     readonly property bool gluedToEdge: fromNotch && !fromPill
     readonly property int earSize: Metrics.notchExpandedEar
-    // The card's colour along its top edge, which the ears continue.
-    readonly property color topColor: Qt.tint(Colors.panelFor(panelId),
-        Qt.rgba(Colors.sheen.r, Colors.sheen.g, Colors.sheen.b, Effects.sheenTop)) // style: the sheen colour and its strength are both tokens
+    // The card's colour along its top edge, which the ears continue: the
+    // card is one flat fill (the sheen it once caught went in round 20).
+    readonly property color topColor: Colors.panelFor(panelId)
     readonly property bool hasOrigin: morph && Animations.motionEnabled
         && (originWidth > 0 || (notchOrigin !== null && notchOrigin !== undefined))
     // Where the grow starts: the notch as it stands. Open, that is its
@@ -859,14 +859,9 @@ PanelWindow {
                 // the ears and draw a seam where the two shapes meet.
                 border.width: window.gluedToEdge ? 0 : Metrics.borderWidth
                 border.color: Colors.panelBorder
-                // Not one flat fill: the panel catches a little light along its top
-                // edge, which gives a large surface a direction. Two stops on one
-                // rectangle, so it stays a single scene-graph node.
-                gradient: Gradient {
-                    GradientStop { position: 0; color: window.topColor }
-                    GradientStop { position: 1; color: Qt.tint(Colors.panelFor(window.panelId),
-                        Qt.rgba(Colors.sheen.r, Colors.sheen.g, Colors.sheen.b, Effects.sheenBottom)) } // style: see above
-                }
+                // One flat fill: the two-stop gradient of the sheen drew the
+                // same colour twice since round 20 took the sheen away.
+                color: window.topColor
             }
             scale: Animations.motionEnabled && !window.hasOrigin
                 ? Effects.hoverScaleFrom + (1 - Effects.hoverScaleFrom) * progress.value : 1

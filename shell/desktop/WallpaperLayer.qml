@@ -178,14 +178,14 @@ Variants {
                 scale: window.showFirst ? 1 : Effects.wallpaperZoom
                 Behavior on scale {
                     enabled: window.fades && Animations.motionEnabled
-                    NumberAnimation { duration: Animations.workspace * 4; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Animations.wallpaperSettle; easing.type: Animations.easing }
                 }
                 opacity: window.showFirst ? 1 : 0
                 Behavior on opacity {
                     enabled: window.fades
                     NumberAnimation {
                         id: firstFade
-                        duration: Animations.enabled ? Animations.workspace * 3 : 0
+                        duration: Animations.enabled ? Animations.wallpaperFade : 0
                         easing.type: Animations.easing
                         onRunningChanged: if (!running) window.release(first)
                     }
@@ -212,14 +212,14 @@ Variants {
                 scale: !window.showFirst ? 1 : Effects.wallpaperZoom
                 Behavior on scale {
                     enabled: window.fades && Animations.motionEnabled
-                    NumberAnimation { duration: Animations.workspace * 4; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Animations.wallpaperSettle; easing.type: Animations.easing }
                 }
                 opacity: window.showFirst ? 0 : 1
                 Behavior on opacity {
                     enabled: window.fades
                     NumberAnimation {
                         id: secondFade
-                        duration: Animations.enabled ? Animations.workspace * 3 : 0
+                        duration: Animations.enabled ? Animations.wallpaperFade : 0
                         easing.type: Animations.easing
                         onRunningChanged: if (!running) window.release(second)
                     }

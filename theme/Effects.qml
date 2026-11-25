@@ -42,12 +42,6 @@ Singleton {
     readonly property real elevation3Blur: 0.9
     readonly property real elevation3Opacity: 0.46
     readonly property int elevation3Offset: 14
-    // A large surface is not one flat fill: a barely visible top-to-bottom
-    // gradient gives it a direction without reading as a gradient.
-    // A look may want its panels flat (Nothing: black is black).
-    // No sheen in any look since round 20 (it was the default look's alone).
-    readonly property real sheenTop: 0
-    readonly property real sheenBottom: 0.0
     // The lock backdrop is a tiny capture; this smooths it when scaled up.
     readonly property int lockBlurMax: 64
     readonly property real lockSaturation: 0.25

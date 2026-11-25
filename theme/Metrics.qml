@@ -511,7 +511,7 @@ Singleton {
     readonly property int notchSimpleWidth: 560
     readonly property int notchSimpleRule: 160
     readonly property int notchWideWidth: 700
-    readonly property int notchColumnGap: 12
+    readonly property int notchColumnGap: spaceMd
     // One row of the overview's grid, measured so the blocks fit their cells
     // rather than the other way round: one row holds a chip row (20) with the
     // field's padding around it, two rows hold the media block (68), which is
@@ -543,7 +543,7 @@ Singleton {
     // Kept small on purpose: the space over it and the space under it are the
     // same, so every pixel counts twice.
     readonly property int notchPillMargin: 6
-    readonly property int notchExpandedPadding: 20
+    readonly property int notchExpandedPadding: panelPadding
     readonly property int notchRowGap: 14
     // The room the expanded notch may use. It was 300, which the wide layout
     // with three or four events already outgrew: the body was clamped to
@@ -555,7 +555,7 @@ Singleton {
     // so holding room costs nothing.
     readonly property int notchSurfaceHeight: 600
     readonly property int notchCover: 44
-    readonly property int notchControl: 30
+    readonly property int notchControl: controlHeightSm
     readonly property int notchPlayControl: 34
     readonly property int notchEventBar: 3
     // One event row in the notch: the time line above the title. The events
