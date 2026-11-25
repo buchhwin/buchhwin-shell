@@ -176,6 +176,11 @@ Singleton {
     // click. Not scaled by the animation mode: it is a grace period, not a
     // transition.
     readonly property int confirmTimeout: 4000
+    // A switch tile holds the state a click asked for while its service gets
+    // there (NetworkManager's radio, BlueZ, a tunnel), at most this long;
+    // then the real state stands - a request that failed goes back once.
+    // Not scaled: it is the services' time, not a motion.
+    readonly property int switchRequestTimeout: 8000
     readonly property int notchContentDelay: Math.round(110 * factor)
     readonly property int notchContentFade: Math.round(190 * factor)
     // A track that follows one on show changes in place: its words and cover

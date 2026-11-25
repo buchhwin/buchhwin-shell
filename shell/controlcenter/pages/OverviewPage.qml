@@ -297,7 +297,10 @@ ColumnLayout {
                 ? NetworkService.current.name + (NetworkService.note.length ? " \u00b7 " + NetworkService.note : "")
                 : NetworkService.note
             checked: NetworkService.wifiEnabled
-            available: NetworkService.wifiAvailable
+            // The adapter, not its radio's block: NetworkManager reports the
+            // block lifted only on the way on (the tile went dim-bright-lit
+            // in steps); a block that stays is a request that goes back.
+            available: NetworkService.wifiDevice !== null
             showChevron: true
             onToggled: value => NetworkService.setWifiEnabled(value)
             onDetailsRequested: root.openPage("network")
@@ -338,6 +341,8 @@ ColumnLayout {
                 : NetworkService.vpnPendingText.length ? NetworkService.vpnPendingText
                 : NetworkService.activeVpns.length ? NetworkService.activeVpns[0].name : ""
             checked: NetworkService.activeVpns.length > 0
+            // Without a tunnel the switch opens Settings: nothing to hold.
+            holdsRequest: NetworkService.vpns.length > 0
             showChevron: true
             onToggled: value => {
                 if (!NetworkService.vpns.length) PanelService.open("settings", { page: "network" })

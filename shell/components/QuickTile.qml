@@ -4,9 +4,12 @@ import qs.theme
 
 // Control-center tile: a switch as a pill (round 24, after the user's
 // reference). The filled circle around the glyph is the state - the accent
-// when on, the quiet track tone when off - and the whole tile is the switch.
-// A tile with a page of its own (`showChevron`) opens it on a right-click or
-// Return, which its tooltip says; no chevron is drawn (signs, not marks).
+// when on, the quiet track tone when off. A tile with a page of its own
+// (`showChevron`: the Wi-Fi list, the Bluetooth devices, ...) is two
+// targets, each with its own hover: the circle is the switch, the rest of
+// the tile opens the page (the user, 25.11.); a right-click or Return opens
+// it too. A tile without a page is the switch all over. No chevron is
+// drawn and no tooltip says any of it (signs, not words).
 //
 // Three forms, one per shape of the cell it was given (`shape`, from
 // FitLogic; the surface hands it over):
@@ -44,14 +47,50 @@ ShellCard {
     readonly property bool stacked: shape === "tall"
 
     readonly property bool down: tileMouse.pressed && tileMouse.containsMouse
-    readonly property bool lit: root.checked && root.available
-    // The page behind the tile, said where the pointer rests.
-    readonly property string toolTip: root.showChevron ? root.title + " - right-click for more" : ""
+    // **The state a click asked for, held** (round 24, the user: switching
+    // Wi-Fi on, the circle "buggt rum"). A service gets there in steps:
+    // NetworkManager lifts the radio's block (the adapter counts as
+    // unavailable until then) and only then says enabled, a tunnel takes
+    // seconds, BlueZ powers up after its rfkill. The circle went off-dim,
+    // on-dim, on - or back and forth - with every step. Now it goes to the
+    // asked state once, holds it while the service is busy, and settles on
+    // the real one when that has stood a moment (or after
+    // Animations.switchRequestTimeout: a request that failed goes back
+    // once). `holdsRequest: false` for a tile whose click does not switch
+    // anything (VPN without a tunnel opens Settings).
+    property bool holdsRequest: true
+    property bool requestPending: false
+    property bool requested: false
+    readonly property bool shownChecked: requestPending ? requested : checked
+    readonly property bool shownAvailable: requestPending || available
+    onCheckedChanged: {
+        if (!requestPending) return
+        if (checked === requested) settleTimer.restart()
+        else settleTimer.stop()
+    }
+    Timer { id: settleTimer; interval: Animations.popupOpen; onTriggered: root.requestPending = false }
+    property int requestTimeout: Animations.switchRequestTimeout
+    Timer { id: requestTimer; interval: root.requestTimeout; onTriggered: { settleTimer.stop(); root.requestPending = false } }
+    readonly property bool lit: root.shownChecked && root.shownAvailable
+    // The circle is a target of its own on a tile with a page; the tile's
+    // hover and press then leave it out.
+    readonly property bool splitTargets: root.showChevron && root.showToggle
+    property bool circleHovered: false
+    property bool circlePressed: false
 
     function press() {
         if (!root.available) return
-        if (root.showToggle) root.toggled(!root.checked)
-        else root.activated()
+        if (!root.showToggle) { root.activated(); return }
+        const next = !root.shownChecked
+        if (root.holdsRequest) {
+            root.requested = next
+            root.requestPending = true
+            requestTimer.restart()
+            // Asked back to where it stands: nothing to wait for.
+            if (root.checked === next) settleTimer.restart()
+            else settleTimer.stop()
+        }
+        root.toggled(next)
     }
     function openDetails() {
         if (root.available && root.showChevron) root.detailsRequested()
@@ -67,17 +106,18 @@ ShellCard {
     Accessible.name: root.title
     Accessible.description: root.subtitle
     Accessible.checkable: root.showToggle
-    Accessible.checked: root.checked
+    Accessible.checked: root.shownChecked
     Accessible.onToggleAction: root.press()
     Accessible.onPressAction: root.press()
     FocusRing { active: root.activeFocus; controlRadius: root.radius }
 
     interactive: true
-    hovered: tileMouse.containsMouse
-    pressed: down
+    hovered: tileMouse.containsMouse && !(splitTargets && circleHovered)
+    pressed: down && !(splitTargets && circlePressed)
     radius: Metrics.tileRadius
     implicitHeight: Metrics.tileHeight
-    opacity: available ? 1 : Effects.disabledOpacity
+    opacity: shownAvailable ? 1 : Effects.disabledOpacity
+    Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
     // A dimmed tile neither lights up nor answers: without the device there
     // is nothing to switch, and a hover would promise otherwise.
@@ -88,22 +128,15 @@ ShellCard {
         enabled: root.available
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onEntered: tip.arm()
-        onExited: tip.release()
         onClicked: mouse => {
-            tip.release()
-            if (mouse.button === Qt.RightButton) root.openDetails()
+            if (mouse.button === Qt.RightButton || root.splitTargets) root.openDetails()
             else root.press()
         }
-    }
-    ToolTipHost {
-        id: tip
-        anchorItem: root
-        text: root.toolTip
     }
 
     // The state: filled with the accent while on, a quiet circle while off.
     component StateCircle: Rectangle {
+        id: stateCircle
         property real diameter: Metrics.tileCircle
         implicitWidth: diameter
         implicitHeight: diameter
@@ -111,14 +144,46 @@ ShellCard {
         height: diameter
         radius: diameter / 2
         // Off, the sliders' track: every tile keeps its circle, and only the
-        // fill says on or off.
-        color: root.lit ? Colors.accentFill : Colors.track
+        // fill says on or off. Its own hover where it is a target of its own.
+        readonly property bool hot: root.splitTargets && circleMouse.containsMouse
+        color: root.lit ? (hot ? Colors.accentFillHover : Colors.accentFill) : (hot ? Colors.trackHover : Colors.track)
         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+        scale: root.splitTargets && circleMouse.pressed && circleMouse.containsMouse ? Effects.pressScale : 1
+        Behavior on scale { NumberAnimation { duration: Animations.press; easing.type: Animations.easing } }
+        // The switch, on a tile with a page; on the others the tile is.
+        MouseArea {
+            id: circleMouse
+            anchors.fill: parent
+            visible: stateCircle.visible
+            enabled: root.available && root.splitTargets
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton
+            cursorShape: Qt.PointingHandCursor
+            onContainsMouseChanged: root.circleHovered = containsMouse
+            onPressedChanged: root.circlePressed = pressed
+            onClicked: root.press()
+        }
+        // The glyph tells the service's steps (Wi-Fi: off, searching, the
+        // signal): each change is a short cross-fade, not a jump.
         ShellIcon {
+            id: glyphIcon
             anchors.centerIn: parent
-            glyph: root.icon
             size: Math.min(Metrics.iconMd, parent.diameter / 2)
             color: root.lit ? Colors.accentFillText : Colors.text
+            Component.onCompleted: glyph = root.icon
+        }
+        Connections {
+            target: root
+            function onIconChanged() {
+                if (!Animations.enabled || !stateCircle.visible) { glyphSwap.stop(); glyphIcon.opacity = 1; glyphIcon.glyph = root.icon }
+                else glyphSwap.restart()
+            }
+        }
+        SequentialAnimation {
+            id: glyphSwap
+            NumberAnimation { target: glyphIcon; property: "opacity"; to: 0; duration: Animations.hover; easing.type: Animations.easingExit }
+            ScriptAction { script: glyphIcon.glyph = root.icon }
+            NumberAnimation { target: glyphIcon; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easingEnter }
         }
     }
 
