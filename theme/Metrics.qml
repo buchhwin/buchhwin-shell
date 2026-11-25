@@ -476,13 +476,16 @@ Singleton {
     // Workspace style "pills": narrow standing capsules, the active one
     // wider, in a slot narrower than a dot's so five of them stay a short
     // row (a pitch of slot + spaceXs). The island's strip.
-    // "bars": lying bars, the active one a capsule three times as long.
-    readonly property int workspaceBarHeight: 6
-    readonly property int workspaceBarWidth: 6
-    readonly property int workspaceBarActiveWidth: 18
-    // The notch's strip is short: 18 px read as a stroke too long there (user 18.11.).
-    readonly property int workspaceBarActiveWidthNotch: 12
-    readonly property int workspaceBarGap: 5
+    // "bars" (round 24, after the user's reference): small round dots, the
+    // active one a lying capsule a little taller, its neighbours closer to it
+    // than the dots are to each other - the capsule takes some of their air.
+    readonly property int workspaceBarWidth: 9
+    readonly property int workspaceBarActiveWidth: 26
+    readonly property int workspaceBarHeight: 13
+    readonly property int workspaceBarGap: 8
+    readonly property int workspaceBarActiveGap: 5
+    // The active capsule's halo: how far its blur reaches.
+    readonly property int workspaceGlowRadius: 10
     readonly property int workspacePillWidth: 5
     readonly property int workspacePillActiveWidth: 10
     readonly property int workspacePillHeight: 14

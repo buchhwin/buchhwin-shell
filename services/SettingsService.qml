@@ -181,7 +181,9 @@ Singleton {
         },
         "workspaces": {
             "mode": "open",
-            "style": "numbers",
+            // Small round dots, the one you are on a glowing capsule in the
+            // accent (round 24: the user's own style made the default).
+            "style": "bars",
             "count": 5,
             // Each monitor its own 1-N. On by default because with a single
             // screen it is the behaviour that was always there - offset 0,

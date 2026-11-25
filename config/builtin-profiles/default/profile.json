@@ -474,7 +474,7 @@
     },
     "workspaces": {
       "mode": "open",
-      "style": "numbers",
+      "style": "bars",
       "count": 5,
       "perMonitor": true,
       "keepEmpty": false

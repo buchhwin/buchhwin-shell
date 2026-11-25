@@ -77,7 +77,9 @@ Grid {
     // gap to the width (as PillBar's zones).
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
-    spacing: Metrics.spaceXs * scaleFactor
+    // Bars carry their air in their slots (the capsule takes some of its
+    // neighbours'), the other styles a gap between them.
+    spacing: style === "bars" ? 0 : Metrics.spaceXs * scaleFactor
 
     property var lastList: ({ list: [] })
     function keptList(next) {
@@ -103,11 +105,18 @@ Grid {
             readonly property bool labelled: Logic.showsLabel(root.style, modelData)
             // "pills": a standing capsule instead of a dot, in a narrower slot.
             readonly property bool pill: !labelled && root.style === "pills"
-            // "bars": a lying bar, the active one a long glowing capsule.
+            // "bars": a small round dot, the active one a glowing capsule.
             readonly property bool bar: !labelled && root.style === "bars"
             readonly property real unit: Metrics.iconMd + Metrics.spaceXs
+            // How far a bar has stretched into the capsule, 0..1, as it moves:
+            // the air beside it narrows with it (workspaceBarActiveGap on each
+            // side of a capsule, workspaceBarGap between two dots).
+            readonly property real stretch: Math.max(0, Math.min(1, (pip.width / root.scaleFactor - Metrics.workspaceBarWidth)
+                                                                   / (Metrics.workspaceBarActiveWidth - Metrics.workspaceBarWidth)))
             implicitHeight: slot.unit * root.scaleFactor
-            implicitWidth: slot.bar ? pip.width + Metrics.workspaceBarGap * root.scaleFactor
+            implicitWidth: slot.bar
+                ? pip.width + (Metrics.workspaceBarGap + slot.stretch
+                               * (2 * Metrics.workspaceBarActiveGap - 2 * Metrics.workspaceBarGap)) * root.scaleFactor
                 : Math.max(pip.width, (slot.pill ? Metrics.workspacePillSlot : Metrics.iconMd) * root.scaleFactor)
 
             Rectangle {
@@ -131,11 +140,10 @@ Grid {
                     : slot.pill
                     ? (slot.current ? Metrics.workspacePillActiveWidth : Metrics.workspacePillWidth) * root.scaleFactor
                     : slot.bar
-                    ? (slot.current ? (root.onNotch ? Metrics.workspaceBarActiveWidthNotch : Metrics.workspaceBarActiveWidth)
-                                    : Metrics.workspaceBarWidth) * root.scaleFactor
+                    ? (slot.current ? Metrics.workspaceBarActiveWidth : Metrics.workspaceBarWidth) * root.scaleFactor
                     : (slot.current ? Metrics.iconSm : Metrics.iconXs) * root.scaleFactor
                 height: slot.labelled ? slot.height : slot.pill ? Metrics.workspacePillHeight * root.scaleFactor
-                    : slot.bar ? Metrics.workspaceBarHeight * root.scaleFactor : width
+                    : slot.bar ? (slot.current ? Metrics.workspaceBarHeight : Metrics.workspaceBarWidth) * root.scaleFactor : width
                 radius: Math.min(width, height) / 2
                 // A bare dot takes the muted ink the surface hands over: the
                 // theme's surface tint vanished on the notch's black. Under
@@ -144,14 +152,16 @@ Grid {
                 // pointed at.
                 // The active one is the accent in every style - dots, pills,
                 // numbers and bars, the bar's glow with it (round 22, the
-                // user); under the Ink swatch that is the ink. Bars: the
-                // occupied ones muted, the empty ones fainter still (as
-                // Nothing draws them).
+                // user); under the Ink swatch that is the ink. Bars: the dots
+                // are that accent let through, an occupied workspace brighter
+                // than an empty one (the user's reference, round 24).
                 color: slot.current ? root.levelFill
-                    : slot.bar ? (pipMouse.containsMouse ? root.textColor : root.mutedTextColor)
+                    : slot.bar ? Qt.rgba(root.levelFill.r, root.levelFill.g, root.levelFill.b,
+                                         pipMouse.containsMouse ? Effects.workspaceDotHover
+                                         : slot.modelData.occupied ? Effects.workspaceDotOccupied : Effects.workspaceDotEmpty)
                     : slot.labelled ? (pipMouse.containsMouse ? root.fillHoverColor : root.fillColor)
                     : pipMouse.containsMouse ? root.textColor : root.mutedTextColor
-                opacity: slot.current || slot.modelData.occupied ? 1 : Effects.mutedOpacity
+                opacity: slot.current || slot.bar || slot.modelData.occupied ? 1 : Effects.mutedOpacity
                 // The bars' one motion: the active capsule stretching out and
                 // the one left shrinking, short and timed. The other styles
                 // keep no width animation (the frame cost below).
@@ -159,19 +169,28 @@ Grid {
                     enabled: slot.bar && Animations.motionEnabled
                     NumberAnimation { id: widthMotion; duration: Animations.control; easing.type: Animations.easing }
                 }
+                Behavior on height {
+                    enabled: slot.bar && Animations.motionEnabled
+                    NumberAnimation { id: heightMotion; duration: Animations.control; easing.type: Animations.easing }
+                }
                 // A soft halo in the capsule's own ink, on the active bar only:
                 // a layer of a few pixels, drawn again only when it changes.
-                // Not while the width moves: the layer and its blur follow the
+                // Not while the size moves: the layer and its blur follow the
                 // item's size, so each frame of the stretch reallocated and
                 // re-blurred them, in every notch and bar at once during the
                 // workspace slide (round 22). The glow comes as it settles.
-                layer.enabled: slot.bar && slot.current && !widthMotion.running
+                // Its reach is a few pixels (workspaceGlowRadius): spread over
+                // the default 32 px, the little capsule's light thinned out
+                // to a few per cent and the halo was all but gone (round 24).
+                layer.enabled: slot.bar && slot.current && !widthMotion.running && !heightMotion.running
                 layer.effect: MultiEffect {
                     autoPaddingEnabled: true
+                    blurMax: Math.round(Metrics.workspaceGlowRadius * root.scaleFactor)
                     shadowEnabled: true
                     shadowColor: pip.color
                     shadowBlur: Effects.workspaceGlowBlur
                     shadowOpacity: Effects.workspaceGlowOpacity
+                    shadowScale: Effects.workspaceGlowScale
                     shadowHorizontalOffset: 0
                     shadowVerticalOffset: 0
                 }

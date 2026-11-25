@@ -348,6 +348,11 @@ ShellRoot {
             T.eq(LayoutService.desktopMode, LayoutService.builtinProfiles["default"].desktop.desktopMode,
                  "and its shipped desktop mode")
             T.eq(L.desktopOf(LayoutService.config, "default").widgets, [], "without widgets")
+            // Round 24: the user's workspace style is the default, in the code
+            // and in every shipped profile.
+            T.eq([SettingsService.defaultOf("workspaces.style")].concat(["default", "buchhwin", "nothing"].map(
+                     name => LayoutService.builtinProfiles[name].settings.workspaces.style)),
+                 ["bars", "bars", "bars", "bars"], "workspaces are dots with a glowing capsule by default")
             // Every shipped setting this shell knows is one SettingsService
             // takes: the right type and an allowed value. Otherwise applying
             // the profile logs a "rejected setting" per key and skips it.
