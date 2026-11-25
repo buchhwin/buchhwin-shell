@@ -212,6 +212,13 @@ Variants {
         readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
             && PanelService.active.length > 0 && PanelService.screen === modelData
         property real bodyOpacity: madeWay ? 0 : 1
+        // Made way and faded out: nothing of the notch is on screen, so what
+        // it does under the panel - closing an open notch behind the card
+        // that took its place, the strip's content fading back - happens at
+        // once. Sprung and faded unseen it drew 40 frames of a surface nobody
+        // saw on every panel opened out of the open notch (round 24).
+        readonly property bool unseen: madeWay && bodyOpacity === 0
+        readonly property bool settlesAtOnce: returning || unseen
         Behavior on bodyOpacity {
             // At once while an open notch hands over to a panel: the panel
             // stands where it stood, and a fade would show both.
@@ -268,7 +275,7 @@ Variants {
             function onValueChanged() { Qt.callLater(window.settleCollapsedWidth) }
         }
         NotchValue { id: bodyWidth
-                     instant: window.returning
+                     instant: window.settlesAtOnce
                      minimum: Math.min(window.collapsedWidth, window.restingCollapsedWidth || window.collapsedWidth, to)
                      to: window.expanded ? window.expandedWidth
                          : window.displaying ? window.displayWidth
@@ -279,16 +286,16 @@ Variants {
         // The collapsed height and radius are the user's (NotchService.body*:
         // the theme's tokens unless a preset - Classic - says otherwise); the
         // expanded shape keeps the theme's own.
-        NotchValue { id: bodyHeight; minimum: NotchService.bodyHeight; instant: window.returning
+        NotchValue { id: bodyHeight; minimum: NotchService.bodyHeight; instant: window.settlesAtOnce
                      to: window.expanded ? window.overviewHeight
                          : window.displaying ? window.displayHeight : NotchService.bodyHeight }
-        NotchValue { id: bodyEar; minimum: Metrics.notchEar; instant: window.returning; to: window.expanded ? Metrics.notchExpandedEar : Metrics.notchEar }
+        NotchValue { id: bodyEar; minimum: Metrics.notchEar; instant: window.settlesAtOnce; to: window.expanded ? Metrics.notchExpandedEar : Metrics.notchEar }
         // The collapsed corners at no more than half the body's height (the
         // height is a slider, the radius its own number; Logic.collapsedRadius
         // says why clamped and not scaled). The outline and the shadow both
         // take it from here; the pill is round at its ends anyway.
         readonly property real collapsedRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, NotchService.bodyHeight)
-        NotchValue { id: bodyRadius; minimum: window.collapsedRadius; instant: window.returning; to: window.expanded ? Metrics.notchExpandedRadius : window.collapsedRadius }
+        NotchValue { id: bodyRadius; minimum: window.collapsedRadius; instant: window.settlesAtOnce; to: window.expanded ? Metrics.notchExpandedRadius : window.collapsedRadius }
         // The body's geometry, shared by the outline, the pill and the shadow.
         readonly property var bodyShape: Logic.geometry(window.width / 2,
             bodyWidth.value, bodyHeight.value, bodyEar.value, bodyRadius.value)
@@ -365,7 +372,7 @@ Variants {
             return place
         }
         function startClockFlight(direction) {
-            if (!clockTravels || returning || displaying || paging) { clockFlight = 0; return }
+            if (!clockTravels || settlesAtOnce || displaying || paging) { clockFlight = 0; return }
             // An open look without a clock (the arranged one, arranged so):
             // nothing to fly to.
             if (!openClock) { clockFlight = 0; return }
@@ -1008,7 +1015,7 @@ Variants {
                 // the strip's row puts nothing in place, and the clock flew
                 // to where its time was not.
                 visible: opacity > 0 || window.clockFlight !== 0
-                Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                Behavior on opacity { enabled: !window.unseen; NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
                 NotchStrip {
                     id: strip
@@ -1046,7 +1053,7 @@ Variants {
                     active: window.expanded || opacity > 0
                     opacity: window.contentShown ? 1 : 0
                     Behavior on opacity {
-                        enabled: !window.returning
+                        enabled: !window.settlesAtOnce
                         NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing }
                     }
                     sourceComponent: window.simple ? simpleOverview : arrangedOverview
