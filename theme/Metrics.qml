@@ -158,9 +158,10 @@ Singleton {
     readonly property int lockGridWidth: 720
     readonly property int lockFieldWidth: 260
     // The password's dots in the lock notch: their size, their gap and how
-    // many are drawn at most (a longer password stays at that many).
-    readonly property int lockDot: 7
-    readonly property int lockDotGap: 7
+    // many are drawn at most (a longer password stays at that many). Size and
+    // step land on whole device pixels at 1, 1.5 and 2 (8 + 6 = 14).
+    readonly property int lockDot: 8
+    readonly property int lockDotGap: 6
     readonly property int lockDotLimit: 18
     readonly property int lockClockTop: 72
     readonly property int lockMediaWidth: 360

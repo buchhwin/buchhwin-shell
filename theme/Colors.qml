@@ -213,6 +213,9 @@ Singleton {
     readonly property color lockClockRimTop: Qt.rgba(1, 1, 1, 0.95)
     readonly property color lockClockRimBottom: Qt.rgba(1, 1, 1, 0.35)
     readonly property color lockMuted: Qt.rgba(1, 1, 1, 0.72)
+    // The password's dots in the lock notch: the notch's ink, a little
+    // calmer than its text.
+    readonly property color lockDot: Qt.rgba(notchText.r, notchText.g, notchText.b, 0.82)
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
     readonly property color lockButton: Qt.rgba(1, 1, 1, 0.24)
     readonly property color lockButtonHover: Qt.rgba(1, 1, 1, 0.32)

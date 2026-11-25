@@ -228,26 +228,47 @@ Item {
             color: Colors.notchMutedText
         }
 
-        // The dots, in the middle; each comes in with a small pop.
-        Row {
+        // The dots, in the middle: a fixed row of Metrics.lockDotLimit, each
+        // shown or not. A Repeater over the count made every dot anew on each
+        // key - all of them popped out of nothing again, the flicker. Now a
+        // new dot fades and grows in at its place, a removed one goes the same
+        // way, and the row glides to its new middle (its own half-width
+        // eases, so the notch's growing body does not drag it). Emptied - a
+        // refused password after its shake, Escape - the dots fade where
+        // they stand, and the next first dot starts in the middle.
+        Item {
             id: dots
-            anchors.centerIn: parent
-            spacing: Metrics.lockDotGap
+            readonly property real step: Metrics.lockDot + Metrics.lockDotGap
+            width: Math.max(0, root.dotCount * step - Metrics.lockDotGap)
+            height: Metrics.lockDot
+            property real half: 0
+            property bool glide: false
+            onWidthChanged: {
+                if (width <= 0) { glide = false; return }
+                // The first dot: in place at once (glide is still false).
+                half = width / 2
+                glide = true
+            }
+            Behavior on half { enabled: Animations.motionEnabled && dots.glide; NumberAnimation { duration: Animations.lockPop; easing.type: Animations.easing } }
+            x: parent.width / 2 - half
+            y: (parent.height - height) / 2
             opacity: root.lockState.busy ? Effects.mutedOpacity : 1
             transform: Translate { id: dotsOffset }
             Repeater {
-                model: root.dotCount
+                model: Metrics.lockDotLimit
                 Rectangle {
+                    required property int index
+                    readonly property bool shown: index < root.dotCount
+                    x: index * dots.step
                     width: Metrics.lockDot
                     height: width
                     radius: width / 2
-                    color: root.refused ? Colors.dangerOnDark : Colors.notchText
-                    scale: 0
-                    Component.onCompleted: scale = 1
-                    Behavior on scale {
-                        enabled: Animations.motionEnabled
-                        NumberAnimation { duration: Animations.lockPop; easing.type: Easing.OutBack }
-                    }
+                    color: root.refused ? Colors.dangerOnDark : Colors.lockDot
+                    opacity: shown ? 1 : 0
+                    scale: shown ? 1 : 0.5
+                    visible: opacity > 0
+                    Behavior on opacity { enabled: Animations.motionEnabled; NumberAnimation { duration: Animations.lockPop; easing.type: Animations.easing } }
+                    Behavior on scale { enabled: Animations.motionEnabled; NumberAnimation { duration: Animations.lockPop; easing.type: Animations.easing } }
                 }
             }
         }
