@@ -12,7 +12,18 @@ Singleton {
 
     property var layouts: []
     property var variants: ({})
-    readonly property var current: Logic.values(path => SettingsService.value(path))
+    readonly property var current: Logic.values(path => SettingsService.value(path), systemKeyboard)
+    // The system's layout (localectl's, Logic.systemKeyboard), which an empty
+    // Settings > Input layout - the default - stands for; "us" when the
+    // system names none. Both files are read once, at the start: two small
+    // reads, so a fresh install types what its keys say from the first frame.
+    readonly property var systemKeyboard: Logic.systemKeyboard(vconsoleText, xorgText)
+    readonly property string systemLayoutName: systemKeyboard.layout || "us"
+    property string vconsoleText: ""
+    property string xorgText: ""
+    property int systemReads: 0
+    readonly property bool systemRead: systemReads >= 2
+    onSystemReadChanged: if (systemRead) applyTimer.restart()
 
     function variantsFor(layout) {
         loadLayouts()
@@ -39,7 +50,7 @@ Singleton {
 
     // Any settings change rebuilds `current`; only send Hyprland real changes.
     function apply() {
-        if (!SettingsService.loaded) return
+        if (!SettingsService.loaded || !systemRead) return
         const options = Logic.optionMap(current)
         const key = JSON.stringify(options)
         if (key === applied) return
@@ -56,6 +67,19 @@ Singleton {
         }
     }
     Timer { id: applyTimer; interval: 150; onTriggered: root.apply() }
+
+    FileView {
+        path: "/etc/vconsole.conf"
+        printErrors: false
+        onLoaded: { root.vconsoleText = text(); root.systemReads += 1 }
+        onLoadFailed: root.systemReads += 1
+    }
+    FileView {
+        path: "/etc/X11/xorg.conf.d/00-keyboard.conf"
+        printErrors: false
+        onLoaded: { root.xorgText = text(); root.systemReads += 1 }
+        onLoadFailed: root.systemReads += 1
+    }
 
     FileView {
         id: layoutFile

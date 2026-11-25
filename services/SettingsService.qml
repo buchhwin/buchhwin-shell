@@ -433,7 +433,10 @@ Singleton {
             "unit": "celsius"
         },
         "input": {
-            "kbLayout": "de",
+            // "" is the system's (InputService.systemKeyboard): a fixed
+            // "de" left a fresh US system with a lock screen its password
+            // could not be typed into (round 24). A stored one stays.
+            "kbLayout": "",
             "kbVariant": "",
             "repeatRate": 25,
             "repeatDelay": 600,

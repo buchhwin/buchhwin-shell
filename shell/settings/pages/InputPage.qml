@@ -21,7 +21,8 @@ ColumnLayout {
             scope: "input.kbLayout"
             ShellSelect {
                 Layout.fillWidth: true
-                options: InputService.layouts
+                // "" is the system's layout (localectl's), named by its code.
+                options: [{ value: "", label: "System (" + InputService.systemLayoutName + ")" }].concat(InputService.layouts)
                 current: SettingsService.value("input.kbLayout")
                 onSelected: value => {
                     SettingsService.set("input.kbVariant", "")

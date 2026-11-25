@@ -67,6 +67,46 @@ do
     end
 end
 
+-- The keyboard layout until the shell is up (and for its fallback lock): the
+-- one chosen in Settings > Input, else the system's - what localectl set,
+-- in /etc/vconsole.conf (XKBLAYOUT) or /etc/X11/xorg.conf.d/00-keyboard.conf
+-- (XkbLayout) - else "us". A fixed "de" here left a fresh US system with a
+-- lock screen its password could not be typed into (round 24). The shell
+-- applies the same choice again (services/InputService.qml); nothing here
+-- may stop the configuration, so every read is guarded.
+local keyboard = { layout = "us", variant = "" }
+do
+    local function valid(value) return type(value) == "string" and value:match("^[%w_,%-]+$") ~= nil end
+    local function readAll(path)
+        local file = io.open(path, "r")
+        if not file then return nil end
+        local text = file:read("*a")
+        file:close()
+        return text
+    end
+    local ok = pcall(function()
+        local configHome = os.getenv("XDG_CONFIG_HOME")
+        if not configHome or configHome == "" then configHome = home .. "/.config" end
+        local settings = readAll(configHome .. "/buchhwin-shell/settings.json") or ""
+        local chosen = settings:match('"kbLayout"%s*:%s*"([^"]*)"')
+        if valid(chosen) then
+            local variant = settings:match('"kbVariant"%s*:%s*"([^"]*)"')
+            keyboard = { layout = chosen, variant = valid(variant) and variant or "" }
+            return
+        end
+        local vconsole = readAll("/etc/vconsole.conf") or ""
+        local layout = vconsole:match('\nXKBLAYOUT="?([^"\n]*)') or vconsole:match('^XKBLAYOUT="?([^"\n]*)')
+        local variant = vconsole:match('\nXKBVARIANT="?([^"\n]*)') or vconsole:match('^XKBVARIANT="?([^"\n]*)')
+        if not valid(layout) then
+            local xorg = readAll("/etc/X11/xorg.conf.d/00-keyboard.conf") or ""
+            layout = xorg:match('Option%s+"XkbLayout"%s+"([^"]*)"')
+            variant = xorg:match('Option%s+"XkbVariant"%s+"([^"]*)"')
+        end
+        if valid(layout) then keyboard = { layout = layout, variant = valid(variant) and variant or "" } end
+    end)
+    if not ok then keyboard = { layout = "us", variant = "" } end
+end
+
 -- Look and feel -------------------------------------------------------------
 hl.config({
     -- Frame scheduling: the newer path decides when to start a frame from when
@@ -182,7 +222,8 @@ hl.config({
     -- another slot than the one aimed at (round 20).
     binds = { drag_center_window = false },
     input = {
-        kb_layout = "de",
+        kb_layout = keyboard.layout,
+        kb_variant = keyboard.variant,
         follow_mouse = 1,
         sensitivity = 0,
         touchpad = {

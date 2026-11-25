@@ -26,13 +26,29 @@ ShellRoot {
         const scrolled = path => path === "input.touchpadScrollFactor" ? 1.35 : settings[path]
         T.eq(I.values(scrolled)["touchpad:scroll_factor"], 1.35, "scroll factor kept")
         T.eq(I.values(path => path === "input.touchpadScrollFactor" ? 9 : settings[path])["touchpad:scroll_factor"], 2, "scroll factor clamped")
-        T.eq(I.values(path => path === "input.kbLayout" ? "de; exec rm" : settings[path]).kb_layout, "de", "layout injection rejected")
+        T.eq(I.values(path => path === "input.kbLayout" ? "de; exec rm" : settings[path]).kb_layout, "us", "layout injection rejected")
+        // The layout is the system's unless Settings > Input names one: a
+        // fixed "de" left a US system's lock unusable (round 24).
+        const fromSystem = path => path === "input.kbLayout" ? "" : path === "input.kbVariant" ? "" : settings[path]
+        const system = { layout: "fr", variant: "azerty" }
+        T.eq([I.values(fromSystem, system).kb_layout, I.values(fromSystem, system).kb_variant], ["fr", "azerty"],
+             "an empty layout is the system's, with its variant")
+        T.eq([I.values(path => settings[path], system).kb_layout, I.values(path => settings[path], system).kb_variant], ["de", ""],
+             "a chosen one wins over the system's")
+        T.eq(I.values(fromSystem, { layout: "x; rm", variant: "" }).kb_layout, "us", "and a system layout that is not one is us")
+        T.eq(I.systemKeyboard("KEYMAP=de\nXKBLAYOUT=de\nXKBMODEL=pc105\n", ""), { layout: "de", variant: "" }, "vconsole.conf's XKBLAYOUT")
+        T.eq(I.systemKeyboard('XKBLAYOUT="us,de"\nXKBVARIANT=",nodeadkeys"\n', ""), { layout: "us,de", variant: ",nodeadkeys" },
+             "quoted, several layouts with their variants")
+        T.eq(I.systemKeyboard("KEYMAP=de\n", 'Section "InputClass"\n    Option "XkbLayout" "ch"\n    Option "XkbVariant" "fr"\nEndSection\n'),
+             { layout: "ch", variant: "fr" }, "the X11 keyboard file where vconsole.conf names none")
+        T.eq(I.systemKeyboard("", ""), { layout: "", variant: "" }, "and nothing where neither does")
+        T.eq(I.systemKeyboard("XKBLAYOUT=de$(reboot)\n", ""), { layout: "", variant: "" }, "nor what is no layout")
         // A setting that is not there is its default, not NaN: NaN is what
         // HyprCommands.luaValue refuses, and one refused option took every
         // input option down with it.
         const bare = I.values(path => undefined)
         T.eq([bare.repeat_rate, bare.repeat_delay, bare.sensitivity], [25, 600, 0], "missing numbers fall back to the defaults")
-        T.eq([bare.kb_layout, bare.kb_variant], ["de", ""], "and a missing layout is not the word 'undefined'")
+        T.eq([bare.kb_layout, bare.kb_variant], ["us", ""], "and a missing layout is not the word 'undefined'")
         T.eq(I.values(path => path === "input.repeatRate" ? "fast" : settings[path]).repeat_rate, 25, "so does a number that is not one")
         const options = I.optionMap(values)
         T.eq([options["input:kb_variant"], options["input:touchpad:tap-to-click"]], ["", false], "option map keeps types")
