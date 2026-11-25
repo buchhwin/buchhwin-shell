@@ -98,6 +98,10 @@ Item {
                         Layout.preferredHeight: Metrics.notchSimpleCover
                         radius: Metrics.radiusInner
                         color: Colors.notchCoverFallback
+                        // Paused, the cover dims (round 24): the click plays
+                        // or pauses, and this is what shows which it did.
+                        opacity: root.mediaPreview || MprisService.playing ? 1 : Effects.mutedOpacity
+                        Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                         RoundedImage {
                             id: simpleCover
                             anchors.fill: parent
