@@ -117,27 +117,27 @@
         ]
       },
       {
-        "id": "quick-6",
+        "id": "quick-5",
         "items": [
           {
-            "type": "fingerprint",
+            "type": "microphone",
             "display": "full",
             "size": "small",
-            "w": 2,
+            "w": 1,
             "h": 2,
             "options": {}
           }
         ]
       },
       {
-        "id": "quick-8",
+        "id": "quick-6",
         "items": [
           {
-            "type": "battery",
+            "type": "fingerprint",
             "display": "full",
             "size": "small",
             "w": 1,
-            "h": 3,
+            "h": 2,
             "options": {}
           }
         ]
@@ -149,8 +149,8 @@
             "type": "brightness",
             "display": "full",
             "size": "small",
-            "w": 1,
-            "h": 3,
+            "w": 2,
+            "h": 2,
             "options": {}
           }
         ]
@@ -162,8 +162,8 @@
             "type": "audio",
             "display": "full",
             "size": "small",
-            "w": 1,
-            "h": 3,
+            "w": 2,
+            "h": 2,
             "options": {}
           }
         ]
@@ -175,20 +175,7 @@
             "type": "media",
             "display": "full",
             "size": "small",
-            "w": 1,
-            "h": 5,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "quick-5",
-        "items": [
-          {
-            "type": "microphone",
-            "display": "full",
-            "size": "small",
-            "w": 1,
+            "w": 2,
             "h": 2,
             "options": {}
           }

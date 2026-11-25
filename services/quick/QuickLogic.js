@@ -18,11 +18,11 @@ var catalogue = [
     // Offered in the picker, in nobody's layout until added.
     { type: "stayAwake", label: "Stay awake", icon: "󰅶", w: 1, h: 2 },
     { type: "microphone", label: "Microphone", icon: "󰍬", w: 1, h: 2 },
-    { type: "fingerprint", label: "Fingerprint", icon: "󰈷", w: 2, h: 2 },
-    { type: "brightness", label: "Brightness", icon: "󰃟", w: 1, h: 3, minH: 2 },
-    { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 3 }, // Icons.battery
-    { type: "media", label: "Media", icon: "󰎆", w: 1, h: 5, minH: 2 },
-    { type: "audio", label: "Audio", icon: "󰕾", w: 1, h: 5, minH: 2 },
+    { type: "fingerprint", label: "Fingerprint", icon: "󰈷", w: 1, h: 2 },
+    { type: "brightness", label: "Brightness", icon: "󰃟", w: 2, h: 2, minH: 2 },
+    { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 2 }, // Icons.battery
+    { type: "media", label: "Media", icon: "󰎆", w: 2, h: 2, minH: 2 },
+    { type: "audio", label: "Audio", icon: "󰕾", w: 2, h: 2, minH: 2 },
     { type: "drives", label: "Drives", icon: "󰋊", w: 2, h: 2, minW: 2 },
     { type: "phone", label: "Phone", icon: "󰄜", w: 2, h: 2, minW: 2 },
     { type: "shortcuts", label: "Shortcuts", icon: "󰥻", w: 2, h: 2, minW: 2 },
@@ -87,17 +87,6 @@ function watches(types, live) {
     }
 }
 
-// Whether a slider tile - brightness, and the battery beside it with its
-// bar - is drawn in its one-line form in a cell `rows` grid steps tall. It is
-// a question of rows, not of the cell's shape name: two rows (72 px with the
-// gap) hold one line, so the slider comes up beside the glyph and the title
-// goes; three (114 px) hold the title line and the slider under it, which a
-// one-column cell of three rows used to draw as the one-line form with 80 px
-// of empty card around it.
-function sliderCompact(rows) {
-    return Fit.step(rows, 1) <= 2
-}
-
 // What the audio tile draws in a cell of `shape` (FitLogic.fitClass) that is
 // `rows` steps tall. The volume row always; the output device above it from
 // three rows, where it fits; the System / Apps tabs only in a tall or large
@@ -131,32 +120,4 @@ function settingsPage(page) {
 // the panel closes.
 function pageAfterEscape(page) {
     return String(page || "").length ? "" : null
-}
-
-// The widths of a row of chips sharing `room` px with `gap` between them,
-// from what each one needs (its implicit width). As even as their words
-// allow: the narrow ones grow towards one common width before any wide one
-// grows, and no chip is given less than it needs while the row has room for
-// all of them. Shared out by content length, the last chip of the control
-// center's four ended up 107 px with its words against the edge beside a
-// 163 px one. A row too short for all of them gets the plain needs back, and
-// the layout shrinks them as before.
-function chipWidths(needs, room, gap) {
-    const list = (needs || []).map(value => Math.max(0, Number(value) || 0))
-    if (!list.length) return []
-    const free = Number(room) - Math.max(0, Number(gap) || 0) * (list.length - 1)
-    const total = list.reduce((sum, value) => sum + value, 0)
-    if (!(free >= total)) return list
-    // The common width `level`: every chip narrower than it is raised to it,
-    // and the rest keep what they need. Found from the narrowest up.
-    const sorted = list.slice().sort((a, b) => a - b)
-    let level = free / list.length
-    let kept = 0
-    for (let i = sorted.length - 1; i >= 0; --i) {
-        const raised = (free - kept) / (i + 1)
-        if (sorted[i] <= raised) { level = raised; break }
-        kept += sorted[i]
-        level = sorted[i]
-    }
-    return list.map(value => Math.max(value, level))
 }

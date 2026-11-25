@@ -388,7 +388,10 @@ ColumnLayout {
             readonly property bool shown: true
             icon: NotificationService.dndActive ? "󰂛" : "󰂚"
             title: "Do Not Disturb"
-            subtitle: NotificationService.dndActive ? NotificationService.dndLabel : ""
+            // Its end, when it has one ("Until 14:00", "Until Focus ends");
+            // "Until turned off" is what the lit circle says already.
+            subtitle: NotificationService.dndActive && (NotificationService.dndTimed || NotificationService.dndBy === "focus")
+                ? NotificationService.dndLabel : ""
             checked: NotificationService.dndActive
             showChevron: true
             onToggled: value => NotificationService.setDnd(value ? "manual" : "off")
@@ -447,77 +450,42 @@ ColumnLayout {
         }
     }
 
+    // The sliders' tiles (round 24, after the user's reference): one thick
+    // bar with its glyph inside - no title over it, no figure beside it - and
+    // what else the tile leads to as a small glyph at its end. Centred in the
+    // cell, the bar as far from the tile's edges as the pill's round end
+    // leaves it; a taller cell gives it more air, not another form.
+    readonly property real barInset: (Metrics.tileHeight - Metrics.sliderTrackLarge) / 2
+
     Component {
         id: brightnessTile
         ShellCard {
-            id: brightnessCard
             readonly property bool shown: BrightnessService.available
-            implicitHeight: brightnessColumn.implicitHeight + Metrics.spaceLg * 2
-            // Two rows is the least this tile may be pulled to, and a title
-            // line over a slider does not fit in them. So at that size the
-            // slider moves up beside the glyph and the title goes: the
-            // control is what the tile is for, and it is the last thing that
-            // may be cut. Decided on rows, not on the shape's name: a
-            // one-column cell of three rows is "small" too, and it drew the
-            // one-line form centred in 80 px of empty card although the
-            // title, the slider and Night Light fit (QuickLogic.sliderCompact).
-            readonly property bool compact: Quick.sliderCompact(gridH)
-            ColumnLayout {
-                id: brightnessColumn
-                // Centred in the cell, not stretched across it: a layout that
-                // fills its cell hands every spare pixel to whichever child is
-                // itself a layout, which pinned the text to the top of a tall
-                // tile and left a growing band under it. A cell too short
-                // overflows instead, and TileSlot clips it.
+            implicitHeight: Metrics.tileHeight
+            RowLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Metrics.spaceLg
-                anchors.rightMargin: Metrics.spaceLg
-                spacing: Metrics.spaceMd
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Metrics.spaceMd
-                    ShellIcon { glyph: "󰃟"; size: Metrics.iconLg; color: Colors.mutedText }
-                    ShellText { Layout.fillWidth: true; text: "Brightness"; role: "bodyLarge"; visible: !compact }
-                    // The slider comes up into this row when the tile is too
-                    // short for a row of its own.
-                    ShellSlider {
-                        focusOnTab: false
-                        Layout.fillWidth: true
-                        visible: compact
-                        // Named on the slider: the label beside it is a
-                        // sibling, and a screen reader said "slider, 40%".
-                        accessibleName: "Brightness"
-                        value: BrightnessService.value
-                        onMoved: value => BrightnessService.set(value)
-                    }
-                    // Fixed width and even digits: the compact slider beside
-                    // it kept changing length while it was dragged.
-                    ShellText {
-                        Layout.minimumWidth: Metrics.iconXl
-                        horizontalAlignment: Text.AlignRight
-                        text: Math.round(BrightnessService.value * 100) + "%"  // digits: font - beside its own level
-                        role: "small"; muted: true
-                        font.features: { "tnum": 1 }
-                    }
-                    ShellButton {
-                        focusOnTab: false
-                        icon: Icons.nightLight
-                        compact: true
-                        visible: !brightnessCard.compact
-                        variant: NightLightService.mode !== "off" ? "accent" : "ghost"
-                        toolTip: "Night Light"
-                        onClicked: NightLightService.toggle()
-                    }
-                }
+                anchors.leftMargin: root.barInset
+                anchors.rightMargin: Metrics.spaceSm
+                spacing: Metrics.spaceSm
                 ShellSlider {
                     focusOnTab: false
                     Layout.fillWidth: true
-                    visible: !compact
+                    large: true
+                    glyph: "󰃟"
                     accessibleName: "Brightness"
                     value: BrightnessService.value
                     onMoved: value => BrightnessService.set(value)
+                }
+                // Night Light, lit while it is on.
+                ShellButton {
+                    focusOnTab: false
+                    icon: Icons.nightLight
+                    compact: true
+                    variant: NightLightService.mode !== "off" ? "accent" : "ghost"
+                    toolTip: "Night Light"
+                    onClicked: NightLightService.toggle()
                 }
             }
         }
@@ -527,7 +495,7 @@ ColumnLayout {
         id: batteryTile
         ShellCard {
             readonly property bool shown: true
-            implicitHeight: batteryColumn.implicitHeight + Metrics.spaceLg * 2
+            implicitHeight: Metrics.tileHeight
             id: batteryCard
             interactive: true
             hovered: batteryMouse.containsMouse
@@ -542,83 +510,41 @@ ColumnLayout {
             Keys.onSpacePressed: root.openPage("power")
             Accessible.role: Accessible.Button
             Accessible.name: PowerService.hasBattery ? "Battery" : "Power supply"
+            Accessible.description: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateShort
             Accessible.onPressAction: root.openPage("power")
             FocusRing { active: batteryCard.activeFocus; controlRadius: batteryCard.radius }
-            // The same rule as the brightness tile beside it, so the two keep
-            // agreeing at every size: too short for a title over a bar, and
-            // the bar comes up beside the glyph and the title goes.
-            readonly property bool compact: Quick.sliderCompact(gridH)
-            ColumnLayout {
-                id: batteryColumn
-                // Centred in the cell, not stretched across it: a layout that
-                // fills its cell hands every spare pixel to whichever child is
-                // itself a layout, which pinned the text to the top of a tall
-                // tile and left a growing band under it. A cell too short
-                // overflows instead, and TileSlot clips it.
+            // The sliders' bar beside them, shown only: the level is the
+            // fill, charging its green (or the accent, Settings > Power >
+            // Status colors), low the red. The figure stays - it is what this
+            // tile is for; without a battery the plug and what powers it.
+            RowLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Metrics.spaceLg
+                anchors.leftMargin: root.barInset
                 anchors.rightMargin: Metrics.spaceLg
                 spacing: Metrics.spaceMd
-                // The same shape as the brightness tile beside it: one header
-                // line of icon, title and value, then a bar in the slider's
-                // footprint, so the two tiles line up instead of each finding
-                // its own rhythm. The bar itself is the battery's, not the
-                // slider's track: a level is not a control, and the popup and
-                // this tile drew the same level 6 and 8 px thick.
-                // Charging, low (PowerService's, the level from Settings) and
-                // otherwise the tile's muted ink, like the brightness glyph.
-                // Charging is the green or the accent (Settings > Power >
-                // Status colors), and the bar's plain level is the accent as
-                // a fill, as in the battery popup: the teal itself on a light
-                // card was a bar that was not there.
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Metrics.spaceMd
-                    BatteryIcon { size: Metrics.iconLg; color: Colors.mutedText }
-                    ShellText {
-                        text: PowerService.hasBattery ? "Battery" : "Power supply"
-                        role: "bodyLarge"
-                        visible: !compact
-                    }
-                    // The state is the line that gives way, never the title:
-                    // it takes the slack, so it is what elides on a narrow tile.
-                    ShellText {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignRight
-                        text: PowerService.stateShort
-                            + (PowerService.remainingLabel.length ? " · " + PowerService.remainingLabel : "")
-                        role: "small"; muted: true; elide: Text.ElideRight
-                        visible: !compact
-                    }
-                    LevelBar {
-                        Layout.fillWidth: true
-                        visible: compact && PowerService.hasBattery
-                        slim: true
-                        level: PowerService.percent / 100
-                        fillColor: PowerService.charging ? Colors.positiveFill
-                            : PowerService.low ? Colors.danger : Colors.accentFill
-                    }
-                    // The figure as brightness and audio write theirs (round
-                    // 20: dot digits here and the font beside it read as two
-                    // different things).
-                    ShellText {
-                        visible: PowerService.hasBattery
-                        Layout.minimumWidth: Metrics.iconXl
-                        horizontalAlignment: Text.AlignRight
-                        text: PowerService.percent + "%"  // digits: font - beside its own level
-                        role: "small"; muted: true
-                        font.features: { "tnum": 1 }
-                    }
-                }
-                // The volume and brightness sliders' capsule, shown only.
                 LevelBar {
                     Layout.fillWidth: true
-                    visible: !compact && PowerService.hasBattery
+                    visible: PowerService.hasBattery
+                    large: true
+                    glyph: PowerService.icon
                     level: PowerService.percent / 100
                     fillColor: PowerService.charging ? Colors.positiveFill
                         : PowerService.low ? Colors.danger : Colors.accentFill
+                }
+                ShellIcon {
+                    visible: !PowerService.hasBattery
+                    glyph: PowerService.icon
+                    size: Metrics.iconMd
+                    color: Colors.mutedText
+                }
+                ShellText {
+                    Layout.fillWidth: !PowerService.hasBattery
+                    text: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateShort  // digits: font - beside its own level
+                    role: "small"; muted: true
+                    elide: Text.ElideRight
+                    font.features: { "tnum": 1 }
                 }
             }
         }
@@ -678,7 +604,7 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Metrics.spaceLg
+                anchors.leftMargin: Metrics.spaceMd
                 anchors.rightMargin: Metrics.spaceMd
                 spacing: Metrics.spaceMd
                 // One grid row is 30 px: a title over a subtitle does not fit
@@ -688,16 +614,24 @@ ColumnLayout {
                 readonly property var single: DrivesService.drives.length === 1 && DrivesService.phones.length === 0
                     ? DrivesService.drives[0] : null
                 readonly property bool onlyPhone: DrivesService.drives.length === 0 && DrivesService.phones.length === 1
-                ShellIcon {
-                    glyph: drivesRow.single ? DrivesService.icon(drivesRow.single)
-                        : drivesRow.onlyPhone ? DrivesService.phoneIcon() : "󰋊"
-                    size: Metrics.iconMd
-                    color: Colors.accentForeground
+                // The switch tiles' circle, quiet: nothing here is on or off.
+                Rectangle {
+                    Layout.preferredWidth: drivesRow.tight ? Metrics.controlHeightSm - Metrics.spaceXs : Metrics.tileCircle
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius: width / 2
+                    color: Colors.surface2
+                    ShellIcon {
+                        anchors.centerIn: parent
+                        glyph: drivesRow.single ? DrivesService.icon(drivesRow.single)
+                            : drivesRow.onlyPhone ? DrivesService.phoneIcon() : "󰋊"
+                        size: Metrics.iconMd
+                        color: Colors.text
+                    }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    ShellText { Layout.fillWidth: true; text: "Drives"; role: "bodyLarge" }
+                    ShellText { Layout.fillWidth: true; text: "Drives"; font.weight: Typography.semibold }
                     ShellText {
                         Layout.fillWidth: true
                         visible: !drivesRow.tight
@@ -755,21 +689,29 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Metrics.spaceLg
+                anchors.leftMargin: Metrics.spaceMd
                 anchors.rightMargin: Metrics.spaceMd
                 spacing: Metrics.spaceMd
                 // The same rule as the drives tile above it.
                 readonly property bool tight: gridH <= 1
                 readonly property var phone: KdeConnectService.phone
-                ShellIcon {
-                    glyph: phoneRow.phone ? KdeConnectService.deviceIcon(phoneRow.phone) : "󰄜"
-                    size: Metrics.iconMd
-                    color: Colors.accentForeground
+                // The switch tiles' circle, quiet: nothing here is on or off.
+                Rectangle {
+                    Layout.preferredWidth: phoneRow.tight ? Metrics.controlHeightSm - Metrics.spaceXs : Metrics.tileCircle
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius: width / 2
+                    color: Colors.surface2
+                    ShellIcon {
+                        anchors.centerIn: parent
+                        glyph: phoneRow.phone ? KdeConnectService.deviceIcon(phoneRow.phone) : "󰄜"
+                        size: Metrics.iconMd
+                        color: Colors.text
+                    }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    ShellText { Layout.fillWidth: true; text: phoneRow.phone ? phoneRow.phone.name : "Phone"; role: "bodyLarge" }
+                    ShellText { Layout.fillWidth: true; text: phoneRow.phone ? phoneRow.phone.name : "Phone"; font.weight: Typography.semibold }
                     ShellText {
                         Layout.fillWidth: true
                         visible: !phoneRow.tight
@@ -788,77 +730,125 @@ ColumnLayout {
         }
     }
 
+    // A round button of the shortcuts row (round 24): the switch tiles'
+    // circle - filled while `active` - over its name, and no card around it.
+    // A cell one grid row tall keeps the circle alone. What a chip's second
+    // line said (the profile, the screens, Focus's end) is its description.
+    component RoundChip: Item {
+        id: chip
+        property string icon: ""
+        property string title: ""
+        property string subtitle: ""
+        property bool active: false
+        property bool compact: false
+        property bool focusOnTab: false
+        signal clicked()
+        readonly property bool down: chipMouse.pressed && chipMouse.containsMouse
+        readonly property real diameter: compact ? Math.min(Metrics.controlHeightSm, height) : Metrics.controlHeight
+        implicitWidth: Math.max(diameter, label.implicitWidth)
+        implicitHeight: diameter + (compact ? 0 : Metrics.spaceXs + label.implicitHeight)
+        activeFocusOnTab: focusOnTab
+        Keys.onSpacePressed: chip.clicked()
+        Keys.onReturnPressed: chip.clicked()
+        Keys.onEnterPressed: chip.clicked()
+        Accessible.role: Accessible.Button
+        Accessible.name: chip.title
+        Accessible.description: chip.subtitle
+        Accessible.onPressAction: chip.clicked()
+        Rectangle {
+            id: circle
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: chip.diameter
+            height: chip.diameter
+            radius: width / 2
+            color: chip.active ? (chipMouse.containsMouse ? Colors.accentFillHover : Colors.accentFill)
+                : chipMouse.containsMouse ? Colors.surface2Hover : Colors.surface2
+            scale: chip.down ? Effects.pressScaleWide : 1
+            Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+            Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
+            ShellIcon {
+                anchors.centerIn: parent
+                glyph: chip.icon
+                size: Metrics.iconSm
+                color: chip.active ? Colors.accentFillText : Colors.text
+            }
+            FocusRing { active: chip.activeFocus; controlRadius: circle.radius }
+        }
+        ShellText {
+            id: label
+            visible: !chip.compact
+            anchors.top: circle.bottom
+            anchors.topMargin: Metrics.spaceXs
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, chip.width)
+            horizontalAlignment: Text.AlignHCenter
+            text: chip.title
+            role: "small"
+            muted: !chip.active
+            elide: Text.ElideRight
+        }
+        MouseArea {
+            id: chipMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: chip.clicked()
+        }
+    }
+
     Component {
         id: shortcutsTile
         Item {
             readonly property bool shown: true
 
-            // The only tile with no card of its own, so a cell taller than the
-            // chips shows bare panel: they are centred in it rather than
-            // pinned to its top. And they fill the width, because a chip has
-            // no fillWidth of its own and four of them in a one-column panel
-            // were squeezed below their own size.
+            // The only tile with no card of its own: four round buttons,
+            // shared evenly across the cell and centred in it.
             RowLayout {
                 id: chipRow
-                // One grid row is 30 px and a chip is 64: below two rows the
-                // chips go compact rather than being cut off at the cell edge.
+                // One grid row is 30 px: the circles alone, without names.
                 readonly property bool tight: gridH <= 1
-                // Shared as evenly as their words allow: the slack went by
-                // content length, and the last chip ended up 107 px with its
-                // words against the edge beside a 163 px one. Each keeps what
-                // it needs, the narrow ones are raised first, and a wide
-                // enough panel makes them all one width (QuickLogic.chipWidths).
-                readonly property var widths: Quick.chipWidths([powerChip.implicitWidth, themeChip.implicitWidth,
-                                                                displaysChip.implicitWidth, focusChip.implicitWidth],
-                                                               width, spacing)
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Metrics.spaceSm
 
-                ChipButton {
-                    id: powerChip
+                RoundChip {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: chipRow.widths[0]
+                    Layout.preferredWidth: 1
                     compact: chipRow.tight
                     icon: PowerService.profileIcon
                     title: "Power"
                     subtitle: PowerService.profileLabel
                     active: PowerService.profile !== 1
-                    showChevron: true
                     onClicked: root.openPage("power")
                 }
-                ChipButton {
-                    id: themeChip
+                RoundChip {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: chipRow.widths[1]
+                    Layout.preferredWidth: 1
                     compact: chipRow.tight
-                    icon: Colors.dark ? "󰖔" : "󰖙"
+                    // The moon whatever the theme: the circle says whether it
+                    // is on (a sun beside "Dark mode" read as its opposite).
+                    icon: "󰖔"
                     title: "Dark mode"
                     active: Colors.dark
                     onClicked: SettingsService.set("appearance.theme", Colors.dark ? "light" : "dark")
                 }
-                ChipButton {
-                    id: displaysChip
+                RoundChip {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: chipRow.widths[2]
+                    Layout.preferredWidth: 1
                     compact: chipRow.tight
                     icon: Icons.monitor
                     title: "Displays"
                     subtitle: Quickshell.screens.length + " connected"
-                    showChevron: true
-                    leavesPanel: true
                     onClicked: PanelService.open("settings", { page: "displays" })
                 }
-                ChipButton {
-                    id: focusChip
+                RoundChip {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: chipRow.widths[3]
+                    Layout.preferredWidth: 1
                     compact: chipRow.tight
                     icon: Icons.focus
                     title: "Focus"
-                    // "→ 14:25" during a Focus session (FocusLogic.focusLabel);
-                    // no "On"/"Off" under a chip that is lit or not (round 21).
+                    // "→ 14:25" during a Focus session (FocusLogic.focusLabel).
                     subtitle: AdaptiveService.focusActive && AdaptiveService.focusLabel !== "On" ? AdaptiveService.focusLabel : ""
                     active: AdaptiveService.focusActive
                     onClicked: AdaptiveService.setFocus(!AdaptiveService.focusActive)

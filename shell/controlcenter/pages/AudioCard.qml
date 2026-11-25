@@ -23,7 +23,11 @@ ShellCard {
         onClicked: root.openDetails()
     }
     property string tab: "system"
-    implicitHeight: column.implicitHeight + Metrics.spaceLg * 2
+    radius: Metrics.tileRadius
+    // Where a tile's bar starts: as far from the edges as the pill's round
+    // end leaves it (OverviewPage.barInset).
+    readonly property real barInset: (Metrics.tileHeight - Metrics.sliderTrackLarge) / 2
+    implicitHeight: Math.max(Metrics.tileHeight, column.implicitHeight + Metrics.spaceLg * 2)
 
     // The shape of the cell it was given and how many rows tall it is. A card
     // too short for the tabs plus what is under them keeps the volume row -
@@ -89,47 +93,35 @@ ShellCard {
                 chevron: true
                 onClicked: root.openDetails()
             }
-            // The row the brightness tile has (round 20: the two side by side
-            // looked like two different things): the glyph as large, the
-            // slider, the figure right-aligned in even digits. The glyph
-            // mutes.
+            // The bar the brightness tile has (round 24): thick, its glyph
+            // inside - a click on the glyph mutes, and a muted volume's fill
+            // fades - and the way into the audio page as a chevron at its end
+            // while the device row above, which leads there too, is not shown.
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Metrics.spaceMd
-                ShellButton {
-                    focusOnTab: false
-                    toolTip: AudioService.muted ? "Unmute" : "Mute"
-                    icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
-                    variant: "ghost"; compact: true; iconSize: Metrics.iconLg
-                    onClicked: AudioService.toggleMute(AudioService.sink)
-                }
+                // Out to the brightness bar's inset, so the two bars beside
+                // each other start and end alike.
+                Layout.leftMargin: root.barInset - Metrics.spaceLg
+                Layout.rightMargin: root.showsDevice ? 0 : Metrics.spaceSm - Metrics.spaceLg
+                spacing: Metrics.spaceSm
                 ShellSlider {
                     focusOnTab: false
                     Layout.fillWidth: true
+                    large: true
+                    glyph: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
+                    glyphClickable: true
+                    onGlyphClicked: AudioService.toggleMute(AudioService.sink)
+                    dimmed: AudioService.muted
                     accessibleName: "Output volume"
                     value: AudioService.volume
                     enabledState: AudioService.sink !== null
                     onMoved: value => AudioService.setVolume(AudioService.sink, value)
                 }
-                ShellText {
-                    Layout.minimumWidth: Metrics.iconXl
-                    horizontalAlignment: Text.AlignRight
-                    text: Math.round(AudioService.volume * 100) + "%"  // digits: font - beside its own level
-                    role: "small"; muted: true
-                    font.features: { "tnum": 1 }
-                }
-                // The way into the audio page, for the short shape only.
-                //
-                // The device row above carries it at full size and is dropped
-                // here for want of height - which left the small tile with a
-                // mute button, a slider and no way to reach the output list at
-                // all, while the microphone's tile led into its window. A
-                // chevron needs no row of its own.
                 ShellButton {
-                    // Not in the two-row tile, which matches brightness's.
-                    visible: !root.showsDevice && !root.tight
+                    focusOnTab: false
+                    visible: !root.showsDevice
                     icon: Icons.forward
-                    variant: "ghost"; compact: true; iconSize: Metrics.iconSm
+                    variant: "ghost"; compact: true; iconSize: Metrics.iconXs
                     toolTip: "Audio settings"
                     onClicked: root.openDetails()
                 }

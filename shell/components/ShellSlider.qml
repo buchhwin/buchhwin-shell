@@ -120,7 +120,18 @@ Item {
     // tile's own `compact` read in a slider's bindings found this one, and
     // the control center's brightness drew both of its forms (round 20).
     property bool slim: false
-    readonly property real trackHeight: slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
+    // The control center's bar (round 24): thick, with its glyph inside at
+    // the start, where the fill always is - the glyph says what the bar moves,
+    // so no title or figure stands beside it.
+    property bool large: false
+    property string glyph: ""
+    // The glyph as a button of its own (the volume's mute): a click on it is
+    // `glyphClicked`, not a value.
+    property bool glyphClickable: false
+    signal glyphClicked()
+    // A value that is set but not in effect (a muted volume): the fill fades.
+    property bool dimmed: false
+    readonly property real trackHeight: large ? Metrics.sliderTrackLarge : slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
     implicitWidth: Metrics.sliderWidth
     implicitHeight: Math.max(trackHeight, Metrics.sliderHit)
     opacity: enabledState ? 1 : Effects.disabledOpacity
@@ -150,7 +161,22 @@ Item {
             height: parent.height
             radius: parent.radius
             color: mouse.containsMouse && root.enabledState ? Colors.accentFillHover : Colors.accentFill
+            opacity: root.dimmed ? Effects.mutedOpacity : 1
             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+            Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+        }
+
+        // The glyph inside the start of the bar, in the fill's label ink: the
+        // fill never starts narrower than the bar is tall, so it is always
+        // under the glyph.
+        ShellIcon {
+            id: glyphIcon
+            visible: root.glyph.length > 0
+            x: (parent.height - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: root.glyph
+            size: Metrics.iconSm
+            color: Colors.labelOn(fill.color)
         }
 
         // The value's end: a short upright stroke inside the fill, in the
@@ -165,6 +191,8 @@ Item {
                         Math.min(parent.width - parent.height / 2 - width / 2,
                                  parent.width * root.shownRatio - (root.shownRatio >= root.originRatio ? parent.height / 2 : -parent.height / 2) - width / 2))
             color: Colors.labelOn(fill.color)
+            // Not over the glyph at the start of a large bar.
+            visible: !glyphIcon.visible || x > parent.height
             opacity: Effects.mutedOpacity
             Behavior on height { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
         }
@@ -198,5 +226,17 @@ Item {
         // Scrolling a page must not change sliders it passes over: what the
         // slider does not take (`wheel` above) goes on to the scrolling view.
         onWheel: event => { event.accepted = root.wheel(event) }
+    }
+
+    // The glyph's own click, above the bar's.
+    MouseArea {
+        visible: root.glyphClickable && root.glyph.length > 0
+        enabled: root.enabledState
+        x: track.x
+        y: track.y
+        width: track.height
+        height: track.height
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.glyphClicked()
     }
 }

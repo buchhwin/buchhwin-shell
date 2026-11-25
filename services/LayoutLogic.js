@@ -1396,13 +1396,14 @@ const LAUNCHER = {
 // surfaces, one set of operations: the notch and the bar each grew their own
 // copy before this existed, and a third would have been the third bug.
 // A tile that is not in the list is simply not shown; the picker adds it back.
-// In the built-in Default profile's order (round 22): the 1-wide microphone
-// right before the 2-wide fingerprint left half of a row empty in a fresh or
-// reset control center, and a fresh Default differed from the built-in one.
+// In the built-in Default profile's order: the switches two by two, then the
+// two bars and the player across the panel (round 24, after the user's
+// reference - one height for every tile, no half row left empty). The
+// battery is the header's (ControlCenter), and in the picker.
 const QUICK = {
     zone: "quick",
-    defaults: ["wifi", "bluetooth", "vpn", "dnd", "fingerprint", "brightness",
-               "battery", "audio", "media", "microphone", "drives", "phone", "shortcuts"],
+    defaults: ["wifi", "bluetooth", "vpn", "dnd", "microphone", "fingerprint", "brightness",
+               "audio", "media", "drives", "phone", "shortcuts"],
     sizeOf: QuickLogic.size,
     leastOf: QuickLogic.minSize,
     knows: QuickLogic.isKnown

@@ -85,6 +85,12 @@ Singleton {
     readonly property int controlHeightSm: 30
     readonly property int rowHeight: 48
     readonly property int tileHeight: 72
+    // The control center's tiles (round 24, after the user's reference): one
+    // rounding for every tile, the pill's at a standard tile's height, and on
+    // a switch tile the state is a filled circle around its glyph, as tall as
+    // the tile less the gap the pill's round end leaves around it.
+    readonly property real tileRadius: pillRadius(tileHeight)
+    readonly property int tileCircle: tileHeight - spaceMd * 2
     // The colour picker's loupe: a circle of magnified screen with the pixel
     // under the crosshair in its middle. The zoom is also the size one pixel
     // is drawn at, which is what the outline in the middle measures.
@@ -178,6 +184,9 @@ Singleton {
     // never under sliderHit tall.
     readonly property int sliderTrack: 24
     readonly property int sliderTrackCompact: 16
+    // The control center's sliders: a bar thick enough to carry its glyph
+    // inside, so no title or figure is needed beside it.
+    readonly property int sliderTrackLarge: controlHeight
     readonly property int sliderStroke: 3
     readonly property int sliderHit: 24
     // A bar widget's level meter (volume, the system meters): thin, and not

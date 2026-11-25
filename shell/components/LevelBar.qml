@@ -13,8 +13,12 @@ Item {
     // read in this item's bindings (`visible: compact`) found this one, and
     // the control center's battery showed both of its bars.
     property bool slim: false
+    // The control center's thick bar with its glyph inside (ShellSlider's
+    // `large` and `glyph`), for the battery tile beside the sliders.
+    property bool large: false
+    property string glyph: ""
     implicitWidth: Metrics.sliderWidth
-    implicitHeight: slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
+    implicitHeight: large ? Metrics.sliderTrackLarge : slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
 
     Rectangle {
         anchors.fill: parent
@@ -22,11 +26,20 @@ Item {
         radius: Metrics.pillRadius(height)
         color: Colors.track
         Rectangle {
+            id: fill
             readonly property real share: Math.max(0, Math.min(1, root.level))
-            width: share > 0 ? Math.max(parent.height, parent.width * share) : 0
+            width: share > 0 || root.glyph.length > 0 ? Math.max(parent.height, parent.width * share) : 0
             height: parent.height
             radius: parent.radius
             color: root.fillColor
+        }
+        ShellIcon {
+            visible: root.glyph.length > 0
+            x: (parent.height - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: root.glyph
+            size: Metrics.iconSm
+            color: Colors.labelOn(fill.color)
         }
     }
 }

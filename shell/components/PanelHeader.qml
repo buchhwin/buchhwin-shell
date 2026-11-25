@@ -42,6 +42,10 @@ RowLayout {
     // Shortcuts shows where it sits now. Empty for none.
     property string shortcut: ""
     default property alias actions: actionSlot.data
+    // In the title's place, when the panel's first line is not a name (the
+    // control center's time, round 24). The title is not drawn then.
+    property alias leading: leadSlot.data
+    property bool showLeading: leadSlot.children.length > 0
     signal backPressed()
 
     spacing: Metrics.spaceSm
@@ -86,8 +90,20 @@ RowLayout {
         compact: true
         onClicked: root.backPressed()
     }
+    RowLayout {
+        id: leadSlot
+        visible: root.showLeading
+        spacing: Metrics.spaceSm
+    }
+    // The title's width while the leading items stand in its place: a layout
+    // grows no wider than what is in it.
+    Item {
+        Layout.fillWidth: true
+        visible: root.showLeading
+    }
     ColumnLayout {
         Layout.fillWidth: true
+        visible: !root.showLeading
         spacing: Metrics.spaceXxs
         ShellText {
             // Wrap: a dialog's title can be an event's, which is as long

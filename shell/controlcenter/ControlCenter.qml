@@ -7,6 +7,7 @@ import qs.shell.components
 import "pages"
 import "../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../services/quick/QuickLogic.js" as Quick
+import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // Super+O control center: quick tiles, sliders, media, audio and status chips
 // with detail pages for network, Bluetooth, audio, DND, power, drives and tray.
@@ -134,6 +135,21 @@ ShellPanel {
             visible: !root.corner || root.page.length > 0
             showBack: root.page.length > 0
             onBackPressed: root.page = ""
+            // On the overview the time stands where a name would (round 24,
+            // after the user's reference): the notch's own, bold and a little
+            // let through - one item, so it can later travel between the two.
+            showLeading: root.page.length === 0
+            leading: DigitText {
+                objectName: "quickClock"
+                Layout.alignment: Qt.AlignVCenter
+                text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+                color: Colors.text
+                opacity: Effects.notchClockGlass
+                pixelSize: Typography.headlineSize
+                weight: Typography.bold
+                bold: true
+                letterSpacing: Typography.pillClockTracking
+            }
             title: root.page === "network" ? "Network"
                 : root.page === "bluetooth" ? "Bluetooth"
                 : root.page === "audio" ? "Audio"
@@ -142,10 +158,28 @@ ShellPanel {
                 : root.page === "drives" ? "Drives"
                 : root.page === "tray" ? "Background apps" : "Control center"
 
+            // The battery at the top right: its drawing, and the figure as
+            // long as no battery tile on the panel shows it.
+            RowLayout {
+                visible: root.page.length === 0 && PowerService.hasBattery
+                Layout.rightMargin: Metrics.spaceSm
+                spacing: Metrics.spaceXs
+                ShellText {
+                    visible: LayoutService.quickTypes.indexOf("battery") < 0
+                    text: PowerService.percent + "%"  // digits: font - beside its own level
+                    role: "small"
+                    muted: true
+                    font.features: { "tnum": 1 }
+                }
+                BatteryIcon { size: Metrics.iconMd }
+            }
+            // The bar's own glyph for the background apps (WidgetRegistry's
+            // "tray"): the 3x3 dots beside the arrange button's 2x2 read as
+            // one thing twice.
             ShellButton {
                 focusOnTab: false
                 visible: root.page.length === 0 && TrayService.items.length > 0
-                icon: Icons.apps; variant: "ghost"; iconSize: Metrics.iconMd
+                icon: "󰍜"; variant: "ghost"; iconSize: Metrics.iconMd
                 toolTip: "Background apps"
                 onClicked: root.page = "tray"
             }

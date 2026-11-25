@@ -13,12 +13,12 @@ ShellRoot {
     Component.onCompleted: {
         // ---- defaults ------------------------------------------------------
         const fresh = L.defaultQuick()
-        T.eq(types(fresh).length, 13, "every tile is on a fresh panel")
+        T.eq(types(fresh).length, 12, "every tile but the battery (the header's) is on a fresh panel")
         T.eq(types(fresh)[0], "wifi", "Wi-Fi comes first")
-        // Round 22: the built-in Default profile's order - the microphone
-        // after media, not before the wide fingerprint tile (half a row empty).
-        T.eq(types(fresh), ["wifi", "bluetooth", "vpn", "dnd", "fingerprint", "brightness", "battery", "audio", "media",
-                            "microphone", "drives", "phone", "shortcuts"], "in the built-in Default profile's order")
+        // Round 24: the built-in Default profile's order - the switches two
+        // by two, then the bars and the player across the panel.
+        T.eq(types(fresh), ["wifi", "bluetooth", "vpn", "dnd", "microphone", "fingerprint", "brightness", "audio", "media",
+                            "drives", "phone", "shortcuts"], "in the built-in Default profile's order")
         T.ok(types(fresh).every(type => Q.isKnown(type)), "every default tile is in the catalogue")
         T.eq(fresh.quick.map(pill => pill.items.length), types(fresh).map(() => 1), "one tile per pill")
 
@@ -69,9 +69,10 @@ ShellRoot {
         T.eq(Q.label("nonsense"), "nonsense", "an unknown type is its own name")
         T.eq(Q.isKnown("phone"), true, "the phone tile is known")
         T.eq(Q.isKnown("nonsense"), false, "and nonsense is not")
-        T.eq([Q.size("fingerprint"), Q.size("wifi")], [{ w: 2, h: 2 }, { w: 1, h: 2 }],
+        T.eq([Q.size("brightness"), Q.size("wifi")], [{ w: 2, h: 2 }, { w: 1, h: 2 }],
              "where a tile starts in the grid: the whole row or half of it")
-        T.eq(Q.size("media").h, 5, "a card that draws more starts taller")
+        T.eq(["fingerprint", "battery", "audio", "media"].map(type => Q.size(type).h), [2, 2, 2, 2],
+             "every tile starts at one height")
         T.eq(Q.size("nothing"), { w: 1, h: 2 }, "an unknown type starts as a plain tile")
         // The stored tiles carry it, and a corner drag changes it.
         const q = L.defaultQuick()
@@ -122,16 +123,6 @@ ShellRoot {
         T.eq(Q.watches(undefined, true), { phone: false, fingerprint: false }, "no tiles known")
 
         // ---- what a tile draws at its size -----------------------------------
-        // Rows decide, not the shape's name: one column of three rows is
-        // "small" like one of two, and the brightness and battery tiles drew
-        // their one-line form in it with 80 px of empty card around it.
-        T.eq(Q.sliderCompact(3), false, "a slider tile of three rows has its title line")
-        T.eq(Q.sliderCompact(2), true, "two rows hold one line: the slider comes up beside the glyph")
-        T.eq(Q.sliderCompact(1), true, "and so does one")
-        T.eq(Q.sliderCompact(5), false, "a tall tile is never compact")
-        T.eq(Q.sliderCompact(undefined), true, "an unknown height is the smallest")
-        T.eq([Q.size("brightness").h, Q.size("battery").h].map(Q.sliderCompact), [false, false],
-             "where both start, they show their titles")
         T.eq(Q.audioParts("small", 3), { tabs: false, device: true }, "a one-column audio tile of three rows has its device")
         T.eq(Q.audioParts("small", 2), { tabs: false, device: false }, "two rows: the volume and the way to the page")
         T.eq(Q.audioParts("wide", 2), { tabs: false, device: false }, "wide and short: the same")
@@ -146,19 +137,6 @@ ShellRoot {
         T.eq(Q.settingsPage("constructor"), "", "an unknown page too, inherited names included")
         T.eq(Q.pageAfterEscape("network"), "", "Escape on a detail page goes back to the overview")
         T.eq(Q.pageAfterEscape(""), null, "and on the overview it is not the page's to take")
-
-        // ---- chips sharing a row -----------------------------------------------
-        // The control center's four at its default width: Power, Dark mode,
-        // Displays and Focus need 160, 137, 160 and 106 of 600 px.
-        T.eq(Q.chipWidths([160, 137, 160, 106], 600, 8), [160, 137, 160, 119],
-             "the narrowest is raised first, nobody gets less than it needs")
-        T.eq(Q.chipWidths([160, 137, 160, 106], 840, 8), [204, 204, 204, 204], "with room, one width for all")
-        T.eq(Q.chipWidths([160, 137, 160, 106], 400, 8), [160, 137, 160, 106],
-             "a row too short keeps the needs, and the layout shrinks them")
-        T.eq(Q.chipWidths([100, 100], 208, 8), [100, 100], "exactly enough room")
-        T.eq(Q.chipWidths([], 600, 8), [], "no chips")
-        const shared = Q.chipWidths([160, 137, 160, 106], 600, 8)
-        T.eq(shared.reduce((sum, value) => sum + value, 0) + 3 * 8, 600, "the shares fill the row")
 
         T.finish("QuickTest")
     }

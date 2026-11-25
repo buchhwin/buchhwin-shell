@@ -56,6 +56,12 @@ ShellCard {
     signal clicked()
     property bool clickOpens: false
 
+    // The cover in a short card keeps the air every other tile has around
+    // its glyph rather than filling the card from edge to edge (a one-row
+    // control center tile is 72 px, the cover's own size).
+    readonly property real coverSide: tight ? Math.min(Metrics.coverSize, Metrics.tileCircle, Math.max(Metrics.iconXl, height - Metrics.spaceMd * 2))
+        : Metrics.coverSize
+
     // Nothing playing: the empty state the media popup shows, in the middle
     // of the card, rather than a grey cover, "Nothing playing" and three
     // transport buttons that cannot do anything.
@@ -86,20 +92,21 @@ ShellCard {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Metrics.spaceLg
-        anchors.rightMargin: Metrics.spaceLg
+        // A short card's cover sits as a switch tile's circle does: as far
+        // from the left as from the top and the bottom.
+        anchors.leftMargin: root.tight && !root.idle ? Math.max(Metrics.spaceSm, (Math.min(root.height, Metrics.tileHeight) - root.coverSide) / 2) : Metrics.spaceLg
+        anchors.rightMargin: root.tight ? Metrics.spaceSm : Metrics.spaceLg
         spacing: Metrics.spaceMd
 
         // The same stop for the keys as what is playing below: the card's
         // click opens the media popup with nothing playing too.
+        // Nothing playing is the note, dim, and no words (round 24: as little
+        // text as possible; the popup it opens says the rest).
         EmptyState {
             id: idleState
             Layout.fillWidth: true
             visible: root.idle
-            // A short card has room for the two lines, not for the glyph.
-            icon: root.tight ? "" : "󰎆"
-            title: "Nothing playing"
-            description: "Music and videos show up here"
+            icon: "󰎆"
             property bool focusOnTab: false
             readonly property bool available: root.clickOpens
             activeFocusOnTab: focusOnTab && root.clickOpens
@@ -108,8 +115,7 @@ ShellCard {
             Keys.onSpacePressed: root.clicked()
             Accessible.role: Accessible.Button
             Accessible.ignored: !root.clickOpens
-            Accessible.name: title
-            Accessible.description: description
+            Accessible.name: "Nothing playing"
             Accessible.onPressAction: if (root.clickOpens) root.clicked()
         }
 
@@ -124,8 +130,8 @@ ShellCard {
             // picture sat inside a rounded frame. This card is drawn on two
             // surfaces, so it was the same corner wrong twice.
             Rectangle {
-                Layout.preferredWidth: Metrics.coverSize
-                Layout.preferredHeight: Metrics.coverSize
+                Layout.preferredWidth: root.coverSide
+                Layout.preferredHeight: root.coverSide
                 radius: Metrics.radiusInner
                 color: Colors.surface2
                 RoundedImage {

@@ -59,6 +59,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: root.row ? Qt.AlignLeft : Qt.AlignHCenter
                 horizontalAlignment: root.row ? Text.AlignLeft : Text.AlignHCenter
+                // A dim glyph alone is an empty state too (round 24).
+                visible: text.length > 0
                 text: root.title
                 role: root.row ? "bodyLarge" : "body"
                 muted: !root.row

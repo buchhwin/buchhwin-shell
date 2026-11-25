@@ -83,6 +83,16 @@ ArrangeItem {
         }
     }
 
+    // Every tile of the control center wears the switch tiles' round ends
+    // (Metrics.tileRadius, round 24), whatever it is - a slider, the player,
+    // a desktop widget - so the grid reads as one family of pills.
+    Binding {
+        target: tile.item
+        property: "radius"
+        value: Metrics.tileRadius
+        when: slot.surface === "quick" && tile.item !== null && tile.item.radius !== undefined
+    }
+
     Wiggle {
         id: wiggle
         index: slot.slotIndex
