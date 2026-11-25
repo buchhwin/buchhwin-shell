@@ -137,6 +137,13 @@ ShellRoot {
             // screen of the machine it was exported on.
             T.eq([profile.configVersion, profile.groups, profile.screens], [2, [], []], profile.id + " ships flat, without screens")
             T.ok(profile.widgets.every(widget => widget.screen === "*"), profile.id + "'s widgets are for any screen")
+            // Round 24: the quick panel and the dashboard ship at their
+            // automatic size (0, measured from their cards); the sizes the
+            // user dragged stay theirs.
+            T.eq([settings.quickWidth, settings.quickHeight, settings.dashboardWidth, settings.dashboardHeight], [0, 0, 0, 0],
+                 profile.id + "'s quick panel and dashboard size themselves")
+            T.ok(!profile.dock || profile.dock.pins.every(pin => pin.charAt(0) === "@"),
+                 profile.id + "'s dock pins only stand-ins, never this machine's apps")
             T.ok(profile.modes === undefined, profile.id + " has no modes")
             T.eq(["autoProfile", "autoModeDesk", "autoModeRoad", "autoModeBattery"].filter(key => settings[key] !== undefined), [],
                  profile.id + " carries none of the automatic mode's settings")
@@ -146,7 +153,7 @@ ShellRoot {
         const nothing = L.sanitizeBuiltinProfile(rawNothing, "nothing")
         T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")
         T.eq(rawNothing.settings.appearance.look, "nothing", "in the Nothing look")
-        T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["pill", "click"], "with the Pill notch's options")
+        T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["notch", "click"], "with the notch the user set, opened by a click")
         T.ok(rawNothing.notch.collapsed.length > 0 && rawNothing.notch.expanded.some(pill => pill.items[0].type === "volumeLevel"),
              "and its strip and overview")
         T.ok(nothing.dock !== undefined && nothing.dock.pins.length > 0, "it ships its dock")
@@ -181,14 +188,16 @@ ShellRoot {
         // through sanitizeDock and into the layout; one without has none and
         // gets the default dock. Since round 23 buchhwin ships its dock too
         // (the user's own, with the stand-in pins only - the apps it pins are
-        // this machine's); Default carries none.
+        // this machine's), and since round 24 Default (the user's dock, hidden
+        // until the edge).
         T.ok(raw.dock !== undefined && raw.dock.pins.every(pin => pin.charAt(0) === "@"), "buchhwin ships its dock with stand-in pins")
-        T.eq(rawDefault.dock, undefined, "Default ships no dock")
+        T.ok(rawDefault.dock !== undefined && rawDefault.dock.pins.every(pin => pin.charAt(0) === "@"), "Default ships its dock with stand-in pins")
+        T.eq([rawDefault.settings.dock.enabled, rawDefault.settings.dock.visibility], [true, "hidden"], "on, hidden until the edge")
         const withDock = L.sanitizeBuiltinProfile({ desktopMode: "notch", dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }],
                                                                                  pins: ["@files", "x.desktop"] } }, "z")
         T.eq(withDock.dock.pins, ["@files", "x"], "a shipped dock keeps its pins (as the dock writes them, without .desktop)")
         T.eq(L.applyBuiltinLayout(L.sanitize({}), withDock).dock.pins, ["@files", "x"], "and the layout takes it")
-        T.eq(L.applyBuiltinLayout(L.sanitize({}), L.sanitizeBuiltinProfile(rawDefault, "default")).dock, L.defaultDock(),
+        T.eq(L.applyBuiltinLayout(L.sanitize({}), L.sanitizeBuiltinProfile({ desktopMode: "notch" }, "z")).dock, L.defaultDock(),
              "a profile without one gets the default dock")
         T.eq(L.sanitizeBuiltinProfile({ desktopMode: "notch", defaultApps: { terminal: "../evil.desktop", files: "x" } }, "y").defaultApps,
              {}, "a default app is a desktop id or nothing")
@@ -344,7 +353,7 @@ ShellRoot {
             T.eq(LayoutService.removeProfile("buchhwin"), false, "the service refuses to remove it")
             // The sandbox's first start: Default in use, with its shipped desktop.
             T.eq([LayoutService.activeProfile, SettingsService.value("appearance.panelOpacity")],
-                 ["default", 0.88], "a first start shows Default's panels at 0.88")
+                 ["default", 1], "a first start shows Default's opaque panels")
             T.eq(LayoutService.desktopMode, LayoutService.builtinProfiles["default"].desktop.desktopMode,
                  "and its shipped desktop mode")
             T.eq(L.desktopOf(LayoutService.config, "default").widgets, [], "without widgets")
@@ -356,7 +365,7 @@ ShellRoot {
             // Every shipped setting this shell knows is one SettingsService
             // takes: the right type and an allowed value. Otherwise applying
             // the profile logs a "rejected setting" per key and skips it.
-            for (const shippedName of ["buchhwin", "nothing"]) {
+            for (const shippedName of ["default", "buchhwin", "nothing"]) {
                 const leaves = P.settingLeaves(LayoutService.builtinProfiles[shippedName].settings, Paths.home)
                 const refused = Object.keys(leaves).filter(path => {
                     const fallback = SettingsService.defaultOf(path)

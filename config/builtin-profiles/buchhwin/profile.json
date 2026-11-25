@@ -456,7 +456,7 @@
       "iconTheme": "",
       "fontFamily": "Inter Variable",
       "monoFontFamily": "JetBrains Mono",
-      "accent": "#50a6e2",
+      "accent": "#e25a50",
       "animationMode": "full",
       "fontScale": 1,
       "cursorTheme": "macOS",
@@ -472,7 +472,7 @@
       "panelScrim": true,
       "panelColor": "#000000",
       "blurStrength": 0.5,
-      "animationPreset": "bouncy",
+      "animationPreset": "snappy",
       "windowAnimation": "gnomed",
       "workspaceAnimation": "slide",
       "windowRadius": 16,
@@ -492,7 +492,7 @@
       "osd": true,
       "quickWidth": 0,
       "quickHeight": 0,
-      "dashboardWidth": 897,
+      "dashboardWidth": 0,
       "dashboardHeight": 0,
       "launcherWidth": 520,
       "launcherStyle": "simple",
@@ -513,7 +513,7 @@
       "bodyRadius": 12,
       "size": "large",
       "bodyPadding": 19,
-      "shape": "pill",
+      "shape": "notch",
       "collapsedWidth": 0,
       "expandedWidth": 700,
       "expandedHeight": 0,
@@ -532,6 +532,7 @@
       "slideshow": false,
       "intervalMinutes": 15,
       "order": "sequential",
+      "pickerStyle": "strip",
       "slideshowSource": "all",
       "slideshowFolder": ""
     },
@@ -547,13 +548,17 @@
       "suppressGames": true,
       "suppressSharing": true,
       "fullscreenExceptions": "Wfica",
-      "sounds": true
+      "sounds": false
     },
     "emoji": {
       "tone": 0
     },
     "timer": {
       "sound": true
+    },
+    "display": {
+      "colorFilter": "grayscale",
+      "colorFilterOn": false
     },
     "launcher": {
       "fileSearch": true,
@@ -633,10 +638,6 @@
     "calendar": {
       "enabled": true,
       "hintMinutes": 15
-    },
-    "display": {
-      "colorFilter": "grayscale",
-      "colorFilterOn": false
     }
   },
   "defaultApps": {
