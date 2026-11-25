@@ -2,20 +2,6 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import org.kde.plasma.workspace.calendar as PlasmaCalendar
-import org.kde.plasma.PimCalendars
-import org.kde.kitemmodels
-// This import is where every shell log's "QSettings::value: Empty key passed"
-// comes from (the line before "Configuration Loaded", and in each QML test
-// that imports qs.services): akonadi_quick_plugin links KPim6AkonadiWidgets,
-// which links KF6XmlGui, and XmlGui's language-override routine
-// (KDEPrivate::initializeLanguages, klanguageoverridesrc) runs as the library
-// is loaded and asks QSettings for an empty key. A bare ShellRoot with only
-// this import prints it (probed 16./17.10., kxmlgui 6.31); nothing of ours
-// uses QSettings. Harmless, and not ours to silence: the import costs about
-// 0.4 MB and 5-10 ms, too little for a lazy split. The backend below is
-// another matter (see `wanted`).
-import org.kde.akonadi as Akonadi
 import qs.theme
 import "calendar/CalendarLogic.js" as Logic
 import "calendar/EventDraftLogic.js" as Draft
@@ -97,7 +83,7 @@ Singleton {
     readonly property int visibleCalendarCount: calendarRows.filter(row => row.selectable && hiddenIds.indexOf(row.id) < 0).length
 
     // disabled | sandbox | loading | ok | unavailable
-    readonly property string status: Logic.status(enabled, sandboxed, calendarRows.length, timedOut)
+    readonly property string status: Logic.status(enabled, sandboxed, calendarRows.length, timedOut || backendBroken)
 
     readonly property var todayEvents: {
         const unused = revision
@@ -795,7 +781,7 @@ Singleton {
         hintEvents = []
     }
     function sampleHint() {
-        if (hintTrackers === 0 || !enabled || sandboxed) return
+        if (hintTrackers === 0 || !enabled || sandboxed || backendBroken) return
         hintNext.stop()
         if (LockStateService.locked) {
             hintAfterLock = true
@@ -847,163 +833,31 @@ Singleton {
         function onLockedChanged() { if (!LockStateService.locked) root.sampleHint() }
     }
 
+    // The KDE side (calendar/CalendarBackend.qml) is named by its path, not as
+    // a type: a type named here, built or not, is compiled with this singleton
+    // at every start (pitfall 163), and with it the four KDE modules it
+    // imports - a system without one of them (Fedora's plasma-workspace) lost
+    // the whole shell over its calendar (round 24). The path is set the first
+    // time the backend is wanted and kept (LazyLoader compiles on setSource),
+    // and `active` follows it, so it is never active before its component.
+    readonly property bool backendWanted: enabled && !sandboxed && wanted
+    property bool backendNamed: false
+    onBackendWantedChanged: {
+        if (!backendWanted) return
+        backendNamed = true
+        // Built in the same call when it can be (a file loads
+        // synchronously); asked a turn later, once that is over.
+        Qt.callLater(checkBackend)
+    }
     LazyLoader {
         id: backend
-        active: root.enabled && !root.sandboxed && root.wanted
-
-        Scope {
-            id: scope
-            property alias todayCalendar: todayCalendar
-            property alias viewCalendar: viewCalendar
-            property var rows: []
-            property var writableIds: []
-
-            function eventsOn(calendar, date) {
-                return Logic.fromEventData(calendar.daysModel.eventsForDate(Logic.startOfDay(date)))
-            }
-
-            function update() {
-                todayCalendar.daysModel.update()
-                viewCalendar.daysModel.update()
-            }
-
-            // Today's lists anew, once per day: from the day clock (with the
-            // time of its own tick) and from a jump of the wall clock (now),
-            // whichever notices the new day first.
-            property string shownDay: Logic.dayKey(new Date())
-            function newDay(at) {
-                if (!Logic.dayChanged(shownDay, at)) return
-                shownDay = Logic.dayKey(at)
-                root.revision++
-                todayCalendar.today = at
-                todayCalendar.resetToToday()
-                viewCalendar.today = at
-            }
-
-            Component.onCompleted: root.checkWriter()
-
-            function readRows() {
-                const result = []
-                for (let i = 0; i < rowObjects.count; ++i) {
-                    const row = rowObjects.objectAt(i)
-                    if (row) result.push({ id: row.collectionId, name: row.name, icon: row.iconName,
-                                           level: row.kDescendantLevel, selectable: row.isEnabled })
-                }
-                rows = result
-            }
-
-            // Every selectable calendar is shown unless hidden in the settings.
-            function applySelection() {
-                let changed = false
-                for (let i = 0; i < rowObjects.count; ++i) {
-                    const row = rowObjects.objectAt(i)
-                    if (!row || !row.isEnabled) continue
-                    const wanted = root.hiddenIds.indexOf(row.collectionId) < 0
-                    if (row.isChecked !== wanted) {
-                        pimCalendars.setChecked(row.collectionId, wanted)
-                        changed = true
-                    }
-                }
-                if (changed) pimCalendars.saveConfig()
-            }
-
-            PlasmaCalendar.EventPluginsManager {
-                id: plugins
-                enabledPlugins: ["pimevents"]
-            }
-
-            SystemClock {
-                id: dayClock
-                precision: SystemClock.Hours
-                enabled: WallClock.ticking
-                readonly property string day: Logic.dayKey(date)
-                onDayChanged: scope.newDay(date)
-            }
-
-            PlasmaCalendar.Calendar {
-                id: todayCalendar
-                today: new Date()
-                displayedDate: new Date()
-                days: 7
-                weeks: 6
-                firstDayOfWeek: 1
-                Component.onCompleted: daysModel.setPluginsManager(plugins)
-            }
-
-            PlasmaCalendar.Calendar {
-                id: viewCalendar
-                today: new Date()
-                displayedDate: new Date(root.viewYear, root.viewMonth, 1)
-                days: 7
-                weeks: 6
-                firstDayOfWeek: 1
-                Component.onCompleted: daysModel.setPluginsManager(plugins)
-            }
-
-            Connections {
-                target: todayCalendar.daysModel
-                function onAgendaUpdated(updatedDate) { revisionTimer.restart() }
-            }
-            Connections {
-                target: viewCalendar.daysModel
-                function onAgendaUpdated(updatedDate) { revisionTimer.restart() }
-            }
-            Timer {
-                id: revisionTimer
-                interval: 50
-                onTriggered: root.revision++
-            }
-
-            PimCalendarsModel { id: pimCalendars }
-
-            // Calendars that accept new events (read-only Akonadi collection list).
-            Instantiator {
-                id: writableObjects
-                model: Akonadi.CollectionComboBoxModel {
-                    mimeTypeFilter: [Akonadi.MimeTypes.calendar]
-                    accessRightsFilter: Akonadi.Collection.CanCreateItem
-                }
-                delegate: QtObject {
-                    required property var collectionId
-                }
-                onObjectAdded: writableTimer.restart()
-                onObjectRemoved: writableTimer.restart()
-            }
-            Timer {
-                id: writableTimer
-                interval: 100
-                onTriggered: {
-                    const ids = []
-                    for (let i = 0; i < writableObjects.count; ++i) {
-                        const row = writableObjects.objectAt(i)
-                        if (row && Number(row.collectionId) > 0) ids.push(Number(row.collectionId))
-                    }
-                    scope.writableIds = ids
-                }
-            }
-
-            Instantiator {
-                id: rowObjects
-                model: KDescendantsProxyModel { model: pimCalendars }
-                delegate: QtObject {
-                    required property int collectionId
-                    required property string name
-                    required property string iconName
-                    required property bool isChecked
-                    required property bool isEnabled
-                    required property int kDescendantLevel
-                }
-                onObjectAdded: rowsTimer.restart()
-                onObjectRemoved: rowsTimer.restart()
-            }
-            Timer {
-                id: rowsTimer
-                interval: 100
-                onTriggered: {
-                    scope.readRows()
-                    scope.applySelection()
-                }
-            }
-        }
+        source: root.backendNamed ? Qt.resolvedUrl("calendar/CalendarBackend.qml") : ""
+        active: source.length > 0 && root.backendWanted
     }
+    // Wanted with nothing built: a KDE module of the backend is not there.
+    // The calendar is "unavailable" at once rather than after the 15-s wait,
+    // and stays so for this shell (Qt does not install a module meanwhile);
+    // doctor.sh names the package.
+    property bool backendBroken: false
+    function checkBackend() { if (backendWanted && !backend.item && !backend.loading) backendBroken = true }
 }

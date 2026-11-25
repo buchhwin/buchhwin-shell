@@ -59,10 +59,13 @@ for distro in fedora arch; do
   check "$distro: --minimal leaves the applications out" '[[ $minimal != *brave-browser* ]]'
   check "$distro: the default run has the applications" '[[ $out == *brave-browser* ]]'
   check "$distro: --minimal says what it left out" '[[ $minimal == *"--minimal:"* ]]'
-  # services/CalendarService.qml imports org.kde.plasma.PimCalendars, and
-  # without it the shell does not load: "only what the shell needs" has it.
-  check "$distro: --minimal installs kdepim-addons, which the calendar service cannot load without" \
+  # The calendar's backend imports org.kde.plasma.PimCalendars and
+  # org.kde.plasma.workspace.calendar: without them it shows no events, and
+  # the calendar is part of the shell, so "only what the shell needs" has them.
+  check "$distro: --minimal installs kdepim-addons, the calendar's PimCalendars module" \
     '[[ $minimal == *" kdepim-addons "* ]]'
+  check "$distro: --minimal installs plasma-workspace, the calendar's Plasma calendar module" \
+    '[[ $minimal == *" plasma-workspace "* ]]'
 
   skipped=$("$script" --distro "$distro" --skip-apps)
   check "$distro: --skip-apps leaves the applications out" '[[ $skipped != *brave-browser* ]]'
@@ -290,7 +293,7 @@ for package in pipewire-audio pipewire-pulse qt6-imageformats bluez xdg-desktop-
   check "Arch installs $package" 'grep -qx "$package" <<<"$arch_list"'
 done
 for package in qt6-qtimageformats bluez xdg-desktop-portal-gtk google-noto-color-emoji-fonts xdg-user-dirs \
-  network-manager-applet plasma-nm alacritty; do
+  network-manager-applet plasma-nm alacritty kdepim-runtime pciutils tuned-ppd python3-akonadi-server; do
   check "Fedora installs $package" 'grep -qx "$package" <<<"$fedora_list"'
 done
 # ---- --skip-fonts ------------------------------------------------------------

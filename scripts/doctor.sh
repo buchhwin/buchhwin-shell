@@ -186,16 +186,19 @@ if command -v gtk-launch >/dev/null 2>&1; then
 else
   missing gtk-launch "gtk-launch (default apps without a launcher of their own and app shortcuts do nothing; $(distro_install_hint "$distro" "$(package_for gtk3 gtk3)"))"
 fi
-# The QML modules services/CalendarService.qml imports. Without any one of
-# them the service fails to load and takes the whole shell with it, so each
-# is required: PimCalendars (kdepim-addons), the Plasma calendar
+# The QML modules the calendar's backend imports (services/calendar/
+# CalendarBackend.qml): PimCalendars (kdepim-addons), the Plasma calendar
 # (plasma-workspace), KItemModels and Akonadi (merkuro pulls it in; on Fedora
-# akonadi-server ships it). The package for the hint differs per distribution.
+# akonadi-server ships it). The package for the hint differs per
+# distribution. Until round 24 they were imports of CalendarService itself,
+# and one missing took the whole shell with it (Fedora 44 without
+# plasma-workspace); the backend is a file loaded on demand now, so a missing
+# one costs the calendar alone - said, and the run still passes.
 while IFS='|' read -r module label package; do
   if [[ -d $qt6_dir/qml/$module ]]; then
     printf 'ok       %s QML module (%s)\n' "$label" "${module//\//.}"
   else
-    missing "qml:${module//\//.}" "$label QML module ${module//\//.} (the shell does not load without it; $(distro_install_hint "$distro" "$package"))" required
+    missing "qml:${module//\//.}" "$label QML module ${module//\//.} (no calendar events without it; $(distro_install_hint "$distro" "$package"))"
   fi
 done <<MODULES
 org/kde/plasma/PimCalendars|KDE PIM calendar|kdepim-addons
@@ -210,12 +213,25 @@ if [[ -r $qt6_dir/plugins/plasmacalendarplugins/pimevents.so ]]; then
 else
   missing calendar-plugin "KDE calendar plugin pimevents (dashboard events stay empty; $(distro_install_hint "$distro" kdepim-addons))"
 fi
+# Akonadi's resources: the local calendar it makes on its first start (the
+# "defaultcalendar" first-run entry) and the Google, CalDAV and iCal ones
+# Merkuro adds. Fedora's merkuro does not pull them in, and without them
+# Akonadi runs with no calendar at all - the dashboard said "KDE calendars
+# are unavailable" while it ran (round 24).
+share_dir=${BUCHHWIN_SHARE_DIR:-/usr/share}
+if [[ -r $share_dir/akonadi/agents/icalresource.desktop ]]; then
+  printf 'ok       Akonadi calendar resources (kdepim-runtime)\n'
+else
+  missing akonadi-resources "Akonadi calendar resources (no calendar to show or set up; $(distro_install_hint "$distro" kdepim-runtime))"
+fi
 # The Python bindings only write events, and Arch does not package
 # them - optional, and where nobody packages them nothing is missing.
+# Fedora's are python3-akonadi-server (AkonadiCore) and
+# python3-akonadi-calendar, which bring PySide6 and the KF6 ones.
 if python3 -c 'import AkonadiCore' >/dev/null 2>&1; then
   printf 'ok       Akonadi Python bindings (writing calendar events)\n'
 elif [[ $distro == fedora ]]; then
-  missing akonadi-python "Akonadi Python bindings (writing events unavailable; $(distro_install_hint fedora "python3-kf6-kcoreaddons python3-kf6-kcalendarcore"))"
+  missing akonadi-python "Akonadi Python bindings (writing events unavailable; $(distro_install_hint fedora "python3-akonadi-server python3-akonadi-calendar"))"
 else
   printf 'note     Akonadi Python bindings are not packaged for %s: events are shown, not written\n' "${distro:-this system}"
 fi

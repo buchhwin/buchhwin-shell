@@ -45,13 +45,23 @@ packages=(
   python3-dbus python3-gobject python3-pillow
   # KDE pieces the session reuses instead of carrying its own
   xdg-desktop-portal-kde polkit-kde kf6-kwallet
-  # services/CalendarService.qml imports org.kde.akonadi (akonadi-server
-  # ships it) and org.kde.plasma.PimCalendars (kdepim-addons); without either
-  # the service fails to load and takes the shell with it, so neither is an
-  # extra: nothing else here pulls them in, and --minimal left both out.
-  # merkuro is where the shell sends you to set calendars up (Settings >
-  # Calendar, "Open in Merkuro").
-  akonadi-server kdepim-addons merkuro
+  # The calendar (services/calendar/CalendarBackend.qml) imports
+  # org.kde.akonadi (akonadi-server ships it), org.kde.plasma.PimCalendars
+  # (kdepim-addons) and org.kde.plasma.workspace.calendar (plasma-workspace):
+  # nothing else here pulls them in. kdepim-runtime holds Akonadi's
+  # resources - the local calendar it makes on its first start, Google,
+  # CalDAV - and Fedora's merkuro does not require it: without it Akonadi ran
+  # with no calendar at all (round 24's Fedora VM). merkuro is where the
+  # shell sends you to set calendars up (Settings > Calendar, "Open in
+  # Merkuro"). Until round 24 a missing module took the whole shell down;
+  # now it costs the calendar alone, and they stay here because the
+  # dashboard's calendar is part of the shell, not an extra.
+  akonadi-server kdepim-addons plasma-workspace kdepim-runtime merkuro
+  # lspci, which Settings > About reads the graphics card from (a minimal
+  # Fedora has no pciutils), and the power profiles' D-Bus service
+  # (net.hadess.PowerProfiles), which Fedora's tuned provides through
+  # tuned-ppd: without it the profile controls are hidden
+  pciutils tuned-ppd
   # what the font step itself needs: fc-cache/fc-list and an unpacker.
   # bsdtar is not on every Fedora, unzip is the fallback that must exist.
   fontconfig unzip
@@ -71,7 +81,9 @@ extras=(
   sddm                        # the login screen theme (the display manager is
                               # NOT switched; system-install.sh --use-sddm does
                               # that, on purpose and separately)
-  python3-kf6-kcoreaddons python3-kf6-kcalendarcore  # writing calendar events
+  # writing calendar events (scripts/calendar-helper.py: AkonadiCore and
+  # PySide6, which these two bring with the KF6 bindings they need)
+  python3-akonadi-server python3-akonadi-calendar
   cmatrix cava                # terminal extras
 )
 

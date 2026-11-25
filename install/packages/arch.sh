@@ -60,11 +60,14 @@ packages=(
   # KDE pieces the session reuses instead of carrying its own; kwallet-pam
   # opens the wallet at the SDDM login (scripts/session-init.sh hands it on)
   xdg-desktop-portal-kde polkit-kde-agent kwallet kwallet-pam
-  # services/CalendarService.qml imports org.kde.akonadi (akonadi, which
-  # merkuro pulls in) and org.kde.plasma.PimCalendars (kdepim-addons, which
-  # nothing here depends on); without either the service fails to load and
-  # takes the shell with it, so neither is an extra here.
-  merkuro kdepim-addons
+  # The calendar (services/calendar/CalendarBackend.qml) imports
+  # org.kde.akonadi (akonadi, which merkuro pulls in, with kdepim-runtime's
+  # resources), org.kde.plasma.PimCalendars (kdepim-addons, which nothing
+  # here depends on) and org.kde.plasma.workspace.calendar (plasma-workspace,
+  # which plasma-nm and xdg-desktop-portal-kde pull in; named for the
+  # module). Until round 24 a missing one took the whole shell down; now it
+  # costs the calendar alone, which is part of the shell, not an extra.
+  merkuro kdepim-addons plasma-workspace
   # what the font step itself needs: fc-cache/fc-list and an unpacker
   fontconfig unzip
 )

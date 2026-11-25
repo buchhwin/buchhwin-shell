@@ -19,6 +19,11 @@ set -euo pipefail
 # no home, a network of its own - a bwrap, say).
 #
 #   tests/ci-load-services.sh [SECONDS]     how long the services run (15)
+#
+# BUCHHWIN_LOAD_CALENDAR=1 (where the package list is installed) also
+# compiles the calendar's KDE side, services/calendar/CalendarBackend.qml:
+# the service loads it by its path on demand, never in a sandbox, so its
+# imports are checked nowhere else before a session.
 if [[ ${GITHUB_ACTIONS:-} != true && ${BUCHHWIN_LOAD_ISOLATED:-0} != 1 ]]; then
   printf 'ci-load-services: refusing outside CI - the services would reach this machine'"'"'s system bus.\n' >&2
   printf 'Set BUCHHWIN_LOAD_ISOLATED=1 only inside a sandbox of its own.\n' >&2
@@ -44,7 +49,13 @@ done
 {
   printf 'import QtQuick\nimport Quickshell\nimport qs.services\nimport qs.theme\n\nScope {\n'
   for name in "${singletons[@]}"; do printf '    readonly property var load%s: %s\n' "$name" "$name"; done
-  printf '    Component.onCompleted: console.info("SERVICES LOADED: %d")\n}\n' "${#singletons[@]}"
+  printf '    Component.onCompleted: {\n'
+  printf '        console.info("SERVICES LOADED: %d")\n' "${#singletons[@]}"
+  if [[ ${BUCHHWIN_LOAD_CALENDAR:-0} == 1 ]]; then
+    printf '        const calendar = Qt.createComponent(Qt.resolvedUrl("services/calendar/CalendarBackend.qml"))\n'
+    printf '        console.info("CALENDAR BACKEND: " + (calendar.status === Component.Ready ? "compiled" : calendar.errorString()))\n'
+  fi
+  printf '    }\n}\n'
 } > "$root/__load__.qml"
 
 # A private session bus; no compositor, no display, no Hyprland. The helpers
@@ -64,6 +75,11 @@ problems=$(grep -v 'stderr: ' "$output" | grep -E "$failures") || problems=""
 if ! grep -q "SERVICES LOADED: ${#singletons[@]}" "$output"; then
   cat "$output"
   printf 'ci-load-services: the services did not load (quickshell exited %d)\n' "$status" >&2
+  exit 1
+fi
+if [[ ${BUCHHWIN_LOAD_CALENDAR:-0} == 1 ]] && ! grep -q 'CALENDAR BACKEND: compiled' "$output"; then
+  grep -A3 'CALENDAR BACKEND' "$output" || true
+  printf 'ci-load-services: the calendar backend did not compile\n' >&2
   exit 1
 fi
 if [[ -n $problems ]]; then

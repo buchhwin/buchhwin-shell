@@ -62,6 +62,9 @@ for module in org/kde/plasma/PimCalendars org/kde/plasma/workspace/calendar org/
   mkdir -p "$qt6/qml/$module"
 done
 mkdir -p "$qt6/plugins/plasmacalendarplugins" && : > "$qt6/plugins/plasmacalendarplugins/pimevents.so"
+# Akonadi's calendar resources (kdepim-runtime), under BUCHHWIN_SHARE_DIR.
+share="$sandbox/share"
+mkdir -p "$share/akonadi/agents" && : > "$share/akonadi/agents/icalresource.desktop"
 home="$sandbox/home"
 mkdir -p "$home/.config/xdg-desktop-portal"
 printf '[preferred]\norg.freedesktop.impl.portal.Secret=kwallet\n' > "$home/.config/xdg-desktop-portal/buchhwin-shell-portals.conf"
@@ -77,7 +80,7 @@ doctor() {
   local release=$1; shift
   rc=0
   out=$(env -i PATH="$bin" HOME="$home" XDG_CONFIG_HOME="$home/.config" BUCHHWIN_QT6_DIR="$qt6" \
-          BUCHHWIN_OS_RELEASE="$os/$release" BUS="$bus_all" "$@" bash "$project_dir/scripts/doctor.sh" 2>&1) || rc=$?
+          BUCHHWIN_SHARE_DIR="$share" BUCHHWIN_OS_RELEASE="$os/$release" BUS="$bus_all" "$@" bash "$project_dir/scripts/doctor.sh" 2>&1) || rc=$?
 }
 has() { grep -qF -- "$1" <<<"$out"; }
 
@@ -108,14 +111,20 @@ tesseract_stub
 # An Arch derivative is Arch here (the installers still refuse it).
 doctor cachyos
 check 'CachyOS gets Arch'"'"'s checks and hints' 'has "ok       checkupdates" && has "sudo pacman -S pipewire-audio"'
-check 'and nothing of Fedora'"'"'s' '! grep -qiE "dnf|python3-kf6" <<<"$out"'
+check 'and nothing of Fedora'"'"'s' '! grep -qiE "dnf|python3-akonadi" <<<"$out"'
 
 # Fedora: its own update tools and package names.
 doctor fedora
 check 'Fedora looks for dnf5 and Discover' 'has "ok       dnf5" && has "ok       plasma-discover"'
 check 'and names its pipewire package' 'has "sudo dnf install pipewire-utils"'
 check 'and the Akonadi Python bindings it packages' \
-  'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-kf6-kcoreaddons python3-kf6-kcalendarcore)"'
+  'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-akonadi-server python3-akonadi-calendar)"'
+check 'and finds the calendar resources' 'has "ok       Akonadi calendar resources (kdepim-runtime)"'
+rm "$share/akonadi/agents/icalresource.desktop"
+doctor fedora
+check 'Akonadi without its resources is said, with kdepim-runtime' \
+  'has "missing  Akonadi calendar resources (no calendar to show or set up; sudo dnf install kdepim-runtime)" && [[ $rc -eq 0 ]]'
+: > "$share/akonadi/agents/icalresource.desktop"
 
 # A system nobody knows: no other system's commands, only package names.
 doctor gentoo
@@ -140,7 +149,10 @@ check 'a missing alacritty fails the run' '[[ $rc -ne 0 ]] && has "missing  alac
 stub alacritty
 rm -r "$qt6/qml/org/kde/akonadi"
 doctor arch
-check 'a missing QML module fails the run' '[[ $rc -ne 0 ]] && has "missing  Akonadi QML module org.kde.akonadi"'
+# The calendar's modules cost the calendar alone since the backend is a
+# file loaded on demand (round 24): said, and the run passes.
+check 'a missing calendar QML module is said and does not fail the run' \
+  '[[ $rc -eq 0 ]] && has "missing  Akonadi QML module org.kde.akonadi (no calendar events without it; sudo pacman -S merkuro)"'
 mkdir -p "$qt6/qml/org/kde/akonadi"
 
 # Strict (a machine the whole list was installed on): every missing line

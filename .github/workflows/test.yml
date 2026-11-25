@@ -10,11 +10,16 @@
 #     is root. The suite runs as an unprivileged user.
 #   * Hyprland needs `XDG_RUNTIME_DIR`, even for `--verify-config`.
 #   * The QML tests load the services they test, and through ErrorLog
-#     `CalendarService`, which imports four KDE PIM QML modules. Without them
-#     every QML test fails with "Type ErrorLog unavailable", which says
-#     nothing about the real cause. Every service at once is loaded by
-#     tests/ci-load-services.sh, after the suite; the panels under shell/
-#     are not, because their windows need a compositor.
+#     `CalendarService`. Until round 24 it imported four KDE PIM QML modules,
+#     and this job installed them on their own - which hid that Fedora's
+#     package list lacked one (plasma-workspace) and the shell did not load
+#     on a fresh install. The calendar's KDE side is a file loaded on demand
+#     now (services/calendar/CalendarBackend.qml), and this job installs none
+#     of it: the suite here is also the proof that the shell loads without
+#     them. The Arch job installs the whole list and compiles that file.
+#     Every service at once is loaded by tests/ci-load-services.sh, after the
+#     suite; the panels under shell/ are not, because their windows need a
+#     compositor.
 #
 # The repositories installed below are the ones `install/bootstrap.sh` adds,
 # because the last step checks that every package name it hands out exists -
@@ -59,8 +64,7 @@ jobs:
           dnf -y install \
             hyprland quickshell \
             git jq zsh python3 python3-pillow tar findutils diffutils which gzip procps-ng \
-            qt6-qtdeclarative-devel dbus-daemon \
-            plasma-workspace kdepim-addons akonadi-server kf6-kitemmodels
+            qt6-qtdeclarative-devel dbus-daemon
 
       - uses: actions/checkout@v5
         with:
@@ -251,7 +255,8 @@ jobs:
             set -eux
             cd "'"$GITHUB_WORKSPACE"'"
             export XDG_RUNTIME_DIR=/tmp/xdg-ci LANG=C.UTF-8 GITHUB_ACTIONS=true
-            tests/ci-load-services.sh
+            # The list is installed here: the calendar's KDE side compiles.
+            BUCHHWIN_LOAD_CALENDAR=1 tests/ci-load-services.sh
           '
 
       - name: What doctor.sh finds on the installed list
