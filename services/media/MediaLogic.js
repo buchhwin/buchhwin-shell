@@ -191,15 +191,23 @@ function coverCommand(coverDir, file, url, sweep) {
 }
 
 // ---- the track change in the notch -----------------------------------------
-// A new title is announced once it has held for a moment, not the moment it
-// arrives: a browser's player changes its title for every video the pointer
-// rests on (YouTube's hover previews), and the notch showed each of them. How
-// long it has to hold: `settle` after a quiet spell, `burst` when titles have
-// been coming quicker than that - a run of previews, a playlist being
-// skipped through - so the run ends before anything shows.
-function trackHold(sinceLastChange, settle, burst) {
-    const since = Number(sinceLastChange)
-    return isFinite(since) && since >= 0 && since < burst ? burst : settle
+// A new title is announced at once - only a short wait gathers its artist and
+// cover (Metrics.notchTrackGather) - and not for a browser.
+// A browser's player: YouTube and the like, a new video for every click and a
+// preview for every hover. The notch announces no track of theirs (round 24,
+// the user: only music players); the media card, the player and the keys
+// still show and control everything. Told by the bus name (Chrome and
+// Chromium's org.mpris.MediaPlayer2.chromium.instanceN, Plasma's browser
+// integration), the identity ("Google Chrome") or the desktop entry, letters
+// and digits only.
+var BROWSERS = ["chromium", "chrome", "brave", "firefox", "librewolf", "vivaldi", "opera", "msedge",
+                "microsoftedge", "epiphany", "plasmabrowserintegration"]
+
+function browserPlayer(player) {
+    if (!player) return false
+    const bus = String(player.dbusName || "").replace(/^org\.mpris\.MediaPlayer2\./, "").replace(/\.instance.*$/, "")
+    const names = [bus, player.identity, player.desktopEntry].map(normalize).filter(name => name.length)
+    return names.some(name => BROWSERS.some(browser => name.indexOf(browser) >= 0))
 }
 
 // Whether the held title is announced: something is playing and has a name.

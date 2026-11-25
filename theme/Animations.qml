@@ -178,6 +178,9 @@ Singleton {
     readonly property int confirmTimeout: 4000
     readonly property int notchContentDelay: Math.round(110 * factor)
     readonly property int notchContentFade: Math.round(190 * factor)
+    // A track that follows one on show changes in place: its words and cover
+    // fade out and in again over this, the notch staying open.
+    readonly property int notchTrackSwap: Math.round(160 * factor)
     readonly property int notchMorph: travel(260)
     // 5 at the designed pace, scaled like the other springs.
     readonly property var notchSpringParams: Logic.spring("notch", speed, preset)

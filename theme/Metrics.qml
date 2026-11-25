@@ -459,12 +459,11 @@ Singleton {
     // a value you already know you changed, and shorter than a notification,
     // which you may have to read.
     readonly property int notchTrackTimeout: 3200
-    // How long a new title has to hold before it is announced, and the burst
-    // window: titles that follow each other faster than this (a browser's
-    // hover previews, a playlist skipped through) wait the whole window
-    // (MediaLogic.trackHold). Waits, not motion: not scaled.
-    readonly property int notchTrackSettle: 2500
-    readonly property int notchTrackBurst: 6000
+    // How long a new title waits before it is shown: just long enough for its
+    // artist and cover, which a player sends one by one, to come with it
+    // (round 24; it waited 2.5 s, 6 s while titles came fast). A wait, not
+    // motion: not scaled.
+    readonly property int notchTrackGather: 200
     // The ears follow Settings > Appearance > Shell corners like every other
     // corner (7 and 14 at the designed 20): a square shell with a round notch
     // read as two themes. The collapsed body's own radius is a setting of the

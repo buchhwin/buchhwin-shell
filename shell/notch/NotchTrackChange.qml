@@ -12,15 +12,18 @@ import "../../services/media/MediaLogic.js" as Media
 //
 // It watches the title rather than the player's state: pause and resume are
 // not a new track, and announcing them would make the notch flicker every time
-// somebody taps space. And it announces a title once it has held for a moment
-// while something plays (MediaLogic.trackHold, announceTrack): a browser
-// changes its player's title for every video the pointer rests on, and the
-// notch used to show each of YouTube's hover previews by name.
+// somebody taps space. A new title shows at once - after a short gather
+// (Metrics.notchTrackGather), so its artist and cover, which a player sends
+// one by one, come with it - and only while something plays
+// (MediaLogic.announceTrack). While tracks are skipped through, the display
+// on show stays open and the next one takes its place (NotchDisplayContent
+// fades the words and cover over). A browser's player (YouTube and the like,
+// MediaLogic.browserPlayer) is never announced; the media card and the
+// player still show it (round 24, the user).
 QtObject {
     id: announcer
 
     readonly property string title: MprisService.title
-    readonly property string artist: MprisService.artist
     // The focused screen at the moment the track is announced, as the OSD
     // and the popups take it (round 22). It was the screen of the last panel
     // opened - a monitor the user had left, or one without a notch, where
@@ -31,43 +34,67 @@ QtObject {
     // time the session comes up.
     property bool armed: false
     property bool showing: false
-    // When the title last changed (ms), for the burst window.
-    property real lastChangeAt: 0
+    // What is on show, taken when the gather ends, so a skip changes the
+    // title, the artist and the cover together.
+    property string shownTitle: ""
+    property string shownArtist: ""
+    property string shownArt: ""
 
-    readonly property bool inNotch: showing && title.length > 0
+    readonly property bool inNotch: showing && shownTitle.length > 0
         && NotchService.takesDisplay("media", screenName)
 
     function publish() {
         NotchService.setDisplay("media", screenName, inNotch ? {
             kind: "media",
             icon: MprisService.playing ? Icons.play : Icons.pause,
-            iconSource: MprisService.artUrl,
-            title: title,
-            subtitle: artist
+            iconSource: shownArt,
+            title: shownTitle,
+            subtitle: shownArtist
         } : null)
+    }
+
+    function take() {
+        shownTitle = MprisService.title
+        shownArtist = MprisService.artist
+        shownArt = MprisService.artUrl
+        publish()
     }
 
     property Connections watcher: Connections {
         target: MprisService
         function onTitleChanged() {
-            // A title shown is taken down with its track; the new one waits.
-            announcer.showing = false
-            hide.stop()
-            const now = Date.now()
-            const hold = Media.trackHold(now - announcer.lastChangeAt, Metrics.notchTrackSettle, Metrics.notchTrackBurst)
-            announcer.lastChangeAt = now
-            settle.stop()
-            if (!announcer.armed || !announcer.title.length || LockStateService.locked) return
-            settle.interval = hold
-            settle.restart()
+            gather.stop()
+            if (!announcer.armed || LockStateService.locked) return
+            // Nothing to name, or a browser's: what is on show goes.
+            if (!announcer.title.length || Media.browserPlayer(MprisService.active)) {
+                hide.stop()
+                announcer.showing = false
+                return
+            }
+            gather.restart()
         }
+        // The artist and the cover of the track on show, arriving after it
+        // (a remote cover is fetched first): taken in place.
+        function onArtistChanged() { if (announcer.showing && !gather.running) announcer.take() }
+        function onArtUrlChanged() { if (announcer.showing && !gather.running) announcer.take() }
+        function onPlayingChanged() { if (announcer.showing) announcer.publish() }
     }
 
-    property Timer settle: Timer {
+    property Timer gather: Timer {
+        interval: Metrics.notchTrackGather
         onTriggered: {
-            if (LockStateService.locked || !Media.announceTrack(MprisService.playing, announcer.title)) return
-            const focused = PanelService.focusedScreen()
-            announcer.screenName = focused ? focused.name : ""
+            // Paused, the next title is not news; the one on show is stale.
+            if (LockStateService.locked || !Media.announceTrack(MprisService.playing, announcer.title)
+                    || Media.browserPlayer(MprisService.active)) {
+                hide.stop()
+                announcer.showing = false
+                return
+            }
+            if (!announcer.showing) {
+                const focused = PanelService.focusedScreen()
+                announcer.screenName = focused ? focused.name : ""
+            }
+            announcer.take()
             announcer.showing = true
             hide.restart()
         }
@@ -87,7 +114,7 @@ QtObject {
         target: LockStateService
         function onLockedChanged() {
             if (!LockStateService.locked) return
-            settle.stop()
+            gather.stop()
             hide.stop()
             announcer.showing = false
         }
@@ -99,5 +126,4 @@ QtObject {
     }
 
     onInNotchChanged: publish()
-    onTitleChanged: publish()
 }
