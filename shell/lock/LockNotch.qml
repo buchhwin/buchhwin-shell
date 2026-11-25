@@ -6,17 +6,22 @@ import qs.shell.components
 import "../notch" as NotchParts
 import "../../services/notch/NotchLogic.js" as NotchLogic
 import "../../services/lock/LockLogic.js" as LockLogic
+import "../../services/dock/DockLogic.js" as DockLogic
 
 // The lock screen's notch: where the desktop's notch is, in its size and its
 // shape (attached with its ears, or the floating pill - which is also what a
-// profile with a bar or with neither gets), and where the password goes.
+// profile with a bar or with neither gets, and a screen notch.screens leaves
+// out), and where the password goes.
 //
 // It says everything in signs and nothing in words. Closed it is the notch
 // with one glyph in it: a lock, the fingerprint while the reader waits, the
 // key while the security key asks for its PIN or its touch. On the screen
 // that takes the input it opens with the first key (or a click on it) and
 // draws a dot per character in its middle. A wrong password is those dots
-// shaking, a finger or a key that was refused the glyph shaking. The one
+// shaking, a finger or a key that was refused the glyph shaking (with motion
+// Reduced or Off they flash in the danger colour instead). Something else
+// that went wrong - no PAM, no key found - is the glyph in the warning colour
+// while it holds; a key the lock does not ask now is its switch so. The one
 // thing told in a figure is a locked account's minutes (pam_faillock): the
 // right password fails for that long, and nothing else would say why.
 //
@@ -32,7 +37,11 @@ Item {
     // 0 → 1 as the lock screen comes in (LockFace.topIn).
     property real entrance: 1
 
-    readonly property bool attached: LockLogic.notchAttached(lockState.desktopMode, SettingsService.value("notch.shape"))
+    // Attached only on a screen the desktop's notch stands on (notch.screens,
+    // as NotchService.notchScreens); a pill on the others.
+    readonly property bool onNotchScreen: !screenName.length
+        || DockLogic.screensFor(SettingsService.value("notch.screens"), lockState.screenNames).indexOf(screenName) >= 0
+    readonly property bool attached: onNotchScreen && LockLogic.notchAttached(lockState.desktopMode, SettingsService.value("notch.shape"))
     readonly property real sizeScale: NotchLogic.sizeScale(NotchLogic.sizeName(SettingsService.value("notch.size")))
     readonly property int restHeight: Math.round(NotchLogic.bodySize(SettingsService.value("notch.bodyHeight"),
                                                                      NotchLogic.BODY_HEIGHT, Metrics.notchHeight) * sizeScale)
@@ -53,14 +62,14 @@ Item {
     readonly property int dotCount: Math.min(length, Metrics.lockDotLimit)
     readonly property real dotsShift: dotsOffset.x
     onTypedLengthChanged: if (typedLength > 0) heldLength = 0
-    onShowsInputChanged: if (!showsInput) { shake.stop(); dotsOffset.x = 0; heldLength = 0; wanted = false }
+    onShowsInputChanged: if (!showsInput) { shake.stop(); dotsOffset.x = 0; heldLength = 0; wanted = false; refused = false }
     Connections {
         target: root.lockState
         // Before the password is cleared (LockScreen counts the shake first).
         function onShaking(dots) {
             if (!root.showsInput) return
-            if (!Animations.motionEnabled) { dotsOffset.x = 0; return }
             root.heldLength = dots
+            if (!Animations.motionEnabled) { dotsOffset.x = 0; root.flash(); return }
             shake.restart()
         }
         // A finger or a key that was refused has no dots to shake: its glyph does.
@@ -68,11 +77,28 @@ Item {
         function onStatusIsErrorChanged() { if (root.lockState.statusIsError && root.length === 0) root.nudge() }
     }
     function nudge() {
-        if (showsInput && Animations.motionEnabled) glyphShake.restart()
+        if (!showsInput) return
+        if (Animations.motionEnabled) glyphShake.restart()
+        else flash()
     }
+    // Reduced and Off: no shake, the refused dots (or the glyph) in the danger
+    // colour for a moment instead.
+    property bool refused: false
+    function flash() {
+        refused = true
+        refusedRest.restart()
+    }
+    Timer {
+        id: refusedRest
+        interval: Animations.lockRefusedFlash
+        onTriggered: { root.refused = false; root.heldLength = 0 }
+    }
+    // Something went wrong that is not a lockout (no PAM, no key found, a
+    // refused finger or key): the glyph in the warning colour while it holds.
+    readonly property bool alert: showsInput && lockState.statusIsError && lockedMinutes < 0
 
     // A locked account's minutes, or -1 (LockLogic.lockoutMinutes).
-    readonly property int lockedMinutes: showsInput ? LockLogic.lockoutMinutes(lockState.status) : -1
+    readonly property int lockedMinutes: showsInput ? lockState.lockoutLeft : -1
     // Open: something is typed or checked, the account is locked, or the
     // notch was clicked. The reader and the key open nothing - their glyph in
     // the closed notch says who is asking.
@@ -161,7 +187,8 @@ Item {
             glyph: root.showsInput && root.lockState.keyStage ? Icons.securityKey
                 : root.showsInput && root.lockState.fingerprintStage ? "󰈷" : Icons.lock
             size: Metrics.iconSm
-            color: root.lockState.busy ? Colors.notchSubtleText : Colors.notchMutedText
+            color: root.refused ? Colors.dangerOnDark : root.alert ? Colors.warningOnDark
+                : root.lockState.busy ? Colors.notchSubtleText : Colors.notchMutedText
             transform: Translate { id: glyphOffset }
             Behavior on opacity { enabled: !keyBreath.running; NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
         }
@@ -214,7 +241,7 @@ Item {
                     width: Metrics.lockDot
                     height: width
                     radius: width / 2
-                    color: Colors.notchText
+                    color: root.refused ? Colors.dangerOnDark : Colors.notchText
                     scale: 0
                     Component.onCompleted: scale = 1
                     Behavior on scale {
@@ -254,11 +281,14 @@ Item {
         // The security key's way in and out, at the right end of an open
         // notch while nothing is typed: the lock while the key asks (to the
         // password, as Escape), the key after it (the key once more). Only on
-        // a lock with a key.
+        // a lock with a key. A key the lock does not ask now (few PIN tries,
+        // two wrong PINs, tries unread: keyNotice) is its glyph in the warning
+        // colour, and takes no click.
         Rectangle {
             id: keySwitch
             objectName: "keySwitch"
             readonly property bool leaving: root.lockState.keyStage
+            readonly property bool held: !leaving && !root.lockState.keyOffered && root.lockState.keyNotice.length > 0
             anchors.right: parent.right
             anchors.rightMargin: Metrics.spaceXs
             anchors.verticalCenter: parent.verticalCenter
@@ -266,7 +296,7 @@ Item {
             height: width
             radius: width / 2
             color: keyMouse.containsMouse ? Colors.lockButtonHover : "transparent"
-            opacity: root.open && root.typedLength === 0 && !root.lockState.busy && (leaving || root.lockState.keyOffered) ? 1 : 0
+            opacity: root.open && root.typedLength === 0 && !root.lockState.busy && (leaving || held || root.lockState.keyOffered) ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
@@ -274,11 +304,12 @@ Item {
                 anchors.centerIn: parent
                 glyph: keySwitch.leaving ? Icons.lock : Icons.securityKey
                 size: Metrics.iconSm
-                color: Colors.notchMutedText
+                color: keySwitch.held ? Colors.warningOnDark : Colors.notchMutedText
             }
             MouseArea {
                 id: keyMouse
                 anchors.fill: parent
+                enabled: !keySwitch.held
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: keySwitch.leaving ? root.lockState.leaveKey() : root.lockState.useKey()

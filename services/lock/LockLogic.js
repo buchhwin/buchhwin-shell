@@ -53,6 +53,28 @@ function lockoutMinutes(status) {
     return found ? Number(found[1]) : 0
 }
 
+// The minutes still left of a lockout: `minutes` as PAM said them
+// (lockoutMinutes), `since` the wall clock when it said so and `now` the
+// current minute (WallClock.minute), both in ms. One fewer at every minute's
+// boundary after `since`, never below 0; -1 and 0 stay as they are (no
+// lockout, a lockout without a number).
+function lockoutLeft(minutes, since, now) {
+    if (!(minutes > 0)) return minutes
+    var passed = Math.floor(Number(now) / 60000) - Math.floor(Number(since) / 60000)
+    if (!isFinite(passed)) return minutes
+    return Math.max(0, minutes - Math.max(0, passed))
+}
+
+// What a key adds to the password: its text without control characters. Delete
+// gives "\x7f" and Ctrl+letter a C0 code, none of which anybody means to type
+// and none of which shows as a dot that differs; C1 (0x80-0x9f) neither.
+function typedText(text) {
+    return Array.from(String(text || "")).filter(function (c) {
+        var code = c.codePointAt(0)
+        return code >= 32 && !(code >= 127 && code <= 159)
+    }).join("")
+}
+
 // The typed password is drawn on one screen only. Every screen's lock surface
 // shares one buffer and one PAM conversation (LockScreen), and the field used
 // to draw that buffer everywhere: typing on one monitor put the password's

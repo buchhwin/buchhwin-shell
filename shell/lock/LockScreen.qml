@@ -72,7 +72,9 @@ Scope {
             // shape (LockNotch): the same read, the same "only what it needs".
             const profile = parsed && parsed.profiles && typeof parsed.profiles === "object"
                 ? parsed.profiles[parsed.activeProfile] : null
-            desktopMode = LayoutLogic.desktopModeName(profile && typeof profile === "object" ? profile.desktopMode : "")
+            // `mode` is the field's name before v3, as LayoutLogic reads it.
+            desktopMode = LayoutLogic.desktopModeName(profile && typeof profile === "object"
+                ? (profile.desktopMode !== undefined ? profile.desktopMode : profile.mode) : "")
             // The shell writes the file while the screen is locked (a mode
             // switch on docking), mostly without touching this section, and
             // a new array rebuilt every block on every screen, the rolling
@@ -96,6 +98,12 @@ Scope {
     property bool submitPending: false
     property string status: ""
     property bool statusIsError: false
+    // A locked account's minutes as they run down (LockLogic.lockoutLeft):
+    // counted on the shell's minute clock from when PAM said them; at 0 the
+    // lockout is over and its sign goes.
+    property double lockoutSince: 0
+    readonly property int lockoutLeft: Logic.lockoutLeft(Logic.lockoutMinutes(status), lockoutSince, WallClock.minute.getTime())
+    onLockoutLeftChanged: if (lockoutLeft === 0 && Logic.lockoutMinutes(status) > 0) { status = ""; statusIsError = false }
     property int shakes: 0
     // A rejected attempt, with the length of what was typed - said before the
     // buffer is cleared, so the dots that were wrong are the ones that shake.
@@ -204,7 +212,10 @@ Scope {
 
     function type(text) {
         if (busy || unlocking) return
-        password += text
+        // Never a control character (Delete's "\x7f", Ctrl+letter).
+        const typed = Logic.typedText(text)
+        if (!typed.length) return
+        password += typed
         if (!statusIsError && !fingerprintStage && !keyStage) {
             status = ""
             if (fingerprint === "ended") fingerprint = ""
@@ -390,7 +401,8 @@ Scope {
             return
         }
         status = next.text
-        statusIsError = next.action === "refused"
+        // "No key found" (a click asked for it) is a sign too, as a refusal.
+        statusIsError = next.action === "refused" || next.text.length > 0
         // A refusal stays readable for a moment before the reader speaks;
         // otherwise the usual start follows a turn later, outside
         // PamContext's own signal.
@@ -488,6 +500,8 @@ Scope {
                     }
                     root.keyAsked = true
                     root.keyPin = true
+                    // A prompt after an answer takes the next one.
+                    root.busy = false
                     root.status = "Then touch the key"
                     root.statusIsError = false
                 } else if (keyEvent === "touch") {
@@ -505,6 +519,11 @@ Scope {
                 if (root.submitPending) {
                     root.submitPending = false
                     respond(root.password)
+                } else if (root.busy) {
+                    // A second prompt after the answer (a second factor): the
+                    // field takes the next answer instead of waiting for good.
+                    root.busy = false
+                    root.password = ""
                 }
             } else if (event.length && !root.passwordOnly) {
                 root.fingerprintStage = event !== "ended"
@@ -515,6 +534,8 @@ Scope {
                 if (Logic.passwordInstead(root.fingerprintStage, root.submitPending, root.mainService, root.passwordService))
                     Qt.callLater(root.passwordNow)
             } else if (message.length) {
+                // pam_faillock's "(9 minutes left …)" counts from now too.
+                root.lockoutSince = Date.now()
                 root.status = message
                 root.statusIsError = messageIsError
                 root.pamMessages = root.pamMessages.concat([message])
@@ -541,6 +562,7 @@ Scope {
             } else {
                 root.password = ""
                 root.statusIsError = true
+                root.lockoutSince = Date.now()
                 root.status = next.text
                 restartTimer.restart()
             }

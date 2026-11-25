@@ -127,6 +127,9 @@ Singleton {
     readonly property int shakeOut: Math.round(70 * factor)
     readonly property int shakeSwing: Math.round(110 * factor)
     readonly property int easingShake: Easing.OutQuad
+    // Reduced and Off shake nothing: the refused dots or glyph show in the
+    // danger colour for this long instead (LockNotch). A wait, not motion.
+    readonly property int lockRefusedFlash: 500
 
     // Notch: content fade after the shape and the morph. Full uses a spring
     // (spring/damping, scaled by the speed setting like every spring here),

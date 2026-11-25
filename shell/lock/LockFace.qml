@@ -53,7 +53,8 @@ Item {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) lockState.submit()
         else if (event.key === Qt.Key_Backspace) lockState.erase(event.modifiers & Qt.ControlModifier)
         else if (event.key === Qt.Key_Escape) lockState.pressEscape()
-        else if (event.text.length && event.text.charCodeAt(0) >= 32) lockState.type(event.text)
+        // type() keeps out control characters (Delete gives "\x7f").
+        else if (event.text.length) lockState.type(event.text)
         event.accepted = true
     }
 

@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import QtQuick.Effects
 import qs.theme
@@ -28,11 +29,16 @@ Item {
     // wallpaper showing through them (Colors.lockClockGlassTop/Bottom). Shipped with
     // the shell, loaded only here and only for a look that draws the font;
     // the interface font stands in until it is there. One file for every
-    // weight, so the weight is its axis, not `weight`.
-    FontLoader { id: roundFont; source: Typography.digitStyle === "dots" ? "" : Qt.resolvedUrl("../../theme/fonts/Nunito.ttf") }
-    readonly property bool roundReady: roundFont.status === FontLoader.Ready
+    // weight, so the weight is its axis, not `weight`. In a LazyLoader: a
+    // FontLoader with an empty source (the dot matrix) logs "Cannot load font".
+    LazyLoader {
+        id: roundFont
+        active: Typography.digitStyle !== "dots"
+        FontLoader { source: Qt.resolvedUrl("../../theme/fonts/Nunito.ttf") }
+    }
+    readonly property bool roundReady: !!roundFont.item && roundFont.item.status === FontLoader.Ready
     readonly property font clockFont: Qt.font({
-        family: roundReady ? roundFont.name : Typography.family, pixelSize: root.pixelSize, weight: Typography.bold,
+        family: roundReady ? roundFont.item.name : Typography.family, pixelSize: root.pixelSize, weight: Typography.bold,
         variableAxes: roundReady ? { "wght": 900 } : ({}),
         letterSpacing: -Typography.clockTracking * 2, features: { "tnum": 1 }
     })

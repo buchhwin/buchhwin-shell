@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.theme
+import qs.services
 import qs.shell.lock
 import "Harness.js" as T
 import "../../services/lock/LockLogic.js" as L
@@ -27,6 +28,10 @@ ShellRoot {
         property string desktopMode: "notch"
         property string status: ""
         property bool statusIsError: false
+        // LockScreen counts a lockout down on the minute clock; here `now` stands in for it.
+        property double lockoutSince: 0
+        property double now: 0
+        readonly property int lockoutLeft: L.lockoutLeft(L.lockoutMinutes(status), lockoutSince, now)
         property bool capsLock: false
         property string fingerprint: ""
         property bool fingerprintStage: false
@@ -42,8 +47,8 @@ ShellRoot {
     Item {
         width: 800
         height: 400
-        LockNotch { id: fieldA; width: 800; height: 200; lockState: shared; showsInput: L.showsInput("DP-1", shared.inputScreen, shared.screenNames) }
-        LockNotch { id: fieldB; y: 200; width: 800; height: 200; lockState: shared; showsInput: L.showsInput("HDMI-A-1", shared.inputScreen, shared.screenNames) }
+        LockNotch { id: fieldA; width: 800; height: 200; lockState: shared; screenName: "DP-1"; showsInput: L.showsInput("DP-1", shared.inputScreen, shared.screenNames) }
+        LockNotch { id: fieldB; y: 200; width: 800; height: 200; lockState: shared; screenName: "HDMI-A-1"; showsInput: L.showsInput("HDMI-A-1", shared.inputScreen, shared.screenNames) }
     }
 
     function find(item, test) {
@@ -95,11 +100,33 @@ ShellRoot {
             phase = 1
             return
         }
-        if (ticks < 25) return
+        if (phase === 1) {
+            if (ticks < 25) return
+            T.eq([swingA, swingB], [0, 0], "neither field moves after the keyboard moved")
+            T.ok(arrow(fieldB).visible && arrow(fieldB).opacity > 0, "the arrow comes up where the keyboard went")
+            T.ok(!arrow(fieldA).visible, "and leaves the screen it left")
+            // Reduced and Off: a refusal flashes instead of shaking, then goes.
+            fieldB.flash()
+            T.eq([fieldB.refused, fieldA.refused], [true, false], "a refusal without motion is a flash, on the input screen")
+            ticks = 0
+            phase = 2
+            return
+        }
+        if (phase === 2) {
+            if (ticks * frames.interval < Animations.lockRefusedFlash + 100) return
+            T.eq([fieldB.refused, fieldB.heldLength], [false, 0], "the flash goes after its moment")
+            phase = 3
+            return
+        }
+        // The attached notch only where the desktop's notch stands (notch.screens).
+        if (!SettingsService.loaded && ticks < 400) return
         frames.stop()
-        T.eq([swingA, swingB], [0, 0], "neither field moves after the keyboard moved")
-        T.ok(arrow(fieldB).visible && arrow(fieldB).opacity > 0, "the arrow comes up where the keyboard went")
-        T.ok(!arrow(fieldA).visible, "and leaves the screen it left")
+        SettingsService.set("notch.shape", "notch")
+        T.eq([fieldA.attached, fieldB.attached], [true, true], "every screen's notch is attached while notch.screens names none")
+        SettingsService.set("notch.screens", "DP-1")
+        T.eq([fieldA.onNotchScreen, fieldA.attached, fieldB.onNotchScreen, fieldB.attached], [true, true, false, false],
+             "a screen notch.screens leaves out gets the pill")
+        SettingsService.set("notch.screens", "")
         T.finish("LockTest")
     }
 
@@ -131,6 +158,14 @@ ShellRoot {
         T.eq([L.initial("sample"), L.initial(""), L.initial("Ärger")], ["S", "?", "Ä"], "initials")
 
         const results = { Success: 0, Failed: 1, Error: 2, MaxTries: 3 }
+        // Control characters never enter the password (Delete gives "\x7f").
+        T.eq([L.typedText("\x7f"), L.typedText("\t"), L.typedText("\x01"), L.typedText("\x9b"), L.typedText("a\x7fb"),
+              L.typedText("ä€ß"), L.typedText(" "), L.typedText(""), L.typedText(undefined)],
+             ["", "", "", "", "ab", "ä€ß", " ", "", ""], "only printable characters are typed")
+        // A lockout's minutes, counted down by the minute from when PAM said them.
+        T.eq([L.lockoutLeft(9, 125000, 120000), L.lockoutLeft(9, 125000, 180000), L.lockoutLeft(9, 125000, 720000),
+              L.lockoutLeft(9, 125000, 60000), L.lockoutLeft(0, 0, 999999), L.lockoutLeft(-1, 0, 0), L.lockoutLeft(3, NaN, 0)],
+             [9, 8, 0, 9, 0, -1, 3], "minutes left: one fewer each minute, never below 0, none for no lockout")
         T.eq(L.afterPam(0, results).action, "unlock", "success unlocks")
         T.eq(L.afterPam(1, results).action, "retry", "wrong password retries")
         T.eq(L.afterPam(3, results).action, "message", "too many tries shows a message")
@@ -347,6 +382,28 @@ ShellRoot {
         shared.status = "The account is locked due to 3 failed logins. (9 minutes left to unlock)"
         T.eq([fieldA.open, fieldB.open, fieldA.lockedMinutes, words(fieldA)], [true, false, 9, null],
              "a locked account opens the notch on the input screen: its minutes, no words")
+        shared.lockoutSince = 30000
+        shared.now = 3 * 60000
+        T.eq([fieldA.lockedMinutes, fieldA.alert], [6, false], "the minutes run down on the minute clock; a lockout is no alert")
+        shared.now = 9 * 60000
+        T.eq(fieldA.lockedMinutes, 0, "and stop at 0 (LockScreen then lets the lockout go)")
+        shared.lockoutSince = 0
+        shared.now = 0
+        shared.status = "Authentication is not available"
+        shared.statusIsError = true
+        T.eq([fieldA.alert, fieldB.alert, fieldA.open, words(fieldA)], [true, false, false, null],
+             "no PAM is a sign on the input screen's glyph, not a word")
+        T.eq(String(find(fieldA, item => item.objectName === "stateGlyph").color), String(Colors.warningOnDark), "in the warning colour")
+        shared.statusIsError = false
+        T.eq(fieldA.alert, false, "and goes with the error")
+        // A key the lock does not ask now: its switch in the warning colour, no click.
+        shared.keyNotice = "Security key not asked"
+        fieldA.wanted = true
+        const keySwitch = find(fieldA, item => item.objectName === "keySwitch")
+        T.eq([keySwitch.held, fieldA.open, find(keySwitch, item => item.containsMouse !== undefined).enabled], [true, true, false],
+             "a paused key shows as its switch, held, in the open notch")
+        fieldA.wanted = false
+        shared.keyNotice = ""
         shared.fingerprint = "prompt"; shared.fingerprintStage = true; shared.status = "Place your finger on the fingerprint reader"
         T.eq(fieldA.open, false, "the reader waiting keeps it closed")
         shared.fingerprint = ""; shared.fingerprintStage = false; shared.status = ""
