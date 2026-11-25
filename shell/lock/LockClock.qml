@@ -25,7 +25,7 @@ Item {
     readonly property string suffix: TimeFormat.suffix(time, twelve)
     // The font clock is Nunito at its heaviest (SIL Open Font License,
     // theme/fonts/OFL-Nunito.txt): round, fat digits that carry the
-    // wallpaper showing through them (Effects.lockClockGlass). Shipped with
+    // wallpaper showing through them (Colors.lockClockGlassTop/Bottom). Shipped with
     // the shell, loaded only here and only for a look that draws the font;
     // the interface font stands in until it is there. One file for every
     // weight, so the weight is its axis, not `weight`.
@@ -109,31 +109,65 @@ Item {
         }
     }
 
-    // Glow: a blurred copy of the digits right behind them. The layer renders
-    // at half resolution — a 24 px blur cannot show the difference, and the
-    // whole layer is redrawn for every frame of a rolling digit.
-    Digits {
-        id: glow
-        anchors.centerIn: digits
-        opacity: Effects.lockClockGlow
-        layer.enabled: true
-        layer.smooth: true
-        layer.textureSize: Qt.size(Math.max(1, glow.width * Effects.glowResolution),
-                                   Math.max(1, glow.height * Effects.glowResolution))
-        layer.effect: MultiEffect {
-            autoPaddingEnabled: true
-            blurEnabled: true
-            blur: 1
-            blurMax: Effects.shadowBlur
-            brightness: 0.4
+    // The font's digits are glass and nothing else: flat, no shadow and no
+    // glow (both made them look smeared), nearly white at the top and let
+    // through more and more towards the bottom, as on the shots the user
+    // showed. A mask over the digits' layer does it: a gradient's alpha,
+    // drawn once. The dot matrix keeps what it had - its glow and its
+    // shadow are what hold thin dots on a bright capture.
+    readonly property bool glass: Typography.digitStyle !== "dots"
+
+    Rectangle {
+        id: glassMask
+        visible: false
+        width: digits.width
+        height: digits.height
+        layer.enabled: root.glass
+        gradient: Gradient {
+            GradientStop { position: 0; color: Colors.lockClockGlassTop }
+            GradientStop { position: 1; color: Colors.lockClockGlassBottom }
         }
     }
 
-    Digits {
-        id: digits
-        opacity: Typography.digitStyle === "dots" ? Effects.lockClockGlassDots : Effects.lockClockGlass
-        layer.enabled: true
-        layer.effect: MultiEffect {
+    // Glow: a blurred copy of the dots right behind them. The layer renders
+    // at half resolution - a 24 px blur cannot show the difference.
+    Loader {
+        anchors.centerIn: digits
+        active: !root.glass
+        sourceComponent: Digits {
+            id: glow
+            opacity: Effects.lockClockGlow
+            layer.enabled: true
+            layer.smooth: true
+            layer.textureSize: Qt.size(Math.max(1, glow.width * Effects.glowResolution),
+                                       Math.max(1, glow.height * Effects.glowResolution))
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: true
+                blurEnabled: true
+                blur: 1
+                blurMax: Effects.shadowBlur
+                brightness: 0.4
+            }
+        }
+    }
+
+    Component {
+        id: glassEffect
+        MultiEffect {
+            maskEnabled: true
+            maskSource: glassMask
+            // The gradient's alpha is how much of the digit shows, all the
+            // way from none to all of it: MultiEffect's lower edge is
+            // min x (1 + spread) - spread and its upper min x (1 + spread),
+            // so 0.5 and 1 make the ramp run from 0 to 1 (at 0 and 1 every
+            // alpha above nothing showed the digit whole).
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+        }
+    }
+    Component {
+        id: shadowEffect
+        MultiEffect {
             autoPaddingEnabled: true
             shadowEnabled: true
             shadowColor: Colors.lockBase
@@ -141,5 +175,12 @@ Item {
             shadowBlur: Effects.shadowBlurSm
             shadowVerticalOffset: Effects.shadowOffset
         }
+    }
+
+    Digits {
+        id: digits
+        opacity: root.glass ? 1 : Effects.lockClockGlassDots
+        layer.enabled: true
+        layer.effect: root.glass ? glassEffect : shadowEffect
     }
 }

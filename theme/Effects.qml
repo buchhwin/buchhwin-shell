@@ -69,13 +69,8 @@ Singleton {
     // glance at a locked screen is usually for, and it should still be there
     // behind the field.
     readonly property real lockClockGlow: 0.12
-    // The digits are glass, not paint: the (blurred) capture shows through
-    // them and they only lighten it, so the clock takes the wallpaper's
-    // colour where it stands. The font's digits, which are fat, let most of
-    // it through; the dot matrix has too little surface for that and stays
-    // nearly solid. The glow behind them is kept faint for the same reason -
-    // it whitened the very thing the glass was to show.
-    readonly property real lockClockGlass: 0.4
+    // The dot matrix of the lock clock is nearly solid (the font's digits
+    // are glass by a gradient, Colors.lockClockGlassTop/Bottom).
     readonly property real lockClockGlassDots: 0.72
     // The notch's time in its strip: only a little, so it stays the
     // strip's first reading (about 12:1 on the notch's black at this).
