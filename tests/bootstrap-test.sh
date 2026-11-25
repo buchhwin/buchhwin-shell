@@ -161,16 +161,27 @@ check 'the system step is told the distribution through sudo' \
 # A system without a display manager (a minimal Fedora) booted to a console
 # with no login screen: SDDM with the shell's theme, booting to it. One that
 # is there stays. Step 5 does not send the reader to step 6 by hand.
-dm_none=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" "$script" --distro fedora)
+dm_none=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" BUCHHWIN_DEFAULT_TARGET=multi-user.target "$script" --distro fedora)
 check 'without a display manager, step 6 sets up SDDM with the login theme and says so' \
-  '[[ $dm_none == *"no display manager is set up: SDDM"*"graphical.target"*"/install/system-install.sh --sddm-theme --use-sddm"* ]]'
+  '[[ $dm_none == *"no login screen in use: SDDM"*"graphical.target"*"/install/system-install.sh --sddm-theme --use-sddm"* ]]'
+ln -s /usr/lib/systemd/system/sddm.service "$stub_bin/sddm-display-manager.service"
+# Fedora's sddm enables itself in step 3 (its preset) on a system that still
+# boots to a console: not a login screen in use.
+dm_preset=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/sddm-display-manager.service" BUCHHWIN_DEFAULT_TARGET=multi-user.target "$script" --distro fedora)
+check 'an SDDM enabled on a system that boots to a console gets the theme and graphical.target' \
+  '[[ $dm_preset == *"--sddm-theme --use-sddm"* ]]'
+dm_sddm=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/sddm-display-manager.service" BUCHHWIN_DEFAULT_TARGET=graphical.target "$script" --distro fedora)
+check 'an SDDM in use stays as it is' '[[ $dm_sddm == *"the display manager stays sddm.service"* && $dm_sddm != *"--use-sddm"* ]]'
 ln -s /usr/lib/systemd/system/plasmalogin.service "$stub_bin/display-manager.service"
-dm_there=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/display-manager.service" "$script" --distro fedora)
-check 'with one, it stays and nothing is switched' \
+dm_there=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/display-manager.service" BUCHHWIN_DEFAULT_TARGET=graphical.target "$script" --distro fedora)
+check 'another display manager in use stays and nothing is switched' \
   '[[ $dm_there == *"the display manager stays plasmalogin.service"* && $dm_there != *"--use-sddm"* ]]'
-dm_minimal=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" "$script" --distro fedora --minimal)
-check 'with --minimal (no sddm) nothing is switched either, and the way in is said' \
-  '[[ $dm_minimal == *"no display manager is set up: install sddm"* && $dm_minimal != *"--use-sddm"* ]]'
+dm_other=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/display-manager.service" BUCHHWIN_DEFAULT_TARGET=multi-user.target "$script" --distro fedora)
+check 'and is not replaced on a system that boots to a console either; the way to it is said' \
+  '[[ $dm_other == *"sudo systemctl set-default graphical.target"* && $dm_other != *"--use-sddm"* ]]'
+dm_minimal=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" BUCHHWIN_DEFAULT_TARGET=multi-user.target "$script" --distro fedora --minimal)
+check 'with --minimal (no sddm) nothing is switched, and the way in is said' \
+  '[[ $dm_minimal == *"no login screen is set up: install sddm"* && $dm_minimal != *"--use-sddm"* ]]'
 check 'step 5 runs install.sh as the bootstrap'"'"'s, which does not name step 6 as still to do' \
   '[[ $arch == *"env BUCHHWIN_BOOTSTRAP=1 "*"/install/install.sh --apply"* ]]'
 

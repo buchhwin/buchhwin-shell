@@ -88,8 +88,8 @@ git clone https://github.com/buchhwin/buchhwin-shell.git && cd buchhwin-shell &&
 
 Then log out, pick **buchhwin-shell** on the login screen, and you're in. A system without
 a login screen (a minimal install that boots to a console) gets SDDM with the shell's login
-theme and boots to it from then on (`graphical.target`); the installer says so. One that is
-there stays.
+theme and boots to it from then on (`graphical.target`); the installer says so. A login screen
+in use stays.
 
 > [!TIP]
 > On Arch, update the system first with `sudo pacman -Syu`. Run the line without
