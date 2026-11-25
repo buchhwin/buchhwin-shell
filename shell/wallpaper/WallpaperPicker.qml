@@ -247,6 +247,9 @@ ShellPanel {
         // it would run away under a resting pointer.
         property bool hoverSelects: false
         property bool gliding: false
+        // The view's one mask for its pictures (tileMask): every tile of a
+        // view is the same size.
+        property Item mask: null
         radius: Metrics.radiusInner
         color: Colors.surface2
         // No clip: the picture is masked to the radius already, and a clip
@@ -265,6 +268,7 @@ ShellPanel {
             source: WallpaperService.thumbFor(tile.item.path) || Logic.folderUrl(tile.item.path)
             fillMode: Image.PreserveAspectCrop
             sourceWidth: Metrics.wallpaperPickerTile
+            sharedMask: tile.mask
         }
 
         // The whole tile, under the marks: declared before them, so the
@@ -461,6 +465,7 @@ ShellPanel {
                 enabled: Animations.motionEnabled
                 NumberAnimation { duration: Animations.move(Animations.popupOpen); easing.type: Animations.easing }
             }
+            TileMask { id: stripMask; tileWidth: line.tileWidth - Metrics.spaceSm; tileHeight: line.tileHeight }
             highlightRangeMode: ListView.StrictlyEnforceRange
             preferredHighlightBegin: focusTarget - tileWidth / 2
             preferredHighlightEnd: focusTarget + tileWidth / 2
@@ -516,6 +521,7 @@ ShellPanel {
                     anchors.centerIn: parent
                     width: line.tileWidth - Metrics.spaceSm
                     height: line.tileHeight
+                    mask: stripMask
                     item: cell.modelData
                     index: cell.index
                     picked: cell.index === root.currentIndex
@@ -524,6 +530,20 @@ ShellPanel {
                 }
             }
         }
+    }
+
+    // The rounded mask of a view's pictures, drawn once for all of them
+    // (RoundedImage.sharedMask): a mask layer per tile made a cold open's
+    // first frame draw every tile twice offscreen at once (round 24).
+    component TileMask: Rectangle {
+        required property real tileWidth
+        required property real tileHeight
+        width: tileWidth - Metrics.borderWidth * 2
+        height: tileHeight - Metrics.borderWidth * 2
+        radius: Math.min(Metrics.radiusInner - Metrics.borderWidth, width / 2, height / 2)
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
     }
 
     // ---- the grid ------------------------------------------------------------
@@ -567,6 +587,7 @@ ShellPanel {
                 Behavior on y { enabled: glides; NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
             }
             ScrollFeel { id: feel; view: grid }
+            TileMask { id: gridMask; tileWidth: grid.cellWidth - Metrics.spaceSm * 2; tileHeight: grid.cellHeight - Metrics.spaceSm * 2 }
             onCurrentIndexChanged: root.currentIndex = currentIndex
             onCountChanged: { if (count > 0 && root.seekCurrent) Qt.callLater(root.landOnCurrent); else positionViewAtIndex(currentIndex, GridView.Contain) }
 
@@ -582,6 +603,7 @@ ShellPanel {
                     anchors.fill: parent
                     // Room for the selection's ring around the picture.
                     anchors.margins: Metrics.spaceSm
+                    mask: gridMask
                     item: cell.modelData
                     index: cell.index
                     picked: cell.index === root.currentIndex
