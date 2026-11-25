@@ -114,9 +114,13 @@ Singleton {
 
     // Wi-Fi as the bar shows it: off, the connected network's strength (with
     // a "!" while it does not reach the internet), or not connected.
-    readonly property string wifiIcon: !wifiUsable ? "󰤮"
+    readonly property string wifiIcon: !wifiUsable ? wifiOffIcon
         : current ? Signal.glyph(current.signalStrength, limited, true) : "󰤯"
-    readonly property string icon: !wifiUsable && !wiredConnected ? "󰤮"
+    // Wi-Fi off, and on without a strength yet (the whole fan, as an unknown
+    // strength draws): what a switch tile holds while the radio gets there.
+    readonly property string wifiOffIcon: "󰤮"
+    readonly property string wifiOnIcon: Signal.glyph(null, false, true)
+    readonly property string icon: !wifiUsable && !wiredConnected ? wifiOffIcon
         : wiredConnected && !current ? Icons.monitor
         : wifiIcon
 

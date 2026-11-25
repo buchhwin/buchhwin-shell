@@ -69,6 +69,24 @@ ShellRoot {
         onToggled: value => plain.checked = value
     }
 
+    // Wi-Fi switched on, in NetworkManager's steps: the glyph was off, the
+    // empty fan while it looks, then the signal - three glyphs and two
+    // blinks. Held, it shows the plain fan from the click and changes once,
+    // when the network is there.
+    property var glyphsSeen: []
+    property bool onNetwork: false
+    property bool radioUp: false
+    QuickTile {
+        id: wifi
+        showChevron: true
+        checked: false
+        icon: "off"
+        heldIcon: requested ? "fan" : "off"
+        iconSettled: requested ? root.onNetwork : !root.radioUp
+        subtitle: root.onNetwork ? "Home" : ""
+        onShownIconChanged: root.glyphsSeen = root.glyphsSeen.concat([shownIcon])
+    }
+
     property int step: 0
     Timer {
         interval: 60
@@ -112,6 +130,39 @@ ShellRoot {
                 T.eq(plain.checked, true, "a plain tile switches")
                 tile.openDetails()
                 T.eq(root.details, 1, "the page opens")
+                root.glyphsSeen = []
+                wifi.press()
+                T.eq(wifi.shownIcon, "fan", "switched on, the plain glyph at once")
+                root.radioUp = true
+                wifi.icon = "searching"
+                break
+            case 21:
+                wifi.checked = true
+                break
+            case 30:
+                T.eq(wifi.requestPending, false, "the switch has settled")
+                T.eq(wifi.shownIcon, "fan", "and the glyph still holds while no network is there")
+                // The network and its signal arrive together (the page's two
+                // bindings on one service change, in either order).
+                root.onNetwork = true
+                wifi.icon = "bars"
+                break
+            case 31:
+                T.eq(root.glyphsSeen, ["fan", "bars"], "the glyph changed once: the plain fan, then the signal")
+                // Off again: the off glyph at once, held through the steps.
+                root.glyphsSeen = []
+                wifi.press()
+                wifi.icon = "searching"
+                root.onNetwork = false
+                break
+            case 32:
+                wifi.checked = false
+                root.radioUp = false
+                wifi.icon = "off"
+                break
+            case 40:
+                T.eq(root.glyphsSeen, ["off"], "switched off: one change, straight to off")
+                T.eq(wifi.glyphHeld, false, "and the hold has ended")
                 T.finish("QuickTileTest")
                 running = false
                 break

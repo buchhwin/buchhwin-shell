@@ -72,6 +72,26 @@ ShellCard {
     property int requestTimeout: Animations.switchRequestTimeout
     Timer { id: requestTimer; interval: root.requestTimeout; onTriggered: { settleTimer.stop(); root.requestPending = false } }
     readonly property bool lit: root.shownChecked && root.shownAvailable
+    // **The glyph holds with the circle** (round 24, the user: switching
+    // Wi-Fi on, its glyph "blinkt kurz"). Under a held request the service's
+    // steps changed it each time - Wi-Fi off, the empty fan while it looks
+    // for a network, the signal - and every change was a fade out and in.
+    // A tile that names `heldIcon` (the asked state's plain glyph, by
+    // `requested`) shows that from the click until the request has settled
+    // and the page says the real glyph is final (`iconSettled`: Wi-Fi
+    // connected, or off), then changes once, cross-faded. Never longer than
+    // the request's own timeout.
+    property string heldIcon: ""
+    property bool iconSettled: true
+    property bool glyphHeld: false
+    readonly property string shownIcon: glyphHeld && heldIcon.length ? heldIcon : icon
+    function releaseGlyph() { if (glyphHeld && !requestPending && iconSettled) glyphHeld = false }
+    // Later, not inside the change: `icon` and `iconSettled` follow one
+    // service change (Wi-Fi's network) through two bindings, and let go
+    // between them the glyph showed the old state for a frame.
+    onRequestPendingChanged: Qt.callLater(releaseGlyph)
+    onIconSettledChanged: Qt.callLater(releaseGlyph)
+    Timer { id: glyphTimer; interval: root.requestTimeout; onTriggered: root.glyphHeld = false }
     // The circle is a target of its own on a tile with a page; the tile's
     // hover and press then leave it out.
     readonly property bool splitTargets: root.showChevron && root.showToggle
@@ -86,6 +106,7 @@ ShellCard {
             root.requested = next
             root.requestPending = true
             requestTimer.restart()
+            if (root.heldIcon.length) { root.glyphHeld = true; glyphTimer.restart() }
             // Asked back to where it stands: nothing to wait for.
             if (root.checked === next) settleTimer.restart()
             else settleTimer.stop()
@@ -163,27 +184,67 @@ ShellCard {
             onPressedChanged: root.circlePressed = pressed
             onClicked: root.press()
         }
-        // The glyph tells the service's steps (Wi-Fi: off, searching, the
-        // signal): each change is a short cross-fade, not a jump.
+        // A change of glyph is a cross-fade: the new one comes up over the
+        // old, which goes as it arrives (in quick, out late), so the circle
+        // is never without one - fading the old out first and the new in
+        // after showed as a blink.
+        property bool frontA: true
         ShellIcon {
-            id: glyphIcon
+            id: glyphA
             anchors.centerIn: parent
             size: Math.min(Metrics.iconMd, parent.diameter / 2)
             color: root.lit ? Colors.accentFillText : Colors.text
-            Component.onCompleted: glyph = root.icon
+            Component.onCompleted: glyph = root.shownIcon
+        }
+        ShellIcon {
+            id: glyphB
+            anchors.centerIn: parent
+            size: glyphA.size
+            color: glyphA.color
+            opacity: 0
         }
         Connections {
             target: root
-            function onIconChanged() {
-                if (!Animations.enabled || !stateCircle.visible) { glyphSwap.stop(); glyphIcon.opacity = 1; glyphIcon.glyph = root.icon }
-                else glyphSwap.restart()
+            function onShownIconChanged() {
+                const front = stateCircle.frontA ? glyphA : glyphB
+                const back = stateCircle.frontA ? glyphB : glyphA
+                glyphFade.stop()
+                if (front.glyph === root.shownIcon) { front.opacity = 1; back.opacity = 0; return }
+                back.glyph = root.shownIcon
+                stateCircle.frontA = !stateCircle.frontA
+                if (!Animations.enabled || !stateCircle.visible) { back.opacity = 1; front.opacity = 0; return }
+                fadeIn.target = back
+                fadeOut.target = front
+                glyphFade.start()
             }
         }
-        SequentialAnimation {
-            id: glyphSwap
-            NumberAnimation { target: glyphIcon; property: "opacity"; to: 0; duration: Animations.hover; easing.type: Animations.easingExit }
-            ScriptAction { script: glyphIcon.glyph = root.icon }
-            NumberAnimation { target: glyphIcon; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easingEnter }
+        ParallelAnimation {
+            id: glyphFade
+            NumberAnimation { id: fadeIn; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easing }
+            NumberAnimation { id: fadeOut; property: "opacity"; to: 0; duration: Animations.hover; easing.type: Animations.easingLeave }
+        }
+    }
+
+    // The line under the title comes and goes by growing into its place and
+    // fading (round 24, the user: the Wi-Fi tile's title jumped up as the
+    // network's name appeared): the title glides to its new middle. The
+    // last words stay drawn while the line folds away.
+    component Subline: ShellText {
+        id: subline
+        readonly property bool wanted: root.subtitle.length > 0
+        property string kept: root.subtitle
+        text: wanted ? root.subtitle : kept
+        role: "small"
+        muted: true
+        visible: wanted || opacity > 0
+        opacity: wanted ? 1 : 0
+        clip: true
+        Layout.preferredHeight: wanted ? implicitHeight : 0
+        Behavior on opacity { enabled: Animations.enabled; NumberAnimation { duration: Animations.control; easing.type: Animations.easing } }
+        Behavior on Layout.preferredHeight { enabled: Animations.enabled; NumberAnimation { duration: Animations.control; easing.type: Animations.easing } }
+        Connections {
+            target: root
+            function onSubtitleChanged() { if (root.subtitle.length) subline.kept = root.subtitle }
         }
     }
 
@@ -211,13 +272,9 @@ ShellCard {
             text: root.title
             font.weight: Typography.semibold
         }
-        ShellText {
+        Subline {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: root.subtitle
-            role: "small"
-            muted: true
-            visible: text.length > 0
         }
     }
 
@@ -242,7 +299,7 @@ ShellCard {
             Layout.fillWidth: true
             spacing: 0
             ShellText { Layout.fillWidth: true; text: root.title; font.weight: Typography.semibold }
-            ShellText { Layout.fillWidth: true; text: root.subtitle; role: "small"; muted: true; visible: text.length > 0 }
+            Subline { Layout.fillWidth: true }
         }
     }
 }

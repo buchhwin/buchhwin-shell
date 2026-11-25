@@ -292,6 +292,10 @@ ColumnLayout {
             // user: "Off", "Wired" under a glyph that shows it is noise): the
             // network's name and a limited internet.
             icon: NetworkService.wifiIcon
+            // Switched, the glyph holds the asked state's plain one until the
+            // radio is on a network (or off) and changes once then.
+            heldIcon: requested ? NetworkService.wifiOnIcon : NetworkService.wifiOffIcon
+            iconSettled: requested ? NetworkService.current !== null : !NetworkService.wifiUsable
             title: "Wi-Fi"
             subtitle: NetworkService.current
                 ? NetworkService.current.name + (NetworkService.note.length ? " \u00b7 " + NetworkService.note : "")
@@ -313,6 +317,7 @@ ColumnLayout {
             shape: fitClass
             readonly property bool shown: true
             icon: BluetoothService.icon
+            heldIcon: requested ? BluetoothService.enabledIcon : BluetoothService.disabledIcon
             title: "Bluetooth"
             // What is connected, not whether it is on (the glyph says that).
             subtitle: BluetoothService.connected.length === 1 ? BluetoothService.connected[0].name

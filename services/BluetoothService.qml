@@ -30,7 +30,9 @@ Singleton {
         : connected.length === 1 ? connected[0].name
         : connected.length > 1 ? connected.length + " devices connected" : "On"
 
-    readonly property string icon: !enabled ? "󰂲" : connected.length ? "󰂱" : "󰂯"
+    readonly property string icon: !enabled ? disabledIcon : connected.length ? "󰂱" : enabledIcon
+    readonly property string disabledIcon: "󰂲"
+    readonly property string enabledIcon: "󰂯"
 
     // ---- pairing agent (scripts/bluetooth-agent.py) --------------------------
     // The agent answers BlueZ pairing requests through PairingDialog. Nested
