@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../services/notch/NotchLogic.js" as NotchLogic
 
 ShellPanel {
     id: root
@@ -26,6 +27,11 @@ ShellPanel {
         { id: "poweroff", label: "Shut down", icon: Icons.poweroff, confirm: true }
     ]
     readonly property var pending: actions.find(action => action.id === pendingAction) || null
+
+    // The header's time is the notch's one clock (ShellPanel.clockItem), as
+    // in the control center's header: it flies in out of the notch (or the
+    // panel before) and back into it. A question stands in its place.
+    clockItem: pending ? null : menuClock
 
     // ShellPanel focuses `keyForward` itself, so there is no second focus owner
     // here. A menu always opens on the menu; only an explicit `confirm`
@@ -68,7 +74,21 @@ ShellPanel {
             // shortcut sheet has them, the header is a title like the others.
             PanelHeader {
                 Layout.fillWidth: true
-                title: root.pending ? root.pending.label + "?" : "Session"
+                title: root.pending ? root.pending.label + "?" : ""
+                // The time where the name stood (25.11., the user): the
+                // control center's header clock, the same size and weight.
+                showLeading: !root.pending
+                leading: DigitText {
+                    id: menuClock
+                    Layout.alignment: Qt.AlignVCenter
+                    text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+                    color: Colors.text
+                    opacity: root.clockFlying ? 0 : Effects.notchClockGlass
+                    pixelSize: Typography.headlineSize
+                    weight: Typography.bold
+                    bold: true
+                    letterSpacing: Typography.pillClockTracking
+                }
             }
 
             // The gap of every grid of cards (the control center's tiles, the
