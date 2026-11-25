@@ -137,7 +137,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 horizontalAlignment: Text.AlignHCenter
-                text: SettingsService.locale.dayName((index + 1) % 7, Locale.ShortFormat)
+                // One letter (round 24): the column says which day it is.
+                text: SettingsService.locale.dayName((index + 1) % 7, Locale.NarrowFormat)
                 role: "small"
                 muted: true
             }
