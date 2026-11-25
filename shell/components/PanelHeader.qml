@@ -49,6 +49,10 @@ RowLayout {
     signal backPressed()
 
     spacing: Metrics.spaceSm
+    // As tall as a row of buttons whether it has them or not: the panels grow
+    // out of the same pill and hand over to each other, and a title over
+    // 40 px buttons stood 7 px lower than one beside key caps or nothing.
+    Layout.minimumHeight: Metrics.controlHeight
 
     ShellIcon {
         visible: root.icon.length > 0 && !root.iconTile

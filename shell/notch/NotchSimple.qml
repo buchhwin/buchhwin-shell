@@ -98,12 +98,22 @@ Item {
                         radius: Metrics.radiusInner
                         color: Colors.notchCoverFallback
                         RoundedImage {
+                            id: simpleCover
                             anchors.fill: parent
                             radius: parent.radius
                             source: root.mediaPreview ? "" : MprisService.artUrl
                             visible: status === Image.Ready
                             fillMode: Image.PreserveAspectCrop
                             sourceWidth: Metrics.notchCover * 2
+                        }
+                        // No cover: the note, as the arranged overview and
+                        // the media card draw it.
+                        ShellIcon {
+                            anchors.centerIn: parent
+                            visible: simpleCover.status !== Image.Ready
+                            glyph: "󰎆"
+                            size: Metrics.iconMd
+                            color: Colors.notchMutedText
                         }
                     }
                 }

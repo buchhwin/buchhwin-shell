@@ -147,11 +147,14 @@ Singleton {
     // Accent choices offered in Settings > Appearance. The teal is the one
     // the shipped profiles use, so a fresh install shows its accent chosen.
     readonly property var accentChoices: ["#4f8ff7", "#8b6cf6", "#d46ad8", "#ef5f67", "#f28b3c", "#e7b43c", "#4fbf73", "#50e2cb", "#8f97a6"]
-    // The swatches to show: the choices, and the accent in use after them
+    // The swatches to show: the choices, and the chosen colour after them
     // when it is none of them (one from the wallpaper, a profile's own), so
-    // the colour in use is always there to be seen as the chosen one.
+    // the colour in use is always there to be seen as the chosen one. The
+    // chosen colour, not the accent in effect: under the Ink swatch that is
+    // the ink, which has its own swatch, and Nothing's row showed two whites.
     readonly property var accentSwatches: {
-        const current = String(accent).toLowerCase()
+        const chosen = String(SettingsService.accent || "").toLowerCase()
+        const current = /^#[0-9a-f]{6}$/.test(chosen) ? chosen : accentChoices[0]
         return accentChoices.indexOf(current) >= 0 ? accentChoices : accentChoices.concat([current])
     }
 

@@ -274,11 +274,13 @@ ShellPanel {
             Layout.preferredWidth: Metrics.overviewSearchWidth
             icon: Icons.search
             accessibleName: "Search windows"
-            color: Colors.panelFor("overview")
-            // An outline in the ink for marks: the field's fill is the card's
-            // own, so without one it was there at 1.03:1 and found by its
-            // placeholder.
-            border.color: Colors.subtleText
+            // The picker's plain field (round 24): no fill and no outline on
+            // the card - the outline was for the dark scrim the overview
+            // stood on before it became a card - and no focus ring on the
+            // one field that holds the keys while the overview is open.
+            color: "transparent"
+            border.color: "transparent"
+            focusOutline: false
             onAccepted: window.activate(window.selectedStop)
             onEscapePressed: if (!text.length) PanelService.close("overview")
             // Left and Right walk every stop in order; Up and Down go to the
@@ -559,287 +561,294 @@ ShellPanel {
                                     }
                                 }
 
-                                Rectangle {
-                                    id: frame
+                                // The frame and, around it, the keys' selection: the shared
+                                // ring with its gap (FocusRing), outside the frame, which
+                                // clips. A border of the text ink beside the active
+                                // workspace's accent one was the same white in Nothing.
+                                Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: (card.placeholder ? window.workspaceWidth : width) * card.modelData.aspect
-                                    radius: Metrics.radiusCard
-                                    color: card.dropHover ? Colors.accentSoft : Colors.panelFor("overview")
-                                    // Selected by the keys: the text ink,
-                                    // which the accent ring of the active
-                                    // workspace cannot be mistaken for.
-                                    border.width: card.isSelected || card.modelData.active || card.dropHover ? Metrics.focusBorderWidth : Metrics.borderWidth
-                                    border.color: card.isSelected ? Colors.text
-                                        : card.modelData.active || card.dropHover ? window.accentInk : Colors.panelBorder
-                                    clip: true
-
-                                    // The wallpaper of the monitor this workspace is
-                                    // on, behind the windows. A card used to be a flat
-                                    // panel colour, which was invisible behind a full
-                                    // workspace and read as a black screen on an empty
-                                    // one - and an empty workspace is exactly what the
-                                    // overview started showing once it stopped hiding
-                                    // the ones with nothing on them. This is what you
-                                    // would actually find there.
-                                    //
-                                    // `RoundedImage`, not `Image`: the card is a
-                                    // `Rectangle` and a Rectangle does not clip its
-                                    // children to its radius, whatever `clip` says. A
-                                    // plain Image filled it corner to corner and the
-                                    // four square corners stuck out past the rounding -
-                                    // which is the trap already written down in the
-                                    // handout, fallen into on the day it was written.
-                                    // RoundedImage masks instead of clipping.
-                                    RoundedImage {
+                                    FocusRing { active: card.isSelected; controlRadius: frame.radius }
+                                    Rectangle {
+                                        id: frame
                                         anchors.fill: parent
-                                        // Inside the border rather than under it, so
-                                        // the accent ring of the active workspace stays
-                                        // a ring.
-                                        anchors.margins: frame.border.width
-                                        visible: !card.placeholder && status === Image.Ready
-                                        // The picker's thumbnail where there is one,
-                                        // like the picker: `sourceWidth` alone did not
-                                        // spare the decode, because Qt cannot decode a
-                                        // PNG at a reduced size - a 6000x3750 wallpaper
-                                        // cost 160-180 ms and ~90 MB per card, for 480
-                                        // pixels. The thumbnails are 520 wide, so the
-                                        // card still gets its 480. An image outside the
-                                        // folder has none and is read as before - as
-                                        // an encoded url, or a "#" or "?" in its name
-                                        // read as a fragment or a query.
-                                        source: card.placeholder ? ""
-                                            : WallpaperService.thumbFor(WallpaperService.currentFor(card.modelData.monitor))
-                                              || WallpaperLogic.folderUrl(WallpaperService.currentFor(card.modelData.monitor))
-                                        // Concentric with the card: the same radius
-                                        // less the border it sits inside.
-                                        radius: Metrics.radiusCard - frame.border.width
-                                        // A card is a few hundred pixels wide and there
-                                        // is one per workspace; decoding a 5120-wide
-                                        // photograph that many times over is not worth
-                                        // the sharpness nobody can see at this size.
-                                        sourceWidth: Metrics.overviewCardSourceWidth
-                                        // The windows sit above it; dimmed, so the
-                                        // card's labels stay legible over it.
-                                        opacity: Effects.overviewWallpaperOpacity
-                                    }
+                                        radius: Metrics.radiusCard
+                                        color: card.dropHover ? Colors.accentSoft : Colors.panelFor("overview")
+                                        // The active workspace and a drop
+                                        // target wear the accent; the keys'
+                                        // selection is the ring around it.
+                                        border.width: card.modelData.active || card.dropHover ? Metrics.focusBorderWidth : Metrics.borderWidth
+                                        border.color: card.modelData.active || card.dropHover ? window.accentInk : Colors.panelBorder
+                                        clip: true
 
-                                    ShellIcon {
-                                        anchors.centerIn: parent
-                                        visible: card.placeholder
-                                        glyph: Icons.add
-                                        size: Metrics.iconXl
-                                        color: Colors.mutedText
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: window.afterClose(HyprCompat.commands.workspace(card.modelData.id))
-                                    }
-
-                                    DropArea {
-                                        id: drop
-                                        anchors.fill: parent
-                                        keys: ["buchhwin-window"]
-                                        onDropped: drag => {
-                                            if (drag.source.workspaceId !== card.modelData.id) {
-                                                window.dispatch(HyprCompat.commands.moveWindowSilent(card.modelData.id, drag.source.address))
-                                                drag.source.sent = true
-                                            }
-                                            drag.acceptProposedAction()
+                                        // The wallpaper of the monitor this workspace is
+                                        // on, behind the windows. A card used to be a flat
+                                        // panel colour, which was invisible behind a full
+                                        // workspace and read as a black screen on an empty
+                                        // one - and an empty workspace is exactly what the
+                                        // overview started showing once it stopped hiding
+                                        // the ones with nothing on them. This is what you
+                                        // would actually find there.
+                                        //
+                                        // `RoundedImage`, not `Image`: the card is a
+                                        // `Rectangle` and a Rectangle does not clip its
+                                        // children to its radius, whatever `clip` says. A
+                                        // plain Image filled it corner to corner and the
+                                        // four square corners stuck out past the rounding -
+                                        // which is the trap already written down in the
+                                        // handout, fallen into on the day it was written.
+                                        // RoundedImage masks instead of clipping.
+                                        RoundedImage {
+                                            anchors.fill: parent
+                                            // Inside the border rather than under it, so
+                                            // the accent ring of the active workspace stays
+                                            // a ring.
+                                            anchors.margins: frame.border.width
+                                            visible: !card.placeholder && status === Image.Ready
+                                            // The picker's thumbnail where there is one,
+                                            // like the picker: `sourceWidth` alone did not
+                                            // spare the decode, because Qt cannot decode a
+                                            // PNG at a reduced size - a 6000x3750 wallpaper
+                                            // cost 160-180 ms and ~90 MB per card, for 480
+                                            // pixels. The thumbnails are 520 wide, so the
+                                            // card still gets its 480. An image outside the
+                                            // folder has none and is read as before - as
+                                            // an encoded url, or a "#" or "?" in its name
+                                            // read as a fragment or a query.
+                                            source: card.placeholder ? ""
+                                                : WallpaperService.thumbFor(WallpaperService.currentFor(card.modelData.monitor))
+                                                  || WallpaperLogic.folderUrl(WallpaperService.currentFor(card.modelData.monitor))
+                                            // Concentric with the card: the same radius
+                                            // less the border it sits inside.
+                                            radius: Metrics.radiusCard - frame.border.width
+                                            // A card is a few hundred pixels wide and there
+                                            // is one per workspace; decoding a 5120-wide
+                                            // photograph that many times over is not worth
+                                            // the sharpness nobody can see at this size.
+                                            sourceWidth: Metrics.overviewCardSourceWidth
+                                            // The windows sit above it; dimmed, so the
+                                            // card's labels stay legible over it.
+                                            opacity: Effects.overviewWallpaperOpacity
                                         }
-                                    }
 
-                                    Repeater {
-                                        // Every window, with the ones the search
-                                        // rules out hidden rather than filtered
-                                        // away: a filtered array is a new model
-                                        // on every keystroke, and that threw the
-                                        // previews away and captured them again
-                                        // for each letter typed. A hidden thumb
-                                        // keeps its place - it is positioned
-                                        // from its own window's geometry, not
-                                        // from its neighbours.
-                                        model: ScriptModel { values: card.modelData.windows; objectProp: "address" }
+                                        ShellIcon {
+                                            anchors.centerIn: parent
+                                            visible: card.placeholder
+                                            glyph: Icons.add
+                                            size: Metrics.iconXl
+                                            color: Colors.mutedText
+                                        }
 
-                                        Rectangle {
-                                            id: thumb
-                                            required property var modelData
-                                            visible: Logic.matches(modelData, search.text) && !sent
-                                            readonly property string address: modelData.address
-                                            readonly property int workspaceId: card.modelData.id
-                                            // Dropped on another workspace: gone from
-                                            // this card until the overview reads the
-                                            // windows again, instead of springing back
-                                            // home for the moment that takes. Back after
-                                            // a while if the move never happened.
-                                            property bool sent: false
-                                            readonly property bool dragging: dragArea.drag.active
-                                            readonly property bool isSelected: !!window.selectedWindow && window.selectedWindow.address === modelData.address
-                                            // Kept through the close fade, not only
-                                            // while wanted: without a source the capture
-                                            // drops its frame at once, and every preview
-                                            // turned into the window glyph while the
-                                            // overview was still nearly opaque. `live`
-                                            // stops at the close, so the last frame
-                                            // stays; the cards (built while shown) let
-                                            // every capture go when the fade ends.
-                                            readonly property var toplevel: window.shown ? MinimizeService.toplevelFor(modelData.address) : null
-                                            property real homeX: modelData.x * frame.width
-                                            property real homeY: modelData.y * frame.height
-                                            x: homeX + Metrics.spaceXxs
-                                            y: homeY + Metrics.spaceXxs
-                                            width: Math.max(Metrics.iconXl, modelData.width * frame.width - Metrics.spaceXxs * 2)
-                                            height: Math.max(Metrics.iconXl, modelData.height * frame.height - Metrics.spaceXxs * 2)
-                                            z: dragArea.drag.active ? 10 : isSelected ? 2 : 1
-                                            // Concentric with the card it sits in, a
-                                            // gap of spaceXxs inside its border: a
-                                            // window that fills its workspace has
-                                            // its corners right in the card's, and
-                                            // radiusInner (10 against 16) left the gap
-                                            // between them wider at the corners.
-                                            radius: Math.max(0, Metrics.radiusCard - frame.border.width - Metrics.spaceXxs)
-                                            color: Colors.surface2
-                                            border.width: isSelected || hover.hovered ? Metrics.focusBorderWidth : Metrics.borderWidth
-                                            border.color: isSelected ? Colors.accentForeground : hover.hovered ? Colors.borderStrong : Colors.border
-                                            clip: true
-                                            Drag.active: dragArea.drag.active
-                                            Drag.keys: ["buchhwin-window"]
-                                            Drag.source: thumb
-                                            Drag.hotSpot.x: width / 2
-                                            Drag.hotSpot.y: height / 2
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: window.afterClose(HyprCompat.commands.workspace(card.modelData.id))
+                                        }
 
-                                            // While dragged it lives in `dragLayer`, above
-                                            // every card: the card clips its windows, and a
-                                            // thumbnail taken to another workspace vanished
-                                            // the moment it left its own card. ParentChange
-                                            // keeps it where it is on screen; the drag and
-                                            // its own setX/setY end the position bindings,
-                                            // which `rehome` puts back.
-                                            states: State {
-                                                when: thumb.dragging
-                                                ParentChange { target: thumb; parent: dragLayer }
+                                        DropArea {
+                                            id: drop
+                                            anchors.fill: parent
+                                            keys: ["buchhwin-window"]
+                                            onDropped: drag => {
+                                                if (drag.source.workspaceId !== card.modelData.id) {
+                                                    window.dispatch(HyprCompat.commands.moveWindowSilent(card.modelData.id, drag.source.address))
+                                                    drag.source.sent = true
+                                                }
+                                                drag.acceptProposedAction()
                                             }
-                                            function rehome() {
-                                                x = Qt.binding(() => homeX + Metrics.spaceXxs)
-                                                y = Qt.binding(() => homeY + Metrics.spaceXxs)
-                                            }
-                                            onDraggingChanged: {
-                                                window.draggingWindow = dragging
-                                                if (!dragging) Qt.callLater(rehome)
-                                            }
-                                            // A window closed or moved mid-drag takes its
-                                            // thumbnail along without a word of the drag's end.
-                                            Component.onDestruction: if (dragging) window.draggingWindow = false
-                                            Timer {
-                                                interval: Animations.overviewSentTimeout
-                                                running: thumb.sent
-                                                onTriggered: thumb.sent = false
-                                            }
-                                            Timer {
-                                                id: iconDelay
-                                                property bool passed: false
-                                                interval: Animations.previewIconDelay
-                                                running: true
-                                                onTriggered: passed = true
-                                            }
+                                        }
 
-                                            HoverHandler { id: hover }
+                                        Repeater {
+                                            // Every window, with the ones the search
+                                            // rules out hidden rather than filtered
+                                            // away: a filtered array is a new model
+                                            // on every keystroke, and that threw the
+                                            // previews away and captured them again
+                                            // for each letter typed. A hidden thumb
+                                            // keeps its place - it is positioned
+                                            // from its own window's geometry, not
+                                            // from its neighbours.
+                                            model: ScriptModel { values: card.modelData.windows; objectProp: "address" }
 
-                                            // The capture and the title bar inside the
-                                            // thumbnail's rounding: a Rectangle does not
-                                            // clip its children to its radius (pitfall 4),
-                                            // and the capture's square corners stood out
-                                            // past it. The inset stays the thin border's,
-                                            // so a hover (the thick one) does not resize
-                                            // the capture and start it again.
-                                            QsWidgets.ClippingRectangle {
-                                                anchors.fill: parent
-                                                anchors.margins: Metrics.borderWidth
-                                                radius: Math.max(0, thumb.radius - Metrics.borderWidth)
-                                                color: "transparent"
+                                            Rectangle {
+                                                id: thumb
+                                                required property var modelData
+                                                visible: Logic.matches(modelData, search.text) && !sent
+                                                readonly property string address: modelData.address
+                                                readonly property int workspaceId: card.modelData.id
+                                                // Dropped on another workspace: gone from
+                                                // this card until the overview reads the
+                                                // windows again, instead of springing back
+                                                // home for the moment that takes. Back after
+                                                // a while if the move never happened.
+                                                property bool sent: false
+                                                readonly property bool dragging: dragArea.drag.active
+                                                readonly property bool isSelected: !!window.selectedWindow && window.selectedWindow.address === modelData.address
+                                                // Kept through the close fade, not only
+                                                // while wanted: without a source the capture
+                                                // drops its frame at once, and every preview
+                                                // turned into the window glyph while the
+                                                // overview was still nearly opaque. `live`
+                                                // stops at the close, so the last frame
+                                                // stays; the cards (built while shown) let
+                                                // every capture go when the fade ends.
+                                                readonly property var toplevel: window.shown ? MinimizeService.toplevelFor(modelData.address) : null
+                                                property real homeX: modelData.x * frame.width
+                                                property real homeY: modelData.y * frame.height
+                                                x: homeX + Metrics.spaceXxs
+                                                y: homeY + Metrics.spaceXxs
+                                                width: Math.max(Metrics.iconXl, modelData.width * frame.width - Metrics.spaceXxs * 2)
+                                                height: Math.max(Metrics.iconXl, modelData.height * frame.height - Metrics.spaceXxs * 2)
+                                                z: dragArea.drag.active ? 10 : isSelected ? 2 : 1
+                                                // Concentric with the card it sits in, a
+                                                // gap of spaceXxs inside its border: a
+                                                // window that fills its workspace has
+                                                // its corners right in the card's, and
+                                                // radiusInner (10 against 16) left the gap
+                                                // between them wider at the corners.
+                                                radius: Math.max(0, Metrics.radiusCard - frame.border.width - Metrics.spaceXxs)
+                                                color: Colors.surface2
+                                                border.width: isSelected || hover.hovered ? Metrics.focusBorderWidth : Metrics.borderWidth
+                                                border.color: isSelected ? Colors.accentForeground : hover.hovered ? Colors.borderStrong : Colors.border
+                                                clip: true
+                                                Drag.active: dragArea.drag.active
+                                                Drag.keys: ["buchhwin-window"]
+                                                Drag.source: thumb
+                                                Drag.hotSpot.x: width / 2
+                                                Drag.hotSpot.y: height / 2
 
-                                                ScreencopyView {
-                                                    id: preview
+                                                // While dragged it lives in `dragLayer`, above
+                                                // every card: the card clips its windows, and a
+                                                // thumbnail taken to another workspace vanished
+                                                // the moment it left its own card. ParentChange
+                                                // keeps it where it is on screen; the drag and
+                                                // its own setX/setY end the position bindings,
+                                                // which `rehome` puts back.
+                                                states: State {
+                                                    when: thumb.dragging
+                                                    ParentChange { target: thumb; parent: dragLayer }
+                                                }
+                                                function rehome() {
+                                                    x = Qt.binding(() => homeX + Metrics.spaceXxs)
+                                                    y = Qt.binding(() => homeY + Metrics.spaceXxs)
+                                                }
+                                                onDraggingChanged: {
+                                                    window.draggingWindow = dragging
+                                                    if (!dragging) Qt.callLater(rehome)
+                                                }
+                                                // A window closed or moved mid-drag takes its
+                                                // thumbnail along without a word of the drag's end.
+                                                Component.onDestruction: if (dragging) window.draggingWindow = false
+                                                Timer {
+                                                    interval: Animations.overviewSentTimeout
+                                                    running: thumb.sent
+                                                    onTriggered: thumb.sent = false
+                                                }
+                                                Timer {
+                                                    id: iconDelay
+                                                    property bool passed: false
+                                                    interval: Animations.previewIconDelay
+                                                    running: true
+                                                    onTriggered: passed = true
+                                                }
+
+                                                HoverHandler { id: hover }
+
+                                                // The capture and the title bar inside the
+                                                // thumbnail's rounding: a Rectangle does not
+                                                // clip its children to its radius (pitfall 4),
+                                                // and the capture's square corners stood out
+                                                // past it. The inset stays the thin border's,
+                                                // so a hover (the thick one) does not resize
+                                                // the capture and start it again.
+                                                QsWidgets.ClippingRectangle {
                                                     anchors.fill: parent
-                                                    // Its own window only (MinimizeService.captureFor, round 22).
-                                                    captureSource: thumb.toplevel ? MinimizeService.captureFor(thumb.modelData.address) : null
-                                                    // Live only under the pointer (round 21, the
-                                                    // user: Super+W took a lot; measured nested
-                                                    // with three busy windows, the shell 9.4 % CPU
-                                                    // with every preview live, 8.0 with the chosen
-                                                    // one live, 0 with none):
-                                                    // every live view asks the compositor for
-                                                    // every frame of its window, a wall of them
-                                                    // at once (a fullscreen Citrix desktop among
-                                                    // them), and the whole overview was drawn
-                                                    // again for each. The others are a picture
-                                                    // taken as the overview opens, as they come
-                                                    // back into sight or the keys choose them.
-                                                    // Not for a preview the
-                                                    // search hides: its last frame stays.
-                                                    live: window.wanted && thumb.visible && hover.hovered
-                                                    // Also asked a moment later (Qt.callLater): the overview may be
-                                                    // let go meanwhile (PanelService releases a closed lazy panel),
-                                                    // and `window` is gone then.
-                                                    function snapshot() { if (window && captureSource && window.wanted && window.settledOpen && thumb.visible) captureFrame() }
-                                                    onCaptureSourceChanged: Qt.callLater(snapshot)
-                                                    Component.onCompleted: Qt.callLater(snapshot)
-                                                    Connections {
-                                                        target: window
-                                                        function onSettledOpenChanged() { if (window.settledOpen) Qt.callLater(preview.snapshot) }
-                                                    }
-                                                    Connections {
-                                                        target: thumb
-                                                        function onVisibleChanged() { Qt.callLater(preview.snapshot) }
-                                                        function onIsSelectedChanged() { if (thumb.isSelected) Qt.callLater(preview.snapshot) }
-                                                    }
-                                                    // Capture at preview size instead of the
-                                                    // window's own resolution (the switcher
-                                                    // does the same); a wall of full-size
-                                                    // captures made the fade-in stutter.
-                                                    constraintSize: Qt.size(width, height)
-                                                }
+                                                    anchors.margins: Metrics.borderWidth
+                                                    radius: Math.max(0, thumb.radius - Metrics.borderWidth)
+                                                    color: "transparent"
 
-                                                ShellIcon {
-                                                    anchors.centerIn: parent
-                                                    visible: !preview.hasContent && iconDelay.passed
-                                                    glyph: Icons.window
-                                                    size: Metrics.iconLg
-                                                    color: Colors.mutedText
-                                                }
-
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.bottom: parent.bottom
-                                                    height: label.implicitHeight + Metrics.spaceXs * 2
-                                                    visible: thumb.isSelected || hover.hovered
-                                                    color: Colors.pill
-                                                    ShellText {
-                                                        id: label
+                                                    ScreencopyView {
+                                                        id: preview
                                                         anchors.fill: parent
-                                                        anchors.margins: Metrics.spaceXs
-                                                        text: thumb.modelData.title || thumb.modelData.appClass
-                                                        role: "caption"
-                                                        color: Colors.text
+                                                        // Its own window only (MinimizeService.captureFor, round 22).
+                                                        captureSource: thumb.toplevel ? MinimizeService.captureFor(thumb.modelData.address) : null
+                                                        // Live only under the pointer (round 21, the
+                                                        // user: Super+W took a lot; measured nested
+                                                        // with three busy windows, the shell 9.4 % CPU
+                                                        // with every preview live, 8.0 with the chosen
+                                                        // one live, 0 with none):
+                                                        // every live view asks the compositor for
+                                                        // every frame of its window, a wall of them
+                                                        // at once (a fullscreen Citrix desktop among
+                                                        // them), and the whole overview was drawn
+                                                        // again for each. The others are a picture
+                                                        // taken as the overview opens, as they come
+                                                        // back into sight or the keys choose them.
+                                                        // Not for a preview the
+                                                        // search hides: its last frame stays.
+                                                        live: window.wanted && thumb.visible && hover.hovered
+                                                        // Also asked a moment later (Qt.callLater): the overview may be
+                                                        // let go meanwhile (PanelService releases a closed lazy panel),
+                                                        // and `window` is gone then.
+                                                        function snapshot() { if (window && captureSource && window.wanted && window.settledOpen && thumb.visible) captureFrame() }
+                                                        onCaptureSourceChanged: Qt.callLater(snapshot)
+                                                        Component.onCompleted: Qt.callLater(snapshot)
+                                                        Connections {
+                                                            target: window
+                                                            function onSettledOpenChanged() { if (window.settledOpen) Qt.callLater(preview.snapshot) }
+                                                        }
+                                                        Connections {
+                                                            target: thumb
+                                                            function onVisibleChanged() { Qt.callLater(preview.snapshot) }
+                                                            function onIsSelectedChanged() { if (thumb.isSelected) Qt.callLater(preview.snapshot) }
+                                                        }
+                                                        // Capture at preview size instead of the
+                                                        // window's own resolution (the switcher
+                                                        // does the same); a wall of full-size
+                                                        // captures made the fade-in stutter.
+                                                        constraintSize: Qt.size(width, height)
+                                                    }
+
+                                                    ShellIcon {
+                                                        anchors.centerIn: parent
+                                                        visible: !preview.hasContent && iconDelay.passed
+                                                        glyph: Icons.window
+                                                        size: Metrics.iconLg
+                                                        color: Colors.mutedText
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        anchors.bottom: parent.bottom
+                                                        height: label.implicitHeight + Metrics.spaceXs * 2
+                                                        visible: thumb.isSelected || hover.hovered
+                                                        color: Colors.pill
+                                                        ShellText {
+                                                            id: label
+                                                            anchors.fill: parent
+                                                            anchors.margins: Metrics.spaceXs
+                                                            text: thumb.modelData.title || thumb.modelData.appClass
+                                                            role: "caption"
+                                                            color: Colors.text
+                                                        }
                                                     }
                                                 }
-                                            }
 
-                                            MouseArea {
-                                                id: dragArea
-                                                anchors.fill: parent
-                                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                                                cursorShape: Qt.PointingHandCursor
-                                                drag.target: thumb
-                                                drag.threshold: Metrics.dragThreshold
-                                                onReleased: {
-                                                    if (drag.active) thumb.Drag.drop()
-                                                }
-                                                onClicked: event => {
-                                                    if (event.button === Qt.MiddleButton) window.dispatch(HyprCompat.commands.closeWindow(thumb.address))
-                                                    else window.focusWindow(thumb.modelData)
+                                                MouseArea {
+                                                    id: dragArea
+                                                    anchors.fill: parent
+                                                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    drag.target: thumb
+                                                    drag.threshold: Metrics.dragThreshold
+                                                    onReleased: {
+                                                        if (drag.active) thumb.Drag.drop()
+                                                    }
+                                                    onClicked: event => {
+                                                        if (event.button === Qt.MiddleButton) window.dispatch(HyprCompat.commands.closeWindow(thumb.address))
+                                                        else window.focusWindow(thumb.modelData)
+                                                    }
                                                 }
                                             }
                                         }
@@ -927,8 +936,10 @@ ShellPanel {
                                     z: dragging ? 10 : 0
                                     radius: Metrics.radiusInner
                                     color: Colors.panelFor("overview")
-                                    border.width: isSelected || chipHover.hovered ? Metrics.focusBorderWidth : Metrics.borderWidth
-                                    border.color: isSelected ? Colors.text : chipHover.hovered ? Colors.borderStrong : Colors.panelBorder
+                                    border.width: chipHover.hovered ? Metrics.focusBorderWidth : Metrics.borderWidth
+                                    border.color: chipHover.hovered ? Colors.borderStrong : Colors.panelBorder
+                                    // The keys' selection, as on the cards.
+                                    FocusRing { active: chip.isSelected; controlRadius: chip.radius }
                                     Drag.active: chipMouse.drag.active
                                     Drag.keys: ["buchhwin-window"]
                                     Drag.source: chip

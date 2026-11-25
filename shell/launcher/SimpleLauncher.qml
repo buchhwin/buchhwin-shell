@@ -36,9 +36,12 @@ ColumnLayout {
         Layout.rightMargin: Metrics.spaceSm
         Layout.topMargin: Metrics.spaceXs
         spacing: Metrics.spaceMd
+        // The glyph and the type every search field has (ShellTextField: the
+        // picker's and the overview's), round 24 - the launcher's were a size
+        // larger.
         ShellIcon {
             glyph: simple.launcher.mode.id === "apps" ? Icons.search : simple.launcher.mode.icon
-            size: Metrics.iconMd
+            size: Metrics.iconSm
             color: Colors.mutedText
         }
         Item {
@@ -63,7 +66,7 @@ ColumnLayout {
                 selectionColor: Colors.accentSoft
                 selectedTextColor: Colors.text
                 font.family: Typography.family
-                font.pixelSize: Typography.titleSize
+                font.pixelSize: Typography.bodySize
                 clip: true
                 // ShellTextField's steady caret (pitfall 205): Qt's blinks
                 // twice a second, and every blink redrew the launcher's
@@ -85,8 +88,9 @@ ColumnLayout {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: input.text.length === 0
-                text: simple.launcher.mode.id === "apps" ? "Search …" : simple.launcher.mode.label + " …"
+                // The glyph says "search"; another mode says its name.
+                visible: input.text.length === 0 && simple.launcher.mode.id !== "apps"
+                text: simple.launcher.mode.label + " …"
                 color: Colors.mutedText
                 font: input.font
                 textFormat: Text.PlainText

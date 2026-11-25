@@ -374,7 +374,9 @@ ShellPanel {
                 // so the digits do not shift every minute, and the look may
                 // draw it as a dot matrix.
                 DigitText {
-                    text: TimeFormat.time(clock.date, SettingsService.twelveHourClock, " : ")
+                    // The plain colon the notch and the lock have (round 24:
+                    // " : " was the one spaced clock).
+                    text: TimeFormat.time(clock.date, SettingsService.twelveHourClock, ":")
                     color: Colors.text
                     pixelSize: clockBody.tiny ? Typography.headlineSize
                         : clockBody.compact ? Typography.displaySize : Typography.dashboardClockSize
@@ -599,7 +601,10 @@ ShellPanel {
                         role: "title"
                     }
                     Item { Layout.fillWidth: true }
+                    // Today's date is the clock card's, when it is on the
+                    // dashboard too: "Today" says the rest.
                     ShellText {
+                        visible: !root.selectedIsToday || LayoutService.dashboardTypes.indexOf("clock") < 0
                         text: DateFormat.date(root.selectedDay, SettingsService.locale, "short")
                         role: "small"
                         muted: true

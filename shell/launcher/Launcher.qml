@@ -425,7 +425,7 @@ ShellPanel {
                 // open; an accent outline that is always there is no marker.
                 focusOutline: false
                 icon: root.mode.id === "apps" ? Icons.search : root.mode.icon
-                placeholder: root.mode.id === "apps" ? "Search …" : root.mode.label + " …"
+                placeholder: root.mode.id === "apps" ? "" : root.mode.label + " …"
                 onTextChanged: { root.query = text; root.selectedIndex = 0 }
                 onKeyPressed: event => root.handleKey(event)
             }

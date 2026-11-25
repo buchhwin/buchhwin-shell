@@ -63,7 +63,10 @@ Item {
     readonly property real length: (sizeClass === "large" ? Metrics.levelLengthLarge : Metrics.levelLength) * scaleFactor
     // Standing it is the thick capsule; lying, the sliders' 24 px.
     readonly property real thickness: (standing ? Metrics.levelThickness : Metrics.sliderTrack) * scaleFactor
-    implicitWidth: standing ? thickness : (availableWidth > 0 ? Math.min(length * 1.6, availableWidth) : length * 1.6)
+    // Lying in a cell the surface sizes (the notch overview's field), it
+    // fills the cell's width: stopped at its own length it was a capsule
+    // inside the field's capsule, 56 px short of it at both ends (round 24).
+    implicitWidth: standing ? thickness : (availableWidth > 0 ? availableWidth : length * 1.6)
     implicitHeight: standing ? (availableHeight > 0 ? Math.min(length, availableHeight) : length) : thickness
 
     activeFocusOnTab: true

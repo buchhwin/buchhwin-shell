@@ -456,10 +456,18 @@ ShellPanel {
                 required property int index
                 width: line.tileWidth
                 height: line.height
-                // 1 in the middle of the strip, 0 a tile's width away and beyond.
-                readonly property real near: Math.max(0, 1 - Math.abs(x + width / 2 - line.contentX - line.width / 2) / width)
+                // How far from the middle of the strip, and 1 in the middle,
+                // 0 a tile's width away and beyond.
+                readonly property real offset: x + width / 2 - line.contentX - line.width / 2
+                readonly property real near: Math.max(0, 1 - Math.abs(offset) / width)
                 z: near
-                transform: Entrance { item: cell; index: cell.index; since: root.openedAt; limit: 9 }
+                // The middle picture grows by a share of its width on each
+                // side; the others make way by as much, so it never covers
+                // its neighbours and every gap stays the strip's own.
+                transform: [
+                    Entrance { item: cell; index: cell.index; since: root.openedAt; limit: 9 },
+                    Translate { x: Math.sign(cell.offset) * (Effects.pickerCentreScale - 1) * (line.tileWidth - Metrics.spaceSm) / 2 * (1 - cell.near) }
+                ]
                 WallTile {
                     anchors.centerIn: parent
                     width: line.tileWidth - Metrics.spaceSm
