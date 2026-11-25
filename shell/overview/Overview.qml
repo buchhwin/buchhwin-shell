@@ -455,7 +455,7 @@ ShellPanel {
                                 readonly property bool holdsSelection: !!window.selectedStop && window.selectedStop.row >= 0
                                     && window.selectedStop.workspace === modelData.id && window.navigated
                                 onHoldsSelectionChanged: if (holdsSelection) rowFlick.reveal(card)
-                                Component.onCompleted: if (modelData.active === true) Qt.callLater(() => rowFlick.reveal(card))
+                                Component.onCompleted: if (modelData.active === true) Qt.callLater(() => { if (rowFlick && card) rowFlick.reveal(card) })
                                 readonly property bool dropHover: drop.containsDrag
                                 // The keys' selection on the card itself (an
                                 // empty workspace, or past its windows).

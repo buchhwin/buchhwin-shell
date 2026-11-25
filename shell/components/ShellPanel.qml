@@ -878,8 +878,17 @@ PanelWindow {
                 // Not anchors.fill: the content keeps the size the panel settles
                 // at while the card grows, so no layout runs per frame and the
                 // card clips what does not fit yet.
-                x: Metrics.panelPadding
+                // In the middle of the card while it grows (or, out of an
+                // open notch wider than the panel, narrows): the card grows
+                // about its middle, so the content stands still on the screen
+                // and is cut evenly at both sides. Kept at the left edge it
+                // slid sideways for the length of the grow.
+                x: Metrics.panelPadding + (card.width - card.targetWidth) / 2
                 y: Metrics.panelPadding
+                // Out of something that stood there the card is opaque at
+                // once (heldOrigin), so its content comes up with the grow -
+                // it used to hide the cut content behind the card's own fade.
+                opacity: window.heldOrigin ? progress.value : 1
                 width: Math.max(0, card.targetWidth - Metrics.panelPadding * 2)
                 // With a stored height the content gets exactly that - the granted
                 // figure, never `card.targetHeight`, which is what measures the
