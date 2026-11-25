@@ -422,7 +422,12 @@ PanelWindow {
             heldRect = Qt.rect(x0, y0, x1 - x0, y1 - y0)
     }
     onCompactRectChanged: holdRect()
-    onShownChanged: { holdRect(); if (!shown) endClockFlight() }
+    onShownChanged: {
+        holdRect()
+        if (shown) return
+        endClockFlight()
+        PanelService.reportHidden()
+    }
     onScreenChanged: heldRect = compactRect
     // A panel built while it is already the active one (a lazy loader that
     // went off, came back and was opened within one turn) opens now: the
@@ -480,12 +485,22 @@ PanelWindow {
     readonly property bool grabsOutside: wanted && shown && PanelService.outsideCloses
     WlrLayershell.keyboardFocus: !wanted ? WlrKeyboardFocus.None
         : grabsOutside ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+    //
+    // Not every `cleared` is such a press: the card a handover held going
+    // away ends the new panel's grab too (PanelService.grabCleared, which
+    // says how), and then the panel stays and grabs again (`regrab`, one
+    // turn off so the binding hands Quickshell a new grab).
+    property bool regrab: false
     HyprlandFocusGrab {
         windows: [window]
-        active: window.grabsOutside
+        active: window.grabsOutside && !window.regrab
         // A grab let go of (a close, a handover, a panel that keeps itself
         // open) closes nothing.
-        onCleared: if (window.wanted && PanelService.outsideCloses) PanelService.close()
+        onCleared: {
+            if (!PanelService.grabCleared(window.panelId)) return
+            window.regrab = true
+            Qt.callLater(() => { window.regrab = false })
+        }
     }
 
     onWantedChanged: {

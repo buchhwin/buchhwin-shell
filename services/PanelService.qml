@@ -361,6 +361,28 @@ Singleton {
         scrimWanted = true
         return true
     }
+    // ---- a focus grab lost to a handover (25.11.) ----------------------------
+    // The open panel's focus grab (ShellPanel) is cleared by a press beside
+    // it - and by the card of the panel it took over from going away: that
+    // card still held the keyboard or the pointer (the new surface has not
+    // drawn yet when its grab starts, and the control center's surface is as
+    // tall as the screen), so Hyprland (0.57) refocuses the last window as it
+    // unmaps, a window the new grab does not hold, and ends the grab as if a
+    // click had landed there. The shell took that for a click beside and
+    // closed the new panel: Super+O, Super+W, Super+O, Super+W left nothing
+    // open (nested at 4K: the fourth key, every time). A grab cleared within
+    // `grabSettleMs` of a panel's surface going is that, not a press: the
+    // panel stays and grabs again (true). Anything else closes it, as before.
+    property real hiddenAt: 0
+    readonly property int grabSettleMs: 250
+    function reportHidden() { hiddenAt = Date.now() }
+    function grabCleared(panelId, now) {
+        if (active !== panelId || !outsideCloses) return false
+        if ((now === undefined ? Date.now() : now) - hiddenAt <= grabSettleMs) return true
+        close()
+        return false
+    }
+
     // Set while close() hands back to the panel underneath: that open is a
     // handover too, though `active` is already empty when it runs.
     property bool handingBack: false

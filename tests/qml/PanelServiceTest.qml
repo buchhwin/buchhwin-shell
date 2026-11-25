@@ -378,6 +378,41 @@ ShellRoot {
                 T.eq(PanelService.takeCard("launcher", "DP-1"), null, "taken once")
                 PanelService.releaseCard(PanelService.lastTakenFrom)
                 T.eq(root.cardSignals, ["taken overview", "released overview"], "held, then let go")
+
+                // ---- ping-pong: each key hands over to its panel (25.11.) ----------------
+                // The card a handover held goes away (ShellPanel reports its
+                // surface hidden) and Hyprland clears the new panel's focus
+                // grab with it: the panel stays and grabs again. Super+O,
+                // Super+W, Super+O, Super+W left nothing open before.
+                const pingPong = (a, b, keys) => {
+                    const seen = []
+                    for (let i = 0; i < keys; i++) {
+                        const id = i % 2 ? b : a
+                        PanelService.toggle(id)
+                        PanelService.reportHidden()
+                        const kept = PanelService.grabCleared(id)
+                        seen.push(PanelService.active + (kept ? "" : " closed"))
+                    }
+                    PanelService.close()
+                    return seen
+                }
+                T.ok(PanelService.isPresent("startMenu"), "the lazy start menu is there for the pairs")
+                for (const pair of [["controlCenter", "overview"], ["overview", "controlCenter"], ["controlCenter", "dashboard"],
+                                    ["launcher", "startMenu"], ["startMenu", "overview"]]) {
+                    T.eq(pingPong(pair[0], pair[1], 4), [pair[0], pair[1], pair[0], pair[1]], pair.join(" / ") + ": A, B, A, B")
+                    T.eq(pingPong(pair[0], pair[1], 5), [pair[0], pair[1], pair[0], pair[1], pair[0]], pair.join(" / ") + ": and A again")
+                }
+                // A grab cleared with no surface gone is a press beside the panel.
+                PanelService.open("controlCenter")
+                PanelService.hiddenAt = Date.now() - PanelService.grabSettleMs - 1
+                T.eq([PanelService.grabCleared("controlCenter"), PanelService.active], [false, ""], "a press beside it still closes it")
+                PanelService.open("controlCenter")
+                T.eq([PanelService.grabCleared("overview"), PanelService.active], [false, "controlCenter"],
+                     "a grab of a panel that is not the open one closes nothing")
+                PanelService.reportHidden()
+                T.eq(PanelService.grabCleared("controlCenter", PanelService.hiddenAt + PanelService.grabSettleMs + 1), false,
+                     "nor is one cleared well after a surface went kept")
+                T.eq(PanelService.active, "", "it closes")
                 T.finish("PanelServiceTest")
                 running = false
                 break
