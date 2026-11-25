@@ -6,8 +6,6 @@
 // comes from here and nowhere else. The installer has the same
 // knowledge in install/lib/distro.sh. Unit tested (tests/qml/DistroTest.qml).
 
-var FAMILIES = ["fedora", "arch"]
-
 // Package names for the install hints the interface shows. Only what a hint
 // names; the installer keeps the full lists (install/packages/).
 var PACKAGES = {
