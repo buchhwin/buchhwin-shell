@@ -81,6 +81,7 @@ ShellPanel {
         const next = Logic.filterAfterChange(filter, filters, awaitedFilter)
         if (awaitedFilter.length && next === awaitedFilter) awaitedFilter = ""
         if (next !== filter) {
+            selectedPath = ""
             filter = next
             select(0)
         }
@@ -138,6 +139,9 @@ ShellPanel {
     // pointer's right click leaves the grid where it is.
     function toggleFavourite(item, reveal) {
         if (!item) return
+        // A star is the user's own step: the remembered chip is no longer
+        // awaited (starring in "All" brought Favorites back and jumped there).
+        awaitedFilter = ""
         keeper.hold(item.path, reveal)
         WallpaperService.toggleFavourite(item.path)
         Qt.callLater(keeper.settle)
@@ -146,6 +150,7 @@ ShellPanel {
 
     // A chip, the way a click chooses it.
     function chooseFilter(key) {
+        selectedPath = ""
         filter = key
         awaitedFilter = ""
         // Remembered for the next open, "All" included.
@@ -181,6 +186,7 @@ ShellPanel {
             // filtered for "beachx" on the next key. The query follows it.
             search.text = ""
             const remembered = WallpaperService.pickerFilter
+            selectedPath = ""
             filter = Logic.openingFilter(remembered, filters)
             awaitedFilter = filter === remembered ? "" : remembered
             select(0)
@@ -196,9 +202,20 @@ ShellPanel {
     // The folder is read asynchronously, so the list is usually still empty
     // when the picker opens; the selection has to come back into range once it
     // arrives. A change from a star is the keeper's to settle.
+    //
+    // The selection is kept by its picture: a new list (the folder read
+    // again, a subfolder arriving) resets the view's index to 0, and the
+    // index it had was a place in the old list. A filter chosen starts at
+    // the first picture (`selectedPath` emptied first).
+    property string selectedPath: ""
+    onCurrentIndexChanged: selectedPath = items[currentIndex] ? items[currentIndex].path : ""
     onItemsChanged: {
-        if (seekCurrent) Qt.callLater(landOnCurrent)
-        else if (!keeper.holding) select(root.currentIndex)
+        if (seekCurrent) {
+            Qt.callLater(landOnCurrent)
+        } else if (!keeper.holding) {
+            const path = selectedPath
+            Qt.callLater(() => { if (!keeper.holding) root.select(keeper.placeOf(path, root.currentIndex)) })
+        }
     }
 
     // One picture: its frame, the marks on it and the pointer. `picked` is
@@ -431,7 +448,9 @@ ShellPanel {
                     const steps = Math.trunc(line.wheelRest / 120)
                     if (steps !== 0) {
                         line.wheelRest -= steps * 120
-                        root.move(-steps)
+                        // A picture a notch, however many notches one event
+                        // carries (move() reads ±2 and more as a grid row).
+                        root.select(root.currentIndex - steps)
                     }
                     event.accepted = true
                 }
