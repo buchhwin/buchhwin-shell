@@ -115,6 +115,9 @@ session_variables=(
   QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE
   XDG_CONFIG_DIRS PAM_KWALLET5_LOGIN
 )
+# The prompt's copy in the accent (hypr/hyprland.lua sets it while the copy
+# exists), for terminals the user manager starts, Settings > Updates' among them.
+if [[ -n ${STARSHIP_CONFIG:-} ]]; then session_variables+=(STARSHIP_CONFIG); fi
 step "environment imported" systemctl --user import-environment "${session_variables[@]}"
 step "D-Bus activation environment" dbus-update-activation-environment --systemd "${session_variables[@]}"
 

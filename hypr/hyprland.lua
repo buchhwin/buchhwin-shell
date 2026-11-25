@@ -48,6 +48,24 @@ hl.env("XDG_CURRENT_DESKTOP", "buchhwin-shell:Hyprland")
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("XDG_SESSION_DESKTOP", "buchhwin-shell")
 hl.env("DESKTOP_SESSION", "buchhwin-shell")
+-- The prompt's symbols in the accent: services/PromptService.qml keeps a copy
+-- of the user's starship.toml in the shell's config directory, and this
+-- session's terminals read that copy - only while it is there, so without it
+-- Starship reads the user's own file as everywhere else. A STARSHIP_CONFIG
+-- the session already had stays the copy's source. Terminals started before
+-- this was read keep what they had; Starship reads the file at every prompt.
+do
+    local configHome = os.getenv("XDG_CONFIG_HOME")
+    if not configHome or configHome == "" then configHome = home .. "/.config" end
+    local prompt = configHome .. "/buchhwin-shell/starship.toml"
+    local own = os.getenv("STARSHIP_CONFIG")
+    if own and own ~= "" and own ~= prompt then hl.env("BUCHHWIN_STARSHIP_SOURCE", own) end
+    local file = io.open(prompt, "r")
+    if file then
+        file:close()
+        hl.env("STARSHIP_CONFIG", prompt)
+    end
+end
 
 -- Look and feel -------------------------------------------------------------
 hl.config({

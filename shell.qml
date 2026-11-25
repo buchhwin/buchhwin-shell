@@ -59,12 +59,13 @@ ShellRoot {
     // history; the wallpaper's accent and Focus; night light; autostart; drive
     // notifications; the custom shortcuts and the touchpad gestures; the
     // update check; the weather place by IP;
-    // minimized windows coming back. Every other service waits for the panel
-    // or the key that asks for it (testing.md pitfall 101).
+    // minimized windows coming back; the terminal prompt's copy in the accent.
+    // Every other service waits for the panel or the key that asks for it
+    // (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
                                   InputService, ClipboardService, AdaptiveService, NightLightService, AutostartService,
                                   DrivesService, ShortcutService, GestureService, UpdatesService, SessionService,
-                                  LocationService, MinimizeService]
+                                  LocationService, MinimizeService, PromptService]
     // A color filter chosen before is put back at the start; without one the
     // zoom and filter service is not made until a key or a panel asks for it.
     readonly property bool screenEffectsReady: SettingsService.value("display.colorFilterOn") !== true || ScreenEffectsService.ready
