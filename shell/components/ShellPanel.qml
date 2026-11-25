@@ -308,6 +308,11 @@ PanelWindow {
     // a bare `progress` is the Loader's own loading progress, a number, and
     // `progress.value` was undefined (smoke test, 14.10.).
     readonly property real openProgress: handedOver ? 0 : progress.value
+    // The card's opacity, which its ears and its shadow share: out of
+    // something that stood there (heldOrigin) it is there at once - the ears
+    // and the shadow faded in around an opaque card -, handed over to the
+    // next panel it is gone at once, otherwise it fades with the grow.
+    readonly property real cardOpacity: handedOver ? 0 : heldOrigin ? 1 : progress.value
     // Open and done opening: what changes now is a page, not the morph
     // (card.shownHeight).
     readonly property bool glidesHeight: Animations.motionEnabled && shown && showCard && !sizing
@@ -679,7 +684,7 @@ PanelWindow {
                     // either. Following the card is the transform's job.
                     anchors.fill: shadowCaster
                     visible: window.showCard && window.shadow
-                    opacity: window.openProgress
+                    opacity: window.cardOpacity
                     shadowEnabled: true
                     shadowColor: Colors.shadow
                     blurMax: window.elevationMax
@@ -836,7 +841,7 @@ PanelWindow {
             // Out of something that stood there (heldOrigin) it is there at
             // once, in its place; handed over to the next panel it is gone
             // at once. Otherwise it fades with the grow.
-            opacity: window.handedOver ? 0 : window.heldOrigin ? 1 : progress.value
+            opacity: window.cardOpacity
 
             // The chrome is a child rather than the card itself, so `showCard:
             // false` can take the background, the border and the clipping away and
@@ -916,7 +921,7 @@ PanelWindow {
                     y: 0
                     width: window.earSize
                     height: window.earSize
-                    opacity: window.openProgress
+                    opacity: window.cardOpacity
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         fillColor: window.topColor
@@ -932,7 +937,7 @@ PanelWindow {
                     y: 0
                     width: window.earSize
                     height: window.earSize
-                    opacity: window.openProgress
+                    opacity: window.cardOpacity
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         fillColor: window.topColor

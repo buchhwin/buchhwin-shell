@@ -382,6 +382,10 @@ Variants {
             // in the popup stack or another notch.
             if (displayOpen) closeDisplay()
             LayoutService.reportNotchRect(screenName, null)
+            // Its open shape too: shapeRest, which would clear it, dies with
+            // the window, and a panel opened later grew out of a notch that
+            // was not there (heldOrigin).
+            NotchService.setExpandedRect(screenName, null)
             NotchService.forget(screenName)
             if (!NotchService.arranging) NotchService.collapse(screenName)
         }
