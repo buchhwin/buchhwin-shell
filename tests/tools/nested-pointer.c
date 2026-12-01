@@ -214,6 +214,13 @@ int main(int argc, char **argv) {
       long ms = (long)number(argv, argc, &i);
       move_to(x, y);
       sleep_ms(ms);
+    } else if (strcmp(command, "nudge") == 0) {
+      // Relative motion, as a real mouse sends it (motion_absolute warps):
+      // Hyprland treats the two differently while a button is held.
+      double dx = number(argv, argc, &i), dy = number(argv, argc, &i);
+      pos_x += dx, pos_y += dy;
+      zwlr_virtual_pointer_v1_motion(pointer, now_ms(), wl_fixed_from_double(dx), wl_fixed_from_double(dy));
+      sync_frame();
     } else if (strcmp(command, "sleep") == 0) {
       sleep_ms((long)number(argv, argc, &i));
     } else if (strcmp(command, "down") == 0 || strcmp(command, "up") == 0) {

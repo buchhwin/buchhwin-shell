@@ -26,8 +26,8 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // The drop: the button let go (`notch dragEnd`), or either key let go - the
 // release Hyprland misses when the keys go first (pitfall 146) is a key
 // release here, the surface holding the keyboard. A click drops it too.
-// Escape, a press that was not on the notch and a pointer that never
-// arrives put it back.
+// Escape and a pointer that never arrives put it back. A press beside the
+// notch takes it too: it comes to the pointer.
 Variants {
     model: NotchService.dragArmed
         ? Quickshell.screens.filter(screen => NotchService.notchScreens.indexOf(screen.name) >= 0) : []
@@ -61,16 +61,20 @@ Variants {
             const closed = LayoutService.notchRect(screenName)
             const rect = open || closed
             const slack = Metrics.notchExpandedEar
-            if (!closed || x < rect.x - slack || x > rect.x + rect.width + slack
-                    || y < rect.y - slack || y > rect.y + rect.height + slack) {
-                declined = true
-                return
-            }
+            // No notch on this screen (left out, or hidden by a fullscreen
+            // window): nothing to move here.
+            if (!closed) { declined = true; return }
+            // Pressed on it: it keeps the place under the hand. Anywhere else
+            // on the screen (live 01.12.: the press landed 560 px beside the
+            // notch, and a strict hit test refused every try) the notch comes
+            // to the pointer and goes on from there.
+            const onNotch = x >= rect.x - slack && x <= rect.x + rect.width + slack
+                && y >= rect.y - slack && y <= rect.y + rect.height + slack
             NotchService.dragScreen = screenName
             NotchService.collapse(screenName)
             const state = NotchService.states[screenName] || null
             ghostWidth = state && state.stripWidth > 0 ? state.stripWidth : closed.width
-            grabDx = x - (closed.x + closed.width / 2)
+            grabDx = onNotch ? x - (closed.x + closed.width / 2) : 0
             grabbed = true
             ghostShown = true
             move(x, y)

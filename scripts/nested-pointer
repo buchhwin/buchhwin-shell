@@ -7,7 +7,7 @@ set -euo pipefail
 # to the session started by scripts/nested-session.sh (same
 # BUCHHWIN_NESTED_DIR). Coordinates are logical pixels of the output.
 #
-#   scripts/nested-pointer move X Y | hover X Y MS | sleep MS
+#   scripts/nested-pointer move X Y | nudge DX DY | hover X Y MS | sleep MS
 #   scripts/nested-pointer click [left|right|middle] X Y | down [BUTTON] | up [BUTTON]
 #   scripts/nested-pointer scroll NOTCHES X Y | drag X1 Y1 X2 Y2 [STEPS]
 #   scripts/nested-pointer scroll-finger PIXELS X Y [STEPS]   (touchpad-like)
