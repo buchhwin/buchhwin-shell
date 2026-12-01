@@ -115,11 +115,16 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
     (home / ".config" / "xdg-desktop-portal").mkdir(parents=True)
     (home / ".config" / "xdg-desktop-portal" / "buchhwin-shell-portals.conf").write_text("[preferred]\norg.freedesktop.impl.portal.Secret=kwallet\n")
     (sandbox / "os-arch").write_text("ID=arch\n")
+    # Akonadi's calendar resources (kdepim-runtime): in the sandbox, so a
+    # runner without KDE (the Fedora CI job) does not count them missing.
+    share = sandbox / "share"
+    (share / "akonadi" / "agents").mkdir(parents=True)
+    (share / "akonadi" / "agents" / "icalresource.desktop").write_text("")
     bus = ("NAME PID PROCESS USER CONNECTION UNIT SESSION DESCRIPTION\\n"
            "net.hadess.PowerProfiles 765 ppd root :1.13 ppd.service - -\\n"
            "org.bluez 683 bluetoothd root :1.4 bluetooth.service - -\\n")
     environment = {"PATH": str(bin_dir), "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
-                   "BUCHHWIN_QT6_DIR": str(qt6), "BUCHHWIN_OS_RELEASE": str(sandbox / "os-arch"), "BUS": bus}
+                   "BUCHHWIN_QT6_DIR": str(qt6), "BUCHHWIN_OS_RELEASE": str(sandbox / "os-arch"), "BUCHHWIN_SHARE_DIR": str(share), "BUS": bus}
     done = subprocess.run(["bash", str(ROOT / "scripts" / "doctor.sh"), "--json"], env=environment,
                           capture_output=True, text=True, timeout=60)
     items = lines_of(done.stdout)
