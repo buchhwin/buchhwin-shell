@@ -257,7 +257,7 @@ jobs:
             set -eux
             cd "'"$GITHUB_WORKSPACE"'"
             export XDG_RUNTIME_DIR=/tmp/xdg-ci LANG=C.UTF-8 GITHUB_ACTIONS=true
-            # The list is installed here: the calendar's KDE side compiles.
+            # The list is installed here: the KDE side of the calendar compiles.
             BUCHHWIN_LOAD_CALENDAR=1 tests/ci-load-services.sh
           '
 
