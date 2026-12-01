@@ -158,6 +158,10 @@ ShellRoot {
                 putBack.running = true
                 return
             }
+            // The watch reads the newest write back in its own time: a slow
+            // runner (CI) takes longer than 300 ms, so wait for it, 6 s at most.
+            if (LayoutService.ownWrites.length > 0 && root.putBacks < 22)
+                return lateRead.start()
             T.eq([LayoutService.ownWrites.length, LayoutService.revision], [0, root.revisionBefore],
                  "the newest read back ends the list, and loads nothing either")
             placementReports.start()

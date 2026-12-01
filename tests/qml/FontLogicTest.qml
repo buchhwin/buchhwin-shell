@@ -42,9 +42,12 @@ ShellRoot {
              "under a lighter one (Inter Light) the text is light, the heavier weights stay")
 
         // The shell's own: the default is the user's Inter Medium, drawn as a
-        // family this system has.
+        // family this system has - or, on a system with no Inter at all (a
+        // bare CI runner), left to Qt's own fallback as above.
         T.eq(SettingsService.defaultOf("appearance.fontFamily"), "Inter Medium", "the default interface font is Inter Medium")
-        T.ok(Typography.installedFamilies[Typography.family] === true || Object.keys(Typography.installedFamilies).length === 0,
+        const installed = Typography.installedFamilies
+        const anyInter = ["Inter", "Inter Medium", "Inter Variable"].some(family => installed[family] === true)
+        T.ok(installed[Typography.family] === true || !anyInter,
              "Typography draws a family the system has (" + Typography.family + ")")
         T.ok(Typography.semibold > Typography.regular && Typography.bold > Typography.semibold, "semibold and bold stay heavier than the text")
         T.finish("FontLogicTest")
