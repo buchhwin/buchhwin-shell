@@ -95,6 +95,22 @@ check 'Arch does not look for Discover (Updates upgrades in a terminal there)' '
 check 'the services on the bus are found' 'has "ok       power profiles D-Bus service" && has "ok       NetworkManager" && has "ok       BlueZ"'
 check 'Arch has no Akonadi Python bindings to miss' 'has "note     Akonadi Python bindings are not packaged for arch" && ! has "missing  Akonadi"'
 
+# Quickshell built for another Qt than the one installed (01.12.: Qt 6.12.1
+# over a 6.12.0 build): a warning with the rebuild, and the run passes. The
+# stand-in carries the version string as the binary does; the installed Qt
+# is the core library's file name.
+printf '#!/bin/sh\nexit 0\n\0006.12.0\000' > "$bin/quickshell"; chmod +x "$bin/quickshell"
+mkdir -p "$sandbox/qtlib"
+: > "$sandbox/qtlib/libQt6Core.so.6.12.1"; : > "$sandbox/qtlib/libQt6Core.so.6.12.0"
+doctor arch BUCHHWIN_QT6_CORE="$sandbox/qtlib/libQt6Core.so.6.12.1"
+check 'a Quickshell built for another Qt is a warning with the rebuild' \
+  'has "warn     Quickshell is built for Qt 6.12.0, but Qt 6.12.1 is installed" && has "makepkg -si" && [[ $rc -eq 0 ]]'
+doctor arch BUCHHWIN_QT6_CORE="$sandbox/qtlib/libQt6Core.so.6.12.0"
+check 'and nothing is said when they match' '! has "is built for Qt"'
+stub quickshell
+doctor arch BUCHHWIN_QT6_CORE="$sandbox/qtlib/libQt6Core.so.6.12.1"
+check 'nor when the binary names no Qt' '! has "is built for Qt"'
+
 # The launcher's conversions and the screenshots' text are optional: said,
 # with this system's packages, and the run still passes.
 check 'qalc and tesseract'"'"'s data are there' 'has "ok       qalc" && has "ok       tesseract"'

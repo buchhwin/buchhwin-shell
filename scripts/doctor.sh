@@ -129,6 +129,36 @@ if [[ $qs_line =~ ([0-9]+)\.([0-9]+)\.[0-9]+ ]] && (( BASH_REMATCH[1] == 0 && BA
   finding note quickshell-version "Quickshell ${BASH_REMATCH[0]} is older than 0.3.0, the version the shell is made on; expect differences" ""
   printf 'note     Quickshell %s is older than 0.3.0, the version the shell is made on; expect differences\n' "${BASH_REMATCH[0]}"
 fi
+# Quickshell reaches into Qt's private parts, so it has to be built against
+# the very Qt that is installed: after a Qt update without a rebuilt package
+# it warns "likely to cause crashes" at every start (01.12.: Qt 6.12.1 over
+# Arch's quickshell built on 6.12.0, no rebuild in the repository). The Qt it
+# was built on is the version string in its binary (QT_VERSION_STR, what its
+# own check compares), the one installed is libQt6Core's file name. Said
+# before the next restart loads the new Qt; a warning, never a failed run.
+# BUCHHWIN_QT6_CORE names another library (tests).
+qs_bin=""
+command -v quickshell >/dev/null 2>&1 && qs_bin=$(readlink -f "$(command -v quickshell)" 2>/dev/null)
+if [[ -f $qs_bin ]]; then
+  # One version, or none to compare: more than one string of the kind
+  # leaves it unsaid rather than guessed.
+  qs_built=""
+  while IFS= read -r found; do
+    [[ -z $qs_built || $qs_built == "$found" ]] && qs_built=$found || { qs_built=many; break; }
+  done < <(LC_ALL=C grep -aoP '\x00\K6\.[0-9]{1,2}\.[0-9]{1,2}(?=\x00)' "$qs_bin" 2>/dev/null)
+  qt_core=${BUCHHWIN_QT6_CORE:-$(ldd "$qs_bin" 2>/dev/null | grep -o '/[^ ]*libQt6Core\.so[^ ]*' | head -n 1)}
+  qt_now=""
+  [[ -n $qt_core ]] && [[ $(readlink -f "$qt_core" 2>/dev/null) =~ libQt6Core\.so\.(6\.[0-9]+\.[0-9]+)$ ]] && qt_now=${BASH_REMATCH[1]}
+  if [[ $qs_built =~ ^6\.[0-9]+\.[0-9]+$ && -n $qt_now && $qs_built != "$qt_now" ]]; then
+    case $distro in
+      arch) qs_fix="pkgctl repo clone --protocol=https quickshell && cd quickshell && makepkg -si" ;;
+      *) qs_fix="" ;;
+    esac
+    finding warn quickshell-qt "Quickshell is built for Qt $qs_built, but Qt $qt_now is installed: rebuild it before the shell restarts, or it may crash" "$qs_fix"
+    printf 'warn     Quickshell is built for Qt %s, but Qt %s is installed: rebuild it before the shell restarts, or it may crash%s\n' \
+      "$qs_built" "$qt_now" "${qs_fix:+ ($qs_fix)}"
+  fi
+fi
 # Which allocator quickshell links, and so which of start-shell.sh's two
 # arena settings it reads. Read into a variable first (pitfall 15).
 qs_path=$(command -v quickshell 2>/dev/null) || qs_path=""
