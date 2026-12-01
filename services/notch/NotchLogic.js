@@ -640,7 +640,7 @@ function migrate(document) {
 // settings are: a dock hands out connector names in the order it finds its
 // screens. A monitor without an entry is at home. `offset` is where the
 // notch's middle stands along its edge, 0 to 1 of the screen.
-var PLACE_EDGES = ["top"]
+var PLACE_EDGES = ["top", "left", "right"]
 var HOME = { edge: "top", offset: 0.5 }
 
 function placeValue(entry) {
@@ -699,18 +699,42 @@ function snapHome(place, screenLength, snap) {
 }
 
 // The shape it is drawn as: the user's own at home, a pill anywhere else on
-// the top edge. `notch.shape` itself is never written by a drag, so home
-// gives back exactly what it was.
+// the top edge, and on a side the half-round tab attached to it ("edge").
+// `notch.shape` itself is never written by a drag, so home gives back
+// exactly what it was.
 function placedShape(shape, place) {
     const own = shape === "pill" ? "pill" : "notch"
+    if (place && (place.edge === "left" || place.edge === "right")) return "edge"
     return isHome(place) ? own : "pill"
 }
 
-// Where the dragged notch is dropped: the pointer less the grab, along the
-// top edge, the home snap included.
-function dropPlace(centreX, screenWidth, snap) {
+function sideEdge(edge) { return edge === "left" || edge === "right" }
+
+// Where the dragged notch is dropped: the pointer less the grab, at the
+// nearest edge it may stand on - the top, or a side within `reach` px of it
+// (never the bottom: the dock's), unless `blocked` names that side (a dock
+// stands there). Along the top the home snap applies.
+function dropPlace(centreX, screenWidth, snap, pointerY, screenHeight, reach, blocked) {
     const width = Math.max(1, Number(screenWidth) || 1)
-    return snapHome({ edge: "top", offset: Math.max(0, Math.min(1, (Number(centreX) || 0) / width)) }, width, snap)
+    const top = snapHome({ edge: "top", offset: Math.max(0, Math.min(1, (Number(centreX) || 0) / width)) }, width, snap)
+    if (pointerY === undefined) return top
+    const height = Math.max(1, Number(screenHeight) || 1)
+    const y = Math.max(0, Math.min(height, Number(pointerY) || 0))
+    const x = Math.max(0, Math.min(width, Number(centreX) || 0))
+    const limit = Math.max(0, Number(reach) || 0)
+    const no = Array.isArray(blocked) ? blocked : []
+    const sides = [{ edge: "left", distance: x }, { edge: "right", distance: width - x }]
+        .filter(side => side.distance <= limit && no.indexOf(side.edge) < 0 && side.distance < y)
+        .sort((a, b) => a.distance - b.distance)
+    return sides.length ? { edge: sides[0].edge, offset: y / height } : top
+}
+
+// The closed tab on a side: as deep as the top notch is tall, a little
+// shorter than twice that along the edge, its far side round (the user:
+// half-round at the edge, only a dot in it).
+function sideTab(bodyHeight) {
+    const depth = Math.max(8, Math.round((Number(bodyHeight) || 32) * 0.6))
+    return { depth: depth, length: Math.round(depth * 2.5) }
 }
 
 // The middle of a body `size` wide (ears included) standing at `centre`,

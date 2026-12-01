@@ -6,6 +6,7 @@ import QtQuick.Shapes
 import qs.theme
 import qs.services
 import "../../services/notch/NotchLogic.js" as Logic
+import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
 // Moving the notch (round 25): SUPER+ALT and a left press on it. Hyprland
 // takes the press (hypr/hyprland.lua, `notch dragStart`), so no surface ever
@@ -60,22 +61,27 @@ Variants {
             const closed = LayoutService.notchRect(screenName)
             const rect = open || closed
             const slack = Metrics.notchExpandedEar
-            if (!closed || x < rect.x - slack || x > rect.x + rect.width + slack || y > rect.y + rect.height + slack) {
+            if (!closed || x < rect.x - slack || x > rect.x + rect.width + slack
+                    || y < rect.y - slack || y > rect.y + rect.height + slack) {
                 declined = true
                 return
             }
             NotchService.dragScreen = screenName
             NotchService.collapse(screenName)
-            ghostWidth = closed.width
+            const state = NotchService.states[screenName] || null
+            ghostWidth = state && state.stripWidth > 0 ? state.stripWidth : closed.width
             grabDx = x - (closed.x + closed.width / 2)
             grabbed = true
             ghostShown = true
-            move(x)
+            move(x, y)
             // The notch steps out once the copy is on screen.
             coverTimer.restart()
         }
-        function move(x) {
-            lastPlace = Logic.dropPlace(x - grabDx, screenW, Metrics.notchHomeSnap)
+        function move(x, y) {
+            // Near a side (and that side free of a dock) it goes there, at
+            // the pointer's height; else along the top.
+            lastPlace = Logic.dropPlace(x - grabDx, screenW, Metrics.notchHomeSnap, y, modelData.height,
+                                        Metrics.notchSideReach, NotchService.blockedSides(screenName))
             NotchService.setDragPlace(screenName, lastPlace)
             idle.restart()
         }
@@ -161,99 +167,188 @@ Variants {
             acceptedButtons: Qt.AllButtons
             cursorShape: window.grabbed ? Qt.ClosedHandCursor : Qt.ArrowCursor
             onContainsMouseChanged: if (containsMouse) window.begin(mouseX, mouseY)
-            onPositionChanged: mouse => window.grabbed ? window.move(mouse.x) : window.begin(mouse.x, mouse.y)
+            onPositionChanged: mouse => window.grabbed ? window.move(mouse.x, mouse.y) : window.begin(mouse.x, mouse.y)
             onPressed: window.finish(true)
         }
 
         // ---- the copy of the closed notch ----------------------------------
+        // Along the top the closed notch, a pill off home; at a side the tab
+        // with its dot. Going from one to the other the one fades into the
+        // other where each last stood.
         Item {
             id: ghost
+            anchors.fill: parent
             visible: window.ghostShown && place !== null
             readonly property var place: NotchService.dragPlaces[window.screenName] || window.lastPlace
-            readonly property bool pill: Logic.placedShape(NotchService.shape, place || Logic.HOME) === "pill"
-            // As the notch draws it: the pill fades in over the outline, which
-            // loses its ears and moves down by the pill's margin.
-            property real pillProgress: pill ? 1 : 0
-            Behavior on pillProgress {
-                enabled: Animations.enabled
-                NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
+            readonly property bool onSide: !!place && Logic.sideEdge(place.edge)
+            property var topPlace: Logic.HOME
+            property var sidePlace: null
+            onPlaceChanged: {
+                if (!place) return
+                if (onSide) sidePlace = place
+                else topPlace = place
             }
-            readonly property real bodyHeight: NotchService.bodyHeight
-            readonly property real cornerRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, bodyHeight)
-            readonly property real centre: Logic.bodyCentre((place ? place.offset : 0.5) * window.screenW,
-                window.ghostWidth + (pill ? 0 : Metrics.notchEar * 2), Metrics.notchPillMargin, window.screenW)
-            readonly property real bodyTop: Metrics.notchPillMargin * pillProgress
-            readonly property var shape: Logic.geometry(centre, window.ghostWidth, bodyHeight,
-                                                        Metrics.notchEar * (1 - pillProgress), cornerRadius)
 
-            RectangularShadow {
-                x: ghost.shape.left
-                y: ghost.bodyTop
-                width: window.ghostWidth
-                height: ghost.bodyHeight
-                radius: ghost.pill ? height / 2 : ghost.cornerRadius
-                blur: Effects.elevation2Max
-                offset.y: Effects.elevation2Offset
-                color: Qt.alpha(Colors.shadow, Effects.elevation2Opacity)
-            }
-            Shape {
+            Item {
+                id: topGhost
                 anchors.fill: parent
-                visible: ghost.pillProgress < 1
-                preferredRendererType: Shape.CurveRenderer
-                transform: Translate { y: ghost.bodyTop }
-                ShapePath {
-                    id: outline
-                    readonly property var shape: ghost.shape
-                    fillColor: Colors.notch
-                    strokeWidth: -1
-                    strokeColor: "transparent"
-                    startX: outline.shape.left - outline.shape.ear
-                    startY: 0
-                    PathArc {
-                        x: outline.shape.left; y: outline.shape.ear
-                        radiusX: outline.shape.ear; radiusY: outline.shape.ear
-                        direction: PathArc.Clockwise
-                    }
-                    PathLine { x: outline.shape.left; y: outline.shape.bottom - outline.shape.radius }
-                    PathArc {
-                        x: outline.shape.left + outline.shape.radius; y: outline.shape.bottom
-                        radiusX: outline.shape.radius; radiusY: outline.shape.radius
-                        direction: PathArc.Counterclockwise
-                    }
-                    PathLine { x: outline.shape.right - outline.shape.radius; y: outline.shape.bottom }
-                    PathArc {
-                        x: outline.shape.right; y: outline.shape.bottom - outline.shape.radius
-                        radiusX: outline.shape.radius; radiusY: outline.shape.radius
-                        direction: PathArc.Counterclockwise
-                    }
-                    PathLine { x: outline.shape.right; y: outline.shape.ear }
-                    PathArc {
-                        x: outline.shape.right + outline.shape.ear; y: 0
-                        radiusX: outline.shape.ear; radiusY: outline.shape.ear
-                        direction: PathArc.Clockwise
+                opacity: ghost.onSide ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                readonly property bool pill: Logic.placedShape(NotchService.shape, ghost.topPlace) === "pill"
+                // As the notch draws it: the pill fades in over the outline,
+                // which loses its ears and moves down by the pill's margin.
+                property real pillProgress: pill ? 1 : 0
+                Behavior on pillProgress {
+                    enabled: Animations.enabled
+                    NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
+                }
+                readonly property real bodyHeight: NotchService.bodyHeight
+                readonly property real cornerRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, bodyHeight)
+                readonly property real centre: Logic.bodyCentre(ghost.topPlace.offset * window.screenW,
+                    window.ghostWidth + (pill ? 0 : Metrics.notchEar * 2), Metrics.notchPillMargin, window.screenW)
+                readonly property real bodyTop: Metrics.notchPillMargin * pillProgress
+                readonly property var shape: Logic.geometry(centre, window.ghostWidth, bodyHeight,
+                                                            Metrics.notchEar * (1 - pillProgress), cornerRadius)
+
+                RectangularShadow {
+                    x: topGhost.shape.left
+                    y: topGhost.bodyTop
+                    width: window.ghostWidth
+                    height: topGhost.bodyHeight
+                    radius: topGhost.pill ? height / 2 : topGhost.cornerRadius
+                    blur: Effects.elevation2Max
+                    offset.y: Effects.elevation2Offset
+                    color: Qt.alpha(Colors.shadow, Effects.elevation2Opacity)
+                }
+                Shape {
+                    anchors.fill: parent
+                    visible: topGhost.pillProgress < 1
+                    preferredRendererType: Shape.CurveRenderer
+                    transform: Translate { y: topGhost.bodyTop }
+                    ShapePath {
+                        id: outline
+                        readonly property var shape: topGhost.shape
+                        fillColor: Colors.notch
+                        strokeWidth: -1
+                        strokeColor: "transparent"
+                        startX: outline.shape.left - outline.shape.ear
+                        startY: 0
+                        PathArc {
+                            x: outline.shape.left; y: outline.shape.ear
+                            radiusX: outline.shape.ear; radiusY: outline.shape.ear
+                            direction: PathArc.Clockwise
+                        }
+                        PathLine { x: outline.shape.left; y: outline.shape.bottom - outline.shape.radius }
+                        PathArc {
+                            x: outline.shape.left + outline.shape.radius; y: outline.shape.bottom
+                            radiusX: outline.shape.radius; radiusY: outline.shape.radius
+                            direction: PathArc.Counterclockwise
+                        }
+                        PathLine { x: outline.shape.right - outline.shape.radius; y: outline.shape.bottom }
+                        PathArc {
+                            x: outline.shape.right; y: outline.shape.bottom - outline.shape.radius
+                            radiusX: outline.shape.radius; radiusY: outline.shape.radius
+                            direction: PathArc.Counterclockwise
+                        }
+                        PathLine { x: outline.shape.right; y: outline.shape.ear }
+                        PathArc {
+                            x: outline.shape.right + outline.shape.ear; y: 0
+                            radiusX: outline.shape.ear; radiusY: outline.shape.ear
+                            direction: PathArc.Clockwise
+                        }
                     }
                 }
+                Rectangle {
+                    visible: topGhost.pillProgress > 0
+                    opacity: topGhost.pillProgress
+                    x: topGhost.shape.left
+                    y: topGhost.bodyTop
+                    width: window.ghostWidth
+                    height: topGhost.bodyHeight
+                    radius: Logic.pillRadius(height, NotchService.drawnBodyRadius, Metrics.notchExpandedRadius, false)
+                    color: Colors.notch
+                    border.width: Metrics.borderWidth
+                    border.color: Colors.notchPillOutline
+                }
+                NotchStrip {
+                    x: topGhost.centre - width / 2
+                    y: topGhost.bodyTop + (topGhost.bodyHeight - height) / 2
+                    scaleFactor: NotchService.sizeScale
+                    // Reports nothing: the notch's own strip does.
+                    screenName: ""
+                    widgetScreen: window.screenName
+                    ownerScreen: window.screenName
+                }
             }
-            Rectangle {
-                visible: ghost.pillProgress > 0
-                opacity: ghost.pillProgress
-                x: ghost.shape.left
-                y: ghost.bodyTop
-                width: window.ghostWidth
-                height: ghost.bodyHeight
-                radius: Logic.pillRadius(height, NotchService.drawnBodyRadius, Metrics.notchExpandedRadius, false)
-                color: Colors.notch
-                border.width: Metrics.borderWidth
-                border.color: Colors.notchPillOutline
-            }
-            NotchStrip {
-                x: ghost.centre - width / 2
-                y: ghost.bodyTop + (ghost.bodyHeight - height) / 2
-                scaleFactor: NotchService.sizeScale
-                // Reports nothing: the notch's own strip does.
-                screenName: ""
-                widgetScreen: window.screenName
-                ownerScreen: window.screenName
+
+            // The tab on a side, as Notch.qml draws it closed.
+            Item {
+                id: sideGhost
+                anchors.fill: parent
+                visible: ghost.sidePlace !== null
+                opacity: ghost.onSide ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                readonly property string edge: ghost.sidePlace ? ghost.sidePlace.edge : "left"
+                readonly property var tab: Logic.sideTab(NotchService.bodyHeight)
+                readonly property real centre: Logic.bodyCentre((ghost.sidePlace ? ghost.sidePlace.offset : 0.5) * window.height,
+                    tab.length + Metrics.notchEar * 2, Metrics.notchSideMargin, window.height)
+                RectangularShadow {
+                    x: sideGhost.edge === "left" ? -sideGhost.tab.depth : window.width - sideGhost.tab.depth
+                    y: sideGhost.centre - sideGhost.tab.length / 2
+                    width: sideGhost.tab.depth * 2
+                    height: sideGhost.tab.length
+                    radius: sideGhost.tab.depth
+                    blur: Effects.elevation2Max
+                    offset.x: sideGhost.edge === "left" ? Effects.elevation2Offset : -Effects.elevation2Offset
+                    color: Qt.alpha(Colors.shadow, Effects.elevation2Opacity)
+                }
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        id: sideOutline
+                        readonly property var shape: EdgeShape.outline(sideGhost.edge, sideGhost.centre - sideGhost.tab.length / 2,
+                            sideGhost.centre + sideGhost.tab.length / 2, sideGhost.tab.depth, Metrics.notchEar,
+                            sideGhost.tab.depth, window.width, window.height, true)
+                        readonly property var parts: sideOutline.shape.segments
+                        fillColor: Colors.notch
+                        strokeWidth: -1
+                        strokeColor: "transparent"
+                        startX: sideOutline.shape.start.x
+                        startY: sideOutline.shape.start.y
+                        PathArc {
+                            x: sideOutline.parts[0].x; y: sideOutline.parts[0].y
+                            radiusX: sideOutline.parts[0].radius; radiusY: sideOutline.parts[0].radius
+                            direction: sideOutline.parts[0].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                        }
+                        PathLine { x: sideOutline.parts[1].x; y: sideOutline.parts[1].y }
+                        PathArc {
+                            x: sideOutline.parts[2].x; y: sideOutline.parts[2].y
+                            radiusX: sideOutline.parts[2].radius; radiusY: sideOutline.parts[2].radius
+                            direction: sideOutline.parts[2].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                        }
+                        PathLine { x: sideOutline.parts[3].x; y: sideOutline.parts[3].y }
+                        PathArc {
+                            x: sideOutline.parts[4].x; y: sideOutline.parts[4].y
+                            radiusX: sideOutline.parts[4].radius; radiusY: sideOutline.parts[4].radius
+                            direction: sideOutline.parts[4].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                        }
+                        PathLine { x: sideOutline.parts[5].x; y: sideOutline.parts[5].y }
+                        PathArc {
+                            x: sideOutline.parts[6].x; y: sideOutline.parts[6].y
+                            radiusX: sideOutline.parts[6].radius; radiusY: sideOutline.parts[6].radius
+                            direction: sideOutline.parts[6].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                        }
+                    }
+                }
+                Rectangle {
+                    width: Metrics.notchEdgeDot
+                    height: width
+                    radius: width / 2
+                    x: (sideGhost.edge === "left" ? sideGhost.tab.depth / 2 : window.width - sideGhost.tab.depth / 2) - width / 2
+                    y: sideGhost.centre - height / 2
+                    color: Colors.accent // style: the tab's one sign, as Notch.qml draws it
+                }
             }
         }
     }

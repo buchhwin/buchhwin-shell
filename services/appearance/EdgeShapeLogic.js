@@ -13,12 +13,15 @@
 
 // The parts that fit: the ear no wider than the room beside the body on the
 // edge, the corners no rounder than half the body's depth or length.
-function fit(start, end, depth, ear, radius, extent) {
+// `round`: the far corners may take the whole depth but the ear (the notch's
+// half-round tab on a side, round 25), not only half of it.
+function fit(start, end, depth, ear, radius, extent, round) {
     const length = Math.max(0, end - start)
     const room = Math.max(0, Math.min(start, extent - end))
+    const e = Math.max(0, Math.min(Number(ear) || 0, room, depth / 2))
     return {
-        ear: Math.max(0, Math.min(Number(ear) || 0, room, depth / 2)),
-        radius: Math.max(0, Math.min(Number(radius) || 0, depth / 2, length / 2))
+        ear: e,
+        radius: Math.max(0, Math.min(Number(radius) || 0, round === true ? depth - e : depth / 2, length / 2))
     }
 }
 
@@ -28,10 +31,10 @@ function fit(start, end, depth, ear, radius, extent) {
 // the body along the edge; `depth`: how far it reaches from the edge;
 // `width`/`height`: the surface, whose edge it is. Never closed: the fill
 // closes it along the edge.
-function outline(edge, start, end, depth, ear, radius, width, height) {
+function outline(edge, start, end, depth, ear, radius, width, height, round) {
     const vertical = edge === "left" || edge === "right"
     const extent = vertical ? height : width
-    const sized = fit(start, end, depth, ear, radius, extent)
+    const sized = fit(start, end, depth, ear, radius, extent, round)
     const e = sized.ear, r = sized.radius
     // Along the edge, away from it -> the surface.
     const at = (u, v) => edge === "bottom" ? { x: u, y: height - v }

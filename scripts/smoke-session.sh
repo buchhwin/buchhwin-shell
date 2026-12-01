@@ -497,6 +497,30 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         status=1
         quickshell ipc --path "$config_path" call notch home BUCHTEST >/dev/null 2>&1 || true
       fi
+      # On a side (stage 2): the top is free, a pointer resting on the tab
+      # does not open it, a click does, a click elsewhere closes it.
+      quickshell ipc --path "$config_path" call notch place BUCHTEST left 0.5 >/dev/null 2>&1 || true
+      sleep 1
+      side_reserve=$(top_reserved)
+      side_y=$(( $(jq '.height / .scale | floor' <<<"$monitor") / 2 ))
+      pointer_at 6 "$side_y" || true
+      sleep 1
+      side_hover=$(notch_state)
+      "$project_dir/scripts/nested-pointer" click 6 "$side_y" >/dev/null 2>&1 || true
+      side_open=""
+      for _ in {1..20}; do sleep 0.1; side_open=$(notch_state); [[ $side_open == true ]] && break; done
+      "$project_dir/scripts/nested-pointer" click "$centre" "$bottom" >/dev/null 2>&1 || true
+      side_shut=""
+      for _ in {1..30}; do sleep 0.1; side_shut=$(notch_state); [[ $side_shut == false ]] && break; done
+      quickshell ipc --path "$config_path" call notch home BUCHTEST >/dev/null 2>&1 || true
+      sleep 1
+      if [[ ${side_reserve:-1} == 0 && $side_hover == false && $side_open == true && $side_shut == false ]]; then
+        printf 'ok       on a side the notch frees the top and opens on a click only\n'
+      else
+        printf 'failed   notch on a side (band: %s, on hover: %s, clicked: %s, after a click elsewhere: %s)\n' \
+          "$side_reserve" "$side_hover" "$side_open" "$side_shut"
+        status=1
+      fi
     fi
     quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
   fi

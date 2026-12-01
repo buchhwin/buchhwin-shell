@@ -726,6 +726,18 @@ ShellRoot {
         T.eq(N.surfaceStart(1000, 800, 2000), 600, "the surface centred on the notch")
         T.eq([N.surfaceStart(100, 800, 2000), N.surfaceStart(1950, 800, 2000)], [0, 1200], "and kept inside the screen")
         T.eq(N.surfaceStart(1000, 800, 0), 0, "no screen width yet: at the edge")
+        // On a side (stage 2): dropped near one, at the pointer's height.
+        T.eq(N.parsePlaces('{"DP-3":{"edge":"left","offset":0.3}}')["DP-3"].edge, "left", "a side is a place")
+        T.eq(N.dropPlace(40, 2000, 32, 600, 1200, 160, []), { edge: "left", offset: 0.5 }, "near the left side: there")
+        T.eq(N.dropPlace(1950, 2000, 32, 300, 1200, 160, []), { edge: "right", offset: 0.25 }, "near the right side: there")
+        T.eq(N.dropPlace(40, 2000, 32, 600, 1200, 160, ["left"]), { edge: "top", offset: 0.02 }, "not on a side a dock stands at")
+        T.eq(N.dropPlace(400, 2000, 32, 600, 1200, 160, []), { edge: "top", offset: 0.2 }, "far from a side: the top")
+        T.eq(N.dropPlace(40, 2000, 32, 20, 1200, 160, []), { edge: "top", offset: 0.02 }, "in the corner, nearer the top: the top")
+        T.eq(N.dropPlace(1000, 2000, 32, 1190, 1200, 160, []), N.HOME, "never the bottom")
+        T.eq(N.placedShape("notch", { edge: "left", offset: 0.4 }), "edge", "on a side: the tab")
+        T.eq([N.sideEdge("left"), N.sideEdge("right"), N.sideEdge("top")], [true, true, false], "the sides")
+        T.eq(N.sideTab(32), { depth: 19, length: 48 }, "the tab: as deep as the notch is tall, two and a half times that long")
+        T.eq(N.sideTab(46).depth > N.sideTab(28).depth, true, "and grows with the size step")
 
         T.finish("NotchTest")
     }

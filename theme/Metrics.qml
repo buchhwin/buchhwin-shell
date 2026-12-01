@@ -546,6 +546,14 @@ Singleton {
     readonly property int notchPillMargin: 6
     // How near the top centre a dragged notch snaps home (round 25).
     readonly property int notchHomeSnap: 32
+    // The notch on a side (round 25, stage 2): how near a side the pointer
+    // drops it there, how far it keeps from the screen's corners, its dot,
+    // and how wide its open card may grow.
+    readonly property int notchSideReach: 160
+    readonly property int notchSideMargin: 48
+    readonly property int notchEdgeDot: 6
+    readonly property int notchSideMinWidth: 220
+    readonly property int notchSideMaxWidth: 360
     readonly property int notchExpandedPadding: panelPadding
     readonly property int notchRowGap: 14
     // The room the expanded notch may use. It was 300, which the wide layout

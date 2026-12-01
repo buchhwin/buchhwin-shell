@@ -111,7 +111,9 @@ PanelWindow {
     // A vertical bar takes nothing off the top, so the panel's top offset
     // stops pretending it does.
     readonly property real barBottom: barAtBottom || barVertical ? -1 : barInset
-    readonly property real clockBottom: clockRect ? clockRect.y + clockRect.height + Metrics.spaceSm
+    // A notch's tab on a side is no clock above the panels (round 25).
+    readonly property bool notchSideHere: LayoutService.notchShown && NotchService.sideOn(placeScreen)
+    readonly property real clockBottom: clockRect && !notchSideHere ? clockRect.y + clockRect.height + Metrics.spaceSm
         : notchHidden ? Metrics.screenMargin : -1
     // A notch hidden under a fullscreen window reports no rect; the panel
     // still opens where it would be - centred at the top - rather than in the
@@ -257,6 +259,13 @@ PanelWindow {
     // does, round all round and without the notch's ears.
     // Per screen: a notch dragged off home is a pill there (round 25).
     readonly property bool fromPill: fromNotch && NotchService.pillOn(placeScreen)
+    // Out of the notch's tab on a side (round 25): a panel that would come
+    // out of the notch at the top stands beside the tab instead, centred on
+    // it, and grows out of it sideways (the notch reports the tab as its
+    // rect, so the grow starts there).
+    readonly property bool fromSide: outOfNotch && !fromDock && showCard && notchOrigin !== null && notchOrigin !== undefined
+        && LayoutService.notchShown && (barAtLeft || barAtRight) && NotchService.sideOn(placeScreen)
+        && (placement === "top-right" || placement === "top-center")
     readonly property bool gluedToEdge: fromNotch && !fromPill
     readonly property int earSize: Metrics.notchExpandedEar
     // The card's colour along its top edge, which the ears continue: the
@@ -908,7 +917,11 @@ PanelWindow {
             // other panel simply keeps clear of it.
             // Out of the notch: centred on it, wherever it was dragged to
             // (round 25), and kept inside the screen.
-            readonly property real targetX: window.fromNotch ? Math.max(window.leftOffset + window.earSize,
+            readonly property real targetX: window.fromSide
+                    ? Math.max(0, Math.min(window.screenW - targetWidth, window.barAtLeft
+                        ? window.notchOrigin.x + window.notchOrigin.width + Metrics.spaceSm
+                        : window.notchOrigin.x - Metrics.spaceSm - targetWidth))
+                : window.fromNotch ? Math.max(window.leftOffset + window.earSize,
                     Math.min(window.screenW - targetWidth - window.rightOffset - window.earSize, window.clockCentre - targetWidth / 2))
                 : window.dockAnchored
                     ? (window.anchorLeft >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorLeft))
@@ -935,7 +948,10 @@ PanelWindow {
             // at the screen margin (`topClear`; the notification center from
             // the taskbar's bell started 16 px from the top and covered a top
             // bar's end), and beside a side dock it keeps off a bottom bar.
-            readonly property real targetY: window.fromPill ? Math.max(0, window.notchOrigin.y)
+            readonly property real targetY: window.fromSide
+                    ? Math.max(Metrics.screenMargin, Math.min(window.screenH - targetHeight - window.bottomOffset,
+                        window.notchOrigin.y + window.notchOrigin.height / 2 - targetHeight / 2))
+                : window.fromPill ? Math.max(0, window.notchOrigin.y)
                 : window.fromNotch ? 0
                 : window.dockAnchored && window.anchorBottom >= 0 ? Math.max(window.topClear, window.anchorBottom - targetHeight)
                 : window.dockAnchored && window.anchorY >= 0

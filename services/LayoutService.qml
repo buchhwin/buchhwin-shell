@@ -602,10 +602,14 @@ Singleton {
     }
 
     // How far the bar (or the notch) reaches into a screen from its own edge,
-    // or -1. `barEdge` says which edge that is; a notch is always at the top.
+    // or -1. `barEdge` says which edge that is; a notch is at the top unless
+    // it was dragged to a side.
     function barBottom(screenName) {
         if (notchShown) {
             const rect = notchRect(screenName)
+            // On a side (round 25) it reaches in from that edge, as a
+            // vertical bar does: the tab's depth.
+            if (rect && NotchService.sideOn(screenName)) return rect.width
             return rect ? rect.y + rect.height : -1
         }
         if (!barShown) return -1
@@ -614,7 +618,9 @@ Singleton {
     }
 
     function barEdge(screenName) {
-        if (notchShown || !barShown) return "top"
+        // A notch stands at the top, or on the side it was dragged to.
+        if (notchShown) return notchRect(screenName) ? NotchService.edgeOn(screenName) : "top"
+        if (!barShown) return "top"
         return barEdges[screenName] || "top"
     }
 

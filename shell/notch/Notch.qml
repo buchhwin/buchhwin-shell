@@ -11,6 +11,7 @@ import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/dock/RevealLogic.js" as Reveal
 import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/appearance/FlightLogic.js" as Flight
+import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
 // Desktop mode "notch": a black notch at the top centre of every screen, like
 // a MacBook notch, showing what its strip is given (the time, by default).
@@ -92,33 +93,55 @@ Variants {
         // unmapped (remap), never while it is on screen.
         property bool anchoredHome: home
         onHomeChanged: remap()
-        // The shape it is drawn as: the user's at home, a pill elsewhere.
+        // The edge it stands on. A side turns the surface round (its width
+        // and height swap), so it is mapped again for that too.
+        readonly property string edge: place.edge
+        readonly property bool side: Logic.sideEdge(edge)
+        onEdgeChanged: remap()
+        // The shape it is drawn as: the user's at home, a pill elsewhere on
+        // the top, the half-round tab on a side.
         readonly property string drawnShape: Logic.placedShape(NotchService.shape, place)
         readonly property bool pill: drawnShape === "pill"
         readonly property real screenW: modelData ? modelData.width : 0
+        readonly property real screenH: modelData ? modelData.height : 0
+        // Along its edge: the screen's width on the top, its height on a side.
+        readonly property real screenAlong: side ? screenH : screenW
+        // The closed tab on a side (NotchLogic.sideTab): its depth from the
+        // edge and its length along it.
+        readonly property var tab: Logic.sideTab(NotchService.bodyHeight)
+        // How far it keeps from the screen's ends: a pill its top margin, the
+        // tab from the screen's corners and the hot corner.
+        readonly property real endMargin: side ? Metrics.notchSideMargin : Metrics.notchPillMargin
         // Where its middle was put, and where the body's middle stands: kept
         // inside the screen for the shape it is heading for, so an overview
         // opened at the edge opens into the screen (NotchLogic.bodyCentre).
-        readonly property real placeX: place.offset * screenW
+        // Along the edge: x on the top, y on a side (`placeX` keeps its name).
+        readonly property real placeX: place.offset * screenAlong
         NotchValue { id: bodyCentre
                      instant: window.settlesAtOnce || window.dragging || window.covered
                      to: Logic.bodyCentre(window.placeX, bodyWidth.to + (window.pill ? 0 : bodyEar.to * 2),
-                                          Metrics.notchPillMargin, window.screenW) }
+                                          window.endMargin, window.screenAlong) }
         // At rest exactly where it is heading: a spring settles to within its
         // epsilon, and a body a fraction of a pixel off is drawn soft - home
         // would not be what it was before the drag.
         readonly property real centreX: Math.abs(bodyCentre.value - bodyCentre.to) < 0.5 ? bodyCentre.to : bodyCentre.value
-        readonly property real surfaceX: anchoredHome ? Math.round((screenW - width) / 2) : Logic.surfaceStart(placeX, width, screenW)
+        // Where the surface starts along its edge (x on the top, y on a side).
+        readonly property real surfaceX: side ? Logic.surfaceStart(placeX, height, screenH)
+            : anchoredHome ? Math.round((screenW - width) / 2) : Logic.surfaceStart(placeX, width, screenW)
         // The collapsed shape's middle, which panels and popups align to.
         // A pill keeps the margin it keeps from the top from the side too; an
         // attached notch (only ever at home) its ears.
-        readonly property real collapsedCentre: Logic.bodyCentre(placeX, collapsedWidth + (pill ? 0 : Metrics.notchEar * 2),
-                                                                 Metrics.notchPillMargin, screenW)
+        readonly property real collapsedCentre: Logic.bodyCentre(placeX, closedLength + (pill ? 0 : Metrics.notchEar * 2),
+                                                                 endMargin, screenAlong)
+        // The closed body along its edge: the strip's width on the top, the
+        // tab's length on a side.
+        readonly property real closedLength: side ? tab.length : collapsedWidth
         onCollapsedCentreChanged: reportPlace()
         // Attached -> pill and back, as it is pulled off home or snaps in:
         // the pill fades in over the outline, which loses its ears and moves
         // down by the pill's margin under it.
         property real pillProgress: pill ? 1 : 0
+        // Whether the side's shapes or the top's are drawn.
         Behavior on pillProgress {
             enabled: Animations.enabled && !window.settlesAtOnce && !window.dragging && !window.covered
             NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
@@ -169,8 +192,11 @@ Variants {
                 easing.type: window.revealed ? Animations.easingEnter : Animations.easingExit
             }
         }
-        readonly property real hiddenShift: Animations.motionEnabled
+        readonly property real hiddenShift: Animations.motionEnabled && !side
             ? -(1 - revealProgress) * (shapeTop + bodyShape.bottom + Metrics.spaceLg) : 0
+        // On a side it slides out sideways.
+        readonly property real hiddenShiftX: Animations.motionEnabled && side
+            ? (edge === "left" ? -1 : 1) * (1 - revealProgress) * (bodyHeight.value + Metrics.spaceLg) : 0
 
         // ---- the third shape: the notch *is* the display -------------------
         // Volume, a notification or a track change, shown in the notch instead
@@ -336,10 +362,19 @@ Variants {
             target: bodyWidth
             function onValueChanged() { Qt.callLater(window.settleCollapsedWidth) }
         }
+        // The body along its edge (`bodyWidth`) and away from it
+        // (`bodyHeight`): the width and the height on the top, the height and
+        // the width on a side, where the tab opens into a card as narrow as
+        // the stacked overview (NotchSimple `vertical`) and as tall.
+        readonly property real sideOpenAcross: Math.max(Metrics.notchSideMinWidth, Math.min(Metrics.notchSideMaxWidth,
+            overviewLoader.item ? overviewLoader.item.implicitWidth : Metrics.notchSideMinWidth))
+        readonly property real sideOpenAlong: Math.min(maxBodyHeight, overviewLoader.item ? overviewLoader.item.implicitHeight : tab.length)
         NotchValue { id: bodyWidth
                      instant: window.settlesAtOnce
-                     minimum: Math.min(window.collapsedWidth, window.restingCollapsedWidth || window.collapsedWidth, to)
-                     to: window.expanded ? window.expandedWidth
+                     minimum: window.side ? Math.min(window.tab.length, to)
+                         : Math.min(window.collapsedWidth, window.restingCollapsedWidth || window.collapsedWidth, to)
+                     to: window.side ? (window.expanded ? window.sideOpenAlong : window.tab.length)
+                         : window.expanded ? window.expandedWidth
                          : window.displaying ? window.displayWidth
                          : window.paging ? window.pageWidth : window.collapsedWidth }
         // The body may use the whole surface but its bottom margin, so the
@@ -348,15 +383,20 @@ Variants {
         // The collapsed height and radius are the user's (NotchService.body*:
         // the theme's tokens unless a preset - Classic - says otherwise); the
         // expanded shape keeps the theme's own.
-        NotchValue { id: bodyHeight; minimum: NotchService.bodyHeight; instant: window.settlesAtOnce
-                     to: window.expanded ? window.overviewHeight
+        NotchValue { id: bodyHeight; instant: window.settlesAtOnce
+                     minimum: window.side ? Math.min(window.tab.depth, to) : NotchService.bodyHeight
+                     to: window.side ? (window.expanded ? window.sideOpenAcross : window.tab.depth)
+                         : window.expanded ? window.overviewHeight
                          : window.displaying ? window.displayHeight : NotchService.bodyHeight }
         NotchValue { id: bodyEar; minimum: Metrics.notchEar; instant: window.settlesAtOnce; to: window.expanded ? Metrics.notchExpandedEar : Metrics.notchEar }
         // The collapsed corners at no more than half the body's height (the
         // height is a slider, the radius its own number; Logic.collapsedRadius
         // says why clamped and not scaled). The outline and the shadow both
         // take it from here; the pill is round at its ends anyway.
-        readonly property real collapsedRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, NotchService.bodyHeight)
+        // On a side the tab is round on its far side (the outline caps it at
+        // the depth less the ear).
+        readonly property real collapsedRadius: side ? tab.depth
+            : Logic.collapsedRadius(NotchService.drawnBodyRadius, NotchService.bodyHeight)
         NotchValue { id: bodyRadius; minimum: window.collapsedRadius; instant: window.settlesAtOnce; to: window.expanded ? Metrics.notchExpandedRadius : window.collapsedRadius }
         // The body's geometry, shared by the outline, the pill and the shadow.
         readonly property var bodyShape: Logic.geometry(window.centreX - window.surfaceX,
@@ -367,9 +407,13 @@ Variants {
         color: "transparent"
         anchors.top: true
         anchors.left: !anchoredHome
-        margins.left: anchoredHome ? 0 : surfaceX
-        implicitWidth: Metrics.notchMaxExpandedWidth + Metrics.notchExpandedEar * 2 + Metrics.spaceXxl * 2
-        implicitHeight: Metrics.notchSurfaceHeight
+        // On a side the surface is the top one turned: as tall as that one
+        // is wide, at the left or the right edge.
+        readonly property real topSurfaceWidth: Metrics.notchMaxExpandedWidth + Metrics.notchExpandedEar * 2 + Metrics.spaceXxl * 2
+        margins.left: side ? (edge === "left" ? 0 : Math.max(0, screenW - width)) : anchoredHome ? 0 : surfaceX
+        margins.top: side ? surfaceX : 0
+        implicitWidth: side ? Metrics.notchSurfaceHeight : topSurfaceWidth
+        implicitHeight: side ? topSurfaceWidth : Metrics.notchSurfaceHeight
         // Setting exclusiveZone switches Quickshell to ExclusionMode.Normal, so
         // "no reserve" is a zone of 0 rather than ExclusionMode.Ignore.
         // The gap Hyprland puts back is the mode's own (Settings > Appearance >
@@ -419,7 +463,7 @@ Variants {
         // motion; nothing of it runs at rest.
         property int clockFlight: 0
         property real flightFrom: 0
-        readonly property bool clockTravels: Animations.motionEnabled && active
+        readonly property bool clockTravels: Animations.motionEnabled && active && !side
             && strip.clockItem !== null && !NotchService.arranging
         function placeIn(item, target) {
             if (!item) return null
@@ -498,6 +542,7 @@ Variants {
         }
         onCollapsedWidthChanged: reportPlace()
         onTargetTopChanged: reportPlace()
+        onSideChanged: reportPlace()
         Component.onCompleted: {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
@@ -553,7 +598,8 @@ Variants {
         // its margin puts it, so a rectangle mapped to the window is not where
         // the editor - which covers the whole screen - would draw it.
         // Everything the notch reports is offset by this.
-        readonly property point reportOrigin: Qt.point(Math.round(surfaceX), 0)
+        readonly property point reportOrigin: side ? Qt.point(Math.round(margins.left), Math.round(surfaceX))
+                                                   : Qt.point(Math.round(surfaceX), 0)
 
         // The collapsed shape is what panels and notification popups align to,
         // so they do not move while the notch expands.
@@ -566,9 +612,12 @@ Variants {
         // tell a wrong rectangle from a right one.
         function reportPlace() {
             const screenWidth = modelData ? modelData.width : 0
+            // On a side: the tab, against its edge.
             LayoutService.reportNotchRect(screenName, active && screenWidth > 0
-                ? { x: Math.round(collapsedCentre - collapsedWidth / 2), y: targetTop,
-                    width: Math.round(collapsedWidth), height: NotchService.bodyHeight }
+                ? (side ? { x: edge === "left" ? 0 : Math.round(screenW - tab.depth), y: Math.round(collapsedCentre - tab.length / 2),
+                            width: tab.depth, height: tab.length }
+                        : { x: Math.round(collapsedCentre - collapsedWidth / 2), y: targetTop,
+                            width: Math.round(collapsedWidth), height: NotchService.bodyHeight })
                 : null)
         }
 
@@ -586,7 +635,10 @@ Variants {
             // in the wrong place is a wrong one of these, not a wrong
             // rectangle.
             surfaceWidth: Math.round(window.width),
-            reportX: Math.round(reportOrigin.x)
+            reportX: Math.round(reportOrigin.x),
+            // Where it stands, and the strip's width whatever edge it is on
+            // (the drag's copy draws the closed top notch from it).
+            edge: window.edge, stripWidth: Math.round(window.collapsedWidth)
         })
         // A turn later, not inside the change: the report rewrites
         // `NotchService.states`, `displaying` reads it back and the body's
@@ -704,8 +756,10 @@ Variants {
         // it will stand, not frame by frame, and a moment longer than it is
         // open - a panel asks as it opens, which is when the notch closes.
         readonly property var openShape: expanded && active && modelData
-            ? { x: Math.round(bodyCentre.to - bodyWidth.to / 2), y: targetTop,
-                width: Math.round(bodyWidth.to), height: Math.round(bodyHeight.to) }
+            ? (side ? { x: edge === "left" ? 0 : Math.round(screenW - bodyHeight.to), y: Math.round(bodyCentre.to - bodyWidth.to / 2),
+                        width: Math.round(bodyHeight.to), height: Math.round(bodyWidth.to) }
+                    : { x: Math.round(bodyCentre.to - bodyWidth.to / 2), y: targetTop,
+                        width: Math.round(bodyWidth.to), height: Math.round(bodyHeight.to) })
             : null
         onOpenShapeChanged: {
             if (openShape) { shapeRest.stop(); NotchService.setExpandedRect(screenName, openShape) }
@@ -810,7 +864,7 @@ Variants {
             layer.enabled: true
         }
         MultiEffect {
-            visible: window.active
+            visible: window.active && !window.side
             opacity: window.shownOpacity
             source: shadowCaster
             anchors.fill: shadowCaster
@@ -856,7 +910,7 @@ Variants {
         Rectangle {
             opacity: window.shownOpacity * window.pillProgress
             transform: Translate { y: window.hiddenShift }
-            visible: window.pillProgress > 0 && window.active
+            visible: window.pillProgress > 0 && window.active && !window.side
             x: window.bodyShape.left
             y: window.shapeTop
             width: Math.max(0, window.bodyShape.right - window.bodyShape.left)
@@ -881,7 +935,7 @@ Variants {
         Loader {
             opacity: window.shownOpacity
             transform: Translate { y: window.hiddenShift + window.shapeTop }
-            active: window.pillProgress < 1 && window.visible && window.active
+            active: window.pillProgress < 1 && window.visible && window.active && !window.side
             anchors.fill: parent
             sourceComponent: Shape {
                 preferredRendererType: Shape.CurveRenderer
@@ -924,26 +978,116 @@ Variants {
             }
         }
 
+        // ---- on a side (stage 2): the tab and its card --------------------
+        // The notch's outline on the left or right edge (EdgeShapeLogic, the
+        // dock's on the edge), its far side round: closed a small half-round
+        // tab with a dot, open a card as narrow as the stacked overview.
+        // Along the edge from `sideStart` to `sideEnd`, `bodyHeight` deep.
+        readonly property real sideStart: centreX - surfaceX - bodyWidth.value / 2
+        readonly property real sideEnd: sideStart + bodyWidth.value
+        // The shadow as the dock's on the edge casts it: a rectangle reaching
+        // past the edge by the radius, masked to what falls outside the body,
+        // offset away from the edge. It follows the body (a layer and a blur
+        // per frame only while the tab opens or closes).
+        Rectangle {
+            id: sideShadowCaster
+            visible: false
+            readonly property real reach: bodyRadius.value
+            x: window.edge === "left" ? -reach : window.width - bodyHeight.value
+            y: window.sideStart
+            width: bodyHeight.value + reach
+            height: Math.max(0, bodyWidth.value)
+            topLeftRadius: window.edge === "right" ? Math.min(bodyRadius.value, width / 2, height / 2) : 0
+            bottomLeftRadius: topLeftRadius
+            topRightRadius: window.edge === "left" ? Math.min(bodyRadius.value, width / 2, height / 2) : 0
+            bottomRightRadius: topRightRadius
+            color: Colors.shadow
+            layer.enabled: window.side && window.active
+        }
+        MultiEffect {
+            visible: window.side && window.active
+            opacity: window.shownOpacity
+            source: sideShadowCaster
+            anchors.fill: sideShadowCaster
+            shadowEnabled: true
+            shadowColor: Colors.shadow
+            blurMax: Effects.elevation2Max
+            shadowBlur: Effects.elevation2Blur
+            shadowOpacity: Effects.elevation2Opacity
+            shadowHorizontalOffset: window.edge === "left" ? Effects.elevation2Offset : -Effects.elevation2Offset
+            maskEnabled: true
+            maskSource: sideShadowCaster
+            maskInverted: true
+            transform: Translate { x: window.hiddenShiftX }
+        }
+        Loader {
+            opacity: window.shownOpacity
+            transform: Translate { x: window.hiddenShiftX }
+            active: window.side && window.visible && window.active
+            anchors.fill: parent
+            sourceComponent: Shape {
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    id: sideOutline
+                    readonly property var shape: EdgeShape.outline(window.edge, window.sideStart, window.sideEnd,
+                        bodyHeight.value, bodyEar.value, bodyRadius.value, window.width, window.height, true)
+                    readonly property var parts: sideOutline.shape.segments
+                    fillColor: Colors.notch
+                    strokeWidth: -1
+                    strokeColor: "transparent"
+                    startX: sideOutline.shape.start.x
+                    startY: sideOutline.shape.start.y
+                    PathArc {
+                        x: sideOutline.parts[0].x; y: sideOutline.parts[0].y
+                        radiusX: sideOutline.parts[0].radius; radiusY: sideOutline.parts[0].radius
+                        direction: sideOutline.parts[0].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                    }
+                    PathLine { x: sideOutline.parts[1].x; y: sideOutline.parts[1].y }
+                    PathArc {
+                        x: sideOutline.parts[2].x; y: sideOutline.parts[2].y
+                        radiusX: sideOutline.parts[2].radius; radiusY: sideOutline.parts[2].radius
+                        direction: sideOutline.parts[2].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                    }
+                    PathLine { x: sideOutline.parts[3].x; y: sideOutline.parts[3].y }
+                    PathArc {
+                        x: sideOutline.parts[4].x; y: sideOutline.parts[4].y
+                        radiusX: sideOutline.parts[4].radius; radiusY: sideOutline.parts[4].radius
+                        direction: sideOutline.parts[4].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                    }
+                    PathLine { x: sideOutline.parts[5].x; y: sideOutline.parts[5].y }
+                    PathArc {
+                        x: sideOutline.parts[6].x; y: sideOutline.parts[6].y
+                        radiusX: sideOutline.parts[6].radius; radiusY: sideOutline.parts[6].radius
+                        direction: sideOutline.parts[6].clockwise ? PathArc.Clockwise : PathArc.Counterclockwise
+                    }
+                }
+            }
+        }
+
         // The input region is handed to the compositor on every change, so it
         // follows the morph target instead of the springing value: it is
         // committed twice per morph rather than once per frame, and the
         // pointer is already inside the expanded shape while it grows.
+        // On a side the same, turned: against the edge, the ears above and
+        // below.
         Item {
             id: maskArea
-            x: bodyCentre.to - window.surfaceX - width / 2
-            y: window.targetTop
-            width: Math.round(bodyWidth.to + bodyEar.to * 2)
-            height: Math.max(1, Math.round(bodyHeight.to))
+            readonly property real along: Math.round(bodyWidth.to + bodyEar.to * 2)
+            readonly property real across: Math.max(1, Math.round(bodyHeight.to))
+            x: window.side ? (window.edge === "left" ? 0 : window.width - width) : bodyCentre.to - window.surfaceX - width / 2
+            y: window.side ? bodyCentre.to - window.surfaceX - height / 2 : window.targetTop
+            width: window.side ? across : along
+            height: window.side ? along : across
         }
         // The strip at the top edge that brings a hidden notch in: as wide as
         // the collapsed shape with its ears, two pixels tall. It is the input
         // region while the notch is hidden, nothing more.
         Item {
             id: stripArea
-            x: maskArea.x
-            y: 0
-            width: maskArea.width
-            height: Metrics.dockEdgeStrip
+            x: window.side && window.edge === "right" ? window.width - width : maskArea.x
+            y: window.side ? maskArea.y : 0
+            width: window.side ? Metrics.dockEdgeStrip : maskArea.width
+            height: window.side ? maskArea.height : Metrics.dockEdgeStrip
         }
         // The pointer on the surface at all, wherever the mask lets it in: the
         // strip while hidden, the body while shown. On the whole surface, as
@@ -976,11 +1120,13 @@ Variants {
             Keys.onEscapePressed: if (window.expanded) window.collapseOverview()
             visible: window.active
             opacity: window.shownOpacity
-            transform: Translate { y: window.hiddenShift }
-            x: window.centreX - window.surfaceX - width / 2
-            y: window.shapeTop
-            width: Math.max(bodyWidth.value + bodyEar.value * 2, maskArea.width)
-            height: Math.max(1, bodyHeight.value, maskArea.height)
+            transform: Translate { x: window.hiddenShiftX; y: window.hiddenShift }
+            readonly property real along: Math.max(bodyWidth.value + bodyEar.value * 2, maskArea.along)
+            readonly property real across: Math.max(1, bodyHeight.value, maskArea.across)
+            x: window.side ? (window.edge === "left" ? 0 : window.width - width) : window.centreX - window.surfaceX - width / 2
+            y: window.side ? window.centreX - window.surfaceX - height / 2 : window.shapeTop
+            width: window.side ? across : along
+            height: window.side ? along : across
 
             HoverHandler {
                 id: hover
@@ -991,7 +1137,9 @@ Variants {
                         if (window.revealed) window.armed = true
                         pageReturn.stop()
                         leaveTimer.stop()
-                        if (NotchService.expandOnHover && !window.hoverExpanded) openTimer.restart()
+                        // On a side only a click opens it (the user: not
+                        // under a pointer that passes while working).
+                        if (NotchService.expandOnHover && !window.hoverExpanded && !window.side) openTimer.restart()
                     } else {
                         if (!stripHover.hovered) window.armed = false
                         window.swiped = false
@@ -1035,13 +1183,13 @@ Variants {
                     else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
                     // A notch that came in from the edge opens on a click,
                     // whatever the click does on one that is always there.
-                    else if (window.autoHide || NotchService.clickResult === "expand") NotchService.expand(window.screenName)
+                    else if (window.autoHide || window.side || NotchService.clickResult === "expand") NotchService.expand(window.screenName)
                     else window.openPanel("dashboard")
                 }
             }
 
             WheelHandler {
-                enabled: NotchService.swipe && !window.expanded && !window.displaying
+                enabled: NotchService.swipe && !window.expanded && !window.displaying && !window.side
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
                     // A hand that scrolls is paging, not resting: the hover
@@ -1101,8 +1249,9 @@ Variants {
                 opacity: window.expanded || window.displaying || window.paging ? 0 : 1
                 // Kept laid out while the clock flies back into it: hidden,
                 // the strip's row puts nothing in place, and the clock flew
-                // to where its time was not.
-                visible: opacity > 0 || window.clockFlight !== 0
+                // to where its time was not. Never on a side, whose tab
+                // shows its dot alone.
+                visible: !window.side && (opacity > 0 || window.clockFlight !== 0)
                 Behavior on opacity { enabled: !window.unseen; NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
                 NotchStrip {
@@ -1127,30 +1276,56 @@ Variants {
                 }
             }
 
-            // Expanded content, clipped to the body while it grows.
+            // On a side, closed: the dot, in the accent, alone in its tab.
+            Rectangle {
+                visible: window.side
+                opacity: window.expanded ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                width: Metrics.notchEdgeDot
+                height: width
+                radius: width / 2
+                x: (window.edge === "left" ? bodyHeight.value / 2 : hitArea.width - bodyHeight.value / 2) - width / 2
+                y: (hitArea.height - height) / 2
+                color: Colors.accent // style: the tab's one sign
+            }
+
+            // Expanded content, clipped to the body while it grows; on a side
+            // against the edge, the body turned.
             Item {
-                x: (hitArea.width - width) / 2
-                width: Math.max(0, bodyWidth.value)
-                height: Math.max(0, bodyHeight.value)
+                x: window.side ? (window.edge === "left" ? 0 : hitArea.width - width) : (hitArea.width - width) / 2
+                y: window.side ? (hitArea.height - height) / 2 : 0
+                width: Math.max(0, window.side ? bodyHeight.value : bodyWidth.value)
+                height: Math.max(0, window.side ? bodyWidth.value : bodyHeight.value)
                 clip: true
 
                 Loader {
                     id: overviewLoader
-                    x: (parent.width - window.expandedWidth) / 2
-                    width: window.expandedWidth
+                    x: window.side ? (window.edge === "left" ? 0 : parent.width - width) : (parent.width - window.expandedWidth) / 2
+                    y: window.side ? (parent.height - height) / 2 : 0
+                    width: window.side ? window.sideOpenAcross : window.expandedWidth
                     active: window.expanded || opacity > 0
                     opacity: window.contentShown ? 1 : 0
                     Behavior on opacity {
                         enabled: !window.settlesAtOnce
                         NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing }
                     }
-                    sourceComponent: window.simple ? simpleOverview : arrangedOverview
+                    sourceComponent: window.side ? sideOverview : window.simple ? simpleOverview : arrangedOverview
                     Component { id: arrangedOverview; NotchOverview { notch: window; clockHidden: window.clockFlight !== 0 } }
                     Component {
                         id: simpleOverview
                         NotchSimple {
                             notch: window
                             clockHidden: window.clockFlight !== 0
+                            onClockClicked: window.clockToPanel()
+                        }
+                    }
+                    // On a side, either look: the simple one stacked (an
+                    // arranged grid would not stand on its end).
+                    Component {
+                        id: sideOverview
+                        NotchSimple {
+                            notch: window
+                            vertical: true
                             onClockClicked: window.clockToPanel()
                         }
                     }

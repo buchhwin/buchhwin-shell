@@ -29,15 +29,22 @@ Item {
     property bool clockHidden: false
     // A click on the time opens the control center out of the open notch.
     signal clockClicked()
+    // On a side (round 25): the same three things stacked, the time on top,
+    // in a card as narrow as they are.
+    property bool vertical: false
+    readonly property real sidePadding: Metrics.notchExpandedPadding + (vertical ? 0 : Metrics.notchSimpleSide)
     implicitHeight: line.implicitHeight + Metrics.notchExpandedPadding * 2
+    implicitWidth: line.implicitWidth + sidePadding * 2
 
-    RowLayout {
+    GridLayout {
         id: line
         anchors.fill: parent
         anchors.margins: Metrics.notchExpandedPadding
-        anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
-        anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
-        spacing: Metrics.spaceXl
+        anchors.leftMargin: root.sidePadding
+        anchors.rightMargin: root.sidePadding
+        columns: root.vertical ? 1 : 3
+        rowSpacing: Metrics.spaceLg
+        columnSpacing: Metrics.spaceXl
 
         ColumnLayout {
             Layout.alignment: Qt.AlignVCenter
@@ -68,16 +75,16 @@ Item {
             }
         }
 
-        Item { Layout.fillWidth: true }
+        Item { Layout.fillWidth: true; visible: !root.vertical }
 
         ColumnLayout {
-            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+            Layout.alignment: root.vertical ? Qt.AlignLeft : Qt.AlignVCenter | Qt.AlignRight
             spacing: Metrics.spaceSm
 
             // What is playing: a click plays or pauses it.
             Item {
                 id: media
-                Layout.alignment: Qt.AlignRight
+                Layout.alignment: root.vertical ? Qt.AlignLeft : Qt.AlignRight
                 visible: root.hasMedia
                 implicitWidth: mediaRow.implicitWidth
                 implicitHeight: mediaRow.implicitHeight
@@ -147,7 +154,7 @@ Item {
             }
 
             Rectangle {
-                Layout.alignment: Qt.AlignRight
+                Layout.alignment: root.vertical ? Qt.AlignLeft : Qt.AlignRight
                 Layout.preferredWidth: Math.max(Metrics.notchSimpleRule, media.visible ? media.implicitWidth : 0, spaces.item ? spaces.item.implicitWidth : 0)
                 visible: root.hasMedia
                 implicitHeight: Metrics.borderWidth
@@ -158,7 +165,7 @@ Item {
             // style is Settings > Bar & notch's): a click goes there.
             Loader {
                 id: spaces
-                Layout.alignment: Qt.AlignRight
+                Layout.alignment: root.vertical ? Qt.AlignLeft : Qt.AlignRight
                 readonly property var entry: WidgetRegistry.type("workspace")
                 source: WidgetRegistry.source("workspace")
                 onLoaded: {

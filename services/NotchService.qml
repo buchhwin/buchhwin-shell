@@ -101,6 +101,19 @@ Singleton {
     // setting, which is what the editor and the presets show and save.
     function shapeOn(screenName) { return NotchLogic.placedShape(shape, storedPlace(screenName)) }
     function pillOn(screenName) { return shapeOn(screenName) === "pill" }
+    // "top", "left" or "right": where a screen's notch stands. On a side it
+    // is the half-round tab with a dot - no strip, nothing shown in it, open
+    // only on a click (stage 2).
+    function edgeOn(screenName) { return storedPlace(screenName).edge }
+    // The sides a notch may not be dropped on: the one a dock stands at on
+    // this screen (never the bottom anyway).
+    function blockedSides(screenName) {
+        const position = String(SettingsService.value("dock.position") || "")
+        if (SettingsService.value("dock.enabled") !== true || (position !== "left" && position !== "right")) return []
+        const names = DockLogic.screensFor(SettingsService.value("dock.screens"), Quickshell.screens.map(screen => screen.name))
+        return names.indexOf(String(screenName || "")) >= 0 ? [position] : []
+    }
+    function sideOn(screenName) { return NotchLogic.sideEdge(edgeOn(screenName)) }
     // Off home on the top edge, the band is NotchReserve's (round 25, the
     // user: moving it along the top does not hand the windows the top).
     function reservesOffHome(screenName) {
@@ -282,6 +295,9 @@ Singleton {
     // Whether the notch on this screen may take this kind right now. The
     // caller knows whether it is the focused screen; everything else is here.
     function takesDisplay(kind, screenName) {
+        // The tab on a side shows nothing but its dot: a level or a
+        // notification there is the usual popup.
+        if (sideOn(screenName)) return false
         const state = states[screenName] || null
         return NotchDisplay.takes(kind, {
             enabled: displayEnabled(kind),
