@@ -114,6 +114,9 @@ Singleton {
         return names.indexOf(String(screenName || "")) >= 0 ? [position] : []
     }
     function sideOn(screenName) { return NotchLogic.sideEdge(edgeOn(screenName)) }
+    // How far the tab keeps from a screen's ends: into the corners, but not
+    // into their rounding.
+    readonly property int sideMargin: Math.max(Metrics.notchSideMargin, AppearanceService.screenCornerRadius)
     // Off home on the top edge, the band is NotchReserve's (round 25, the
     // user: moving it along the top does not hand the windows the top).
     function reservesOffHome(screenName) {
@@ -151,7 +154,6 @@ Singleton {
         dragArmed = false
         dragScreen = ""
     }
-    signal dragEndRequested()
     // The screens whose notch the drag's copy stands in for: set once the
     // copy is on screen, cleared before it goes, so that one of the two is
     // always drawn (a frame of neither showed in a burst capture).

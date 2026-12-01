@@ -24,8 +24,10 @@ Variants {
     PanelWindow {
         id: window
         required property var modelData
-        // Off home it is a pill: its band, as the notch's own at home is.
-        readonly property int zone: Logic.reserveHeight("pill", NotchService.bodyHeight,
+        // The band the notch keeps at home, to the pixel: moving it along the
+        // top does not move a single window (live, the pill's own 6 px more
+        // shifted every window on each move off home and back).
+        readonly property int zone: Logic.reserveHeight(NotchService.shape, NotchService.bodyHeight,
                                                         Metrics.notchPillMargin, SettingsService.gapsOut)
         // A mapped layer surface keeps the zone it was mapped with.
         property bool remapping: false

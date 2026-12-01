@@ -14,10 +14,9 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 77, "52 shell actions, 2 x 9 workspace keys and 7 swipes")
-        T.eq([S.runsOn("notch.dragStart", true), S.runsOn("notch.dragStart", false),
-              S.runsOn("notch.dragEnd", true), S.runsOn("notch.dragEnd", false)], [true, false, false, true],
-             "the notch's drag starts on the press and is dropped on the release")
+        T.eq(S.names().length, 76, "51 shell actions, 2 x 9 workspace keys and 7 swipes")
+        T.eq([S.runsOn("notch.dragStart", true), S.runsOn("notch.dragStart", false)], [true, false],
+             "the notch's drag starts on the press (the keys let go drop it, NotchDrag)")
         // The start menu's key (Super+Space) acts only with the taskbar's
         // start button; that action is the one Settings > Shortcuts offers for
         // a key of one's own, not IPC's toggle, which works without a dock.

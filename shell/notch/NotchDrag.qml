@@ -23,9 +23,10 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // layer surface by its margin every frame would have asked the compositor
 // for a new layout each time; this moves an item.
 //
-// The drop: the button let go (`notch dragEnd`), or either key let go - the
-// release Hyprland misses when the keys go first (pitfall 146) is a key
-// release here, the surface holding the keyboard. A click drops it too.
+// The drop: either key let go (a key release here, the surface holding the
+// keyboard), or a second click. Not the button's release: live, the user
+// clicked once and moved with the keys held, and the release dropped it
+// at once. So a press dragged and a click followed by a move both work.
 // Escape and a pointer that never arrives put it back. A press beside the
 // notch takes it too: it comes to the pointer.
 Variants {
@@ -111,7 +112,6 @@ Variants {
         }
         Connections {
             target: NotchService
-            function onDragEndRequested() { if (window.mine) window.finish(true) }
             function onPlaceSettled(name) { if (window.handing && name === window.screenName) window.release() }
         }
         Timer {
@@ -295,7 +295,7 @@ Variants {
                 readonly property string edge: ghost.sidePlace ? ghost.sidePlace.edge : "left"
                 readonly property var tab: Logic.sideTab(NotchService.bodyHeight)
                 readonly property real centre: Logic.bodyCentre((ghost.sidePlace ? ghost.sidePlace.offset : 0.5) * window.height,
-                    tab.length + Metrics.notchEar * 2, Metrics.notchSideMargin, window.height)
+                    tab.length + Metrics.notchEar * 2, NotchService.sideMargin, window.height)
                 RectangularShadow {
                     x: sideGhost.edge === "left" ? -sideGhost.tab.depth : window.width - sideGhost.tab.depth
                     y: sideGhost.centre - sideGhost.tab.length / 2
