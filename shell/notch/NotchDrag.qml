@@ -8,11 +8,12 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// Moving the notch (round 25): SUPER+ALT and the left button held anywhere on
-// a screen. Hyprland takes the press (hypr/hyprland.lua, `notch dragStart`),
-// so no surface ever sees it; this overlay maps on every screen with a notch,
-// the one under the pointer takes the drag and the others go at once - for
-// as long as the drag runs and not a frame longer.
+// Moving the notch (round 25): SUPER and the left button pressed on the notch
+// (hypr/hyprland.lua decides it was the notch and not a window, `notch
+// dragStart`); the drag lasts while both are held. Hyprland takes the press, so no surface ever sees it; this overlay
+// maps on every screen with a notch, the one under the pointer takes the drag
+// and the others go at once - for as long as the drag runs and not a frame
+// longer.
 //
 // While dragged the notch floats free over the whole screen: a copy drawn
 // here, the closed notch as a pill, follows the pointer (pressed on the
@@ -26,10 +27,9 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // (NotchService.placeSettled), and only once the copy has landed and the
 // notch is back does the copy go: the hand-back happens under it.
 //
-// The drop: the button let go (`notch dragEnd`), or either key let go - the
-// release Hyprland misses when the keys go first (pitfall 146) is a key
-// release here, the surface holding the keyboard. Escape and a pointer that
-// never arrives put it back where it was.
+// The drop: the button let go, or SUPER let go first (both told by
+// hyprland.lua through NotchService.dragSignalPath), or a second press.
+// Escape (also hyprland.lua's) and a pointer that never arrives put it back.
 Variants {
     model: NotchService.dragArmed
         ? Quickshell.screens.filter(screen => NotchService.notchScreens.indexOf(screen.name) >= 0) : []
@@ -136,6 +136,7 @@ Variants {
         Connections {
             target: NotchService
             function onDragEndRequested() { if (window.mine) window.finish(true) }
+            function onDragCancelRequested() { if (window.mine) window.finish(false) }
             function onPlaceSettled(name) {
                 if (name !== window.screenName || !window.landing) return
                 window.settled = true
@@ -190,20 +191,11 @@ Variants {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "buchhwin-notch-drag"
         WlrLayershell.layer: WlrLayer.Overlay
-        // The keyboard (a key let go drops it, Escape puts it back) only on
-        // the screen that has the drag.
-        WlrLayershell.keyboardFocus: mine ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        // No keyboard: a surface that takes it ends the button's press for
+        // Hyprland, and the release bind that drops the notch never fired
+        // (probed). SUPER and Escape are hyprland.lua's (`end`, `cancel`).
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        Item {
-            anchors.fill: parent
-            focus: true
-            Keys.onEscapePressed: window.finish(false)
-            Keys.onReleased: event => {
-                if (event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R
-                        || event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr)
-                    window.finish(true)
-            }
-        }
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true

@@ -289,7 +289,11 @@ function bindKey(bind) {
 // A release bind on the combo of a press bind is the other half of one
 // gesture (the notch's drag: SUPER+ALT+left drag starts it, letting go drops
 // it, round 25): one row, the press's.
+// And a release bind that takes the release from nobody (non_consuming) is
+// no key of its own either: it only listens (the notch's drop on any left
+// button release, round 25).
 function halfOfGesture(bind, binds) {
+    if (bind.release === true && bind.non_consuming === true) return true
     return bind.release === true && (binds || []).some(other => other !== bind && other.release !== true
         && !other.submap && Number(other.modmask) === Number(bind.modmask) && bindKey(other) === bindKey(bind))
 }

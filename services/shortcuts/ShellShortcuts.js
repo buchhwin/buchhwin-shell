@@ -24,8 +24,7 @@ var ACTIONS = [
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
     "zoom increase", "zoom decrease", "zoom reset", "colorFilter toggle",
-    "window keepOnTop", "window toggleFloating", "window minimize", "window restore", "dropdown toggle",
-    "notch dragStart", "notch dragEnd"
+    "window keepOnTop", "window toggleFloating", "window minimize", "window restore", "dropdown toggle"
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces switchTo " + n))
  .concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces move " + n))
 
@@ -46,10 +45,7 @@ var GESTURES = Gestures.actions.filter(action => Gestures.shellAction(action.val
 
 // The shortcuts that act when the key is let go (`release = true` in the
 // bind): Hyprland sends "released" for them, and "pressed" for the rest.
-// `notch dragEnd`: the left button let go during the notch's drag (the keys
-// let go end it too, NotchDrag - Hyprland misses this release when the keys
-// go first, pitfall 146).
-var ON_RELEASE = ["switcher confirm", "osd capsLock", "notch dragEnd"]
+var ON_RELEASE = ["switcher confirm", "osd capsLock"]
 
 // The shortcuts that act on both edges of their key - push to talk, on
 // while held: the press and the release each run the action, with `true` or

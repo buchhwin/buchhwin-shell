@@ -160,6 +160,9 @@ ShellRoot {
         T.eq(row(luaRows, "Super+Right drag").title, "Resize window", "Lua mouse bind")
         T.eq(luaRows.filter(item => item.combo === "Super+Alt+Left drag").map(item => item.title), ["Move the notch"],
              "the notch's drag is one row: its drop, a release bind on the same combo, is not a second")
+        T.eq(S.rows([{ modmask: 0, key: "mouse:272", release: true, non_consuming: true, has_description: true,
+                       description: "Drop the notch", dispatcher: "__lua", arg: "" }], [], null), [],
+             "a release bind that only listens is no row")
         T.eq(row(luaRows, "Super+T").title, "Lua action", "Lua bind without description")
         T.eq(row(luaRows, "Super+Shift+F").group, "custom", "Lua own bind")
         const luaGroups = S.grouped(luaRows, "")

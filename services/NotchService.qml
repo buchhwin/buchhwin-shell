@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import qs.theme
 import "LayoutLogic.js" as Logic
@@ -151,6 +152,50 @@ Singleton {
         dragArmed = true
     }
     signal dragEndRequested()
+    signal dragCancelRequested()
+    // ---- where Hyprland finds the notch --------------------------------
+    // SUPER and a left press moves the notch when the press is on it, and
+    // the window under the pointer otherwise: hypr/hyprland.lua decides at
+    // the press, from this file - one line per screen, `x y width height`
+    // in the layout's logical pixels, the open shape while it is open. Only
+    // written when a shape changes (a tmpfs file), read only on that press.
+    // Per compositor (its signature), so a nested session's shell never
+    // writes the desktop's.
+    readonly property string rectsPath: {
+        const signature = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
+        return signature.length ? Paths.runtimeDir + "/notch-rects-" + signature : ""
+    }
+    readonly property string rectsText: {
+        const lines = []
+        for (const screen of Quickshell.screens) {
+            const rect = expandedRects[screen.name] || LayoutService.notchRect(screen.name)
+            if (!rect) continue
+            lines.push([screen.x + rect.x, screen.y + rect.y, rect.width, rect.height].map(n => Math.round(n)).join(" "))
+        }
+        return lines.join("\n") + "\n"
+    }
+    onRectsTextChanged: rectsWrite.restart()
+    Timer { id: rectsWrite; interval: 100; onTriggered: if (root.rectsPath.length) rectsFile.setText(root.rectsText) }
+    FileView { id: rectsFile; path: root.rectsPath; printErrors: false }
+    // And how it tells of the gesture: a line, "start N" at the press on the
+    // notch and "end N" at the button's release, in a file this watches
+    // (inotify: nothing at rest). Made here, so that it exists to be
+    // watched; whatever an earlier session left in it is overwritten first.
+    readonly property string dragSignalPath: rectsPath.length ? rectsPath.replace("notch-rects-", "notch-drag-") : ""
+    FileView {
+        id: dragSignal
+        path: root.dragSignalPath
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const word = text().trim().split(/\s+/)[0]
+            if (word === "start") root.beginDrag()
+            else if (word === "end") root.dragEndRequested()
+            else if (word === "cancel") root.dragCancelRequested()
+        }
+        Component.onCompleted: if (root.dragSignalPath.length) setText("idle\n")
+    }
     function endDrag() {
         dragArmed = false
         dragScreen = ""
