@@ -280,6 +280,27 @@ Variants {
             property real earsOpacity: earsShown && window.landed ? 1 : 0
             Behavior on earsOpacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
+            // The anchor at the top centre: where it would snap home, shown
+            // while it floats near enough to land there.
+            readonly property bool overHome: floating && Logic.isHome(Logic.dropPlace(window.floatX, window.floatY,
+                window.screenW, window.screenH, Metrics.notchHomeSnap, NotchService.blockedSides(window.screenName)))
+            readonly property bool homeAttached: Logic.placedShape(NotchService.shape, Logic.HOME) === "notch"
+            Rectangle {
+                readonly property real centre: Logic.bodyCentre(window.screenW / 2,
+                    window.ghostWidth + (ghost.homeAttached ? Metrics.notchEar * 2 : 0), Metrics.notchPillMargin, window.screenW)
+                x: centre - window.ghostWidth / 2
+                y: ghost.homeAttached ? -ghost.notchRadius : Metrics.notchPillMargin
+                width: window.ghostWidth
+                height: ghost.homeAttached ? ghost.bodyHeight + ghost.notchRadius : ghost.bodyHeight
+                radius: ghost.homeAttached ? ghost.notchRadius : ghost.pillRadius
+                color: Qt.alpha(Colors.notch, 0.35)
+                border.width: Metrics.borderWidth
+                border.color: Qt.alpha(Colors.notchPillOutline, 0.8)
+                opacity: ghost.overHome ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+            }
+
             RectangularShadow {
                 transform: Rotation {
                     origin.x: ghost.w0 / 2

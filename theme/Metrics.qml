@@ -544,8 +544,9 @@ Singleton {
     // Kept small on purpose: the space over it and the space under it are the
     // same, so every pixel counts twice.
     readonly property int notchPillMargin: 6
-    // How near the top centre a dragged notch snaps home (round 25).
-    readonly property int notchHomeSnap: 32
+    // How near the top centre a dragged notch snaps home (round 25; the user
+    // wants it easy to find again: a generous anchor, shown while dragging).
+    readonly property int notchHomeSnap: 100
     // The notch on a side (round 25, stage 2): how near a side the pointer
     // drops it there, how far at least it keeps from the screen's ends (the
     // user: down into the corners - so only the corner rounding more), its
