@@ -252,8 +252,14 @@ PanelWindow {
     // for it while it is open. Dialogs in the middle of the screen, a panel
     // the user drags and the overview are left where they are.
     readonly property bool fromNotch: outOfNotch && !fromDock && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
-        && showCard && !barVertical
+        && showCard && (!barVertical || notchSideHere)
         && (placement === "top-right" || placement === "top-center")
+    // Out of the notch on a side (round 25): the same, turned - glued to the
+    // left or right edge, centred on the notch, the edge's corners square
+    // and the notch's ears above and below; it grows out of the tab (or the
+    // open card) and goes back into it.
+    readonly property bool sideGlued: fromNotch && notchSideHere
+    readonly property bool sideLeft: barAtLeft
     // Out of a pill (round 21): the same place at the top and the same grow,
     // but the pill floats below the edge - the card starts where the pill
     // does, round all round and without the notch's ears.
@@ -263,10 +269,15 @@ PanelWindow {
     // out of the notch at the top stands beside the tab instead, centred on
     // it, and grows out of it sideways (the notch reports the tab as its
     // rect, so the grow starts there).
+    // With panels set to open below the notch: beside the tab instead.
     readonly property bool fromSide: outOfNotch && !fromDock && showCard && notchOrigin !== null && notchOrigin !== undefined
-        && LayoutService.notchShown && (barAtLeft || barAtRight) && NotchService.sideOn(placeScreen)
-        && (placement === "top-right" || placement === "top-center")
+        && !fromNotch && notchSideHere && (placement === "top-right" || placement === "top-center")
     readonly property bool gluedToEdge: fromNotch && !fromPill
+    // The card's corners that meet the screen's edge: square.
+    readonly property bool squareTopLeft: gluedToEdge && (!sideGlued || sideLeft)
+    readonly property bool squareTopRight: gluedToEdge && (!sideGlued || !sideLeft)
+    readonly property bool squareBottomLeft: sideGlued && sideLeft
+    readonly property bool squareBottomRight: sideGlued && !sideLeft
     readonly property int earSize: Metrics.notchExpandedEar
     // The card's colour along its top edge, which the ears continue: the
     // card is one flat fill (the sheen it once caught went in round 20).
@@ -849,8 +860,10 @@ PanelWindow {
                     width: window.shadowFromTarget ? card.targetWidth : card.width
                     height: window.shadowFromTarget ? card.targetHeight : card.height
                     radius: card.radius
-                    topLeftRadius: window.gluedToEdge ? 0 : card.radius
-                    topRightRadius: window.gluedToEdge ? 0 : card.radius
+                    topLeftRadius: window.squareTopLeft ? 0 : card.radius
+                    topRightRadius: window.squareTopRight ? 0 : card.radius
+                    bottomLeftRadius: window.squareBottomLeft ? 0 : card.radius
+                    bottomRightRadius: window.squareBottomRight ? 0 : card.radius
                     color: Colors.shadow
                     layer.enabled: true
                 }
@@ -917,7 +930,9 @@ PanelWindow {
             // other panel simply keeps clear of it.
             // Out of the notch: centred on it, wherever it was dragged to
             // (round 25), and kept inside the screen.
-            readonly property real targetX: window.fromSide
+            readonly property real targetX: window.sideGlued
+                    ? (window.sideLeft ? 0 : window.screenW - targetWidth)
+                : window.fromSide
                     ? Math.max(0, Math.min(window.screenW - targetWidth, window.barAtLeft
                         ? window.notchOrigin.x + window.notchOrigin.width + Metrics.spaceSm
                         : window.notchOrigin.x - Metrics.spaceSm - targetWidth))
@@ -948,7 +963,10 @@ PanelWindow {
             // at the screen margin (`topClear`; the notification center from
             // the taskbar's bell started 16 px from the top and covered a top
             // bar's end), and beside a side dock it keeps off a bottom bar.
-            readonly property real targetY: window.fromSide
+            readonly property real targetY: window.sideGlued
+                    ? Math.max(window.earSize, Math.min(window.screenH - targetHeight - window.earSize,
+                        window.notchOrigin.y + window.notchOrigin.height / 2 - targetHeight / 2))
+                : window.fromSide
                     ? Math.max(Metrics.screenMargin, Math.min(window.screenH - targetHeight - window.bottomOffset,
                         window.notchOrigin.y + window.notchOrigin.height / 2 - targetHeight / 2))
                 : window.fromPill ? Math.max(0, window.notchOrigin.y)
@@ -1039,8 +1057,10 @@ PanelWindow {
                 visible: window.showCard
                 radius: parent.radius
                 // Out of the notch the top edge is the screen's: square.
-                topLeftRadius: window.gluedToEdge ? 0 : parent.radius
-                topRightRadius: window.gluedToEdge ? 0 : parent.radius
+                topLeftRadius: window.squareTopLeft ? 0 : parent.radius
+                topRightRadius: window.squareTopRight ? 0 : parent.radius
+                bottomLeftRadius: window.squareBottomLeft ? 0 : parent.radius
+                bottomRightRadius: window.squareBottomRight ? 0 : parent.radius
                 // No outline either, like the notch: it would run up into
                 // the ears and draw a seam where the two shapes meet.
                 border.width: window.gluedToEdge ? 0 : Metrics.borderWidth
@@ -1097,7 +1117,7 @@ PanelWindow {
             active: window.shown && window.gluedToEdge && window.showCard
             sourceComponent: Item {
                 Shape {
-                    visible: window.gluedToEdge && window.showCard
+                    visible: window.gluedToEdge && window.showCard && !window.sideGlued
                     x: card.x - window.earSize
                     y: 0
                     width: window.earSize
@@ -1113,7 +1133,7 @@ PanelWindow {
                     }
                 }
                 Shape {
-                    visible: window.gluedToEdge && window.showCard
+                    visible: window.gluedToEdge && window.showCard && !window.sideGlued
                     x: card.x + card.width
                     y: 0
                     width: window.earSize
@@ -1126,6 +1146,51 @@ PanelWindow {
                         startX: 0; startY: window.earSize
                         PathArc { x: window.earSize; y: 0; radiusX: window.earSize; radiusY: window.earSize; direction: PathArc.Clockwise }
                         PathLine { x: 0; y: 0 }
+                    }
+                }
+                // On a side: above and below the card, against the edge.
+                Shape {
+                    visible: window.sideGlued && window.showCard
+                    x: window.sideLeft ? card.x : card.x + card.width - window.earSize
+                    y: card.y - window.earSize
+                    width: window.earSize
+                    height: window.earSize
+                    opacity: window.cardOpacity
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        fillColor: window.topColor
+                        strokeWidth: -1
+                        startX: window.sideLeft ? 0 : window.earSize; startY: 0
+                        PathLine { x: window.sideLeft ? 0 : window.earSize; y: window.earSize }
+                        PathLine { x: window.sideLeft ? window.earSize : 0; y: window.earSize }
+                        PathArc {
+                            x: window.sideLeft ? 0 : window.earSize; y: 0
+                            radiusX: window.earSize; radiusY: window.earSize
+                            direction: window.sideLeft ? PathArc.Clockwise : PathArc.Counterclockwise
+                        }
+                    }
+                }
+                // Below the card: on the left edge the fillet's centre is the
+                // ear's far bottom corner, on the right its near one.
+                Shape {
+                    visible: window.sideGlued && window.showCard
+                    x: window.sideLeft ? card.x : card.x + card.width - window.earSize
+                    y: card.y + card.height
+                    width: window.earSize
+                    height: window.earSize
+                    opacity: window.cardOpacity
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        fillColor: window.topColor
+                        strokeWidth: -1
+                        startX: 0; startY: 0
+                        PathLine { x: window.earSize; y: 0 }
+                        PathLine { x: window.earSize; y: window.sideLeft ? 0 : window.earSize }
+                        PathArc {
+                            x: 0; y: window.sideLeft ? window.earSize : 0
+                            radiusX: window.earSize; radiusY: window.earSize
+                            direction: PathArc.Counterclockwise
+                        }
                     }
                 }
             }

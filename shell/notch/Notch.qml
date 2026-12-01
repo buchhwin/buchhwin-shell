@@ -478,7 +478,9 @@ Variants {
         // (NotchService.clockPlace): the strip's, or the open notch's while
         // it is open.
         function clockScreenPlace(kind) {
-            const item = kind === "strip" ? strip.clockItem : expanded ? openClock : null
+            // A tab on a side has no time in it, only its dot: a panel's clock
+            // comes out of the open card's, or fades.
+            const item = kind === "strip" ? (side ? null : strip.clockItem) : expanded ? openClock : null
             const place = placeIn(item, null)
             if (!place) return null
             place.x += reportOrigin.x

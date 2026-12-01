@@ -150,6 +150,7 @@ Singleton {
         dragScreen = ""
         dragArmed = true
     }
+    signal dragEndRequested()
     function endDrag() {
         dragArmed = false
         dragScreen = ""

@@ -710,23 +710,24 @@ function placedShape(shape, place) {
 
 function sideEdge(edge) { return edge === "left" || edge === "right" }
 
-// Where the dragged notch is dropped: the pointer less the grab, at the
-// nearest edge it may stand on - the top, or a side within `reach` px of it
-// (never the bottom: the dock's), unless `blocked` names that side (a dock
-// stands there). Along the top the home snap applies.
-function dropPlace(centreX, screenWidth, snap, pointerY, screenHeight, reach, blocked) {
+// Where the dragged notch lands when it is let go: at the edge nearest to
+// where it was dropped, the screen's own proportions taken out - the top,
+// the left or the right side, never the bottom (the dock's); a point below
+// the middle goes to the nearer side. A side that `blocked` names (a dock
+// stands there) is left out. Along the top the home snap applies; on a side
+// it lands at the height it was dropped at. `x`, `y`: the notch's middle.
+function dropPlace(x, y, screenWidth, screenHeight, snap, blocked) {
     const width = Math.max(1, Number(screenWidth) || 1)
-    const top = snapHome({ edge: "top", offset: Math.max(0, Math.min(1, (Number(centreX) || 0) / width)) }, width, snap)
-    if (pointerY === undefined) return top
     const height = Math.max(1, Number(screenHeight) || 1)
-    const y = Math.max(0, Math.min(height, Number(pointerY) || 0))
-    const x = Math.max(0, Math.min(width, Number(centreX) || 0))
-    const limit = Math.max(0, Number(reach) || 0)
+    const px = Math.max(0, Math.min(width, Number(x) || 0))
+    const py = Math.max(0, Math.min(height, Number(y) || 0))
     const no = Array.isArray(blocked) ? blocked : []
-    const sides = [{ edge: "left", distance: x }, { edge: "right", distance: width - x }]
-        .filter(side => side.distance <= limit && no.indexOf(side.edge) < 0 && side.distance < y)
-        .sort((a, b) => a.distance - b.distance)
-    return sides.length ? { edge: sides[0].edge, offset: y / height } : top
+    const choices = [{ edge: "top", distance: py / height }]
+    if (no.indexOf("left") < 0) choices.push({ edge: "left", distance: px / width })
+    if (no.indexOf("right") < 0) choices.push({ edge: "right", distance: (width - px) / width })
+    const nearest = choices.reduce((best, item) => item.distance < best.distance ? item : best)
+    if (nearest.edge !== "top") return { edge: nearest.edge, offset: py / height }
+    return snapHome({ edge: "top", offset: px / width }, width, snap)
 }
 
 // The closed tab on a side: as deep as the top notch is tall, a little
