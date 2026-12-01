@@ -61,9 +61,11 @@ jobs:
           dnf -y copr enable sachesi/hyprland
           dnf -y config-manager addrepo --from-repofile=https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
           # dbus-daemon: dbus-run-session, for the services check.
+          # python3-dbus: the Bluetooth agent's test imports the agent; it came
+          # with plasma-workspace until round 24 dropped that from this job.
           dnf -y install \
             hyprland quickshell \
-            git jq zsh python3 python3-pillow tar findutils diffutils which gzip procps-ng \
+            git jq zsh python3 python3-pillow python3-dbus tar findutils diffutils which gzip procps-ng \
             qt6-qtdeclarative-devel dbus-daemon
 
       - uses: actions/checkout@v5
