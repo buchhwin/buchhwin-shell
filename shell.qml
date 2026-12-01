@@ -74,6 +74,8 @@ ShellRoot {
     WidgetHost {}
     PillBar {}
     Notch {}
+    // Its band while it stands off the top centre (round 25).
+    NotchReserve {}
     // Dragging it with SUPER+ALT held: an overlay only while it runs.
     NotchDrag {}
     // A track change in the notch, for a few seconds. It has no surface of its
@@ -1313,7 +1315,7 @@ ShellRoot {
         // SUPER+ALT and a left press on the notch drags it (round 25,
         // shell/notch/NotchDrag.qml); letting go of the button or the keys
         // drops it. Two keys in hypr/hyprland.lua, the press and the release.
-        function dragStart(): void { NotchService.beginDrag(HyprlandService.focusedMonitorName) }
+        function dragStart(): void { NotchService.beginDrag() }
         function dragEnd(): void { NotchService.dragEndRequested() }
         // Where a screen's notch stands, without a pointer (tests, scripts):
         // along the top, 0-1 of the screen's width, 0.5 home. One undo step.

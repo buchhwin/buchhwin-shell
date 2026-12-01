@@ -101,6 +101,12 @@ Singleton {
     // setting, which is what the editor and the presets show and save.
     function shapeOn(screenName) { return NotchLogic.placedShape(shape, storedPlace(screenName)) }
     function pillOn(screenName) { return shapeOn(screenName) === "pill" }
+    // Off home on the top edge, the band is NotchReserve's (round 25, the
+    // user: moving it along the top does not hand the windows the top).
+    function reservesOffHome(screenName) {
+        const place = storedPlace(screenName)
+        return reserve && place.edge === "top" && !NotchLogic.isHome(place)
+    }
 
     function setDragPlace(screenName, place) {
         const name = String(screenName || "")
@@ -117,13 +123,20 @@ Singleton {
         const text = NotchLogic.withPlace(places, monitorOf(screenName), place, DisplayService.monitors || [])
         LayoutService.changeNotch("notch.places", text)
     }
-    // SUPER+ALT+click: the screen the drag started on (the focused one,
-    // where the press was), "" while none runs. NotchDrag maps an overlay
-    // there for as long as it runs and ends it.
+    // SUPER+ALT+click: NotchDrag maps an overlay on every screen with a
+    // notch (`dragArmed`) - not only the focused one, which need not be the
+    // one under the pointer - and the screen whose notch the pointer is on
+    // claims the drag (`dragScreen`); the others go at once.
+    property bool dragArmed: false
     property string dragScreen: ""
-    function beginDrag(screenName) {
-        const name = String(screenName || "")
-        dragScreen = LayoutService.notchShown && onScreen(name) && !arranging ? name : ""
+    function beginDrag() {
+        if (dragArmed || !LayoutService.notchShown || arranging) return
+        dragScreen = ""
+        dragArmed = true
+    }
+    function endDrag() {
+        dragArmed = false
+        dragScreen = ""
     }
     signal dragEndRequested()
     // The screens whose notch the drag's copy stands in for: set once the
@@ -390,7 +403,7 @@ Singleton {
                                 openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
-                                places: places, dragging: dragScreen,
+                                places: places, dragging: dragArmed ? dragScreen || "?" : "",
                                 presets: LayoutService.notchPresets.length,
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 display: displayKind, displayScreen: displayScreen,

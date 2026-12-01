@@ -9,8 +9,9 @@ import "../../services/notch/NotchLogic.js" as Logic
 
 // Moving the notch (round 25): SUPER+ALT and a left press on it. Hyprland
 // takes the press (hypr/hyprland.lua, `notch dragStart`), so no surface ever
-// sees it; this overlay maps on the screen it happened on, for as long as
-// the drag runs and not a frame longer.
+// sees it; this overlay maps on every screen with a notch, the one whose
+// notch the pointer is on claims the drag and the others go at once - for
+// as long as the drag runs and not a frame longer.
 //
 // It draws the notch itself while it is dragged - the closed body and its
 // strip, a pill off home and attached again where it snaps home - and the
@@ -27,8 +28,8 @@ import "../../services/notch/NotchLogic.js" as Logic
 // Escape, a press that was not on the notch and a pointer that never
 // arrives put it back.
 Variants {
-    model: NotchService.dragScreen.length
-        ? Quickshell.screens.filter(screen => screen.name === NotchService.dragScreen) : []
+    model: NotchService.dragArmed
+        ? Quickshell.screens.filter(screen => NotchService.notchScreens.indexOf(screen.name) >= 0) : []
 
     PanelWindow {
         id: window
@@ -41,6 +42,10 @@ Variants {
         property bool grabbed: false
         // Dropped, waiting for the notch to stand at the new place.
         property bool handing: false
+        // The pointer is not on this screen's notch, or another screen took
+        // the drag: this overlay is out of the way.
+        property bool declined: false
+        readonly property bool mine: NotchService.dragScreen === screenName
         property real grabDx: 0
         property real ghostWidth: 0
         // The copy is drawn from the grab until the overlay goes, at the last
@@ -49,15 +54,17 @@ Variants {
         property var lastPlace: null
 
         function begin(x, y) {
-            if (grabbed || handing) return
+            if (grabbed || handing || declined) return
+            if (NotchService.dragScreen.length && !mine) { declined = true; return }
             const open = NotchService.expandedRect(screenName)
             const closed = LayoutService.notchRect(screenName)
             const rect = open || closed
             const slack = Metrics.notchExpandedEar
             if (!closed || x < rect.x - slack || x > rect.x + rect.width + slack || y > rect.y + rect.height + slack) {
-                release()
+                declined = true
                 return
             }
+            NotchService.dragScreen = screenName
             NotchService.collapse(screenName)
             ghostWidth = closed.width
             grabDx = x - (closed.x + closed.width / 2)
@@ -94,7 +101,7 @@ Variants {
         }
         Connections {
             target: NotchService
-            function onDragEndRequested() { window.finish(true) }
+            function onDragEndRequested() { if (window.mine) window.finish(true) }
             function onPlaceSettled(name) { if (window.handing && name === window.screenName) window.release() }
         }
         Timer {
@@ -109,13 +116,17 @@ Variants {
             interval: 100
             onTriggered: {
                 window.ghostShown = false
-                if (NotchService.dragScreen === window.screenName) NotchService.dragScreen = ""
+                NotchService.endDrag()
             }
         }
-        // Never stuck: no pointer within a second (it was not over this
-        // screen after all), left resting for long, or a notch that never
-        // says it settled.
-        Timer { interval: 1000; running: true; onTriggered: if (!window.grabbed && !window.handing) window.release() }
+        // Never stuck: no notch taken within a second (the press was not on
+        // one), left resting for long, or a notch that never says it settled.
+        Timer {
+            interval: 1000
+            running: true
+            onTriggered: if (!NotchService.dragScreen.length) NotchService.endDrag()
+                         else window.declined = !window.mine
+        }
         Timer { id: idle; interval: 15000; onTriggered: window.finish(false) }
         Timer { id: handBack; interval: 1500; onTriggered: if (window.handing) window.release() }
         Component.onDestruction: {
@@ -124,12 +135,15 @@ Variants {
         }
 
         screen: modelData
+        visible: !declined
         color: "transparent"
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "buchhwin-notch-drag"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        // The keyboard (a key let go drops it, Escape puts it back) only on
+        // the screen that has the drag.
+        WlrLayershell.keyboardFocus: mine ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Item {
             anchors.fill: parent

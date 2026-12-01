@@ -78,8 +78,9 @@ Variants {
         // anchors nor a new zone, so going home or leaving it maps the surface
         // again (`remap`) - only ever on a drop, under the drag's own copy of
         // the notch (NotchDrag), which stands in for it while it is dragged.
-        // A second surface just for the zone was 2 threads and 1.7 MB per
-        // screen at rest (measured round 25), this costs nothing.
+        // Off home the band is kept by NotchReserve, which exists only then:
+        // a second surface for the zone at home too was 2 threads and 1.7 MB
+        // per screen at rest (measured round 25).
         readonly property var place: NotchService.storedPlace(screenName)
         readonly property bool home: Logic.isHome(place)
         // Dragged: NotchDrag draws it, and this one is not on screen while
@@ -374,9 +375,14 @@ Variants {
         // The gap Hyprland puts back is the mode's own (Settings > Appearance >
         // "Gap to screen edge", sent as gaps_out), not a fixed 12: at 0 a
         // window ran under the notch, at 60 it stood far below it. Off home
-        // (round 25) it keeps nothing: the windows take the top.
+        // (round 25) the band is NotchReserve's: a surface anchored to a
+        // corner keeps no zone.
+        // Off home it stands at the very edge, over its own band (which
+        // NotchReserve keeps), not pushed below it: a zone of -1 is the
+        // protocol's "ignore the others' zones" (ExclusionMode.Ignore alone
+        // was overridden by the zone this binds).
         exclusionMode: ExclusionMode.Normal
-        exclusiveZone: NotchService.reserve && anchoredHome
+        exclusiveZone: !anchoredHome ? -1 : NotchService.reserve
             ? Logic.reserveHeight(NotchService.shape, NotchService.bodyHeight,
                                   Metrics.notchPillMargin, SettingsService.gapsOut) : 0
         WlrLayershell.namespace: "buchhwin-notch"
