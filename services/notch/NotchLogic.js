@@ -1,5 +1,6 @@
 .pragma library
 .import "../appearance/TimeFormat.js" as TimeFormat
+.import "../display/DisplayLogic.js" as DisplayLogic
 
 // Pure helpers for the notch (desktop mode "notch", shell/notch): texts, the
 // catalogue the editor offers, status icons and the outline of the shape.
@@ -625,4 +626,107 @@ function migrate(document) {
     const result = Object.assign({}, document)
     result.notch = next
     return result
+}
+
+// ---- where the notch stands (round 25: the movable notch) -----------------
+// Dragged with SUPER+ALT held (NotchDrag), the notch stands anywhere along the
+// top edge; only the top centre is "home", where it is exactly what it was -
+// attached or a pill as `notch.shape` says, reserving its band. Off home it
+// is a pill and reserves nothing, so the windows take the top.
+//
+// One place per monitor, in a profile's settings (`notch.places`, a JSON
+// object as text): { "<connector>": { description, edge, offset } }. Found by
+// DisplayLogic.matchKey, the description first, as the saved display
+// settings are: a dock hands out connector names in the order it finds its
+// screens. A monitor without an entry is at home. `offset` is where the
+// notch's middle stands along its edge, 0 to 1 of the screen.
+var PLACE_EDGES = ["top"]
+var HOME = { edge: "top", offset: 0.5 }
+
+function placeValue(entry) {
+    if (!entry || typeof entry !== "object") return { edge: HOME.edge, offset: HOME.offset }
+    const edge = PLACE_EDGES.indexOf(entry.edge) >= 0 ? entry.edge : HOME.edge
+    const offset = Number(entry.offset)
+    return { edge: edge, offset: isFinite(offset) ? Math.max(0, Math.min(1, offset)) : HOME.offset }
+}
+
+function parsePlaces(text) {
+    let parsed = null
+    try { parsed = typeof text === "string" && text.length ? JSON.parse(text) : null } catch (error) { parsed = null }
+    const places = {}
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return places
+    for (const key of Object.keys(parsed)) {
+        const entry = parsed[key]
+        if (!key.length || !entry || typeof entry !== "object") continue
+        const place = placeValue(entry)
+        places[key] = { description: String(entry.description || ""), edge: place.edge, offset: place.offset }
+    }
+    return places
+}
+
+function isHome(place) {
+    return !!place && place.edge === HOME.edge && Math.abs(Number(place.offset) - HOME.offset) < 1e-6
+}
+
+// monitor: { name, description }; monitors: the connected ones, for
+// matchKey's rule that one entry never serves two screens.
+function placeFor(places, monitor, monitors) {
+    const key = DisplayLogic.matchKey(places || {}, monitor, monitors || [])
+    return placeValue(key === null ? null : places[key])
+}
+
+// The text with this monitor's place in it. Home is no entry at all, so a
+// notch dragged back leaves the setting as it was before it ever moved.
+function withPlace(places, monitor, place, monitors) {
+    const next = {}
+    const key = DisplayLogic.matchKey(places || {}, monitor, monitors || [])
+    for (const name of Object.keys(places || {}))
+        if (name !== key && name !== monitor.name) next[name] = places[name]
+    const value = placeValue(place)
+    if (!isHome(value))
+        next[monitor.name] = { description: String(monitor.description || ""), edge: value.edge,
+                               offset: Math.round(value.offset * 10000) / 10000 }
+    return Object.keys(next).length ? JSON.stringify(next) : ""
+}
+
+// Home within `snap` px of the top centre: the place comes back exactly.
+function snapHome(place, screenLength, snap) {
+    const value = placeValue(place)
+    const length = Math.max(1, Number(screenLength) || 1)
+    if (value.edge === "top" && Math.abs(value.offset - HOME.offset) * length <= Math.max(0, Number(snap) || 0))
+        return { edge: HOME.edge, offset: HOME.offset }
+    return value
+}
+
+// The shape it is drawn as: the user's own at home, a pill anywhere else on
+// the top edge. `notch.shape` itself is never written by a drag, so home
+// gives back exactly what it was.
+function placedShape(shape, place) {
+    const own = shape === "pill" ? "pill" : "notch"
+    return isHome(place) ? own : "pill"
+}
+
+// Where the dragged notch is dropped: the pointer less the grab, along the
+// top edge, the home snap included.
+function dropPlace(centreX, screenWidth, snap) {
+    const width = Math.max(1, Number(screenWidth) || 1)
+    return snapHome({ edge: "top", offset: Math.max(0, Math.min(1, (Number(centreX) || 0) / width)) }, width, snap)
+}
+
+// The middle of a body `size` wide (ears included) standing at `centre`,
+// kept `margin` inside the screen: a notch dragged to the edge stops there,
+// and its overview opens into the screen, not past it.
+function bodyCentre(centre, size, margin, screenLength) {
+    const half = Math.max(0, Number(size) || 0) / 2 + Math.max(0, Number(margin) || 0)
+    const length = Math.max(0, Number(screenLength) || 0)
+    if (half * 2 >= length) return length / 2
+    return Math.max(half, Math.min(length - half, Number(centre) || 0))
+}
+
+// Where the surface starts: centred on the notch, inside the screen.
+function surfaceStart(centre, surfaceLength, screenLength) {
+    const length = Math.max(0, Number(screenLength) || 0)
+    const surface = Math.max(0, Number(surfaceLength) || 0)
+    if (surface >= length) return 0
+    return Math.max(0, Math.min(length - surface, Math.round((Number(centre) || 0) - surface / 2)))
 }

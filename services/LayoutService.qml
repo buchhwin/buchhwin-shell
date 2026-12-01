@@ -881,7 +881,7 @@ Singleton {
                                       "notch.fullscreen", "notch.shape", "notch.size", "notch.collapsedWidth",
                                       "notch.expandedWidth", "notch.expandedHeight",
                                       "notch.bodyRadius", "notch.bodyPadding", "notch.dockDuplicates",
-                                      "notch.overviewStyle"]
+                                      "notch.overviewStyle", "notch.places"]
     // Every setting an undo step carries along. The notch's options are edited
     // in the layout editor and the control center's size on the panel itself;
     // both have an undo within reach and both have to reach these.

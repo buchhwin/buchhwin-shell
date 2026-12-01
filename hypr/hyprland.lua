@@ -505,6 +505,13 @@ end)
 -- Pointer moving and resizing.
 hl.bind(keyFor("SUPER + mouse:272"), hl.dsp.window.drag(), { mouse = true, description = "Move window" })
 hl.bind(keyFor("SUPER + mouse:273"), hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
+-- The notch moves (round 25): SUPER+ALT and a left press on it, dragged
+-- along the top edge; letting go drops it, the top centre snaps it home. The
+-- shell drags (shell/notch/NotchDrag.qml); Hyprland only says when it starts
+-- and ends. The release is missed when the keys go first (pitfall 146), so
+-- the drag also ends on the keys themselves.
+hl.bind(keyFor("SUPER + ALT + mouse:272"), shell("notch dragStart"), { description = "Move the notch" })
+hl.bind(keyFor("SUPER + ALT + mouse:272"), shell("notch dragEnd"), { release = true, description = "Drop the notch" })
 
 -- Hardware keys talk to the system backends directly; the shell follows the
 -- resulting PipeWire, backlight and MPRIS events. They are bound for every

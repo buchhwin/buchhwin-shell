@@ -463,6 +463,40 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$reserve" "$hidden" "$came" "$went" "$back"
       status=1
     fi
+    # The movable notch (round 25): SUPER+ALT and a press on it drags it
+    # along the top (Hyprland's two binds, the overlay that follows the
+    # pointer); off home it reserves nothing. The keys go first on the way
+    # back - the release Hyprland misses then is the overlay's key release.
+    # Dragged back to the middle it is home: nothing stored, the band back.
+    if "$project_dir/scripts/nested-keys" --build 2>/dev/null; then
+      notch_place() { quickshell ipc --path "$config_path" call notch get | jq -c '.places.BUCHTEST.offset // "home"'; }
+      top_reserved() { hyprctl -j monitors | jq -r '.[] | select(.name == "BUCHTEST") | .reserved[1]'; }
+      drag_notch() {
+        pointer_at "$1" 12 || true
+        "$project_dir/scripts/nested-keys" down SUPER down ALT_L >/dev/null 2>&1 || true
+        "$project_dir/scripts/nested-pointer" down sleep 200 move "$(( ($1 + $2) / 2 ))" 14 sleep 60 move "$2" 14 sleep 200 >/dev/null 2>&1 || true
+        if [[ ${3:-} == keys ]]; then
+          "$project_dir/scripts/nested-keys" up ALT_L up SUPER >/dev/null 2>&1 || true
+          "$project_dir/scripts/nested-pointer" sleep 100 up >/dev/null 2>&1 || true
+        else
+          "$project_dir/scripts/nested-pointer" up sleep 100 >/dev/null 2>&1 || true
+          "$project_dir/scripts/nested-keys" up ALT_L up SUPER >/dev/null 2>&1 || true
+        fi
+        sleep 0.8
+      }
+      drag_notch "$centre" "$(( centre / 3 ))"
+      moved=$(notch_place); moved_reserve=$(top_reserved)
+      drag_notch "$(( centre / 3 ))" "$(( centre + 10 ))" keys
+      homed=$(notch_place); homed_reserve=$(top_reserved)
+      pointer_at "$centre" "$bottom" || true
+      if [[ $moved != home && $moved != null && ${moved_reserve:-1} == 0 && $homed == '"home"' && ${homed_reserve:-0} -gt 0 ]]; then
+        printf 'ok       the notch moves with SUPER+ALT along the top, freeing its band, and snaps home again\n'
+      else
+        printf 'failed   notch drag (moved to: %s, band: %s; back: %s, band: %s)\n' "$moved" "$moved_reserve" "$homed" "$homed_reserve"
+        status=1
+        quickshell ipc --path "$config_path" call notch home BUCHTEST >/dev/null 2>&1 || true
+      fi
+    fi
     quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
   fi
 fi

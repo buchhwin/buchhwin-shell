@@ -683,6 +683,50 @@ ShellRoot {
         T.ok(names.every(name => NotchService.onScreen(name)) && !NotchService.onScreen("NO-SUCH-OUTPUT"),
              "onScreen knows them, and nothing else")
 
+        // ---- where it stands (round 25: the movable notch) ----------------
+        // Monitors here are invented: no real model or serial.
+        const desk = { name: "DP-3", description: "Sample Vendor Wide 27" }
+        const laptop = { name: "eDP-1", description: "Sample Panel 14" }
+        const both = [desk, laptop]
+        T.eq(N.parsePlaces(""), {}, "nothing stored: every notch at home")
+        T.eq(N.parsePlaces("{broken"), {}, "an unreadable value is no place")
+        T.eq(N.parsePlaces('[1,2]'), {}, "a list is no place")
+        T.eq(N.parsePlaces('{"DP-3":{"edge":"bottom","offset":7}}'),
+             { "DP-3": { description: "", edge: "top", offset: 1 } }, "an unknown edge is the top, the offset clamped")
+        T.eq(N.placeFor({}, desk, both), N.HOME, "a monitor without an entry is at home")
+        const text = N.withPlace({}, desk, { edge: "top", offset: 0.25 }, both)
+        T.eq(JSON.parse(text), { "DP-3": { description: "Sample Vendor Wide 27", edge: "top", offset: 0.25 } },
+             "a place is kept by connector with the description")
+        const placed = N.parsePlaces(text)
+        T.eq(N.placeFor(placed, desk, both), { edge: "top", offset: 0.25 }, "and found again")
+        T.eq(N.placeFor(placed, laptop, both), N.HOME, "the other monitor stays at home")
+        T.eq(N.placeFor(placed, { name: "DP-5", description: "Sample Vendor Wide 27" }, [{ name: "DP-5", description: "Sample Vendor Wide 27" }]),
+             { edge: "top", offset: 0.25 }, "the same monitor on another connector, by its description")
+        T.eq(N.placeFor(placed, { name: "DP-3", description: "Another Screen" }, [{ name: "DP-3", description: "Another Screen" }]),
+             N.HOME, "another monitor on that connector is not it")
+        T.eq(N.withPlace(placed, desk, N.HOME, both), "", "dragged back home: nothing stored at all")
+        T.eq(JSON.parse(N.withPlace(placed, laptop, { edge: "top", offset: 0.123456 }, both))["eDP-1"].offset, 0.1235,
+             "the offset rounded to four places")
+        T.ok(Object.keys(JSON.parse(N.withPlace(placed, { name: "DP-5", description: "Sample Vendor Wide 27" }, { edge: "top", offset: 0.7 },
+             [{ name: "DP-5", description: "Sample Vendor Wide 27" }]))).join() === "DP-5", "a moved connector replaces its old entry")
+        T.eq([N.isHome(N.HOME), N.isHome({ edge: "top", offset: 0.5000001 }), N.isHome({ edge: "top", offset: 0.6 })],
+             [true, true, false], "home is the top centre")
+        T.eq(N.snapHome({ edge: "top", offset: 0.51 }, 2000, 32), N.HOME, "20 px off the centre snaps home")
+        T.eq(N.snapHome({ edge: "top", offset: 0.52 }, 2000, 32), { edge: "top", offset: 0.52 }, "40 px off does not")
+        T.eq(N.dropPlace(1000, 2000, 32), N.HOME, "a drop at the middle is home")
+        T.eq(N.dropPlace(-50, 2000, 32), { edge: "top", offset: 0 }, "a drop past the edge stops at it")
+        T.eq(N.dropPlace(1500, 2000, 32), { edge: "top", offset: 0.75 }, "anywhere along the top")
+        T.eq([N.placedShape("notch", N.HOME), N.placedShape("pill", N.HOME)], ["notch", "pill"], "home: the user's own shape")
+        T.eq([N.placedShape("notch", { edge: "top", offset: 0.2 }), N.placedShape("pill", { edge: "top", offset: 0.2 })],
+             ["pill", "pill"], "off home a pill, attached or not")
+        T.eq(N.bodyCentre(1000, 200, 6, 2000), 1000, "a body in the middle stays")
+        T.eq(N.bodyCentre(20, 200, 6, 2000), 106, "a body at the left edge keeps the margin")
+        T.eq(N.bodyCentre(1990, 200, 6, 2000), 1894, "and at the right edge")
+        T.eq(N.bodyCentre(30, 3000, 6, 2000), 1000, "wider than the screen: centred")
+        T.eq(N.surfaceStart(1000, 800, 2000), 600, "the surface centred on the notch")
+        T.eq([N.surfaceStart(100, 800, 2000), N.surfaceStart(1950, 800, 2000)], [0, 1200], "and kept inside the screen")
+        T.eq(N.surfaceStart(1000, 800, 0), 0, "no screen width yet: at the edge")
+
         T.finish("NotchTest")
     }
     Component {

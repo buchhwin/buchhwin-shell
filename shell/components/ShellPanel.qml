@@ -255,7 +255,8 @@ PanelWindow {
     // Out of a pill (round 21): the same place at the top and the same grow,
     // but the pill floats below the edge - the card starts where the pill
     // does, round all round and without the notch's ears.
-    readonly property bool fromPill: fromNotch && NotchService.pill
+    // Per screen: a notch dragged off home is a pill there (round 25).
+    readonly property bool fromPill: fromNotch && NotchService.pillOn(placeScreen)
     readonly property bool gluedToEdge: fromNotch && !fromPill
     readonly property int earSize: Metrics.notchExpandedEar
     // The card's colour along its top edge, which the ears continue: the
@@ -905,8 +906,10 @@ PanelWindow {
             // A vertical bar pushes the panel sideways rather than down, so a
             // panel opened from one of its pills comes out *beside* it and every
             // other panel simply keeps clear of it.
+            // Out of the notch: centred on it, wherever it was dragged to
+            // (round 25), and kept inside the screen.
             readonly property real targetX: window.fromNotch ? Math.max(window.leftOffset + window.earSize,
-                    Math.min(window.screenW - targetWidth - window.rightOffset - window.earSize, (window.screenW - targetWidth) / 2))
+                    Math.min(window.screenW - targetWidth - window.rightOffset - window.earSize, window.clockCentre - targetWidth / 2))
                 : window.dockAnchored
                     ? (window.anchorLeft >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorLeft))
                        : window.anchorRight >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorRight - targetWidth))

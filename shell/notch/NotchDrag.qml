@@ -1,0 +1,246 @@
+import Quickshell
+import Quickshell.Wayland
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
+import qs.theme
+import qs.services
+import "../../services/notch/NotchLogic.js" as Logic
+
+// Moving the notch (round 25): SUPER+ALT and a left press on it. Hyprland
+// takes the press (hypr/hyprland.lua, `notch dragStart`), so no surface ever
+// sees it; this overlay maps on the screen it happened on, for as long as
+// the drag runs and not a frame longer.
+//
+// It draws the notch itself while it is dragged - the closed body and its
+// strip, a pill off home and attached again where it snaps home - and the
+// notch's own surface stands still, out of sight (Notch.qml `dragging`). On
+// the drop the place is written once; the notch maps again there (a new
+// anchor or zone takes a remap) and says so (NotchService.placeSettled),
+// and only then does this copy go: the hand-back happens under it. Moving a
+// layer surface by its margin every frame would have asked the compositor
+// for a new layout each time; this moves an item.
+//
+// The drop: the button let go (`notch dragEnd`), or either key let go - the
+// release Hyprland misses when the keys go first (pitfall 146) is a key
+// release here, the surface holding the keyboard. A click drops it too.
+// Escape, a press that was not on the notch and a pointer that never
+// arrives put it back.
+Variants {
+    model: NotchService.dragScreen.length
+        ? Quickshell.screens.filter(screen => screen.name === NotchService.dragScreen) : []
+
+    PanelWindow {
+        id: window
+        required property var modelData
+        readonly property string screenName: modelData.name
+        readonly property real screenW: modelData.width
+
+        // The press was on the notch: the pointer's distance from the notch's
+        // middle, kept for the whole drag so it does not jump under the hand.
+        property bool grabbed: false
+        // Dropped, waiting for the notch to stand at the new place.
+        property bool handing: false
+        property real grabDx: 0
+        property real ghostWidth: 0
+        // The copy is drawn from the grab until the overlay goes, at the last
+        // place it had: it must not leave before the notch is back.
+        property bool ghostShown: false
+        property var lastPlace: null
+
+        function begin(x, y) {
+            if (grabbed || handing) return
+            const open = NotchService.expandedRect(screenName)
+            const closed = LayoutService.notchRect(screenName)
+            const rect = open || closed
+            const slack = Metrics.notchExpandedEar
+            if (!closed || x < rect.x - slack || x > rect.x + rect.width + slack || y > rect.y + rect.height + slack) {
+                release()
+                return
+            }
+            NotchService.collapse(screenName)
+            ghostWidth = closed.width
+            grabDx = x - (closed.x + closed.width / 2)
+            grabbed = true
+            ghostShown = true
+            move(x)
+            // The notch steps out once the copy is on screen.
+            coverTimer.restart()
+        }
+        function move(x) {
+            lastPlace = Logic.dropPlace(x - grabDx, screenW, Metrics.notchHomeSnap)
+            NotchService.setDragPlace(screenName, lastPlace)
+            idle.restart()
+        }
+        function finish(drop) {
+            if (!grabbed) { if (!handing) release(); return }
+            grabbed = false
+            const place = NotchService.placeOn(screenName)
+            const stored = NotchService.storedPlace(screenName)
+            if (!drop || JSON.stringify(place) === JSON.stringify(stored)) { release(); return }
+            handing = true
+            handBack.restart()
+            NotchService.commitPlace(screenName, place)
+        }
+        // The notch is back: shown under this copy first, the copy gone a
+        // frame later.
+        function release() {
+            grabbed = false
+            handing = false
+            coverTimer.stop()
+            NotchService.setDragCover(screenName, false)
+            NotchService.setDragPlace(screenName, null)
+            closeTimer.restart()
+        }
+        Connections {
+            target: NotchService
+            function onDragEndRequested() { window.finish(true) }
+            function onPlaceSettled(name) { if (window.handing && name === window.screenName) window.release() }
+        }
+        Timer {
+            id: coverTimer
+            interval: 50
+            onTriggered: if (window.grabbed) NotchService.setDragCover(window.screenName, true)
+        }
+        // A few frames for the notch to draw itself again before the copy
+        // over it goes.
+        Timer {
+            id: closeTimer
+            interval: 100
+            onTriggered: {
+                window.ghostShown = false
+                if (NotchService.dragScreen === window.screenName) NotchService.dragScreen = ""
+            }
+        }
+        // Never stuck: no pointer within a second (it was not over this
+        // screen after all), left resting for long, or a notch that never
+        // says it settled.
+        Timer { interval: 1000; running: true; onTriggered: if (!window.grabbed && !window.handing) window.release() }
+        Timer { id: idle; interval: 15000; onTriggered: window.finish(false) }
+        Timer { id: handBack; interval: 1500; onTriggered: if (window.handing) window.release() }
+        Component.onDestruction: {
+            NotchService.setDragCover(screenName, false)
+            NotchService.setDragPlace(screenName, null)
+        }
+
+        screen: modelData
+        color: "transparent"
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "buchhwin-notch-drag"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+        Item {
+            anchors.fill: parent
+            focus: true
+            Keys.onEscapePressed: window.finish(false)
+            Keys.onReleased: event => {
+                if (event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R
+                        || event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr)
+                    window.finish(true)
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            cursorShape: window.grabbed ? Qt.ClosedHandCursor : Qt.ArrowCursor
+            onContainsMouseChanged: if (containsMouse) window.begin(mouseX, mouseY)
+            onPositionChanged: mouse => window.grabbed ? window.move(mouse.x) : window.begin(mouse.x, mouse.y)
+            onPressed: window.finish(true)
+        }
+
+        // ---- the copy of the closed notch ----------------------------------
+        Item {
+            id: ghost
+            visible: window.ghostShown && place !== null
+            readonly property var place: NotchService.dragPlaces[window.screenName] || window.lastPlace
+            readonly property bool pill: Logic.placedShape(NotchService.shape, place || Logic.HOME) === "pill"
+            // As the notch draws it: the pill fades in over the outline, which
+            // loses its ears and moves down by the pill's margin.
+            property real pillProgress: pill ? 1 : 0
+            Behavior on pillProgress {
+                enabled: Animations.enabled
+                NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
+            }
+            readonly property real bodyHeight: NotchService.bodyHeight
+            readonly property real cornerRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, bodyHeight)
+            readonly property real centre: Logic.bodyCentre((place ? place.offset : 0.5) * window.screenW,
+                window.ghostWidth + (pill ? 0 : Metrics.notchEar * 2), Metrics.notchPillMargin, window.screenW)
+            readonly property real bodyTop: Metrics.notchPillMargin * pillProgress
+            readonly property var shape: Logic.geometry(centre, window.ghostWidth, bodyHeight,
+                                                        Metrics.notchEar * (1 - pillProgress), cornerRadius)
+
+            RectangularShadow {
+                x: ghost.shape.left
+                y: ghost.bodyTop
+                width: window.ghostWidth
+                height: ghost.bodyHeight
+                radius: ghost.pill ? height / 2 : ghost.cornerRadius
+                blur: Effects.elevation2Max
+                offset.y: Effects.elevation2Offset
+                color: Qt.alpha(Colors.shadow, Effects.elevation2Opacity)
+            }
+            Shape {
+                anchors.fill: parent
+                visible: ghost.pillProgress < 1
+                preferredRendererType: Shape.CurveRenderer
+                transform: Translate { y: ghost.bodyTop }
+                ShapePath {
+                    id: outline
+                    readonly property var shape: ghost.shape
+                    fillColor: Colors.notch
+                    strokeWidth: -1
+                    strokeColor: "transparent"
+                    startX: outline.shape.left - outline.shape.ear
+                    startY: 0
+                    PathArc {
+                        x: outline.shape.left; y: outline.shape.ear
+                        radiusX: outline.shape.ear; radiusY: outline.shape.ear
+                        direction: PathArc.Clockwise
+                    }
+                    PathLine { x: outline.shape.left; y: outline.shape.bottom - outline.shape.radius }
+                    PathArc {
+                        x: outline.shape.left + outline.shape.radius; y: outline.shape.bottom
+                        radiusX: outline.shape.radius; radiusY: outline.shape.radius
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine { x: outline.shape.right - outline.shape.radius; y: outline.shape.bottom }
+                    PathArc {
+                        x: outline.shape.right; y: outline.shape.bottom - outline.shape.radius
+                        radiusX: outline.shape.radius; radiusY: outline.shape.radius
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine { x: outline.shape.right; y: outline.shape.ear }
+                    PathArc {
+                        x: outline.shape.right + outline.shape.ear; y: 0
+                        radiusX: outline.shape.ear; radiusY: outline.shape.ear
+                        direction: PathArc.Clockwise
+                    }
+                }
+            }
+            Rectangle {
+                visible: ghost.pillProgress > 0
+                opacity: ghost.pillProgress
+                x: ghost.shape.left
+                y: ghost.bodyTop
+                width: window.ghostWidth
+                height: ghost.bodyHeight
+                radius: Logic.pillRadius(height, NotchService.drawnBodyRadius, Metrics.notchExpandedRadius, false)
+                color: Colors.notch
+                border.width: Metrics.borderWidth
+                border.color: Colors.notchPillOutline
+            }
+            NotchStrip {
+                x: ghost.centre - width / 2
+                y: ghost.bodyTop + (ghost.bodyHeight - height) / 2
+                scaleFactor: NotchService.sizeScale
+                // Reports nothing: the notch's own strip does.
+                screenName: ""
+                widgetScreen: window.screenName
+                ownerScreen: window.screenName
+            }
+        }
+    }
+}

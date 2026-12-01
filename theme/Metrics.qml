@@ -544,6 +544,8 @@ Singleton {
     // Kept small on purpose: the space over it and the space under it are the
     // same, so every pixel counts twice.
     readonly property int notchPillMargin: 6
+    // How near the top centre a dragged notch snaps home (round 25).
+    readonly property int notchHomeSnap: 32
     readonly property int notchExpandedPadding: panelPadding
     readonly property int notchRowGap: 14
     // The room the expanded notch may use. It was 300, which the wide layout

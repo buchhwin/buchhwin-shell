@@ -74,6 +74,8 @@ ShellRoot {
     WidgetHost {}
     PillBar {}
     Notch {}
+    // Dragging it with SUPER+ALT held: an overlay only while it runs.
+    NotchDrag {}
     // A track change in the notch, for a few seconds. It has no surface of its
     // own: with no notch, or with the switch off, nothing happens.
     NotchTrackChange {}
@@ -1264,6 +1266,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: notchIpc
         target: "notch"
         // Nested sessions cannot hover: expand the notch on the focused
         // screen like a hover, collapse it again.
@@ -1307,6 +1310,20 @@ ShellRoot {
         }
         // A built-in ("island") or saved preset, by id; one undo step.
         function applyPreset(id: string): bool { return LayoutService.applyNotchPreset(id) }
+        // SUPER+ALT and a left press on the notch drags it (round 25,
+        // shell/notch/NotchDrag.qml); letting go of the button or the keys
+        // drops it. Two keys in hypr/hyprland.lua, the press and the release.
+        function dragStart(): void { NotchService.beginDrag(HyprlandService.focusedMonitorName) }
+        function dragEnd(): void { NotchService.dragEndRequested() }
+        // Where a screen's notch stands, without a pointer (tests, scripts):
+        // along the top, 0-1 of the screen's width, 0.5 home. One undo step.
+        function place(screen: string, edge: string, offset: real): bool {
+            if (!Quickshell.screens.some(item => item.name === screen) || NotchLogic.PLACE_EDGES.indexOf(edge) < 0
+                    || !(offset >= 0 && offset <= 1)) return false
+            NotchService.commitPlace(screen, { edge: edge, offset: offset })
+            return true
+        }
+        function home(screen: string): bool { return place(screen, "top", 0.5) }
         // Mode, settings and per screen what is shown (row ids and sizes, no titles).
         function get(): string { return NotchService.describe() }
     }
@@ -1523,7 +1540,8 @@ ShellRoot {
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
         workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc, osd: osdIpc,
         gestures: gesturesIpc, dock: dockIpc, startMenu: startMenuIpc, displays: displaysIpc,
-        zoom: zoomIpc, colorFilter: colorFilterIpc, window: windowIpc, dropdown: dropdownIpc
+        zoom: zoomIpc, colorFilter: colorFilterIpc, window: windowIpc, dropdown: dropdownIpc,
+        notch: notchIpc
     })
     function runShortcut(name, pressed) {
         const call = ShellShortcuts.parse(name)

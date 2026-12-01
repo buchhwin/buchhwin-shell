@@ -177,7 +177,11 @@ Singleton {
             // The screens that show the notch, a comma-string of output names
             // like dock.screens, "" for every screen. A profile's (round 21),
             // as the bar's screens are.
-            "screens": ""
+            "screens": "",
+            // Where the notch stands on each monitor, dragged there with
+            // SUPER+ALT held: a JSON object as text, "" for the top centre
+            // everywhere (NotchLogic.parsePlaces; round 25).
+            "places": ""
         },
         "workspaces": {
             "mode": "open",

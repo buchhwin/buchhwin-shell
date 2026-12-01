@@ -77,6 +77,70 @@ Singleton {
     // one fixed line (shell/notch/NotchSimple.qml).
     readonly property string overviewStyle: SettingsService.value("notch.overviewStyle") === "simple" ? "simple" : "custom"
     readonly property bool pill: shape === "pill"
+    // ---- where it stands (round 25: the movable notch) ---------------------
+    // Per monitor and profile (`notch.places`, NotchLogic.parsePlaces); a
+    // monitor without an entry is at home, the top centre. While the notch is
+    // dragged (shell/notch/NotchDrag.qml) its place is `dragPlaces`', drawn
+    // by the drag's own copy and written once, on the drop.
+    readonly property var places: NotchLogic.parsePlaces(SettingsService.value("notch.places"))
+    property var dragPlaces: ({})
+    function monitorOf(screenName) {
+        const name = String(screenName || "")
+        const found = (DisplayService.monitors || []).find(item => item && item.name === name)
+        return { name: name, description: found ? String(found.description || "") : "" }
+    }
+    function storedPlace(screenName) {
+        return NotchLogic.placeFor(places, monitorOf(screenName), DisplayService.monitors || [])
+    }
+    function placeOn(screenName) {
+        const dragged = dragPlaces[String(screenName || "")]
+        return dragged ? dragged : storedPlace(screenName)
+    }
+    // The shape a screen's notch is drawn as: the user's own at home, a pill
+    // anywhere else (NotchLogic.placedShape). `shape` and `pill` stay the
+    // setting, which is what the editor and the presets show and save.
+    function shapeOn(screenName) { return NotchLogic.placedShape(shape, storedPlace(screenName)) }
+    function pillOn(screenName) { return shapeOn(screenName) === "pill" }
+
+    function setDragPlace(screenName, place) {
+        const name = String(screenName || "")
+        if (!name.length) return
+        const next = Object.assign({}, dragPlaces)
+        if (place) next[name] = place
+        else delete next[name]
+        if (JSON.stringify(next) === JSON.stringify(dragPlaces)) return
+        dragPlaces = next
+    }
+    // The drop: one undo step (LayoutService.notchKeys), nothing written
+    // when it lands where it was.
+    function commitPlace(screenName, place) {
+        const text = NotchLogic.withPlace(places, monitorOf(screenName), place, DisplayService.monitors || [])
+        LayoutService.changeNotch("notch.places", text)
+    }
+    // SUPER+ALT+click: the screen the drag started on (the focused one,
+    // where the press was), "" while none runs. NotchDrag maps an overlay
+    // there for as long as it runs and ends it.
+    property string dragScreen: ""
+    function beginDrag(screenName) {
+        const name = String(screenName || "")
+        dragScreen = LayoutService.notchShown && onScreen(name) && !arranging ? name : ""
+    }
+    signal dragEndRequested()
+    // The screens whose notch the drag's copy stands in for: set once the
+    // copy is on screen, cleared before it goes, so that one of the two is
+    // always drawn (a frame of neither showed in a burst capture).
+    property var dragCovers: ({})
+    function setDragCover(screenName, covered) {
+        const name = String(screenName || "")
+        if ((dragCovers[name] === true) === (covered === true)) return
+        const next = Object.assign({}, dragCovers)
+        if (covered === true) next[name] = true
+        else delete next[name]
+        dragCovers = next
+    }
+    // A screen's notch stands at its stored place and is drawn again (after a
+    // drop, Notch.qml): the drag's copy hands back to it.
+    signal placeSettled(string screenName)
     readonly property real storedCollapsedWidth: SettingsService.value("notch.collapsedWidth")
     readonly property real storedExpandedWidth: SettingsService.value("notch.expandedWidth")
     readonly property real storedExpandedHeight: SettingsService.value("notch.expandedHeight")
@@ -326,6 +390,7 @@ Singleton {
                                 openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
+                                places: places, dragging: dragScreen,
                                 presets: LayoutService.notchPresets.length,
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 display: displayKind, displayScreen: displayScreen,

@@ -286,8 +286,16 @@ function bindKey(bind) {
 
 // Rows for the overview; custom shortcuts from the store take their titles
 // from `labelFor(entry)` (app name or command).
+// A release bind on the combo of a press bind is the other half of one
+// gesture (the notch's drag: SUPER+ALT+left drag starts it, letting go drops
+// it, round 25): one row, the press's.
+function halfOfGesture(bind, binds) {
+    return bind.release === true && (binds || []).some(other => other !== bind && other.release !== true
+        && !other.submap && Number(other.modmask) === Number(bind.modmask) && bindKey(other) === bindKey(bind))
+}
+
 function rows(binds, custom, labelFor) {
-    return (binds || []).filter(bind => !bind.submap).map(bind => {
+    return (binds || []).filter(bind => !bind.submap && !halfOfGesture(bind, binds)).map(bind => {
         const mask = Number(bind.modmask) || 0
         const key = bindKey(bind)
         const entry = (custom || []).find(item => sameCombo(bind, modmask(item.mods), item.key))

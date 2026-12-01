@@ -188,7 +188,10 @@ def lua_binds(text):
         # a global shortcut the shell answers with that IPC call.
         shell_call = re.match(r"(?:shell|shellOr)\s*\(\s*\"([^\"]+)\"", args[1])
         options = args[2] if len(args) > 2 else ""
-        kind = "mouse" if re.search(r"\bmouse\s*=\s*true\b", options) else "key"
+        # A release bind is a key of its own beside the press on the same
+        # combo (the notch's drag: SUPER+ALT+click starts it, letting go ends it).
+        kind = ("mouse" if re.search(r"\bmouse\s*=\s*true\b", options)
+                else "release" if re.search(r"\brelease\s*=\s*true\b", options) else "key")
         rounds = [{}]
         for start, end, name, low, high in loops:
             if start <= match.start() < end:

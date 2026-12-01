@@ -14,6 +14,9 @@ import "../../services/appearance/FlightLogic.js" as Flight
 
 // Desktop mode "notch": a black notch at the top centre of every screen, like
 // a MacBook notch, showing what its strip is given (the time, by default).
+// Dragged with SUPER+ALT held (NotchDrag) it stands anywhere along the top
+// edge of its screen, a pill there; back at the top centre it is what it was
+// (round 25, NotchService.storedPlace, NotchDrag).
 // Hovering or clicking it - as notch.hoverMode says -
 // morphs the shape into a small overview (NotchOverview). The surface is
 // sized for the expanded shape; input only reaches the shape, so clicks next
@@ -61,9 +64,64 @@ Variants {
         // reserved, and Hyprland does not draw the Top layer over one either.
         readonly property bool mapped: LayoutService.loaded && SettingsService.loaded && LayoutService.notchShown
         readonly property bool active: mapped && !hiddenForFullscreen
-        // A mapped layer surface keeps its exclusive zone, so a change of
-        // "Reserve space" maps the surface again.
+        // A mapped layer surface keeps its exclusive zone and its anchors, so
+        // a change of "Reserve space", of the zone's height or of home maps
+        // the surface again.
         property bool remapping: false
+
+        // ---- where it stands (round 25) ------------------------------------
+        // The stored place of this screen's notch (NotchService.storedPlace).
+        // At home - the top centre - the surface is what it always was:
+        // anchored at the top, centred by the compositor, keeping its band
+        // free. Anywhere else it is anchored at the top left, moved by its
+        // margin, and keeps nothing. A mapped layer surface takes neither new
+        // anchors nor a new zone, so going home or leaving it maps the surface
+        // again (`remap`) - only ever on a drop, under the drag's own copy of
+        // the notch (NotchDrag), which stands in for it while it is dragged.
+        // A second surface just for the zone was 2 threads and 1.7 MB per
+        // screen at rest (measured round 25), this costs nothing.
+        readonly property var place: NotchService.storedPlace(screenName)
+        readonly property bool home: Logic.isHome(place)
+        // Dragged: NotchDrag draws it, and this one is not on screen while
+        // the copy covers it (NotchService.dragCovers, given back after
+        // `placeSettled`). Its springs jump meanwhile: nobody sees them.
+        readonly property bool dragging: NotchService.dragPlaces[screenName] !== undefined
+        readonly property bool covered: NotchService.dragCovers[screenName] === true
+        // Where the surface is anchored, taken from `home` while it is
+        // unmapped (remap), never while it is on screen.
+        property bool anchoredHome: home
+        onHomeChanged: remap()
+        // The shape it is drawn as: the user's at home, a pill elsewhere.
+        readonly property string drawnShape: Logic.placedShape(NotchService.shape, place)
+        readonly property bool pill: drawnShape === "pill"
+        readonly property real screenW: modelData ? modelData.width : 0
+        // Where its middle was put, and where the body's middle stands: kept
+        // inside the screen for the shape it is heading for, so an overview
+        // opened at the edge opens into the screen (NotchLogic.bodyCentre).
+        readonly property real placeX: place.offset * screenW
+        NotchValue { id: bodyCentre
+                     instant: window.settlesAtOnce || window.dragging || window.covered
+                     to: Logic.bodyCentre(window.placeX, bodyWidth.to + (window.pill ? 0 : bodyEar.to * 2),
+                                          Metrics.notchPillMargin, window.screenW) }
+        // At rest exactly where it is heading: a spring settles to within its
+        // epsilon, and a body a fraction of a pixel off is drawn soft - home
+        // would not be what it was before the drag.
+        readonly property real centreX: Math.abs(bodyCentre.value - bodyCentre.to) < 0.5 ? bodyCentre.to : bodyCentre.value
+        readonly property real surfaceX: anchoredHome ? Math.round((screenW - width) / 2) : Logic.surfaceStart(placeX, width, screenW)
+        // The collapsed shape's middle, which panels and popups align to.
+        // A pill keeps the margin it keeps from the top from the side too; an
+        // attached notch (only ever at home) its ears.
+        readonly property real collapsedCentre: Logic.bodyCentre(placeX, collapsedWidth + (pill ? 0 : Metrics.notchEar * 2),
+                                                                 Metrics.notchPillMargin, screenW)
+        onCollapsedCentreChanged: reportPlace()
+        // Attached -> pill and back, as it is pulled off home or snaps in:
+        // the pill fades in over the outline, which loses its ears and moves
+        // down by the pill's margin under it.
+        property real pillProgress: pill ? 1 : 0
+        Behavior on pillProgress {
+            enabled: Animations.enabled && !window.settlesAtOnce && !window.dragging && !window.covered
+            NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
+        }
 
         // ---- hidden until the pointer reaches the edge ----------------------
         // notch.visibility "autohide": the notch reserves nothing and sits off
@@ -212,6 +270,9 @@ Variants {
         readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
             && PanelService.active.length > 0 && PanelService.screen === modelData
         property real bodyOpacity: madeWay ? 0 : 1
+        // What every drawn part is shown at: made way, slid in, and not while
+        // NotchDrag's copy stands in for it.
+        readonly property real shownOpacity: covered ? 0 : bodyOpacity * revealProgress
         // Made way and faded out: nothing of the notch is on screen, so what
         // it does under the panel - closing an open notch behind the card
         // that took its place, the strip's content fading back - happens at
@@ -297,22 +358,25 @@ Variants {
         readonly property real collapsedRadius: Logic.collapsedRadius(NotchService.drawnBodyRadius, NotchService.bodyHeight)
         NotchValue { id: bodyRadius; minimum: window.collapsedRadius; instant: window.settlesAtOnce; to: window.expanded ? Metrics.notchExpandedRadius : window.collapsedRadius }
         // The body's geometry, shared by the outline, the pill and the shadow.
-        readonly property var bodyShape: Logic.geometry(window.width / 2,
+        readonly property var bodyShape: Logic.geometry(window.centreX - window.surfaceX,
             bodyWidth.value, bodyHeight.value, bodyEar.value, bodyRadius.value)
 
         screen: modelData
         visible: mapped && !remapping
         color: "transparent"
         anchors.top: true
+        anchors.left: !anchoredHome
+        margins.left: anchoredHome ? 0 : surfaceX
         implicitWidth: Metrics.notchMaxExpandedWidth + Metrics.notchExpandedEar * 2 + Metrics.spaceXxl * 2
         implicitHeight: Metrics.notchSurfaceHeight
         // Setting exclusiveZone switches Quickshell to ExclusionMode.Normal, so
         // "no reserve" is a zone of 0 rather than ExclusionMode.Ignore.
         // The gap Hyprland puts back is the mode's own (Settings > Appearance >
         // "Gap to screen edge", sent as gaps_out), not a fixed 12: at 0 a
-        // window ran under the notch, at 60 it stood far below it.
+        // window ran under the notch, at 60 it stood far below it. Off home
+        // (round 25) it keeps nothing: the windows take the top.
         exclusionMode: ExclusionMode.Normal
-        exclusiveZone: NotchService.reserve
+        exclusiveZone: NotchService.reserve && anchoredHome
             ? Logic.reserveHeight(NotchService.shape, NotchService.bodyHeight,
                                   Metrics.notchPillMargin, SettingsService.gapsOut) : 0
         WlrLayershell.namespace: "buchhwin-notch"
@@ -427,7 +491,7 @@ Variants {
             reportPlace()
         }
         onCollapsedWidthChanged: reportPlace()
-        onShapeTopChanged: reportPlace()
+        onTargetTopChanged: reportPlace()
         Component.onCompleted: {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
@@ -479,11 +543,11 @@ Variants {
             if (!NotchService.arranging) NotchService.collapse(screenName)
         }
 
-        // The notch surface is only as wide as the notch, and it is centred by
-        // the compositor, so a rectangle mapped to the window is not where the
-        // editor - which covers the whole screen - would draw it. Everything
-        // the notch reports is offset by this.
-        readonly property point reportOrigin: Qt.point(Math.round((modelData.width - width) / 2), 0)
+        // The notch surface is only as wide as the notch, and it stands where
+        // its margin puts it, so a rectangle mapped to the window is not where
+        // the editor - which covers the whole screen - would draw it.
+        // Everything the notch reports is offset by this.
+        readonly property point reportOrigin: Qt.point(Math.round(surfaceX), 0)
 
         // The collapsed shape is what panels and notification popups align to,
         // so they do not move while the notch expands.
@@ -497,7 +561,7 @@ Variants {
         function reportPlace() {
             const screenWidth = modelData ? modelData.width : 0
             LayoutService.reportNotchRect(screenName, active && screenWidth > 0
-                ? { x: Math.round((screenWidth - collapsedWidth) / 2), y: shapeTop,
+                ? { x: Math.round(collapsedCentre - collapsedWidth / 2), y: targetTop,
                     width: Math.round(collapsedWidth), height: NotchService.bodyHeight }
                 : null)
         }
@@ -542,7 +606,7 @@ Variants {
             hoverExpanded = false
             openTimer.stop()
             NotchService.collapse(screenName)
-            PanelService.open(panelId, Object.assign({}, args || {}, { anchorX: modelData.width / 2, fromNotch: true }))
+            PanelService.open(panelId, Object.assign({}, args || {}, { anchorX: collapsedCentre, fromNotch: true }))
         }
 
         function buttonAction(action) {
@@ -552,26 +616,39 @@ Variants {
         }
 
         function remap() {
-            if (!visible) return
+            if (!visible) { anchoredHome = home; return }
             remapping = true
             remapTimer.restart()
         }
         Connections {
             target: NotchService
-            function onReserveChanged() { window.remap() }
+            function onReserveChanged() { if (window.anchoredHome) window.remap() }
             // The body height is part of the zone, so a preset that changes
             // it (Classic's 32 for Island's 34) or the Height row maps the
             // surface again too while space is reserved - and the rectangle
             // the panels align to is reported again either way.
             function onBodyHeightChanged() {
-                if (NotchService.reserve) window.remap()
+                if (NotchService.reserve && window.anchoredHome) window.remap()
                 window.reportPlace()
             }
         }
         Timer {
             id: remapTimer
             interval: Animations.notchHoverDelay
-            onTriggered: window.remapping = false
+            onTriggered: {
+                window.anchoredHome = window.home
+                window.remapping = false
+            }
+        }
+        // Back at its (new) place and drawn: the drag's copy may go
+        // (NotchService.placeSettled). A frame or two after the surface came
+        // back, or after the margin alone moved it.
+        onPlaceChanged: settleTimer.restart()
+        onRemappingChanged: if (!remapping) settleTimer.restart()
+        Timer {
+            id: settleTimer
+            interval: 50
+            onTriggered: if (!window.remapping) NotchService.placeSettled(window.screenName)
         }
 
         // `notch collapse` (and every collapse of this screen) closes an
@@ -621,7 +698,7 @@ Variants {
         // it will stand, not frame by frame, and a moment longer than it is
         // open - a panel asks as it opens, which is when the notch closes.
         readonly property var openShape: expanded && active && modelData
-            ? { x: Math.round((modelData.width - bodyWidth.to) / 2), y: shapeTop,
+            ? { x: Math.round(bodyCentre.to - bodyWidth.to / 2), y: targetTop,
                 width: Math.round(bodyWidth.to), height: Math.round(bodyHeight.to) }
             : null
         onOpenShapeChanged: {
@@ -705,22 +782,22 @@ Variants {
         // the one drawn before. `staticShadow: false` is the way back to the
         // per-frame shadow.
         property bool staticShadow: true
-        readonly property var targetShape: Logic.geometry(window.width / 2,
+        readonly property var targetShape: Logic.geometry(bodyCentre.to - window.surfaceX,
             bodyWidth.to, bodyHeight.to, bodyEar.to, bodyRadius.to)
         readonly property var shadowShape: staticShadow ? targetShape : bodyShape
         // The caster reaches above the top edge by the corner radius, so the
         // notch's square top corners cast nothing onto the screen; the pill
         // is detached and rounded all the way round.
-        readonly property real shadowReach: NotchService.pill ? 0 : NotchService.drawnBodyRadius
+        readonly property real shadowReach: window.pill ? 0 : NotchService.drawnBodyRadius
         Rectangle {
             id: shadowCaster
             visible: false
             x: window.shadowShape.left
-            y: window.shapeTop - window.shadowReach
+            y: window.targetTop - window.shadowReach
             width: Math.max(0, window.shadowShape.right - window.shadowShape.left)
             height: Math.max(0, window.shadowShape.bottom + window.shadowReach)
-            topLeftRadius: NotchService.pill ? window.shadowShape.radius : 0
-            topRightRadius: NotchService.pill ? window.shadowShape.radius : 0
+            topLeftRadius: window.pill ? window.shadowShape.radius : 0
+            topRightRadius: window.pill ? window.shadowShape.radius : 0
             bottomLeftRadius: window.shadowShape.radius
             bottomRightRadius: window.shadowShape.radius
             color: Colors.shadow
@@ -728,7 +805,7 @@ Variants {
         }
         MultiEffect {
             visible: window.active
-            opacity: window.bodyOpacity * window.revealProgress
+            opacity: window.shownOpacity
             source: shadowCaster
             anchors.fill: shadowCaster
             shadowEnabled: true
@@ -765,12 +842,15 @@ Variants {
         // A pill is the same thing detached from the top edge: a rounded
         // rectangle instead of an outline with concave ears. Everything else -
         // what it carries, how it expands, where panels open - is unchanged.
-        readonly property int shapeTop: Logic.pillTop(NotchService.shape, Metrics.notchPillMargin)
+        // Where the shape's top settles (what the mask and the reports use),
+        // and where it is drawn on the way between attached and a pill.
+        readonly property int targetTop: Logic.pillTop(drawnShape, Metrics.notchPillMargin)
+        readonly property real shapeTop: Metrics.notchPillMargin * pillProgress
 
         Rectangle {
-            opacity: window.bodyOpacity * window.revealProgress
+            opacity: window.shownOpacity * window.pillProgress
             transform: Translate { y: window.hiddenShift }
-            visible: NotchService.pill && window.active
+            visible: window.pillProgress > 0 && window.active
             x: window.bodyShape.left
             y: window.shapeTop
             width: Math.max(0, window.bodyShape.right - window.bodyShape.left)
@@ -793,15 +873,17 @@ Variants {
         // surface, and the outline is still let go and built again with the
         // content: a Shape is cheap, a stale outline is not.
         Loader {
-            opacity: window.bodyOpacity * window.revealProgress
-            transform: Translate { y: window.hiddenShift }
-            active: !NotchService.pill && window.visible && window.active
+            opacity: window.shownOpacity
+            transform: Translate { y: window.hiddenShift + window.shapeTop }
+            active: window.pillProgress < 1 && window.visible && window.active
             anchors.fill: parent
             sourceComponent: Shape {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     id: outline
-                    readonly property var shape: window.bodyShape
+                    readonly property var shape: window.pillProgress > 0
+                        ? Object.assign({}, window.bodyShape, { ear: window.bodyShape.ear * (1 - window.pillProgress) })
+                        : window.bodyShape
 
                     fillColor: Colors.notch
                     strokeWidth: -1
@@ -842,8 +924,8 @@ Variants {
         // pointer is already inside the expanded shape while it grows.
         Item {
             id: maskArea
-            x: (window.width - width) / 2
-            y: window.shapeTop
+            x: bodyCentre.to - window.surfaceX - width / 2
+            y: window.targetTop
             width: Math.round(bodyWidth.to + bodyEar.to * 2)
             height: Math.max(1, Math.round(bodyHeight.to))
         }
@@ -887,9 +969,9 @@ Variants {
             focus: true
             Keys.onEscapePressed: if (window.expanded) window.collapseOverview()
             visible: window.active
-            opacity: window.bodyOpacity * window.revealProgress
+            opacity: window.shownOpacity
             transform: Translate { y: window.hiddenShift }
-            x: (window.width - width) / 2
+            x: window.centreX - window.surfaceX - width / 2
             y: window.shapeTop
             width: Math.max(bodyWidth.value + bodyEar.value * 2, maskArea.width)
             height: Math.max(1, bodyHeight.value, maskArea.height)
