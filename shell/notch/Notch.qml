@@ -1075,7 +1075,8 @@ Variants {
         Item {
             id: maskArea
             readonly property real along: Math.round(bodyWidth.to + bodyEar.to * 2)
-            readonly property real across: Math.max(1, Math.round(bodyHeight.to))
+            readonly property real across: window.side && !window.expanded
+                ? Math.max(Metrics.notchSideGrab, Math.round(bodyHeight.to)) : Math.max(1, Math.round(bodyHeight.to))
             x: window.side ? (window.edge === "left" ? 0 : window.width - width) : bodyCentre.to - window.surfaceX - width / 2
             y: window.side ? bodyCentre.to - window.surfaceX - height / 2 : window.targetTop
             width: window.side ? across : along
@@ -1140,6 +1141,10 @@ Variants {
                 id: mover
                 target: null
                 acceptedButtons: Qt.LeftButton
+                // Begun within a few pixels: the side's tab is narrow, and a
+                // pointer that leaves it before the drag has begun is gone
+                // (no grab for a layer surface). A click stays a click.
+                dragThreshold: 4
                 // Once dragging, it stays on whatever the notch turns into
                 // under it (it closes as it is picked up).
                 enabled: active || (window.active && !NotchService.arranging

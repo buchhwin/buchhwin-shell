@@ -554,6 +554,10 @@ Singleton {
     readonly property int notchSideReach: 160
     readonly property int notchSideMargin: 8
     readonly property int notchEdgeDot: 6
+    // How far from the side its closed tab takes a press - more than the
+    // drawn 19 px, so a drag inward begins before the pointer has left it
+    // (live 02.12.: it only ever caught the window beside it).
+    readonly property int notchSideGrab: 32
     readonly property int notchSideMinWidth: 220
     readonly property int notchSideMaxWidth: 360
     readonly property int notchExpandedPadding: panelPadding
