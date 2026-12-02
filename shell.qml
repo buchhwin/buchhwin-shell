@@ -1312,11 +1312,9 @@ ShellRoot {
         }
         // A built-in ("island") or saved preset, by id; one undo step.
         function applyPreset(id: string): bool { return LayoutService.applyNotchPreset(id) }
-        // SUPER+ALT and the left button held drag the screen's notch (round
-        // 25, shell/notch/NotchDrag.qml); letting go of the button (or of the
-        // keys) drops it.
-        function dragStart(): void { NotchService.beginDrag() }
-        function dragEnd(): void { NotchService.dragEndRequested() }
+        // The left button let go while the notch is dragged (hyprland.lua's
+        // bind on every release, round 25): it lands.
+        function dragEnd(): void { NotchService.letGo() }
         // Where a screen's notch stands, without a pointer (tests, scripts):
         // along the top, 0-1 of the screen's width, 0.5 home. One undo step.
         function place(screen: string, edge: string, offset: real): bool {

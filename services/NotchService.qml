@@ -140,64 +140,38 @@ Singleton {
         const text = NotchLogic.withPlace(places, monitorOf(screenName), place, DisplayService.monitors || [])
         LayoutService.changeNotch("notch.places", text)
     }
-    // SUPER+ALT+click: NotchDrag maps an overlay on every screen with a
-    // notch (`dragArmed`) - not only the focused one, which need not be the
-    // one under the pointer - and the screen whose notch the pointer is on
-    // claims the drag (`dragScreen`); the others go at once.
+    // ---- dragging it ---------------------------------------------------
+    // The left button held on the notch and moved (Notch.qml's DragHandler,
+    // the press its own, so the moves and the release reach it wherever the
+    // pointer goes): it is picked up at `dragPoint`, follows it while
+    // `dragHeld`, and is dropped when that goes false. NotchDrag draws it
+    // meanwhile, on `dragScreen`. Points are the screen's own coordinates.
     property bool dragArmed: false
     property string dragScreen: ""
-    function beginDrag() {
-        if (dragArmed || !LayoutService.notchShown || arranging) return
-        dragScreen = ""
+    property var dragPoint: null
+    property bool dragHeld: false
+    function pickUp(screenName, x, y) {
+        if (dragArmed || !LayoutService.notchShown || arranging) return false
+        dragPoint = { x: x, y: y }
+        dragHeld = true
+        dragScreen = String(screenName || "")
         dragArmed = true
+        return true
     }
-    signal dragEndRequested()
-    signal dragCancelRequested()
-    // ---- where Hyprland finds the notch --------------------------------
-    // SUPER and a left press moves the notch when the press is on it, and
-    // the window under the pointer otherwise: hypr/hyprland.lua decides at
-    // the press, from this file - one line per screen, `x y width height`
-    // in the layout's logical pixels, the open shape while it is open. Only
-    // written when a shape changes (a tmpfs file), read only on that press.
-    // Per compositor (its signature), so a nested session's shell never
-    // writes the desktop's.
-    readonly property string rectsPath: {
+    function dragTo(x, y) { if (dragHeld) dragPoint = { x: x, y: y } }
+    function letGo() { dragHeld = false }
+    // Whether a drag is held, for hyprland.lua's bind on the button's
+    // release (the one way the shell learns of it once the pointer has left
+    // the notch): "held" or "idle", written on each change only.
+    readonly property string dragStatePath: {
         const signature = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
-        return signature.length ? Paths.runtimeDir + "/notch-rects-" + signature : ""
+        return signature.length ? Paths.runtimeDir + "/notch-drag-" + signature : ""
     }
-    readonly property string rectsText: {
-        const lines = []
-        for (const screen of Quickshell.screens) {
-            const rect = expandedRects[screen.name] || LayoutService.notchRect(screen.name)
-            if (!rect) continue
-            lines.push([screen.x + rect.x, screen.y + rect.y, rect.width, rect.height].map(n => Math.round(n)).join(" "))
-        }
-        return lines.join("\n") + "\n"
-    }
-    onRectsTextChanged: rectsWrite.restart()
-    Timer { id: rectsWrite; interval: 100; onTriggered: if (root.rectsPath.length) rectsFile.setText(root.rectsText) }
-    FileView { id: rectsFile; path: root.rectsPath; printErrors: false }
-    // And how it tells of the gesture: a line, "start N" at the press on the
-    // notch and "end N" at the button's release, in a file this watches
-    // (inotify: nothing at rest). Made here, so that it exists to be
-    // watched; whatever an earlier session left in it is overwritten first.
-    readonly property string dragSignalPath: rectsPath.length ? rectsPath.replace("notch-rects-", "notch-drag-") : ""
-    FileView {
-        id: dragSignal
-        path: root.dragSignalPath
-        printErrors: false
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            const word = text().trim().split(/\s+/)[0]
-            if (word === "start") root.beginDrag()
-            else if (word === "end") root.dragEndRequested()
-            else if (word === "cancel") root.dragCancelRequested()
-        }
-        Component.onCompleted: if (root.dragSignalPath.length) setText("idle\n")
-    }
+    onDragHeldChanged: if (dragStatePath.length) dragStateFile.setText(dragHeld ? "held\n" : "idle\n")
+    FileView { id: dragStateFile; path: root.dragStatePath; printErrors: false }
     function endDrag() {
         dragArmed = false
+        dragHeld = false
         dragScreen = ""
     }
     // The screens whose notch the drag's copy stands in for: set once the

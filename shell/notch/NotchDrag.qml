@@ -8,31 +8,24 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// Moving the notch (round 25): SUPER and the left button pressed on the notch
-// (hypr/hyprland.lua decides it was the notch and not a window, `notch
-// dragStart`); the drag lasts while both are held. Hyprland takes the press, so no surface ever sees it; this overlay
-// maps on every screen with a notch, the one under the pointer takes the drag
-// and the others go at once - for as long as the drag runs and not a frame
-// longer.
-//
-// While dragged the notch floats free over the whole screen: a copy drawn
-// here, the closed notch as a pill, follows the pointer (pressed on the
-// notch it keeps the place under the hand; pressed elsewhere it comes to the
-// pointer). Let go it flies to the nearest edge (NotchLogic.dropPlace: the
-// top, the left or the right side) and turns into what it is there - a pill
-// along the top, the attached notch at home, the half-round tab with its dot
-// on a side. The notch's own surface stands still out of sight meanwhile
-// (Notch.qml `covered`); the place is written once, on the drop, the notch
-// maps again there (a new anchor or zone takes a remap) and says so
+// Moving the notch (round 25): the left button held on it and moved
+// (Notch.qml's DragHandler picks it up; the moves come from this overlay's
+// pointer once the pointer has left the notch, the drop from hyprland.lua's
+// bind on the button's release). This overlay maps on that screen for as
+// long as the drag runs and not a frame longer and draws the notch while it
+// is dragged: it floats free over the
+// whole screen - the closed notch as a pill, following the pointer on a soft
+// spring - and, let go, flies to the nearest edge (NotchLogic.dropPlace: the
+// top, the left or the right side; near the top centre it snaps home) and
+// turns into what it is there - a pill along the top, the attached notch at
+// home, the half-round tab with its dot on a side. The notch's own surface
+// stands still out of sight meanwhile (Notch.qml `covered`); the place is
+// written once, on the drop, the notch maps again there and says so
 // (NotchService.placeSettled), and only once the copy has landed and the
 // notch is back does the copy go: the hand-back happens under it.
-//
-// The drop: the button let go, or SUPER let go first (both told by
-// hyprland.lua through NotchService.dragSignalPath), or a second press.
-// Escape (also hyprland.lua's) and a pointer that never arrives put it back.
 Variants {
     model: NotchService.dragArmed
-        ? Quickshell.screens.filter(screen => NotchService.notchScreens.indexOf(screen.name) >= 0) : []
+        ? Quickshell.screens.filter(screen => screen.name === NotchService.dragScreen) : []
 
     PanelWindow {
         id: window
@@ -46,10 +39,6 @@ Variants {
         property bool landing: false
         property bool landed: false
         property bool settled: false
-        // The pointer is not on this screen, or another screen took the
-        // drag: this overlay is out of the way.
-        property bool declined: false
-        readonly property bool mine: NotchService.dragScreen === screenName
         // The pointer's distance from the notch's middle, kept for the whole
         // drag so it does not jump under the hand.
         property real grabDx: 0
@@ -68,23 +57,16 @@ Variants {
         property bool lifted: false
         property bool lifting: false
 
+        // Picked up where the pointer is: pressed on the closed notch it keeps
+        // the place under the hand; pressed on the open one, further off,
+        // the closed notch comes to the pointer.
         function begin(x, y) {
-            if (grabbed || landing || declined) return
-            if (NotchService.dragScreen.length && !mine) { declined = true; return }
+            if (grabbed || landing) return
             const closed = LayoutService.notchRect(screenName)
-            // No notch on this screen (left out, or hidden by a fullscreen
-            // window): nothing to move here.
-            if (!closed) { declined = true; return }
-            const open = NotchService.expandedRect(screenName)
-            const rect = open || closed
+            if (!closed) { release(); return }
             const slack = Metrics.notchExpandedEar
-            // Pressed on it: it keeps the place under the hand. Anywhere else
-            // on the screen (live 01.12.: the press landed 560 px beside the
-            // notch, and a strict hit test refused every try) it comes to the
-            // pointer.
-            const onNotch = x >= rect.x - slack && x <= rect.x + rect.width + slack
-                && y >= rect.y - slack && y <= rect.y + rect.height + slack
-            NotchService.dragScreen = screenName
+            const onNotch = x >= closed.x - slack && x <= closed.x + closed.width + slack
+                && y >= closed.y - slack && y <= closed.y + closed.height + slack
             NotchService.collapse(screenName)
             const state = NotchService.states[screenName] || null
             ghostWidth = state && state.stripWidth > 0 ? state.stripWidth : Metrics.notchMinWidth
@@ -104,7 +86,6 @@ Variants {
         function move(x, y) {
             floatX = x - grabDx
             floatY = y - grabDy
-            idle.restart()
         }
         function finish(drop) {
             if (!grabbed) { if (!landing) release(); return }
@@ -133,10 +114,14 @@ Variants {
             NotchService.setDragPlace(screenName, null)
             closeTimer.restart()
         }
+        Component.onCompleted: if (NotchService.dragPoint) begin(NotchService.dragPoint.x, NotchService.dragPoint.y)
         Connections {
             target: NotchService
-            function onDragEndRequested() { if (window.mine) window.finish(true) }
-            function onDragCancelRequested() { if (window.mine) window.finish(false) }
+            function onDragPointChanged() {
+                const point = NotchService.dragPoint
+                if (point && window.grabbed) window.move(point.x, point.y)
+            }
+            function onDragHeldChanged() { if (!NotchService.dragHeld) window.finish(true) }
             function onPlaceSettled(name) {
                 if (name !== window.screenName || !window.landing) return
                 window.settled = true
@@ -169,15 +154,7 @@ Variants {
                 NotchService.endDrag()
             }
         }
-        // Never stuck: no notch taken within a second, left resting for long,
-        // or a notch that never says it settled.
-        Timer {
-            interval: 1000
-            running: true
-            onTriggered: if (!NotchService.dragScreen.length) NotchService.endDrag()
-                         else window.declined = !window.mine
-        }
-        Timer { id: idle; interval: 15000; onTriggered: window.finish(false) }
+        // Never stuck: a notch that never says it settled.
         Timer { id: handBack; interval: 1500; onTriggered: if (window.landing) window.release() }
         Component.onDestruction: {
             NotchService.setDragCover(screenName, false)
@@ -185,25 +162,26 @@ Variants {
         }
 
         screen: modelData
-        visible: !declined
         color: "transparent"
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "buchhwin-notch-drag"
         WlrLayershell.layer: WlrLayer.Overlay
-        // No keyboard: a surface that takes it ends the button's press for
-        // Hyprland, and the release bind that drops the notch never fired
-        // (probed). SUPER and Escape are hyprland.lua's (`end`, `cancel`).
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+        // The pointer, once it has left the notch (whose grab ends there:
+        // Hyprland keeps none for a layer surface): its moves while the drag
+        // is held, nothing else - after the drop it can never pick the
+        // notch up again here (live 02.12.: a pointer that left fast after
+        // the drop dragged it on). A press drops it, should the release
+        // ever not arrive.
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.AllButtons
-            cursorShape: window.grabbed ? Qt.ClosedHandCursor : Qt.ArrowCursor
-            onContainsMouseChanged: if (containsMouse) window.begin(mouseX, mouseY)
-            onPositionChanged: mouse => window.grabbed ? window.move(mouse.x, mouse.y) : window.begin(mouse.x, mouse.y)
-            onPressed: window.finish(true)
+            cursorShape: NotchService.dragHeld ? Qt.ClosedHandCursor : Qt.ArrowCursor
+            onPositionChanged: mouse => NotchService.dragTo(mouse.x, mouse.y)
+            onPressed: NotchService.letGo()
         }
 
         // ---- the copy of the closed notch ----------------------------------

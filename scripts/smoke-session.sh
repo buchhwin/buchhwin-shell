@@ -463,35 +463,33 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$reserve" "$hidden" "$came" "$went" "$back"
       status=1
     fi
-    # The movable notch (round 25): SUPER and a press on it drags it (the
-    # SUPER+button bind's function finds the notch under the pointer, the
-    # overlay follows), the button let go drops it at the nearest edge; off
-    # home along the top the windows stay below it (NotchReserve). On the way
-    # back SUPER goes first and the drag goes on to the button's release.
-    # Dragged back to the middle it is home: nothing stored, its own band.
-    if "$project_dir/scripts/nested-keys" --build 2>/dev/null; then
+    # The movable notch (round 25): the left button held on it and moved
+    # drags it (the notch's DragHandler, the overlay draws it), let go it
+    # lands at the nearest edge; off home along the top the windows stay
+    # below it (NotchReserve). Dragged back to the middle it is home:
+    # nothing stored, its own band. One pointer process for a whole
+    # gesture: each run of nested-pointer is a pointer device of its own,
+    # and its end lets go of its button (testing.md 236).
+    if [[ -x "$project_dir/scripts/nested-pointer" ]]; then
       notch_place() { quickshell ipc --path "$config_path" call notch get | jq -c '.places.BUCHTEST.offset // "home"'; }
       top_reserved() { hyprctl -j monitors | jq -r '.[] | select(.name == "BUCHTEST") | .reserved[1]'; }
-      # One pointer process for a whole gesture: each run of nested-pointer is
-      # a pointer device of its own, and its end lets go of its button - a
-      # release no hand made (round 25). SUPER only for the press (`super`:
-      # let go during the drag, which goes on until the button is let go).
+      # In small steps, as a mouse moves: a jump past the notch's edge
+      # before its drag has begun is a pointer gone from it (no grab for a
+      # layer surface), and the drag never starts.
       drag_notch() {
+        local steps=() step=$(( ($2 - $1) / 40 ))
+        for _ in $(seq 1 40); do steps+=(nudge "$step" 0 sleep 8); done
         pointer_at "$1" 12 || true
-        "$project_dir/scripts/nested-keys" down SUPER >/dev/null 2>&1 || true
-        if [[ ${3:-} == super ]]; then ( sleep 0.4; "$project_dir/scripts/nested-keys" up SUPER >/dev/null 2>&1 ) & fi
-        "$project_dir/scripts/nested-pointer" down sleep 200 move "$(( ($1 + $2) / 2 ))" 14 sleep 300 move "$2" 14 sleep 200 up sleep 100 >/dev/null 2>&1 || true
-        wait
-        "$project_dir/scripts/nested-keys" up SUPER >/dev/null 2>&1 || true
-        sleep 0.8
+        "$project_dir/scripts/nested-pointer" down sleep 150 "${steps[@]}" sleep 200 up sleep 100 >/dev/null 2>&1 || true
+        sleep 1
       }
       drag_notch "$centre" "$(( centre / 3 ))"
       moved=$(notch_place); moved_reserve=$(top_reserved)
-      drag_notch "$(( centre / 3 ))" "$(( centre + 10 ))" super
+      drag_notch "$(( centre / 3 ))" "$(( centre + 10 ))"
       homed=$(notch_place); homed_reserve=$(top_reserved)
       pointer_at "$centre" "$bottom" || true
       if [[ $moved != home && $moved != null && ${moved_reserve:-0} -gt 0 && $homed == '"home"' && ${homed_reserve:-0} -gt 0 ]]; then
-        printf 'ok       the notch moves with SUPER and the button along the top, keeping its band, and snaps home again\n'
+        printf 'ok       the notch moves held and dragged along the top, keeping its band, and snaps home again\n'
       else
         printf 'failed   notch drag (moved to: %s, band: %s; back: %s, band: %s)\n' "$moved" "$moved_reserve" "$homed" "$homed_reserve"
         status=1

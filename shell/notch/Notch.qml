@@ -1130,6 +1130,38 @@ Variants {
             width: window.side ? across : along
             height: window.side ? along : across
 
+            // Moving it (round 25): the left button held on it and moved -
+            // a click stays a click. The press is the notch's own, so the
+            // moves and the release come here wherever the pointer goes;
+            // NotchDrag draws it meanwhile (NotchService.pickUp). Over the
+            // arranged overview, whose blocks may be sliders, only while it
+            // is closed; never while the editor arranges it.
+            DragHandler {
+                id: mover
+                target: null
+                acceptedButtons: Qt.LeftButton
+                // Once dragging, it stays on whatever the notch turns into
+                // under it (it closes as it is picked up).
+                enabled: active || (window.active && !NotchService.arranging
+                                    && (!window.expanded || window.simple || window.side))
+                function screenPoint() {
+                    const point = centroid.scenePosition
+                    return { x: point.x + window.reportOrigin.x, y: point.y + window.reportOrigin.y }
+                }
+                // Only the pick-up: the pointer leaving the notch ends this
+                // handler's grab (no pointer grab for a layer surface), so
+                // the moves come from NotchDrag's overlay after that and the
+                // drop from hyprland.lua's bind on the button's release.
+                onActiveChanged: if (active) {
+                    const point = screenPoint()
+                    NotchService.pickUp(window.screenName, point.x, point.y)
+                }
+                onCentroidChanged: if (active && NotchService.dragHeld && NotchService.dragScreen === window.screenName) {
+                    const point = screenPoint()
+                    NotchService.dragTo(point.x, point.y)
+                }
+            }
+
             HoverHandler {
                 id: hover
                 onHoveredChanged: {
