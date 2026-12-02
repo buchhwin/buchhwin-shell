@@ -111,6 +111,24 @@ stub quickshell
 doctor arch BUCHHWIN_QT6_CORE="$sandbox/qtlib/libQt6Core.so.6.12.1"
 check 'nor when the binary names no Qt' '! has "is built for Qt"'
 
+# Citrix running from before its update: its processes' binaries are gone
+# ("(deleted)" in the exe link) - a warning with the restart; current ones
+# and other programs say nothing.
+procs="$sandbox/proc"
+mkdir -p "$procs/101" "$procs/102" "$procs/103"
+ln -s "/opt/Citrix/ICAClient/AuthManagerDaemon (deleted)" "$procs/101/exe"
+ln -s "/opt/Citrix/ICAClient/wfica (deleted)" "$procs/102/exe"
+ln -s "/usr/bin/bash (deleted)" "$procs/103/exe"
+doctor arch BUCHHWIN_PROC_DIR="$procs"
+check 'Citrix from before its update is a warning with the restart' \
+  'has "warn     Citrix Workspace runs from before its update (2 processes)" && has "citrix-locks.py" && [[ $rc -eq 0 ]]'
+rm "$procs/101/exe" "$procs/102/exe"
+ln -s "/opt/Citrix/ICAClient/AuthManagerDaemon" "$procs/101/exe"
+doctor arch BUCHHWIN_PROC_DIR="$procs"
+check 'and nothing is said while it runs its current binaries' '! has "Citrix Workspace runs from before"'
+doctor arch BUCHHWIN_PROC_DIR="$sandbox/no-proc"
+check 'nor without any process' '! has "Citrix Workspace runs from before"'
+
 # The launcher's conversions and the screenshots' text are optional: said,
 # with this system's packages, and the run still passes.
 check 'qalc and tesseract'"'"'s data are there' 'has "ok       qalc" && has "ok       tesseract"'

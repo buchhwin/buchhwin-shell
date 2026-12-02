@@ -159,6 +159,23 @@ if [[ -f $qs_bin ]]; then
       "$qs_built" "$qt_now" "${qs_fix:+ ($qs_fix)}"
   fi
 fi
+# Citrix Workspace still running from before its update (02.12.: icaclient
+# 26.04 -> 26.08 under a running session; the new Workspace window talked to
+# the old daemons and stayed white). A process whose binary the update
+# replaced reads "(deleted)" in its exe link. Only this user's processes;
+# BUCHHWIN_PROC_DIR names another /proc (tests). A warning, never a failure.
+proc_dir=${BUCHHWIN_PROC_DIR:-/proc}
+citrix_stale=0
+for exe in "$proc_dir"/[0-9]*/exe; do
+  target=$(readlink "$exe" 2>/dev/null) || continue
+  [[ $target == /opt/Citrix/ICAClient/*" (deleted)" ]] && citrix_stale=$((citrix_stale + 1))
+done
+if (( citrix_stale > 0 )); then
+  citrix_fix="pkill -u \"\$USER\" -f '^/opt/Citrix/ICAClient/' && $project_dir/scripts/citrix-locks.py"
+  finding warn citrix-updated "Citrix Workspace runs from before its update ($citrix_stale processes): end it and start it again, or its window stays white" "$citrix_fix"
+  printf 'warn     Citrix Workspace runs from before its update (%s processes): end it and start it again, or its window stays white (%s)\n' \
+    "$citrix_stale" "$citrix_fix"
+fi
 # Which allocator quickshell links, and so which of start-shell.sh's two
 # arena settings it reads. Read into a variable first (pitfall 15).
 qs_path=$(command -v quickshell 2>/dev/null) || qs_path=""
