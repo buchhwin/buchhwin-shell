@@ -635,6 +635,17 @@ hl.window_rule({
     center = true,
     pin = true,
 })
+-- Citrix's media engine for Teams (HdxRtcEngine) lays a floating, see-through
+-- window over the whole screen while the screen is shared - the frame round
+-- what is shared. A see-through window is blurred behind, so the whole
+-- session went blurred for as long as it was shared (live 09.12., only here,
+-- not on Windows). It draws only its frame: no blur behind it, no shadow.
+hl.window_rule({
+    name = "citrix-share-frame",
+    match = { class = "^(HdxRtcEngine)$" },
+    no_blur = true,
+    no_shadow = true,
+})
 -- The shell's Settings is a window of its own (round 20): floating and centred
 -- when it opens, then moved and sized as any window.
 hl.window_rule({
