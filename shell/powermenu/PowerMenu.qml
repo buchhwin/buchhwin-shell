@@ -27,18 +27,26 @@ ShellPanel {
         { id: "poweroff", label: "Shut down", icon: Icons.poweroff, confirm: true }
     ]
     readonly property var pending: actions.find(action => action.id === pendingAction) || null
+    // When the question was put: the answer counts from half a second on.
+    // The confirmation stands where the button was clicked, so a double
+    // click would otherwise end the session at once (the old page put its
+    // red button right under the pointer, 15.12.).
+    property real armedAt: 0
+    readonly property int answerAfter: 500
 
     // The header's time is the notch's one clock (ShellPanel.clockItem), as
     // in the control center's header: it flies in out of the notch (or the
-    // panel before) and back into it. A question stands in its place.
-    clockItem: pending ? null : menuClock
+    // panel before) and back into it.
+    clockItem: menuClock
 
     // ShellPanel focuses `keyForward` itself, so there is no second focus owner
     // here. A menu always opens on the menu; only an explicit `confirm`
     // argument opens it on a confirmation.
     onWantedChanged: if (wanted) {
-        focusIndex = 0
         pendingAction = String(PanelService.args.confirm || "")
+        armedAt = Date.now()
+        const asked = actions.findIndex(action => action.id === pendingAction)
+        focusIndex = Math.max(0, asked)
     }
 
     function run(actionId) {
@@ -46,9 +54,18 @@ ShellPanel {
         SessionService.run(actionId)
     }
 
+    // What ends the session asks first, in its own button (the user,
+    // 15.12.): the first press turns it red with a tick and the others
+    // step back; a second press - or Enter - on it answers, Escape or a
+    // press beside it takes the question back. No sentence, no page.
     function request(action) {
-        if (action.confirm) pendingAction = action.id
-        else run(action.id)
+        if (!action.confirm) { run(action.id); return }
+        if (pendingAction === action.id) {
+            if (Date.now() - armedAt >= answerAfter) run(action.id)
+            return
+        }
+        pendingAction = action.id
+        armedAt = Date.now()
     }
 
     Item {
@@ -58,26 +75,27 @@ ShellPanel {
         focus: true
         Keys.onLeftPressed: root.focusIndex = Math.max(0, root.focusIndex - 1)
         Keys.onRightPressed: root.focusIndex = Math.min(root.actions.length - 1, root.focusIndex + 1)
-        Keys.onReturnPressed: root.pending ? root.run(root.pending.id) : root.request(root.actions[root.focusIndex])
-        Keys.onEnterPressed: root.pending ? root.run(root.pending.id) : root.request(root.actions[root.focusIndex])
+        Keys.onReturnPressed: root.request(root.actions[root.focusIndex])
+        Keys.onEnterPressed: root.request(root.actions[root.focusIndex])
         Keys.onEscapePressed: root.pending ? root.pendingAction = "" : PanelService.close("powerMenu")
+
+        // A press beside the buttons takes a question back.
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.pending !== null
+            onClicked: root.pendingAction = ""
+        }
 
         ColumnLayout {
             id: column
             width: parent.width
             spacing: Metrics.panelGap
-            // The menu and its question fade into each other while the card's
-            // height glides (ShellPanel).
-            PageFade { target: column; key: root.pendingAction; live: root.openProgress === 1 }
 
-            // A confirmation is answered here. No key caps (round 24): the
-            // shortcut sheet has them, the header is a title like the others.
             PanelHeader {
                 Layout.fillWidth: true
-                title: root.pending ? root.pending.label + "?" : ""
+                title: ""
                 // The time where the name stood (25.11., the user): the
                 // control center's header clock, the same size and weight.
-                showLeading: !root.pending
                 leading: DigitText {
                     id: menuClock
                     Layout.alignment: Qt.AlignVCenter
@@ -91,76 +109,81 @@ ShellPanel {
                 }
             }
 
-            // The gap of every grid of cards (the control center's tiles, the
-            // dashboard's cards), not one of its own.
+            // Round buttons with their name below, not cards (the user,
+            // 15.12.: the tiles looked clumsy).
             RowLayout {
                 Layout.fillWidth: true
-                visible: !root.pending
+                Layout.preferredHeight: Metrics.powerMenuTileHeight
                 spacing: Metrics.cardGridGap
 
                 Repeater {
                     model: root.actions
-                    delegate: ShellCard {
+                    delegate: Item {
                         id: tile
                         required property var modelData
                         required property int index
+                        readonly property bool asking: root.pendingAction === modelData.id
+                        readonly property bool focused: root.focusIndex === index
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Metrics.powerMenuTileHeight
-                        interactive: true
-                        hovered: tileMouse.containsMouse
-                        pressed: tileMouse.pressed && tileMouse.containsMouse
-                        highlighted: root.focusIndex === index
+                        Layout.fillHeight: true
                         // In one after another as the menu opens, as the
-                        // launcher's rows come in.
+                        // launcher's rows come in (Entrance sets the tile's
+                        // own opacity, so the stepping back is its face's).
                         transform: Entrance { item: tile; index: tile.index; since: root.openedAt }
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: Metrics.spaceSm
-                            ShellIcon {
-                                Layout.alignment: Qt.AlignHCenter
-                                glyph: tile.modelData.icon
-                                size: Metrics.powerMenuIcon
-                                color: tile.modelData.id === "poweroff" ? Colors.danger : Colors.accentForeground
-                            }
-                            ShellText { Layout.alignment: Qt.AlignHCenter; text: tile.modelData.label; role: "bodyLarge" }
-                        }
-
-                        MouseArea {
-                            id: tileMouse
+                        Item {
+                            id: face
                             anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: root.focusIndex = tile.index
-                            onClicked: root.request(tile.modelData)
+                            // The others step back while one asks.
+                            opacity: root.pending && !tile.asking ? 0.35 : 1
+                            Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+
+                            Rectangle {
+                                id: disc
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: Metrics.spaceSm
+                                width: Metrics.powerMenuButton
+                                height: width
+                                radius: width / 2
+                                color: tile.asking
+                                    ? (tileMouse.pressed ? Colors.dangerSoftPressed : Colors.dangerSoftHover)
+                                    : tileMouse.pressed ? Colors.surface2Pressed
+                                    : tileMouse.containsMouse || tile.focused ? Colors.surface2Hover : Colors.surface2
+                                Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                                // The keys' place: a ring, as on every other
+                                // focused control.
+                                border.width: tile.focused && !tile.asking ? Metrics.borderWidth * 2 : 0
+                                border.color: Colors.focusRing
+                                scale: tileMouse.pressed ? 0.94 : 1
+                                Behavior on scale { NumberAnimation { duration: Animations.press; easing.type: Animations.easing } }
+
+                                ShellIcon {
+                                    anchors.centerIn: parent
+                                    glyph: tile.asking ? Icons.check : tile.modelData.icon
+                                    size: Metrics.powerMenuIcon
+                                    color: tile.asking ? Colors.dangerOnSoft
+                                        : tile.modelData.id === "poweroff" ? Colors.danger : Colors.text
+                                }
+
+                                MouseArea {
+                                    id: tileMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: root.focusIndex = tile.index
+                                    onClicked: root.request(tile.modelData)
+                                }
+                            }
+                            ShellText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: disc.bottom
+                                anchors.topMargin: Metrics.spaceSm
+                                text: tile.modelData.label
+                                role: "body"
+                                color: tile.asking ? Colors.dangerOnSoft : Colors.text
+                            }
                         }
                     }
-                }
-            }
-
-            ShellText {
-                Layout.fillWidth: true
-                visible: root.pending !== null
-                text: root.pendingAction === "logout"
-                    ? "All open apps in this session will be closed."
-                    : "Unsaved changes may be lost."
-                muted: true
-                wrapMode: Text.Wrap
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.pending !== null
-                spacing: Metrics.spaceSm
-                Item { Layout.fillWidth: true }
-                ShellButton { text: "Cancel"; onClicked: root.pendingAction = "" }
-                // Danger, like every other second click that destroys
-                // something in the shell (ShellButton's armed state): only
-                // what ends the session asks first, and it closes every app.
-                ShellButton {
-                    text: root.pending ? root.pending.label : ""
-                    variant: "danger"
-                    onClicked: root.run(root.pendingAction)
                 }
             }
         }
