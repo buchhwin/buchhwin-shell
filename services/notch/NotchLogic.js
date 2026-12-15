@@ -755,3 +755,67 @@ function surfaceStart(centre, surfaceLength, screenLength) {
     if (surface >= length) return 0
     return Math.max(0, Math.min(length - surface, Math.round((Number(centre) || 0) - surface / 2)))
 }
+
+// ---- the notch as a bar (round 26) -----------------------------------------
+// SUPER+R grows the notch at home into a band across the whole top edge: the
+// notch stays where it is, clock and all, and the band (shell/notch/NotchBar)
+// carries the workspaces and what is playing on its left, the status and the
+// tray on its right. Open or not per monitor and profile (`notch.bars`, a
+// JSON object as text: { "<connector>": { description } }), found as the
+// places are; a monitor without an entry shows the notch alone.
+function parseBars(text) {
+    let parsed = null
+    try { parsed = typeof text === "string" && text.length ? JSON.parse(text) : null } catch (error) { parsed = null }
+    const bars = {}
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return bars
+    for (const key of Object.keys(parsed)) {
+        const entry = parsed[key]
+        if (!key.length || !entry || typeof entry !== "object") continue
+        bars[key] = { description: String(entry.description || "") }
+    }
+    return bars
+}
+
+function barFor(bars, monitor, monitors) {
+    return DisplayLogic.matchKey(bars || {}, monitor, monitors || []) !== null
+}
+
+// The text with this monitor's bar open or not. Closed is no entry at all.
+function withBar(bars, monitor, on, monitors) {
+    const next = {}
+    const key = DisplayLogic.matchKey(bars || {}, monitor, monitors || [])
+    for (const name of Object.keys(bars || {}))
+        if (name !== key && name !== monitor.name) next[name] = bars[name]
+    if (on === true) next[monitor.name] = { description: String(monitor.description || "") }
+    return Object.keys(next).length ? JSON.stringify(next) : ""
+}
+
+// Where the band reaches, `progress` 0 (the notch alone) to 1 (the screen's
+// edges): it grows out of the notch's sides, `left` and `right`, to both
+// ends of the screen at once.
+function barSpan(left, right, screenWidth, progress) {
+    const width = Math.max(0, Number(screenWidth) || 0)
+    const p = Math.max(0, Math.min(1, Number(progress) || 0))
+    const l = Math.max(0, Math.min(width, Number(left) || 0))
+    const r = Math.max(l, Math.min(width, Number(right) || 0))
+    return { left: l * (1 - p), right: r + (width - r) * p }
+}
+
+// The types the band carries, in its order, less those the notch's own strip
+// shows on that screen already (`shown`: an island's dots, Wi-Fi, battery).
+var BAR_LEFT = ["workspace", "nowPlaying"]
+var BAR_RIGHT = ["tray", "notificationIndicator", "vpn", "bluetooth", "network", "volume", "battery"]
+
+function barTypes(side, shown) {
+    const taken = Array.isArray(shown) ? shown : []
+    return (side === "left" ? BAR_LEFT : BAR_RIGHT).filter(type => taken.indexOf(type) < 0)
+}
+
+// How each type is drawn in the band: a glyph where a glyph says it all, the
+// battery with its figure, the player with its cover and title, the tray and
+// the workspaces as they come.
+var BAR_DISPLAYS = { nowPlaying: "full", tray: "full", battery: "small", workspace: "small" }
+
+function barDisplay(type) {
+    return BAR_DISPLAYS[type] || "icon"
+}

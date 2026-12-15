@@ -41,7 +41,7 @@ var titleGroups = {
     "All keyboard shortcuts": "panels", "Pick a color off the screen": "panels",
     "Desktop mode: bar, notch, none": "workspaces", "Next profile": "workspaces",
     "Dashboard": "panels", "Session menu": "panels", "Overview": "panels", "Clipboard history": "panels",
-    "Layout editor": "panels",
+    "Layout editor": "panels", "Notch as a bar": "panels",
     "Close window": "windows", "Fullscreen": "windows", "Maximize": "windows", "Toggle floating": "windows",
     "Resize window": "windows", "Move window": "windows", "Next window": "windows", "Previous window": "windows",
     "Switch to selected window": "windows",

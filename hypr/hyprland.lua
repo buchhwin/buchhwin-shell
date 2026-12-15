@@ -342,6 +342,8 @@ hl.bind(keyFor("SUPER + B"), exec(browser), { description = "Web browser" })
 hl.bind(keyFor("SUPER + E"), exec(fileManager), { description = "File manager" })
 hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
 hl.bind(keyFor("SUPER + ALT + E"), shell("editor toggle"), { description = "Layout editor" })
+-- The notch grown into a band across the top and back (round 26).
+hl.bind(keyFor("SUPER + R"), shell("notch bar"), { description = "Notch as a bar" })
 hl.bind(keyFor("SUPER + ALT + D"), shell("desktop cycleMode"), { description = "Desktop mode: bar, notch, none" })
 hl.bind(keyFor("SUPER + ALT + P"), shell("profile cycle"), { description = "Next profile" })
 hl.bind(keyFor("SUPER + P"), shell("profile toggle"), { description = "Profiles" })
@@ -590,7 +592,7 @@ hl.layer_rule({ name = "buchhwin-session-menu", match = { namespace = "^(buchhwi
 -- first thing that made it better. If a new layer covers a lot of screen and
 -- shows little, put it here.
 hl.layer_rule({ name = "buchhwin-wallpaper", match = { namespace = "^(buchhwin-wallpaper)$" }, blur = false })
-hl.layer_rule({ name = "buchhwin-notch-noblur", match = { namespace = "^(buchhwin-notch)$" }, blur = false })
+hl.layer_rule({ name = "buchhwin-notch-noblur", match = { namespace = "^(buchhwin-notch|buchhwin-notch-bar)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-corners-noblur", match = { namespace = "^(buchhwin-screencorners)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-scrim-noblur", match = { namespace = "^(buchhwin-scrim)$" }, blur = false })
 -- The scrim at the bottom of the Top layer, below the notch, the bar and the
@@ -621,7 +623,7 @@ hl.layer_rule({ name = "buchhwin-colorPicker-frame-noblur", match = { namespace 
 -- desktop widgets' own windows, which show and hide by mapping and have no
 -- fade of their own. One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|startMenu|colorPicker|displaySwitcher|trayMenu))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|startMenu|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
 -- exactly "wfica") on a workspace of its choosing, such as 1 while the
 -- session sits on 2, which looks like a hung session. Floating, centred and

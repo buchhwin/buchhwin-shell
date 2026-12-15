@@ -100,12 +100,12 @@ Singleton {
     // The shape a screen's notch is drawn as: the user's own at home, a pill
     // anywhere else (NotchLogic.placedShape). `shape` and `pill` stay the
     // setting, which is what the editor and the presets show and save.
-    function shapeOn(screenName) { return NotchLogic.placedShape(shape, storedPlace(screenName)) }
+    function shapeOn(screenName) { return NotchLogic.placedShape(shape, shownPlace(screenName)) }
     function pillOn(screenName) { return shapeOn(screenName) === "pill" }
     // "top", "left" or "right": where a screen's notch stands. On a side it
     // is the half-round tab with a dot - no strip, nothing shown in it, open
     // only on a click (stage 2).
-    function edgeOn(screenName) { return storedPlace(screenName).edge }
+    function edgeOn(screenName) { return shownPlace(screenName).edge }
     // The sides a notch may not be dropped on: the one a dock stands at on
     // this screen (never the bottom anyway).
     function blockedSides(screenName) {
@@ -121,8 +121,51 @@ Singleton {
     // Off home on the top edge, the band is NotchReserve's (round 25, the
     // user: moving it along the top does not hand the windows the top).
     function reservesOffHome(screenName) {
-        const place = storedPlace(screenName)
+        const place = shownPlace(screenName)
         return reserve && place.edge === "top" && !NotchLogic.isHome(place)
+    }
+
+    // ---- grown into a bar (round 26) ---------------------------------------
+    // SUPER+R: the notch at home grows into a band across the top edge
+    // (shell/notch/NotchBar.qml). Open or not per monitor and profile
+    // (`notch.bars`, NotchLogic.parseBars); never while the editor arranges
+    // the notch. A notch that stands elsewhere goes home for it (`shownPlace`)
+    // and back to its own place when the band has closed - the stored place
+    // is never written by it.
+    readonly property var bars: NotchLogic.parseBars(SettingsService.value("notch.bars"))
+    function barOn(screenName) {
+        return NotchLogic.barFor(bars, monitorOf(screenName), DisplayService.monitors || [])
+    }
+    function barWanted(screenName) {
+        return LayoutService.notchShown && onScreen(String(screenName || "")) && !arranging && barOn(screenName)
+    }
+    // A band that is closing is still drawn: NotchBar holds its screen until
+    // it has shrunk back into the notch.
+    property var barHolds: ({})
+    function holdBar(screenName, held) {
+        const name = String(screenName || "")
+        if ((barHolds[name] === true) === (held === true)) return
+        const next = Object.assign({}, barHolds)
+        if (held === true) next[name] = true
+        else delete next[name]
+        barHolds = next
+    }
+    function barShownOn(screenName) { return barWanted(screenName) || barHolds[String(screenName || "")] === true }
+    // When it was last switched: a band switched by SUPER+R grows out of
+    // the notch, one stored open is simply there when the shell starts.
+    property real barToggledAt: 0
+    function setBar(screenName, on) {
+        const name = String(screenName || "")
+        if (!name.length || !LayoutService.notchShown || !onScreen(name) || dragArmed) return false
+        if (barOn(name) === (on === true)) return true
+        barToggledAt = Date.now()
+        return SettingsService.set("notch.bars", NotchLogic.withBar(bars, monitorOf(name), on === true, DisplayService.monitors || [])) !== false
+    }
+    function toggleBar(screenName) { return setBar(screenName, !barOn(screenName)) }
+    // Where a screen's notch is drawn: at home while its band is out,
+    // otherwise where it was put.
+    function shownPlace(screenName) {
+        return barShownOn(screenName) ? { edge: NotchLogic.HOME.edge, offset: NotchLogic.HOME.offset } : storedPlace(screenName)
     }
 
     function setDragPlace(screenName, place) {
@@ -151,7 +194,7 @@ Singleton {
     property var dragPoint: null
     property bool dragHeld: false
     function pickUp(screenName, x, y) {
-        if (dragArmed || !LayoutService.notchShown || arranging) return false
+        if (dragArmed || !LayoutService.notchShown || arranging || barShownOn(screenName)) return false
         dragPoint = { x: x, y: y }
         dragHeld = true
         dragScreen = String(screenName || "")
@@ -318,8 +361,9 @@ Singleton {
     // caller knows whether it is the focused screen; everything else is here.
     function takesDisplay(kind, screenName) {
         // The tab on a side shows nothing but its dot: a level or a
-        // notification there is the usual popup.
-        if (sideOn(screenName)) return false
+        // notification there is the usual popup. So is it under the band
+        // (round 26): the notch stays as narrow as the band leaves it.
+        if (sideOn(screenName) || barShownOn(screenName)) return false
         const state = states[screenName] || null
         return NotchDisplay.takes(kind, {
             enabled: displayEnabled(kind),
@@ -441,7 +485,7 @@ Singleton {
                                 openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
-                                places: places, dragging: dragArmed ? dragScreen || "?" : "",
+                                places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",
                                 presets: LayoutService.notchPresets.length,
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 display: displayKind, displayScreen: displayScreen,

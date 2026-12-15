@@ -519,6 +519,37 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
           "$side_reserve" "$side_hover" "$side_open" "$side_shut"
         status=1
       fi
+      # Grown into a bar (round 26): SUPER+R on a notch moved along the top
+      # brings it home under a band across the top - the windows' band
+      # unchanged - and SUPER+R again gives it back its place.
+      bar_layer() { hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch-bar")] | length'; }
+      home_band=$(top_reserved)
+      quickshell ipc --path "$config_path" call notch place BUCHTEST top 0.25 >/dev/null 2>&1 || true
+      sleep 1
+      pointer_at "$centre" "$bottom" || true
+      hyprctl dispatch 'hl.dsp.focus({ monitor = "BUCHTEST" })' >/dev/null 2>&1 || true
+      "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
+      bar_on=""
+      for _ in {1..20}; do sleep 0.1; bar_on=$(bar_layer); [[ $bar_on == 1 ]] && break; done
+      sleep 0.8
+      bar_band=$(top_reserved)
+      bar_stored=$(quickshell ipc --path "$config_path" call notch get | jq -r '.bars | has("BUCHTEST")')
+      bar_notch_x=$(hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch")][0].x')
+      "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
+      bar_off=""
+      for _ in {1..30}; do sleep 0.1; bar_off=$(bar_layer); [[ $bar_off == 0 ]] && break; done
+      sleep 1
+      bar_back=$(notch_place)
+      quickshell ipc --path "$config_path" call notch home BUCHTEST >/dev/null 2>&1 || true
+      sleep 1
+      home_x=$(hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch")][0].x')
+      if [[ $bar_on == 1 && $bar_stored == true && $bar_band == "$home_band" && $bar_notch_x == "$home_x" && $bar_off == 0 && $bar_back == 0.25 ]]; then
+        printf 'ok       SUPER+R grows the notch into a bar at home and gives it back its place\n'
+      else
+        printf 'failed   notch bar (band: %s, stored: %s, windows band %s vs %s, notch at %s vs home %s, closed: %s, back to: %s)\n' \
+          "$bar_on" "$bar_stored" "$bar_band" "$home_band" "$bar_notch_x" "$home_x" "$bar_off" "$bar_back"
+        status=1
+      fi
     fi
     quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
   fi

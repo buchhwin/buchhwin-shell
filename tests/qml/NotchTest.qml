@@ -741,6 +741,29 @@ ShellRoot {
         T.eq(N.sideTab(32), { depth: 19, length: 48 }, "the tab: as deep as the notch is tall, two and a half times that long")
         T.eq(N.sideTab(46).depth > N.sideTab(28).depth, true, "and grows with the size step")
 
+        // ---- grown into a bar (round 26, SUPER+R) --------------------------
+        T.eq([N.parseBars(""), N.parseBars("{broken"), N.parseBars("[1]")], [{}, {}, {}], "nothing stored or unreadable: no band anywhere")
+        T.eq(N.barFor({}, desk, both), false, "a monitor without an entry shows the notch alone")
+        const barText = N.withBar({}, desk, true, both)
+        T.eq(JSON.parse(barText), { "DP-3": { description: "Sample Vendor Wide 27" } }, "open: kept by connector with the description")
+        const barred = N.parseBars(barText)
+        T.eq([N.barFor(barred, desk, both), N.barFor(barred, laptop, both)], [true, false], "found again, the other monitor not")
+        T.eq(N.barFor(barred, { name: "DP-5", description: "Sample Vendor Wide 27" }, [{ name: "DP-5", description: "Sample Vendor Wide 27" }]),
+             true, "the same monitor on another connector")
+        T.eq(N.withBar(barred, desk, false, both), "", "closed again: nothing stored at all")
+        T.eq(Object.keys(JSON.parse(N.withBar(barred, laptop, true, both))).sort(), ["DP-3", "eDP-1"], "two monitors, two entries")
+        T.eq(N.barSpan(900, 1100, 2000, 0), { left: 900, right: 1100 }, "closed: the band is the notch")
+        T.eq(N.barSpan(900, 1100, 2000, 1), { left: 0, right: 2000 }, "open: edge to edge")
+        T.eq(N.barSpan(900, 1100, 2000, 0.5), { left: 450, right: 1550 }, "half-way out on both sides at once")
+        T.eq(N.barSpan(900, 1100, 2000, 1.3), { left: 0, right: 2000 }, "a spring's overshoot stays on the screen")
+        T.eq(N.barTypes("left", []), ["workspace", "nowPlaying"], "left: the workspaces and the player")
+        T.eq(N.barTypes("right", ["clock", "network", "battery"]),
+             ["tray", "notificationIndicator", "vpn", "bluetooth", "volume"], "right: the status the strip does not show already")
+        T.eq([N.barDisplay("network"), N.barDisplay("battery"), N.barDisplay("nowPlaying")], ["icon", "small", "full"],
+             "glyphs, the battery's figure, the player's title")
+        T.eq(NotchService.barShownOn("NO-SUCH-OUTPUT"), false, "no band on a screen that is not there")
+        T.eq(NotchService.shownPlace("NO-SUCH-OUTPUT"), N.HOME, "and its place is the stored one")
+
         T.finish("NotchTest")
     }
     Component {

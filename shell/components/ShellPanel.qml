@@ -251,7 +251,10 @@ PanelWindow {
     // with square top corners and the notch's ears, and the notch makes way
     // for it while it is open. Dialogs in the middle of the screen, a panel
     // the user drags and the overview are left where they are.
-    readonly property bool fromNotch: outOfNotch && !fromDock && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
+    // Opened from the band the notch grows into (round 26): below the item
+    // that was clicked, never out of the notch beside it.
+    readonly property bool fromBar: !!(openArgs && openArgs.fromBar)
+    readonly property bool fromNotch: outOfNotch && !fromDock && !fromBar && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
         && showCard && (!barVertical || notchSideHere)
         && (placement === "top-right" || placement === "top-center")
     // Out of the notch on a side (round 25): the same, turned - glued to the

@@ -62,7 +62,7 @@ DROP = {
     "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
     "input.disableWhileTyping",
     "desktop.settingsWidth", "desktop.settingsHeight",
-    "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens", "notch.places",
+    "power", "lock.fingerprint", "lock.securityKey", "dock.screens", "notch.screens", "notch.places", "notch.bars",
     "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
     "notifications.keepHistory",
     "desktop.worldClocks",

@@ -49,15 +49,17 @@ Rectangle {
     // leans like a desktop tile, it reports where it is so the editor can draw
     // its frame and its drop marker on the real bar, and its items stop
     // opening panels.
-    readonly property bool editing: surface === "dock"
-        ? LayoutService.editMode && LayoutService.editTarget === "dock"
+    readonly property bool editing: surface === "notchBar" ? false
+        : surface === "dock" ? LayoutService.editMode && LayoutService.editTarget === "dock"
         : LayoutService.editMode && LayoutService.barShown && LayoutService.editTarget === "bar"
     readonly property bool selected: editing && LayoutService.editorSelection === pill.id
     // Which surface holds this pill: the bar, or the dock (shell/dock/Dock.qml,
     // the same pills on another layer). A dock's pill edits with the dock,
     // tells nothing to the table of where the bar's widgets are (a popup of
     // the bar's clock must not come out of the dock's), and opens its panels
-    // beside the dock on `dockEdge`.
+    // beside the dock on `dockEdge`. Or the band the notch grows into
+    // (shell/notch/NotchBar.qml, round 26): fixed, never edited, on the
+    // notch's black, its panels below it under the item.
     property string surface: "bar"
     property string dockEdge: "bottom"
     property int wiggleIndex: 0
@@ -456,7 +458,8 @@ Rectangle {
                     // inside it - and on the dock's own screen, which need not
                     // be the focused one (the dock stays shown for a panel it
                     // opened only on its screen, Dock.qml `panelFromHere`).
-                    const anchor = root.surface !== "dock" ? (root.vertical ? { anchorY: along } : { anchorX: along })
+                    const anchor = root.surface === "notchBar" ? { anchorX: along, fromBar: true, onScreen: root.screenName }
+                        : root.surface !== "dock" ? (root.vertical ? { anchorY: along } : { anchorX: along })
                         : Object.assign(DockLogic.panelAnchor(root.dockEdge, { x: topLeft.x, y: topLeft.y, width: box.width, height: box.height },
                                                               Metrics.dockPanelGap, DockService.placeOf(root.screenName)),
                                         { onScreen: root.screenName })
@@ -504,7 +507,7 @@ Rectangle {
                         // on the dock - a bar is never black in both themes,
                         // and its widgets keep their own defaults. The glyph
                         // ink follows the text by itself (WidgetBase).
-                        if (root.surface === "dock") {
+                        if (root.surface === "dock" || root.surface === "notchBar") {
                             if (item.textColor !== undefined) item.textColor = Qt.binding(() => root.darkInk ? Colors.notchText : Colors.text)
                             if (item.mutedTextColor !== undefined) item.mutedTextColor = Qt.binding(() => root.darkInk ? Colors.notchMutedText : Colors.mutedText)
                             if (item.trackColor !== undefined) item.trackColor = Qt.binding(() => root.darkInk ? Colors.notchTrack : Colors.track)

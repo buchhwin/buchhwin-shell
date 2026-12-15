@@ -181,7 +181,11 @@ Singleton {
             // Where the notch stands on each monitor, dragged there with
             // SUPER+ALT held: a JSON object as text, "" for the top centre
             // everywhere (NotchLogic.parsePlaces; round 25).
-            "places": ""
+            "places": "",
+            // The monitors whose notch is grown into a band across the top
+            // (SUPER+R, round 26): a JSON object as text, "" for none
+            // (NotchLogic.parseBars).
+            "bars": ""
         },
         "workspaces": {
             "mode": "open",

@@ -82,8 +82,19 @@ Variants {
         // Off home the band is kept by NotchReserve, which exists only then:
         // a second surface for the zone at home too was 2 threads and 1.7 MB
         // per screen at rest (measured round 25).
-        readonly property var place: NotchService.storedPlace(screenName)
+        // At home while its band is out (round 26, NotchService.shownPlace).
+        readonly property var place: NotchService.shownPlace(screenName)
         readonly property bool home: Logic.isHome(place)
+        // Grown into a bar (SUPER+R, NotchBar): the notch stays as it is
+        // closed - no overview, no pages, no display, not picked up - and the
+        // band, which casts the shadow for both, stands round it.
+        readonly property bool barred: NotchService.barShownOn(screenName)
+        onBarredChanged: if (barred) {
+            hoverExpanded = false
+            openTimer.stop()
+            page = 0
+            if (!NotchService.arranging) NotchService.collapse(screenName)
+        }
         // Dragged: NotchDrag draws it, and this one is not on screen while
         // the copy covers it (NotchService.dragCovers, given back after
         // `placeSettled`). Its springs jump meanwhile: nobody sees them.
@@ -164,7 +175,7 @@ Variants {
         readonly property bool pointerHolds: (stripHover.hovered || hover.hovered) && armed
         readonly property bool wantRevealed: Reveal.wantRevealed({
             enabled: true, fullscreen: !active, mode: autoHide ? "hidden" : "always", pointer: pointerHolds,
-            menuOpen: wantExpanded || expanded || displaying || madeWay || NotchService.arranging })
+            menuOpen: wantExpanded || expanded || displaying || madeWay || NotchService.arranging || barred })
         onWantRevealedChanged: {
             if (wantRevealed) {
                 hideTimer.stop()
@@ -242,7 +253,7 @@ Variants {
         property real swipePosition: 0
         readonly property var pages: MprisService.hasPlayer ? [-1, 0, 1] : [-1, 0]
         onPagesChanged: if (pages.indexOf(page) < 0) page = 0
-        readonly property bool paging: page !== 0 && !expanded && !displaying
+        readonly property bool paging: page !== 0 && !expanded && !displaying && !barred
         readonly property var pageContent: page > 0
             ? { kind: "page", icon: MprisService.artUrl.length ? "" : (MprisService.playing ? Icons.play : Icons.pause),
                 iconSource: MprisService.artUrl, title: MprisService.title, subtitle: MprisService.artist }
@@ -319,7 +330,7 @@ Variants {
 
         // Expansion: hover (after a short delay) or IPC; a panel opening closes it.
         property bool hoverExpanded: false
-        readonly property bool wantExpanded: active && (hoverExpanded || NotchService.forcedScreens.indexOf(screenName) >= 0)
+        readonly property bool wantExpanded: active && !barred && (hoverExpanded || NotchService.forcedScreens.indexOf(screenName) >= 0)
         // Shape target and content visibility, staged so the content fades in
         // after the shape grows and out before it shrinks.
         property bool expanded: false
@@ -866,7 +877,7 @@ Variants {
             layer.enabled: true
         }
         MultiEffect {
-            visible: window.active && !window.side
+            visible: window.active && !window.side && !window.barred
             opacity: window.shownOpacity
             source: shadowCaster
             anchors.fill: shadowCaster
@@ -1147,7 +1158,7 @@ Variants {
                 dragThreshold: 4
                 // Once dragging, it stays on whatever the notch turns into
                 // under it (it closes as it is picked up).
-                enabled: active || (window.active && !NotchService.arranging
+                enabled: active || (window.active && !NotchService.arranging && !window.barred
                                     && (!window.expanded || window.simple || window.side))
                 function screenPoint() {
                     const point = centroid.scenePosition
@@ -1222,13 +1233,16 @@ Variants {
                     else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
                     // A notch that came in from the edge opens on a click,
                     // whatever the click does on one that is always there.
-                    else if (window.autoHide || window.side || NotchService.clickResult === "expand") NotchService.expand(window.screenName)
+                    // Under the band the notch never opens: its clock is the
+                    // dashboard's, as on a notch that opens on hover alone.
+                    else if (!window.barred && (window.autoHide || window.side || NotchService.clickResult === "expand"))
+                        NotchService.expand(window.screenName)
                     else window.openPanel("dashboard")
                 }
             }
 
             WheelHandler {
-                enabled: NotchService.swipe && !window.expanded && !window.displaying && !window.side
+                enabled: NotchService.swipe && !window.expanded && !window.displaying && !window.side && !window.barred
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
                     // A hand that scrolls is paging, not resting: the hover

@@ -78,6 +78,8 @@ ShellRoot {
     NotchReserve {}
     // Dragging it with SUPER+ALT held: an overlay only while it runs.
     NotchDrag {}
+    // The notch grown into a bar (SUPER+R): a surface only while it is out.
+    NotchBar {}
     // A track change in the notch, for a few seconds. It has no surface of its
     // own: with no notch, or with the switch off, nothing happens.
     NotchTrackChange {}
@@ -1324,6 +1326,16 @@ ShellRoot {
             return true
         }
         function home(screen: string): bool { return place(screen, "top", 0.5) }
+        // The notch grown into a band across the top (SUPER+R, round 26):
+        // on the focused screen, or a named one on or off (tests).
+        function bar(): void {
+            const screen = PanelService.focusedScreen()
+            if (screen) NotchService.toggleBar(screen.name)
+        }
+        function setBar(screen: string, on: bool): bool {
+            if (!Quickshell.screens.some(item => item.name === screen)) return false
+            return NotchService.setBar(screen, on)
+        }
         // Mode, settings and per screen what is shown (row ids and sizes, no titles).
         function get(): string { return NotchService.describe() }
     }
