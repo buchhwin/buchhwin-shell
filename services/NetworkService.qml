@@ -233,7 +233,6 @@ Singleton {
     property bool sharesRead: false
     property int shareViewers: 0
     readonly property bool vpnUp: activeVpns.length > 0
-    readonly property var sharesSummary: Share.summary(shares, vpnUp)
     function watchShares(enabled) {
         shareViewers = ScanLogic.scanViewers(shareViewers, enabled)
         if (enabled) readShares()

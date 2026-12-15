@@ -567,8 +567,9 @@ PanelWindow {
         } else {
             // Back into what it came out of, standing open again
             // (`closeInto`, the open notch the control center's clock
-            // returns to), else into the closed notch.
-            heldOrigin = closeInto
+            // returns to), into the band where it is out, else into the
+            // closed notch.
+            heldOrigin = closeInto || (fromNotch && screen ? NotchService.bandRect(screen.name) : null)
             closeInto = null
             // A card taken by a panel still waiting for its first frame
             // (`takenFrom`) is let go: nothing is going to draw it.
@@ -635,7 +636,8 @@ PanelWindow {
         // Out of what stands there: another panel's card, else the open notch.
         const left = fromNotch && screen ? PanelService.takeCard(panelId, screen.name) : null
         takenFrom = left ? PanelService.lastTakenFrom : ""
-        heldOrigin = left || (fromNotch && screen ? NotchService.expandedRect(screen.name) : null)
+        // Out of the band the notch grew into, where it is out (round 26).
+        heldOrigin = left || (fromNotch && screen ? NotchService.expandedRect(screen.name) || NotchService.bandRect(screen.name) : null)
         openFrames = 0
         openWorstMs = 0
         progress.armed = false

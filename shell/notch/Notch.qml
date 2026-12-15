@@ -1242,6 +1242,10 @@ Variants {
                         NotificationService.hidePopup(NotificationService.notchPopup)
                     else if (mouse.button === Qt.MiddleButton) window.buttonAction(NotchService.middleAction)
                     else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
+                    // Grown into the band: its clock is the band's, and a
+                    // click on it opens the time and the calendar, as a
+                    // bar's clock does - out of the band (the user, 15.12.).
+                    else if (window.barred) window.openPanel(WidgetRegistry.actionOf("clock"))
                     // A notch that came in from the edge opens on a click,
                     // whatever the click does on one that is always there.
                     else if (window.autoHide || window.side || NotchService.clickResult === "expand")

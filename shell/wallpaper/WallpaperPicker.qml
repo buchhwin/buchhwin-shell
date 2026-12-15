@@ -107,7 +107,7 @@ ShellPanel {
     }
     Timer {
         id: afterGlide
-        // As long as the glide (the strip's highlightMoveDuration); the
+        // As long as the glide (the strip's `glide`); the
         // decode that follows is asynchronous and lands after it.
         interval: Animations.move(Animations.popupOpen)
         onTriggered: root.apply(root.gliding)
@@ -148,7 +148,8 @@ ShellPanel {
         const path = currentPath()
         const at = root.items.findIndex(item => item && item.path === path)
         view.currentIndex = Math.max(0, at)
-        view.positionViewAtIndex(view.currentIndex, strip ? ListView.Center : GridView.Contain)
+        if (strip) view.place(true)
+        else view.positionViewAtIndex(view.currentIndex, GridView.Contain)
     }
 
     // Starring moves the image (favourites first): the selection stays on
@@ -466,22 +467,54 @@ ShellPanel {
                 NumberAnimation { duration: Animations.move(Animations.popupOpen); easing.type: Animations.easing }
             }
             TileMask { id: stripMask; tileWidth: line.tileWidth - Metrics.spaceSm; tileHeight: line.tileHeight }
-            // ApplyRange, not StrictlyEnforceRange: the range moves with the
-            // chosen picture near either end (`rowStart` held there), and a
-            // strict range then took the index back to the picture still
-            // standing in it - one step short of the end the row ran past its
-            // last picture and came back with the next key (the user,
-            // 15.12.). Only the keys and the wheel choose now; a row dragged
-            // by hand takes the picture it comes to rest on.
-            highlightRangeMode: ListView.ApplyRange
-            preferredHighlightBegin: focusTarget - tileWidth / 2
-            preferredHighlightEnd: focusTarget + tileWidth / 2
-            highlightMoveDuration: Animations.motionEnabled ? Animations.move(Animations.popupOpen) : 0
-            highlightMoveVelocity: -1
+            // The row is placed by hand: `rowStart` is where it belongs, and
+            // it glides there from wherever it is (`glide`). The view's own
+            // highlight range did not keep up: strict, it took the index back
+            // at either end (the row ran past its last picture and came back,
+            // the user 15.12.); ApplyRange let the chosen picture leave the
+            // range in a fast swipe - the index ran to the first picture, the
+            // row stayed in the middle of the folder (nested 15.12., a
+            // touchpad-like swipe over 80 pictures). The margins let the row
+            // stand where the grown first or last picture needs room.
+            highlightRangeMode: ListView.NoHighlightRange
+            highlightFollowsCurrentItem: false
+            leftMargin: grow
+            rightMargin: grow
             snapMode: ListView.SnapToItem
+            NumberAnimation {
+                id: glide
+                target: line
+                property: "contentX"
+                duration: Animations.move(Animations.popupOpen)
+                easing.type: Animations.easing
+            }
+            // To its place: gliding for a new picture, at once for anything
+            // else (the open, a filter, a resize). Never under a hand that
+            // drags it.
+            property int placedIndex: -1
+            function place(instant) {
+                if (moving) return
+                glide.stop()
+                const slide = instant !== true && Animations.motionEnabled
+                    && placedIndex >= 0 && placedIndex !== currentIndex
+                placedIndex = currentIndex
+                if (!slide) { contentX = rowStart; return }
+                // From at most two pictures before its place: a fast swipe
+                // ran past dozens whose thumbnails were not decoded yet, and
+                // the strip went empty on the way (nested 15.12.).
+                const reach = tileWidth * 2
+                glide.from = Math.max(rowStart - reach, Math.min(rowStart + reach, contentX))
+                glide.to = rowStart
+                glide.start()
+            }
+            onRowStartChanged: place()
+            Component.onCompleted: place(true)
+            onMovementStarted: glide.stop()
+            // A row dragged by hand takes the picture it comes to rest on.
             onMovementEnded: {
                 const at = indexAt(contentX + focusTarget, height / 2)
                 if (at >= 0 && at !== currentIndex) root.select(at)
+                else place()
             }
             onCurrentIndexChanged: root.currentIndex = currentIndex
             onCountChanged: if (count > 0) Qt.callLater(root.landOnCurrent)

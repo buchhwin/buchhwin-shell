@@ -42,24 +42,7 @@ ShellRoot {
         T.eq(list[3].point, "/srv/nfs data", "mountinfo's octal escapes")
         T.eq(S.parseMountinfo("garbage\n\n1 2 3\n"), [], "lines that are not mountinfo's")
 
-        T.eq([S.names([]), S.names(list.slice(0, 1)), S.names(list.slice(0, 2)), S.names(list.slice(0, 3))],
-             ["", "H", "H and I", "H, I and X"], "names as a list")
-
-        // No VPN, nothing mounted: which drives need it. Mounted without a
-        // VPN: the hang to expect. With a VPN: how they mount.
         const three = S.shares(mounts)
-        T.eq(S.summary(three, false), { line: "H, I and X need the VPN. Opening one without it can hang the file manager.", warning: "" },
-             "the drives that need the VPN")
-        T.eq(S.summary(three.slice(0, 1), false).line, "H needs the VPN. Opening it without it can hang the file manager.", "one drive")
-        T.eq(S.summary(list, false).warning,
-             "H and nfs data are mounted with no VPN up. If the server is out of reach, the file manager hangs on them.",
-             "the Dolphin-hang state, warned")
-        T.eq(S.summary(list.slice(0, 1), false).warning,
-             "H is mounted with no VPN up. If the server is out of reach, the file manager hangs on it.", "one mounted")
-        T.eq(S.summary(three, true), { line: "A drive mounts when it is opened.", warning: "" }, "with the VPN up")
-        T.eq(S.summary([list[0]], true), { line: "", warning: "" }, "with the VPN up and all mounted")
-        T.eq(S.summary([], false), { line: "", warning: "" }, "no drives, nothing to say")
-
         T.eq([S.status(three[0]), S.status(list[0])], ["/mnt/work/H · Not mounted", "/mnt/work/H · Mounted"], "the row's line")
         T.eq([S.openable(three[0], true), S.openable(three[0], false), S.openable(null, true),
               S.openable({ point: "relative" }, true)], [true, false, false, false], "Open only with a VPN up")

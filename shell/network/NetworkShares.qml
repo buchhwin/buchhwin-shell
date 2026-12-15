@@ -10,6 +10,8 @@ import qs.shell.components
 // reached now. Everything comes from /proc/self/mountinfo (NetworkService,
 // ShareLogic); a drive's path is never touched from here while no VPN is up,
 // and "Open" - the file manager, which mounts it - is offered only with one.
+// No sentence under the list (the user, 15.12.): the rows' Mounted / Not
+// mounted and the Open button say it.
 // Gone where there are no such drives.
 ColumnLayout {
     id: root
@@ -45,19 +47,5 @@ ColumnLayout {
                 }
             }
         }
-    }
-
-    // Which drives need the VPN, or - mounted while no tunnel is up - the
-    // hang to expect (the file manager waits on a server it cannot reach).
-    ShellText {
-        Layout.fillWidth: true
-        Layout.leftMargin: Metrics.spaceSm
-        Layout.rightMargin: Metrics.spaceSm
-        readonly property var summary: NetworkService.sharesSummary
-        visible: text.length > 0
-        text: summary.warning.length ? summary.warning : summary.line
-        role: "caption"
-        color: summary.warning.length ? Colors.warning : Colors.mutedText
-        wrapMode: Text.Wrap
     }
 }

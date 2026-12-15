@@ -169,6 +169,21 @@ Singleton {
         else delete next[name]
         barWindows = next
     }
+    // Each screen's band as it stands out (screen coordinates), while it
+    // is: a panel out of the notch grows out of the whole band and goes
+    // back into it (ShellPanel.heldOrigin), the band making way meanwhile
+    // as the notch does (the user, 15.12.: SUPER+O out of the bar, not out
+    // of a notch the band first went back into).
+    property var bandRects: ({})
+    function setBandRect(screenName, rect) {
+        const name = String(screenName || "")
+        if (!name.length || JSON.stringify(bandRects[name] || null) === JSON.stringify(rect || null)) return
+        const next = Object.assign({}, bandRects)
+        if (rect) next[name] = rect
+        else delete next[name]
+        bandRects = next
+    }
+    function bandRect(screenName) { return bandRects[String(screenName || "")] || null }
     function keepBar(screenName) {
         const name = String(screenName || "")
         if (!name.length || barKept[name] === true) return

@@ -73,31 +73,6 @@ function shares(mounts) {
                          automount: byPoint[point].automount }))
 }
 
-// "H", "H and I", "H, I and X".
-function names(list) {
-    const words = (list || []).map(share => share.name)
-    if (words.length <= 1) return words.join("")
-    return words.slice(0, -1).join(", ") + " and " + words[words.length - 1]
-}
-
-// What the list says under its title, with no VPN up or with one.
-// → { line, warning }: `warning` the hang to expect when a share is mounted
-// while no tunnel is up (if its server is out of reach, everything that
-// touches it waits); otherwise `line` says which drives need the VPN.
-function summary(list, vpnUp) {
-    const all = list || []
-    if (!all.length) return { line: "", warning: "" }
-    if (vpnUp === true)
-        return { line: all.some(share => !share.mounted) ? "A drive mounts when it is opened." : "", warning: "" }
-    const mounted = all.filter(share => share.mounted)
-    if (mounted.length)
-        return { line: "", warning: names(mounted) + (mounted.length === 1 ? " is" : " are")
-                 + " mounted with no VPN up. If the server is out of reach, the file manager hangs on "
-                 + (mounted.length === 1 ? "it." : "them.") }
-    return { line: names(all) + (all.length === 1 ? " needs" : " need") + " the VPN. Opening "
-             + (all.length === 1 ? "it" : "one") + " without it can hang the file manager.", warning: "" }
-}
-
 // The row's line under the name.
 function status(share) {
     if (!share) return ""

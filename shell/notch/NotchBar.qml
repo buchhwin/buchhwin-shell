@@ -28,8 +28,11 @@ import "../../services/notch/NotchLogic.js" as Logic
 // clicks.
 //
 // While the notch does something itself - opens, shows a level or a
-// notification, pages, or makes way for a panel that came out of it
-// (Notch.qml `busy`) - the band goes back into it and comes out again after.
+// notification or pages (Notch.qml `busy`) - the band goes back into it and
+// comes out again after. A panel out of the notch on this screen grows out
+// of the whole band instead (NotchService.bandRects, ShellPanel.heldOrigin):
+// the band stays out and makes way under it as the notch does, and stands
+// there again as the panel goes back into it.
 Variants {
     model: LayoutService.loaded ? Quickshell.screens.filter(screen =>
         (NotchService.barShownOn(screen.name) || NotchService.barKept[screen.name] === true)
@@ -88,7 +91,27 @@ Variants {
         // its own opening.
         readonly property bool wanted: NotchService.barWanted(screenName)
         readonly property bool busy: (NotchService.states[screenName] || {}).busy === true
-        readonly property bool out: wanted && !busy
+        // A panel out of the notch, here, has drawn its first frame - the
+        // band's own shape, where it grows from (PanelService.overNotch).
+        readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
+            && PanelService.screenName === screenName
+        readonly property bool out: wanted && (!busy || madeWay)
+        // Gone under the panel and back as it shrinks into the band, at the
+        // notch's own pace (Notch.qml bodyOpacity).
+        property real bandOpacity: madeWay ? 0 : 1
+        Behavior on bandOpacity {
+            enabled: Animations.motionEnabled
+            NumberAnimation {
+                duration: window.madeWay ? Animations.hover : Animations.popupClose
+                easing.type: Animations.easing
+            }
+        }
+        // Where it stands out, told to the panels: as it will stand, not
+        // frame by frame (NotchService.bandRects).
+        readonly property var bandRect: open && wanted && drawn
+            ? { x: Math.round(outerLeft), y: Math.round(top), width: Math.round(outerRight - outerLeft), height: Math.round(thickness) }
+            : null
+        onBandRectChanged: NotchService.setBandRect(screenName, bandRect)
         property bool open: false
         property bool contentShown: false
         property bool instant: true
@@ -167,7 +190,7 @@ Variants {
         }
         Component.onDestruction: {
             const name = screenName
-            Qt.callLater(() => { NotchService.holdBar(name, false); NotchService.setBarWindow(name, null) })
+            Qt.callLater(() => { NotchService.holdBar(name, false); NotchService.setBarWindow(name, null); NotchService.setBandRect(name, null) })
         }
 
         screen: modelData
@@ -182,7 +205,7 @@ Variants {
         WlrLayershell.namespace: "buchhwin-notch-bar"
         WlrLayershell.layer: fullscreenShown ? WlrLayer.Overlay : WlrLayer.Top
         mask: Region {
-            item: window.drawn ? bandArea : null
+            item: window.drawn && !window.madeWay ? bandArea : null
             Region { item: notchArea; intersection: Intersection.Subtract }
         }
         Item { id: bandArea; x: window.left; y: window.top; width: Math.max(0, window.right - window.left); height: window.thickness }
@@ -215,6 +238,7 @@ Variants {
         }
         MultiEffect {
             visible: window.drawn
+            opacity: window.bandOpacity
             source: shadowCaster
             anchors.fill: shadowCaster
             shadowEnabled: true
@@ -237,6 +261,7 @@ Variants {
         Shape {
             anchors.fill: parent
             visible: window.drawn
+            opacity: window.bandOpacity
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 id: leftHalf
@@ -314,6 +339,7 @@ Variants {
         Shape {
             anchors.fill: parent
             visible: window.drawn && window.pill && Colors.notchPillOutline.a > 0
+            opacity: window.bandOpacity
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 id: outline
@@ -371,7 +397,7 @@ Variants {
             // out and measured before the halves spring (an item under a
             // hidden parent reports itself not visible, and lays out nothing).
             visible: window.active && window.known && (window.out || window.open || opacity > 0)
-            opacity: window.contentShown ? 1 : 0
+            opacity: (window.contentShown ? 1 : 0) * window.bandOpacity
             Behavior on opacity { NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing } }
             width: window.screenW
             height: window.bottom
