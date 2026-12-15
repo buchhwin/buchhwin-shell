@@ -8,6 +8,8 @@ a file that names it is - and an `import org.kde...` there takes the whole
 shell down on a system without that module: Fedora 44 without
 plasma-workspace did not load the shell at all (round 24). And the backend is
 named by its path, never as a type, which would compile it with the service.
+The same goes for the two files the backend makes by their paths, one per
+name of the PIM calendar module (kdepim-addons renamed it with 26.12).
 """
 
 import pathlib
@@ -17,7 +19,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "services" / "calendar" / "CalendarBackend.qml"
 KDE_IMPORT = re.compile(r"^\s*import\s+org\.kde\.", re.M)
-NAMED_AS_TYPE = re.compile(r"^\s*CalendarBackend\s*\{", re.M)
+# Made by their paths from the backend (Qt.createComponent), never named.
+BY_PATH = [ROOT / "services" / "calendar" / name
+           for name in ("PimCalendarsModel.qml", "PimCalendarsModelOld.qml")]
+NAMED_AS_TYPE = re.compile(r"^\s*(CalendarBackend|PimCalendarsModel|PimCalendarsModelOld)\s*\{", re.M)
 
 
 def files():
@@ -30,7 +35,7 @@ def main():
     failures = []
     checked = 0
     for path in files():
-        if path == BACKEND:
+        if path == BACKEND or path in BY_PATH:
             continue
         text = path.read_text(encoding="utf-8")
         checked += 1
@@ -40,7 +45,7 @@ def main():
             failures.append("%s:%d: a KDE module imported outside the calendar's backend"
                             % (path.relative_to(ROOT), line))
         if NAMED_AS_TYPE.search(text):
-            failures.append("%s: CalendarBackend named as a type, which compiles it at the start"
+            failures.append("%s: a calendar backend file named as a type, which compiles it at the start"
                             % path.relative_to(ROOT))
     backend = BACKEND.read_text(encoding="utf-8") if BACKEND.exists() else ""
     if not KDE_IMPORT.search(backend):
