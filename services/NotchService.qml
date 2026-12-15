@@ -151,6 +151,31 @@ Singleton {
         barHolds = next
     }
     function barShownOn(screenName) { return barWanted(screenName) || barHolds[String(screenName || "")] === true }
+    // The screens whose band has been out since the shell started: its
+    // surface stays, closed and empty, so the next SUPER+R is there at once
+    // (NotchBar). Never written to disk.
+    property var barKept: ({})
+    // Each screen's band window, for a popup opened from it to hold in its
+    // focus grab (ShellPanel): a press on the band is then a click on it -
+    // another icon opens its own popup at once, the same one closes it -
+    // where a press beside the grab only ends it (Hyprland 0.57 does not
+    // pass that press on to a layer surface).
+    property var barWindows: ({})
+    function setBarWindow(screenName, win) {
+        const name = String(screenName || "")
+        if (!name.length || barWindows[name] === (win || undefined)) return
+        const next = Object.assign({}, barWindows)
+        if (win) next[name] = win
+        else delete next[name]
+        barWindows = next
+    }
+    function keepBar(screenName) {
+        const name = String(screenName || "")
+        if (!name.length || barKept[name] === true) return
+        const next = Object.assign({}, barKept)
+        next[name] = true
+        barKept = next
+    }
     // When it was last switched: a band switched by SUPER+R grows out of
     // the notch, one stored open is simply there when the shell starts.
     property real barToggledAt: 0
@@ -361,9 +386,9 @@ Singleton {
     // caller knows whether it is the focused screen; everything else is here.
     function takesDisplay(kind, screenName) {
         // The tab on a side shows nothing but its dot: a level or a
-        // notification there is the usual popup. So is it under the band
-        // (round 26): the notch stays as narrow as the band leaves it.
-        if (sideOn(screenName) || barShownOn(screenName)) return false
+        // notification there is the usual popup. Under the band the notch
+        // takes it as ever, and the band goes in meanwhile (NotchBar `busy`).
+        if (sideOn(screenName)) return false
         const state = states[screenName] || null
         return NotchDisplay.takes(kind, {
             enabled: displayEnabled(kind),

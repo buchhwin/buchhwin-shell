@@ -550,6 +550,30 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
           "$bar_on" "$bar_stored" "$bar_band" "$home_band" "$bar_notch_x" "$home_x" "$bar_off" "$bar_back"
         status=1
       fi
+      # At home, the notch opens under the band as ever (the band goes in
+      # while it is busy), and a band closed there keeps its surface, empty,
+      # for the next SUPER+R.
+      notch_busy() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.busy'; }
+      "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
+      sleep 1
+      quickshell ipc --path "$config_path" call notch expand >/dev/null 2>&1 || true
+      busy_open=""
+      for _ in {1..20}; do sleep 0.1; busy_open=$(notch_busy); [[ $busy_open == true ]] && break; done
+      quickshell ipc --path "$config_path" call notch collapse >/dev/null 2>&1 || true
+      busy_shut=""
+      for _ in {1..20}; do sleep 0.1; busy_shut=$(notch_busy); [[ $busy_shut == false ]] && break; done
+      sleep 0.5
+      "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
+      sleep 1.5
+      kept=$(bar_layer)
+      kept_stored=$(quickshell ipc --path "$config_path" call notch get | jq -r '.bars | has("BUCHTEST")')
+      if [[ $busy_open == true && $busy_shut == false && $kept == 1 && $kept_stored == false ]]; then
+        printf 'ok       under the band the notch still opens, and a band closed at home keeps its surface\n'
+      else
+        printf 'failed   notch busy under the band (opened: %s, closed: %s, surface kept: %s, still stored: %s)\n' \
+          "$busy_open" "$busy_shut" "$kept" "$kept_stored"
+        status=1
+      fi
     fi
     quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
   fi

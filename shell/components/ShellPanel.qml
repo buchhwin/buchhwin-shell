@@ -489,6 +489,39 @@ PanelWindow {
     implicitHeight: surfaceRect.height
     WlrLayershell.namespace: "buchhwin-" + panelId
     WlrLayershell.layer: WlrLayer.Overlay
+    // **The row it came out of keeps its clicks** (round 26). Grown out of a
+    // band's or the dock's icon, the surface covers that icon and its
+    // neighbours, and a second click on it without moving the pointer landed
+    // on this new surface, which Hyprland had not handed the pointer yet:
+    // nothing happened, and the popup stayed (nested: closed with a 2 px
+    // move first, never without); a click on the icon beside only closed
+    // it. Left out of the input region - the whole row the icon stands in,
+    // a column beside a side dock - the icons stay under the pointer. The
+    // band is in the focus grab (`bandWindow`), so a press on it is a click:
+    // the same icon closes its popup, another opens its own. Beside a grab
+    // the press only ends it (Hyprland 0.57 does not pass it on to a layer
+    // surface): a dock icon closes the popup, and opens another with the
+    // next click. Only for those two: out of a widget inside the open notch
+    // the card stands over the place it grew from; here the card always
+    // stands beside the row.
+    readonly property var bandWindow: fromBar && openArgs && openArgs.onScreen
+        ? (NotchService.barWindows[openArgs.onScreen] || null) : null
+    readonly property bool passesOrigin: (fromBar || fromDock) && originWidth > 0 && originHeight > 0 && !fullSurface
+    readonly property bool originColumn: argNumber("anchorY") >= 0
+    mask: passesOrigin ? originPass : null
+    Region {
+        id: originPass
+        item: inputAll
+        Region { item: originSpot; intersection: Intersection.Subtract }
+    }
+    Item { id: inputAll; anchors.fill: parent }
+    Item {
+        id: originSpot
+        x: window.originColumn ? window.originX - window.surfaceRect.x : 0
+        y: window.originColumn ? 0 : window.originY - window.surfaceRect.y
+        width: window.originColumn ? Math.max(0, window.originWidth) : window.surfaceRect.width
+        height: window.originColumn ? window.surfaceRect.height : Math.max(0, window.originHeight)
+    }
     // **A click beside the panel on another monitor closes it too** (the
     // control center used to stay open on the first screen while the second
     // was clicked). The scrim catches such a click only on the panel's own
@@ -516,7 +549,8 @@ PanelWindow {
     // turn off so the binding hands Quickshell a new grab).
     property bool regrab: false
     HyprlandFocusGrab {
-        windows: [window]
+        // Opened from the band: the band too, so a press on it is a click.
+        windows: window.bandWindow ? [window, window.bandWindow] : [window]
         active: window.grabsOutside && !window.regrab
         // A grab let go of (a close, a handover, a panel that keeps itself
         // open) closes nothing.

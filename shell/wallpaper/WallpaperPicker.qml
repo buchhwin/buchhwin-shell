@@ -466,12 +466,23 @@ ShellPanel {
                 NumberAnimation { duration: Animations.move(Animations.popupOpen); easing.type: Animations.easing }
             }
             TileMask { id: stripMask; tileWidth: line.tileWidth - Metrics.spaceSm; tileHeight: line.tileHeight }
-            highlightRangeMode: ListView.StrictlyEnforceRange
+            // ApplyRange, not StrictlyEnforceRange: the range moves with the
+            // chosen picture near either end (`rowStart` held there), and a
+            // strict range then took the index back to the picture still
+            // standing in it - one step short of the end the row ran past its
+            // last picture and came back with the next key (the user,
+            // 15.12.). Only the keys and the wheel choose now; a row dragged
+            // by hand takes the picture it comes to rest on.
+            highlightRangeMode: ListView.ApplyRange
             preferredHighlightBegin: focusTarget - tileWidth / 2
             preferredHighlightEnd: focusTarget + tileWidth / 2
             highlightMoveDuration: Animations.motionEnabled ? Animations.move(Animations.popupOpen) : 0
             highlightMoveVelocity: -1
             snapMode: ListView.SnapToItem
+            onMovementEnded: {
+                const at = indexAt(contentX + focusTarget, height / 2)
+                if (at >= 0 && at !== currentIndex) root.select(at)
+            }
             onCurrentIndexChanged: root.currentIndex = currentIndex
             onCountChanged: if (count > 0) Qt.callLater(root.landOnCurrent)
             // A notch of the wheel is a picture; what is left of a notch

@@ -16,14 +16,23 @@ import "../../services/notch/NotchLogic.js" as Logic
 // it. The notch itself stays where it is and as it is - its clock is the
 // bar's, to the pixel - so this surface draws only what lies beside it.
 //
-// Only while it is out: a window per screen whose band is open
-// (NotchService.barShownOn), held until it has closed again (holdBar), and
-// made only once that screen's notch stands at home and is drawn there - made
-// after it, it is stacked above it, and its two halves reach over the notch's
-// ends: black over black, the pill's outline running on round them. The
-// input region is the two halves, so the notch keeps its own clicks.
+// A window per screen whose band is open (NotchService.barShownOn), held
+// while it closes (holdBar), and kept - closed, empty, without input - once
+// it has been out (NotchService.barKept): made anew every time, the surface
+// and what it carries cost ~160 ms of CPU and its first frame came ~250 ms
+// after SUPER+R (nested 4K, 15.12.). Made only once that screen's notch
+// stands at home and is drawn there - made after it, it is stacked above it,
+// and its two halves reach over the notch's ends: black over black, the
+// pill's outline running on round them. A notch that leaves home takes it
+// with it. The input region is the two halves, so the notch keeps its own
+// clicks.
+//
+// While the notch does something itself - opens, shows a level or a
+// notification, pages, or makes way for a panel that came out of it
+// (Notch.qml `busy`) - the band goes back into it and comes out again after.
 Variants {
-    model: LayoutService.loaded ? Quickshell.screens.filter(screen => NotchService.barShownOn(screen.name)
+    model: LayoutService.loaded ? Quickshell.screens.filter(screen =>
+        (NotchService.barShownOn(screen.name) || NotchService.barKept[screen.name] === true)
         && (NotchService.barHolds[screen.name] === true || (NotchService.states[screen.name] || {}).home === true)) : []
 
     PanelWindow {
@@ -74,8 +83,12 @@ Variants {
         // `open`: the halves spring out to their width; the content fades in
         // as they go and out before they come back (the notch's staging). A
         // band stored open is there at once when the shell starts; only
-        // SUPER+R animates (NotchService.barToggledAt).
+        // SUPER+R animates (NotchService.barToggledAt). `out`: wanted and the
+        // notch not busy - a busy notch has the band go in at once, beside
+        // its own opening.
         readonly property bool wanted: NotchService.barWanted(screenName)
+        readonly property bool busy: (NotchService.states[screenName] || {}).busy === true
+        readonly property bool out: wanted && !busy
         property bool open: false
         property bool contentShown: false
         property bool instant: true
@@ -94,6 +107,7 @@ Variants {
         function goOut() {
             closeTimer.stop()
             closeGuard.stop()
+            NotchService.holdBar(screenName, true)
             open = true
             contentTimer.restart()
         }
@@ -101,21 +115,24 @@ Variants {
         // drawn once: sprung out at once, the halves ran on before the
         // surface was on screen and to a width the content had not settled
         // to yet (seen nested: the first frame already wide, then shrinking).
-        Timer { id: outTimer; interval: 16; onTriggered: if (window.wanted) window.goOut() }
+        Timer { id: outTimer; interval: 16; onTriggered: if (window.out) window.goOut() }
         function goIn() {
             contentTimer.stop()
             contentShown = false
-            closeTimer.restart()
             closeGuard.restart()
+            if (busy) { closeTimer.stop(); open = false; Qt.callLater(checkClosed) }
+            else closeTimer.restart()
         }
-        onWantedChanged: if (wanted) outTimer.restart(); else { outTimer.stop(); goIn() }
-        Timer { id: contentTimer; interval: Animations.notchContentDelay; onTriggered: window.contentShown = window.wanted }
+        onOutChanged: if (out) outTimer.restart(); else { outTimer.stop(); goIn() }
+        Timer { id: contentTimer; interval: Animations.notchContentDelay; onTriggered: window.contentShown = window.out }
         Timer {
             id: closeTimer
             interval: Math.round(Animations.notchContentFade * 0.6)
             onTriggered: { window.open = false; Qt.callLater(window.checkClosed) }
         }
-        // Back in: the screen is let go, and this window with it.
+        // Back in, and no longer wanted: the screen is let go (its notch may
+        // go back to its own place). Gone in only for a busy notch, it is
+        // held: the notch stays at home.
         function checkClosed() {
             if (open || wanted) return
             if (edgeLeft.value >= innerLeft - 0.5 && edgeRight.value <= innerRight + 0.5) NotchService.holdBar(screenName, false)
@@ -131,12 +148,14 @@ Variants {
         // Never stuck half-closed.
         Timer { id: closeGuard; interval: 2000; onTriggered: if (!window.wanted) NotchService.holdBar(window.screenName, false) }
 
-        // The hold is taken and given back a turn later: both run while
-        // Variants works out its model, which reads the holds.
+        // The hold and the keep are taken a turn later: both run while
+        // Variants works out its model, which reads them.
         Component.onCompleted: {
             const name = screenName
+            const self = window
+            Qt.callLater(() => { NotchService.keepBar(name); NotchService.setBarWindow(name, self) })
+            if (!out) { Qt.callLater(() => { window.instant = false }); return }
             Qt.callLater(() => NotchService.holdBar(name, true))
-            if (!wanted) { goIn(); return }
             if (!animated) {
                 open = true
                 contentShown = true
@@ -148,7 +167,7 @@ Variants {
         }
         Component.onDestruction: {
             const name = screenName
-            Qt.callLater(() => NotchService.holdBar(name, false))
+            Qt.callLater(() => { NotchService.holdBar(name, false); NotchService.setBarWindow(name, null) })
         }
 
         screen: modelData
@@ -187,7 +206,12 @@ Variants {
             bottomLeftRadius: window.endRadius
             bottomRightRadius: window.endRadius
             color: Colors.shadow
-            layer.enabled: window.drawn
+            // Always: switched on with the effect that reads it, the effect
+            // drew a frame before the layer was there ("ShaderEffect: Texture
+            // ... is not assigned a valid texture provider", each time the
+            // band came back out of a busy notch). In, it is the notch's own
+            // small size and does not change.
+            layer.enabled: true
         }
         MultiEffect {
             visible: window.drawn
@@ -331,8 +355,9 @@ Variants {
         }
 
         // ---- what it carries ---------------------------------------------------
-        // Built while the band is out and gone once it is back (nothing at
-        // rest); measured first, so the halves spring out to its width.
+        // Built with the window and kept with it (made anew it cost ~100 ms
+        // of CPU at every SUPER+R); not drawn while the band is in. Measured
+        // first, so the halves spring out to its width.
         // Fixed: the types the notch's strip does not show already, nor a
         // taskbar beside it (NotchLogic.barTypes). Each side's content stands
         // in the middle of its half, as the strip pads its lighter side.
@@ -342,8 +367,10 @@ Variants {
         }
         Loader {
             id: content
-            active: window.open || window.wanted || opacity > 0
-            visible: window.active && window.known
+            // Shown from the moment the band is wanted out, so it is laid
+            // out and measured before the halves spring (an item under a
+            // hidden parent reports itself not visible, and lays out nothing).
+            visible: window.active && window.known && (window.out || window.open || opacity > 0)
             opacity: window.contentShown ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing } }
             width: window.screenW

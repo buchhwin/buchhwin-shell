@@ -754,7 +754,7 @@ ShellRoot {
         T.eq(Object.keys(JSON.parse(N.withBar(barred, laptop, true, both))).sort(), ["DP-3", "eDP-1"], "two monitors, two entries")
         T.eq(N.barTypes("left", []), ["workspace", "nowPlaying"], "left: the workspaces and the player")
         T.eq(N.barTypes("right", ["clock", "network", "battery"]),
-             ["tray", "notificationIndicator", "vpn", "bluetooth", "volume"], "right: the status the strip does not show already")
+             ["tray", "vpn", "bluetooth", "volume", "notificationIndicator"], "right: the status the strip does not show already, Windows' order")
         T.eq([N.barDisplay("network"), N.barDisplay("battery"), N.barDisplay("nowPlaying")], ["icon", "small", "full"],
              "glyphs, the battery's figure, the player's title")
         T.eq(NotchService.barShownOn("NO-SUCH-OUTPUT"), false, "no band on a screen that is not there")

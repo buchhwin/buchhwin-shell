@@ -792,8 +792,10 @@ function withBar(bars, monitor, on, monitors) {
 
 // The types the band carries, in its order, less those the notch's own strip
 // shows on that screen already (`shown`: an island's dots, Wi-Fi, battery).
+// The right side in Windows 11's order (the user, 15.12.): the tray, the
+// status, the notifications at the far end.
 var BAR_LEFT = ["workspace", "nowPlaying"]
-var BAR_RIGHT = ["tray", "notificationIndicator", "vpn", "bluetooth", "network", "volume", "battery"]
+var BAR_RIGHT = ["tray", "vpn", "bluetooth", "network", "volume", "battery", "notificationIndicator"]
 
 function barTypes(side, shown) {
     const taken = Array.isArray(shown) ? shown : []

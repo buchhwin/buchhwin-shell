@@ -85,9 +85,10 @@ Variants {
         // At home while its band is out (round 26, NotchService.shownPlace).
         readonly property var place: NotchService.shownPlace(screenName)
         readonly property bool home: Logic.isHome(place)
-        // Grown into a bar (SUPER+R, NotchBar): the notch stays as it is
-        // closed - no overview, no pages, no display, not picked up - and the
-        // band, which casts the shadow for both, stands round it.
+        // Grown into a bar (SUPER+R, NotchBar): the notch stays at home and is
+        // not picked up; the band, which casts the shadow for both, stands
+        // round it. Everything else it does as ever - and while it does
+        // (`busy`), the band goes back into it.
         readonly property bool barred: NotchService.barShownOn(screenName)
         onBarredChanged: if (barred) {
             hoverExpanded = false
@@ -253,7 +254,7 @@ Variants {
         property real swipePosition: 0
         readonly property var pages: MprisService.hasPlayer ? [-1, 0, 1] : [-1, 0]
         onPagesChanged: if (pages.indexOf(page) < 0) page = 0
-        readonly property bool paging: page !== 0 && !expanded && !displaying && !barred
+        readonly property bool paging: page !== 0 && !expanded && !displaying
         readonly property var pageContent: page > 0
             ? { kind: "page", icon: MprisService.artUrl.length ? "" : (MprisService.playing ? Icons.play : Icons.pause),
                 iconSource: MprisService.artUrl, title: MprisService.title, subtitle: MprisService.artist }
@@ -307,6 +308,11 @@ Variants {
         // way while it is open and comes back as the panel shrinks into it.
         readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
             && PanelService.active.length > 0 && PanelService.screen === modelData
+        // Open, showing something, paged, or a panel coming out of it on this
+        // screen (from the moment it opens, not only once it is drawn): the
+        // band (NotchBar) goes back into it meanwhile.
+        readonly property bool busy: wantExpanded || expanded || displaying || paging || madeWay
+            || (PanelService.overNotch && PanelService.active.length > 0 && PanelService.screen === modelData)
         property real bodyOpacity: madeWay ? 0 : 1
         // What every drawn part is shown at: made way, slid in, and not while
         // NotchDrag's copy stands in for it.
@@ -330,7 +336,7 @@ Variants {
 
         // Expansion: hover (after a short delay) or IPC; a panel opening closes it.
         property bool hoverExpanded: false
-        readonly property bool wantExpanded: active && !barred && (hoverExpanded || NotchService.forcedScreens.indexOf(screenName) >= 0)
+        readonly property bool wantExpanded: active && (hoverExpanded || NotchService.forcedScreens.indexOf(screenName) >= 0)
         // Shape target and content visibility, staged so the content fades in
         // after the shape grows and out before it shrinks.
         property bool expanded: false
@@ -654,7 +660,9 @@ Variants {
             edge: window.edge, stripWidth: Math.round(window.collapsedWidth),
             // Mapped at home and drawn there: the band (NotchBar) is made only
             // then, so it stands above the notch, never under it.
-            home: window.anchoredHome && !window.remapping && window.home
+            home: window.anchoredHome && !window.remapping && window.home,
+            // Doing something beyond its closed form: the band goes in.
+            busy: window.busy
         })
         // A turn later, not inside the change: the report rewrites
         // `NotchService.states`, `displaying` reads it back and the body's
@@ -880,7 +888,7 @@ Variants {
             layer.enabled: true
         }
         MultiEffect {
-            visible: window.active && !window.side && !window.barred
+            visible: window.active && !window.side && (!window.barred || window.busy)
             opacity: window.shownOpacity
             source: shadowCaster
             anchors.fill: shadowCaster
@@ -1236,16 +1244,14 @@ Variants {
                     else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
                     // A notch that came in from the edge opens on a click,
                     // whatever the click does on one that is always there.
-                    // Under the band the notch never opens: its clock is the
-                    // dashboard's, as on a notch that opens on hover alone.
-                    else if (!window.barred && (window.autoHide || window.side || NotchService.clickResult === "expand"))
+                    else if (window.autoHide || window.side || NotchService.clickResult === "expand")
                         NotchService.expand(window.screenName)
                     else window.openPanel("dashboard")
                 }
             }
 
             WheelHandler {
-                enabled: NotchService.swipe && !window.expanded && !window.displaying && !window.side && !window.barred
+                enabled: NotchService.swipe && !window.expanded && !window.displaying && !window.side
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
                     // A hand that scrolls is paging, not resting: the hover
