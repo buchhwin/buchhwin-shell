@@ -58,11 +58,12 @@ ShellRoot {
         T.eq(A.layout([], 2, 410, 10).height, 0, "nothing to place is no height")
 
         // ---- the control center's own arrangement -------------------------
-        // The regression guard for replacing its GridLayout: the twelve default
-        // tiles, six of them wide, in the two-column panel.
+        // The regression guard for replacing its GridLayout: the seven default
+        // tiles (the Default profile's since round 26), three of them wide, in
+        // the two-column panel.
         const quick = L.quickItems(L.defaultQuick()).map(item => ({ id: item.id, w: item.w, h: item.h }))
         const panel = A.gridLayout(quick, 2, 410, 10, 30)
-        T.eq(panel.cells.length, 12, "every default tile is placed")
+        T.eq(panel.cells.length, 7, "every default tile is placed")
         T.ok(panel.cells.every(cell => cell.width === 200 || cell.width === 410),
              "a tile is one column or both, never something between")
         T.eq(panel.cells[0].height, 70, "a plain tile is two rows of the panel's grid")
@@ -223,12 +224,14 @@ ShellRoot {
         // ---- previewOrder agrees with the model ---------------------------
         // This is the contract that makes the preview honest: what the user
         // sees while dragging has to be what the model does on release.
+        // The notch's overview is the model (the control center's tiles were,
+        // until their arrange mode went in round 26).
         const list = ["a", "b", "c", "d", "e"]
-        const model = L.sanitizeQuick({ quick: list.map(id => ({ id: id, items: [{ type: "wifi" }] })) })
+        const model = L.sanitizeNotch({ collapsed: [], expanded: list.map(id => ({ id: id, items: [{ type: "clock" }] })) })
         for (let from = 0; from < list.length; ++from) {
             for (let to = 0; to < list.length; ++to) {
                 const preview = A.previewOrder(list, list[from], to)
-                const moved = L.moveQuickTileTo(model, list[from], to).quick.map(pill => pill.id)
+                const moved = L.moveNotchItemTo(model, list[from], "expanded", to).expanded.map(pill => pill.id)
                 T.eq(preview, moved, "preview and model agree moving " + from + " to " + to)
             }
         }
@@ -298,24 +301,6 @@ ShellRoot {
         T.eq(A.panelBox(700, 500, { minWidth: 360, maxWidth: 900, width: 640, minHeight: 200, room: 100 }).height,
              200, "the floor beats a room too small to hold it")
         T.eq(A.panelBox(-5, -5, bounds), { width: 640, height: 0 }, "nonsense is the default")
-
-        // The corner is measured from where the card's fixed corner was when
-        // the drag began, not from where it is now.
-        const corner = { right: 1000, top: 100 }
-        T.eq(A.panelDragTo(400, 700, corner, bounds), { width: 600, height: 600 },
-             "the width grows leftwards and the height downwards")
-        T.eq(A.panelDragTo(1100, 50, corner, bounds), { width: 360, height: 200 },
-             "dragged past the corner it stops at its floors")
-        T.eq(A.panelDragTo(-500, 5000, corner, bounds), { width: 900, height: 800 },
-             "and dragged off the screen it stops at its ceilings")
-        // A centred card moves both edges: measured from the centre, the
-        // corner stays under the pointer instead of travelling half its way.
-        T.eq(A.panelDragTo(400, 700, { centreX: 700, centreY: 400 }, bounds), { width: 600, height: 600 },
-             "a centred card is twice the pointer's distance from its centre")
-        T.eq(A.panelDragTo(400, 700, { centreX: 700, top: 100 }, bounds), { width: 600, height: 600 },
-             "centred sideways only: the height still runs from the top")
-        T.eq(A.panelDragTo(650, 450, { centreX: 700, centreY: 400 }, bounds), { width: 360, height: 200 },
-             "and it stops at its floors like any other")
 
 
         // ---- the bar: one row, through the same functions -----------------

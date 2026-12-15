@@ -5,7 +5,6 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../../services/launcher/WebSearch.js" as Web
-import "../../../services/launcher/ModeOrder.js" as Order
 import "../../../services/launcher/Pinned.js" as Pinned
 
 // Settings > Launcher: what the launcher does besides finding apps.
@@ -13,8 +12,6 @@ ColumnLayout {
     id: root
     spacing: Metrics.pageGap
     readonly property string engine: SettingsService.value("launcher.searchEngine")
-    readonly property string modeOrder: SettingsService.value("launcher.modeOrder")
-    readonly property var modeIds: LauncherService.allModes.map(mode => mode.id)
     readonly property string template: SettingsService.value("launcher.searchUrl")
 
     // Whether the file index holds anything from home is asked each time the
@@ -27,123 +24,15 @@ ColumnLayout {
         }
     }
 
-    // Simple (round 20): a search line over one list. Grid: the arranged
-    // blocks, with the categories, the pins and the mode switch.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Look"
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Style"
-            hint: "Simple is one list under the search; Grid is the arranged blocks."
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("desktop.launcherStyle") === "grid" ? "grid" : "simple"
-                options: [{ value: "simple", label: "Simple" }, { value: "grid", label: "Grid" }]
-                onSelected: value => SettingsService.set("desktop.launcherStyle", value)
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Modes"
-        // The categories used to be a switch here. Where they are is a layout
-        // question now - in the sidebar, in the column as a row of chips, or
-        // nowhere at all - and a switch beside the layout that decides the
-        // same thing is two answers to one question, so the hint says where
-        // that layout is changed.
-        hint: "What the switch beside the search field offers, in this order"
-
-        // Keyed by mode id: Earlier and Later reorder LauncherService.modes,
-        // a new list, and a Repeater over it built every row again - the
-        // button the keyboard had pressed went with its row. A row moves with
-        // its mode now, and the focus with it.
-        Repeater {
-            model: ScriptModel { values: LauncherService.modes.map(mode => mode.id) }
-            ListRow {
-                focusOnTab: false
-                id: modeRow
-                required property string modelData
-                readonly property string modeId: modelData
-                readonly property var mode: LauncherService.modes.find(entry => entry.id === modelData)
-                    || ({ id: modelData, icon: "", label: "", prefix: "" })
-                // At an end now, the button that still moves it.
-                function focusStep(delta) {
-                    const wanted = delta < 0 ? earlierButton : laterButton
-                    const button = wanted.enabledState ? wanted : delta < 0 ? laterButton : earlierButton
-                    button.forceActiveFocus()
-                }
-                function step(delta, keepFocus) {
-                    SettingsService.set("launcher.modeOrder", Order.move(root.modeOrder, root.modeIds, modeRow.modeId, delta))
-                    if (keepFocus) Qt.callLater(() => modeRow.focusStep(delta))
-                }
-                interactive: false
-                Layout.fillWidth: true
-                compact: true
-                level: 1
-                icon: mode.icon
-                title: mode.label
-                subtitle: mode.prefix.length ? "Type " + mode.prefix + " to reach it"
-                    : "No prefix - the mode it opens in"
-                // A `ListRow`'s trailing slot is a plain Item, so two children
-                // sit on top of each other. Anything with more than one thing
-                // in it brings its own row.
-                RowLayout {
-                    spacing: Metrics.spaceXxs
-                    ShellButton {
-                        id: earlierButton
-                        icon: Icons.raise
-                        variant: "ghost"
-                        compact: true
-                        toolTip: "Earlier in the switch"
-                        enabledState: Order.canMove(root.modeOrder, root.modeIds, modeRow.modeId, -1)
-                        // A click takes no focus, so the focus says the keyboard pressed it.
-                        onClicked: modeRow.step(-1, activeFocus)
-                    }
-                    ShellButton {
-                        id: laterButton
-                        icon: Icons.collapse
-                        variant: "ghost"
-                        compact: true
-                        toolTip: "Later in the switch"
-                        enabledState: Order.canMove(root.modeOrder, root.modeIds, modeRow.modeId, 1)
-                        onClicked: modeRow.step(1, activeFocus)
-                    }
-                }
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            Item { Layout.fillWidth: true }
-            ShellButton {
-                icon: Icons.reset
-                text: "Reset order"
-                compact: true
-                enabledState: root.modeOrder.length > 0
-                onClicked: SettingsService.set("launcher.modeOrder", "")
-            }
-        }
-    }
-
     SettingsSection {
         Layout.fillWidth: true
         title: "Pinned apps"
-        // The start menu's "Pinned" grid is this list too (LauncherService
+        // The start menu's "Pinned" grid is this list (LauncherService
         // .pinnedApps): "Pin to Start" there adds here, and an unpin here
-        // takes the app off Start as well, so the page says so. In front of
-        // the search field they are the one thing on a search surface that
-        // does not compete with the results.
-        hint: "Shown in front of the search field while nothing is typed"
-
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "launcher.showPinned"
-            label: "Show pinned apps"
-            hint: "Right-click an app in the launcher to pin it, or Ctrl+P on the selected one; in the start menu, Pin to Start. At most " + Pinned.LIMIT + "."
-        }
+        // takes the app off Start as well. The launcher pins and marks them
+        // but shows no row of its own since its arranged style went (round
+        // 26), and its switch went with that row.
+        hint: "The start menu's pinned apps. Right-click an app in the launcher to pin it, or Ctrl+P on the selected one; in the start menu, Pin to Start. At most " + Pinned.LIMIT + "."
 
         // A step builds the rows anew (every row is made again) and the
         // button pressed goes with its row, so the keyboard lost its place

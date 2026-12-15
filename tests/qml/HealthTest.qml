@@ -36,29 +36,28 @@ ShellRoot {
 
         // The shell's own.
         const shell = H.shellItems({ reader: { available: true, fingers: 0, pamMissing: true, onCommand: "sudo sed x" },
-                                     vpn: { count: 2, tile: false },
                                      apps: [{ id: "browser", label: "Web browser", current: "", currentName: "" },
                                             { id: "terminal", label: "Terminal", current: "kitty.desktop", currentName: "kitty" },
                                             { id: "files", label: "File manager", current: "gone.desktop", currentName: "" },
                                             { id: "video", label: "Video", current: "" }] })
-        T.eq(shell.map(item => item.id), ["shell:finger", "shell:vpn", "shell:app:browser", "shell:app:files"], "reader, tile and default apps")
-        T.eq(shell.map(item => item.action), ["enrollFinger", "vpnTile", "defaultApps", "defaultApps"], "each with its button")
-        T.eq(shell[1].text, "2 VPN connections but no VPN tile in the control center", "the tile's words")
-        T.eq(shell[2].text, "No default web browser - the keys that open one do nothing", "an app's words")
-        const enrolled = H.shellItems({ reader: { available: true, fingers: 1, pamMissing: true, onCommand: "sudo sed x" }, vpn: { count: 1, tile: true }, apps: [] })
+        T.eq(shell.map(item => item.id), ["shell:finger", "shell:app:browser", "shell:app:files"], "reader and default apps")
+        T.eq(shell.map(item => item.action), ["enrollFinger", "defaultApps", "defaultApps"], "each with its button")
+        T.eq(shell[1].text, "No default web browser - the keys that open one do nothing", "an app's words")
+        const enrolled = H.shellItems({ reader: { available: true, fingers: 1, pamMissing: true, onCommand: "sudo sed x" }, apps: [] })
         T.eq(enrolled.map(item => [item.id, item.command, item.action]), [["shell:pam", "sudo sed x", "lockScreen"]], "a finger without the PAM line")
-        T.eq(H.shellItems({ reader: { available: false, fingers: 0 }, vpn: { count: 0, tile: false }, apps: [] }), [], "nothing to say")
+        T.eq(H.shellItems({ reader: { available: false, fingers: 0 }, apps: [] }), [], "nothing to say")
         T.eq(H.shellItems(null), [], "no state at all")
 
         // One list, the most urgent first, each text once.
         const merged = H.merge([session.items, doctor.items, shell, [session.items[0]]])
-        T.eq(merged.map(item => item.level), ["error", "warn", "warn", "warn", "warn", "warn", "note", "note", "note"], "errors, warnings, notes")
+        T.eq(merged.map(item => item.level), ["error", "warn", "warn", "warn", "warn", "warn", "note", "note"], "errors, warnings, notes")
         T.eq(merged.filter(item => item.text === session.items[0].text).length, 1, "a text once")
         T.eq(merged[1].text, session.items[0].text, "and in their order within a level")
 
         T.eq([H.summary([], false, true), H.summary([], false, false), H.summary([], true, false), H.summary([1], true, false), H.summary([1, 2], true, true)],
              ["Checking the session …", "Not checked yet", "Everything is set up", "1 thing to look at", "2 things to look at"], "the summary")
-        T.eq([H.actionLabel("vpnTile"), H.actionLabel("nope")], ["Add tile", ""], "button words")
+        T.eq([H.actionLabel("defaultApps"), H.actionLabel("vpnTile"), H.actionLabel("nope")], ["Default apps", "", ""],
+             "button words; the VPN tile's is gone (round 26)")
         T.eq([H.levelLabel("error"), H.levelLabel("warn"), H.levelLabel("note")], ["Error", "Warning", "Note"], "level words")
         T.eq([H.due(0, 1000), H.due(1000, 30000), H.due(1000, 70000)], [true, false, true], "at most once a minute")
         T.finish("HealthTest")

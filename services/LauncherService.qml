@@ -8,7 +8,6 @@ import "launcher/Calculator.js" as Calc
 import "launcher/Usage.js" as Usage
 import "launcher/IconLogic.js" as IconLogic
 import "launcher/WebSearch.js" as Web
-import "launcher/ModeOrder.js" as ModeOrder
 import "launcher/Pinned.js" as Pinned
 import "launcher/LaunchLogic.js" as Launch
 import "launcher/WindowClassLogic.js" as WindowClass
@@ -32,8 +31,9 @@ Singleton {
     // The file mode disappears with its setting rather than staying and
     // finding nothing: an option that changes nothing is worse than no option.
     readonly property bool fileSearch: SettingsService.value("launcher.fileSearch")
-    // The order they are declared in, before the user's own is applied.
-    readonly property var allModes: [
+    // The modes Tab steps through, in this order (Settings > Launcher's own
+    // order went with the arranged launcher's mode switch, round 26).
+    readonly property var modes: [
         { id: "apps", prefix: "", label: "Apps", icon: Icons.apps },
         { id: "commands", prefix: ">", label: "Commands", icon: "󰘳" },
         { id: "settings", prefix: "@", label: "Settings", icon: Icons.settings },
@@ -41,24 +41,15 @@ Singleton {
         { id: "web", prefix: "?", label: "Web", icon: "󰖟" },
         { id: "emoji", prefix: ":", label: "Emoji", icon: "󰞅" }
     ].concat(fileSearch ? [{ id: "files", prefix: "/", label: "Files", icon: Icons.folder }] : [])
-    // What the switch shows, in the order Settings > Launcher put them. The
-    // rules a stored order has to survive are in ModeOrder, with their test.
-    readonly property var modes: ModeOrder.apply(SettingsService.value("launcher.modeOrder"), allModes)
-    // "$ command" is a prefix, not one of the switch's modes: a mode there is
-    // a segment more in everyone's switch and a row in Settings > Launcher's
-    // order, for something typed rather than browsed. The field still says
+    // "$ command" is a prefix, not one of the modes Tab steps through: it is
+    // something typed rather than browsed. The field still says
     // what it does (its glyph and "Run …") while the prefix is there.
     readonly property var runMode: ({ id: "run", prefix: Run.PREFIX, label: "Run", icon: "󰆍" })
-    // Where the categories are is a layout question now, not a setting: the
-    // block sits in the sidebar, or in the column as a row of chips, or
-    // nowhere. `Launcher.qml` reads the zone; nothing outside it needs to.
-
 
     // ---- pinned apps -------------------------------------------------------
-    // The one fixed thing in front of a search field that earns its place: what
-    // you want before you type. See services/launcher/Pinned.js.
+    // What you want before you type: the start menu's Pinned grid, pinned
+    // and marked in the launcher's list. See services/launcher/Pinned.js.
     readonly property string pinnedStored: SettingsService.value("launcher.pinned")
-    readonly property bool showPinned: SettingsService.value("launcher.showPinned")
     readonly property var pinnedApps: Pinned.apps(pinnedStored, entries)
     readonly property bool pinnedFull: Pinned.full(pinnedStored)
     readonly property int pinLimit: Pinned.LIMIT

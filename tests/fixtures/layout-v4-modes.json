@@ -17,8 +17,10 @@
         "right": []
       },
       "quick": { "quick": [{ "id": "quick-1", "items": [{ "type": "wifi", "display": "full", "size": "small", "w": 2, "h": 1, "options": {} }] }] },
+      "dashboard": { "dashboard": [{ "id": "dashboard-1", "items": [{ "type": "notes", "display": "full", "size": "small", "w": 1, "h": 3, "options": {} }] }] },
+      "launcher": { "launcher": [{ "id": "launcher-1", "items": [{ "type": "search", "display": "full", "size": "small", "w": 4, "h": 1, "options": {} }] }] },
       "state": {
-        "settings": { "appearance": { "accent": "#123456" } },
+        "settings": { "appearance": { "accent": "#123456" }, "desktop": { "launcherStyle": "grid", "launcherWidth": 900 } },
         "notch": { "collapsed": [{ "id": "notch-1", "items": [{ "type": "clock" }] }], "expanded": [] }
       }
     },

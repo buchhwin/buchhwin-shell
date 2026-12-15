@@ -9,8 +9,8 @@ session's default terminal and file manager (default-apps.py's two lists) and
 the fastfetch configuration (~/.config/fastfetch/config.jsonc + its logo), and
 writes NAME/profile.json, NAME/fastfetch.jsonc and the logo next to it.
 
-What goes in: the profile's desktop (its widgets, which surface it shows, the
-bar, the quick panel, the dashboard and the launcher), its notch, the notch
+What goes in: the profile's desktop (its widgets, the quick panel and the
+dashboard), its notch, the notch
 presets and its lock screen's layout, and every
 setting except what belongs to this machine or this person rather than to the
 look (DROP: at least ProfileLogic.GLOBAL_SETTINGS - where the weather is,
@@ -115,14 +115,14 @@ PERSONAL = {"launcher.searchUrl"}
 CITRIX = re.compile(r"Citrix_")
 # The fields of a layout profile that are its desktop (LayoutLogic.DESKTOP_KEYS),
 # written at the top of profile.json as they are at the top of the profile.
-DESKTOP = ("widgets", "groups", "screens", "quick", "dashboard", "launcher")
+DESKTOP = ("widgets", "groups", "screens", "quick", "dashboard")
 # The version of profile.json's own shape: 2 since the desktop is flat
 # (round 20); 1 carried five modes of it. (LayoutLogic.BUILTIN_PROFILE_VERSION)
 PROFILE_VERSION = 2
 # The layout.json version this export reads (config/migrations/Migrations.js
 # CURRENT_VERSION): an older file still carries what the shell migrates away
 # the next time it starts - five modes per profile before v4, the desktop
-# mode and the bar before v5.
+# mode, the bar and the launcher's blocks before v5.
 LAYOUT_VERSION = 5
 
 COORDINATE = re.compile(r"[-+]?\d{1,3}\.\d{3,}\s*[,;]\s*[-+]?\d{1,3}\.\d{3,}")

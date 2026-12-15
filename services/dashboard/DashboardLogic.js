@@ -1,18 +1,16 @@
 .pragma library
 .import "../arrange/FitLogic.js" as Fit
 
-// The cards the dashboard can show, for the picker and for the labels in its
-// edit mode. The cards themselves live in shell/dashboard/DashboardPanel.qml;
-// this is only what they are called, what they look like in a list, and how
-// big they start.
+// The cards the dashboard can show: what they are called and how big they
+// start. The cards themselves live in shell/dashboard/DashboardPanel.qml, and
+// which of them a profile shows is its stored list (fixed since round 26; the
+// picker and the edit mode went then).
 //
-// A card that has nothing to show hides itself. That is not the same as being
-// removed here, which is the user saying they never want to see it.
+// A card that has nothing to show hides itself.
 //
 // Deliberately its own table rather than the control center's: `clock` here is
 // a large time over a long date, not a pill, and the two surfaces have
-// different ids for different things. They share the model and the picker,
-// not the list.
+// different ids for different things. They share the model, not the list.
 
 // A row is `Metrics.dashboardGridUnit` and a layout file clamps every cell to
 // six of them, so nothing here may start above six - a start size that cannot
@@ -61,8 +59,8 @@ function icon(type) {
 }
 
 // How big a card starts: `w` columns wide and `h` rows tall in the dashboard's
-// grid. Both are the user's from then on - a corner is dragged - so this is
-// only where a card begins, and it begins roughly where it used to sit.
+// grid. A stored list carries its own sizes, so this is only where a card
+// begins (LayoutLogic.defaultDashboard).
 function size(type) {
     const found = entry(type)
     // Anything not in the table is a desktop widget the dashboard accepts.
@@ -89,10 +87,4 @@ function shownSize(type, w, h) {
 
 function isKnown(type) {
     return entry(type) !== null
-}
-
-// What the picker offers: everything that is not on the dashboard already.
-function missing(types) {
-    const shown = types || []
-    return catalogue.filter(card => shown.indexOf(card.type) < 0)
 }

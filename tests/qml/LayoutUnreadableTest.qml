@@ -37,7 +37,7 @@ ShellRoot {
             T.ok(LayoutService.readOnlyReason.indexOf("layout.json cannot be read") === 0,
                  "and says why (" + LayoutService.readOnlyReason + ")")
             T.eq(LayoutService.layoutWasEmpty, false, "a file that is there is not a missing one")
-            T.eq(LayoutService.quickReset(), false, "an edit is refused")
+            T.eq(LayoutService.dockPin("firefox.desktop"), false, "an edit is refused")
             T.eq(LayoutService.pendingText, "", "and nothing is queued for the file")
             untouched.start()
         }
@@ -90,7 +90,7 @@ ShellRoot {
             stop()
             T.eq([LayoutService.readOnly, LayoutService.readOnlyReason], [false, ""],
                  "the watch reads the file once it can be read, and the layout can be changed again")
-            T.eq(LayoutService.quickReset(), true, "an edit after that is taken")
+            T.eq(LayoutService.dockPin("firefox.desktop"), true, "an edit after that is taken")
             T.finish("LayoutUnreadable")
         }
     }

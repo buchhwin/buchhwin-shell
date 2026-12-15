@@ -256,19 +256,6 @@ ShellRoot {
         function toggle(): void { PanelService.toggle("launcher") }
         function open(): void { PanelService.open("launcher") }
         function close(): void { PanelService.close("launcher") }
-        // Arranging its blocks, the same as the pencil in its header. A nested
-        // session cannot click one, and a drag is over before a screenshot can
-        // catch it.
-        function arrange(on: bool): void { LayoutService.launcherEditing = on }
-        // The grid as the layout file holds it and where every block is
-        // resting, the way `controlCenter rects` and `dashboard rects` do it.
-        // A drag is over before a screenshot can catch it.
-        function blocks(): string {
-            return JSON.stringify({ editing: LayoutService.launcherEditing,
-                                    blocks: LayoutService.launcherItems,
-                                    cells: LayoutService.launcherCells,
-                                    choices: LayoutService.launcherChoices() })
-        }
         // Opened with TEXT typed, as if it had been: a nested session can
         // show a query's rows in a screenshot without a keyboard.
         function search(text: string): void { PanelService.open("launcher", { query: text }) }
@@ -299,16 +286,6 @@ ShellRoot {
                                                                               Metrics.hotCornerSize, Metrics.screenMargin))
         }
         function close(): void { PanelService.close("controlCenter") }
-        // Arranging the tiles, the same as the pencil in the header.
-        function arrange(on: bool): void { LayoutService.quickEditing = on }
-        // Where the tiles are resting in the grid, so a test can check where a
-        // drag actually put one instead of trusting the list order. Layout ids
-        // and rectangles only - the shell's own words for its own parts.
-        function rects(): string { return JSON.stringify(LayoutService.quickCells) }
-        // A tile from the picker's catalogue onto the active mode's panel, as
-        // the picker adds it (false for a type it does not know): a nested
-        // check reaches a tile that is in nobody's layout yet this way.
-        function addTile(type: string): bool { return LayoutService.quickAdd(type) }
     }
 
     IpcHandler {
@@ -413,15 +390,8 @@ ShellRoot {
         id: dashboardIpc
         target: "dashboard"
         function toggle(): void { PanelService.toggle("dashboard") }
-        // Arranging the cards, the same as the pencil in its header, and where
-        // they are resting in the grid - a drag is over before a screenshot
-        // can catch it.
-        function arrange(on: bool): void { LayoutService.dashboardEditing = on }
-        function rects(): string { return JSON.stringify(LayoutService.dashboardCells) }
-        // A card onto the dashboard of the mode in use, as the picker adds it
-        // ("worldClock", "notes", a widget type); and which cards it has, and
-        // how many places the world clock shows (not which).
-        function add(type: string): bool { return LayoutService.dashboardAdd(type) }
+        // Which cards it has, and how many places the world clock shows (not
+        // which).
         function get(): string {
             return JSON.stringify({ cards: LayoutService.dashboardTypes,
                                     worldClocks: String(SettingsService.value("desktop.worldClocks") || "").split(",")

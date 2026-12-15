@@ -152,6 +152,22 @@ ShellRoot {
                  profile.id + " carries none of the automatic mode's settings")
             T.ok(L.sanitizeBuiltinProfile(profile, profile.id) !== null, profile.id + " reads as a built-in profile")
         }
+        // Round 26 (stage B3): what the control center, the dashboard and the
+        // lock screen show is fixed, and a profile without a list - a new one,
+        // a file that lost it - starts from the code's, which is the Default
+        // profile's. The arranged launcher's blocks are gone with its style.
+        const plainItems = list => list.map(item => [item.type, item.w, item.h])
+        T.eq(plainItems(L.quickItems(L.defaultQuick())), plainItems(L.quickItems(L.sanitizeQuick(rawDefault.quick))),
+             "a fresh control center is the Default profile's")
+        T.eq(plainItems(L.dashboardItems(L.defaultDashboard())), plainItems(L.dashboardItems(L.sanitizeDashboard(rawDefault.dashboard))),
+             "a fresh dashboard is the Default profile's")
+        T.eq(plainItems(L.lockItems(L.defaultLock())), plainItems(L.lockItems(L.sanitizeLock(rawDefault.lock))),
+             "a fresh lock screen is the Default profile's")
+        T.eq([raw, rawDefault, rawNothing].filter(profile => profile.launcher !== undefined
+                 || ["launcherStyle", "launcherWidth", "launcherHeight"].some(key => profile.settings.desktop[key] !== undefined)
+                 || ["modeOrder", "showPinned"].some(key => profile.settings.launcher[key] !== undefined)).map(profile => profile.id), [],
+             "no shipped profile carries the arranged launcher's blocks or settings")
+
         // ---- the Nothing profile (round 19) ----------------------------------
         const nothing = L.sanitizeBuiltinProfile(rawNothing, "nothing")
         T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")

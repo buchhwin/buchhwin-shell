@@ -3,13 +3,12 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "LayoutLogic.js" as Logic
-import "launcher/LauncherCatalogue.js" as LauncherCatalogue
 import "settings/ScopeLogic.js" as Scope
 import "../config/migrations/Migrations.js" as Migrations
 
 // Desktop widget layout (layout.json, schema v5). A **profile** holds a whole
-// desktop - widgets and groups per monitor, the quick panel, the dashboard
-// and the launcher - and the rest of what is set with it in its state. Until
+// desktop - widgets and groups per monitor, the quick panel and the
+// dashboard - and the rest of what is set with it in its state. Until
 // round 20 it held five modes of these (config/migrations/v3_to_v4.js);
 // ProfileLogic says which settings a profile keeps. The notch is the one
 // surface at the top of every desktop since round 26 (v4_to_v5.js).
@@ -183,12 +182,7 @@ Singleton {
         return true
     }
 
-    // ---- quick settings ---------------------------------------------------
-    // The control center's tiles, on the same model as the bar. They are
-    // edited inside the control center itself rather than in the layout
-    // editor: the editor is a full-screen surface with exclusive keyboard
-    // focus, and so is the control center - two of them at once is the trap
-    // that keeps Alt+Tab out of the panel system.
+    // ---- the notch ----------------------------------------------------------
     // The notch's two lists. Outside the desktop, because there is one notch
     // in use - the rest of its options are in settings.json, which
     // cannot hold a list at all (see the note in LayoutLogic). This is the
@@ -282,142 +276,25 @@ Singleton {
 
     // The lock screen's grid. Outside the desktop like the notch (and kept in a
     // profile's state like it): there is one lock screen whatever the desktop
-    // mode says about monitors. The lock screen itself is another process and
-    // only ever reads this file; it is arranged in Settings, on a preview,
-    // because editing a surface whose whole job is to be modal is a trap.
+    // says about monitors. The lock screen itself is another process and only
+    // ever reads this file. What it shows is the stored list, fixed since
+    // round 26 (stage B3): the arrangement in Settings is gone.
     readonly property var lockLayout: config.lock || Logic.defaultLock()
     readonly property var lockTypes: Logic.lockTypes(lockLayout)
     readonly property var lockItems: Logic.lockItems(lockLayout)
 
-    function changeLockLayout(operation) {
-        if (readOnly) return false
-        const args = Array.prototype.slice.call(arguments, 1)
-        beginChange()
-        mutate((desktop, next) => {
-            next.lock = operation.apply(null, [next.lock || Logic.defaultLock()].concat(args))
-        })
-        save()
-        return true
-    }
-    function lockMoveTo(id, index) { return changeLockLayout(Logic.moveLockItemTo, id, index) }
-    function lockRemove(id) { return changeLockLayout(Logic.removeLockItem, id) }
-    function lockSetSize(id, w, h) { return changeLockLayout(Logic.setLockItemSize, id, w, h) }
-    function lockAdd(type) { return changeLockLayout(Logic.addLockItem, type) }
-    function lockResetLayout() { return changeLockLayout(() => Logic.defaultLock()) }
-
+    // The control center's tiles and the dashboard's cards: the active
+    // profile's stored lists, read only since round 26 (stage B3) - the
+    // panels' arrange modes, pickers and grips are gone. The panels' sizes
+    // stay what settings.json says (desktop.quickWidth/Height,
+    // desktop.dashboardWidth/Height).
     readonly property var quick: activeDesktop().quick || Logic.defaultQuick()
     readonly property var quickTypes: Logic.quickTypes(quick)
     readonly property var quickItems: Logic.quickItems(quick)
-    property bool quickEditing: false
 
-    function changeQuick(operation) {
-        if (readOnly) return false
-        const args = Array.prototype.slice.call(arguments, 1)
-        beginChange()
-        mutate(desktop => { desktop.quick = operation.apply(null, [desktop.quick || Logic.defaultQuick()].concat(args)) })
-        save()
-        return true
-    }
-
-    function quickMoveTo(tileId, index) { return changeQuick(Logic.moveQuickTileTo, tileId, index) }
-    function quickSetSize(tileId, w, h) { return changeQuick(Logic.setQuickTileSize, tileId, w, h) }
-    function quickRemove(tileId) { return changeQuick(Logic.removeQuickTile, tileId) }
-    function quickAdd(type) {
-        if (WidgetRegistry.isDockOnly(type)) return false
-        return changeQuick(Logic.addQuickTile, type, isKnownType)
-    }
-    function quickReset() { return changeQuick(() => Logic.defaultQuick()) }
-
-    // ---- the dashboard ------------------------------------------------------
-    // The same surface as the control center's tiles, with its own catalogue:
-    // one zone, one card per pill, each carrying its own grid size.
     readonly property var dashboard: activeDesktop().dashboard || Logic.defaultDashboard()
     readonly property var dashboardTypes: Logic.dashboardTypes(dashboard)
     readonly property var dashboardItems: Logic.dashboardItems(dashboard)
-    property bool dashboardEditing: false
-
-    function changeDashboard(operation) {
-        if (readOnly) return false
-        const args = Array.prototype.slice.call(arguments, 1)
-        beginChange()
-        mutate(desktop => { desktop.dashboard = operation.apply(null, [desktop.dashboard || Logic.defaultDashboard()].concat(args)) })
-        save()
-        return true
-    }
-
-    function dashboardMoveTo(cardId, index) { return changeDashboard(Logic.moveDashboardCardTo, cardId, index) }
-    function dashboardSetSize(cardId, w, h) { return changeDashboard(Logic.setDashboardCardSize, cardId, w, h) }
-    function dashboardRemove(cardId) { return changeDashboard(Logic.removeDashboardCard, cardId) }
-    function dashboardAdd(type) {
-        if (WidgetRegistry.isDockOnly(type)) return false
-        return changeDashboard(Logic.addDashboardCard, type, isKnownType)
-    }
-    function dashboardReset() { return changeDashboard(() => Logic.defaultDashboard()) }
-
-    // ---- the launcher -------------------------------------------------------
-    // The same surface as the control center's tiles and the dashboard's
-    // cards, with its own catalogue: one zone, one block per pill, each
-    // carrying its own size in a grid of four columns and eight rows. The
-    // difference is that a row is an eighth of the card rather than a fixed
-    // height, so the result list reaches the bottom of whatever size the
-    // window was dragged to - see `LauncherCatalogue`.
-    readonly property var launcher: activeDesktop().launcher || Logic.defaultLauncher()
-    readonly property var launcherTypes: Logic.launcherTypes(launcher)
-    readonly property var launcherItems: Logic.launcherItems(launcher)
-    property bool launcherEditing: false
-
-    function changeLauncher(operation) {
-        if (readOnly) return false
-        const args = Array.prototype.slice.call(arguments, 1)
-        beginChange()
-        mutate(desktop => { desktop.launcher = operation.apply(null, [desktop.launcher || Logic.defaultLauncher()].concat(args)) })
-        save()
-        return true
-    }
-
-    function launcherMoveTo(id, index) { return changeLauncher(Logic.moveLauncherBlockTo, id, index) }
-    function launcherSetSize(id, w, h) { return changeLauncher(Logic.setLauncherBlockSize, id, w, h) }
-    function launcherRemove(id) { return changeLauncher(Logic.removeLauncherBlock, id) }
-    function launcherAdd(type) { return changeLauncher(Logic.addLauncherBlock, type) }
-    function launcherReset() { return changeLauncher(() => Logic.defaultLauncher()) }
-
-    function launcherLabel(type) { return LauncherCatalogue.label(type) }
-    function launcherMinSize(type) { return Logic.launcherBlockMinSize(type) }
-    // What the picker offers - the blocks that are not on the launcher. No
-    // widgets here, unlike the dashboard: a search surface is at heart its
-    // result list, and a grid of widgets on one is a result list two rows high.
-    function launcherChoices() { return LauncherCatalogue.missing(launcherTypes) }
-
-    // Its own size, the way the control center keeps its own.
-    function dashboardResize(width, height) {
-        if (readOnly) return false
-        const w = Math.round(width)
-        const h = Math.round(height)
-        if (SettingsService.value("desktop.dashboardWidth") === w
-                && SettingsService.value("desktop.dashboardHeight") === h) return false
-        beginChange()
-        SettingsService.setAll({ "desktop.dashboardWidth": w, "desktop.dashboardHeight": h })
-        return true
-    }
-
-    // The panel's own size. It lives in settings.json rather than in the
-    // layout file, so it takes an undo step of its own the way the notch's
-    // size does - the Undo button sits in the very same row as the grip, and
-    // it used to be the one thing in the arrange mode it could not reach.
-    //
-    // It writes nothing when nothing changed: the grip seeded its drag from
-    // the card as it was clamped at that moment, so on a narrower screen one
-    // click on it silently rewrote the stored size down to what fitted.
-    function quickResize(width, height) {
-        if (readOnly) return false
-        const w = Math.round(width)
-        const h = Math.round(height)
-        if (SettingsService.value("desktop.quickWidth") === w
-                && SettingsService.value("desktop.quickHeight") === h) return false
-        beginChange()
-        SettingsService.setAll({ "desktop.quickWidth": w, "desktop.quickHeight": h })
-        return true
-    }
 
     function defaultDisplay(type) {
         const entry = WidgetRegistry.type(type)
@@ -470,23 +347,6 @@ Singleton {
 
     function isKnownType(type) {
         return WidgetRegistry.isAvailable(type)
-    }
-
-    // What a tile surface offers beside its own catalogue: every desktop
-    // widget, the way the notch already does. The list is built here and not
-    // in the catalogues, because the registry is a QML singleton and those are
-    // plain libraries.
-    //
-    // `own` is the surface's own entries, already filtered to what is not on
-    // it; `taken` is every type it carries, so a widget already placed is not
-    // offered twice. The dock's own pieces are not offered (availableTypes).
-    function widgetChoices(taken) {
-        return WidgetRegistry.availableTypes()
-            .filter(widget => (taken || []).indexOf(widget.name) < 0)
-            .map(widget => ({ type: widget.name, label: widget.label, icon: widget.icon }))
-    }
-    function tileChoices(own, taken) {
-        return (own || []).concat(widgetChoices(taken))
     }
 
     function placementIds(screenName, includeHidden) {
@@ -726,11 +586,11 @@ Singleton {
                                       "notch.expandedWidth", "notch.expandedHeight",
                                       "notch.bodyRadius", "notch.bodyPadding", "notch.dockDuplicates",
                                       "notch.overviewStyle", "notch.places"]
-    // Every setting an undo step carries along. The notch's options are edited
-    // in the layout editor and the control center's size on the panel itself;
-    // both have an undo within reach and both have to reach these.
-    readonly property var undoKeys: notchKeys.concat(["desktop.quickWidth", "desktop.quickHeight",
-                                                      "desktop.dashboardWidth", "desktop.dashboardHeight"])
+    // Every setting an undo step carries along: the notch's options, edited
+    // in the layout editor with an undo within reach. (The control center's
+    // and the dashboard's sizes were carried too while their grips took undo
+    // steps, until round 26.)
+    readonly property var undoKeys: notchKeys
 
     function notchSnapshot() {
         const values = {}
@@ -1604,33 +1464,6 @@ Singleton {
 
     function surfaceRect(screenName, key) {
         return surfaceRects[screenName + "/" + key] || null
-    }
-
-    // Where the control center's tiles are resting, in the grid's own
-    // coordinates. A drag cannot be screenshotted - it is over before a
-    // screenshot can catch it - so this is how a test asks where a tile
-    // really landed rather than believing that it did. Reported while the
-    // panel is open and dropped when it closes; the resting cells, never an
-    // item's own animated x and y.
-    property var quickCells: ({})
-    function reportQuickCells(cells) {
-        if (JSON.stringify(quickCells) === JSON.stringify(cells)) return
-        quickCells = cells || ({})
-    }
-
-    // The same, for the dashboard's cards.
-    property var dashboardCells: ({})
-    function reportDashboardCells(cells) {
-        if (JSON.stringify(dashboardCells) === JSON.stringify(cells)) return
-        dashboardCells = cells || ({})
-    }
-
-    // And for the launcher's blocks, the way the other two report theirs: a
-    // drag is over before a screenshot can catch it.
-    property var launcherCells: ({})
-    function reportLauncherCells(cells) {
-        if (JSON.stringify(launcherCells) === JSON.stringify(cells)) return
-        launcherCells = cells || ({})
     }
 
     Connections {

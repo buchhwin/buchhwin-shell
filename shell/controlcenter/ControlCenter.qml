@@ -11,18 +11,17 @@ import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // Super+O control center: quick tiles, sliders, media, audio and status chips
 // with detail pages for network, Bluetooth, audio, DND, power, drives and tray.
-// The arrange button in the header arranges the tiles in place (see
-// OverviewPage).
+// Which tiles it shows is the active profile's (see OverviewPage).
 ShellPanel {
     id: root
     keyNavigation: true
     panelId: "controlCenter"
     placement: "top-right"
-    // The panel's own size is dragged from its corner while the tiles are
-    // being arranged, the way the notch's overview is. Both ends are real
-    // clamps: the panel can neither grow past the room below its own top edge,
-    // which took the grip out of reach with it, nor shrink to a height at
-    // which its body computed to nothing.
+    // The panel's own size is the one settings.json keeps (desktop.quickWidth
+    // and quickHeight; 0 is its designed size). It was dragged from its
+    // corner while the tiles were arranged, until round 26. Both ends are
+    // real clamps: the panel can neither grow past the room below its own top
+    // edge nor shrink to a height at which its body computed to nothing.
     readonly property real minPanelHeight: header.height + Metrics.quickGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.controlCenterMinWidth,
@@ -33,17 +32,9 @@ ShellPanel {
     readonly property var box: Arrange.panelBox(SettingsService.value("desktop.quickWidth"),
                                               SettingsService.value("desktop.quickHeight"),
                                               sizeBounds)
-    // While the grip is being pulled the card takes the size under the hand,
-    // so the panel resizes live and the tiles reflow as it goes; the release
-    // is only when it is written down.
-    // The grip and the drag live in ShellPanel; this says when the grip is
-    // reachable and where the result goes.
-    resizable: true
     // Its pages differ in height; the surface stays put while they switch
     // (see ShellPanel.stableSurfaceHeight).
     stableSurfaceHeight: true
-    gripShown: LayoutService.quickEditing && root.page.length === 0 && !root.corner
-    onResized: (width, height) => LayoutService.quickResize(width, height)
     // Opened from the hot corner (ScreenCorners, round 21): at the bottom
     // right in one column - its narrowest width, which the tile grid lays out
     // in one column of itself - out of the corner rather than the notch or a
@@ -52,11 +43,11 @@ ShellPanel {
     readonly property bool corner: openArgs.corner === true
     outOfNotch: !corner
     scrimColor: corner ? "transparent" : Colors.scrim
-    cardWidth: corner ? Metrics.quickCornerWidth : sizing ? dragWidth : box.width
-    // The dragged height belongs to the overview. Every detail page used to
+    cardWidth: corner ? Metrics.quickCornerWidth : box.width
+    // The stored height belongs to the overview. Every detail page used to
     // inherit it, so a short page left a dead area and a panel shrunk to fit
     // eight tiles had permanently shrunk the network page's scroll region.
-    cardHeight: page.length || corner ? -1 : sizing ? dragHeight : box.height
+    cardHeight: page.length || corner ? -1 : box.height
     property string page: ""
     // The overview is kept once it has been built. It was most of what an
     // open cost - some 1600 objects made in the open's own turn, before the
@@ -105,20 +96,10 @@ ShellPanel {
             MprisService.trackers = Math.max(0, MprisService.trackers - 1)
         }
     }
-    // Arranging belongs to the overview. With the overview destroyed on the
-    // way to a detail page that ended it by itself; kept, it is ended here.
-    onPageChanged: if (page.length) LayoutService.quickEditing = false
     // The page is let go once the panel is really gone, not when it starts to
     // close: the card is still drawn through the close animation, so clearing
     // it any earlier flashes the overview page back for those frames.
-    onShownChanged: if (!shown) {
-        page = ""
-        LayoutService.quickEditing = false
-        // A dropped pointer grab never releases the grip, and the flag used to
-        // survive the panel closing - the card then reopened pinned to a drag
-        // size nobody was dragging any more.
-        sizing = false
-    }
+    onShownChanged: if (!shown) page = ""
     Connections {
         target: PanelService
         function onArgsChanged() { if (root.wanted) root.page = PanelService.args.page || "" }
@@ -139,10 +120,6 @@ ShellPanel {
         return true
     }
 
-    // The grip that sizes the panel, on the corner that grows: the card is
-    // anchored top right, so its bottom left is the one that moves. On the
-    // overlay rather than in the card, which clips. Only on the overview,
-    // because only the overview keeps a dragged height.
     ColumnLayout {
         width: parent.width
         spacing: Metrics.panelGap
@@ -203,23 +180,14 @@ ShellPanel {
                 BatteryIcon { size: Metrics.iconMd }
             }
             // The bar's own glyph for the background apps (WidgetRegistry's
-            // "tray"): the 3x3 dots beside the arrange button's 2x2 read as
-            // one thing twice.
+            // "tray"): 3x3 dots, where the arrange button beside it had 2x2
+            // until round 26 and the two read as one thing twice.
             ShellButton {
                 focusOnTab: false
                 visible: root.page.length === 0 && TrayService.items.length > 0
                 icon: "󰍜"; variant: "ghost"; iconSize: Metrics.iconMd
                 toolTip: "Background apps"
                 onClicked: root.page = "tray"
-            }
-            ShellButton {
-                focusOnTab: false
-                visible: root.page.length === 0 && !root.corner
-                icon: Icons.arrange
-                variant: LayoutService.quickEditing ? "accent" : "ghost"
-                iconSize: Metrics.iconMd
-                toolTip: LayoutService.quickEditing ? "Done arranging" : "Arrange tiles"
-                onClicked: LayoutService.quickEditing = !LayoutService.quickEditing
             }
             // On a detail page, the Settings page of that page (the Power
             // page's own "Power settings" button opens the same); on the
@@ -237,10 +205,9 @@ ShellPanel {
         }
 
         // The panel caps its own height and clips, so the pages scroll rather
-        // than running off the bottom of the screen. With every tile back on
-        // the panel - which arranging invites - they no longer fit. A panel
-        // dragged to a height is capped by that instead: what does not fit
-        // scrolls, rather than being hidden behind a page nobody knows about.
+        // than running off the bottom of the screen. A panel with a stored
+        // height is capped by that instead: what does not fit scrolls, rather
+        // than being hidden behind a page nobody knows about.
         ScrollList {
             Layout.fillWidth: true
             card: false

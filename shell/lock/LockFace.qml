@@ -106,9 +106,9 @@ Item {
         anchors.fill: parent
 
 
-        // What the user arranged, above the login block. A grid like the
-        // notch's and the dashboard's, on the same ArrangeArea - but never
-        // dragged here: it is arranged in Settings, on a preview.
+        // The profile's stored list, above the login block. A grid like the
+        // notch's and the dashboard's, on the same ArrangeArea - never
+        // dragged (fixed since round 26).
         //
         // The whole grid yields to the login block when it comes to the
         // centre, which is the rule the media pill used to carry on its own.

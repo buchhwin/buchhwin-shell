@@ -11,8 +11,8 @@ ShellRoot {
     // modes. The v2 steps are in ProfileLevelTest; v3 to v4 and its
     // acceptance test - every profile keeps the desktop of the mode it was
     // in, and nothing but the modes goes - are here, and so is v4 to v5:
-    // the desktop mode and the bar go, the notch is every profile's
-    // (round 26).
+    // the desktop mode, the bar and the arranged launcher go, the notch is
+    // every profile's (round 26).
     function desktop(config, name) { return Logic.desktopOf(config, name || "default") }
 
     FileView { id: legacy; path: Qt.resolvedUrl("../fixtures/layout-v1-legacy-clock.json").toString().replace("file://", ""); blockLoading: true }
@@ -138,7 +138,7 @@ ShellRoot {
         T.eq(migrated.activeProfile, "default", "the profile in use stays the profile in use")
         T.eq(Logic.sanitize(chained.config), migrated, "and v4 to v5 changes nothing else of it")
 
-        // ---- v4 to v5: the desktop mode and the bar go (round 26) ----------
+        // ---- v4 to v5: the desktop mode, the bar and the launcher's blocks go (round 26)
         const fourBefore = JSON.parse(v4.text())
         const five = Migrations.migrate(v4.text())
         T.ok(five.ok && five.changed && !five.readOnly, "a v4 layout migrates")
@@ -152,6 +152,15 @@ ShellRoot {
         T.eq([kept5("test").widgets.map(widget => [widget.id, widget.visible, widget.x]), kept5("test").screens],
              [[["date-DP-1", false, 0.1]], ["DP-1", "HDMI-A-1"]], "the profile that showed the bar keeps its widgets and screens")
         T.eq(kept5("default").quick, Logic.sanitizeQuick(fourBefore.profiles.default.quick), "the quick panel stays")
+        // The arrangement editors went with it (stage B3): what the panels
+        // show is the stored list, read only, so it stays; the arranged
+        // launcher's blocks are read by nothing and go.
+        T.eq(kept5("default").dashboard, Logic.sanitizeDashboard(fourBefore.profiles.default.dashboard), "the dashboard's cards stay")
+        T.ok(Object.keys(five.config.profiles).every(name => five.config.profiles[name].launcher === undefined)
+             && six.profiles.default.launcher === undefined, "the launcher's blocks go")
+        const stateDesktop = six.profiles.default.state.settings.desktop || {}
+        T.eq([stateDesktop.launcherStyle, stateDesktop.launcherWidth], [undefined, undefined],
+             "and a state's launcher style and size settings go as the state is read (RemovedLogic)")
         T.eq(five.config.profiles.default.state, fourBefore.profiles.default.state, "a profile's state stays as it was")
         T.eq([five.config.profiles.default.label, five.config.profiles.default.builtin, five.config.profiles.test.label],
              ["Default", "default", "Test"], "labels and built-in ids stay")

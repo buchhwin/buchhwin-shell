@@ -253,36 +253,6 @@
       }
     ]
   },
-  "launcher": {
-    "launcher": [
-      {
-        "id": "launcher-1",
-        "items": [
-          {
-            "type": "search",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 1,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "launcher-5",
-        "items": [
-          {
-            "type": "results",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 7,
-            "options": {}
-          }
-        ]
-      }
-    ]
-  },
   "notch": {
     "collapsed": [
       {
@@ -498,10 +468,7 @@
       "quickWidth": 0,
       "quickHeight": 0,
       "dashboardWidth": 0,
-      "dashboardHeight": 0,
-      "launcherWidth": 588,
-      "launcherStyle": "simple",
-      "launcherHeight": 502
+      "dashboardHeight": 0
     },
     "notch": {
       "reserve": true,
@@ -569,9 +536,7 @@
       "fileSearch": true,
       "searchEngine": "startpage",
       "searchUrl": "",
-      "modeOrder": "",
       "pinned": "",
-      "showPinned": false,
       "windows": true,
       "codeFolders": true,
       "recentFiles": true,

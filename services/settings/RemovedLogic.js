@@ -3,7 +3,8 @@
 // Settings of features the shell no longer has - the assistant, the share
 // picker, screen recording, the session apps and the terminal page's
 // generated prompt and kitty look (round 19), the automatic mode switching
-// (round 20), the rows Settings lost in round 23 - are dropped from
+// (round 20), the rows Settings lost in round 23, the arranged launcher
+// (round 26) - are dropped from
 // settings.json and from a profile's stored state as they are read
 // (LayoutLogic.migrateSettings; a stored state also as layout.json is
 // sanitized, LayoutLogic.sanitizeProfileState, so it is written back without
@@ -49,7 +50,12 @@ var REMOVED = ["lock.showAvatar", "notch.clickAction", "notch.displayOsd", "notc
                "launcher.categories", "appearance.animationSpeed", "notch.eventCount",
                "notifications.dndTomorrowHour", "notifications.fullscreenElsewhere", "updates.coreCheck",
                "updates.whatsNew", "weather.refreshMinutes", "clipboard.maxItems", "audio", "input.browserScroll",
-               "windows"]
+               "windows",
+               // Round 26: the arranged launcher is gone - its style, its
+               // dragged size, the order of its mode switch and the switch
+               // for its row of pinned apps with it.
+               "desktop.launcherStyle", "desktop.launcherWidth", "desktop.launcherHeight", "launcher.modeOrder",
+               "launcher.showPinned"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

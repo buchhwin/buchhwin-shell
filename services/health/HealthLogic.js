@@ -2,8 +2,7 @@
 
 // Settings > About's Health: what scripts/session-check.sh --json and
 // scripts/doctor.sh --json found, and what the shell itself knows to be left
-// to do (a reader with no finger, a VPN without its tile, a default app
-// missing), as one list of things to look at - each with a command to copy
+// to do (a reader with no finger, a default app missing), as one list of things to look at - each with a command to copy
 // for the steps that need sudo, or a button for the ones that are the
 // user's own. Pure; unit tested in tests/qml/HealthTest.qml.
 
@@ -13,7 +12,6 @@ var LEVEL_RANK = { "error": 0, "warn": 1, "note": 2 }
 var ACTIONS = {
     "restartShell": "Restart shell",
     "enrollFinger": "Enroll finger",
-    "vpnTile": "Add tile",
     "defaultApps": "Default apps",
     "lockScreen": "Lock screen"
 }
@@ -76,7 +74,9 @@ function parseLines(text, source) {
 }
 
 // What the shell knows: state = { reader: { available, fingers, pamMissing,
-// onCommand }, vpn: { count, tile }, apps: DefaultAppsService.categories }.
+// onCommand }, apps: DefaultAppsService.categories }. (A VPN without the
+// control center's VPN tile was one, with a button that added the tile,
+// until round 26: what the control center shows is fixed now.)
 function shellItems(state) {
     const items = []
     const reader = state && state.reader
@@ -85,10 +85,6 @@ function shellItems(state) {
     if (reader && reader.available && reader.fingers > 0 && reader.pamMissing)
         items.push(item("warn", "A finger is enrolled, but the reader is not in the lock screen's PAM file yet, so the lock asks for the password only",
                         reader.onCommand, "lockScreen", "Fingerprint", "shell:pam"))
-    const vpn = state && state.vpn
-    if (vpn && vpn.count > 0 && !vpn.tile)
-        items.push(item("note", (vpn.count === 1 ? "A VPN connection" : vpn.count + " VPN connections")
-                        + " but no VPN tile in the control center", "", "vpnTile", "Control center", "shell:vpn"))
     for (const category of (state && state.apps) || []) {
         if (!category || CORE_APPS.indexOf(category.id) < 0) continue
         if (typeof category.current === "string" && category.current.length && category.currentName) continue

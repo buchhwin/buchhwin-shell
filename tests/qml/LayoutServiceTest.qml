@@ -7,8 +7,9 @@ import "../../services/LayoutLogic.js" as L
 
 // LayoutService itself, against the runner's sandboxed XDG_CONFIG_HOME: a
 // missing layout.json loads as an empty, writable layout; two edits in one
-// turn of the event loop (two quick tiles removed) are one pending text and
-// one write; and the write lands in layout.json with both. The load is asynchronous (the file is
+// turn of the event loop (two quick tiles removed, as an undo or a profile's
+// list would change them - the panel's own arrange mode went in round 26) are
+// one pending text and one write; and the write lands in layout.json with both. The load is asynchronous (the file is
 // missing, and `loadFailed` is what loads the empty layout), so it is polled
 // for rather than assumed - and so is the write, which is a zero-interval
 // Timer and an asynchronous file operation away. Then the placement reports:
@@ -74,10 +75,22 @@ ShellRoot {
         const quick = document.profiles[LayoutService.activeProfile].quick
         return quick ? quick.quick.map(tile => tile.id) : null
     }
-    // A quick tile moved one place on: an edit of the desktop in use that
-    // changes something every time.
+    // An edit of the desktop in use the way an editor makes one: a step, the
+    // change, the write. The control center's tiles are the desktop's plainest
+    // list; nothing in the shell edits them since round 26, which is what
+    // makes them a clean probe of the machinery here.
+    function editQuick(change) {
+        LayoutService.beginChange()
+        const done = LayoutService.mutate(desktop => {
+            desktop.quick = { quick: change(desktop.quick.quick.slice()) }
+        })
+        LayoutService.save()
+        return done
+    }
+    function removeQuick(id) { return editQuick(tiles => tiles.filter(tile => tile.id !== id)) }
+    // A quick tile moved one place on: changes something every time.
     function moveQuick() {
-        return LayoutService.quickMoveTo(LayoutService.quick.quick[0].id, 1)
+        return editQuick(tiles => tiles.slice(1, 2).concat(tiles.slice(0, 1), tiles.slice(2)))
     }
 
     Timer {
@@ -97,8 +110,8 @@ ShellRoot {
             const ids = LayoutService.quick.quick.map(tile => tile.id)
             T.ok(ids.length > 3, "the control center has tiles to remove: " + ids)
             root.removed = ids.slice(0, 2)
-            T.eq(LayoutService.quickRemove(root.removed[0]), true, "a quick tile removed is taken")
-            T.eq(LayoutService.quickRemove(root.removed[1]), true, "and a second one in the same turn")
+            T.eq(root.removeQuick(root.removed[0]), true, "a quick tile removed is taken")
+            T.eq(root.removeQuick(root.removed[1]), true, "and a second one in the same turn")
             const pending = root.activeQuickIds(JSON.parse(LayoutService.pendingText))
             T.ok(pending.indexOf(root.removed[0]) < 0, "one pending text holds the first")
             T.ok(pending.indexOf(root.removed[1]) < 0, "and the second")
@@ -302,8 +315,7 @@ ShellRoot {
             T.ok(LayoutService.dockLayout.pins.indexOf(citrix) >= 0, "and is on the dock")
 
             T.eq(LayoutService.addWidget("", "apps"), "", "the dock's apps are not put on the desktop")
-            T.eq([LayoutService.quickAdd("start"), LayoutService.dashboardAdd("apps"), LayoutService.notchAdd("apps", "expanded")],
-                 [false, false, false], "nor in the control center, the dashboard or the notch")
+            T.eq(LayoutService.notchAdd("apps", "expanded"), false, "nor in the notch")
             T.ok(L.dockHasType(LayoutService.dockLayout, "apps"), "the dock has its apps")
             T.eq(LayoutService.pillAdd("dock", "left", "apps", ""), false, "and gets no second one")
             T.eq(LayoutService.pillAdd("dock", "left", "start", ""), true, "a start button is added")

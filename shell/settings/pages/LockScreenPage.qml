@@ -4,12 +4,12 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../../services/lock/LockCatalogue.js" as Lock
 import "../../../services/fingerprint/FingerprintLogic.js" as FingerprintLogic
 
-// Settings > Lock Screen: what the macOS-style lock screen shows (changes apply
-// the next time the screen locks) and fingerprints (fprintd): enrolled fingers
-// with Delete and a guided enrollment.
+// Settings > Lock Screen: its corners (changes apply the next time the screen
+// locks) and fingerprints (fprintd): enrolled fingers with Delete and a guided
+// enrollment. What it shows in the middle is the profile's, fixed since round
+// 26 (the arrangement on a preview here went then).
 ColumnLayout {
     id: root
     spacing: Metrics.pageGap
@@ -42,46 +42,6 @@ ColumnLayout {
                 variant: "accent"
                 compact: true
                 onClicked: { PanelService.close("settings"); SessionService.run("lock") }
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "What the lock screen shows"
-        hint: "Drag to arrange, pull a corner to size. Applies the next time the screen locks."
-
-        LockPreview {
-            Layout.fillWidth: true
-        }
-
-        // What is not on the preview: the picker, and the way back.
-        Flow {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceXs
-            Repeater {
-                model: Lock.missing(LayoutService.lockTypes)
-                ShellButton {
-                    required property var modelData
-                    icon: modelData.icon
-                    text: modelData.label
-                    compact: true
-                    variant: "surface"
-                    onClicked: LayoutService.lockAdd(modelData.type)
-                }
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Back to the default arrangement"
-            hint: "Time, date and the player, as the lock screen started out"
-            ShellButton {
-                text: "Reset"
-                variant: "danger"
-                confirm: true
-                confirmText: "Reset?"
-                onClicked: LayoutService.lockResetLayout()
             }
         }
     }

@@ -244,18 +244,10 @@ Singleton {
     readonly property int welcomeWidth: 520
     readonly property int dotSize: 6
     readonly property int toneSelectWidth: 150
+    // The arranged launcher's measures until round 26; the clipboard panel's
+    // and the overview's search field's now.
     readonly property int launcherWidth: 880
-    // What the launcher may be pulled to. It is a search surface, so it is wide
-    // rather than tall by default and there is a floor below which the result
-    // list stops being a list.
-    readonly property int launcherMinWidth: 520
-    readonly property int launcherMaxWidth: 1400
-    readonly property int launcherMinHeight: 320
     readonly property int launcherHeight: 600
-    // The height a launcher that was never resized opens at (2026-10-13:
-    // compact by default - one row for the search, the rest for results).
-    // `launcherHeight` stays as the clipboard panel's measure.
-    readonly property int launcherFactoryHeight: 520
     // The wallpaper picker (Super+Shift+W): a grid of 16:9 thumbnails, with
     // room around it so the wall it is choosing stays visible at the edges.
     readonly property int wallpaperPickerWidth: 920

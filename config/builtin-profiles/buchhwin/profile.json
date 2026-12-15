@@ -169,36 +169,6 @@
       }
     ]
   },
-  "launcher": {
-    "launcher": [
-      {
-        "id": "launcher-1",
-        "items": [
-          {
-            "type": "search",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 1,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "launcher-5",
-        "items": [
-          {
-            "type": "results",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 7,
-            "options": {}
-          }
-        ]
-      }
-    ]
-  },
   "notch": {
     "collapsed": [
       {
@@ -423,10 +393,7 @@
       "quickWidth": 0,
       "quickHeight": 0,
       "dashboardWidth": 0,
-      "dashboardHeight": 0,
-      "launcherWidth": 520,
-      "launcherStyle": "simple",
-      "launcherHeight": 400
+      "dashboardHeight": 0
     },
     "notch": {
       "reserve": true,
@@ -494,9 +461,7 @@
       "fileSearch": true,
       "searchEngine": "duckduckgo",
       "searchUrl": "",
-      "modeOrder": "",
       "pinned": "Alacritty,org.kde.dolphin,com.microsoft.VSCode",
-      "showPinned": false,
       "windows": true,
       "codeFolders": true,
       "recentFiles": true,

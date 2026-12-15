@@ -6,7 +6,6 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import qs.theme
 import qs.services
-import "../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/notch/NotchLogic.js" as NotchLogic
 import "NavLogic.js" as Nav
@@ -61,22 +60,11 @@ PanelWindow {
     readonly property real roomBelowTop: dockAnchored ? maxCardHeight
         : Math.max(0, Math.min(screenH - topOffset - bottomOffset, maxCardHeight))
     property color scrimColor: Colors.scrim
-    // A panel the user may resize, by a grip on the bottom-left corner of its
-    // card. The panel says what it may be resized to (`sizeBounds`), when the
-    // grip is reachable (`gripShown`) and where the result is kept (`resized`);
-    // everything else is here, because the control center and the dashboard had
-    // a copy of it each and the two had already drifted apart in their
-    // comments.
-    //
-    // While the grip is pulled the card takes the size under the hand, so the
-    // panel resizes live; the release is only when it is written down.
-    property bool resizable: false
-    property bool gripShown: false
+    // What a panel's own size may be (min/max width, its default width, a
+    // minimum height and the room there is), for ArrangeLogic.panelBox: the
+    // control center and the dashboard keep a size in settings.json. Their
+    // grip to pull it went with the arrange modes (round 26).
     property var sizeBounds: ({})
-    property bool sizing: false
-    property real dragWidth: 0
-    property real dragHeight: 0
-    signal resized(real width, real height)
 
     property bool dismissOnOutsideClick: true
     property bool showCard: true
@@ -133,8 +121,8 @@ PanelWindow {
     // opens it. Read only while the dock is on, so a panel
     // never starts the dock's service (pitfall 101). The whole edge, not
     // only where the dock's body runs (the popups ask that): where the card
-    // stands along the edge follows its width, and the resizable panels'
-    // width follows `roomBelowTop` - a binding loop.
+    // stands along the edge follows its width, and the width of a panel with
+    // `sizeBounds` follows `roomBelowTop` - a binding loop.
     readonly property string placeScreen: screen ? screen.name : ""
     readonly property bool dockOn: SettingsService.value("dock.enabled") === true
     readonly property var dockState: dockOn
@@ -327,7 +315,7 @@ PanelWindow {
     readonly property real cardOpacity: handedOver ? 0 : heldOrigin ? 1 : progress.value
     // Open and done opening: what changes now is a page, not the morph
     // (card.shownHeight).
-    readonly property bool glidesHeight: Animations.motionEnabled && shown && showCard && !sizing
+    readonly property bool glidesHeight: Animations.motionEnabled && shown && showCard
         && progress.armed && progress.target === 1 && progress.value === 1
     readonly property real cardTargetWidth: card.targetWidth
     // The height the card was granted, for content that sizes itself to it
@@ -354,10 +342,6 @@ PanelWindow {
     // (shell/components/Entrance.qml): set before `shown`, so the rows made
     // for this opening know it as they are made.
     property real openedAt: 0
-    // An unclipped layer over the card, anchored to the window rather than to
-    // the card, which clips. What has to leave the card is drawn here: the
-    // ghost an arrange surface drags, and its drop marker.
-    readonly property alias overlay: overlayLayer
     signal escapePressed()
     // A panel with steps of its own to go back through first (the start
     // menu: its menu, then All apps): a function that returns true when it
@@ -389,17 +373,12 @@ PanelWindow {
     // `false` keeps the whole screen, as before (the overview, which draws
     // the screen itself).
     property bool compactSurface: showCard
-    // The surface goes full-screen while the card itself is being resized by
-    // its grip, so it can grow under the hand. Only margins and size change, which a mapped layer surface
-    // takes; its anchors (top and left) never do.
-    //
-    // Not for arranging. The arrange mode and its drags stay inside the card
-    // (the grip sits in its corner, the tiles move within the grid, and the
-    // shadow's pad holds what pokes out), but going full-screen for them
-    // resized the mapped surface - 752 -> 1920 -> 752 -> 1920 px measured
-    // nested on 15.10. - and the card jumped by its own offset for a frame
-    // each time the arranging started or ended (pitfall 57).
-    readonly property bool fullSurface: Place.fullSurface(compactSurface, sizing)
+    // The surface is the whole screen only for a panel without a card. (It
+    // was while a card was resized by its grip, until round 26.) Drags inside
+    // a card stay inside it: going full-screen for them resized the mapped
+    // surface - 752 -> 1920 -> 752 -> 1920 px measured nested on 15.10. - and
+    // the card jumped by its own offset for a frame each time (pitfall 57).
+    readonly property bool fullSurface: Place.fullSurface(compactSurface)
     // A panel whose card changes height while it stays open - the control
     // center going from its overview to a detail page - keeps a surface as
     // tall as the screen and only as wide as the card. Resizing the mapped
@@ -1034,8 +1013,7 @@ PanelWindow {
             // overview to its network page, the session menu's question, the
             // tour's next step) used to snap the card from one height to the
             // other in a frame while opening and closing glide. Only in Full
-            // motion, after the open morph and not under the grip, which
-            // follows the hand. The surface does not move for it: while the
+            // motion, after the open morph. The surface does not move for it: while the
             // panel is open it only grows, at once, to the target (`heldRect`),
             // which covers the way from the old place to the new one.
             property real shownHeight: targetHeight
@@ -1219,106 +1197,14 @@ PanelWindow {
             }
         }
 
-        // After the card, so it paints above it. What it holds is usually a
-        // picture - a drag ghost - but a grip on the card's corner lives here too,
-        // because the card clips and a grip on its edge would be cut in half.
+        // After the card, so it paints above it: the tooltips and the clock in
+        // flight, which the card would clip. (The arrange modes' drag ghosts
+        // were drawn here too, until round 26.)
         Item {
             id: overlayLayer
             anchors.fill: parent
             z: 10
 
-            Rectangle {
-                id: gripDot
-                visible: window.resizable && window.gripShown && window.showCard
-                // Far enough in that a round grip clears a round corner. A circle
-                // of radius g sits inside a corner of radius r only while its
-                // centre is within r - g of the arc's centre, and the centre of a
-                // grip inset by `i` on both edges is at √2 (r - i - g) from it. At
-                // a flat 2 px the grip hung 2.1 px outside the card's bottom-left
-                // corner at the default 20 px rounding, which reads as a stray dot
-                // beside the panel rather than a handle on it.
-                //
-                // A corner smaller than the grip has no room to escape into, so
-                // the term goes negative there and the plain inset stands. The
-                // extra step is breathing room: the bare minimum has the grip
-                // *touching* the arc, which still reads as a dot on the edge
-                // rather than one inside the card.
-                readonly property int inset: Math.max(Metrics.spaceXxs,
-                    Math.ceil((card.radius - width / 2) * (1 - Math.SQRT1_2)) + Metrics.spaceXxs)
-                x: card.x + inset
-                y: card.y + card.height - height - inset
-                width: Metrics.iconSm
-                height: width
-                radius: width / 2
-                // Accent and opaque, like the handle on every tile: at 11.5 % white
-                // it vanished on a light panel.
-                color: grip.pulling || grip.containsMouse ? Colors.accentHover : Colors.accent // style: an editor handle, ringed by its 3:1 line
-                border.width: Metrics.borderWidth
-                border.color: Colors.accentLine
-
-                MouseArea {
-                    id: grip
-                    anchors.fill: parent
-                    anchors.margins: -Metrics.spaceXs
-                    acceptedButtons: Qt.LeftButton
-                    hoverEnabled: true
-                    preventStealing: true
-                    cursorShape: Qt.SizeBDiagCursor
-                    readonly property bool pulling: window.sizing
-                    // The corner the card is anchored by, taken once at the press.
-                    // The live edge cannot be used: a panel anchored to the desktop
-                    // clock has *both* edges move with the width, so the drag
-                    // chased its own result - the gearing halved and it never
-                    // landed where it was let go. A centred placement moves both
-                    // edges by design, so for that axis the origin is the centre
-                    // and the size is measured from it (ArrangeLogic.panelDragTo).
-                    property var origin: ({})
-                    property real pressX: 0
-                    property real pressY: 0
-                    property bool moved: false
-                    onPressed: mouse => {
-                        const point = mapToItem(overlayLayer, mouse.x, mouse.y)
-                        const from = { right: card.x + card.width, top: card.y }
-                        if (window.placement === "center" || window.placement === "top-center") from.centreX = card.x + card.width / 2
-                        if (window.placement === "center") from.centreY = card.y + card.height / 2
-                        origin = from
-                        pressX = point.x
-                        pressY = point.y
-                        moved = false
-                        window.dragWidth = card.width
-                        window.dragHeight = card.height
-                        window.sizing = true
-                    }
-                    onPositionChanged: mouse => {
-                        if (!window.sizing) return
-                        const point = mapToItem(overlayLayer, mouse.x, mouse.y)
-                        if (!moved) {
-                            if (Math.abs(point.x - pressX) + Math.abs(point.y - pressY) < Metrics.dragThreshold) return
-                            moved = true
-                        }
-                        const wanted = Arrange.panelDragTo(point.x, point.y, grip.origin, window.sizeBounds)
-                        window.dragWidth = wanted.width
-                        window.dragHeight = wanted.height
-                    }
-                    onReleased: {
-                        if (!window.sizing) return
-                        window.sizing = false
-                        // A press that never moved is not a resize. It used to
-                        // write the size the card happened to be clamped to at that
-                        // moment, which on a narrower screen silently shrank the
-                        // stored one.
-                        if (moved) window.resized(window.dragWidth, window.dragHeight)
-                        moved = false
-                    }
-                    onCanceled: {
-                        window.sizing = false
-                        moved = false
-                    }
-                }
-            }
-
-            // Above the drag ghost: a tooltip explains a control, and a control is
-            // never the thing being dragged.
             ToolTipLayer { id: tips; z: 1 }
 
             // The clock in flight (above), made for the flight only.

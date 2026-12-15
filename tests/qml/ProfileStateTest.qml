@@ -26,6 +26,9 @@ ShellRoot {
     property string studio: ""
     property var homeNotch: null
     property var homeLock: null
+    function setLock(lock) {
+        LayoutService.config = L.sanitize(Object.assign({}, LayoutService.config, { lock: lock }))
+    }
 
     FileView {
         id: backupLayout
@@ -129,8 +132,8 @@ ShellRoot {
                          "borderSize", "gapsIn", "gapsOut"],
             bluetooth: ["batteryWarning"],
             calendar: ["enabled", "hintMinutes"],
-            desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "hotCorner", "launcherHeight",
-                      "launcherStyle", "launcherWidth", "osd", "quickHeight", "quickWidth"],
+            desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "hotCorner",
+                      "osd", "quickHeight", "quickWidth"],
             display: ["colorFilter", "colorFilterOn"],
             dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "opacity", "position", "previews",
                    "runningOn", "screens", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
@@ -138,8 +141,8 @@ ShellRoot {
             gestures: ["enabled", "fourDown", "fourHorizontal", "fourUp", "naturalSwipe", "pinchIn",
                        "pinchOut", "threeDown", "threeHorizontal", "threeUp"],
             input: ["passthroughCitrix", "repeatDelay", "repeatRate"],
-            launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch", "modeOrder", "pinned",
-                       "recentFiles", "searchEngine", "searchUrl", "showPinned", "windows"],
+            launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch", "pinned",
+                       "recentFiles", "searchEngine", "searchUrl", "windows"],
             lock: ["showPowerButtons", "showStatus"],
             login: ["accent", "blur", "font", "wallpaper"],
             network: ["portalNotify"],
@@ -259,7 +262,10 @@ ShellRoot {
             SettingsService.set("appearance.blurStrength", 0.2)
             LayoutService.notchResetLayout()
             LayoutService.notchRemove(LayoutService.notchLayout.expanded[0].id)
-            LayoutService.lockRemove(LayoutService.lockLayout.lock[0].id)
+            // The lock screen's list is fixed since round 26 (no arrangement in
+            // Settings); a profile's own still comes in with it - a built-in
+            // profile's apply, an undo - and is set here the same way.
+            root.setLock({ lock: LayoutService.lockLayout.lock.slice(1) })
             root.homeNotch = LayoutService.notchLayout
             root.homeLock = LayoutService.lockLayout
 
@@ -298,7 +304,7 @@ ShellRoot {
                                      "clipboard.history": false, "input.tapToClick": false,
                                      "autostart.system": false })
             LayoutService.notchResetLayout()
-            LayoutService.lockResetLayout()
+            root.setLock(L.defaultLock())
             T.eq(LayoutService.setActiveProfile("default"), true, "back to Default")
             T.eq(SettingsService.value("appearance.panelColor"), "#202020", "its panel colour is back")
             T.eq(SettingsService.value("appearance.accent"), "#aa0000", "its accent")

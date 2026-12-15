@@ -212,7 +212,8 @@ function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value))
 }
 
-// A panel's own size, as it was dragged.
+// A panel's own size, as settings.json keeps it (it was dragged from the
+// panel's corner until round 26).
 //
 // `bounds` carries what the surface knows and this file cannot: minWidth,
 // maxWidth and the default width, a minHeight that keeps the body from
@@ -225,7 +226,7 @@ function clamp(value, low, high) {
 // to 72, at which the body computed a negative height and clamped to nothing -
 // the whole panel, every page of it, became empty and stayed empty across
 // restarts. Both ends are real clamps now. A height of 0 still means "follow
-// the content", which is what a panel that has never been dragged does.
+// the content", which is what a panel without a stored size does.
 function panelBox(wantedWidth, wantedHeight, bounds) {
     const b = bounds || {}
     const minWidth = Math.max(1, Number(b.minWidth) || 1)
@@ -239,28 +240,6 @@ function panelBox(wantedWidth, wantedHeight, bounds) {
     const height = wanted <= 0 ? 0
         : maxHeight > 0 ? clamp(wanted, minHeight, maxHeight) : Math.max(minHeight, wanted)
     return { width: width, height: height }
-}
-
-// The size the panel's corner is asking for, from where the pointer is and
-// where the card's *fixed* corner was when the drag began.
-//
-// `origin` is { right, top } and it is taken once, at the press. Reading the
-// card's live edge instead made the drag chase its own result: ShellPanel
-// anchors the control center to the desktop clock whenever that clock sits in
-// the left two thirds, and then both edges move with the width, so the gearing
-// halved, the drag lagged a frame and it never landed where it was let go.
-//
-// A card that is *centred* on an axis moves both of its edges with its size,
-// so a corner measured from the far edge travels half the pointer's way and
-// the grip slides out from under the hand (the launcher, Super+D: "it halves
-// instead of getting narrower"). For such an axis the origin names the centre
-// (`centreX`, `centreY`) and the size is twice the pointer's distance from it,
-// which keeps the corner under the pointer.
-function panelDragTo(x, y, origin, bounds) {
-    const o = origin || {}
-    const width = o.centreX !== undefined ? 2 * (Number(o.centreX) - Number(x)) : Number(o.right) - Number(x)
-    const height = o.centreY !== undefined ? 2 * (Number(y) - Number(o.centreY)) : Number(y) - Number(o.top)
-    return panelBox(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)), bounds)
 }
 
 // How many grid columns a panel of that width is worth. Floored, not rounded:

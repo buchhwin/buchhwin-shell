@@ -10,33 +10,22 @@ import "../../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../../services/arrange/FitLogic.js" as Fit
 
 // The control center's front page. Which tiles it shows and in which order is
-// the user's (LayoutService.quick, same zone -> pill -> item model as the
-// bar); the tiles themselves are the components at the bottom of this file and
-// keep their own conditions, so one with nothing to show still hides itself.
-//
-// "Arrange" turns the panel into its own editor: the tiles lean, a tile can be
-// dropped on another one to take its place, a tile can be taken off, and the
-// ones that are off can be put back. It is edited here rather than in the
-// layout editor because both are full-screen surfaces with exclusive keyboard
-// focus, and two of those at once is the trap that keeps Alt+Tab out of the
-// panel system.
+// the active profile's (LayoutService.quick, same zone -> pill -> item model as
+// the dock), fixed since round 26 - the panel's arrange mode, its picker and
+// its reset went with the other arrangement editors. The tiles themselves are
+// the components at the bottom of this file and keep their own conditions, so
+// one with nothing to show still hides itself.
 ColumnLayout {
     id: root
     signal openPage(string name)
-    // The panel this page sits in, for its unclipped overlay: the drag ghost
-    // has to be able to leave the card, which clips.
+    // The panel this page sits in: whether it is shown, opened from the hot
+    // corner, and its card for the focus.
     property var panel: null
     spacing: Metrics.pageGap
-    // The columns follow the panel's width, so a panel dragged wider gets
-    // another column rather than wider tiles.
+    // The columns follow the panel's width, so a wider panel gets another
+    // column rather than wider tiles.
     readonly property int columns: Arrange.columnsFor(width, Metrics.quickGridCell, Metrics.quickGridColumns)
-    readonly property bool editing: LayoutService.quickEditing
     readonly property var tiles: LayoutService.quick.quick
-    // The panel's own tiles that are not on it, and then every desktop widget
-    // that is not either - the notch has always offered both and there was no
-    // reason this one should not.
-    readonly property var missing: LayoutService.tileChoices(
-        Quick.missing(LayoutService.quickTypes), LayoutService.quickTypes)
 
     // The page stays built between opens (ControlCenter.keepOverview), so
     // what it asks of the services follows the panel, not the page: `live`
@@ -56,16 +45,12 @@ ColumnLayout {
     onTracksPhoneChanged: syncPhone()
     // The reader and the lid; the service keeps its answer for five minutes.
     onReadsFingerprintChanged: if (readsFingerprint) FingerprintService.peek()
-    // The cells are the shown overview's: closed, or behind a detail page,
-    // there are none to report.
     onLiveChanged: {
         settled = false
         if (live) {
-            reportTimer.restart()
             settleTimer.restart()
         } else {
             settleTimer.stop()
-            LayoutService.reportQuickCells({})
             releaseFocus()
         }
     }
@@ -94,36 +79,10 @@ ColumnLayout {
     Component.onCompleted: {
         syncPhone()
         if (readsFingerprint) FingerprintService.peek()
-        if (live) {
-            reportTimer.restart()
-            settleTimer.restart()
-        }
-    }
-    // Reported from the layout's resting cells, not from the items: an item
-    // springs to its new place (ArrangeItem) and a report would fire
-    // long before it arrived, describing where it was halfway there.
-    function reportCells() {
-        const cells = {}
-        for (const item of LayoutService.quickItems) {
-            const cell = tileArea.cellOf(item.id)
-            if (cell) cells[item.id] = { x: Math.round(cell.x), y: Math.round(cell.y),
-                                         width: Math.round(cell.width), height: Math.round(cell.height),
-                                         w: cell.w, h: cell.h }
-        }
-        LayoutService.reportQuickCells(cells)
+        if (live) settleTimer.restart()
     }
 
-    Timer {
-        id: reportTimer
-        interval: Animations.hover
-        onTriggered: if (root.live) root.reportCells()
-    }
-
-    Component.onDestruction: {
-        LayoutService.reportQuickCells({})
-        if (phoneTracked) KdeConnectService.untrack()
-        LayoutService.quickEditing = false
-    }
+    Component.onDestruction: if (phoneTracked) KdeConnectService.untrack()
 
     function componentFor(type) {
         switch (type) {
@@ -150,7 +109,7 @@ ColumnLayout {
 
     // Opened from the hot corner (round 22, the user: too much in it): the
     // volume, Wi-Fi and Bluetooth, and the way to the whole control center -
-    // the same tiles, whatever the arranged panel holds.
+    // the same tiles, whatever the profile's panel holds.
     readonly property bool corner: panel ? panel.corner === true : false
     // A cell of `h` grid rows, as ArrangeLogic.gridLayout makes it.
     function cornerHeight(h) { return h * Metrics.quickGridUnit + (h - 1) * Metrics.cardGridGap }
@@ -195,86 +154,21 @@ ColumnLayout {
         columns: root.columns
         gap: Metrics.cardGridGap
         unit: Metrics.quickGridUnit
-        editing: root.editing
-        // The same ceiling the layout file clamps a stored size to, so a
-        // corner cannot be pulled to a height the write then takes back.
+        // The same ceiling the layout file clamps a stored size to.
         maxRows: LayoutService.gridMaxRows
-        // While the panel's own corner is being pulled every cell changes in
-        // every frame; gliding behind that reads as lag, not as motion.
-        animated: root.settled && !(root.panel && root.panel.sizing)
-        dragLayer: root.panel ? root.panel.overlay : null
+        animated: root.settled
         model: LayoutService.quickItems.map(item => ({ id: item.id, w: item.w, h: item.h,
             minW: Quick.minSize(item.type).w, minH: Quick.minSize(item.type).h }))
-        onCommitted: (id, index) => LayoutService.quickMoveTo(id, index)
-
-        onPlacementChanged: reportTimer.restart()
-        onWidthChanged: reportTimer.restart()
 
         Repeater {
             model: root.tiles
             TileSlot {
                 required property var modelData
-                required property int index
                 area: tileArea
                 surface: "quick"
                 itemId: modelData.id
                 type: modelData.items[0].type
-                slotIndex: index
                 content: root.componentFor(modelData.items[0].type)
-            }
-        }
-    }
-
-    // ---- arranging -------------------------------------------------------
-
-    // One compact row: the tiles that are off, a reset and the way out. The
-    // arrange button in the header is the Done button, so there is not a
-    // second one, and there is no sentence explaining the drag either - the
-    // wiggling tiles and the handles on them say it, and the row is read on
-    // every visit.
-    CardSection {
-        Layout.fillWidth: true
-        visible: root.editing
-        padding: Metrics.spaceSm
-        spacing: Metrics.spaceXs
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceXs
-            Repeater {
-                model: root.missing
-                ShellButton {
-                    focusOnTab: false
-                    required property var modelData
-                    icon: modelData.icon
-                    variant: "surface"
-                    compact: true
-                    toolTip: modelData.label
-                    onClicked: LayoutService.quickAdd(modelData.type)
-                }
-            }
-            // Arranging pushes undo steps like every other editor does, so it
-            // offers the way back like every other editor does.
-            ShellButton {
-                focusOnTab: false
-                icon: Icons.undo
-                variant: "ghost"
-                compact: true
-                enabledState: LayoutService.undoStack.length > 0
-                toolTip: "Undo"
-                onClicked: LayoutService.undo()
-            }
-            ShellButton {
-                focusOnTab: false
-                icon: Icons.reset
-                variant: "ghost"
-                compact: true
-                // It discards an arrangement the user built by hand. One undo
-                // step covers it, but only if they notice in time.
-                confirm: true
-                confirmText: "Reset?"
-                toolTip: "Back to the default tiles"
-                onClicked: LayoutService.quickReset()
             }
         }
     }

@@ -130,10 +130,11 @@ function withDockItem(args, rect, anchor) {
 // What a panel's layer surface covers (ShellPanel's `compactSurface`): the
 // card and what it grows out of, not the screen. `full` is when it has to be
 // the whole screen after all - a panel without a card (the overview draws
-// the screen itself) or a card being resized by its grip. (A card dragged by
-// its title was the third, until Settings became a window, round 20/21.)
-function fullSurface(compact, sizing) {
-    return compact !== true || sizing === true
+// the screen itself). (A card dragged by its title was another, until
+// Settings became a window, round 20/21, and a card resized by its grip,
+// until round 26.)
+function fullSurface(compact) {
+    return compact !== true
 }
 
 // The compact surface for a card at `card` ({ x, y, width, height }, where it

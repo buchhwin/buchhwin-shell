@@ -87,24 +87,19 @@ Singleton {
             // control center there, in one column (round 21; ScreenCorners).
             "hotCorner": true,
             "osd": true,
-            // The control center's own size, dragged from the corner of the
-            // panel while its tiles are being arranged. 0 means "not set yet".
+            // The control center's own size. 0 means "not set": the panel's
+            // designed size. It was dragged from the panel's corner while its
+            // tiles were arranged, until round 26; a size set then stays.
             "quickWidth": 0,
             "quickHeight": 0,
-            // The dashboard keeps its own, the same way: 0 means "never
-            // dragged", and the panel then follows the width its view asks for.
+            // The dashboard keeps its own, the same way: 0 means "not set",
+            // and the panel then follows the width its view asks for.
             "dashboardWidth": 0,
             "dashboardHeight": 0,
             // Settings' own size as the window was last closed (Hyprland sizes
             // it); 0 is the designed size (Metrics.settingsWidth/Height).
             "settingsWidth": 0,
             "settingsHeight": 0,
-            // The launcher's own size, pulled from the grip on its corner.
-            // 0 means "never dragged" and it takes the width it is designed at.
-            "launcherWidth": 0,
-            // "simple": a search line over one list; "grid": the arranged blocks.
-            "launcherStyle": "simple",
-            "launcherHeight": 0,
             // The dashboard's world clock (shell/dashboard/WorldClockCard.qml):
             // its places as tz names, one comma-string ("Europe/London,
             // Asia/Tokyo") because the file cannot hold a list. The machine's
@@ -295,16 +290,9 @@ Singleton {
             "fileSearch": true,
             "searchEngine": "duckduckgo",
             "searchUrl": "",
-            // The order of the mode switch, as a comma-string of mode ids -
-            // this file cannot store a list (see the note in LayoutLogic).
-            // Empty is the shell's own order; `ModeOrder` fills in whatever the
-            // string does not name, so a mode added later is never lost.
-            "modeOrder": "",
-            // The apps kept in front of the search field, as a comma-string of
-            // desktop entry ids (see services/launcher/Pinned.js, and the
-            // reason this is the only fixed thing on a search surface).
+            // The pinned apps (the start menu's Pinned grid), as a
+            // comma-string of desktop entry ids (see services/launcher/Pinned.js).
             "pinned": "",
-            "showPinned": true,
             // What a typed search lists besides apps and commands
             // (LauncherService): open windows to switch to, the folders VS
             // Code opened last and those under ~/git, recently used files
@@ -610,7 +598,6 @@ Singleton {
         "clipboard.maxAgeHours": [0, 1, 8, 24, 168],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
-        "desktop.launcherStyle": ["simple", "grid"],
         "appearance.digits": ["text", "dots"],
         "appearance.labelFont": ["interface", "mono"],
         "notch.panelOrigin": ["below", "notch"],

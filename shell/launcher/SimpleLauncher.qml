@@ -5,12 +5,12 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The launcher's simple style (Settings > Launcher > Style, round 20): a
-// search line, a hairline, and one list - an icon tile, the name, what it
-// is. It runs on the launcher's own query, results, selection and keys
-// (Launcher.qml), so the modes (":" "=" "$" ...), Tab, Ctrl+P and the pins
-// work as in the grid. The motion: the selection glides from row to row,
-// and the rows come in one after another as the launcher opens.
+// The launcher's face (round 20, the user's picture; the only one since
+// round 26): a search line, a hairline, and one list - an icon tile, the
+// name, what it is. It runs on the launcher's own query, results, selection
+// and keys (Launcher.qml), so the modes (":" "=" "$" ...), Tab, Ctrl+P and
+// the pins work. The motion: the selection glides from row to row, and the
+// rows come in one after another as the launcher opens.
 ColumnLayout {
     id: simple
     required property var launcher
@@ -115,8 +115,8 @@ ColumnLayout {
             ScrollFeel { id: feel; view: list }
             model: ScriptModel {
                 values: simple.launcher.resultRows.keys
-                // Every new list shows the selected row (round 22, as the
-                // grid's list does): with the selection staying at 0 after
+                // Every new list shows the selected row (round 22): with the
+                // selection staying at 0 after
                 // a scroll, the first result of a new query sat above the
                 // viewport.
                 onValuesChanged: list.revealSelected()

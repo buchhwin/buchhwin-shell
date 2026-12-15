@@ -23,7 +23,7 @@ ShellRoot {
         T.eq(C.size("nothing at all"), { w: 1, h: 1 }, "and starts at one step")
         T.eq(C.isKnown("media"), true, "the player is in the catalogue")
         T.eq(C.isKnown("password"), false,
-             "the login block is not: it is not arranged, and nothing interactive is")
+             "the login block is not: nothing interactive is")
         T.eq(C.minSize("clock"), { w: 2, h: 2 }, "rolling digits name a floor")
         T.eq(C.minSize("date"), { w: 1, h: 1 }, "a line of text does not")
 
@@ -41,19 +41,13 @@ ShellRoot {
             { type: "date", display: "full", size: "small", w: 1, h: 1, options: {} }] }] })
         T.eq(types(smuggled), ["clock"], "a second item in one pill is dropped, not shown twice")
 
-        // ---- the operations ------------------------------------------------
-        const id0 = L.lockItems(d)[0].id
-        T.eq(types(L.moveLockItemTo(d, id0, 1)), ["date", "clock"], "an item moves")
-        T.eq(types(L.removeLockItem(d, id0)), ["date"], "and can be taken off")
-        T.eq(types(L.addLockItem(d, "weather")), ["clock", "date", "weather"],
-             "and put back at the end")
-        T.eq(types(L.addLockItem(d, "password")), types(d),
-             "a type the catalogue does not know is refused")
-        T.eq(sizes(L.setLockItemSize(d, id0, 4, 6))[0], [4, 6], "a cell takes the grid's whole size")
-        T.eq(sizes(L.setLockItemSize(d, id0, 99, 99))[0], [4, 6], "never past it")
-        T.eq(sizes(L.setLockItemSize(d, id0, 1, 1))[0], [2, 2], "and never below its own floor")
-        T.eq(sizes(L.setLockItemSize(d, "nothing", 1, 1)), sizes(d), "an unknown id changes nothing")
-        T.eq(JSON.stringify(L.defaultLock()), JSON.stringify(d), "none of it touched the input")
+        // ---- reading a stored list (fixed since round 26) --------------------
+        const stored = items => L.sanitizeLock({ lock: items.map((item, index) => ({ id: "lock-" + index, items: [item] })) })
+        T.eq(sizes(stored([{ type: "clock", w: 99, h: 99 }])), [[4, 6]], "a cell is never past the grid")
+        T.eq(sizes(stored([{ type: "clock", w: 1, h: 1 }])), [[2, 2]], "and never below its own floor")
+        const before = JSON.stringify(d)
+        L.sanitizeLock(d)
+        T.eq(JSON.stringify(d), before, "reading never touches the input")
 
         // ---- it lives beside the others, and never in them -------------------
         const config = L.sanitize({ configVersion: 4, profiles: { default: {} } })

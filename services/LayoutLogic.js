@@ -2,7 +2,6 @@
 .import "quick/QuickLogic.js" as QuickLogic
 .import "dashboard/DashboardLogic.js" as DashboardLogic
 .import "arrange/FitLogic.js" as Fit
-.import "launcher/LauncherCatalogue.js" as LauncherCatalogue
 .import "lock/LockCatalogue.js" as LockCatalogue
 .import "profile/ProfileLogic.js" as Profile
 .import "notch/NotchLogic.js" as NotchLogic
@@ -31,12 +30,9 @@ var DISPLAYS = ["full", "icon", "expanded"]
 // not at the surface so a layout file can never ask for a tile taller than the
 // screen it is drawn on.
 //
-// `GRID_MAX_H` is what a surface gets unless it says otherwise: the dock, the
-// notch, the control center and the dashboard all stop at six rows. A surface
-// with a taller grid passes its own ceiling down through `sanitizeZones` - the
-// launcher's is eight, because its grid is eight rows of an eighth of its card
-// each. Raising the shared number instead quietly raised it for every surface,
-// which `tests/qml/BarTest.qml` caught within the minute.
+// Every surface stops at six rows: the dock, the notch, the control center,
+// the dashboard and the lock screen. (The arranged launcher's grid had eight
+// until round 26 and passed its own ceiling down; it is gone.)
 var GRID_MAX_W = 4
 var GRID_MAX_H = 6
 
@@ -116,21 +112,22 @@ function sanitizeGroup(group) {
 
 // ---- profiles ---------------------------------------------------------------
 // A **profile** is one whole desktop: widgets, groups, the screens they have
-// been made for, the quick panel, the dashboard and the launcher - its fields, at the top of the profile beside
-// its label - and everything else set with it in its `state`. Until round 20
-// it held five modes of these (config/migrations/v3_to_v4.js), until round 26
-// it said which surface it showed and kept a bar (v4_to_v5.js); `ProfileLogic`
+// been made for, the quick panel and the dashboard - its fields, at the top of
+// the profile beside its label - and everything else set with it in its
+// `state`. Until round 20 it held five modes of these
+// (config/migrations/v3_to_v4.js), until round 26 it said which surface it
+// showed, kept a bar and an arranged launcher (v4_to_v5.js); `ProfileLogic`
 // says which settings a profile keeps.
 var DEFAULT_PROFILE = "default"
 var DEFAULT_PROFILE_LABEL = "Default"
 // The fields of a profile that are its desktop: what an edit changes, what
 // an undo step of one holds and what a Reset brings back.
-var DESKTOP_KEYS = ["widgets", "groups", "screens", "quick", "dashboard", "launcher"]
+var DESKTOP_KEYS = ["widgets", "groups", "screens", "quick", "dashboard"]
 
 // A desktop nobody has touched: no widgets.
 function emptyDesktop() {
     return { widgets: [], groups: [], screens: [],
-             quick: defaultQuick(), dashboard: defaultDashboard(), launcher: defaultLauncher() }
+             quick: defaultQuick(), dashboard: defaultDashboard() }
 }
 
 // A monitor a desktop can have widgets on. Hyprland's headless FALLBACK
@@ -166,11 +163,7 @@ function sanitizeDesktop(desktop) {
         groups: groups,
         screens: (Array.isArray(source.screens) ? source.screens : []).map(String).filter(realScreen),
         quick: sanitizeQuick(source.quick),
-        dashboard: sanitizeDashboard(source.dashboard),
-        // A desktop written before the launcher had a layout simply gets the
-        // default, the way one without a `quick` does - so no version bump and
-        // no migration step.
-        launcher: sanitizeLauncher(source.launcher)
+        dashboard: sanitizeDashboard(source.dashboard)
     }
 }
 
@@ -429,13 +422,13 @@ function undoSettings(step, keys) {
 
 // Where undoing a step would change something, from what it would put back
 // against what is there now (round 22): "notch", "dock", "lock", "widgets",
-// "quick", "dashboard", "launcher", "settings", "profiles". The Undo buttons
+// "quick", "dashboard", "settings", "profiles". The Undo buttons
 // in Settings (Bar & notch, Desktop widgets) pop the one shared
 // stack, and with no question asked they undid a control center or lock
 // screen edit made elsewhere; they offer it now only while the step on top
 // is their own place's. `notchNow` is LayoutService.notchSnapshot() - the
 // settings every step carries - and `settingsNow(key)` a setting's value.
-const UNDO_DESKTOP_PLACES = { widgets: "widgets", groups: "widgets", screens: "widgets", quick: "quick", dashboard: "dashboard", launcher: "launcher" }
+const UNDO_DESKTOP_PLACES = { widgets: "widgets", groups: "widgets", screens: "widgets", quick: "quick", dashboard: "dashboard" }
 function undoPlaces(step, config, activeProfile, notchNow, settingsNow) {
     if (!step || typeof step !== "object") return []
     const places = []
@@ -457,8 +450,7 @@ function undoPlaces(step, config, activeProfile, notchNow, settingsNow) {
     const notchValues = notchNow && typeof notchNow === "object" ? notchNow : {}
     for (const key of Object.keys(carried)) {
         if (same(carried[key], notchValues[key])) continue
-        add(key.indexOf("notch.") === 0 ? "notch" : key.indexOf("desktop.quick") === 0 ? "quick"
-            : key.indexOf("desktop.dashboard") === 0 ? "dashboard" : "settings")
+        add(key.indexOf("notch.") === 0 ? "notch" : "settings")
     }
     const own = step.settings && typeof step.settings === "object" ? step.settings : {}
     for (const key of Object.keys(own))
@@ -966,7 +958,7 @@ function relativePosition(left, top, width, height, screenWidth, screenHeight) {
 // The bar itself went in round 26 (the notch is the one top surface); its
 // operations below serve the dock (dockZoneOp).
 
-function sanitizeBarItem(item, ceiling) {
+function sanitizeBarItem(item) {
     return {
         type: String(item.type),
         display: oneOf(item.display, DISPLAYS, "full"),
@@ -977,7 +969,7 @@ function sanitizeBarItem(item, ceiling) {
         // today, the dashboard next. A surface laid out along one line, like
         // the bar, ignores both.
         w: clamp(Math.round(num(item.w, 1)), 1, GRID_MAX_W),
-        h: clamp(Math.round(num(item.h, 1)), 1, ceiling || GRID_MAX_H),
+        h: clamp(Math.round(num(item.h, 1)), 1, GRID_MAX_H),
         options: itemOptions(String(item.type), item.options)
     }
 }
@@ -985,7 +977,7 @@ function sanitizeBarItem(item, ceiling) {
 // The zone -> pill -> item model, for any surface that uses it. The bar is the
 // first; the notch, the quick panel and the dashboard are meant to follow, and
 // keeping the shape in one function is what makes that possible.
-function sanitizeZones(config, zoneNames, maxH) {
+function sanitizeZones(config, zoneNames) {
     const zones = Array.isArray(zoneNames) && zoneNames.length ? zoneNames : ZONES
     const result = {}
     const taken = []
@@ -994,7 +986,7 @@ function sanitizeZones(config, zoneNames, maxH) {
             .filter(pill => pill && Array.isArray(pill.items))
             .map(pill => {
                 const items = pill.items.filter(item => item && typeof item.type === "string" && item.type.length && knownType(item))
-                    .map(item => sanitizeBarItem(item, maxH))
+                    .map(item => sanitizeBarItem(item))
                 let id = typeof pill.id === "string" && pill.id.length ? pill.id : "pill"
                 if (taken.indexOf(id) >= 0) id = uniqueId("pill", taken)
                 taken.push(id)
@@ -1294,87 +1286,57 @@ function setNotchItemSize(notch, id, w, h) {
     return sanitizeNotch(next)
 }
 
-// ---- the launcher -----------------------------------------------------------
-// The fourth surface of tiles, and the last to become one. It had stacked
-// blocks with two hand-written pairing rules - the mode switch riding in the
-// search field's row, the categories standing beside the result list - on the
-// reasoning that a free grid is one in which you can build yourself a result
-// list two rows high. The grid won anyway, for the reason that decided it:
-// the rest of the shell works like that, and a surface that does not is the
-// odd one out. So the pairings are gone and the launcher is a grid like the
-// control center and the dashboard, with its own catalogue.
-//
-// **Four columns, eight rows, and a row is an eighth of the card's height.**
-// Everything else here uses a fixed row height and scrolls; the launcher
-// cannot, because the result list has to reach the bottom of a window the user
-// drags. A grid that scales with the card does both: the default is today's
-// picture, and pulling the window bigger makes every block bigger with it.
-const LAUNCHER = {
-    strict: true,
-    maxH: LauncherCatalogue.rows,
-    maxW: LauncherCatalogue.columns,
-    zone: "launcher",
-    defaults: LauncherCatalogue.defaults,
-    sizeOf: LauncherCatalogue.size,
-    leastOf: LauncherCatalogue.minSize,
-    // A ceiling per type under the grid's, the counterpart of `leastOf`: the
-    // search field stops at one row (see the catalogue), and a file that
-    // stored it taller loads at one, the row going to the result list.
-    mostOf: LauncherCatalogue.maxSize,
-    knows: LauncherCatalogue.isKnown,
-    // The block that may not be taken off, and that a file without it gets
-    // back (see sanitizeTiles).
-    fixed: LauncherCatalogue.fixed
-}
-
 // ---- a surface of tiles in one zone ---------------------------------------
-// The control center's tiles and the dashboard's cards are the same thing with
-// a different catalogue: one zone, one tile per pill, each carrying its own
-// grid size, on the same zone -> pill -> item shape as the bar. A flat list
-// would have been shorter, but the shape is what lets the surfaces share
-// sanitizeZones, their ids and their move/remove/add operations.
+// The control center's tiles, the dashboard's cards and the lock screen's
+// blocks are the same thing with a different catalogue: one zone, one tile
+// per pill, each carrying its own grid size, on the same zone -> pill -> item
+// shape as the dock. A flat list would have been shorter, but the shape is
+// what lets the surfaces share sanitizeZones and their ids.
 //
-// Everything below takes a `kind`, which names the zone, the id prefix, what
-// the surface starts with and where a type's starting size comes from. Two
-// surfaces, one set of operations: the notch and the bar each grew their own
-// copy before this existed, and a third would have been the third bug.
-// A tile that is not in the list is simply not shown; the picker adds it back.
-// In the built-in Default profile's order: the switches two by two, then the
-// two bars and the player across the panel (round 24, after the user's
-// reference - one height for every tile, no half row left empty). The
-// battery is the header's (ControlCenter), and in the picker.
+// What each shows is fixed since round 26 (stage B3): the list the active
+// profile stores, read and never edited - the panels lost their arrange
+// modes, the lock screen its preview in Settings. A tile that is not in the
+// list is simply not shown.
+//
+// Everything below takes a `kind`, which names the zone, what the surface
+// starts with and where a type's starting size comes from.
+// The built-in Default profile's tiles (config/builtin-profiles/default), in
+// its order: the switches two by two, then the two bars and the player across
+// the panel (round 24, after the user's reference - one height for every
+// tile, no half row left empty). The battery is the header's (ControlCenter)
+// as well. A new profile and a file without the list start from these.
 const QUICK = {
     zone: "quick",
-    defaults: ["wifi", "bluetooth", "vpn", "dnd", "microphone", "fingerprint", "brightness",
-               "audio", "media", "drives", "phone", "shortcuts"],
+    defaults: ["wifi", "dnd", "bluetooth", "battery", "audio", "brightness", "media"],
     sizeOf: QuickLogic.size,
-    leastOf: QuickLogic.minSize,
-    knows: QuickLogic.isKnown
+    leastOf: QuickLogic.minSize
 }
+// The built-in Default profile's cards, at its sizes: the day's events there
+// are a row shorter than the catalogue's start size (`sizes`).
 const DASHBOARD = {
     zone: "dashboard",
-    defaults: ["clock", "weather", "calendar", "events"],
+    defaults: ["calendar", "notes", "events"],
+    sizes: { events: { w: 1, h: 2 } },
     sizeOf: DashboardLogic.size,
-    leastOf: DashboardLogic.minSize,
-    knows: DashboardLogic.isKnown
+    leastOf: DashboardLogic.minSize
 }
 // The lock screen's own surface. It sits outside the desktop for the same
 // reason the notch does: there is one lock screen, whatever a desktop says
-// about monitors; each profile keeps its own copy in its state, like the notch. The password is not in here: it is the lock's
-// notch (shell/lock/LockNotch.qml).
+// about monitors; each profile keeps its own copy in its state, like the
+// notch. The password is not in here: it is the lock's notch
+// (shell/lock/LockNotch.qml).
 const LOCK = {
     zone: "lock",
     defaults: ["clock", "date"],
     sizeOf: LockCatalogue.size,
-    leastOf: LockCatalogue.minSize,
-    knows: LockCatalogue.isKnown
+    leastOf: LockCatalogue.minSize
 }
 
 function tilePill(kind, type, id) {
     // A type the catalogue knows brings its own start size; anything else is a
     // widget the surface accepts, and the catalogue's fallback is what that
     // surface thinks a one-line readout is worth.
-    const size = kind.sizeOf(type)
+    const size = (kind.sizes && kind.sizes[type]) || kind.sizeOf(type)
     return { id: id, items: [{ type: type, display: "full", size: "small",
                                w: size.w, h: size.h, options: {} }] }
 }
@@ -1385,37 +1347,16 @@ function defaultTiles(kind) {
 
 function sanitizeTiles(kind, surface) {
     if (!surface || typeof surface !== "object") return defaultTiles(kind)
-    const zones = sanitizeZones(surface, [kind.zone], kind.maxH)
+    const zones = sanitizeZones(surface, [kind.zone])
     // One tile per pill: anything the file smuggled in beyond the first is
-    // dropped rather than silently shown twice. The height is clamped again
-    // here because `sanitizeZones` clamps to the tallest cell *any* surface
-    // allows - it cannot know which one this is - and each surface's own
-    // ceiling is `kind.maxH`.
-    // A surface that accepts desktop widgets cannot drop what its catalogue
-    // does not know - the registry is not reachable from here, and dropping
-    // them would take every widget off the panel on the first load. The
-    // launcher takes no widgets, so for it an unknown type is a hand-edited
-    // file and goes.
-    const known = kind.strict ? zones[kind.zone].filter(pill => kind.knows(pill.items[0].type))
-                              : zones[kind.zone]
-    // The floor the editor applies is applied to the file as well, so a tile
-    // written below its catalogue's minimum loads at the minimum rather than
-    // at a size it only stops at once dragged - and the ceiling likewise, so
-    // a search field stored two rows tall comes back one row tall.
-    const tiles = known.map(pill => ({ id: pill.id, items: [lowerToMost(raiseToLeast(pill.items[0], tileMinSize(kind, pill.items[0].type)),
-                                                                         tileMaxSize(kind, pill.items[0].type))] }))
+    // dropped rather than silently shown twice. A surface that accepts
+    // desktop widgets cannot drop what its catalogue does not know - the
+    // registry is not reachable from here, and dropping them would take every
+    // widget off the panel on the first load.
+    // A tile written below its catalogue's minimum loads at the minimum: below
+    // it a tile is not a smaller version of itself, it only clips.
+    const tiles = zones[kind.zone].map(pill => ({ id: pill.id, items: [raiseToLeast(pill.items[0], tileMinSize(kind, pill.items[0].type))] }))
     if (!tiles.length) return defaultTiles(kind)
-    // A block the surface cannot do without - the launcher's search field -
-    // goes back in front when a file lost it: `removeTile` refuses to take
-    // it off, and a hand-edited file must not get past that refusal.
-    if (kind.fixed && !tiles.some(pill => kind.fixed(pill.items[0].type))) {
-        const taken = tiles.map(pill => pill.id)
-        for (const type of kind.defaults.filter(kind.fixed).reverse()) {
-            const id = uniqueId(kind.zone + "-" + type, taken)
-            taken.push(id)
-            tiles.unshift(tilePill(kind, type, id))
-        }
-    }
     return { [kind.zone]: tiles }
 }
 
@@ -1434,139 +1375,28 @@ function tileTypes(kind, surface) {
     return tileList(kind, surface).map(pill => pill.items[0].type)
 }
 
-function copyTiles(kind, surface) {
-    return sanitizeTiles(kind, JSON.parse(JSON.stringify(surface)))
-}
-
-function findTile(kind, surface, id) {
-    return surface[kind.zone].findIndex(pill => pill.id === id)
-}
-
-// How big one tile sits. Same two axes as a notch item, same bounds - and the
-// same floor, which is the catalogue's when it names one. Below its minimum a
-// tile is not a smaller version of itself, so the grid refuses rather than
-// handing back something that only clips.
-function setTileSize(kind, surface, id, w, h) {
-    const next = copyTiles(kind, surface)
-    const index = findTile(kind, next, id)
-    if (index < 0) return next
-    const item = next[kind.zone][index].items[0]
-    const least = tileMinSize(kind, item.type)
-    const most = tileMaxSize(kind, item.type)
-    item.w = clamp(Math.round(num(w, item.w)), least.w, most.w)
-    item.h = clamp(Math.round(num(h, item.h)), least.h, most.h)
-    return sanitizeTiles(kind, next)
-}
-
 function tileMinSize(kind, type) {
     return kind.leastOf ? kind.leastOf(type) : { w: 1, h: 1 }
 }
 
-// The largest cell one tile may be pulled to: the surface's grid, unless its
-// catalogue names a lower ceiling for the type (`mostOf`; only the launcher's
-// search field has one). A surface without `mostOf` stops at the grid, which
-// is where it stopped before this existed.
-function tileMaxSize(kind, type) {
-    const grid = { w: kind.maxW || GRID_MAX_W, h: kind.maxH || GRID_MAX_H }
-    const most = kind.mostOf ? kind.mostOf(type) : {}
-    return { w: Math.min(grid.w, most.w || grid.w), h: Math.min(grid.h, most.h || grid.h) }
-}
-
-function lowerToMost(item, most) {
-    item.w = Math.min(item.w, most.w)
-    item.h = Math.min(item.h, most.h)
-    return item
-}
-
-function moveTileTo(kind, surface, id, index) {
-    const next = copyTiles(kind, surface)
-    const from = findTile(kind, next, id)
-    if (from < 0) return next
-    const moved = next[kind.zone].splice(from, 1)[0]
-    next[kind.zone].splice(Math.max(0, Math.min(next[kind.zone].length, index)), 0, moved)
-    return next
-}
-
-function removeTile(kind, surface, id) {
-    const next = copyTiles(kind, surface)
-    const index = findTile(kind, next, id)
-    if (index >= 0) next[kind.zone].splice(index, 1)
-    return next
-}
-
-// A type neither the catalogue nor the caller knows is refused rather than
-// given a cell. The pickers only ever offer known types, so this guards the
-// file and the IPC: an unknown type used to take a place on the surface and
-// draw nothing, because the switch that turns a type into content has no case
-// for it.
-//
-// `alsoKnown` is how a surface accepts desktop widgets beside its own tiles.
-// It is a callback rather than another table because the widget registry is a
-// QML singleton and this file is a plain library - the same reason
-// `materialize` takes one.
-function addTile(kind, surface, type, alsoKnown) {
-    const next = copyTiles(kind, surface)
-    if (!type || tileTypes(kind, next).indexOf(type) >= 0) return next
-    const known = (kind.knows && kind.knows(String(type)))
-        || (alsoKnown && alsoKnown(String(type)) === true)
-    if (!known) return next
-    const taken = next[kind.zone].map(pill => pill.id)
-    const id = uniqueId(kind.zone + "-" + (next[kind.zone].length + 1), taken)
-    next[kind.zone].push(tilePill(kind, String(type), id))
-    return next
-}
-
-// ---- the two surfaces, by name --------------------------------------------
+// ---- the three surfaces, by name --------------------------------------------
 // Thin wrappers so a call site reads as what it is working on rather than as
 // a descriptor plus a generic verb.
-
-// The launcher, on the same operations. `launcherAdd` refuses a type the
-// catalogue does not know rather than taking widgets as well: the objection on
-// the record is that a search surface is at heart its result list, and it is
-// why pinned apps was the module that got built instead of a widget grid.
-function defaultLauncher() { return defaultTiles(LAUNCHER) }
-function sanitizeLauncher(surface) { return sanitizeTiles(LAUNCHER, surface) }
-function launcherItems(surface) { return tileItems(LAUNCHER, surface) }
-function launcherTypes(surface) { return tileTypes(LAUNCHER, surface) }
-function moveLauncherBlockTo(surface, id, index) { return moveTileTo(LAUNCHER, surface, id, index) }
-function setLauncherBlockSize(surface, id, w, h) { return setTileSize(LAUNCHER, surface, id, w, h) }
-function addLauncherBlock(surface, type) { return addTile(LAUNCHER, surface, type) }
-function launcherBlockMinSize(type) { return tileMinSize(LAUNCHER, type) }
-
-// The search field is the one block that may not be taken off - see the
-// catalogue for why - so this is `removeTile` with that one refusal in front.
-function removeLauncherBlock(surface, id) {
-    const found = findTile(LAUNCHER, surface, id)
-    if (found >= 0 && LauncherCatalogue.fixed(tileList(LAUNCHER, surface)[found].items[0].type)) return copyTiles(LAUNCHER, surface)
-    return removeTile(LAUNCHER, surface, id)
-}
 
 function defaultQuick() { return defaultTiles(QUICK) }
 function sanitizeQuick(quick) { return sanitizeTiles(QUICK, quick) }
 function quickItems(quick) { return tileItems(QUICK, quick) }
 function quickTypes(quick) { return tileTypes(QUICK, quick) }
-function setQuickTileSize(quick, id, w, h) { return setTileSize(QUICK, quick, id, w, h) }
-function moveQuickTileTo(quick, id, index) { return moveTileTo(QUICK, quick, id, index) }
-function removeQuickTile(quick, id) { return removeTile(QUICK, quick, id) }
-function addQuickTile(quick, type, alsoKnown) { return addTile(QUICK, quick, type, alsoKnown) }
 
 function defaultDashboard() { return defaultTiles(DASHBOARD) }
 function sanitizeDashboard(dashboard) { return sanitizeTiles(DASHBOARD, dashboard) }
 function dashboardItems(dashboard) { return tileItems(DASHBOARD, dashboard) }
 function dashboardTypes(dashboard) { return tileTypes(DASHBOARD, dashboard) }
-function setDashboardCardSize(dashboard, id, w, h) { return setTileSize(DASHBOARD, dashboard, id, w, h) }
-function moveDashboardCardTo(dashboard, id, index) { return moveTileTo(DASHBOARD, dashboard, id, index) }
-function removeDashboardCard(dashboard, id) { return removeTile(DASHBOARD, dashboard, id) }
-function addDashboardCard(dashboard, type, alsoKnown) { return addTile(DASHBOARD, dashboard, type, alsoKnown) }
 
 function defaultLock() { return defaultTiles(LOCK) }
 function sanitizeLock(lock) { return sanitizeTiles(LOCK, lock) }
 function lockItems(lock) { return tileItems(LOCK, lock) }
 function lockTypes(lock) { return tileTypes(LOCK, lock) }
-function setLockItemSize(lock, id, w, h) { return setTileSize(LOCK, lock, id, w, h) }
-function moveLockItemTo(lock, id, index) { return moveTileTo(LOCK, lock, id, index) }
-function removeLockItem(lock, id) { return removeTile(LOCK, lock, id) }
-function addLockItem(lock, type) { return addTile(LOCK, lock, type) }
 
 // ---- the dock ---------------------------------------------------------------
 // The dock's zones (shell/dock/Dock.qml): the bar's zone -> pill -> item shape,

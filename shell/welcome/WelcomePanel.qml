@@ -44,7 +44,7 @@ ShellPanel {
         },
         {
             icon: Icons.controlCenter, title: "Turn things on and off",
-            text: "Wi-Fi, Bluetooth, brightness, sound, battery. “Arrange tiles” in its header puts them where you want them.",
+            text: "Wi-Fi, Bluetooth, brightness, sound, battery.",
             keys: ShortcutService.keyHintParts("SUPER + O"), action: "controlCenter"
         },
         {

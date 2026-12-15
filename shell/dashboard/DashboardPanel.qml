@@ -26,10 +26,11 @@ ShellPanel {
     // on it sends the dashboard back where it came from - into the band
     // when it came out of it - the time flying home with it.
     clockItem: headerClock
-    // The dashboard is a grid the user sizes, the way the control center and
-    // the notch are. Its own size is dragged from the grip on its bottom left
-    // corner while the cards are being arranged; until it is, the default is
-    // the width the month needs.
+    // The dashboard is a grid of the active profile's cards, fixed since
+    // round 26 (its arrange mode, picker and grip are gone). Its own size is
+    // the one settings.json keeps (desktop.dashboardWidth and
+    // dashboardHeight); without one, the default is the width the month
+    // needs.
     readonly property real minPanelHeight: header.height + Metrics.dashboardGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.dashboardMinWidth,
@@ -40,18 +41,8 @@ ShellPanel {
     readonly property var box: Arrange.panelBox(SettingsService.value("desktop.dashboardWidth"),
                                                 SettingsService.value("desktop.dashboardHeight"),
                                                 sizeBounds)
-    // The grip and the drag live in ShellPanel; this says what it may be
-    // resized to, when the grip is reachable and where the result goes.
-    resizable: true
-    gripShown: root.editing
-    onResized: (width, height) => LayoutService.dashboardResize(width, height)
-    cardWidth: sizing ? dragWidth : box.width
-    cardHeight: sizing ? dragHeight : box.height
-    readonly property bool editing: LayoutService.dashboardEditing
-    // The dashboard's own cards that are not on it, and then every desktop
-    // widget that is not either.
-    readonly property var missing: LayoutService.tileChoices(
-        Dash.missing(LayoutService.dashboardTypes), LayoutService.dashboardTypes)
+    cardWidth: box.width
+    cardHeight: box.height
     // Set on every open (`onWantedChanged`). Not bound to the clock: until
     // the first open that binding moved the day every minute, and the hidden
     // events card built its list again each time.
@@ -101,11 +92,6 @@ ShellPanel {
         monthGrid.selectedDate = day
     }
 
-    onShownChanged: if (!shown) {
-        LayoutService.dashboardEditing = false
-        sizing = false
-    }
-
     onWantedChanged: {
         if (wanted) {
             // The cards are built now, on the first open, and kept from then
@@ -125,16 +111,12 @@ ShellPanel {
         }
     }
 
-    // The grip that sizes the panel, on the corner that grows. On the overlay
-    // rather than in the card, which clips. Only while the cards are being
-    // arranged, the way the control center's is.
     ColumnLayout {
         width: parent.width
         spacing: Metrics.panelGap
 
         // The header every panel has, the time where the control center
-        // has its own; the arrange button arranges the cards the way it
-        // arranges the tiles there.
+        // has its own.
         PanelHeader {
             id: header
             Layout.fillWidth: true
@@ -155,19 +137,10 @@ ShellPanel {
                     onClicked: PanelService.close("dashboard")
                 }
             }
-
-            ShellButton {
-                focusOnTab: false
-                icon: Icons.arrange
-                variant: root.editing ? "accent" : "ghost"
-                iconSize: Metrics.iconMd
-                toolTip: root.editing ? "Done arranging" : "Arrange cards"
-                onClicked: LayoutService.dashboardEditing = !LayoutService.dashboardEditing
-            }
         }
 
-        // What does not fit the height the user chose scrolls, rather than
-        // being cut off below the card's edge. The granted height may only be
+        // What does not fit the stored height scrolls, rather than being cut
+        // off below the card's edge. The granted height may only be
         // read when one is stored: without one the card measures its own
         // content, and reading it back here would be a binding loop.
         ScrollList {
@@ -194,18 +167,13 @@ ShellPanel {
                     // there and 8 in the session menu.
                     gap: Metrics.cardGridGap
                     unit: Metrics.dashboardGridUnit
-                    editing: root.editing
                     maxRows: LayoutService.gridMaxRows
-                    animated: !root.sizing && !root.landing
-                    dragLayer: root.overlay
+                    animated: !root.landing
                     model: root.cardCells
-                    onCommitted: (id, index) => LayoutService.dashboardMoveTo(id, index)
-                    onPlacementChanged: reportTimer.restart()
-                    onWidthChanged: reportTimer.restart()
 
                     // Matched by id, not rebuilt: the card list is new on every
-                    // write of the layout file - any surface, a mode or profile
-                    // switch, an undo - and on a plain array every card (the
+                    // write of the layout file - any surface, a profile switch,
+                    // an undo - and on a plain array every card (the
                     // month's 42 cells, the media card, the weather) was thrown
                     // away and built again, hidden or not.
                     //
@@ -213,71 +181,25 @@ ShellPanel {
                     // `objectProp: "id"`: Quickshell 0.3.2's ScriptModel stops
                     // comparing keys once it has updated one entry in place and
                     // hands every later row the next entry by position, so after
-                    // a card taken out of the middle each slot below it showed
-                    // its neighbour, and the last one forgot the height of a card
-                    // still on the panel. Strings are equal by value, so the ids
-                    // diff as they should, and a slot reads its card by its id.
+                    // a card taken out of the middle (by an arrange mode, until
+                    // round 26) each slot below it showed its neighbour, and the
+                    // last one forgot the height of a card still on the panel.
+                    // Strings are equal by value, so the ids diff as they
+                    // should, and a slot reads its card by its id.
                     Repeater {
                         model: ScriptModel { values: root.cardsWanted ? LayoutService.dashboardItems.map(item => item.id) : [] }
                         TileSlot {
                             required property string modelData
-                            required property int index
                             // Gone from the table in the same turn as the slot
-                            // itself when its card is taken off; empty, it
-                            // unloads rather than build a card on its way out.
+                            // itself when its card goes (another profile's
+                            // list); empty, it unloads rather than build a
+                            // card on its way out.
                             readonly property var card: root.cardById[modelData] || null
                             area: cardArea
                             surface: "dashboard"
                             itemId: modelData
                             type: card ? card.type : ""
-                            slotIndex: index
                             content: card ? root.cardFor(card.type) : null
-                        }
-                    }
-                }
-
-                // One compact row while arranging: the cards that are off, undo
-                // and the way back. The arrange button in the header is the
-                // Done button, so there is not a second one.
-                CardSection {
-                    Layout.fillWidth: true
-                    visible: root.editing
-                    padding: Metrics.spaceSm
-                    spacing: Metrics.spaceXs
-
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Metrics.spaceXs
-                        Repeater {
-                            model: root.missing
-                            ShellButton {
-                                focusOnTab: false
-                                required property var modelData
-                                icon: modelData.icon
-                                variant: "surface"
-                                compact: true
-                                toolTip: modelData.label
-                                onClicked: LayoutService.dashboardAdd(modelData.type)
-                            }
-                        }
-                        ShellButton {
-                            focusOnTab: false
-                            icon: Icons.undo
-                            variant: "ghost"
-                            compact: true
-                            enabledState: LayoutService.undoStack.length > 0
-                            toolTip: "Undo"
-                            onClicked: LayoutService.undo()
-                        }
-                        ShellButton {
-                            focusOnTab: false
-                            icon: Icons.reset
-                            variant: "ghost"
-                            compact: true
-                            confirm: true
-                            confirmText: "Reset?"
-                            toolTip: "Back to the default cards"
-                            onClicked: LayoutService.dashboardReset()
                         }
                     }
                 }
@@ -302,19 +224,19 @@ ShellPanel {
     // The cells the area places, handed over by hand rather than bound. The
     // cards used to be built again on every write, already in their new
     // places; kept (the ScriptModel above), one whose cell moved would glide
-    // there instead - a removed card's neighbours, an undo, a profile switch
-    // with the panel open - and start springs that never ran on a write
-    // (pitfall 40). So a write lands as it always did: the glide is off
-    // before the new cells reach the area and back on once that turn is
-    // over. A drag or a pulled corner moves the cells without a write and
-    // glides as before. Bound, the order between the area's binding and a
-    // handler switching the glide off would be the engine's to pick.
+    // there instead - an undo, a profile switch with the panel open - and
+    // start springs that never ran on a write (pitfall 40). So a write lands
+    // as it always did: the glide is off before the new cells reach the area
+    // and back on once that turn is over. A new width moves the cells without
+    // a write and glides as before. Bound, the order between the area's
+    // binding and a handler switching the glide off would be the engine's to
+    // pick.
     property bool landing: false
     property var cardCells: []
     // Each at its stored size, but never below its card's minimum
     // (DashboardLogic.shownSize). Default ships the month at four rows, 292 px
     // for a grid that needs 346, and its sixth week was cut off; it is drawn
-    // at five, and the file keeps what it says until a corner is pulled.
+    // at five, and the file keeps what it says.
     function takeCells() {
         landing = true
         cardCells = LayoutService.dashboardItems.map(item => {
@@ -330,27 +252,6 @@ ShellPanel {
         function onDashboardItemsChanged() { root.takeCells() }
     }
     Component.onCompleted: takeCells()
-
-    // Reported from the layout's resting cells, not from the items: a card
-    // glides to its new place and a report would fire long before it arrived.
-    function reportCells() {
-        const cells = {}
-        for (const item of LayoutService.dashboardItems) {
-            const cell = cardArea.cellOf(item.id)
-            if (cell) cells[item.id] = { x: Math.round(cell.x), y: Math.round(cell.y),
-                                         width: Math.round(cell.width), height: Math.round(cell.height),
-                                         w: cell.w, h: cell.h }
-        }
-        LayoutService.reportDashboardCells(cells)
-    }
-
-    Timer {
-        id: reportTimer
-        interval: Animations.hover
-        onTriggered: root.reportCells()
-    }
-
-    Component.onDestruction: LayoutService.reportDashboardCells({})
 
     function cardFor(type) {
         switch (type) {
