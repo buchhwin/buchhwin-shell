@@ -9,9 +9,6 @@ import "../../services/LayoutLogic.js" as L
 import "../../services/dock/RevealLogic.js" as R
 
 ShellRoot {
-    // The real built-in preset, so a broken file fails here and not on a desktop.
-    FileView { id: islandFile; path: Qt.resolvedUrl("../../config/notch-presets/island.json").toString().replace("file://", ""); blockLoading: true }
-    FileView { id: classicFile; path: Qt.resolvedUrl("../../config/notch-presets/classic.json").toString().replace("file://", ""); blockLoading: true }
     FileView { id: taskbarFile; path: Qt.resolvedUrl("../../config/dock-presets/taskbar.json").toString().replace("file://", ""); blockLoading: true }
 
     Component.onCompleted: {
@@ -54,61 +51,15 @@ ShellRoot {
         T.eq(N.eventWhen({ start: at(18), end: at(18), allDay: false }, now, true), "6:00 PM", "a point in time too")
         T.eq(N.eventWhen(events[3], now, true), "In 15 min", "a countdown has no clock to follow")
 
-        // Status items
-        const items = N.statusItems({
-            battery: { present: true, percent: 83.4, charging: true, icon: "B" },
-            network: { icon: "W", connected: true },
-            bluetooth: { available: true, icon: "BT", connected: false },
-            dnd: true,
-            volume: { icon: "V", muted: true }
-        })
-        T.eq(items.map(item => item.id), ["network", "bluetooth", "dnd", "volume", "battery"],
-             "status order: the bars' own, the battery at the outer end")
-        T.eq([items[4].text, items[4].charging], ["83%", true], "battery percent")
-        T.eq(items.map(item => item.dim), [false, true, false, true, false], "dimmed when off")
-        T.eq(N.statusItems({ battery: { present: false }, network: { icon: "W", connected: false },
-                             bluetooth: { available: false }, dnd: false, volume: { icon: "V", muted: false } }).map(item => item.id),
-             ["network", "volume"], "desktop without battery or Bluetooth")
-        T.eq(N.statusItems(undefined), [], "no state")
-        T.eq(N.statusItems({ dnd: true, stayAwake: { on: true, icon: "C" }, volume: { icon: "V", muted: false } })
-                 .map(item => item.id + ":" + item.icon), ["dnd:󰂛", "stayAwake:C", "volume:V"],
-             "stay awake after Do Not Disturb, while it holds")
-        T.eq(N.statusItems({ stayAwake: { on: false, icon: "C" } }), [], "and not when it does not")
-        const battery = extra => N.statusItems({ battery: Object.assign({ present: true, percent: 12, icon: "B" }, extra) })[0]
-        T.eq([battery({ low: true }).low, battery({ low: true }).charging], [true, false], "a low battery")
-        T.eq([battery({ low: true, charging: true }).low, battery({ low: true, charging: true }).charging], [false, true],
-             "charging wins over low")
-        T.eq([battery({}).low, battery({ low: "yes" }).low], [false, false], "low only when said so")
-        T.eq(items[4].low, false, "a charging battery is not low")
-        // Round 22: the figure follows the bar's rule when the overview hands it.
-        T.eq(battery({ figure: "12" }).text, "12", "under dots the number alone, as the bar's")
-        T.eq(battery({ figure: "" }).text, "", "Settings > Power's symbol only: no figure")
-        T.eq(battery({ figure: 3 }).text, "12%", "a figure that is no string is not taken")
+        // Collapsed width: the content, never below the minimum, and the
+        // surface is the ceiling. (A width dragged in the layout editor was a
+        // floor too, until round 26.)
+        T.eq(N.collapsedWidth(40, 160, 400, 14), 160, "minimum width")
+        T.eq(N.collapsedWidth(140, 160, 400, 14), 168, "a wide strip grows the notch")
+        T.eq(N.collapsedWidth(500, 160, 400, 14), 400, "a strip never outgrows the surface")
+        T.eq(N.collapsedWidth(500, 460, 400, 14), 460, "the minimum wins over a smaller maximum")
 
-        // Collapsed width: the dragged width is a floor, the content can push
-        // past it, and the surface is the ceiling.
-        T.eq(N.collapsedWidth(40, 0, 160, 400, 14), 160, "minimum width")
-        T.eq(N.collapsedWidth(140, 0, 160, 400, 14), 168, "a wide strip grows the notch")
-        T.eq(N.collapsedWidth(40, 300, 160, 400, 14), 300, "a width that was dragged is kept")
-        T.eq(N.collapsedWidth(340, 300, 160, 400, 14), 368, "but content that no longer fits wins")
-        T.eq(N.collapsedWidth(500, 0, 160, 400, 14), 400, "a strip never outgrows the surface")
-        T.eq(N.collapsedWidth(500, 0, 460, 400, 14), 460, "the minimum wins over a smaller maximum")
-
-        // The overview's size: a floor for both, bounded by the surface.
-        const room = { minWidth: 200, maxWidth: 700, maxHeight: 400, width: 384 }
-        T.eq(N.expandedSize(0, 0, 120, room), { width: 384, height: 120 }, "nothing dragged yet: the default width, the content's height")
-        T.eq(N.expandedSize(500, 0, 120, room), { width: 500, height: 120 }, "a dragged width")
-        T.eq(N.expandedSize(500, 300, 120, room), { width: 500, height: 300 }, "a dragged height holds room open")
-        T.eq(N.expandedSize(500, 100, 260, room), { width: 500, height: 260 }, "what the grid needs always wins")
-        T.eq(N.expandedSize(9999, 9999, 120, room), { width: 700, height: 400 }, "neither outgrows the surface")
-        T.eq(N.expandedSize(50, 0, 120, room).width, 200, "nor shrinks below the minimum")
-
-        // Columns follow the width, so a cell stays the size of its contents.
-        T.eq([N.gridColumns(384, 175, 4), N.gridColumns(700, 175, 4), N.gridColumns(200, 175, 4)], [2, 4, 1],
-             "a wider notch gets more columns, not wider cells")
-        T.eq(N.gridColumns(4000, 175, 4), 4, "never more than the grid allows")
-
-        // What the strip draws: the arranged list, led by the timer chip.
+        // What the strip draws: the stored list, led by the timer chip.
         const strip = (items, timer) => N.stripItems(items, timer).map(i => i.type)
         const one = (type, id) => ({ id: id || type, type: type })
         T.eq(strip([one("clock")], false), ["clock"], "the list as it stands")
@@ -117,7 +68,7 @@ ShellRoot {
         T.eq(strip([one("clock"), one("timer")], true), ["clock", "timer"], "the placed one keeps its place")
         T.eq(strip(null, true), ["timer"], "a missing list is still a strip")
         T.eq(N.stripItems([one("clock", "notch-clock-1")], true).map(i => i.id), ["", "notch-clock-1"],
-             "the automatic chip carries no id, so it cannot be dragged")
+             "the automatic chip carries no id: it is not in the list")
         T.eq(N.stripItems([one("clock", "notch-clock-1")], false)[0].id, "notch-clock-1", "stored ids are kept")
 
         // The strip around its clock: as wide on the lighter side as on the
@@ -189,134 +140,39 @@ ShellRoot {
         T.eq([N.collapsedRadius(-3, 34), N.collapsedRadius("x", 34), N.collapsedRadius(14, undefined)], [0, 0, 0],
              "nonsense is square")
 
-        // The wide layout's event list
-        const day = new Date(2026, 8, 17, 12, 0)
-        const ev = (h, m, eh, title, allDay) => ({ start: new Date(2026, 8, 17, h, m),
-            end: new Date(2026, 8, 17, eh, 0), title: title, allDay: allDay === true })
-        const list = [ev(16, 0, 17, "Late"), ev(9, 0, 10, "Over"), ev(0, 0, 0, "Conference", true),
-                      ev(11, 30, 13, "Running"), ev(14, 0, 15, "Next")]
-        T.eq(N.upcomingEvents(list, day, 3).map(e => e.title), ["Running", "Next", "Late"],
-             "timed events that have not ended, earliest first")
-        T.eq(N.upcomingEvents(list, day, 9).map(e => e.title), ["Running", "Next", "Late", "Conference"],
-             "all-day events come after the timed ones")
-        T.eq(N.upcomingEvents(list, day, 1).map(e => e.title), ["Running"], "count limits the list")
-        T.eq(N.upcomingEvents([], day, 2).length, 0, "no events")
-        T.eq(N.upcomingEvents([null, { title: "broken" }], day, 2).length, 0, "broken entries are skipped")
-
-        // ---- the two lists the notch is arranged from --------------------
-        const types = (notch, zone) => L.notchTypes(notch, zone)
+        // ---- the strip's stored list --------------------------------------
+        // One list since round 26: the open notch is no longer arranged, and
+        // a stored `expanded` list is left out as the file is read.
+        const types = notch => L.notchItems(notch, "collapsed").map(item => item.type)
         const fresh = L.defaultNotch()
-        T.eq(types(fresh, "collapsed"), ["clock"], "the strip starts with the time")
-        T.eq(types(fresh, "expanded"), ["clock", "weather", "media", "events", "status"],
-             "and the overview with the big time, the weather and the rest")
-
-        T.eq(L.notchItems(fresh, "collapsed").map(item => item.id), ["notch-clock-1"],
-             "and the editor gets its stored id with it")
+        T.eq(types(fresh), ["clock"], "the strip starts with the time")
+        T.eq(L.notchItems(fresh, "collapsed").map(item => item.id), ["notch-clock-1"], "with its stored id")
         T.eq(L.notchItems(null, "collapsed"), [], "no notch, no items")
 
-        // How big an item sits, in grid steps.
-        const sizes = notch => L.notchItems(notch, "expanded").map(item => [item.w, item.h])
-        T.eq(sizes(fresh), [[2, 2], [2, 2], [2, 2], [2, 2], [4, 1]],
-             "the overview starts as it always looked: the time and the weather, media and events, the status row across the bottom")
-        const id0 = L.notchItems(fresh, "expanded")[0].id
-        T.eq(sizes(L.setNotchItemSize(fresh, id0, 4, 3))[0], [4, 3], "a corner dragged out")
-        T.eq(sizes(L.setNotchItemSize(fresh, id0, 1, 1))[0], [1, 1], "and back in")
-        T.eq(sizes(L.setNotchItemSize(fresh, id0, 99, 99))[0], [4, 6], "never past the grid")
-        T.eq(sizes(L.setNotchItemSize(fresh, id0, 0, 0))[0], [1, 1], "never smaller than one cell")
-        T.eq(sizes(L.setNotchItemSize(fresh, "nothing", 4, 4)), sizes(fresh), "an unknown id changes nothing")
-        T.eq(JSON.stringify(L.defaultNotch()), JSON.stringify(fresh), "none of it touched the input")
-        T.eq(L.notchItems(L.addNotchItem(fresh, "cpu", "expanded"), "expanded").slice(-1)[0],
-             { id: "notch", type: "cpu", w: 1, h: 2, display: "full", options: {} }, "a widget added to the overview starts two rows tall")
-
-        // A type the catalogue gives a floor cannot be pulled below it: the
-        // grid refuses rather than handing back a cell that only clips. The
-        // media block is the one that has one.
-        const mediaId = L.notchItems(fresh, "expanded").find(item => item.type === "media").id
-        const squashed = L.notchItems(L.setNotchItemSize(fresh, mediaId, 1, 1), "expanded")
-            .find(item => item.id === mediaId)
-        T.eq([squashed.w, squashed.h], [2, 2], "the media block stops at its own smallest useful cell")
-        T.eq(L.notchMinSize("media"), { w: 2, h: 2 }, "and says so")
-        T.eq(L.notchMinSize("clock"), { w: 1, h: 1 }, "a type with no floor goes down to one step")
-        T.eq(L.notchMinSize("nothing at all"), { w: 1, h: 1 }, "and so does an unknown one")
-        // The same floor applies to what the file says, not only to a drag:
-        // a media block written one cell wide loads two cells wide.
-        const squashedFile = L.sanitizeNotch({ collapsed: [{ id: "c", items: [{ type: "clock" }] }],
-                                               expanded: [{ id: "m", items: [{ type: "media", w: 1, h: 1 }] },
-                                                          { id: "e", items: [{ type: "events", w: 1, h: 1 }] }] })
-        T.eq(L.notchItems(squashedFile, "expanded").map(item => [item.w, item.h]), [[2, 2], [1, 2]],
-             "a file below the floor is raised to it on load")
-
         // Reading a file back.
-        T.eq(types(L.sanitizeNotch(null), "expanded"), types(fresh, "expanded"), "no notch at all falls back")
+        T.eq(types(L.sanitizeNotch(null)), types(fresh), "no notch at all falls back")
         const kept = L.sanitizeNotch({ collapsed: [{ id: "a", items: [{ type: "date" }] }],
                                        expanded: [{ id: "b", items: [{ type: "media" }] }] })
-        T.eq([types(kept, "collapsed"), types(kept, "expanded")], [["date"], ["media"]], "a stored notch is kept")
-        const smuggled = L.sanitizeNotch({ collapsed: [{ id: "a", items: [{ type: "clock" }, { type: "date" }] }], expanded: [] })
-        T.eq(types(smuggled, "collapsed"), ["clock"], "a pill with two items keeps the first")
-        T.eq(types(L.sanitizeNotch({ collapsed: [], expanded: [] }), "collapsed"), ["clock"],
+        T.eq(types(kept), ["date"], "a stored strip is kept")
+        T.ok(kept.expanded === undefined, "and the open notch's arranged list is left out")
+        const smuggled = L.sanitizeNotch({ collapsed: [{ id: "a", items: [{ type: "clock" }, { type: "date" }] }] })
+        T.eq(types(smuggled), ["clock"], "a pill with two items keeps the first")
+        T.eq(types(L.sanitizeNotch({ collapsed: [] })), ["clock"],
              "an empty strip comes back with the time - a notch with nothing in it is not a notch")
-        T.eq(types(L.sanitizeNotch({ collapsed: [{ id: "a", items: [{ type: "clock" }] }], expanded: [] }), "expanded"), [],
-             "an empty overview is left empty, because that is a choice")
-        const clash = L.sanitizeNotch({ collapsed: [{ id: "same", items: [{ type: "clock" }] }],
-                                        expanded: [{ id: "same", items: [{ type: "media" }] }] })
-        T.ok(clash.collapsed[0].id !== clash.expanded[0].id, "two items never share an id, even across the zones")
+        // The strip refuses the blocks it cannot draw.
+        const strayStrip = L.sanitizeNotch({ collapsed: [{ id: "c", items: [{ type: "clock" }] }, { id: "s", items: [{ type: "events" }] }] })
+        T.eq(types(strayStrip), ["clock"], "an events block stored in the strip is left out")
+        T.ok(N.STRIP_REFUSES.every(type => !N.stripTakes(type)) && N.stripTakes("battery"),
+             "no media, events or status block in the strip; a widget is")
+        T.eq(types(L.sanitizeNotch({ collapsed: [{ id: "c", items: [{ type: "media" }] }] })), ["clock"],
+             "and a strip of nothing else gets its time back")
 
-        // Moving, within a zone and between them.
-        const three = L.sanitizeNotch({ collapsed: [{ id: "c1", items: [{ type: "clock" }] }],
-                                        expanded: [{ id: "e1", items: [{ type: "weather" }] },
-                                                   { id: "e2", items: [{ type: "media" }] }] })
-        T.eq(types(L.moveNotchItemTo(three, "e2", "expanded", 0), "expanded"), ["media", "weather"],
-             "an item moves inside its zone")
-        T.eq(types(L.moveNotchItemTo(three, "e1", "collapsed", 0), "collapsed"), ["weather", "clock"],
-             "and into the other one")
-        T.eq(types(L.moveNotchItemTo(three, "e1", "collapsed", 0), "expanded"), ["media"],
-             "leaving the zone it came from")
-        T.eq(types(L.moveNotchItemTo(three, "nope", "collapsed", 0), "collapsed"), ["clock"], "an unknown id changes nothing")
-        T.eq(types(L.moveNotchItemTo(three, "e1", "nowhere", 0), "expanded"), ["weather", "media"], "so does an unknown zone")
-
-        // Adding and removing.
-        T.eq(types(L.addNotchItem(three, "battery"), "expanded"), ["weather", "media", "battery"],
-             "a new item lands in the overview, where there is room")
-        T.eq(types(L.addNotchItem(three, "battery", "collapsed"), "collapsed"), ["clock", "battery"],
-             "unless the strip was asked for")
-        T.eq(types(L.addNotchItem(three, "clock"), "expanded"), ["weather", "media"],
-             "a type already on the notch is not added a second time")
-        T.eq(types(L.addNotchItem(three, ""), "expanded"), ["weather", "media"], "nothing to add")
-        T.eq(types(L.removeNotchItem(three, "e1"), "expanded"), ["media"], "an item is removed")
-        T.eq(types(L.removeNotchItem(three, "nope"), "expanded"), ["weather", "media"], "an unknown one is not")
-
-        // The strip refuses the blocks it cannot draw: added there, one was an
-        // empty spot that could not go back into the overview either.
-        T.ok(N.STRIP_REFUSES.every(type => types(L.addNotchItem(three, type, "collapsed"), "collapsed").join() === "clock"),
-             "no media, events or status block is added to the strip")
-        T.eq(types(L.addNotchItem(three, "events", "collapsed"), "expanded"), ["weather", "media"], "nor anywhere else instead")
-        T.eq(types(L.addNotchItem(three, "battery", "collapsed"), "collapsed"), ["clock", "battery"], "a widget still is")
-        T.eq([types(L.moveNotchItemTo(three, "e2", "collapsed", 0), "collapsed"), types(L.moveNotchItemTo(three, "e2", "collapsed", 0), "expanded")],
-             [["clock"], ["weather", "media"]], "the media block is not moved into the strip, and stays where it was")
-        const strayStrip = L.sanitizeNotch({ collapsed: [{ id: "c", items: [{ type: "clock" }] }, { id: "s", items: [{ type: "events" }] }],
-                                             expanded: [{ id: "m", items: [{ type: "media" }] }] })
-        T.eq([types(strayStrip, "collapsed"), types(strayStrip, "expanded")], [["clock"], ["media", "events"]],
-             "an events block stored in the strip goes back to the overview")
-        T.eq(L.notchItems(strayStrip, "expanded").map(item => [item.w, item.h])[1], [1, 2], "at its floor")
-        const twice = L.sanitizeNotch({ collapsed: [{ id: "c", items: [{ type: "media" }] }],
-                                        expanded: [{ id: "m", items: [{ type: "media" }] }] })
-        T.eq([types(twice, "collapsed"), types(twice, "expanded")], [["clock"], ["media"]],
-             "or away when the overview has it, and the strip gets its time back")
-
-        // The whole layout carries it, without a version bump.
+        // The whole layout carries it.
         const config = L.sanitize({ configVersion: 5, profiles: {} })
-        T.eq(config.configVersion, 5, "adding the notch does not move the layout version")
-        T.eq(types(config.notch, "collapsed"), ["clock"], "a file without a notch gets the default")
-        const stored = L.sanitize({ configVersion: 3, profiles: {},
-                                    notch: { collapsed: [{ id: "x", items: [{ type: "date" }] }], expanded: [] } })
-        T.eq(types(stored.notch, "collapsed"), ["date"], "a file with one keeps it")
-
-        // Operations never touch what they were given.
-        const before = JSON.stringify(three)
-        L.moveNotchItemTo(three, "e1", "collapsed", 0)
-        L.addNotchItem(three, "battery")
-        L.removeNotchItem(three, "e1")
-        T.eq(JSON.stringify(three), before, "every operation copies rather than edits")
+        T.eq(types(config.notch), ["clock"], "a file without a notch gets the default")
+        const stored = L.sanitize({ configVersion: 5, profiles: {},
+                                    notch: { collapsed: [{ id: "x", items: [{ type: "date" }] }] } })
+        T.eq(types(stored.notch), ["date"], "a file with one keeps it")
 
         // How the notch opens.
         T.eq([N.hoverMode("click"), N.hoverMode("off"), N.hoverMode("sideways"), N.hoverMode(undefined)],
@@ -332,12 +188,9 @@ ShellRoot {
              [0, 1, 0], "no page past the last, and back to the strip from the side")
         T.eq([N.buttonAction("clipboard"), N.buttonAction("playPause"), N.buttonAction("evil"), N.buttonAction(undefined)],
              ["clipboard", "playPause", "none", "none"], "the middle and right buttons do nothing unless set")
-        T.ok(L.NOTCH_PRESET_OPTIONS.indexOf("middleAction") >= 0 && L.NOTCH_PRESET_OPTIONS.indexOf("rightAction") >= 0,
-             "a preset carries what the other two buttons do")
         // ---- hidden until the pointer reaches the edge ----------------------
         T.eq([N.visibility("autohide"), N.visibility("always"), N.visibility("hidden"), N.visibility(undefined)],
              ["autohide", "always", "always", "always"], "always on the screen unless the setting says autohide")
-        T.ok(L.NOTCH_PRESET_OPTIONS.indexOf("visibility") >= 0, "a preset carries it")
         // The dock's rule, as the notch asks it: "hidden" is the edge alone;
         // what must keep the notch comes in as menuOpen.
         const notch = (state) => R.wantRevealed(Object.assign({ enabled: true, fullscreen: false, mode: "hidden" }, state))
@@ -367,7 +220,6 @@ ShellRoot {
         T.eq([N.glyphsInAccent("all", "overview"), N.glyphsInAccent("all", "strip")], [true, true], "all: both places")
         T.eq([N.glyphsInAccent("evil", "overview"), N.glyphsInAccent(undefined, "strip"), N.glyphsInAccent("all", "bar")],
              [false, false, false], "nonsense is off, and no other place takes the accent")
-        T.ok(L.NOTCH_PRESET_OPTIONS.indexOf("accentGlyphs") >= 0, "a preset carries the glyph colour")
 
         // The collapsed body: clamped to its ranges, rounded, and the theme's
         // token (the caller's fallback) for anything that is not a number.
@@ -385,15 +237,15 @@ ShellRoot {
              ["small", "small", "default", "default", "default", "large", "large", "large", "xlarge", "xlarge"],
              "a height takes the nearest step, the lower one between two")
         T.eq(SettingsService.defaultOf("notch.bodyHeight"), undefined, "no height of its own any more")
-        T.ok(N.BODY_RADIUS.min <= 11 && N.BODY_PADDING.min <= 16, "Classic's body is inside the ranges")
-        T.ok(N.BODY_RADIUS.max >= 14 && N.BODY_PADDING.max >= 22, "and so is Island's")
-        // A notch without stored values is Island's: the settings' defaults
-        // and the theme's fallback tokens are the preset file's body.
-        const islandBody = JSON.parse(islandFile.text()).options
-        T.eq([Metrics.notchRadius, Metrics.notchPadding],
-             [islandBody.bodyRadius, islandBody.bodyPadding], "the theme's fallback is Island's body")
+        // A notch without stored values draws the theme's body (Island's, a
+        // preset until round 26): the settings' defaults are its tokens.
         T.eq(["bodyRadius", "bodyPadding"].map(key => SettingsService.defaultOf("notch." + key)),
-             [islandBody.bodyRadius, islandBody.bodyPadding], "and so are the settings' defaults")
+             [Metrics.notchRadius, Metrics.notchPadding], "the settings' defaults are the theme's body")
+        T.ok(Object.keys(N.BODY_RANGES).every(key => N.bodySize(SettingsService.defaultOf("notch." + key), N.BODY_RANGES[key], -1)
+                                                    === SettingsService.defaultOf("notch." + key)),
+             "and inside their ranges")
+        T.eq(N.collapsedRadius(Metrics.notchRadius, N.SIZES["default"]), Metrics.notchRadius,
+             "its corners are drawn as they are, at the designed corner scale")
 
         // A stored height becomes the step nearest to what it drew; radius and
         // air are taken to the Default's 32 so they draw as before.
@@ -421,93 +273,11 @@ ShellRoot {
         const untouched = { notch: { reserve: true } }
         T.ok(N.migrate(untouched) === untouched, "nothing to migrate, nothing copied")
 
-        // Presets: the short form, sanitizing, and the user's own.
-        const spec = { label: "Test", collapsed: ["workspace", "clock"],
-                       expanded: [{ type: "clock", w: 4, h: 1 }, { type: "media", w: 1, h: 1 }, "", { type: 3 }],
-                       options: { hoverMode: "click", openDelay: 90, bodyRadius: 11, bodyHeight: 32, evil: "x", shape: { nested: 1 } } }
-        const fromSpec = L.sanitizeNotchPreset(spec, true)
-        T.eq(L.notchTypes(fromSpec.layout, "collapsed"), ["workspace", "clock"], "strip from the short form")
-        T.eq(L.notchItems(fromSpec.layout, "expanded").map(item => [item.type, item.w, item.h]),
-             [["clock", 4, 1], ["media", 2, 2]], "sizes kept, the media floor applied, junk entries dropped")
-        T.eq(fromSpec.options, { hoverMode: "click", openDelay: 90, bodyRadius: 11 }, "only known, primitive options kept (no height: the step's)")
-        T.ok(["bodyRadius", "bodyPadding"].every(key => L.NOTCH_PRESET_OPTIONS.indexOf(key) >= 0)
-             && L.NOTCH_PRESET_OPTIONS.indexOf("bodyHeight") < 0, "a preset carries the collapsed body's corners and air")
-        T.eq([fromSpec.id, fromSpec.builtin], ["test", true], "id from the label, marked built-in")
-        T.eq(L.sanitizeNotchPreset({ label: "  " }), null, "a preset needs a name")
-
-        const island = L.sanitizeNotchPreset(JSON.parse(islandFile.text()), true)
-        T.ok(island !== null && island.label === "Island", "the Island preset file reads")
-        T.eq(L.notchTypes(island.layout, "collapsed"), ["workspace", "clock", "network", "battery"], "Island strip")
-        T.eq(L.notchItems(island.layout, "collapsed").map(item => [item.display, item.options.style || "", item.options.mode || "", item.options.glyph || ""]),
-             [["full", "", "", ""], ["full", "", "", ""], ["icon", "", "", ""], ["icon", "", "", ""]],
-             "the workspaces as the settings draw them, the network and the battery as their plain glyphs (round 20: no per-item style)")
-        T.eq(L.notchTypes(island.layout, "expanded")[0], "clock", "Island opens on the time and date")
-        const openWorkspaces = L.notchItems(island.layout, "expanded").filter(item => item.type === "workspace")
-        T.eq(openWorkspaces.map(item => [item.options.style, item.options.mode, item.options.plain]), [[undefined, undefined, true]],
-             "Island's open workspaces follow the settings too, only plain")
         // Round 20: an old layout's per-item mode and style are dropped as it is
         // read - the Settings rows are the one source - and other options stay.
         const healed = L.sanitizeBarItem({ type: "workspace", options: { style: "bars", mode: "fixed", plain: true } })
         T.eq(healed.options, { plain: true }, "a stored workspace style/mode is dropped, plain kept")
         T.eq(L.sanitizeBarItem({ type: "clock", options: { style: "x" } }).options, { style: "x" }, "other widgets keep their options")
-        T.eq(L.sanitizeWidget({ id: "w", type: "workspace", screen: "*", options: { style: "dots" } }).options, {},
-             "a desktop workspace widget follows the settings too")
-        T.eq(island.options.hoverMode, "hover", "Island opens on hover")
-        T.eq([island.options.bodyHeight, island.options.bodyRadius, island.options.bodyPadding], [undefined, 14, 22],
-             "Island's body is the theme's: corners of 14, 22 of air")
-
-        // Classic is the notch as it was before Island: the time alone in the
-        // strip, the overview of five on hover, at the default width.
-        const classic = L.sanitizeNotchPreset(JSON.parse(classicFile.text()), true)
-        T.ok(classic !== null && classic.label === "Classic", "the Classic preset file reads")
-        T.eq(L.notchTypes(classic.layout, "collapsed"), ["clock"], "Classic strip: the time alone")
-        T.eq(L.notchTypes(classic.layout, "expanded")[0], "clock", "Classic opens on the time and date")
-        // Round 20, calmer: four columns by three rows - the time and the
-        // status over music and events; the weather is the dashboard's.
-        T.eq(L.notchTypes(classic.layout, "expanded"), ["clock", "status", "media", "events"],
-             "and its overview: the time and the status, music and events")
-        T.eq(L.notchItems(classic.layout, "expanded").map(item => [item.w, item.h]), [[2, 1], [2, 1], [2, 2], [2, 2]],
-             "in a 4 x 3 grid")
-        // Every shipped notch stays calm: five things in its strip at most,
-        // an overview of no more than 4 x 3 cells.
-        for (const preset of [island, classic]) {
-            const cells = L.notchItems(preset.layout, "expanded").reduce((sum, item) => sum + item.w * item.h, 0)
-            T.ok(L.notchTypes(preset.layout, "collapsed").length <= 5 && cells <= 12,
-                 preset.label + ": strip of " + L.notchTypes(preset.layout, "collapsed").length + ", overview of " + cells + " cells")
-        }
-        T.eq(classic.options.hoverMode, "hover", "Classic opens on hover")
-        T.eq([classic.options.shape, classic.options.expandedWidth, classic.options.eventCount], ["notch", 0, undefined],
-             "hanging from the edge, at the default width; no event count (round 23)")
-        T.eq([classic.options.bodyHeight, classic.options.bodyRadius, classic.options.bodyPadding], [undefined, 11, 16],
-             "Classic's body is the one before Island: corners of 11, 16 of air")
-
-        // The files themselves: sanitizing drops an unknown option without a
-        // word, and a body size outside its range would be clamped on screen
-        // to something other than what the file says.
-        const files = [["Island", islandFile], ["Classic", classicFile]]
-        for (let i = 0; i < files.length; i++) {
-            const options = JSON.parse(files[i][1].text()).options
-            T.ok(Object.keys(options).every(key => L.NOTCH_PRESET_OPTIONS.indexOf(key) >= 0),
-                 files[i][0] + ": every option in the file is one a preset carries")
-            T.ok(Object.keys(N.BODY_RANGES).every(key => N.bodySize(options[key], N.BODY_RANGES[key], -1) === options[key]),
-                 files[i][0] + ": the body sizes are inside their ranges")
-            T.eq(N.collapsedRadius(options.bodyRadius, N.SIZES["default"]), options.bodyRadius,
-                 files[i][0] + ": its corners are drawn as the file says, at the designed corner scale")
-        }
-
-        let presetConfig = L.sanitize({})
-        T.eq(presetConfig.notchPresets, [], "no saved presets by default")
-        const added = L.addNotchPreset(presetConfig, "My notch", L.defaultNotch(), { hoverMode: "off" }, ["island"])
-        T.eq(added.id, "custom-my-notch", "saved presets get their own id space")
-        presetConfig = L.sanitize(added.config)
-        T.eq(presetConfig.notchPresets.length, 1, "kept by sanitize")
-        T.eq(L.addNotchPreset(presetConfig, "My notch", L.defaultNotch(), {}, []).id, "custom-my-notch-2", "a second one with the same name")
-        presetConfig = L.sanitize(L.renameNotchPreset(presetConfig, "custom-my-notch", "  Renamed  "))
-        T.eq(presetConfig.notchPresets[0].label, "Renamed", "renamed, trimmed")
-        T.eq(L.renameNotchPreset(presetConfig, "custom-my-notch", " ").notchPresets[0].label, "Renamed", "an empty name changes nothing")
-        presetConfig = L.sanitize(L.removeNotchPreset(presetConfig, "custom-my-notch"))
-        T.eq(presetConfig.notchPresets, [], "removed")
-        T.eq(L.addNotchPreset(presetConfig, "", L.defaultNotch(), {}, []).id, "", "no name, nothing saved")
 
         // ---- numbers the IPC sets: one rule, the notch's own ranges --------
         T.eq(N.optionRange("openDelay"), N.OPEN_DELAY, "the open delay's range is the one the notch clamps to")
@@ -527,145 +297,56 @@ ShellRoot {
         T.eq(N.optionNumber("reserve", "1"), null, "a key that takes no number")
         T.eq(N.delay(N.optionNumber("openDelay", "1000"), N.OPEN_DELAY), 1000, "what is stored is what the notch uses")
 
-        // ---- what an empty overview cell says ------------------------------
-        T.eq(N.emptyText("weather", { weather: "noLocation" }, "Weather"), "", "weather without a place: the glyph alone")
-        T.eq(N.emptyText("weather", { weather: "disabled" }, "Weather"), "Weather off", "weather switched off")
-        T.eq(N.emptyText("weather", { weather: "error" }, "Weather"), "No forecast", "no forecast to be had")
-        T.eq(N.emptyText("weather", { weather: "loading" }, "Weather"), "Loading …", "on its way")
-        T.eq(N.emptyText("events", {}, "Events"), "", "a day without events: the glyph alone")
-        T.eq(N.emptyText("calendarSummary", {}, "Events"), "", "the events widget too")
-        T.eq([N.emptyText("media", {}, "Media"), N.emptyText("nowPlaying", {}, "Playback")],
-             ["Nothing playing", "Nothing playing"], "the media block and the Playback widget")
-        T.eq(N.emptyText("activeWindow", { workspaceEmpty: true }, "Active window"), "Empty workspace", "nothing open here")
-        T.eq(N.emptyText("activeWindow", { workspaceEmpty: false }, "Active window"), "No window", "windows, none focused")
-        T.eq(N.emptyText("privacy", {}, "Privacy"), "Privacy", "anything else keeps its name")
-        T.eq(N.emptyText("cpu", null, ""), "cpu", "and without one, its type")
-
         // ---- beside a taskbar (notch.dockDuplicates) -----------------------
         T.eq([N.dockDuplicates("hide"), N.dockDuplicates("keep"), N.dockDuplicates(undefined), N.dockDuplicates("x")],
              ["hide", "keep", "keep", "keep"], "keep unless told to hide")
-        // The real Taskbar preset's layout and Island's strip.
+        // The real Taskbar preset's layout and a strip as Island had it.
         const taskbar = JSON.parse(taskbarFile.text())
         const held = N.DOCK_READOUTS.filter(type => L.dockHasType(taskbar.layout, type))
         T.eq(held, ["clock", "date", "network", "volume", "battery", "notificationIndicator"],
              "the Taskbar holds the clock, the date, the status glyphs and the bell")
         const bar = { enabled: true, span: taskbar.options.span, visibility: taskbar.options.visibility, screens: ["eDP-1"] }
-        const islandStrip = L.notchItems(L.sanitizeNotchPreset(JSON.parse(islandFile.text()), true).layout, "collapsed")
+        const islandStrip = L.notchItems(L.sanitizeNotch({ collapsed: ["workspace", "clock", "network", "battery"]
+            .map(type => ({ id: type, items: [{ type: type }] })) }), "collapsed")
         const stripLeft = types => N.withoutTypes(islandStrip, types).map(item => item.type)
-        T.eq(stripLeft(N.dockDuplicateTypes("hide", bar, held, "eDP-1", false)), ["workspace"],
+        T.eq(stripLeft(N.dockDuplicateTypes("hide", bar, held, "eDP-1")), ["workspace"],
              "hidden: Island's strip keeps its workspaces, the time, Wi-Fi and the battery go")
-        T.eq(stripLeft(N.dockDuplicateTypes("keep", bar, held, "eDP-1", false)), ["workspace", "clock", "network", "battery"],
+        T.eq(stripLeft(N.dockDuplicateTypes("keep", bar, held, "eDP-1")), ["workspace", "clock", "network", "battery"],
              "kept by default")
-        T.eq(N.dockDuplicateTypes("hide", bar, held, "DP-8", false), [], "a screen without the taskbar keeps its strip")
-        T.eq(N.dockDuplicateTypes("hide", bar, held, "", false), [], "a strip that names no screen keeps everything")
-        T.eq(N.dockDuplicateTypes("hide", bar, held, "eDP-1", true), [], "the layout editor arranges every item")
-        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { enabled: false }), held, "eDP-1", false), [],
+        T.eq(N.dockDuplicateTypes("hide", bar, held, "DP-8"), [], "a screen without the taskbar keeps its strip")
+        T.eq(N.dockDuplicateTypes("hide", bar, held, ""), [], "a strip that names no screen keeps everything")
+        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { enabled: false }), held, "eDP-1"), [],
              "a dock that is off shows nothing twice")
-        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { span: "fit" }), held, "eDP-1", false), [],
+        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { span: "fit" }), held, "eDP-1"), [],
              "nor does a dock that only fits its apps")
-        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { visibility: "intellihide" }), held, "eDP-1", false), [],
+        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { visibility: "intellihide" }), held, "eDP-1"), [],
              "nor one that hides: the strip would be the only readout most of the time")
-        T.eq(N.dockDuplicateTypes("hide", bar, ["apps", "start", "clock"], "eDP-1", false), ["clock"],
+        T.eq(N.dockDuplicateTypes("hide", bar, ["apps", "start", "clock"], "eDP-1"), ["clock"],
              "only readouts count")
-        T.eq(N.dockDuplicateTypes("hide", null, held, "eDP-1", false), [], "no dock at all")
+        T.eq(N.dockDuplicateTypes("hide", null, held, "eDP-1"), [], "no dock at all")
         T.ok(N.withoutTypes(islandStrip, []) === islandStrip, "nothing to leave out: the very list")
         T.eq(N.withoutTypes(null, ["clock"]), [], "no list")
 
         // ---- what the strip draws ------------------------------------------
-        // A widget with nothing to say is left out, as the bar and the
-        // overview leave it out; a placed timer item only while one runs; and
-        // while arranged, everything.
-        const shows = (type, hasData, timer, arranging) => N.stripShows(type, hasData, timer, arranging)
-        T.eq([shows("privacy", false, false, false), shows("nowPlaying", false, false, false)], [false, false],
+        // A widget with nothing to say is left out, as the band leaves it
+        // out, and a placed timer item only while one runs. (While the notch
+        // was arranged, everything was drawn, until round 26.)
+        const shows = (type, hasData, timer) => N.stripShows(type, hasData, timer)
+        T.eq([shows("privacy", false, false), shows("nowPlaying", false, false)], [false, false],
              "\"Microphone active\" while nothing listens, a pause glyph without a player: gone")
-        T.eq([shows("battery", true, false, false), shows("workspace", undefined, false, false)], [true, true],
+        T.eq([shows("battery", true, false), shows("workspace", undefined, false)], [true, true],
              "a widget with something to show, or one that never says, is drawn")
-        T.eq([shows("clock", true, false, false), shows("clock", true, true, false)], [true, true], "the time always")
-        T.eq([shows("timer", true, false, false), shows("timer", true, true, false)], [false, true],
+        T.eq([shows("clock", true, false), shows("clock", true, true)], [true, true], "the time always")
+        T.eq([shows("timer", true, false), shows("timer", true, true)], [false, true],
              "a timer item only while it runs")
-        T.eq([shows("privacy", false, false, true), shows("timer", true, false, true)], [true, true],
-             "arranged, every part is there to be taken hold of")
-
-        // ---- what the editor offers ----------------------------------------
-        const widgets = WidgetRegistry.availableTypes()
-        const offeredAll = N.catalogue(N.BLOCKS, widgets)
-        const typesOf = list => list.map(entry => entry.type)
-        const unique = list => list.every((value, index) => list.indexOf(value) === index)
-        T.ok(unique(typesOf(offeredAll)), "every type is offered once (the weather was there twice)")
-        T.ok(unique(offeredAll.map(entry => entry.label)), "and no two under the same name (two \"Events\" before)")
-        T.eq(offeredAll.find(entry => entry.type === "calendarSummary").label, "Calendar",
-             "the calendar widget is called apart from the events block")
-        T.eq(N.widgetLabel("battery", "Battery"), "Battery", "every other widget keeps the registry's name")
-        T.eq(typesOf(offeredAll).slice(0, 4), ["weather", "media", "events", "status"], "the notch's own blocks first")
-        T.eq(offeredAll.find(entry => entry.type === "weather").category, "blocks", "the weather once, as the block")
-        T.ok(typesOf(offeredAll).indexOf("apps") < 0 && typesOf(offeredAll).indexOf("start") < 0, "and no piece of the dock")
-        // The strip draws the time and the timer itself and a widget file for
-        // anything else; three blocks have none.
-        T.eq(N.BLOCKS.map(block => block.type).filter(type => !N.stripTakes(type)), ["media", "events", "status"],
-             "the strip cannot draw three of the blocks")
-        T.ok(N.STRIP_REFUSES.every(type => WidgetRegistry.source(type) === ""), "because none of them has a widget file")
-        T.ok(N.stripTakes("weather") && N.stripTakes("clock") && widgets.every(widget => N.stripTakes(widget.name)),
-             "the weather, the time and every widget it can")
-        const onIsland = ["workspace", "clock", "network", "battery", "activeWindow", "media", "notificationIndicator", "status"]
-        const forStrip = typesOf(N.offered(offeredAll, onIsland, "collapsed"))
-        const forOverview = typesOf(N.offered(offeredAll, onIsland, "expanded"))
-        T.ok(["media", "events", "status"].every(type => forStrip.indexOf(type) < 0), "the strip's list offers none of them")
-        T.ok(forStrip.indexOf("weather") >= 0 && forStrip.indexOf("calendarSummary") >= 0, "but the weather and the calendar widget")
-        T.ok(forOverview.indexOf("events") >= 0 && forOverview.indexOf("calendarSummary") >= 0, "the overview's list has both")
-        T.ok(onIsland.every(type => forOverview.indexOf(type) < 0 && forStrip.indexOf(type) < 0),
-             "and neither offers what the notch carries already")
-        const groups = N.catalogueGroups(N.offered(offeredAll, onIsland, "expanded"),
-                                         WidgetRegistry.categories.filter(category => !category.dockOnly))
-        T.eq([groups[0].id, groups[0].label], ["blocks", "Blocks"], "the list in groups, the blocks first")
-        T.eq(groups.reduce((total, group) => total + group.entries.length, 0), forOverview.length, "each entry in one group")
-        T.ok(groups.every(group => group.entries.length > 0 && group.label.length > 0), "under a heading, and no empty heading")
-        T.eq(N.catalogueGroups([{ type: "x", label: "X", category: "nowhere" }], []).map(group => group.id), ["other"],
-             "an entry of no known group is still offered")
-        T.ok(WidgetRegistry.type("workspace").icon !== Icons.arrange
-             && WidgetRegistry.type("workspace").icon !== WidgetRegistry.type("quickPanel").icon,
-             "the workspaces have a glyph of their own, not the editor's grid beside the control center's squares")
-
-        // ---- an overview cell that goes while it is empty --------------------
-        const cell = (type, options) => ({ type: type, options: options || {} })
-        T.eq(N.hidesEmpty(cell("media", { hideEmpty: true }), false, false), true, "a block that asks to go goes while it has nothing")
-        T.eq(N.hidesEmpty(cell("media", { hideEmpty: true }), true, false), false, "and comes back with the song")
-        T.eq(N.hidesEmpty(cell("media", { hideEmpty: true }), false, true), false, "never while the notch is arranged")
-        T.eq([N.hidesEmpty(cell("media"), false, false), N.hidesEmpty(cell("media", { hideEmpty: "yes" }), false, false)],
-             [false, false], "without the option, or with anything but true, the cell keeps its place")
-        T.eq([N.hidesEmpty(cell("nowPlaying", { hideEmpty: true }), false, false), N.hidesEmpty(cell("status", { hideEmpty: true }), false, false)],
-             [false, false], "only the notch's own blocks that can be empty")
-        T.eq(N.hidesEmpty(null, false, false), false, "no item, nothing hidden")
-        T.eq(L.notchItems(island.layout, "expanded").filter(item => item.options.hideEmpty === true).map(item => item.type), ["media"],
-             "Island lets its music card go while nothing plays")
-        T.eq(L.notchItems(classic.layout, "expanded").filter(item => item.options.hideEmpty === true).map(item => item.type),
-             ["media"], "Classic its music")
+        T.ok(N.STRIP_REFUSES.every(type => WidgetRegistry.source(type) === ""),
+             "the blocks the strip refuses have no widget file to draw")
+        T.ok(WidgetRegistry.type("workspace").icon !== WidgetRegistry.type("quickPanel").icon,
+             "the workspaces have a glyph of their own, not the control center's squares")
 
         // ---- a page turns back ------------------------------------------------
         T.ok(N.SWIPE.returnMs >= 1000 && N.SWIPE.returnMs > N.SWIPE.idleMs,
              "a page goes back to the strip a few seconds after the pointer has left")
-
-        // ---- the preset files say what they are --------------------------------
-        const islandSpec = JSON.parse(islandFile.text())
-        T.ok(islandSpec.description.indexOf("pill") < 0 && islandSpec.description.indexOf("notch") >= 0,
-             "Island is described as the notch it applies, not as a pill")
-        // A built-in preset sets the look and how the notch opens. The
-        // accent glyphs, what the other two buttons do, swiping and where the
-        // panels open are the user's own: filled in with defaults they would
-        // be reset on every apply (the accent glyphs set to "all" among them).
-        const personal = ["accentGlyphs", "middleAction", "rightAction", "swipe", "panelOrigin"]
-        for (let i = 0; i < files.length; i++) {
-            const spec = JSON.parse(files[i][1].text())
-            T.ok(personal.every(key => spec.options[key] === undefined),
-                 files[i][0] + ": leaves the user's own choices alone")
-            T.ok(["collapsed", "expanded"].every(zone => (spec[zone] || []).every(entry =>
-                     typeof entry === "string" || !entry.options || entry.options.hideEmpty === undefined
-                     || N.HIDE_EMPTY_TYPES.indexOf(entry.type) >= 0)),
-                 files[i][0] + ": hides only a block that can be empty")
-        }
-
-        // Round 20: no Pill preset - it was Island floating; the shape is its
-        // own setting (notch.shape) and a preset need not say it twice.
-        T.ok(LayoutService.builtinNotchPresetNames.indexOf("pill") < 0, "Island and Classic are the notch's presets")
 
         // Round 22: a collapse tells the notches (an overview the hover
         // opened is theirs alone), and the screens a notch stands on are one

@@ -120,7 +120,7 @@ ShellRoot {
             SegmentedControl {
                 id: desktopModes
                 options: [{ value: "widgets", label: "Widgets", icon: Icons.arrange },
-                          { value: "pills", label: "Bar", icon: Icons.grid },
+                          { value: "pills", label: "Bar", icon: Icons.apps },
                           { value: "notch", label: "Notch", icon: Icons.window }]
                 current: "widgets"
             }

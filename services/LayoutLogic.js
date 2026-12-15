@@ -1,7 +1,6 @@
 .pragma library
 .import "quick/QuickLogic.js" as QuickLogic
 .import "dashboard/DashboardLogic.js" as DashboardLogic
-.import "arrange/FitLogic.js" as Fit
 .import "lock/LockCatalogue.js" as LockCatalogue
 .import "profile/ProfileLogic.js" as Profile
 .import "notch/NotchLogic.js" as NotchLogic
@@ -10,18 +9,13 @@
 .import "appearance/LookTemplateLogic.js" as LookTemplate
 
 // Pure layout operations shared by LayoutService and the unit tests.
-var ANCHORS = ["left", "center", "right"]
-var STYLES = ["minimal", "capsule", "card"]
 var SIZES = ["small", "medium", "large"]
-// How much larger a tile gets per size step. A bar item and a desktop widget
-// use the same ladder, so "large" means the same thing wherever it appears.
+// How much larger a dock item gets per size step.
 var SIZE_SCALE = { small: 1, medium: 1.15, large: 1.3 }
 
 function sizeScale(size) {
     return SIZE_SCALE[size] || 1
 }
-var SCALE_MIN = 0.7
-var SCALE_MAX = 2.0
 var ZONES = ["left", "center", "right"]
 // Pill item looks: full, icon (compact) and expanded (only some widgets
 // draw more, e.g. media with artist and controls; others treat it as full).
@@ -73,95 +67,34 @@ function itemOptions(type, options) {
 
 // Widget types the shell no longer has (round 20: the command widgets). A
 // placed one drew nothing and stayed in layout.json for good; it is dropped
-// as the layout is read - from the desktop, the bar and the notch.
+// as the layout is read - from the dock and the notch (and from the desktop
+// and the bar, while there were such).
 var REMOVED_TYPES = ["command1", "command2", "command3"]
 function knownType(item) {
     return REMOVED_TYPES.indexOf(String(item && item.type)) < 0
 }
 
-function sanitizeWidget(widget) {
-    return {
-        id: String(widget.id),
-        type: String(widget.type),
-        screen: String(widget.screen),
-        anchorX: oneOf(widget.anchorX, ANCHORS, "right"),
-        x: clamp(num(widget.x, 0.5), 0, 1),
-        y: clamp(num(widget.y, 0.05), 0, 1),
-        scale: clamp(num(widget.scale, 1), SCALE_MIN, SCALE_MAX),
-        size: oneOf(widget.size, SIZES, "small"),
-        style: oneOf(widget.style, STYLES, "minimal"),
-        visible: widget.visible === undefined ? true : Boolean(widget.visible),
-        group: typeof widget.group === "string" ? widget.group : "",
-        options: itemOptions(String(widget.type), widget.options)
-    }
-}
-
-function sanitizeGroup(group) {
-    return {
-        id: String(group.id),
-        screen: String(group.screen),
-        anchorX: oneOf(group.anchorX, ANCHORS, "right"),
-        x: clamp(num(group.x, 0.5), 0, 1),
-        y: clamp(num(group.y, 0.05), 0, 1),
-        scale: clamp(num(group.scale, 1), SCALE_MIN, SCALE_MAX),
-        style: oneOf(group.style, STYLES, "minimal"),
-        visible: group.visible === undefined ? true : Boolean(group.visible),
-        members: Array.isArray(group.members) ? group.members.map(String) : []
-    }
-}
-
 // ---- profiles ---------------------------------------------------------------
-// A **profile** is one whole desktop: widgets, groups, the screens they have
-// been made for, the quick panel and the dashboard - its fields, at the top of
-// the profile beside its label - and everything else set with it in its
-// `state`. Until round 20 it held five modes of these
-// (config/migrations/v3_to_v4.js), until round 26 it said which surface it
-// showed, kept a bar and an arranged launcher (v4_to_v5.js); `ProfileLogic`
-// says which settings a profile keeps.
+// A **profile** holds the control center's tiles and the dashboard's cards -
+// its desktop, at the top of the profile beside its label - and everything
+// else set with it in its `state`. Until round 20 it held five modes of a
+// desktop (config/migrations/v3_to_v4.js), until round 26 it said which
+// surface it showed, kept a bar, an arranged launcher and the widgets on the
+// wallpaper (v4_to_v5.js); `ProfileLogic` says which settings a profile
+// keeps.
 var DEFAULT_PROFILE = "default"
 var DEFAULT_PROFILE_LABEL = "Default"
-// The fields of a profile that are its desktop: what an edit changes, what
-// an undo step of one holds and what a Reset brings back.
-var DESKTOP_KEYS = ["widgets", "groups", "screens", "quick", "dashboard"]
+// The fields of a profile that are its desktop: what a Reset brings back.
+var DESKTOP_KEYS = ["quick", "dashboard"]
 
-// A desktop nobody has touched: no widgets.
+// A desktop nobody has touched.
 function emptyDesktop() {
-    return { widgets: [], groups: [], screens: [],
-             quick: defaultQuick(), dashboard: defaultDashboard() }
-}
-
-// A monitor a desktop can have widgets on. Hyprland's headless FALLBACK
-// output (shown while no monitor is, on undock or resume) and the empty name
-// an output has for a moment while it is plugged in are none: widget sets
-// made for them were kept in layout.json for good, copied by Duplicate and
-// carried by the export, and never drawn.
-function realScreen(name) {
-    const text = String(name)
-    return text.length > 0 && text !== "FALLBACK"
+    return { quick: defaultQuick(), dashboard: defaultDashboard() }
 }
 
 function sanitizeDesktop(desktop) {
     const source = desktop && typeof desktop === "object" ? desktop : {}
-    // A widget or group of such a screen goes with it (realScreen).
-    const widgets = (Array.isArray(source.widgets) ? source.widgets : [])
-        .filter(widget => widget && widget.id !== undefined && widget.type !== undefined && widget.screen !== undefined)
-        .filter(widget => realScreen(widget.screen))
-        .filter(knownType)
-        .map(sanitizeWidget)
-    const ids = widgets.map(widget => widget.id)
-    const groups = (Array.isArray(source.groups) ? source.groups : [])
-        .filter(group => group && group.id !== undefined && group.screen !== undefined)
-        .filter(group => realScreen(group.screen))
-        .map(sanitizeGroup)
-        .map(group => Object.assign(group, { members: group.members.filter(id => ids.indexOf(id) >= 0) }))
-        .filter(group => group.members.length > 0)
-    const groupIds = groups.map(group => group.id)
-    for (const widget of widgets)
-        if (widget.group.length && groupIds.indexOf(widget.group) < 0) widget.group = ""
     return {
-        widgets: widgets,
-        groups: groups,
-        screens: (Array.isArray(source.screens) ? source.screens : []).map(String).filter(realScreen),
         quick: sanitizeQuick(source.quick),
         dashboard: sanitizeDashboard(source.dashboard)
     }
@@ -350,123 +283,15 @@ function knownSettings(leaves, defaultOf, allowed, valueOf) {
 }
 
 // ---- undo ----------------------------------------------------------------
-// What LayoutService.undo decides, apart from the config the step holds.
-
-// The profiles' stored states for the config an undo step brings back. A step
-// holds none (LayoutService.undoConfig): each profile keeps the state it has
-// now, so undoing an edit never takes back what a switch stored or what
-// entering a built-in one applied. A profile without one now takes the state
-// its step was handed - the one that step's change took away: a profile
-// removed (back now), or a built-in one Reset while another was in use (its
-// state dropped so the next entry brings the shipped setup; undone, the
-// user's own comes back with its desktop). Changes and returns `stepConfig`,
-// the step's own parsed copy.
-function withUndoStates(stepConfig, config, handed) {
-    const kept = handed && typeof handed === "object" ? handed : {}
-    const profiles = stepConfig && stepConfig.profiles ? stepConfig.profiles : {}
-    for (const name of Object.keys(profiles)) {
-        const now = config && config.profiles ? config.profiles[name] : null
-        const state = now && now.state ? now.state : kept[name] || null
-        if (state) profiles[name].state = state
-        else delete profiles[name].state
-    }
-    return stepConfig
-}
-
-// The config an undo step brings back, before it is sanitized. A step of the
-// profile level (adding, duplicating, renaming, removing or resetting a
-// profile) holds the whole layout without the states (LayoutService.
-// undoConfig); the stored states, the saved notch presets and the one-shot
-// markers are the config's at hand (withUndoStates and the lines below). Any
-// other step holds only what an edit can change - the desktop of the profile
-// in use (`desktop`: its name and its desktop fields) and the global
-// surfaces (notch, dock, lock screen) - and is laid over the config at hand:
-// every other profile and every state stays as it is now. A step of the
-// whole layout per edit was 26 KB with two profiles (19.10.), thirty steps
-// deep, for a change to one pill. Changes `step.config` of the step's own
-// parsed copy; the rest of `config` is shared, not changed.
-function undoTarget(step, config) {
-    const saved = step && step.config && typeof step.config === "object" ? step.config : {}
-    const current = config && typeof config === "object" ? config : {}
-    if (saved.profiles) {
-        saved.notchPresets = current.notchPresets || []
-        withUndoStates(saved, current, step.states)
-        saved.adopted = current.adopted || []
-        return saved
-    }
-    const next = Object.assign({}, current, { profiles: Object.assign({}, current.profiles || {}) })
-    for (const key of ["notch", "dock", "lock"])
-        if (saved[key] !== undefined) next[key] = saved[key]
-    const part = step && step.desktop && typeof step.desktop === "object" ? step.desktop : {}
-    const profile = typeof part.profile === "string" ? next.profiles[part.profile] : undefined
-    if (profile && part.value && typeof part.value === "object")
-        next.profiles[part.profile] = Object.assign({}, profile, desktopPart(part.value))
-    return next
-}
-
-// The settings an undo step puts back: the ones every step carries (`keys`,
-// LayoutService.undoKeys, kept in `step.notch`) and the ones the step's own
-// change took along (`step.settings`) - a dock preset's dock.* options and
-// whether the dock was on. Those are not every step's: a Ctrl+Z after an
-// unrelated edit must not take back what was set in Settings > Dock since.
-function undoSettings(step, keys) {
+// The settings a dock step puts back (LayoutService.undo): the ones the
+// step's own change took along (`step.settings`) - a dock preset's dock.*
+// options and whether the dock was on.
+function undoSettings(step) {
     const restored = {}
-    const carried = step && step.notch && typeof step.notch === "object" ? step.notch : {}
-    for (const key of Array.isArray(keys) ? keys : [])
-        if (carried[key] !== undefined) restored[key] = carried[key]
     const own = step && step.settings && typeof step.settings === "object" ? step.settings : {}
     for (const key of Object.keys(own))
         if (own[key] !== undefined && own[key] !== null) restored[key] = own[key]
     return restored
-}
-
-// Where undoing a step would change something, from what it would put back
-// against what is there now (round 22): "notch", "dock", "lock", "widgets",
-// "quick", "dashboard", "settings", "profiles". The Undo buttons
-// in Settings (Bar & notch, Desktop widgets) pop the one shared
-// stack, and with no question asked they undid a control center or lock
-// screen edit made elsewhere; they offer it now only while the step on top
-// is their own place's. `notchNow` is LayoutService.notchSnapshot() - the
-// settings every step carries - and `settingsNow(key)` a setting's value.
-const UNDO_DESKTOP_PLACES = { widgets: "widgets", groups: "widgets", screens: "widgets", quick: "quick", dashboard: "dashboard" }
-function undoPlaces(step, config, activeProfile, notchNow, settingsNow) {
-    if (!step || typeof step !== "object") return []
-    const places = []
-    const add = place => { if (places.indexOf(place) < 0) places.push(place) }
-    const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b)
-    const saved = step.config && typeof step.config === "object" ? step.config : {}
-    const current = config && typeof config === "object" ? config : {}
-    if (saved.profiles) return ["profiles"]
-    for (const key of ["notch", "dock", "lock"])
-        if (saved[key] !== undefined && !same(saved[key], current[key])) add(key)
-    const part = step.desktop && typeof step.desktop === "object" ? step.desktop : null
-    if (part && part.profile !== activeProfile) add("profiles")
-    else if (part && part.value && typeof part.value === "object") {
-        const now = desktopPart(desktopOf(current, activeProfile))
-        for (const key of DESKTOP_KEYS)
-            if (part.value[key] !== undefined && !same(part.value[key], now[key])) add(UNDO_DESKTOP_PLACES[key] || "widgets")
-    }
-    const carried = step.notch && typeof step.notch === "object" ? step.notch : {}
-    const notchValues = notchNow && typeof notchNow === "object" ? notchNow : {}
-    for (const key of Object.keys(carried)) {
-        if (same(carried[key], notchValues[key])) continue
-        add(key.indexOf("notch.") === 0 ? "notch" : "settings")
-    }
-    const own = step.settings && typeof step.settings === "object" ? step.settings : {}
-    for (const key of Object.keys(own))
-        if (typeof settingsNow === "function" && !same(own[key], settingsNow(key))) add(key.indexOf("dock.") === 0 ? "dock" : "settings")
-    return places
-}
-
-// Whether the step on top of `stack` (LayoutService.undoStack, JSON strings)
-// undoes a change of `place` and nothing else - and anything at all.
-function undoesOnly(stack, place, config, activeProfile, notchNow, settingsNow) {
-    if (!Array.isArray(stack) || !stack.length) return false
-    let step = null
-    try { step = JSON.parse(stack[stack.length - 1]) } catch (error) { return false }
-    const places = undoPlaces(step, config, activeProfile, notchNow, settingsNow)
-    const wanted = Array.isArray(place) ? place : [place]
-    return places.length > 0 && places.every(name => wanted.indexOf(name) >= 0)
 }
 
 // What the profile in use gets once per start (LayoutService.settleActiveState):
@@ -497,7 +322,7 @@ function restoreStateLayout(config, state, previous) {
     return sanitize(next, previous)
 }
 
-// Rebuild a v4 layout from whitelisted primitive fields only.
+// Rebuild a layout from whitelisted primitive fields only.
 //
 // `previous`, when given, is the config `config` was made from: a result of
 // this function, never changed in place since. A part of `config` that is
@@ -506,16 +331,21 @@ function restoreStateLayout(config, state, previous) {
 // every part that comes out the same as before is the previous object (see
 // keep). The result is the one a whole check would give; an edit of one
 // pill used to copy and check every profile's state and every desktop.
+//
+// What the file holds and the shell no longer reads is left out here, so a
+// v5 file written before it went loses it on its next write: the notch's
+// presets (`notchPresets`, until round 26) at the top, and in a profile its
+// widgets, groups and screens (sanitizeProfile takes DESKTOP_KEYS only).
 function sanitize(config, previous) {
     const before = previous && typeof previous === "object" ? previous : {}
     // The notch, the dock and the lock screen at the top level are the ones
     // of the profile in use - each profile keeps its own copies in its state
-    // (restoreStateLayout puts them back) - and the notch presets and the
-    // adoption markers are global.
+    // (restoreStateLayout puts them back) - and the adoption markers are
+    // global.
     // A file without one of them simply gets the default, the way a profile
     // without a `quick` does, so no version bump and no migration step is needed.
     const result = { configVersion: 5, activeProfile: DEFAULT_PROFILE,
-                     profiles: {}, notch: defaultNotch(), notchPresets: [], dock: defaultDock(), lock: defaultLock(), adopted: [] }
+                     profiles: {}, notch: defaultNotch(), dock: defaultDock(), lock: defaultLock(), adopted: [] }
     if (!config || typeof config !== "object") return result
     // A part shared with `previous` is previous's; any other is checked.
     const part = (key, check) => before[key] !== undefined && config[key] === before[key]
@@ -523,7 +353,6 @@ function sanitize(config, previous) {
     result.adopted = part("adopted", list => Array.isArray(list)
         ? list.filter(name => typeof name === "string" && name.length).map(String) : [])
     result.notch = part("notch", notch => notch ? sanitizeNotch(notch) : defaultNotch())
-    result.notchPresets = part("notchPresets", sanitizeNotchPresets)
     // The dock's zones and pins; a file without them gets the default dock.
     result.dock = part("dock", dock => dock ? sanitizeDock(dock) : defaultDock())
     result.lock = part("lock", lock => lock ? sanitizeLock(lock) : defaultLock())
@@ -537,7 +366,7 @@ function sanitize(config, previous) {
     }
     // A file with no profile at all still has one to be in, and the active
     // profile always names a profile that exists - otherwise every read falls
-    // through to `emptyDesktop` and the user's desktop is simply gone.
+    // through to `emptyDesktop` and the user's panels are simply gone.
     if (!Object.keys(result.profiles).length)
         result.profiles[DEFAULT_PROFILE] = sanitizeProfile({ label: DEFAULT_PROFILE_LABEL })
     if (!result.profiles[result.activeProfile])
@@ -562,71 +391,35 @@ function profileLabel(config, name) {
 // an empty desktop rather than as nothing at all.
 function desktopOf(config, profileName) {
     const profile = config && config.profiles ? config.profiles[String(profileName)] : null
-    return profile && Array.isArray(profile.widgets) ? profile : emptyDesktop()
+    return profile && profile.quick ? profile : emptyDesktop()
 }
 
 // ---- changing the profile level --------------------------------------------
 // All of these return a new config and never mutate the input. None of them
-// touches the notch, the dock or the lock screen in use, the notch presets or
-// the adoption markers: the first three are the profile in use's
-// (LayoutService copies them into its state and back), the other two are
-// global.
+// touches the notch, the dock or the lock screen in use or the adoption
+// markers: the first three are the profile in use's (LayoutService copies
+// them into its state and back), the markers are global.
 
 function copyConfig(config) {
     return JSON.parse(JSON.stringify(config))
 }
 
-// ---- one desktop at a time -----------------------------------------------------
-// Almost every change is to the desktop in use or to the global surfaces
-// beside it. These change that much and share everything else with the
-// config they start from (a sanitize result), which sanitize then takes over
-// unchecked.
-
-// One edit, the way LayoutService makes every edit: `callback(desktop, next)`
-// changes `desktop` - a copy of the profile's desktop fields - and may
-// replace the global surfaces on `next` (notch, dock, lock screen, notch
-// presets, markers), which are copies too. Nothing else on `next` is the
-// callback's: the other profiles are `config`'s own objects. The result is
-// the one a whole copy and a whole check would give, with every part that did
-// not change the object it was.
-function edit(config, profileName, callback) {
-    const name = String(profileName)
-    const source = config && config.profiles ? config.profiles[name] : null
-    const profile = source || { label: DEFAULT_PROFILE_LABEL }
-    const desktop = copyConfig(Object.assign({ widgets: [], groups: [], screens: [] }, desktopPart(profile)))
-    const next = Object.assign({}, config)
-    for (const key of ["notch", "notchPresets", "dock", "lock", "adopted"])
-        if (config[key] !== undefined) next[key] = copyConfig(config[key])
-    next.profiles = Object.assign({}, config.profiles)
-    callback(desktop, next)
-    next.profiles[name] = Object.assign({}, profile, desktopPart(desktop))
-    return sanitize(next, config)
+// ---- the dock in use ------------------------------------------------------------
+// The one change left beside the profile level (a pin, a dock preset, its
+// undo): the dock replaced, everything else shared with the config it starts
+// from (a sanitize result), which sanitize then takes over unchecked. Until
+// round 26 an edit could change the desktop in use and every global surface
+// (the layout editor's `edit`).
+function withDock(config, dock) {
+    return sanitize(Object.assign({}, config, { dock: dock }), config)
 }
 
-// The config with one profile's desktop replaced (and checked), the rest
-// shared.
-function withDesktop(config, profileName, desktop) {
-    const name = String(profileName)
-    const source = config && config.profiles ? config.profiles[name] : null
-    const profile = source || { label: DEFAULT_PROFILE_LABEL }
-    const next = Object.assign({}, config, { profiles: Object.assign({}, config.profiles) })
-    next.profiles[name] = Object.assign({}, profile, desktopPart(desktop))
-    return sanitize(next, config)
-}
-
-// A desktop from the template (config/profiles/default.json): nothing yet.
-// Its widgets are made per screen as each one is met
-// (LayoutService.ensureScreens).
-function freshDesktop() {
-    return { widgets: [], groups: [], screens: [] }
-}
-
-// A new profile starts from the template, not from the profile in use: that
+// A new profile starts from the defaults, not from the profile in use: that
 // is what "copies from the factory state, not from Default" means.
 function addProfile(config, label) {
     const next = copyConfig(config)
     const name = Profile.uniqueName(label, Object.keys(next.profiles))
-    next.profiles[name] = Object.assign({ label: String(label || "").trim() || name }, freshDesktop())
+    next.profiles[name] = { label: String(label || "").trim() || name }
     return { config: sanitize(next), name: name }
 }
 
@@ -666,9 +459,7 @@ function removeProfile(config, name) {
     return sanitize(next)
 }
 
-// Back to the factory state: the template's desktop (freshDesktop), whose
-// widgets the next `ensureScreens` makes again from
-// config/profiles/default.json.
+// Back to the factory state: the default control center and dashboard.
 //
 // A built-in profile has a state of its own to go back to - the desktop it
 // shipped with - and `shipped` is that.
@@ -685,8 +476,6 @@ function resetProfile(config, name, shipped) {
     for (const key of DESKTOP_KEYS) delete profile[key]
     if (profile.builtin && shipped && typeof shipped === "object")
         Object.assign(profile, JSON.parse(JSON.stringify(desktopPart(shipped))))
-    else
-        Object.assign(profile, freshDesktop())
     return sanitize(next)
 }
 
@@ -695,7 +484,7 @@ function resetProfile(config, name, shipped) {
 // written by scripts/profile-export.py. It is always in the layout file, marked
 // with `builtin: "<id>"`; its desktop and its state are the user's to change
 // like any other profile's, and "Reset" brings back the shipped ones. The rest
-// of the file - the notch, its presets, the lock screen, the settings, the
+// of the file - the notch, the dock, the lock screen, the settings, the
 // default apps and fastfetch - is applied the first time the profile is
 // entered (LayoutService.startBuiltin) and becomes its state; after that the
 // profile keeps whatever the user makes of it.
@@ -724,7 +513,6 @@ function sanitizeBuiltinProfile(data, id) {
         label: label,
         desktop: sanitizeDesktop(data),
         notch: sanitizeNotch(data.notch),
-        notchPresets: sanitizeNotchPresets(data.notchPresets),
         lock: sanitizeLock(data.lock),
         settings: data.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : {},
         defaultApps: apps
@@ -785,11 +573,8 @@ function addBuiltinProfiles(config, builtins, fresh) {
     return { config: added.length ? sanitize(next) : config, added: added }
 }
 
-// The global half of a built-in profile: its notch and its lock screen
-// replace the ones in the file. Its notch presets come in beside the user's
-// own, replacing one of the same id: a preset is saved like a file (no undo
-// step, see LayoutService.undo), and activating a profile is not deleting
-// one the user saved after the profile was exported.
+// The global half of a built-in profile: its notch, its dock and its lock
+// screen replace the ones in the file.
 function applyBuiltinLayout(config, data) {
     const next = copyConfig(config)
     if (!data || typeof data !== "object") return sanitize(next)
@@ -798,9 +583,6 @@ function applyBuiltinLayout(config, data) {
     // A shipped profile without a dock of its own (Default, buchhwin) has the
     // default one - and its settings the dock off (completeLeaves).
     next.dock = data.dock && typeof data.dock === "object" ? sanitizeDock(data.dock) : defaultDock()
-    const shipped = sanitizeNotchPresets(data.notchPresets)
-    const ids = shipped.map(preset => preset.id)
-    next.notchPresets = shipped.concat(sanitizeNotchPresets(next.notchPresets).filter(preset => ids.indexOf(preset.id) < 0))
     return sanitize(next)
 }
 
@@ -823,7 +605,7 @@ function withAdopted(config, name) {
 // its default. Once, each stored profile gets the step the session shows
 // now - what every profile looked like until then - and keeps its own from
 // there. A profile that already has one is left alone; one without a stored
-// state is built from its template when entered, as before.
+// state keeps what is set when it is entered, as before.
 // The lock clock is as big as its cell since the password went into the
 // notch (LockLogic.clockSize), and its start cell is five rows where it was
 // three. Once, a clock still at the old start size - nobody dragged it - gets
@@ -882,81 +664,11 @@ function uniqueId(prefix, taken) {
     return prefix + "-" + index
 }
 
-// What a screen the profile has not met yet is given: its own widgets kept
-// for any screen (`screen: "*"` - how a shipped profile can bring a desktop
-// of its own), else the template's. The "*" ones are never drawn themselves
-// (placements match a screen by name); each screen gets copies of them.
-function screenTemplate(desktop, template) {
-    const own = desktop && Array.isArray(desktop.widgets) ? desktop.widgets.filter(widget => widget && widget.screen === "*") : []
-    return own.length ? { widgets: own, groups: [] } : template
-}
-
-// Create screen-specific widgets from a profile template.
-function materialize(template, screen, existingIds, isKnownType) {
-    const taken = existingIds.slice()
-    const widgets = []
-    const groups = []
-    const idMap = {}
-    for (const entry of (template && Array.isArray(template.widgets) ? template.widgets : [])) {
-        if (entry.screen !== undefined && entry.screen !== "*" && entry.screen !== screen) continue
-        if (isKnownType && !isKnownType(entry.type)) continue
-        const id = uniqueId(entry.type + "-" + screen, taken)
-        taken.push(id)
-        if (entry.key) idMap[entry.key] = id
-        widgets.push(sanitizeWidget(Object.assign({}, entry, { id: id, screen: screen, group: "" })))
-    }
-    for (const entry of (template && Array.isArray(template.groups) ? template.groups : [])) {
-        const members = (entry.members || []).map(key => idMap[key]).filter(Boolean)
-        if (!members.length) continue
-        const id = uniqueId("group-" + screen, taken)
-        taken.push(id)
-        groups.push(sanitizeGroup(Object.assign({}, entry, { id: id, screen: screen, members: members })))
-        for (const widget of widgets)
-            if (members.indexOf(widget.id) >= 0) widget.group = id
-    }
-    return { widgets: widgets, groups: groups }
-}
-
-// Top-level placements (ungrouped widgets and groups) for one screen.
-function placements(profile, screen, includeHidden) {
-    if (!profile) return []
-    const result = []
-    for (const widget of profile.widgets)
-        if (widget.screen === screen && !widget.group.length && (includeHidden || widget.visible))
-            result.push(widget.id)
-    for (const group of profile.groups)
-        if (group.screen === screen && (includeHidden || group.visible))
-            result.push(group.id)
-    return result
-}
-
-// Screen position (top-left, logical pixels) of a placement.
-function pixelPosition(item, width, height, screenWidth, screenHeight) {
-    const anchorX = item.x * screenWidth
-    let left = item.anchorX === "right" ? anchorX - width : item.anchorX === "center" ? anchorX - width / 2 : anchorX
-    left = clamp(left, 0, Math.max(0, screenWidth - width))
-    const top = clamp(item.y * screenHeight, 0, Math.max(0, screenHeight - height))
-    return { x: left, y: top }
-}
-
-// Relative position for a top-left pixel position; the anchor follows the
-// screen third that contains the item's centre.
-function relativePosition(left, top, width, height, screenWidth, screenHeight) {
-    const centre = left + width / 2
-    const anchorX = centre < screenWidth / 3 ? "left" : centre > screenWidth * 2 / 3 ? "right" : "center"
-    const x = anchorX === "left" ? left : anchorX === "right" ? left + width : centre
-    return {
-        anchorX: anchorX,
-        x: clamp(x / Math.max(1, screenWidth), 0, 1),
-        y: clamp(top / Math.max(1, screenHeight), 0, 1)
-    }
-}
-
 // ---- pills in zones ------------------------------------------------------------
 // The shape the pill bar had and the dock has: { left: [pill], center: [pill],
 // right: [pill] }, pill: { id, items: [{ type, display, size, w, h, options }] }.
-// The bar itself went in round 26 (the notch is the one top surface); its
-// operations below serve the dock (dockZoneOp).
+// The bar itself went in round 26 (the notch is the one top surface), and
+// with the layout editor the operations that arranged the pills.
 
 function sanitizeBarItem(item) {
     return {
@@ -965,9 +677,9 @@ function sanitizeBarItem(item) {
         // Each item carries its own size, so one tile can be bigger than its
         // neighbours instead of the whole bar having to grow.
         size: oneOf(item.size, SIZES, "small"),
-        // How much of a grid it takes, in columns and rows - the notch overview
-        // today, the dashboard next. A surface laid out along one line, like
-        // the bar, ignores both.
+        // How much of a grid it takes, in columns and rows: the control
+        // center's, the dashboard's and the lock screen's. A surface laid out
+        // along one line, like the dock or the notch's strip, ignores both.
         w: clamp(Math.round(num(item.w, 1)), 1, GRID_MAX_W),
         h: clamp(Math.round(num(item.h, 1)), 1, GRID_MAX_H),
         options: itemOptions(String(item.type), item.options)
@@ -998,292 +710,64 @@ function sanitizeZones(config, zoneNames) {
 }
 
 // ---- the notch --------------------------------------------------------
-// Two zones on the same zone -> pill -> item shape as the bar: the strip that
-// is always on screen, and the overview it opens into on hover. They live at
-// the top level of the layout file rather than inside a profile's desktop,
-// because there is one notch in use; each profile keeps its own copy in its state,
-// put back when the profile is entered (restoreStateLayout).
+// The strip that is always on screen, on the same zone -> pill -> item shape
+// as the dock: one zone, `collapsed`. It lives at the top level of the layout
+// file rather than inside a profile's desktop, because there is one notch in
+// use; each profile keeps its own copy in its state, put back when the
+// profile is entered (restoreStateLayout). What it shows is fixed since
+// round 26: the notch editor, its presets and the arranged open notch (the
+// zone `expanded`, a grid the user filled) are gone, and the open notch is
+// one look (shell/notch/NotchSimple.qml). A stored `expanded` is left out as
+// the layout is read.
 //
-// They cannot live in settings.json, where the rest of the notch's options
+// It cannot live in settings.json, where the rest of the notch's options
 // are: SettingsService rebuilds every stored object with Object.keys, which
 // turns an array into { "0": ..., "1": ... } on the first write of any
 // setting. The two existing list-shaped settings are comma-strings for that
-// reason, and a comma-string cannot carry a display or a size.
-const NOTCH_ZONES = ["collapsed", "expanded"]
+// reason, and a comma-string cannot carry a display.
+const NOTCH_ZONES = ["collapsed"]
 const NOTCH_COLLAPSED_DEFAULT = ["clock"]
-const NOTCH_EXPANDED_DEFAULT = ["clock", "weather", "media", "events", "status"]
 
-// The size a type starts at in the overview's four-column grid. It reproduces
-// what the notch looked like before it could be sized at all: the media and
-// the events beside each other, the status chips across the bottom. Anything
-// else - a widget - is a small readout and starts at one cell.
-const NOTCH_SIZES = { clock: { w: 2, h: 2 }, weather: { w: 2, h: 2 },
-                      media: { w: 2, h: 2, minW: 2, minH: 2 }, events: { w: 2, h: 2, minH: 2 },
-                      status: { w: 4, h: 1 },
-                      // The level sliders lie, as every slider (round 20).
-                      volumeLevel: { w: 2, h: 1 }, brightnessLevel: { w: 2, h: 1 } }
-
-// A widget starts two rows tall rather than one. One row is the smallest cell
-// the grid has, and a widget that lands on it has room for a glyph and nothing
-// else - which is what every widget dropped on the notch used to get, because
-// the fallback here was the smallest cell there is.
-function notchSize(type) {
-    return NOTCH_SIZES[String(type)] || { w: 1, h: 2 }
-}
-
-// The smallest cell an item may be pulled to in the overview.
-function notchMinSize(type) {
-    return Fit.minSize(NOTCH_SIZES[String(type)])
-}
-
-// `taken` carries the ids the other zone already used: ids are unique across
-// both zones, and the two lists can hold the same type - a clock in the strip
-// and the big one in the overview - so numbering each list on its own handed
-// out the same id twice and sanitizeZones quietly renamed one of them.
-function notchList(types, taken) {
-    const used = Array.isArray(taken) ? taken : []
+function notchList(types) {
+    const used = []
     return types.map((type, index) => {
         const id = uniqueId("notch-" + type + "-" + (index + 1), used)
         used.push(id)
-        const size = notchSize(type)
         // The same key order sanitizeBarItem produces, so a default notch and
         // a sanitized one are the same text in the layout file.
         return {
             id: id,
-            items: [{ type: type, display: "full", size: "small", w: size.w, h: size.h, options: {} }]
+            items: [{ type: type, display: "full", size: "small", w: 1, h: 1, options: {} }]
         }
     })
 }
 
 function defaultNotch() {
-    const taken = []
-    return { collapsed: notchList(NOTCH_COLLAPSED_DEFAULT, taken),
-             expanded: notchList(NOTCH_EXPANDED_DEFAULT, taken) }
+    return { collapsed: notchList(NOTCH_COLLAPSED_DEFAULT) }
 }
 
 function sanitizeNotch(notch) {
     if (!notch || typeof notch !== "object") return defaultNotch()
     const zones = sanitizeZones(notch, NOTCH_ZONES)
     // One item per pill here too: the notch shows a row of things, not a row
-    // of groups of things.
-    const shape = {}
-    for (const zone of NOTCH_ZONES)
-        shape[zone] = zones[zone].map(pill => ({ id: pill.id, items: [pill.items[0]] }))
-    // The strip draws no media, events or status block (NotchLogic.
-    // stripTakes): one stored there - before the editor refused it, or by
-    // hand - drew nothing and kept the type out of the overview. It goes
-    // back to the overview, or away when the overview has that block already.
-    const refused = shape.collapsed.filter(pill => !NotchLogic.stripTakes(pill.items[0].type))
-    if (refused.length) {
-        shape.collapsed = shape.collapsed.filter(pill => NotchLogic.stripTakes(pill.items[0].type))
-        const there = shape.expanded.map(pill => pill.items[0].type)
-        for (const pill of refused) {
-            if (there.indexOf(pill.items[0].type) >= 0) continue
-            shape.expanded.push(pill)
-            there.push(pill.items[0].type)
-        }
-    }
-    // An empty overview is a notch that does nothing on hover, which is a
-    // choice; an empty strip is a notch that is not there, which is not.
-    if (!shape.collapsed.length) shape.collapsed = notchList(NOTCH_COLLAPSED_DEFAULT)
-    // The floor the editor applies is applied to the file as well: a media
-    // item written one cell wide by hand, or by a version that had no floor,
-    // used to load at one cell and only stop at two once it was dragged.
-    for (const zone of NOTCH_ZONES)
-        for (const pill of shape[zone])
-            raiseToLeast(pill.items[0], notchMinSize(pill.items[0].type))
-    return shape
+    // of groups of things. A block the strip does not draw (NotchLogic.
+    // stripTakes: the media, the events, the status - stored there by hand
+    // or before the editor refused it) drew nothing and is left out.
+    const collapsed = zones.collapsed.map(pill => ({ id: pill.id, items: [pill.items[0]] }))
+        .filter(pill => NotchLogic.stripTakes(pill.items[0].type))
+    // An empty strip is a notch that is not there, which is no choice.
+    return { collapsed: collapsed.length ? collapsed : notchList(NOTCH_COLLAPSED_DEFAULT) }
 }
 
-function raiseToLeast(item, least) {
-    item.w = Math.max(item.w, least.w)
-    item.h = Math.max(item.h, least.h)
-    return item
-}
-
-function notchTypes(notch, zone) {
-    return notchItems(notch, zone).map(item => item.type)
-}
-
-// The zone as the editor needs it: the stored id beside the type, because the
-// notch shows types and the layout file moves ids.
+// The strip's items: the stored id beside the type, its display and options.
 function notchItems(notch, zone) {
     const list = notch && Array.isArray(notch[zone]) ? notch[zone] : []
     return list.map(pill => ({ id: pill.id, type: pill.items[0].type,
-                               w: pill.items[0].w, h: pill.items[0].h,
                                display: pill.items[0].display, options: pill.items[0].options || {} }))
-}
-
-// ---- notch presets ---------------------------------------------------------
-// A preset is a whole notch: both lists and the options that shape it (size,
-// outline, how it opens, and the collapsed body's corner radius and padding -
-// Classic's 11 / 16 against Island's 14 / 22; the height is the size step's). The
-// built-in ones are files in config/notch-presets/ written in a short form;
-// the user's own live in the layout file beside the notch itself, and unlike
-// it they are global: one library for every profile. Applying one is a single undo step (LayoutService.applyNotchPreset).
-var NOTCH_PRESET_OPTIONS = ["shape", "collapsedWidth", "expandedWidth", "expandedHeight",
-                            "visibility", "hoverMode", "openDelay", "closeDelay", "middleAction", "rightAction", "swipe", "panelOrigin", "accentGlyphs",
-                            "bodyRadius", "bodyPadding"]
-
-function notchPresetOptions(options) {
-    const result = {}
-    const source = options && typeof options === "object" ? options : {}
-    for (const key of NOTCH_PRESET_OPTIONS) {
-        const value = source[key]
-        if (typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && isFinite(value)))
-            result[key] = value
-    }
-    return result
-}
-
-// The short form of a built-in preset: each list a row of types, or of
-// { type, w, h } where the size matters.
-function notchFromSpec(spec) {
-    const taken = []
-    const zone = list => (Array.isArray(list) ? list : []).map((entry, index) => {
-        const type = typeof entry === "string" ? entry : entry && entry.type
-        if (typeof type !== "string" || !type.length) return null
-        const id = uniqueId("notch-" + type + "-" + (index + 1), taken)
-        taken.push(id)
-        const size = notchSize(type)
-        const w = entry && typeof entry.w === "number" ? entry.w : size.w
-        const h = entry && typeof entry.h === "number" ? entry.h : size.h
-        // "icon" draws a widget as its glyph alone (a battery without its
-        // percentage); options are the widget's own, e.g. a workspace style.
-        const display = entry && typeof entry.display === "string" ? entry.display : "full"
-        const options = entry && entry.options && typeof entry.options === "object" ? entry.options : {}
-        return { id: id, items: [{ type: type, display: display, size: "small", w: w, h: h, options: options }] }
-    }).filter(pill => pill !== null)
-    return sanitizeNotch({ collapsed: zone(spec && spec.collapsed), expanded: zone(spec && spec.expanded) })
-}
-
-// How long a preset's description may be. The picker wraps it under the name,
-// so this only keeps a hand-edited layout file from filling the card; at 120
-// it cut Island's own 143 characters off mid-word.
-var PRESET_DESCRIPTION_MAX = 280
-
-// A preset as stored or loaded: null when it has no name to show.
-function sanitizeNotchPreset(preset, builtin) {
-    if (!preset || typeof preset !== "object") return null
-    const label = typeof preset.label === "string" ? preset.label.trim().slice(0, 40) : ""
-    if (!label.length) return null
-    const layout = preset.layout && typeof preset.layout === "object" ? sanitizeNotch(preset.layout) : notchFromSpec(preset)
-    return { id: typeof preset.id === "string" && preset.id.length ? preset.id : Profile.slug(label),
-             label: label, builtin: builtin === true,
-             description: typeof preset.description === "string" ? preset.description.slice(0, PRESET_DESCRIPTION_MAX) : "",
-             layout: layout, options: notchPresetOptions(preset.options) }
-}
-
-function sanitizeNotchPresets(list) {
-    const taken = []
-    const result = []
-    for (const entry of Array.isArray(list) ? list : []) {
-        const preset = sanitizeNotchPreset(entry, false)
-        if (!preset) continue
-        preset.id = uniqueId(preset.id, taken)
-        taken.push(preset.id)
-        result.push(preset)
-    }
-    return result
-}
-
-// The user's own: saved from the notch as it is now. `reserved` holds the ids
-// of the built-in presets, which a custom one must not shadow.
-function addNotchPreset(config, label, notch, options, reserved) {
-    const next = JSON.parse(JSON.stringify(config))
-    const presets = sanitizeNotchPresets(next.notchPresets)
-    const taken = presets.map(preset => preset.id).concat(Array.isArray(reserved) ? reserved : [])
-    const preset = sanitizeNotchPreset({ label: label, layout: notch, options: options }, false)
-    if (!preset) return { config: config, id: "" }
-    preset.id = uniqueId("custom-" + Profile.slug(preset.label), taken)
-    presets.push(preset)
-    next.notchPresets = presets
-    return { config: next, id: preset.id }
-}
-
-function renameNotchPreset(config, id, label) {
-    const text = String(label || "").trim().slice(0, 40)
-    if (!text.length) return config
-    const next = JSON.parse(JSON.stringify(config))
-    next.notchPresets = sanitizeNotchPresets(next.notchPresets).map(preset =>
-        preset.id === id ? Object.assign({}, preset, { label: text }) : preset)
-    return next
-}
-
-function removeNotchPreset(config, id) {
-    const next = JSON.parse(JSON.stringify(config))
-    next.notchPresets = sanitizeNotchPresets(next.notchPresets).filter(preset => preset.id !== id)
-    return next
 }
 
 function copyNotch(notch) {
     return sanitizeNotch(JSON.parse(JSON.stringify(notch)))
-}
-
-function findNotch(notch, zone, id) {
-    return notch[zone].findIndex(pill => pill.id === id)
-}
-
-function notchZoneOf(notch, id) {
-    for (const zone of NOTCH_ZONES) {
-        const index = findNotch(notch, zone, id)
-        if (index >= 0) return { zone: zone, index: index }
-    }
-    return null
-}
-
-// Move an item inside its zone or into the other one.
-function moveNotchItemTo(notch, id, zone, index) {
-    const next = copyNotch(notch)
-    if (NOTCH_ZONES.indexOf(zone) < 0) return next
-    const place = notchZoneOf(next, id)
-    if (!place) return next
-    // Never into the strip for a block it cannot draw (the overview tile's
-    // arrow, a drag): it would be an empty spot there.
-    if (zone === "collapsed" && !NotchLogic.stripTakes(next[place.zone][place.index].items[0].type)) return next
-    const moved = next[place.zone].splice(place.index, 1)[0]
-    next[zone].splice(Math.max(0, Math.min(next[zone].length, index)), 0, moved)
-    return sanitizeNotch(next)
-}
-
-function removeNotchItem(notch, id) {
-    const next = copyNotch(notch)
-    const place = notchZoneOf(next, id)
-    if (place) next[place.zone].splice(place.index, 1)
-    return sanitizeNotch(next)
-}
-
-// Added to the overview, which is where there is room for it. A type already
-// on the notch is not added twice: two clocks are a mistake, not a layout.
-function addNotchItem(notch, type, zone) {
-    const next = copyNotch(notch)
-    const name = String(type || "")
-    if (!name.length) return next
-    for (const each of NOTCH_ZONES)
-        if (notchTypes(next, each).indexOf(name) >= 0) return next
-    const target = NOTCH_ZONES.indexOf(zone) >= 0 ? zone : "expanded"
-    if (target === "collapsed" && !NotchLogic.stripTakes(name)) return next
-    const taken = []
-    for (const each of NOTCH_ZONES) for (const pill of next[each]) taken.push(pill.id)
-    const size = notchSize(name)
-    next[target].push({ id: uniqueId("notch", taken),
-                        items: [{ type: name, display: "full", size: "small",
-                                  w: size.w, h: size.h, options: {} }] })
-    return sanitizeNotch(next)
-}
-
-// How big an item sits, in grid steps. There is no ladder of three names: a
-// corner is dragged and the size is whatever it lands on, bounded by the grid
-// itself rather than by a vocabulary.
-function setNotchItemSize(notch, id, w, h) {
-    const next = copyNotch(notch)
-    const place = notchZoneOf(next, id)
-    if (!place) return next
-    const item = next[place.zone][place.index].items[0]
-    const least = notchMinSize(item.type)
-    item.w = clamp(Math.round(num(w, item.w)), least.w, GRID_MAX_W)
-    item.h = clamp(Math.round(num(h, item.h)), least.h, GRID_MAX_H)
-    return sanitizeNotch(next)
 }
 
 // ---- a surface of tiles in one zone ---------------------------------------
@@ -1345,12 +829,18 @@ function defaultTiles(kind) {
     return { [kind.zone]: kind.defaults.map((type, index) => tilePill(kind, type, kind.zone + "-" + (index + 1))) }
 }
 
+function raiseToLeast(item, least) {
+    item.w = Math.max(item.w, least.w)
+    item.h = Math.max(item.h, least.h)
+    return item
+}
+
 function sanitizeTiles(kind, surface) {
     if (!surface || typeof surface !== "object") return defaultTiles(kind)
     const zones = sanitizeZones(surface, [kind.zone])
     // One tile per pill: anything the file smuggled in beyond the first is
     // dropped rather than silently shown twice. A surface that accepts
-    // desktop widgets cannot drop what its catalogue does not know - the
+    // widgets cannot drop what its catalogue does not know - the
     // registry is not reachable from here, and dropping them would take every
     // widget off the panel on the first load.
     // A tile written below its catalogue's minimum loads at the minimum: below
@@ -1399,15 +889,15 @@ function lockItems(lock) { return tileItems(LOCK, lock) }
 function lockTypes(lock) { return tileTypes(LOCK, lock) }
 
 // ---- the dock ---------------------------------------------------------------
-// The dock's zones (shell/dock/Dock.qml): the bar's zone -> pill -> item shape,
-// so the bar's operations and the bar's editor serve it as well, plus the
-// dock's own pinned apps. Outside the desktop like the notch - one dock in
-// use - and kept in a profile's state. Its pill ids start with "dock-": the
-// layout editor finds the bar's pills and the dock's in one table of
-// rectangles (LayoutService.surfaceRects), and "pill-1" was both.
+// The dock's zones (shell/dock/Dock.qml): the bar's zone -> pill -> item
+// shape, plus the dock's own pinned apps. Outside the desktop like the notch
+// - one dock in use - and kept in a profile's state. The zones are a
+// preset's (config/dock-presets/): the layout editor that arranged them went
+// in round 26. Its pill ids start with "dock-" (the editor found the bar's
+// pills and the dock's in one table, and "pill-1" was both).
 //
 // Two item types are the dock's own: "apps" (the pinned and running apps)
-// and "start" (a button for the launcher). Every bar widget may sit beside
+// and "start" (a button for the launcher); a preset sets the widgets beside
 // them.
 //
 // A pin is a desktop entry id, or one of the session's defaults, which the
@@ -1454,11 +944,10 @@ function sanitizeDockPins(list) {
 }
 
 // In two passes: every pill whose id starts with "dock-" keeps it, and only
-// the rest - a pill one of the bar's operations has just made, named in the
-// bar's own way ("pill-3", see dockZoneOp) - is named around them. In one
-// pass, in zone order, a new pill in an earlier zone could take the id of an
-// untouched one further on, which was renamed instead: the editor then
-// selected the wrong pill, and its Remove acted on that one.
+// the rest - a pill named in the bar's own way ("pill-3", as the editor's
+// operations made them until round 26) - is named around them. In one pass,
+// in zone order, a new pill in an earlier zone could take the id of an
+// untouched one further on, which was renamed instead.
 function sanitizeDock(dock) {
     if (!dock || typeof dock !== "object" || Array.isArray(dock)) return defaultDock()
     const zones = sanitizeZones(dock, ZONES)
@@ -1487,15 +976,6 @@ function sanitizeDock(dock) {
 
 function copyDock(dock) {
     return sanitizeDock(JSON.parse(JSON.stringify(dock || defaultDock())))
-}
-
-// A bar operation (addPill, movePillTo, removeItem …) on the dock's zones:
-// the same function, handed the zones as a bar, and the pins kept.
-function dockZoneOp(dock, operation, args) {
-    const current = sanitizeDock(dock)
-    const asBar = sanitizeBar({ left: current.left, center: current.center, right: current.right })
-    const result = operation.apply(null, [asBar].concat(Array.prototype.slice.call(args || [])))
-    return sanitizeDock({ left: result.left, center: result.center, right: result.right, pins: current.pins })
 }
 
 // The pins: added at the end or at a place, moved, taken out. Never more than
@@ -1530,6 +1010,10 @@ function dockHasType(dock, type) {
 // The shape (floating or attached) too: a preset is how the dock looks.
 const DOCK_PRESET_OPTIONS = ["visibility", "position", "span", "shape", "iconSize", "margin", "showRunning", "magnification", "activeClick"]
 
+// How long a preset's description may be. The picker wraps it under the
+// name, so this only keeps a hand-edited file from filling the card.
+var PRESET_DESCRIPTION_MAX = 280
+
 // The dock a preset makes of the one there is: the preset's zones, and its
 // pins only where the pins are still the defaults or none at all. Apps the
 // user pinned (or put in an order of their own) are theirs; a preset is how
@@ -1553,146 +1037,4 @@ function sanitizeDockPreset(preset) {
              description: typeof preset.description === "string" ? preset.description.slice(0, PRESET_DESCRIPTION_MAX) : "",
              icon: typeof preset.icon === "string" ? preset.icon.slice(0, 8) : "",
              layout: sanitizeDock(preset.layout), options: options }
-}
-
-// The three zones, checked; anything else on `bar` is dropped.
-function sanitizeBar(bar) {
-    const zones = sanitizeZones(bar && typeof bar === "object" ? bar : {}, ZONES)
-    const result = {}
-    for (const zone of ZONES) result[zone] = zones[zone]
-    return result
-}
-
-function barPillIds(bar) {
-    return ZONES.reduce((ids, zone) => ids.concat(bar[zone].map(pill => pill.id)), [])
-}
-
-// { zone, index } of a pill, or null.
-function findPill(bar, pillId) {
-    for (const zone of ZONES) {
-        const index = bar[zone].findIndex(pill => pill.id === pillId)
-        if (index >= 0) return { zone: zone, index: index }
-    }
-    return null
-}
-
-function copyBar(bar) {
-    return sanitizeBar(JSON.parse(JSON.stringify(bar)))
-}
-
-// All operations return a new, sanitized bar and never mutate the input.
-function addPill(bar, zone, type, display) {
-    const next = copyBar(bar)
-    if (ZONES.indexOf(zone) < 0 || !type) return next
-    const id = uniqueId("pill-" + (barPillIds(next).length + 1), barPillIds(next))
-    next[zone].push({ id: id, items: [{ type: String(type), display: oneOf(display, DISPLAYS, "full"), options: {} }] })
-    return sanitizeBar(next)
-}
-
-function addItem(bar, pillId, type, display) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place || !type) return next
-    next[place.zone][place.index].items.push({ type: String(type), display: oneOf(display, DISPLAYS, "full"), options: {} })
-    return sanitizeBar(next)
-}
-
-function removeItem(bar, pillId, itemIndex) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place) return next
-    next[place.zone][place.index].items.splice(itemIndex, 1)
-    return sanitizeBar(next)
-}
-
-function moveItem(bar, pillId, itemIndex, delta) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place) return next
-    const items = next[place.zone][place.index].items
-    const target = itemIndex + delta
-    if (itemIndex < 0 || itemIndex >= items.length || target < 0 || target >= items.length) return next
-    const moved = items.splice(itemIndex, 1)[0]
-    items.splice(target, 0, moved)
-    return next
-}
-
-function setItemDisplay(bar, pillId, itemIndex, display) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place || !next[place.zone][place.index].items[itemIndex]) return next
-    next[place.zone][place.index].items[itemIndex].display = oneOf(display, DISPLAYS, "full")
-    return next
-}
-
-function setItemSize(bar, pillId, itemIndex, size) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place || !next[place.zone][place.index].items[itemIndex]) return next
-    next[place.zone][place.index].items[itemIndex].size = oneOf(size, SIZES, "small")
-    return next
-}
-
-// Move a pill within its zone (delta) and across zone borders: moving past
-// the end of a zone places it at the start of the next zone and vice versa.
-function movePill(bar, pillId, delta) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place || !delta) return next
-    const list = next[place.zone]
-    const target = place.index + delta
-    if (target >= 0 && target < list.length) {
-        const moved = list.splice(place.index, 1)[0]
-        list.splice(target, 0, moved)
-        return next
-    }
-    const zoneIndex = ZONES.indexOf(place.zone) + (delta > 0 ? 1 : -1)
-    if (zoneIndex < 0 || zoneIndex >= ZONES.length) return next
-    const moved = list.splice(place.index, 1)[0]
-    if (delta > 0) next[ZONES[zoneIndex]].unshift(moved)
-    else next[ZONES[zoneIndex]].push(moved)
-    return next
-}
-
-// Move a pill to an exact place (editor drag and drop): `index` counts the
-// target zone without the pill itself and is clamped to its ends.
-function movePillTo(bar, pillId, zone, index) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place || ZONES.indexOf(zone) < 0) return next
-    const moved = next[place.zone].splice(place.index, 1)[0]
-    const list = next[zone]
-    list.splice(clamp(Math.round(num(index, list.length)), 0, list.length), 0, moved)
-    return next
-}
-
-// Split one item out into its own pill right after the original pill.
-function splitItem(bar, pillId, itemIndex) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place) return next
-    const pill = next[place.zone][place.index]
-    if (pill.items.length < 2 || !pill.items[itemIndex]) return next
-    const item = pill.items.splice(itemIndex, 1)[0]
-    const id = uniqueId("pill-" + (barPillIds(next).length + 1), barPillIds(next))
-    next[place.zone].splice(place.index + 1, 0, { id: id, items: [item] })
-    return next
-}
-
-// Merge a pill into the following pill of the same zone.
-function mergeWithNext(bar, pillId) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (!place || place.index + 1 >= next[place.zone].length) return next
-    const list = next[place.zone]
-    list[place.index].items = list[place.index].items.concat(list[place.index + 1].items)
-    list.splice(place.index + 1, 1)
-    return next
-}
-
-function removePill(bar, pillId) {
-    const next = copyBar(bar)
-    const place = findPill(next, pillId)
-    if (place) next[place.zone].splice(place.index, 1)
-    return next
 }

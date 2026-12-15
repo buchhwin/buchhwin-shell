@@ -13,14 +13,10 @@ Singleton {
     // window previews on top of it stay the thing being read.
     readonly property real overviewWallpaperOpacity: 0.55
     readonly property real hoverScaleFrom: 0.98
-    readonly property int hoverTranslate: 2
     // One UI press feedback: the control dips a little under the finger.
     readonly property real pressScale: 0.96
     // Wide surfaces (list rows, tiles, chips) dip much less than a button.
     readonly property real pressScaleWide: 0.985
-    // An item lifted off the surface to be dragged: a little smaller than its
-    // place, so the gap it will drop into stays readable underneath it.
-    readonly property real dragScale: 0.95
     // The switch knob stretches slightly while pressed.
     readonly property real knobPressScale: 1.12
     readonly property int shadowBlur: 24
@@ -102,8 +98,6 @@ Singleton {
     // Media popup vinyl: hole size (share of the radius), groove and sheen strength.
     readonly property real vinylHole: 0.075        // share of the disc radius
     readonly property real vinylLabel: 0.62       // label diameter / disc diameter
-    // How far an editable tile leans while it wiggles.
-    readonly property real wiggleAngle: 0.8
     readonly property real vinylGrooves: 0.07
     readonly property real vinylSheen: 0.14
     // The grooves fade in and out around the disc, and the lower highlight is
@@ -114,8 +108,6 @@ Singleton {
     // A full-day event is drawn in its calendar's colour, tinted down so the
     // text on it stays readable.
     readonly property real eventAllDayFill: 0.55
-    // A shadow under a small surface (a desktop widget, the lock clock's text).
-    readonly property int shadowOffsetSm: 1
     readonly property real shadowBlurSm: 1
 
     // The dock (shell/dock/DockItem.qml): how much a starting app's icon

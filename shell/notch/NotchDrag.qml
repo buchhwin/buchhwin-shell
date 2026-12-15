@@ -409,8 +409,6 @@ Variants {
                 Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                 visible: opacity > 0
                 scaleFactor: NotchService.sizeScale
-                // Reports nothing: the notch's own strip does.
-                screenName: ""
                 widgetScreen: window.screenName
                 ownerScreen: window.screenName
             }

@@ -351,11 +351,11 @@ STYLE_SKIP = ("services/appearance/ContrastLogic.js",)
 # carries a label - a popup header's tile, a primary button, today in a
 # month, a badge - takes Colors.accentFill, with Colors.accentFillText on it:
 # on a light panel the raw teal was 1.3:1 beside the 3.9:1 of the switch next
-# to it. The layout editor's handles and frames keep the raw accent, and so do
-# the notch and the lock screen, which are dark in both themes; anywhere
-# else a line that keeps it says why (`// style: ...`).
+# to it. The notch and the lock screen keep the raw accent, dark in both
+# themes (the layout editor's handles and frames did too, until round 26);
+# anywhere else a line that keeps it says why (`// style: ...`).
 RAW_ACCENT = re.compile(r"\bColors\.accent(?![A-Za-z])")
-RAW_ACCENT_KEPT = ("shell/editor/", "shell/lock/", "shell/notch/")
+RAW_ACCENT_KEPT = ("shell/lock/", "shell/notch/")
 
 
 def raw_accent_lines(relative, text):

@@ -53,12 +53,6 @@ ShellPanel {
             keys: ShortcutService.keyHintParts("SUPER + K"), action: "dashboard", asksPlace: true
         },
         {
-            icon: Icons.arrange, title: "Make it yours",
-            text: "The layout editor arranges the desktop: widgets on the wallpaper, and a bar of pills at the top or a notch. Drag what you see, where you see it. "
-                + ShortcutService.keyHint("SUPER + ALT + P", true) + " switches to your next profile, each a desktop and settings of its own.",
-            keys: ShortcutService.keyHintParts("SUPER + ALT + E"), action: "editor"
-        },
-        {
             icon: "󰥻", title: "Everything else",
             text: ShortcutService.keyHint("SUPER + F1", true) + " lists every shortcut, " + ShortcutService.keyHint("SUPER + I", true)
                 + " opens Settings. Nothing here is hidden behind a menu you have to find first.",
@@ -178,25 +172,8 @@ ShellPanel {
         const action = current.action
         if (!action.length) return
         steppingAside = true
-        // The layout editor is not a panel - it owns the screen and its own
-        // keyboard focus - so the tour waits for edit mode to end instead of
-        // handing PanelService a return address.
-        if (action === "editor") {
-            PanelService.close("welcome")
-            LayoutService.editMode = true
-            return
-        }
         PanelService.openOver(action === "shortcuts" ? "shortcutSheet" : action,
                               {}, { step: root.step })
-    }
-
-    // The way back from the layout editor, which has no return address.
-    Connections {
-        target: LayoutService
-        function onEditModeChanged() {
-            if (!LayoutService.editMode && root.steppingAside)
-                PanelService.open("welcome", { step: root.step })
-        }
     }
 
     ColumnLayout {

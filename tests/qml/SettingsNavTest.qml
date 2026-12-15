@@ -11,7 +11,7 @@ ShellRoot {
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
         T.eq(new Set(N.PAGES.map(page => page.id)).size, N.PAGES.length, "page ids are unique")
         T.ok(N.GROUPS.every(group => group.pages.every(id => N.pageById(id) !== null)), "groups only name known pages")
-        T.ok(["theme", "appearance", "wallpaper", "desktop", "widgets", "bar", "notifications", "calendar", "network",
+        T.ok(["theme", "appearance", "wallpaper", "desktop", "bar", "notifications", "calendar", "network",
               "bluetooth", "kdeConnect", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
               "updates", "autostart", "accounts", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
 
@@ -52,7 +52,7 @@ ShellRoot {
         T.eq(N.step(all, "calendar", 1), "about", "About closes the list, after the calendar and its accounts")
         T.eq(N.pageIds(N.rows("login screen")), ["lockScreen"], "the login screen is on the lock screen's page")
         T.eq(N.pageIds(N.rows("wetter")), ["calendar"], "and the weather on the calendar's")
-        T.eq(N.step(all, "bar", 1), "dock", "the dock follows Bar & notch, which holds the widgets")
+        T.eq(N.step(all, "bar", 1), "dock", "the dock follows Bar & notch")
         T.eq(N.step(all, "dock", 1), "desktop", "and the desktop extras follow it")
         T.eq(N.pageIds(N.rows("taskleiste")), ["dock"], "German finds the dock")
         T.eq(N.pageIds(N.rows("dock")), ["dock"], "dock finds the dock")
@@ -91,9 +91,10 @@ ShellRoot {
         T.eq(N.step(all, "wallpaper", 1), "lockScreen",
              "the lock screen, with the login screen on its page, closes the Look group")
         T.eq(N.step(all, "profiles", 1), "bar", "Bar & notch comes right after Profiles: both shipped profiles run the notch")
-        T.eq(N.pageIds(N.rows("widgets")).indexOf("bar") >= 0, true, "searching for widgets finds Bar & notch, which holds them")
-        T.eq([N.pageById("appearance").id, N.pageById("widgets").id, N.pageById("defaultApps").id, N.pageById("autostart").id, N.pageById("accounts").id],
-             ["theme", "bar", "installed", "installed", "calendar"], "an old page id opens the page that holds it now")
+        T.eq([N.pageById("appearance").id, N.pageById("defaultApps").id, N.pageById("autostart").id, N.pageById("accounts").id],
+             ["theme", "installed", "installed", "calendar"], "an old page id opens the page that holds it now")
+        // Round 26: the desktop widgets went, and their page id with them.
+        T.eq(N.pageById("widgets"), null, "no page answers to the desktop widgets' old id")
         T.eq(N.step(all, "profiles", -1), "lockScreen", "up skips the heading")
         T.eq(N.step(all, "theme", -1), "theme", "up stops at the first page")
         T.eq(N.step(all, "about", 1), "about", "down stops at the last page")

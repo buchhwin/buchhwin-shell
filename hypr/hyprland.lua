@@ -341,7 +341,6 @@ hl.bind(keyFor("SUPER + RETURN"), exec(terminal), { description = "Terminal" })
 hl.bind(keyFor("SUPER + B"), exec(browser), { description = "Web browser" })
 hl.bind(keyFor("SUPER + E"), exec(fileManager), { description = "File manager" })
 hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
-hl.bind(keyFor("SUPER + ALT + E"), shell("editor toggle"), { description = "Layout editor" })
 -- The notch grown into a band across the top and back (round 26).
 hl.bind(keyFor("SUPER + R"), shell("notch bar"), { description = "Notch as a bar" })
 hl.bind(keyFor("SUPER + ALT + P"), shell("profile cycle"), { description = "Next profile" })
@@ -618,9 +617,9 @@ hl.layer_rule({ name = "buchhwin-colorPicker-frame-noblur", match = { namespace 
 -- show or hide (its reveal is its own), but it grows while shown and maps
 -- again on a zone, edge or thickness change, and every one of those got the
 -- compositor's slide or stretch on top (pitfall 213). Not here: the
--- notification popups, which rely on the compositor's fade-out, and the
--- desktop widgets' own windows, which show and hide by mapping and have no
--- fade of their own. One regex without a comma: the conf parser in
+-- notification popups, which rely on the compositor's fade-out (and until
+-- round 26 the desktop widgets' own windows, which showed and hid by
+-- mapping). One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
 hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|startMenu|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title

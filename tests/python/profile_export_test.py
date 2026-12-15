@@ -141,9 +141,8 @@ with tempfile.TemporaryDirectory() as temp:
     }
     layout = {
         "configVersion": 5, "activeProfile": "default",
-        "profiles": {"default": {"label": "Default", "widgets": [], "groups": [], "screens": ["DP-1"],
-                                 "quick": {"quick": []}}},
-        "notch": {"collapsed": [], "expanded": []}, "notchPresets": [], "lock": {"lock": []},
+        "profiles": {"default": {"label": "Default", "quick": {"quick": []}, "dashboard": {"dashboard": []}}},
+        "notch": {"collapsed": [], "expanded": []}, "lock": {"lock": []},
     }
     write_json(shell / "settings.json", settings)
     write_json(shell / "layout.json", layout)
@@ -197,9 +196,12 @@ with tempfile.TemporaryDirectory() as temp:
     check(profile["settings"]["lock"] == {"showStatus": True}, "and so is the fingerprint reader, the rest of the lock screen is not")
     check("autoLocate" not in weather, "asking where this machine is goes with the place")
     check(profile["label"] == "Default", "the label is the profile's own")
-    check("modes" not in profile and profile["screens"] == ["DP-1"]
-          and profile["quick"] == {"quick": []}, "the desktop's fields at the top, as the profile has them")
+    check("modes" not in profile and profile["quick"] == {"quick": []} and profile["dashboard"] == {"dashboard": []},
+          "the desktop's fields at the top, as the profile has them")
     check("desktopMode" not in profile and "bar" not in profile, "no desktop mode and no bar (round 26)")
+    check(not any(key in profile for key in ("widgets", "groups", "screens", "notchPresets"))
+          and profile["notch"] == {"collapsed": []},
+          "no desktop widgets, no notch presets and no arranged open notch (round 26)")
     check(profile["defaultApps"] == {"terminal": "Alacritty.desktop", "files": "org.kde.dolphin.desktop"},
           "the session's terminal and file manager")
     check(profile.get("fastfetch") == {"config": "fastfetch.jsonc", "logo": "saturn.txt"}, "fastfetch named")
@@ -272,8 +274,8 @@ with tempfile.TemporaryDirectory() as temp:
                            "wallpaper": {"path": str(home / "Pictures" / "other.webp")}},
               "notch": {"collapsed": [{"id": "n1", "items": [{"type": "clock"}]}], "expanded": []},
               "lock": {"lock": [{"id": "l1", "items": [{"type": "clock"}]}]}}
-    two = dict(layout, profiles=dict(layout["profiles"], studio={"label": "Studio", "widgets": [], "state": stored},
-                                     bare={"label": "Bare", "widgets": []}))
+    two = dict(layout, profiles=dict(layout["profiles"], studio={"label": "Studio", "state": stored},
+                                     bare={"label": "Bare"}))
     write_json(shell / "layout.json", two)
     write_json(shell / "settings.json", settings)
     status, answer = run("--name", "studio", "--profile", "studio", "--out", str(base / "studio"))
@@ -282,7 +284,8 @@ with tempfile.TemporaryDirectory() as temp:
     check(exported["settings"]["appearance"] == {"accent": "#0a0b0c", "panelColor": "#202020"},
           "with the settings it keeps, not the ones in use")
     check(exported["settings"]["wallpaper"]["path"] == "", "its wallpaper's file name is left out there too")
-    check(exported["notch"] == stored["notch"] and exported["lock"] == stored["lock"], "its notch and lock screen")
+    check(exported["notch"] == {"collapsed": stored["notch"]["collapsed"]} and exported["lock"] == stored["lock"],
+          "its notch's strip and lock screen")
     check(exported["label"] == "Studio", "under its label")
     status, answer = run("--profile", "bare", "--out", str(base / "bare"))
     check(status == 1 and "no state" in answer.get("error", "") and not (base / "bare").exists(),

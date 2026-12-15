@@ -25,9 +25,10 @@ var LIGHT_MIN_OPACITY = 0.9
 var LIGHT_LUMINANCE = 0.179
 
 // The window groups a panel id maps to (groupFor); the dock's is the one
-// with an opacity of its own.
+// with an opacity of its own. (`widgets`, the desktop widgets' cards, went
+// with them in round 26.)
 var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notifications", "notificationPopups",
-              "powerMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "widgets", "osd", "dock"]
+              "powerMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "osd", "dock"]
 
 // ShellPanel ids whose group has another name. Unknown ids (pill popups,
 // Wi-Fi and pairing dialogs, future panels) fall back to FALLBACK_GROUP.

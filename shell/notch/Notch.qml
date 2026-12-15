@@ -19,7 +19,7 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // edge of its screen, a pill there; back at the top centre it is what it was
 // (round 25, NotchService.storedPlace, NotchDrag).
 // Hovering or clicking it - as notch.hoverMode says -
-// morphs the shape into a small overview (NotchOverview). The surface is
+// morphs the shape into the open notch (NotchSimple). The surface is
 // sized for the expanded shape; input only reaches the shape, so clicks next
 // to it go to the windows below. Panels opened by hotkeys appear centred
 // below the collapsed notch (LayoutService.notchRect). It is the one surface
@@ -88,7 +88,7 @@ Variants {
             hoverExpanded = false
             openTimer.stop()
             page = 0
-            if (!NotchService.arranging) NotchService.collapse(screenName)
+            NotchService.collapse(screenName)
         }
         // Dragged: NotchDrag draws it, and this one is not on screen while
         // the copy covers it (NotchService.dragCovers, given back after
@@ -160,8 +160,8 @@ Variants {
         // strip arms it (dockRevealDelay) and it slides in; a click on it opens
         // the overview; with the pointer gone from it and its overview it
         // slides out again (dockHideDelay). A display - a level, a
-        // notification, a track -, a panel out of it, the layout editor and an
-        // expansion asked over IPC bring it in by themselves. Never through
+        // notification, a track -, a panel out of it and an expansion asked
+        // over IPC bring it in by themselves. Never through
         // remap(): a remap destroys the layer window and its GL context; only
         // the setting's own change of `reserve` does that, once.
         readonly property bool autoHide: NotchService.autoHide
@@ -170,7 +170,7 @@ Variants {
         readonly property bool pointerHolds: (stripHover.hovered || hover.hovered) && armed
         readonly property bool wantRevealed: Reveal.wantRevealed({
             enabled: true, fullscreen: !active, mode: autoHide ? "hidden" : "always", pointer: pointerHolds,
-            menuOpen: wantExpanded || expanded || displaying || madeWay || NotchService.arranging || barred })
+            menuOpen: wantExpanded || expanded || displaying || madeWay || barred })
         onWantRevealedChanged: {
             if (wantRevealed) {
                 hideTimer.stop()
@@ -336,25 +336,16 @@ Variants {
         property bool expanded: false
         property bool contentShown: false
 
-        // Measured from the strip the user arranged, never below the minimum
-        // and never wider than the expanded shape.
+        // Measured from the strip, never below the minimum and never wider
+        // than the open notch.
         readonly property real collapsedWidth: Logic.collapsedWidth(strip.implicitWidth,
-            NotchService.storedCollapsedWidth, Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
+            Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
         readonly property real contentHeight: overviewLoader.item ? overviewLoader.item.implicitHeight : NotchService.bodyHeight
-        // The size the overview was dragged to, bounded by the surface. The
-        // height is a floor: what the grid needs always wins, or an item would
-        // be cut off with no way to reach it.
-        // The simple look (notch.overviewStyle, NotchSimple) is one fixed
-        // line: its own width, and as tall as it is - the dragged size is the
-        // arranged overview's.
-        readonly property bool simple: NotchService.overviewStyle === "simple"
-        readonly property var expandedSize: Logic.expandedSize(
-            simple ? Metrics.notchSimpleWidth : NotchService.expandedWidth,
-            simple ? 0 : NotchService.storedExpandedHeight, contentHeight,
-            { minWidth: Metrics.notchMinExpandedWidth, maxWidth: Metrics.notchMaxExpandedWidth,
-              maxHeight: maxBodyHeight, width: Metrics.notchExpandedWidth })
-        readonly property int expandedWidth: expandedSize.width
-        readonly property real overviewHeight: expandedSize.height
+        // The open notch is one fixed line (NotchSimple): its own width, and
+        // as tall as it is, bounded by the surface. (Until round 26 it could
+        // also be a grid the user arranged and dragged to a size of its own.)
+        readonly property int expandedWidth: Metrics.notchSimpleWidth
+        readonly property real overviewHeight: Math.min(maxBodyHeight, Math.round(contentHeight))
 
         // The floor is the collapsed width the body last came to rest at, not
         // the one it is heading for: with the new one a strip that grew - a
@@ -475,7 +466,7 @@ Variants {
         property int clockFlight: 0
         property real flightFrom: 0
         readonly property bool clockTravels: Animations.motionEnabled && active && !side
-            && strip.clockItem !== null && !NotchService.arranging
+            && strip.clockItem !== null
         function placeIn(item, target) {
             if (!item) return null
             const point = item.mapToItem(target, 0, 0)
@@ -500,8 +491,7 @@ Variants {
         }
         function startClockFlight(direction) {
             if (!clockTravels || settlesAtOnce || displaying || paging) { clockFlight = 0; return }
-            // An open look without a clock (the arranged one, arranged so):
-            // nothing to fly to.
+            // An open look not built yet: nothing to fly to.
             if (!openClock) { clockFlight = 0; return }
             // Turned round half-way: from where it is now.
             const was = clockFlight !== 0 ? clockFlyer.place() : null
@@ -549,7 +539,7 @@ Variants {
             if (!active) {
                 hoverExpanded = false
                 openTimer.stop()
-                if (!NotchService.arranging) NotchService.collapse(screenName)
+                NotchService.collapse(screenName)
             }
             reportPlace()
         }
@@ -560,8 +550,8 @@ Variants {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
             NotchService.setClockFinder(screenName, kind => window.clockScreenPlace(kind))
-            // Built while its screen is already held open (the editor
-            // arranging, round 22): the handler above does not run for the
+            // Built while its screen is already held open (IPC; the layout
+            // editor until round 26): the handler above does not run for the
             // value a property starts with, and the notch stayed collapsed
             // under an expansion everything else believed in.
             if (wantExpanded) {
@@ -581,9 +571,11 @@ Variants {
         // not, so the stale value survives for hours.
         //
         // That is the whole of "after a reboot the notch outline sits too far
-        // left": the editor draws the outline from this report while the notch
-        // itself is centred by the compositor and stays right. A reload finds
-        // the scaling already applied, which is why only a cold boot shows it.
+        // left": the layout editor (until round 26) drew the outline from this
+        // report while the notch itself is centred by the compositor and
+        // stays right; the panels out of the notch read it still. A reload
+        // finds the scaling already applied, which is why only a cold boot
+        // shows it.
         Connections {
             target: window.modelData
             function onWidthChanged() { window.reportPlace() }
@@ -591,7 +583,6 @@ Variants {
         // Its expansion goes with it (round 22): a screen unplugged, a mode
         // or profile switched with the overview open kept the name in
         // `forcedScreens`, and the notch built for it later started open.
-        // The editor's hold stays - it holds every screen until it is done.
         Component.onDestruction: {
             // A notification open in it lets go of its hold too: only
             // closeDisplay gives it back, and a card left held had no expiry
@@ -604,12 +595,12 @@ Variants {
             NotchService.setExpandedRect(screenName, null)
             NotchService.setClockFinder(screenName, null)
             NotchService.forget(screenName)
-            if (!NotchService.arranging) NotchService.collapse(screenName)
+            NotchService.collapse(screenName)
         }
 
         // The notch surface is only as wide as the notch, and it stands where
-        // its margin puts it, so a rectangle mapped to the window is not where
-        // the editor - which covers the whole screen - would draw it.
+        // its margin puts it, so a rectangle mapped to the window is not its
+        // place on the screen.
         // Everything the notch reports is offset by this.
         readonly property point reportOrigin: side ? Qt.point(Math.round(margins.left), Math.round(surfaceX))
                                                    : Qt.point(Math.round(surfaceX), 0)
@@ -634,10 +625,8 @@ Variants {
                 : null)
         }
 
-        // `rows` is what the overview's grid draws, by type: the smoke test
-        // reads its length to catch an overview that filtered everything
-        // away. It used to be the pre-grid overview's header and status rows,
-        // which were always there, so that check could never fail.
+        // `rows` is what the open notch draws, by type: the smoke test reads
+        // its length to catch one that shows nothing.
         readonly property var reportState: ({
             shown: active, revealed: revealed, expanded: expanded, content: contentShown,
             rows: overviewLoader.item ? overviewLoader.item.bodyTypes : [],
@@ -751,13 +740,13 @@ Variants {
                 // first and the panel growing after was two movements for
                 // one. A panel that does not come out of the notch lets it
                 // close a moment later (handTimer).
-                if (window.expanded && !NotchService.arranging) {
+                if (window.expanded) {
                     window.handingOver = true
                     handTimer.restart()
                     return
                 }
                 window.hoverExpanded = false
-                if (!NotchService.arranging) NotchService.collapse(window.screenName)
+                NotchService.collapse(window.screenName)
             }
         }
         property bool handingOver: false
@@ -792,9 +781,8 @@ Variants {
                 window.hoverExpanded = true
         }
         // The click that closes the overview (round 21, the user: not leaving
-        // it, a click anywhere). Not while the editor arranges the notch (it
-        // holds it open) or a panel is open (that closes the overview anyway
-        // and catches its own clicks).
+        // it, a click anywhere). Not while a panel is open (that closes the
+        // overview anyway and catches its own clicks).
         //
         // A focus grab, not a surface (round 22). Round 21 caught the click
         // with a full-screen layer window made on every open and destroyed on
@@ -812,12 +800,12 @@ Variants {
         // hover opened closes as the pointer leaves it (`leaveTimer`), as it
         // did before round 21, and holds neither the keyboard nor the clicks.
         readonly property bool forcedHere: NotchService.forcedScreens.indexOf(screenName) >= 0
-        readonly property bool catching: wantExpanded && forcedHere && !NotchService.arranging && PanelService.active.length === 0
+        readonly property bool catching: wantExpanded && forcedHere && PanelService.active.length === 0
         Timer {
             id: leaveTimer
             interval: NotchService.closeDelay
-            onTriggered: if (window.hoverExpanded && !window.forcedHere && !hover.hovered && !stripHover.hovered
-                             && !NotchService.arranging) window.collapseOverview()
+            onTriggered: if (window.hoverExpanded && !window.forcedHere && !hover.hovered && !stripHover.hovered)
+                             window.collapseOverview()
         }
         function collapseOverview() {
             hoverExpanded = false
@@ -1150,9 +1138,7 @@ Variants {
             // Moving it (round 25): the left button held on it and moved -
             // a click stays a click. The press is the notch's own, so the
             // moves and the release come here wherever the pointer goes;
-            // NotchDrag draws it meanwhile (NotchService.pickUp). Over the
-            // arranged overview, whose blocks may be sliders, only while it
-            // is closed; never while the editor arranges it.
+            // NotchDrag draws it meanwhile (NotchService.pickUp).
             DragHandler {
                 id: mover
                 target: null
@@ -1163,8 +1149,7 @@ Variants {
                 dragThreshold: 4
                 // Once dragging, it stays on whatever the notch turns into
                 // under it (it closes as it is picked up).
-                enabled: active || (window.active && !NotchService.arranging && !window.barred
-                                    && (!window.expanded || window.simple || window.side))
+                enabled: active || (window.active && !window.barred)
                 function screenPoint() {
                     const point = centroid.scenePosition
                     return { x: point.x + window.reportOrigin.x, y: point.y + window.reportOrigin.y }
@@ -1299,8 +1284,7 @@ Variants {
                 }
             }
 
-            // Collapsed content: the strip the user arranged - the time by
-            // default, and while a timer runs its chip leading it.
+            // Collapsed content: the strip - the time by default, and while a timer runs its chip leading it.
             Item {
                 id: collapsedContent
                 x: (hitArea.width - width) / 2
@@ -1319,11 +1303,6 @@ Variants {
                     anchors.centerIn: parent
                     // The size step (Settings > Bar & notch > Size).
                     scaleFactor: NotchService.sizeScale
-                    // While the notch is expanded the overview carries the
-                    // strip and this one is not on screen. Both would report
-                    // under the same keys, and this one - restarted by every
-                    // frame of the morph - would win and report nothing.
-                    screenName: window.expanded ? "" : window.screenName
                     // Its widgets' screen stays this window's, expanded or not.
                     widgetScreen: window.screenName
                     // No screen under a fullscreen window: the dock draws
@@ -1331,7 +1310,6 @@ Variants {
                     // (notch.fullscreen "show") keeps the time it would
                     // otherwise leave to the taskbar.
                     ownerScreen: window.fullscreenOn ? "" : window.screenName
-                    reportOrigin: window.reportOrigin
                     clockHidden: window.clockFlight !== 0 || NotchService.heldClocks[window.screenName] === true
                 }
             }
@@ -1369,8 +1347,7 @@ Variants {
                         enabled: !window.settlesAtOnce
                         NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing }
                     }
-                    sourceComponent: window.side ? sideOverview : window.simple ? simpleOverview : arrangedOverview
-                    Component { id: arrangedOverview; NotchOverview { notch: window; clockHidden: window.clockFlight !== 0 } }
+                    sourceComponent: window.side ? sideOverview : simpleOverview
                     Component {
                         id: simpleOverview
                         NotchSimple {
@@ -1379,8 +1356,7 @@ Variants {
                             onClockClicked: window.clockToPanel()
                         }
                     }
-                    // On a side, either look: the simple one stacked (an
-                    // arranged grid would not stand on its end).
+                    // On a side: stacked.
                     Component {
                         id: sideOverview
                         NotchSimple {

@@ -136,14 +136,6 @@ Singleton {
     // Reduced a plain ease, Off jumps. How long the pointer has to rest on it
     // is the user's (notch.openDelay/closeDelay); notchHoverDelay is only the
     // pause before a remapped notch shows again and the pill bar's own hover.
-    // Editing: a tile wiggles so you can see it can be picked up. Each one
-    // starts at a slightly different point of the cycle - all in step looks
-    // mechanical.
-    readonly property int wiggle: 1400
-    // One step of the scroll a drag near a list's edge pulls. Not scaled by
-    // the animation mode: it is a rate, not a transition, and a session with
-    // motion off still has to be able to reach the bottom of the list.
-    readonly property int scrollTick: 16
     // One wheel notch glides this long in a list (ScrollFeel), and a notch
     // that arrives during the glide adds to where it is going, so a quick
     // turn of the wheel is one smooth move. Not scaled by the speed setting:

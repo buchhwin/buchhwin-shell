@@ -6,8 +6,8 @@ import "adaptive/FocusLogic.js" as FocusLogic
 import "timer/TimerLogic.js" as TimerLogic
 
 // Adaptive behaviour: accent colour from the wallpaper, and a focus mode that
-// silences notifications and hides desktop widgets except the clock - open
-// ended, or as a session that ends by itself (`focusFor`). Nothing here
+// silences notifications (until round 26 it also hid the desktop widgets but
+// the clock) - open ended, or as a session that ends by itself (`focusFor`). Nothing here
 // switches the profile: the profile is what the user chose.
 Singleton {
     id: root
@@ -84,7 +84,7 @@ Singleton {
 
     // A deploy, reload or crash restart keeps Focus's Do Not Disturb - it is
     // read back from state.json with its owner - and Focus comes back with
-    // it; before, the tile said Off, the desktop widgets were back and the
+    // it; before, the tile said Off and the
     // Do Not Disturb stayed on until switched off by hand. Asked once, after
     // the state has loaded (and after an early setDnd laid over it). Only in
     // the shell itself (BUCHHWIN_SHELL_PATH, which the unit tests run

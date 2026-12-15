@@ -9,10 +9,8 @@ import qs.shell.controlcenter
 import qs.shell.notifications
 import qs.shell.powermenu
 import qs.shell.desktop
-import qs.shell.editor
 import qs.shell.dashboard
 import qs.shell.settings
-import qs.shell.bar
 import qs.shell.notch
 import qs.shell.dock
 import qs.shell.startmenu
@@ -71,7 +69,6 @@ ShellRoot {
     readonly property bool screenEffectsReady: SettingsService.value("display.colorFilterOn") !== true || ScreenEffectsService.ready
     WallpaperLayer {}
     ScreenCorners {}
-    WidgetHost {}
     Notch {}
     // Its band while it stands off the top centre (round 25).
     NotchReserve {}
@@ -132,61 +129,6 @@ ShellRoot {
     LazyLoader { source: PanelService.demanded.notifications === true ? "shell/notifications/NotificationCenter.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.powerMenu === true ? "shell/powermenu/PowerMenu.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.shortcutSheet === true ? "shell/shortcuts/ShortcutSheet.qml" : ""; active: source.length > 0 }
-
-    IpcHandler {
-        id: editorIpc
-        target: "editor"
-        // Super+Alt+E is the widgets' editor (round 20): the notch is
-        // arranged in Settings > Bar & notch, with a preview.
-        function toggle(): void {
-            if (!LayoutService.editMode) LayoutService.editTarget = "widgets"
-            LayoutService.editMode = !LayoutService.editMode
-        }
-        function open(): void { LayoutService.editTarget = "widgets"; LayoutService.editMode = true }
-        // The editor on the dock's zones (its toolbar's "Dock").
-        function dock(): void {
-            if (SettingsService.value("dock.enabled") !== true) SettingsService.set("dock.enabled", true)
-            LayoutService.editTarget = "dock"
-            LayoutService.editMode = true
-        }
-        function close(): void { LayoutService.editMode = false }
-        function undo(): void { LayoutService.undo() }
-        // Counts only: the bar edits the real pills, so a test has to be able
-        // to ask whether they reported where they are. No ids, no labels.
-        function get(): string {
-            const keys = Object.keys(LayoutService.surfaceRects)
-            return JSON.stringify({ editing: LayoutService.editMode,
-                                    rects: keys.length,
-                                    notchRects: keys.filter(key => key.indexOf("/notch:") >= 0).length,
-                                    notchZones: keys.filter(key => key.indexOf("/notchzone:") >= 0).length,
-                                    dragging: LayoutService.editorDragging.length > 0,
-                                    arranging: LayoutService.arrangeDragging.length > 0,
-                                    // Frames the last open of each panel was
-                                    // drawn in. A 220 ms open at 60 Hz is
-                                    // about thirteen.
-                                    openFrames: PanelService.openFrames,
-                                    // Where the collapsed notch says it is,
-                                    // per screen: the place every panel grows
-                                    // out of. A geometry, not a content - it
-                                    // is the one number that says whether a
-                                    // panel can possibly start in the right
-                                    // place.
-                                    notchOrigin: Quickshell.screens.map(screen => {
-                                        const rect = LayoutService.notchRect(screen.name)
-                                        return rect ? { screen: screen.width, x: rect.x, w: rect.width } : null
-                                    }) })
-        }
-        // Where the notch's items and its two zones are, for a test that has
-        // to aim at one of them. Layout ids and rectangles only - they are the
-        // shell's own words for its own parts, never anything the user typed.
-        function notchRects(): string {
-            const all = LayoutService.surfaceRects
-            const result = {}
-            for (const key of Object.keys(all))
-                if (key.indexOf("/notch:") >= 0 || key.indexOf("/notchzone:") >= 0) result[key] = all[key]
-            return JSON.stringify(result)
-        }
-    }
 
     IpcHandler {
         target: "welcome"
@@ -428,6 +370,17 @@ ShellRoot {
         }
         function close(): void { PanelService.close() }
         function get(): string { return PanelService.active }
+        // Frames the last open of each panel was drawn in (a 220 ms open at
+        // 60 Hz is about thirteen), and where the collapsed notch says it is
+        // per screen - the place every panel grows out of. Counts and
+        // geometry only; `editor get` said them until round 26.
+        function frames(): string {
+            return JSON.stringify({ openFrames: PanelService.openFrames,
+                                    notchOrigin: Quickshell.screens.map(screen => {
+                                        const rect = LayoutService.notchRect(screen.name)
+                                        return rect ? { screen: screen.width, x: rect.x, w: rect.width } : null
+                                    }) })
+        }
     }
 
     // The newer widgets, for checks: the tray, the command widgets and the
@@ -1209,18 +1162,16 @@ ShellRoot {
         // Synthetic now-playing row for screenshots; controls stay disabled.
         function previewMedia(enabled: bool): void { NotchService.mediaPreview = enabled }
         function setOption(key: string, value: string): bool {
-            // Every option here is one of LayoutService.notchKeys, which every
-            // undo step snapshots: set past a step of its own, a later Undo
-            // of an earlier, unrelated step put the old value back. So each
-            // takes one (changeNotch), checked first as SettingsService.set
-            // checks, so that a refused value takes no empty step.
+            // Checked first as SettingsService.set checks, so that a refused
+            // value is no warning in the log. (Each took an undo step of the
+            // layout editor's until round 26.)
             const step = (path, next) => {
                 const fallback = SettingsService.defaultOf(path)
                 const choices = SettingsService.allowed[path]
                 if (fallback === undefined || typeof next !== typeof fallback || (choices && choices.indexOf(next) < 0)) return false
-                return LayoutService.changeNotch(path, next) !== false
+                return SettingsService.set(path, next)
             }
-            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "overviewStyle", "size", "dockDuplicates"].indexOf(key) >= 0)
+            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "size", "dockDuplicates"].indexOf(key) >= 0)
                 return step("notch." + key, value)
             // Always on the screen, or hidden until the pointer reaches the edge.
             if (key === "visibility") return step("notch.visibility", value)
@@ -1235,17 +1186,15 @@ ShellRoot {
             }
             if (key === "reserve") return step("notch.reserve", value === "true")
             if (key === "swipe") return step("notch.swipe", value === "true")
-            // The form (notch or pill), the editor's switch.
+            // The form (notch or pill).
             if (key === "shape") return step("notch.shape", value)
             return false
         }
-        // A built-in ("island") or saved preset, by id; one undo step.
-        function applyPreset(id: string): bool { return LayoutService.applyNotchPreset(id) }
         // The left button let go while the notch is dragged (hyprland.lua's
         // bind on every release, round 25): it lands.
         function dragEnd(): void { NotchService.letGo() }
         // Where a screen's notch stands, without a pointer (tests, scripts):
-        // along the top, 0-1 of the screen's width, 0.5 home. One undo step.
+        // along the top, 0-1 of the screen's width, 0.5 home.
         function place(screen: string, edge: string, offset: real): bool {
             if (!Quickshell.screens.some(item => item.name === screen) || NotchLogic.PLACE_EDGES.indexOf(edge) < 0
                     || !(offset >= 0 && offset <= 1)) return false
@@ -1463,7 +1412,6 @@ ShellRoot {
     ColorPickerPopup {}
     ColorPickerOverlay {}
     IdentifyOverlay {}
-    EditLayer {}
 
     // ---- keyboard shortcuts straight from Hyprland --------------------------
     // Each `shell("…")` bind in hypr/hyprland.lua is a Hyprland global
@@ -1472,7 +1420,7 @@ ShellRoot {
     // two processes a key press used to start. Touchpad swipes that open a
     // panel send one too (GestureLogic, `gestures run <name>`).
     readonly property var shortcutTargets: ({
-        editor: editorIpc, profile: profileIpc, shortcuts: shortcutsIpc,
+        profile: profileIpc, shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,

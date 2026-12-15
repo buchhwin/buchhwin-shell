@@ -2,9 +2,6 @@
   "configVersion": 2,
   "id": "buchhwin",
   "label": "buchhwin",
-  "widgets": [],
-  "groups": [],
-  "screens": [],
   "quick": {
     "quick": [
       {
@@ -223,102 +220,8 @@
           }
         ]
       }
-    ],
-    "expanded": [
-      {
-        "id": "notch-clock-1",
-        "items": [
-          {
-            "type": "clock",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 1,
-            "options": {
-              "plain": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-activeWindow-2",
-        "items": [
-          {
-            "type": "activeWindow",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 1,
-            "options": {
-              "plain": true,
-              "show": "app"
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-media-3",
-        "items": [
-          {
-            "type": "media",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 2,
-            "options": {
-              "hideEmpty": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-notificationIndicator-4",
-        "items": [
-          {
-            "type": "notificationIndicator",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 1,
-            "options": {
-              "plain": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-workspace-5",
-        "items": [
-          {
-            "type": "workspace",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 1,
-            "options": {
-              "plain": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-status-6",
-        "items": [
-          {
-            "type": "status",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 1,
-            "options": {
-              "plain": true
-            }
-          }
-        ]
-      }
     ]
   },
-  "notchPresets": [],
   "lock": {
     "lock": [
       {
@@ -411,9 +314,6 @@
       "size": "large",
       "bodyPadding": 19,
       "shape": "notch",
-      "collapsedWidth": 0,
-      "expandedWidth": 700,
-      "expandedHeight": 0,
       "dockDuplicates": "keep"
     },
     "workspaces": {

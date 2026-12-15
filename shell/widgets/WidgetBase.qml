@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import qs.theme
 import qs.shell.components
 
-// Common widget contract (set by WidgetFrame) plus an icon + label row.
+// Common widget contract (set by whoever loads the widget: a pill, the
+// notch's strip, a panel's tile) plus an icon + label row.
 //
 // Four steps, and each one shows something the one below it did not, rather
 // than the same thing larger. `scaleFactor` still grows the type - that is the

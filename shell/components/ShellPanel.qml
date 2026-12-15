@@ -350,12 +350,6 @@ PanelWindow {
 
     function requestClose() { PanelService.close(panelId) }
     function escapeKey() {
-        // A drag takes Escape for itself: it cancels the drag and keeps the
-        // panel, which is what every other editor in the shell does.
-        if (LayoutService.arrangeDragging.length) {
-            LayoutService.arrangeDragging = ""
-            return
-        }
         if (typeof escapeHandler === "function" && escapeHandler() === true) return
         escapePressed()
         requestClose()
@@ -772,7 +766,7 @@ PanelWindow {
     // takes no children at all. It runs only until the surface has drawn its
     // first frame; from there the clock carries the motion.
     // How many frames the last open actually got. Counts only, readable over
-    // IPC (`editor get`): "the animation is choppy" and "the animation is
+    // IPC (`popup frames`): "the animation is choppy" and "the animation is
     // short of frames" are different claims, and this is the one that can be
     // checked on the machine the complaint came from rather than on a nested
     // session that was never the problem.

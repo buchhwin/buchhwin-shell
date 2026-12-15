@@ -7,9 +7,10 @@ import "../../shell/settings/pages"
 
 // Settings > Profiles: the real page in a window that is never shown
 // (PageActivity never runs its openers), over LayoutService in the runner's
-// sandbox. A card per profile, each with the line about its desktop, and
-// nothing left of the five modes it showed until round 20 - no mode switch,
-// no automatic switching, no "Do Not Disturb in this mode". Under the lock
+// sandbox. A card per profile under its label, and nothing left of the five
+// modes it showed until round 20 - no mode switch, no automatic switching,
+// no "Do Not Disturb in this mode" - nor of the desktop widgets it counted
+// until round 26. Under the lock
 // screen's shell id: NotificationService runs no notification server there
 // (pitfall 82).
 ShellRoot {
@@ -39,24 +40,23 @@ ShellRoot {
         onTriggered: {
             root.waits += 1
             const there = LayoutService.loaded && LayoutService.stateSettled && !LayoutService.builtinApplying.length
-                && LayoutService.template !== null
             if (!there && root.waits < 300) return
             stop()
-            T.ok(there, "the layout and the template are in")
+            T.ok(there, "the layout is in")
             page.active = true
             const shown = root.texts(page.item)
             const labels = root.walk(page.item, item => typeof item.label === "string" && item.label.length > 0, [])
                 .map(item => item.label)
             T.ok(LayoutService.profileNames.length >= 1, "there is a profile to show: " + LayoutService.profileNames)
             for (const name of LayoutService.profileNames)
-                T.ok(shown.indexOf(LayoutService.desktopSummary(name)) >= 0,
-                     "the card of " + name + " says what its desktop shows: " + LayoutService.desktopSummary(name))
+                T.ok(shown.indexOf(LayoutService.profileLabelOf(name)) >= 0,
+                     "a card for " + name + ": " + LayoutService.profileLabelOf(name))
             T.ok(!shown.some(text => /\bmodes?\b/i.test(text)),
                  "and nothing on the page speaks of modes: " + shown.filter(text => /\bmodes?\b/i.test(text)))
             T.ok(labels.indexOf("Do Not Disturb in this mode") < 0 && labels.indexOf("Choose the mode automatically") < 0,
                  "no mode's Do Not Disturb and no automatic switching")
-            T.eq(LayoutService.desktopSummary(LayoutService.activeProfile), "No widgets",
-                 "a profile without widgets says so (round 26: no desktop mode to name instead)")
+            T.ok(!shown.some(text => /\bwidgets?\b/i.test(text)),
+                 "nor of desktop widgets (round 26): " + shown.filter(text => /\bwidgets?\b/i.test(text)))
             T.finish("ProfilesPageTest")
         }
     }

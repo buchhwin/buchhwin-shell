@@ -5,17 +5,15 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // How the notch shows and opens, on the Bar & notch page: its visibility,
-// what opens it, what the open notch shows, where panels open, the strip
-// beside a taskbar and its size.
-// Each change is an undo step (LayoutService.changeNotch), so Ctrl+Z in the
-// layout editor reaches it. (The editor showed these rows too, until it
-// became arranging only; the rows kept their file.)
+// what opens it, where panels open, the strip beside a taskbar and its size.
+// A plain setting each; until round 26 each change was a layout undo step,
+// for the editor that showed these rows too.
 ColumnLayout {
     id: root
     spacing: Metrics.spaceSm
 
     readonly property string mode: NotchService.hoverMode
-    function set(key, value) { LayoutService.changeNotch("notch." + key, value) }
+    function set(key, value) { SettingsService.set("notch." + key, value) }
 
     SettingRow {
         Layout.fillWidth: true
@@ -40,18 +38,6 @@ ColumnLayout {
             current: root.mode
             options: [{ value: "hover", label: "Hover" }, { value: "click", label: "Click" }, { value: "off", label: "Never" }]
             onSelected: value => root.set("hoverMode", value)
-        }
-    }
-    // What the open notch shows (notch.overviewStyle).
-    SettingRow {
-        Layout.fillWidth: true
-        label: "Open notch"
-        hint: "Custom is the one you arrange in the editor. Simple is one fixed line: the time and date, what is playing and the workspaces."
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: NotchService.overviewStyle
-            options: [{ value: "custom", label: "Custom" }, { value: "simple", label: "Simple" }]
-            onSelected: value => root.set("overviewStyle", value)
         }
     }
     SettingRow {

@@ -6,7 +6,6 @@ import qs.services
 import qs.shell.components
 // Registers the widget module so pill items can share WidgetBase.
 import qs.shell.widgets
-import qs.shell.editor
 import "../../services/bar/BarLogic.js" as BarLogic
 import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/LayoutLogic.js" as LayoutLogic
@@ -46,42 +45,31 @@ Rectangle {
     readonly property bool iconsOnly: pill.items.every(item => item.display === "icon")
     property int showingCount: 0
     readonly property bool hasContent: showingCount > 0
-    // While the layout editor is open on the dock the pill is the thing being
-    // edited: it leans like a desktop tile, it reports where it is so the
-    // editor can draw its frame and its drop marker on the real dock, and its
-    // items stop opening panels.
-    readonly property bool editing: surface === "dock" && LayoutService.editMode && LayoutService.editTarget === "dock"
-    readonly property bool selected: editing && LayoutService.editorSelection === pill.id
     // Which surface holds this pill: the dock (shell/dock/Dock.qml), whose
-    // pills edit with the dock and open their panels beside the dock on
-    // `dockEdge`, or the band the notch grows into (shell/notch/NotchBar.qml,
-    // round 26): fixed, never edited, on the notch's black, its panels below
-    // it under the item.
+    // pills open their panels beside the dock on `dockEdge`, or the band the
+    // notch grows into (shell/notch/NotchBar.qml, round 26): on the notch's
+    // black, its panels below it under the item. Until round 26 the dock's
+    // pills were arranged in the layout editor too, leaning like a desktop
+    // tile and reporting their frames for it.
     property string surface: "dock"
     property string dockEdge: "bottom"
-    property int wiggleIndex: 0
     // The dock on the edge (dock.shape "attached") is the notch's black in
     // both themes, so its widgets take the notch's inks as the notch's strip
     // hands them (NotchStrip): the light theme's dark text, track and state
     // colours disappeared into it. DockZone says when.
     property bool darkInk: false
 
-    // The pill reports for itself and for its items: one place, so a delayed
+    // Every item on the dock reports where it shows (the start menu opened
+    // by a key or IPC comes out of the start button, a panel opened by its
+    // hotkey can come out of its item) - by the pill's own condition, not
+    // `visible`: a hidden dock hides its content (pitfall 89), and the place
+    // where an item shows is what is asked for then. One place, so a delayed
     // call can never run against a delegate that is already gone.
     function reportRects() {
-        const on = editing && visible
-        LayoutService.reportSurfaceRect(screenName, pill.id, on ? screenRect(root) : null)
-        for (let index = 0; index < itemRepeater.count; ++index) {
+        if (surface !== "dock") return
+        for (let index = 0; index < itemRepeater.count && index < pill.items.length; ++index) {
             const segment = itemRepeater.itemAt(index)
-            LayoutService.reportSurfaceRect(screenName, pill.id + "#" + index,
-                on && segment && segment.visible ? screenRect(segment) : null)
-            // Every item on the dock the same way (the start menu opened by a
-            // key or IPC comes out of the start button, a panel opened by its
-            // hotkey can come out of its item) - by the pill's own condition,
-            // not `visible`: a hidden dock hides its content (pitfall 89), and
-            // the place where an item shows is what is asked for then.
-            if (index < pill.items.length && surface === "dock")
-                reportDockItem(pill.items[index].type, hasContent && segment && segment.showing ? screenRect(segment) : null)
+            reportDockItem(pill.items[index].type, hasContent && segment && segment.showing ? screenRect(segment) : null)
         }
     }
     // A type is reported under the screen and the type alone: a pill takes
@@ -118,24 +106,15 @@ Rectangle {
     }
 
     function clearRects() {
-        LayoutService.reportSurfaceRect(screenName, pill.id, null)
-        for (let index = 0; index < pill.items.length; ++index) {
-            LayoutService.reportSurfaceRect(screenName, pill.id + "#" + index, null)
-        }
         for (const type of Object.keys(dockReports.types)) reportDockItem(type, null)
     }
 
     // Every way a pill can end up somewhere else. On a horizontal bar it moves
     // in x and changes width; on a vertical one it moves in y and changes
     // height, and with only the first pair a pill that shifted because the one
-    // above it grew went on reporting where it used to be - which puts the
-    // editor's frame and its drop marker on the wrong pill.
-    //
-    // The same shape as the notch's own report, which had triggers for
-    // everything except the input that changes late.
-    onEditingChanged: reportTimer.restart()
-    // The surface itself moved (a bar switched on beside the dock, a bar's
-    // size): every place the pill reported moved with it.
+    // above it grew went on reporting where it used to be.
+    // The surface itself moved (a bar's size, the dock's edge): every place
+    // the pill reported moved with it.
     onReportOriginChanged: reportTimer.restart()
     onHasContentChanged: reportTimer.restart()
     onXChanged: reportTimer.restart()
@@ -152,17 +131,6 @@ Rectangle {
         id: reportTimer
         interval: Animations.hover
         onTriggered: root.reportRects()
-    }
-
-    Wiggle {
-        id: wiggle
-        index: root.wiggleIndex
-        running: root.editing && !root.selected
-    }
-    transform: Rotation {
-        origin.x: root.width / 2
-        origin.y: root.height / 2
-        angle: wiggle.angle
     }
 
     function recount() {
@@ -291,7 +259,7 @@ Rectangle {
     // their own clicks first.
     MouseArea {
         anchors.fill: parent
-        enabled: !root.flat && root.clickable && !root.editing
+        enabled: !root.flat && root.clickable
         acceptedButtons: Qt.LeftButton
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: mouse => {
@@ -424,7 +392,7 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: root.flat ? 0 : -Metrics.spaceXs
                     acceptedButtons: Qt.LeftButton
-                    enabled: segment.clickable && !root.editing
+                    enabled: segment.clickable
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: segment.open()
                 }

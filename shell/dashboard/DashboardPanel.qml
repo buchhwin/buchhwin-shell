@@ -167,7 +167,6 @@ ShellPanel {
                     // there and 8 in the session menu.
                     gap: Metrics.cardGridGap
                     unit: Metrics.dashboardGridUnit
-                    maxRows: LayoutService.gridMaxRows
                     animated: !root.landing
                     model: root.cardCells
 
@@ -241,8 +240,7 @@ ShellPanel {
         landing = true
         cardCells = LayoutService.dashboardItems.map(item => {
             const shown = Dash.shownSize(item.type, item.w, item.h)
-            return { id: item.id, w: shown.w, h: shown.h,
-                     minW: Dash.minSize(item.type).w, minH: Dash.minSize(item.type).h }
+            return { id: item.id, w: shown.w, h: shown.h }
         })
         Qt.callLater(root.landed)
     }

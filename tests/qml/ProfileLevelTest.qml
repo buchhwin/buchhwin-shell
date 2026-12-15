@@ -12,10 +12,11 @@ import "../../services/profile/ProfileLogic.js" as P
 // The first half of this file is the migration's acceptance test from v2,
 // which goes through v3 (five modes of one profile) and v4 to v5 in one pass:
 // **the desktop the user was in must come out unchanged** - but for its
-// desktop mode and its bar, which v5 drops (round 26: the notch is every
-// profile's). Every field of the mode
-// in use has to come out the other side identical - which is not something a
-// nested session can show, because a layout that is subtly wrong still draws.
+// desktop mode, its bar and its desktop widgets, which v5 drops (round 26:
+// the notch is every profile's, and nothing is arranged on the wallpaper).
+// Every field of the mode in use that is left has to come out the other side
+// identical - which is not something a nested session can show, because a
+// layout that is subtly wrong still draws.
 // v3 to v4 on its own is MigrationTest's.
 ShellRoot {
     FileView {
@@ -40,30 +41,26 @@ ShellRoot {
 
         // Field by field against the v2 file's entry in use (`laptop`, what
         // activeProfile meant), because "nothing changed" is a claim about
-        // every field, not about the ones a screenshot would show. Its
-        // widgets were behind the notch, and stay hidden there.
+        // every field, not about the ones a screenshot would show.
         const before = source.profiles.laptop
         const after = L.desktopOf(config, "default")
-        T.eq(after.widgets, before.widgets.map(widget => Object.assign({}, widget, { visible: false })),
-             "every widget survives, hidden as the notch hid it")
-        T.eq(after.groups, before.groups.map(group => Object.assign({}, group, { visible: false })), "and every group")
-        T.eq(after.screens, before.screens, "and the screens it knows")
-        T.eq(after.quick, before.quick, "and the quick panel")
+        T.eq(after.quick, before.quick, "the quick panel survives")
         T.eq(after.dashboard, before.dashboard, "and the dashboard")
         T.ok(after.desktopMode === undefined && after.bar === undefined, "the desktop mode and the bar go (v5)")
+        T.ok(after.widgets === undefined && after.groups === undefined && after.screens === undefined,
+             "and so do the widgets on the wallpaper, their groups and their screens (v5, round 26)")
 
         // The three things that were never in a profile stay where they were.
-        T.eq(config.notch, source.notch, "the notch is global and is not touched")
+        // The notch keeps its strip; the arranged open notch goes (round 26).
+        T.eq(config.notch, { collapsed: source.notch.collapsed }, "the notch is global and keeps its strip")
         T.eq(config.lock, source.lock, "nor the lock screen")
         T.eq(config.adopted, source.adopted, "nor the markers that say a one-shot migration has run")
 
         // A profile not in the file reads as an empty desktop rather than as
         // nothing: every caller gets a whole object.
         const untouched = L.desktopOf(config, "ghost")
-        T.eq([untouched.widgets, untouched.groups, untouched.screens], [[], [], []],
-             "a profile that is not there reads as empty")
         T.ok(untouched.quick !== undefined && untouched.dashboard !== undefined,
-             "with a quick panel and a dashboard, not holes")
+             "a profile that is not there reads as a quick panel and a dashboard, not holes")
 
         // Twice is once: migrating an already-migrated file is a no-op.
         const again = Migrations.migrate(JSON.stringify(result.config))
@@ -71,7 +68,7 @@ ShellRoot {
         T.eq(L.sanitize(again.config), config, "and reads back as exactly the same layout")
 
         // ---- the profile level ----------------------------------------------
-        // A new profile starts from the template, not from the profile in use.
+        // A new profile starts from the factory desktop, not from the profile in use.
         // That is what "copies from the factory state, not from Default" means
         // in the file: a new profile cannot inherit anything the user did to
         // Default.
@@ -79,9 +76,9 @@ ShellRoot {
         T.eq(added.name, "studio", "a profile's id comes from its name")
         T.eq(L.profileLabel(added.config, "studio"), "Studio", "and the name is kept as it was typed")
         const fresh = L.desktopOf(added.config, "studio")
-        T.eq([fresh.widgets, fresh.groups, fresh.screens], [[], [], []],
-             "a new profile starts from the template, not from Default")
-        T.eq(L.desktopOf(added.config, "default").widgets, after.widgets, "and takes nothing away from the profile it was made in")
+        T.eq([fresh.quick, fresh.dashboard], [L.defaultQuick(), L.defaultDashboard()],
+             "a new profile starts from the factory desktop, not from Default")
+        T.eq(L.desktopOf(added.config, "default").quick, after.quick, "and takes nothing away from the profile it was made in")
         T.eq(added.config.activeProfile, "default", "adding one does not switch to it")
 
         const twice = L.addProfile(added.config, "Studio")
@@ -90,8 +87,8 @@ ShellRoot {
 
         // Duplicate is the other case: this profile as it stands.
         const copied = L.duplicateProfile(config, "default", "Copy")
-        T.eq(L.desktopOf(copied.config, "copy").widgets, after.widgets, "a duplicate carries the desktop it was copied from")
-        T.eq(L.desktopOf(copied.config, "copy").quick, after.quick, "the quick panel as well")
+        T.eq(L.desktopOf(copied.config, "copy").quick, after.quick, "a duplicate carries the desktop it was copied from")
+        T.eq(L.desktopOf(copied.config, "copy").dashboard, after.dashboard, "the dashboard as well")
         T.ok(L.duplicateProfile(config, "ghost", "X").name === "", "and a profile that is not there copies to nothing")
 
         // Rename, remove, reset.
@@ -103,10 +100,9 @@ ShellRoot {
         T.eq(L.removeProfile(switched, "studio").activeProfile, "default",
              "removing the profile you are in lands you in another")
 
-        // Reset puts the template's desktop back; ensureScreens makes its
-        // widgets per screen as each is met.
+        // Reset puts the factory desktop back.
         const reset = L.desktopOf(L.resetProfile(config, "default", null), "default")
-        T.eq([reset.widgets, reset.groups, reset.screens], [[], [], []],
+        T.eq([reset.quick, reset.dashboard], [L.defaultQuick(), L.defaultDashboard()],
              "resetting a profile puts its desktop back to the factory state")
         T.eq(L.resetProfile(config, "default", null).profiles.default.label, "Default", "and keeps its name")
 

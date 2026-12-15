@@ -41,7 +41,7 @@ var titleGroups = {
     "All keyboard shortcuts": "panels", "Pick a color off the screen": "panels",
     "Next profile": "workspaces",
     "Dashboard": "panels", "Session menu": "panels", "Overview": "panels", "Clipboard history": "panels",
-    "Layout editor": "panels", "Notch as a bar": "panels",
+    "Notch as a bar": "panels",
     "Close window": "windows", "Fullscreen": "windows", "Maximize": "windows", "Toggle floating": "windows",
     "Resize window": "windows", "Move window": "windows", "Next window": "windows", "Previous window": "windows",
     "Switch to selected window": "windows",
@@ -79,7 +79,7 @@ var actionTitles = {
 var panelTitles = {
     launcher: "Launcher", controlCenter: "Control center", settings: "Settings", notifications: "Notification center",
     dashboard: "Dashboard", powerMenu: "Session menu", overview: "Overview", clipboard: "Clipboard history",
-    editor: "Layout editor", emoji: "Emoji picker", wallpaperPicker: "Wallpaper picker",
+    emoji: "Emoji picker", wallpaperPicker: "Wallpaper picker",
     profile: "Profiles", shortcuts: "All keyboard shortcuts", dock: "Dock", startMenu: "Start menu", displays: "Display switcher"
 }
 

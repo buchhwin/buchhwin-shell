@@ -23,7 +23,7 @@ Singleton {
     property var settingsReturnTo: null
 
     // How many frames each panel's last open animation was drawn in. Counts
-    // only, for `editor get`: a 220 ms open at 60 Hz is about thirteen, and a
+    // only, for `popup frames`: a 220 ms open at 60 Hz is about thirteen, and a
     // number far below that is the difference between an animation that looks
     // wrong and one that is barely drawn at all.
     property var openFrames: ({})

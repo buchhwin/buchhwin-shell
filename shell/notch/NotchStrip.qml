@@ -7,7 +7,7 @@ import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// The always-visible strip: the list the user arranged, in its order. The
+// The always-visible strip: the profile's stored list, in its order. The
 // notch draws two of them itself - the time, which carries the notch's own
 // typography rather than a widget's, and the timer chip - and falls back to
 // the widget file for everything else,
@@ -71,92 +71,26 @@ Item {
             return Object.assign({ partKey: text + "#" + seen[text] }, item)
         })
     }
-    // The screen this strip reports its parts on. Empty means it reports
-    // nothing, which is what the strip wants while the notch is expanded and
-    // it is not the one on screen. For the reports only: a widget must never
-    // be handed it (see `widgetScreen`).
-    property string screenName: ""
-    // The screen the strip's widgets belong to, always the window's own. A
-    // part loaded while the notch was expanded - a preset picked or an undo in
-    // the editor, which holds the notch open - used to get the empty
-    // `screenName`, once and for good: its workspace dots shrank to one
-    // placeholder pip, and a click on it went to the first monitor's.
+    // The screen the strip's widgets belong to, always the window's own.
     property string widgetScreen: ""
-    // Where this strip's window sits on the screen; see Notch.reportOrigin.
-    property point reportOrigin: Qt.point(0, 0)
-    // The screen the strip belongs to, kept while the notch is expanded too
-    // (when `screenName` is empty): what a taskbar on that screen shows already
+    // The screen the strip belongs to, kept while the notch is expanded too:
+    // what a taskbar on that screen shows already
     // stays left out through the morph, so the strip keeps its width. Empty
     // leaves nothing out (Notch.qml: under a fullscreen window, where the
     // dock is not drawn).
     property string ownerScreen: ""
-    // The arranged list, without the readouts a taskbar on this screen holds
+    // The stored list, without the readouts a taskbar on this screen holds
     // as well when the notch is told so (notch.dockDuplicates "hide"; with the
     // default "keep" this reads nothing else). While a timer runs its chip
-    // leads the strip, unless the list carries one itself - the same rule the
-    // pill bar follows for its timer pill.
-    readonly property var arranged: NotchService.dockDuplicatesHidden
+    // leads the strip, unless the list carries one itself.
+    readonly property var shownItems: NotchService.dockDuplicatesHidden
         ? Logic.withoutTypes(NotchService.collapsedItems, NotchService.dockDuplicatesOn(ownerScreen))
         : NotchService.collapsedItems
-    readonly property var items: Logic.stripItems(arranged, TimerService.running)
+    readonly property var items: Logic.stripItems(shownItems, TimerService.running)
 
     implicitWidth: symmetry.width
     implicitHeight: NotchService.bodyHeight
 
-
-    // ---- where its parts are ---------------------------------------------
-    // The notch is its own layer surface and the layout editor covers it, so
-    // the editor cannot host the strip; it works on the real one and the strip
-    // says where its parts sit. Reported once the morph has settled, never
-    // while something is still moving - a rectangle that keeps changing makes
-    // the drop index chase itself.
-    readonly property bool reporting: screenName.length > 0 && NotchService.arranging && visible
-
-    function screenRect(item) {
-        const topLeft = item.mapToItem(null, 0, 0)
-        return { x: Math.round(topLeft.x + reportOrigin.x), y: Math.round(topLeft.y + reportOrigin.y),
-                 width: Math.round(item.width), height: Math.round(item.height) }
-    }
-
-    function reportRects() {
-        if (!screenName.length) return
-        // The whole strip, padding included: a drop beside the lighter side
-        // is a drop on the strip.
-        LayoutService.reportSurfaceRect(screenName, "notchzone:collapsed",
-                                        reporting ? screenRect(root) : null)
-        for (let index = 0; index < items.length; ++index) {
-            const id = items[index].id
-            if (!id.length) continue
-            const part = parts.itemAt(index)
-            LayoutService.reportSurfaceRect(screenName, "notch:" + id,
-                                            reporting && part ? screenRect(part) : null)
-        }
-    }
-
-    function clearRects() {
-        if (!screenName.length) return
-        LayoutService.reportSurfaceRect(screenName, "notchzone:collapsed", null)
-        for (const item of items)
-            if (item.id.length) LayoutService.reportSurfaceRect(screenName, "notch:" + item.id, null)
-    }
-
-    onReportingChanged: reportTimer.restart()
-    onXChanged: reportTimer.restart()
-    onWidthChanged: reportTimer.restart()
-    // The strip does not move inside its own surface when the screen changes
-    // size, so nothing above notices - but every rectangle it reports is
-    // offset by where that surface starts, and that does move. Without this
-    // the editor's item frames go stale together with the notch's outline,
-    // for the same reason and at the same moment.
-    onReportOriginChanged: reportTimer.restart()
-    Component.onCompleted: reportTimer.restart()
-    Component.onDestruction: clearRects()
-
-    Timer {
-        id: reportTimer
-        interval: Animations.hover
-        onTriggered: root.reportRects()
-    }
 
     Row {
         id: row
@@ -200,8 +134,8 @@ Item {
                 // Row goes by (pitfall 89), so the part takes no room and no
                 // gap and the symmetric strip is measured without it.
                 visible: Logic.stripShows(modelData.type, part.widget === null || part.widget.hasData !== false,
-                                          TimerService.running, NotchService.arranging)
-                onWidthChanged: { reportTimer.restart(); if (isClock) root.clockWidth = width }
+                                          TimerService.running)
+                onWidthChanged: if (isClock) root.clockWidth = width
                 onXChanged: if (isClock) root.clockX = x
                 Component.onCompleted: if (isClock) { root.clockX = x; root.clockWidth = width }
                 onItemChanged: if (isClock) root.clockItem = item
@@ -324,10 +258,10 @@ Item {
             readonly property var entry: WidgetRegistry.type(modelData.type)
             source: WidgetRegistry.source(modelData.type)
             onLoaded: {
-                // See the overview: three types share one file and are told
-                // apart by `options.metric`.
-                // `screen` as well as `type`; see NotchOverview.
-                // The registry's options, then the item's own on top (a
+                // Three types share one file and are told apart by
+                // `options.metric`, so the registry's options go along; a
+                // widget that reads its screen (the workspaces) gets
+                // `screen` as well as `type`. The registry's options, then the item's own on top (a
                 // workspace style chosen for this notch only).
                 item.instance = { id: modelData.id, type: modelData.type,
                                   screen: root.widgetScreen,

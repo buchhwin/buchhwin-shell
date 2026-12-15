@@ -115,14 +115,8 @@ Singleton {
     // reached at all, because the widest panel divided by 320 rounds to three.
     readonly property int quickGridCell: 210
     readonly property int quickGridColumns: 4
-    // The hint that a list has more below it, how close to the edge a drag has
-    // to come before the list scrolls under it, and how far it travels in one
-    // tick at the very edge. The step is small on purpose: the tick is a frame,
-    // so the band's own width as a step would cross a whole panel in a sixth of
-    // a second.
+    // The hint that a list has more below it.
     readonly property int scrollHintWidth: 3
-    readonly property int scrollEdge: 48
-    readonly property int scrollStep: 6
     // How far the shell's lists scroll (ScrollFeel): a browser's distances,
     // not Qt's. Measured 16.10. with the same virtual input to each client:
     // one wheel notch moved Qt's Flickable 72 px (three lines of 24), Chrome
@@ -275,7 +269,6 @@ Singleton {
     readonly property int powerMenuIcon: 32
     // The session menu's round buttons.
     readonly property int powerMenuButton: 80
-    readonly property int editorSidebarWidth: 280
     // The settings window and its sidebar follow the interface font: at a
     // larger size the window grows rather than the content being squeezed.
     readonly property int settingsWidth: Math.round(980 * Typography.scale)
@@ -315,14 +308,6 @@ Singleton {
     readonly property int popupWidth: 380
     // The circle behind a page's icon in Settings' sidebar.
     readonly property int settingsNavIcon: 28
-    // A chip of Settings' bar and notch preview (LayoutPreview).
-    readonly property int layoutPreviewChip: 72
-    readonly property int layoutPreviewChipWide: 94
-    readonly property int layoutPreviewOffer: 116
-    // The overview preview's grid: how many rows it offers.
-    readonly property int layoutPreviewRows: 6
-    // The editor's typed scale, in percent.
-    readonly property int editorScaleField: 72
     readonly property int settingsHistory: 30
     // A settings section folds (opens and closes by its title) from this many rows.
     readonly property int settingsFoldFrom: 4
@@ -354,14 +339,11 @@ Singleton {
     // Content-width breakpoints for responsive panel layouts.
     readonly property int compactWidth: 520
 
-    // Desktop widgets and layout editor.
-    readonly property real widgetScaleMin: 0.7
-    readonly property real widgetScaleMax: 2.0
+    // How near a dragged display snaps to another (Settings > Displays), and
+    // how far a press moves before it is a drag (until round 26 also the
+    // layout editor's scale, grid and handles).
     readonly property int snapThreshold: 12
-    readonly property int gridSize: 24
     readonly property int dragThreshold: 3
-    readonly property int resizeHandle: 18
-    readonly property int guideWidth: 1
 
     // Pill bar (desktop mode "pills"): small floating capsules at the top edge.
     // The gaps *along* the bar and the dock are steps of the space ladder
@@ -369,7 +351,6 @@ Singleton {
     // them - the margin to the screen edge, the dock's padding, a vertical
     // bar's padding - sizes the room windows keep free and stays as it is.
     readonly property int pillHeight: 32
-    readonly property int pillGap: spaceSm
     readonly property int pillPadding: 12
     readonly property int pillItemGap: spaceSm
     // Gap between a round cover and the pill edge, equal on all sides.
@@ -495,9 +476,6 @@ Singleton {
     readonly property int wiredGlyphHeight: 14
     // A status widget's switch (WidgetSwitch): the settings' toggle at this share.
     readonly property real widgetSwitchScale: 0.7
-    // The two widths the notch used to be able to be. They are the default and
-    // the ceiling now: the size itself is dragged, not picked.
-    readonly property int notchExpandedWidth: 384
     // The simple overview (round 24, after the user's reference: larger, its
     // clock and cover filling the pill): its width, the least its hairline is
     // long, its cover and the air at its ends.
@@ -506,27 +484,9 @@ Singleton {
     readonly property int notchSimpleCover: 56
     readonly property int notchSimpleSide: spaceMd
     readonly property int notchWideWidth: 700
-    readonly property int notchColumnGap: spaceMd
-    // One row of the overview's grid, measured so the blocks fit their cells
-    // rather than the other way round: one row holds a chip row (20) with the
-    // field's padding around it, two rows hold the media block (68), which is
-    // what its cover and its controls need. Get this wrong and a block is cut
-    // off at the cell edge - the fields clip.
-    readonly property int notchGridUnit: 36
-    readonly property int notchGridColumns: 4
-    // The width one grid column is worth. The overview's column count follows
-    // its width through this, so dragging it wider adds a column instead of
-    // stretching the cells.
-    readonly property int notchGridCell: 175
-    // How narrow and how wide the overview may be dragged.
-    readonly property int notchMinExpandedWidth: 260
-    readonly property int notchFieldPadding: 8
-    // The notch fields are cards, so they take the card radius and follow the
-    // shell corner setting with everything else (this used to be a fixed 16,
-    // which could not match anything once the setting moved).
-    readonly property int notchFieldRadius: radiusCard
-    // The widest the overview may be dragged, and therefore the width the
-    // surface must be able to hold.
+    // The widest the open notch may be, and therefore the width the surface
+    // must be able to hold (until round 26 the widest the arranged overview
+    // could be dragged).
     readonly property int notchMaxExpandedWidth: notchWideWidth
     readonly property int notchExpandedEar: Math.round(14 * cornerScale)
     // The expanded body follows its fields the way a panel follows its cards
@@ -555,23 +515,12 @@ Singleton {
     readonly property int notchSideMinWidth: 220
     readonly property int notchSideMaxWidth: 360
     readonly property int notchExpandedPadding: panelPadding
-    readonly property int notchRowGap: 14
     // The room the expanded notch may use. It was 300, which the wide layout
     // with three or four events already outgrew: the body was clamped to
     // 300 - spaceXl and everything past that was cut off with no scroll and no
     // hint. The surface is transparent and its input mask follows the notch
     // shape, so a taller one costs nothing.
-    // Sized for the tallest the overview may be dragged to, not for a preset:
-    // the surface is transparent and its input mask follows the notch shape,
-    // so holding room costs nothing.
     readonly property int notchSurfaceHeight: 600
-    readonly property int notchCover: 44
-    readonly property int notchControl: controlHeightSm
-    readonly property int notchPlayControl: 34
-    readonly property int notchEventBar: 3
-    // One event row in the notch: the time line above the title. The events
-    // tile shows as many of these as its height holds.
-    readonly property int notchEventRow: 34
 
     readonly property int overviewCardWidth: 420
     // The narrowest a workspace card may be squeezed to so a monitor's whole

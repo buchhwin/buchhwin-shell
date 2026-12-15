@@ -8,22 +8,11 @@ import "../../../services/dock/DockLogic.js" as DockLogic
 
 // The notch and the workspaces (round 26: the desktop mode and the pill bar
 // went - the notch is the one surface at the top, SUPER+R grows it into a
-// bar). Changes apply live and can be undone like layout edits. The page
-// keeps its id "bar", so links to it still land here.
+// bar). Changes apply live. The page keeps its id "bar", so links to it
+// still land here.
 ColumnLayout {
     id: page
     spacing: Metrics.pageGap
-
-    // A layout file that is read only (from a newer shell, or unreadable)
-    // refuses every change on this page, so the page says so first (until
-    // round 26 the desktop mode section's line).
-    ShellText {
-        visible: LayoutService.readOnly
-        Layout.fillWidth: true
-        text: "Layout is read-only: " + LayoutService.readOnlyReason
-        color: Colors.warning
-        wrapMode: Text.Wrap
-    }
 
     SettingsSection {
         Layout.fillWidth: true
@@ -31,22 +20,11 @@ ColumnLayout {
         // Which of the notch's displays wins is said once, for the three
         // switches below that put something in it: the newer one, because a
         // key you just pressed must show what it did.
-        hint: "What the strip and the open notch show, and how it opens."
+        hint: "How the notch shows and opens."
             + "\n\nWhile the notch is open, what would show in it appears below it. When two ask at once the newer one wins."
 
-        // The notch, large, arranged here (round 20): its strip and its
-        // overview, a click to select, a drag to move, x and +.
-        LayoutPreview { Layout.fillWidth: true }
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Preset"
-            hint: "A whole notch at once - what it shows and how it opens. Save your own from the notch as it is now."
-            NotchPresetPicker { Layout.fillWidth: true }
-        }
-        // The shape on its own, under the presets that each bring one. One
-        // undo step (LayoutService.changeNotch), like every notch option
-        // below. It was the layout editor's row until the editor became
-        // arranging only.
+        // The shape (until round 26 under the notch presets, each of which
+        // brought one).
         SettingRow {
             Layout.fillWidth: true
             label: "Shape"
@@ -55,16 +33,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 current: SettingsService.value("notch.shape")
                 options: [{ value: "notch", label: "Notch" }, { value: "pill", label: "Pill" }]
-                onSelected: value => LayoutService.changeNotch("notch.shape", value)
-            }
-        }
-        SettingRow {
-            label: "Width"
-            hint: "Drag the notch's edges on the desktop: the strip sideways, the overview both ways"
-            ShellButton {
-                text: "Drag on the desktop"
-                icon: Icons.arrange
-                onClicked: { PanelService.close("settings"); LayoutService.editTarget = "bar"; LayoutService.editMode = true }
+                onSelected: value => SettingsService.set("notch.shape", value)
             }
         }
         // notch.screens: every screen by default.
@@ -96,9 +65,6 @@ ColumnLayout {
             }
         }
         NotchHoverRows { Layout.fillWidth: true }
-        // Notch options take an undo step (LayoutService.changeNotch), the
-        // same as the Shape row, the presets and the hover rows above: an
-        // undo in the editor must reach a change made on this page too.
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
@@ -106,7 +72,7 @@ ColumnLayout {
             visible: !NotchService.autoHide
             label: "Reserve space for windows"
             hint: "Windows start below the notch instead of behind it"
-            ShellToggle { checked: SettingsService.value("notch.reserve"); onToggled: value => LayoutService.changeNotch("notch.reserve", value) }
+            ShellToggle { checked: SettingsService.value("notch.reserve"); onToggled: value => SettingsService.set("notch.reserve", value) }
         }
         SettingRow {
             label: "In fullscreen"
@@ -114,7 +80,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 current: SettingsService.value("notch.fullscreen")
                 options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
-                onSelected: value => LayoutService.changeNotch("notch.fullscreen", value)
+                onSelected: value => SettingsService.set("notch.fullscreen", value)
             }
         }
     }
@@ -191,7 +157,4 @@ ColumnLayout {
             }
         }
     }
-
-    // The widgets on the desktop, beside the notch (round 20).
-    WidgetsPage { Layout.fillWidth: true }
 }

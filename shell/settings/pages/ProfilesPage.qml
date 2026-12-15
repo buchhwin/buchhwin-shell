@@ -96,11 +96,9 @@ ColumnLayout {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Metrics.spaceSm
-                        ShellText {
-                            Layout.fillWidth: true
-                            text: LayoutService.desktopSummary(card.modelData)
-                            role: "small"; muted: true; wrapMode: Text.Wrap
-                        }
+                        // Its buttons to the right (until round 26 after the
+                        // count of its desktop widgets).
+                        Item { Layout.fillWidth: true }
                         ShellButton {
                             icon: Icons.copy; text: "Duplicate"; compact: true
                             toolTip: "A copy of this profile as it stands, settings included"
@@ -180,7 +178,6 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
-            ShellButton { icon: Icons.arrange; text: "Widgets"; compact: true; onClicked: PanelService.open("settings", { page: "widgets" }) }
             ShellButton { icon: "󰘔"; text: "Bar & notch"; compact: true; onClicked: PanelService.open("settings", { page: "bar" }) }
         }
 

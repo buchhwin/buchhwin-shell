@@ -10,7 +10,7 @@ import "../../services/notch/NotchDisplay.js" as Display
 ShellRoot {
     function state(extra) {
         return Object.assign({ enabled: true, hasNotch: true,
-                               overviewOpen: false, arranging: false }, extra || {})
+                               overviewOpen: false }, extra || {})
     }
 
     Component.onCompleted: {
@@ -29,8 +29,6 @@ ShellRoot {
 
         T.ok(!Display.takes("notification", state({ overviewOpen: true })),
              "the overview is on screen because the user put it there")
-        T.ok(!Display.takes("media", state({ arranging: true })),
-             "and nothing takes a notch that is being arranged")
 
         // Each kind is asked separately, so two can differ at the same moment.
         T.ok(Display.takes("osd", state()) && !Display.takes("notification", state({ enabled: false })),

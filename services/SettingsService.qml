@@ -141,34 +141,20 @@ Singleton {
             // much air the strip keeps at both ends, at the Default step's
             // 32 px. These are the theme's tokens (Metrics.notchRadius /
             // notchPadding, Island's 14 / 22); the notch before Island was
-            // 11 / 16, and the Classic preset carries that.
-            // NotchLogic.bodySize clamps them.
+            // 11 / 16. NotchLogic.bodySize clamps them.
             "bodyRadius": 14,
             // The body's height, a step: 28 / 32 / 38 / 46 px, the strip's
             // contents scaled with it (NotchLogic.SIZES).
             "size": "default",
             "bodyPadding": 22,
-            // The notch is not nailed to a size: both shapes are dragged in
-            // the layout editor. The strip only horizontally - its height is
-            // the notch's own - and the overview freely. A width of 0 means
-            // "not set yet" and the clamp fills the default in.
             // "notch" hangs from the top edge with concave ears; "pill" lets
             // go of it and is rounded all the way round. Everything it carries
             // and everything it does stays the same.
             "shape": "notch",
-            "collapsedWidth": 0,
-            "expandedWidth": 0,
-            // A floor, not a ceiling: the overview still grows when what it
-            // carries needs more room than this.
-            "expandedHeight": 0,
             // A screen whose dock is a whole-edge taskbar carrying the status
             // or the clock: the notch strip there keeps its own clock, Wi-Fi
             // and battery ("keep") or leaves them to the taskbar ("hide").
             "dockDuplicates": "keep",
-            // The open notch: "custom" is the overview arranged in the
-            // editor, "simple" one fixed line - the time and date, what is
-            // playing, the workspaces (NotchSimple).
-            "overviewStyle": "simple",
             // The screens that show the notch, a comma-string of output names
             // like dock.screens, "" for every screen. A profile's (round 21),
             // as the bar's screens are.
@@ -611,7 +597,6 @@ Singleton {
         "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
         "notch.fullscreen": ["hide", "show"],
         "notch.dockDuplicates": ["keep", "hide"],
-        "notch.overviewStyle": ["custom", "simple"],
         "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "weather.unit": ["celsius", "fahrenheit"],
         "lock.fingerprint": ["auto", "on", "off"],

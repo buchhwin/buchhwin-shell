@@ -166,7 +166,7 @@ Singleton {
     readonly property color wallpaperDrawnMiddle: Qt.tint(background, withAlpha(accent, dark ? 0.05 : 0.04))
     // Panel backgrounds: the theme colour or the panel colour chosen in
     // Settings > Theme, with the opacity of the window group
-    // (PanelStyleService: ShellPanel ids or group keys such as "widgets"),
+    // (PanelStyleService: ShellPanel ids or group keys such as "osd"),
     // a light one never below its floor.
     // A colour let through: its own ink at this alpha (the workspace dots).
     function withAlpha(color, alpha) { return Qt.rgba(color.r, color.g, color.b, alpha) }
@@ -316,7 +316,8 @@ Singleton {
     readonly property color scrimFaint: Qt.rgba(0, 0, 0, dark ? 0.08 : 0.05)
     // Text directly on a dark scrim, in both themes.
     readonly property color scrimText: "#f5f6f8"
-    // Soft halo behind minimal widgets on the wallpaper: dark behind light
+    // Soft halo behind a glyph drawn straight on the wallpaper (the Saturn;
+    // until round 26 the minimal desktop widgets too): dark behind light
     // text, light behind the dark text of light panels (a dark shadow there
     // only smudged the glyphs). It follows the ink, so the panels' side.
     readonly property color textHalo: surfaceDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(1, 1, 1, 0.75)
@@ -466,20 +467,12 @@ Singleton {
     // both themes - the notch, the lock screen, the overview's scrim. Each
     // had its own (0.10, 0.12, 0.14), three steps nobody could tell apart.
     readonly property color onDarkHover: Qt.rgba(1, 1, 1, 0.12)
-    // The media and event fields inside the wide notch: each sits on its own
-    // slightly raised surface so they read as two boxes, not two columns.
-    readonly property color notchField: Qt.rgba(1, 1, 1, 0.06)
+    // The hairline around a raised field on the notch's black (the simple
+    // overview's workspaces, the Theme page's notch swatch).
     readonly property color notchFieldBorder: Qt.rgba(1, 1, 1, 0.08)
     // The hairline around a floating notch pill, where the look draws one
     // (Looks.pillOutline): transparent otherwise.
     readonly property color notchPillOutline: lookValues.pillOutline === true ? notchTrack : "transparent"
     readonly property color notchButton: Qt.rgba(1, 1, 1, 0.14)
     readonly property color notchCoverFallback: Qt.rgba(1, 1, 1, 0.1)
-    // The frame around a pill or a dock group in the layout editor
-    // (shell/editor/BarEditOverlay.qml). On a flat bar or the taskbar it is
-    // the only sign of what can be dragged, so it is a mark at 3:1 on the
-    // panel under the editor's scrim - not a divider: `border` there was
-    // 1.1-1.2:1, and subtleText alone 2.8:1 on a light panel under the scrim.
-    readonly property color editorFrame: Contrast.readableOnAll(String(subtleText),
-        [String(flat(scrim, panelBase)), String(flat(scrim, cardBase))], Contrast.LARGE_RATIO)
 }

@@ -34,7 +34,8 @@ var catalogue = [
     // minimums.
     { type: "media", label: "Playing", icon: "󰎆", w: 1, h: 3, minH: 2 },
     { type: "system", label: "System", icon: "󰻠", w: 1, h: 3, minH: 2 },
-    // Two more to add, neither on a dashboard by default: a few places and
+    // Two more a stored list may hold, neither on a dashboard by default (the
+    // dashboard's arrange mode added them until round 26): a few places and
     // their time (shell/dashboard/WorldClockCard.qml), and one plain text
     // file of notes (NotesCard.qml). Three rows hold a heading and three
     // places, or the editor's search and two of its finds; two rows hold a
@@ -63,7 +64,7 @@ function icon(type) {
 // begins (LayoutLogic.defaultDashboard).
 function size(type) {
     const found = entry(type)
-    // Anything not in the table is a desktop widget the dashboard accepts.
+    // Anything not in the table is a widget the dashboard accepts.
     // One of its 64 px rows, not three: a widget is a line, not a card.
     return found ? { w: found.w, h: found.h } : { w: 1, h: 1 }
 }

@@ -24,7 +24,6 @@ Singleton {
     // time was too small under the Nothing look (round 20). The scale is the
     // dots' only; a font clock keeps its size.
     readonly property real notchDotScale: 1.25
-    readonly property real notchLargeDotScale: 1.15
     // The pill bar's clock is the same top-of-screen time as the notch's,
     // so it takes the same bold, larger matrix (round 22: thin and smaller
     // in the bar, bold in the notch, read as two clocks).
@@ -142,10 +141,8 @@ Singleton {
     readonly property string labelFamily: captionMono ? labelMonoFamily : family
     readonly property real clockTracking: 1.0
     readonly property real pillClockTracking: 0.3
-    // Notch: small semibold time when collapsed, large light time expanded.
+    // Notch: small semibold time in the strip.
     readonly property int notchTimeSize: size(14)
-    readonly property int notchLargeTimeSize: size(36)
     // The simple overview's time, the one large thing in it.
     readonly property int notchSimpleTimeSize: size(48)
-    readonly property int notchTemperatureSize: size(26)
 }

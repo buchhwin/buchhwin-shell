@@ -55,7 +55,10 @@ var REMOVED = ["lock.showAvatar", "notch.clickAction", "notch.displayOsd", "notc
                // dragged size, the order of its mode switch and the switch
                // for its row of pinned apps with it.
                "desktop.launcherStyle", "desktop.launcherWidth", "desktop.launcherHeight", "launcher.modeOrder",
-               "launcher.showPinned"]
+               "launcher.showPinned",
+               // Round 26: the notch is no longer arranged or dragged to a
+               // size - the open notch is the simple one, as wide as it is.
+               "notch.overviewStyle", "notch.collapsedWidth", "notch.expandedWidth", "notch.expandedHeight"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

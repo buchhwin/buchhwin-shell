@@ -2,80 +2,6 @@
   "configVersion": 2,
   "id": "nothing",
   "label": "Nothing",
-  "widgets": [
-    {
-      "id": "date-nothing",
-      "type": "date",
-      "screen": "*",
-      "anchorX": "right",
-      "x": 0.985,
-      "y": 0.04,
-      "scale": 1,
-      "size": "medium",
-      "style": "card",
-      "visible": false,
-      "group": "",
-      "options": {}
-    },
-    {
-      "id": "weather-nothing",
-      "type": "weather",
-      "screen": "*",
-      "anchorX": "right",
-      "x": 0.985,
-      "y": 0.2,
-      "scale": 1,
-      "size": "medium",
-      "style": "card",
-      "visible": false,
-      "group": "",
-      "options": {}
-    },
-    {
-      "id": "dayProgress-nothing",
-      "type": "dayProgress",
-      "screen": "*",
-      "anchorX": "right",
-      "x": 0.985,
-      "y": 0.34,
-      "scale": 1,
-      "size": "medium",
-      "style": "card",
-      "visible": false,
-      "group": "",
-      "options": {}
-    },
-    {
-      "id": "nowPlaying-nothing",
-      "type": "nowPlaying",
-      "screen": "*",
-      "anchorX": "right",
-      "x": 0.985,
-      "y": 0.44,
-      "scale": 1,
-      "size": "medium",
-      "style": "card",
-      "visible": false,
-      "group": "",
-      "options": {}
-    },
-    {
-      "id": "clock-nothing",
-      "type": "clock",
-      "screen": "*",
-      "anchorX": "left",
-      "x": 0.02,
-      "y": 0.04,
-      "scale": 1,
-      "size": "large",
-      "style": "minimal",
-      "visible": false,
-      "group": "",
-      "options": {}
-    }
-  ],
-  "groups": [],
-  "screens": [],
   "quick": {
     "quick": [
       {
@@ -320,80 +246,8 @@
           }
         ]
       }
-    ],
-    "expanded": [
-      {
-        "id": "notch-clock-1",
-        "items": [
-          {
-            "type": "clock",
-            "display": "full",
-            "size": "small",
-            "w": 4,
-            "h": 1,
-            "options": {
-              "plain": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-media-2",
-        "items": [
-          {
-            "type": "media",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 2,
-            "options": {
-              "hideEmpty": true
-            }
-          }
-        ]
-      },
-      {
-        "id": "notch-3",
-        "items": [
-          {
-            "type": "ram",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 1,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch",
-        "items": [
-          {
-            "type": "volumeLevel",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 1,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-4",
-        "items": [
-          {
-            "type": "quickPanel",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 1,
-            "options": {}
-          }
-        ]
-      }
     ]
   },
-  "notchPresets": [],
   "lock": {
     "lock": [
       {
@@ -486,9 +340,6 @@
       "size": "large",
       "bodyPadding": 15,
       "shape": "notch",
-      "collapsedWidth": 0,
-      "expandedWidth": 640,
-      "expandedHeight": 0,
       "dockDuplicates": "keep"
     },
     "workspaces": {

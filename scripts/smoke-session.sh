@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(editor welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth kdeConnect fingerprint drives accounts updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd profile dock startMenu zoom colorFilter window dropdown passthrough citrix widgets health)
+expected_targets=(welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth kdeConnect fingerprint drives accounts updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd profile dock startMenu zoom colorFilter window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -765,16 +765,6 @@ if [[ ${1:-} == --nested ]]; then
     [[ -z $(popup_is "") ]] || not_opened+=("$lazy (did not close)")
   done
   ipc_call drives stopPreview >/dev/null
-  ipc_call editor open >/dev/null
-  editing=""
-  for _ in {1..20}; do
-    editing=$(ipc_call editor get | jq -r '.editing' 2>/dev/null || true)
-    [[ $editing == true ]] && break
-    sleep 0.1
-  done
-  [[ $editing == true ]] || not_opened+=("editor")
-  walked=$(( walked + 1 ))
-  ipc_call editor close >/dev/null
   if (( ${#not_opened[@]} == 0 )); then
     printf 'ok       %d settings pages, control center pages, popups and panels open and close\n' "$walked"
   else

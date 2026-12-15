@@ -2,9 +2,6 @@
   "configVersion": 2,
   "id": "default",
   "label": "Default",
-  "widgets": [],
-  "groups": [],
-  "screens": [],
   "quick": {
     "quick": [
       {
@@ -158,89 +155,8 @@
           }
         ]
       }
-    ],
-    "expanded": [
-      {
-        "id": "notch-clock-1-2",
-        "items": [
-          {
-            "type": "clock",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-weather-2",
-        "items": [
-          {
-            "type": "weather",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-media-3",
-        "items": [
-          {
-            "type": "media",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-status-5",
-        "items": [
-          {
-            "type": "status",
-            "display": "full",
-            "size": "small",
-            "w": 2,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch",
-        "items": [
-          {
-            "type": "ram",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-2",
-        "items": [
-          {
-            "type": "quickPanel",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      }
     ]
   },
-  "notchPresets": [],
   "lock": {
     "lock": [
       {
@@ -333,11 +249,7 @@
       "size": "default",
       "bodyPadding": 16,
       "shape": "pill",
-      "collapsedWidth": 0,
-      "expandedWidth": 721,
-      "expandedHeight": 217,
-      "dockDuplicates": "keep",
-      "overviewStyle": "simple"
+      "dockDuplicates": "keep"
     },
     "workspaces": {
       "mode": "open",

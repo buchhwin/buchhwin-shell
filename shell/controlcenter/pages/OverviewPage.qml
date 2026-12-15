@@ -154,11 +154,8 @@ ColumnLayout {
         columns: root.columns
         gap: Metrics.cardGridGap
         unit: Metrics.quickGridUnit
-        // The same ceiling the layout file clamps a stored size to.
-        maxRows: LayoutService.gridMaxRows
         animated: root.settled
-        model: LayoutService.quickItems.map(item => ({ id: item.id, w: item.w, h: item.h,
-            minW: Quick.minSize(item.type).w, minH: Quick.minSize(item.type).h }))
+        model: LayoutService.quickItems.map(item => ({ id: item.id, w: item.w, h: item.h }))
 
         Repeater {
             model: root.tiles

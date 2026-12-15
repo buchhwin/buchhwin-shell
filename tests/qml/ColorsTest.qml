@@ -102,7 +102,7 @@ ShellRoot {
         T.eq([Colors.dark, Colors.surfaceDark], [false, true], "light theme, black panels: the theme is light, the panels dark")
         T.ok(contrast(Colors.text, "#000000") >= 15, "light text on the black panel")
         T.ok(Colors.surface1.r > 0.5 && Colors.border.r > 0.5, "card steps and lines lighten, as on any dark panel")
-        T.eq(hex(Colors.panelFor("widgets")), "#000000", "the panel is the colour chosen")
+        T.eq(hex(Colors.panelFor("popups")), "#000000", "the panel is the colour chosen")
         inksHold("light theme, black panel")
 
         set("dark", "#ffffff", "#4f8ff7")
@@ -117,7 +117,7 @@ ShellRoot {
         T.near(P.surfaceOpacity(0.74, false), 0.74, "a dark one as chosen")
         T.near(P.surfaceOpacity(0.95, true), 0.95, "above the floor, as chosen")
         T.near(P.surfaceOpacity(0.1, false), P.MIN_OPACITY, "and never below the minimum")
-        T.near(Colors.panelFor("widgets").a, P.LIGHT_MIN_OPACITY, "the light panel at the 0.74 default is drawn at the floor", 0.005)
+        T.near(Colors.panelFor("popups").a, P.LIGHT_MIN_OPACITY, "the light panel at the 0.74 default is drawn at the floor", 0.005)
         T.near(Colors.pillFor("pillBar").a, P.LIGHT_MIN_OPACITY, "and the pills", 0.005)
         T.near(SettingsService.panelOpacity, 0.74, "the setting keeps what was chosen")
         T.eq(hex(Colors.panelBase), C.over("#f8f9fb", P.LIGHT_MIN_OPACITY, "#000000"), "light inks are measured at the floor over black")
@@ -126,7 +126,7 @@ ShellRoot {
         inksHold("light")
         // The light panel over a dark teal wallpaper (#036b5c). At 0.74 the
         // muted text was 3.5:1 on a card; at the floor it reads.
-        const tealCard = C.over("#000000", 0.05, C.over("#f8f9fb", Colors.panelFor("widgets").a, "#036b5c"))
+        const tealCard = C.over("#000000", 0.05, C.over("#f8f9fb", Colors.panelFor("popups").a, "#036b5c"))
         T.ok(C.contrast(hex(Colors.mutedText), tealCard) >= 4.5, "muted text on a card over a teal wallpaper: " + C.contrast(hex(Colors.mutedText), tealCard))
         T.ok(C.contrast(hex(Colors.accentForeground), tealCard) >= 4.5, "accent text there too")
 

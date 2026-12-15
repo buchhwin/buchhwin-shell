@@ -7,7 +7,7 @@ import "../../services/LayoutLogic.js" as L
 import "../../services/profile/ProfileLogic.js" as P
 
 // A profile keeps everything the user sets, not only its layouts: the panel
-// colour, the accent, the notch's options and its two lists, the lock screen
+// colour, the accent, the notch's options and its strip, the lock screen
 // - every setting except the machine's and the person's (the weather place,
 // the keyboard layout and the pointer, the displays, power and the fingerprint
 // reader, the clipboard history, what the login starts ...). What the five
@@ -28,6 +28,10 @@ ShellRoot {
     property var homeLock: null
     function setLock(lock) {
         LayoutService.config = L.sanitize(Object.assign({}, LayoutService.config, { lock: lock }))
+    }
+    // The notch's strip the same way (no editor arranges it since round 26).
+    function setNotch(notch) {
+        LayoutService.config = L.sanitize(Object.assign({}, LayoutService.config, { notch: notch }))
     }
 
     FileView {
@@ -148,9 +152,8 @@ ShellRoot {
             network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
             notch: ["accentGlyphs", "bars", "bodyPadding", "bodyRadius", "closeDelay",
-                    "collapsedWidth", "dockDuplicates",
-                    "expandedHeight", "expandedWidth", "fullscreen", "hoverMode", "middleAction",
-                    "openDelay", "overviewStyle", "panelOrigin", "places", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
+                    "dockDuplicates", "fullscreen", "hoverMode", "middleAction",
+                    "openDelay", "panelOrigin", "places", "reserve", "rightAction", "screens", "shape", "size", "swipe", "visibility"],
             notifications: ["fullscreenExceptions", "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             timer: ["sound"],
             toasts: ["capsLock", "charger", "output", "vpn"],
@@ -252,16 +255,16 @@ ShellRoot {
                 T.eq(LayoutService.builtinOf(home), "", "without its file Default is the user's profile, as before")
             }
 
-            // Default as the user set it: a colour, the notch's body, its two
-            // lists and the lock screen, the blur - and the machine's
-            // own place and keyboard.
+            // Default as the user set it: a colour, the notch's body, its
+            // strip and the lock screen, the blur - and the machine's own
+            // place and keyboard.
             SettingsService.setAll({ "appearance.panelColor": "#202020", "appearance.accent": "#aa0000",
                                      "notch.bodyRadius": 11, "wallpaper.intervalMinutes": 25,
                                      "weather.lat": 12.5, "input.kbLayout": "us",
                                      "power.ac.lidAction": "lock", "lock.fingerprint": "off" })
             SettingsService.set("appearance.blurStrength", 0.2)
-            LayoutService.notchResetLayout()
-            LayoutService.notchRemove(LayoutService.notchLayout.expanded[0].id)
+            root.setNotch({ collapsed: [{ id: "notch-clock-1", items: [{ type: "clock" }] },
+                                        { id: "notch-date-2", items: [{ type: "date" }] }] })
             // The lock screen's list is fixed since round 26 (no arrangement in
             // Settings); a profile's own still comes in with it - a built-in
             // profile's apply, an undo - and is set here the same way.
@@ -275,7 +278,7 @@ ShellRoot {
             const left = L.stateOf(LayoutService.config, home)
             T.eq(left.settings.appearance.panelColor, "#202020", "leaving Default stores its panel colour")
             T.eq(left.settings.notch.bodyRadius, 11, "the notch's body")
-            T.eq(left.notch, root.homeNotch, "the notch's lists")
+            T.eq(left.notch, root.homeNotch, "the notch's strip")
             T.eq(left.lock, root.homeLock, "and the lock screen")
             T.eq(left.settings.weather.lat, undefined, "but not the weather place")
             T.eq(left.settings.input.kbLayout, undefined, "nor the keyboard layout")
@@ -303,14 +306,14 @@ ShellRoot {
                                      "power.ac.lidAction": "nothing", "lock.fingerprint": "on",
                                      "clipboard.history": false, "input.tapToClick": false,
                                      "autostart.system": false })
-            LayoutService.notchResetLayout()
+            root.setNotch(L.defaultNotch())
             root.setLock(L.defaultLock())
             T.eq(LayoutService.setActiveProfile("default"), true, "back to Default")
             T.eq(SettingsService.value("appearance.panelColor"), "#202020", "its panel colour is back")
             T.eq(SettingsService.value("appearance.accent"), "#aa0000", "its accent")
             T.eq(SettingsService.value("notch.bodyRadius"), 11, "the notch's body")
             T.eq(SettingsService.value("wallpaper.intervalMinutes"), 25, "the slideshow's interval")
-            T.eq(LayoutService.notchLayout, root.homeNotch, "the notch's lists")
+            T.eq(LayoutService.notchLayout, root.homeNotch, "the notch's strip")
             T.eq(LayoutService.lockLayout, root.homeLock, "and the lock screen")
             T.eq(SettingsService.value("weather.lat"), 23.5, "the weather place stays what it is")
             T.eq(SettingsService.value("input.kbLayout"), "fr", "and so does the keyboard layout")
@@ -361,24 +364,14 @@ ShellRoot {
             const twin = LayoutService.duplicateProfile(root.studio, "Studio copy")
             T.eq(L.stateOf(LayoutService.config, twin).settings.wallpaper.intervalMinutes, intervalDefault,
                  "a duplicate of the profile in use takes the settings as they are now")
-            // An undo step keeps only what undo puts back: the states, the
-            // saved notch presets and the markers come from the config at hand.
-            const step = JSON.parse(LayoutService.undoStack[LayoutService.undoStack.length - 1])
-            T.eq(Object.keys(step.config.profiles).filter(name => step.config.profiles[name].state !== undefined), [],
-                 "an undo step carries no profile's state")
-            T.ok(!("notchPresets" in step.config) && !("adopted" in step.config) && !("states" in step),
-                 "nor the notch presets, the markers or a removed profile's state")
-            // The one state undo cannot take from the config: a profile removed
-            // while the steps stay, which its own step hands back.
-            const twinState = L.stateOf(LayoutService.config, twin)
+            // An undo step is the dock alone since round 26: a profile
+            // duplicated or removed takes none.
+            const steps = LayoutService.undoStack.length
             T.eq(LayoutService.removeProfile(twin), true, "removing a profile not in use")
-            const removal = JSON.parse(LayoutService.undoStack[LayoutService.undoStack.length - 1])
-            T.eq(Object.keys(removal.states || {}), [twin], "its step carries that profile's state and no other")
-            LayoutService.undo()
-            T.ok(LayoutService.profileNames.indexOf(twin) >= 0, "undo brings it back")
-            T.eq(L.stateOf(LayoutService.config, twin), twinState, "with the state it had")
+            T.ok(LayoutService.profileNames.indexOf(twin) < 0, "takes it away")
+            T.eq(LayoutService.undoStack.length, steps, "with no undo step")
             T.ok(L.stateOf(LayoutService.config, "default") !== null && L.hasAdopted(LayoutService.config, "profileState"),
-                 "and the other states and the markers are the config's")
+                 "and leaves the other states and the markers")
             T.eq(LayoutService.removeProfile(root.studio), true, "removing the profile in use")
             T.eq(LayoutService.activeProfile, "default", "switches to the first one left")
             T.eq(SettingsService.value("appearance.panelColor"), "#202020", "and puts its state back")

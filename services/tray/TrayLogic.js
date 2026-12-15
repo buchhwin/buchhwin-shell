@@ -70,9 +70,9 @@ function surfaceEdge(anchors) {
 // is on the edge the surface hangs from) - under a top bar or the notch,
 // above a bottom bar, beside a side bar - which is what a pill's popup does
 // (Pill.open); placed below the icon itself it would sit over the bar's lower
-// half. Anywhere else - the desktop's widgets, a dock with no bar on its edge -
-// it goes below the icon, or above it in the lower half of the screen, as
-// WidgetFrame opens a desktop widget's panel.
+// half. Anywhere else - a dock with no bar on its edge, a panel's widget tile -
+// it goes below the icon, or above it in the lower half of the screen (as the
+// desktop widgets opened their panels, until round 26).
 function menuArgs(rect, screenHeight, gap, screenName, edge, barAtEdge) {
     const args = { originX: rect.x, originY: rect.y, originWidth: rect.width, originHeight: rect.height }
     if (edge === "left" || edge === "right") {

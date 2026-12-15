@@ -81,20 +81,20 @@ GridLayout {
     function recount() { visibleCount = Logic.shownCount(pillsNow()) }
     readonly property var flags: BarLogic.separators(Logic.shownFlags(pillsNow()))
 
-    // A pill reports where it is when it moves within its zone; when the
-    // whole zone moves (the end zone after a pill left it) it does not see
-    // it, and the editor's frames stayed where the pills had been. Each pill
-    // reports once it has settled, as for its own moves.
+    // A pill reports where its items are when it moves within its zone; when
+    // the whole zone moves (the end zone after a pill left it) it does not see
+    // it, and the places stayed where the pills had been. Each pill reports
+    // once it has settled, as for its own moves.
     function reportPills() {
         for (let index = 0; index < repeater.count; ++index) {
             const pill = repeater.itemAt(index)
             if (pill) pill.reportSoon()
         }
     }
-    onXChanged: { Qt.callLater(dock.reportZones); Qt.callLater(reportPills) }
-    onYChanged: { Qt.callLater(dock.reportZones); Qt.callLater(reportPills) }
-    onWidthChanged: { Qt.callLater(dock.reportZones); Qt.callLater(recount) }
-    onHeightChanged: { Qt.callLater(dock.reportZones); Qt.callLater(recount) }
+    onXChanged: Qt.callLater(reportPills)
+    onYChanged: Qt.callLater(reportPills)
+    onWidthChanged: Qt.callLater(recount)
+    onHeightChanged: Qt.callLater(recount)
 
     Repeater {
         id: repeater
@@ -116,7 +116,6 @@ GridLayout {
             surface: "dock"
             dockEdge: root.dock.edge
             separator: root.flags[index] === true
-            wiggleIndex: index
             darkInk: root.darkInk
             onHasContentChanged: Qt.callLater(root.recount)
         }

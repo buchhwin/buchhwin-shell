@@ -15,7 +15,7 @@ const PAGES = [
     { id: "profiles", icon: "\u{f05d2}", subtitle: "Your profiles: a desktop and its settings each", title: "Profiles", keywords: "profile profiles switch duplicate reset rename remove factory state profil profile wechseln duplizieren zurücksetzen umbenennen entfernen werkszustand restore wiederherstellen" }, // Icons.profile
     { id: "desktop", icon: "󱂵", subtitle: "Clock, the screen corner, messages on screen, clipboard and drives", title: "Desktop extras", keywords: "screen corner hot corner bottom right rest control center one column ecke bildschirmecke unten rechts kontrollzentrum pin pinned pins anheften angeheftet clock hints indicators osd volume brightness clipboard history removable drives usb stick sd card external disk uhr hinweise anzeige zwischenablage laufwerke time format 12 hours 24 automatically notify connected save microphone mtp encrypted zeitformat uhrzeit benachrichtigen verbunden speichern automatisch forget logout entries vergessen abmelden einträge messages toasts audio output changes charger plugged vpn connects disconnects caps lock meldungen ausgabe ladegerät eingesteckt feststelltaste system full almost warn warning space free low speicherplatz voll festplatte warnen formats locale formate sprache lead time event events upcoming vorlaufzeit termin termine" },
     { id: "dock", subtitle: "Pinned and running apps at the edge of the screen", title: "Dock", icon: "\u{f1888}", keywords: "transparency transparenz opacity shape floating attached on the edge notch form schwebend angedockt am rand dock taskbar task bar pinned pins running apps favorites favourites autohide auto-hide intellihide hide magnification zoom edge taskleiste angeheftet laufende programme ausblenden vergrößerung rand start menu start button startmenü startmenue startknopf startschaltfläche saturn behavior visibility position width icon size distance magnify pointer presets layout look transparency verhalten sichtbarkeit breite symbolgröße abstand voreinstellungen transparenz unread counts badge badges notifications previews preview thumbnails window windows wheel volume sound ungelesen vorschau fenster mausrad lautstärke" }, // Icons.dock
-    { id: "bar", subtitle: "The notch, the bar it grows into and the workspaces", title: "Bar & notch", icon: "󰘔", keywords: "overview custom simple width breite bar notch island shape pill form pille visibility always auto-hide autohide hidden edge sichtbarkeit ausblenden automatisch rand panel top leiste oben kerbe insel workspaces arbeitsflächen keep empty close desktops offen halten schließen edge position style size preset events fullscreen hidden level monitors notifications number panels reserve space windows exclusive track changes volume brightness rand stil größe vollbild ausgeblendet monitore benachrichtigungen anzahl platz reservieren lautstärke helligkeit widgets desktop layout editor clock date weather calendar arrange move group style add remove edit modus oberfläche anordnen verschieben gruppieren stil hinzufügen entfernen bearbeiten hidden ausgeblendet tray background apps temperature hintergrund temperatur" },
+    { id: "bar", subtitle: "The notch, the bar it grows into and the workspaces", title: "Bar & notch", icon: "󰘔", keywords: "bar notch island shape pill form pille visibility always auto-hide autohide hidden edge sichtbarkeit ausblenden automatisch rand panel top leiste oben kerbe insel workspaces arbeitsflächen keep empty close desktops offen halten schließen edge position style size fullscreen hidden level monitors notifications number panels reserve space windows exclusive track changes volume brightness rand stil größe vollbild ausgeblendet monitore benachrichtigungen anzahl platz reservieren lautstärke helligkeit" },
     { id: "notifications", subtitle: "Popups, history and Do Not Disturb", title: "Notifications", icon: "󰂚", keywords: "dnd do not disturb popup benachrichtigungen nicht stören duration ends mute automatically fullscreen gaming games steam gamescope history dauer stumm stummschalten vollbild spiele automatisch verlauf apps focused fokussiert sharing share shared screen screencast presenting call teilen bildschirm präsentieren anruf citrix wfica muted exceptions ausnahmen sound sounds play ton töne klang abspielen keep across restarts restart neustart earlier früher behalten never teams outlook web pwa reply antworten timers timer ring runs alarm sound clock focus session wecker klingeln ton fokus sitzung" },
     // Its pinned apps are the start menu's "Pinned" grid as well ("Pin to
     // Start"), so the start menu's words find it too, beside the Dock page
@@ -44,14 +44,12 @@ const GROUPS = [
     // The look: the theme and the panels, the wallpaper, and the screens
     // before you are in (the lock screen's page carries the login screen).
     { key: "personalization", title: "Look", pages: ["theme", "wallpaper", "lockScreen"] },
-    // Bar & notch before Widgets: both shipped profiles run the notch, so the
-    // bar page is the one in use and Widgets mostly says "hidden" there.
     { key: "desktop", title: "Desktop", pages: ["profiles", "bar", "dock", "desktop", "notifications", "launcher", "shortcuts"] },
     { key: "connectivity", title: "Connectivity", pages: ["network", "bluetooth", "kdeConnect"] },
     { key: "devices", title: "Devices", pages: ["displays", "audio", "input", "power"] },
     { key: "apps", title: "Programs", pages: ["installed", "updates"] },
     // The calendar (with the weather on its page) is set once and feeds more
-    // than the dashboard - the notch, widgets, the clock's hints -, so it sits
+    // than the dashboard - the notch, the clock's hints -, so it sits
     // low, next to Accounts, where its calendars come from.
     { key: "system", title: "System", pages: ["calendar", "about"] }
 ]
@@ -59,10 +57,12 @@ const GROUPS = [
 // Pages that live inside another since round 20 (26 pages were too many):
 // their old ids - IPC `settings open appearance`, deep links, the launcher -
 // open the page that holds them now, whose search words carry theirs.
-const ALIASES = { appearance: "theme", widgets: "bar", defaultApps: "installed", autostart: "installed", accounts: "calendar" }
+// (`widgets`, the desktop widgets' section of Bar & notch, went with them in
+// round 26.)
+const ALIASES = { appearance: "theme", defaultApps: "installed", autostart: "installed", accounts: "calendar" }
 // And the section of the page they became (round 21): Default apps sit
 // under the whole program list, and a link to them landed at its top.
-const ALIAS_SECTIONS = { widgets: "Desktop widgets", defaultApps: "Default apps", autostart: "Apps at login", accounts: "KDE PIM" }
+const ALIAS_SECTIONS = { defaultApps: "Default apps", autostart: "Apps at login", accounts: "KDE PIM" }
 
 function aliasSection(id) {
     return ALIAS_SECTIONS[id] || ""

@@ -85,15 +85,15 @@ ShellRoot {
 
         // With nothing moved every hint reads exactly as the text it replaced.
         const spaced = { "SUPER + K": "Super + K", "SUPER + M": "Super + M", "SUPER + V": "Super + V",
-                         "SUPER + ALT + E": "Super + Alt + E", "SUPER + SHIFT + D": "Super + Shift + D",
+                         "SUPER + ALT + P": "Super + Alt + P", "SUPER + SHIFT + D": "Super + Shift + D",
                          "SUPER + CTRL + R": "Super + Ctrl + R" }
-        const compact = { "SUPER + L": "Super+L", "SUPER + ALT + E": "Super+Alt+E", "SUPER + SHIFT + C": "Super+Shift+C",
+        const compact = { "SUPER + L": "Super+L", "SUPER + ALT + P": "Super+Alt+P", "SUPER + SHIFT + C": "Super+Shift+C",
                           "SUPER + B": "Super+B", "SUPER + E": "Super+E", "SUPER + RETURN": "Super+Enter",
                           "SUPER + F1": "Super+F1", "SUPER + I": "Super+I", "SUPER + 3": "Super+3" }
         for (const combo of Object.keys(spaced)) T.eq(L.comboLabel(combo), spaced[combo], "hint for " + combo)
         for (const combo of Object.keys(compact)) T.eq(L.comboLabel(combo, true), compact[combo], "compact hint for " + combo)
-        T.eq([L.comboParts("SUPER + D"), L.comboParts("SUPER + ALT + E"), L.comboParts("SUPER + F1")],
-             [["Super", "D"], ["Super", "Alt", "E"], ["Super", "F1"]], "the welcome tour's key chips")
+        T.eq([L.comboParts("SUPER + D"), L.comboParts("SUPER + ALT + P"), L.comboParts("SUPER + F1")],
+             [["Super", "D"], ["Super", "Alt", "P"], ["Super", "F1"]], "the welcome tour's key chips")
         // After a move: what the shortcuts page writes, in the hint's words.
         T.eq(L.comboLabel(L.currentCombo(moved, "SUPER + K")), "Super + Shift + Space", "a moved shortcut's hint follows it")
         T.eq(L.comboLabel("SHIFT + SUPER + PERIOD", true), "Super+Shift+.", "modifiers in display order, keys by their sheet names")

@@ -6,7 +6,6 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/arrange/ArrangeLogic.js" as Arrange
-import "../../services/LayoutLogic.js" as LayoutLogic
 import "../../services/notch/NotchLogic.js" as NotchLogic
 import "../../services/lock/LockLogic.js" as LockLogic
 import "../../services/appearance/DateFormat.js" as DateFormat
@@ -107,8 +106,8 @@ Item {
 
 
         // The profile's stored list, above the login block. A grid like the
-        // notch's and the dashboard's, on the same ArrangeArea - never
-        // dragged (fixed since round 26).
+        // control center's and the dashboard's, on the same ArrangeArea -
+        // never dragged (fixed since round 26).
         //
         // The whole grid yields to the login block when it comes to the
         // centre, which is the rule the media pill used to carry on its own.
@@ -123,8 +122,6 @@ Item {
             columns: Arrange.columnsFor(width, Metrics.lockGridCell, Metrics.lockGridColumns)
             unit: Metrics.lockGridUnit
             gap: Metrics.spaceLg
-            maxRows: LayoutLogic.GRID_MAX_H
-            editing: false
             model: root.lockState.lockItems.map(item => ({ id: item.id, w: item.w, h: item.h }))
 
             opacity: root.topIn

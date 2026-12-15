@@ -9,9 +9,8 @@ session's default terminal and file manager (default-apps.py's two lists) and
 the fastfetch configuration (~/.config/fastfetch/config.jsonc + its logo), and
 writes NAME/profile.json, NAME/fastfetch.jsonc and the logo next to it.
 
-What goes in: the profile's desktop (its widgets, the quick panel and the
-dashboard), its notch, the notch
-presets and its lock screen's layout, and every
+What goes in: the profile's desktop (the control center's tiles and the
+dashboard's cards), its notch's strip and its lock screen's layout, and every
 setting except what belongs to this machine or this person rather than to the
 look (DROP: at least ProfileLogic.GLOBAL_SETTINGS - where the weather is,
 hidden calendars, histories, onboarding, the screens, the keyboard layout and
@@ -115,7 +114,8 @@ PERSONAL = {"launcher.searchUrl"}
 CITRIX = re.compile(r"Citrix_")
 # The fields of a layout profile that are its desktop (LayoutLogic.DESKTOP_KEYS),
 # written at the top of profile.json as they are at the top of the profile.
-DESKTOP = ("widgets", "groups", "screens", "quick", "dashboard")
+# Until round 26 also its desktop widgets, their groups and their screens.
+DESKTOP = ("quick", "dashboard")
 # The version of profile.json's own shape: 2 since the desktop is flat
 # (round 20); 1 carried five modes of it. (LayoutLogic.BUILTIN_PROFILE_VERSION)
 PROFILE_VERSION = 2
@@ -301,9 +301,11 @@ def main(argv=None):
     for key in DESKTOP:
         if key in source:
             profile[key] = source[key]
+    # The strip alone: the arranged open notch (`expanded`) and the notch
+    # presets went in round 26.
+    strip = notch.get("collapsed") if isinstance(notch, dict) else None
     profile.update({
-        "notch": notch,
-        "notchPresets": layout.get("notchPresets") or [],
+        "notch": {"collapsed": strip if isinstance(strip, list) else []},
         "lock": lock,
         "settings": shipped_settings,
         "defaultApps": default_apps(config),

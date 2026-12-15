@@ -98,8 +98,8 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool inUse: page.presetInUse === modelData.id
                 // A start button on it: the taskbar, whose mark is the Saturn
-                // the button wears, not the apps grid "Edit in the editor"
-                // and the Default apps page have too.
+                // the button wears, not the apps grid the Default apps page
+                // has too.
                 readonly property bool withStart: PageLogic.holds(modelData.layout, "start")
                 Layout.fillWidth: true
                 interactive: !LayoutService.readOnly
@@ -194,24 +194,6 @@ ColumnLayout {
             ShellButton {
                 icon: Icons.undo; text: "Undo"; compact: true
                 onClicked: page.undoPreset()
-            }
-        }
-        SettingRow {
-            labelFills: true
-            label: "Layout"
-            // The keys as they are bound now: a shortcut moved in Settings >
-            // Shortcuts is named here under its new keys. A dock without a
-            // start button is told here where one comes from.
-            hint: "What the dock holds and where - its apps, a start button, the clock or any other bar widget - in the layout editor ("
-                + ShortcutService.keyHint("SUPER + ALT + E", true) + ", \"Dock\"). The Taskbar preset brings a start button too."
-            ShellButton {
-                icon: Icons.arrange; text: "Edit in the editor"; compact: true
-                onClicked: {
-                    if (!page.enabled) SettingsService.set("dock.enabled", true)
-                    PanelService.close("settings")
-                    LayoutService.editTarget = "dock"
-                    LayoutService.editMode = true
-                }
             }
         }
     }

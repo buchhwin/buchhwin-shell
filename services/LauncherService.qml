@@ -132,16 +132,13 @@ Singleton {
     // too: "Timer: stop", "Screenshot: region". Half of them had said
     // "Screenshot: Region" and "Toggle Dark Mode" beside "Focus: on". Names
     // keep their capitals: Do Not Disturb and Night Light, as every panel
-    // writes them, and a notch preset's own label.
+    // writes them.
     readonly property var commands: [
         { title: "Control center", keywords: "control center audio wifi bluetooth kontrollzentrum wlan", icon: Icons.controlCenter, run: () => PanelService.open("controlCenter") },
         { title: "Notifications", keywords: "notifications history benachrichtigungen verlauf", icon: "󰂚", run: () => PanelService.open("notifications") },
         { title: "Dashboard", keywords: "calendar clock weather time kalender uhr wetter", icon: "󰃭", run: () => PanelService.open("dashboard") },
         { title: "Refresh weather", keywords: "weather refresh open-meteo wetter aktualisieren", icon: "󰖐", run: () => { WeatherService.refresh(); PanelService.open("dashboard") } },
         { title: "Open calendar in Merkuro", keywords: "calendar events google akonadi kalender termine", icon: "󰸗", run: () => CalendarService.openManager() },
-        { title: "Notch: Island", keywords: "notch preset island pills workspaces status kerbe insel vorlage arbeitsflächen", icon: "󱂩", preset: "island", run: () => LayoutService.applyNotchPreset("island") },
-        { title: "Notch: Classic", keywords: "notch preset classic time clock only kerbe klassisch vorlage uhr zeit", icon: "󱂩", preset: "classic", run: () => LayoutService.applyNotchPreset("classic") },
-        { title: "Arrange widgets", keywords: "widgets pills notch editor arrange layout bearbeiten anordnen leiste", icon: Icons.arrange, run: () => { PanelService.close(); LayoutService.editTarget = "widgets"; LayoutService.editMode = true } },
         { title: "Settings", keywords: "settings appearance einstellungen darstellung", icon: Icons.settings, run: () => PanelService.open("settings") },
         { title: "Timer: 5 minutes", keywords: "timer countdown 5 minutes wecker uhr minuten", icon: "󰔛", run: () => TimerService.start(300) },
         { title: "Timer: 10 minutes", keywords: "timer countdown 10 minutes wecker uhr minuten", icon: "󰔛", run: () => TimerService.start(600) },
@@ -213,10 +210,7 @@ Singleton {
         { title: "Log out …", keywords: "logout log out abmelden", icon: Icons.logout, run: () => PanelService.open("powerMenu", { confirm: "logout" }) },
         { title: "Restart …", keywords: "reboot restart neustarten neu starten", icon: Icons.reboot, run: () => PanelService.open("powerMenu", { confirm: "reboot" }) },
         { title: "Shut down …", keywords: "shutdown shut down poweroff ausschalten herunterfahren", icon: Icons.poweroff, run: () => PanelService.open("powerMenu", { confirm: "poweroff" }) }
-    // A notch preset is a command only once its file has read (LayoutService
-    // loads the built-in ones asynchronously); before that, or with the file
-    // missing, it would be a command that does nothing.
-    ].filter(command => !command.preset || LayoutService.notchPreset(command.preset) !== null)
+    ]
 
     // Derived from the settings navigation, not kept by hand: the copy that
     // used to live here missed the two newest pages, so `@widgets` and

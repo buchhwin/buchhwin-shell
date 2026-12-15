@@ -14,7 +14,6 @@ import "../../services/notch/NotchLogic.js" as N
 // window, pitfall 89) nothing moves.
 ShellRoot {
     id: root
-    property bool arranging: false
     property bool timer: false
 
     component Part: Loader {
@@ -22,7 +21,7 @@ ShellRoot {
         property string type: ""
         readonly property var widget: item && item.item !== undefined ? item.item : null
         visible: N.stripShows(part.type, part.widget === null || part.widget.hasData !== false,
-                              root.timer, root.arranging)
+                              root.timer)
     }
 
     FloatingWindow {
@@ -94,18 +93,6 @@ ShellRoot {
         onTriggered: {
             T.ok(chip.visible, "the timer item shows while a timer runs")
             T.eq(row.implicitWidth, root.shownWidth() + row.spacing + chip.width, "and takes its room")
-            root.timer = false
-            root.arranging = true
-            arranged.start()
-        }
-    }
-    Timer {
-        id: arranged
-        interval: 50
-        onTriggered: {
-            T.eq([quiet.visible, chip.visible], [true, true], "arranged, every part is there")
-            T.eq(row.implicitWidth, quiet.width + clock.width + talking.width + chip.width + row.spacing * 3,
-                 "and the strip is the whole list")
             T.finish("NotchStripTest")
         }
     }

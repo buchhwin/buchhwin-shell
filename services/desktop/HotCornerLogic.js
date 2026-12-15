@@ -27,13 +27,13 @@ function contains(screen, x, y) {
 }
 
 // Whether a dwell that has run its time opens the panel: the pointer is
-// still in the corner, the corner is on, nothing else is open (a panel, the
-// layout editor) and nothing fullscreen covers the screen (its strip is
-// unmapped then anyway).
+// still in the corner, the corner is on, no panel is open (until round 26
+// the layout editor counted too) and nothing fullscreen covers the screen
+// (its strip is unmapped then anyway).
 function mayOpen(state) {
     const s = state || {}
     return s.enabled === true && s.hovered === true && s.armed !== false
-        && !s.panelOpen && !s.editing && !s.fullscreen
+        && !s.panelOpen && !s.fullscreen
 }
 
 // The control center's arguments from the corner of a screen `width` x
@@ -56,7 +56,7 @@ function openArgs(screenName, width, height, size, margin) {
 // A press in the corner's square opens the panel at once (round 22): the
 // square is an Overlay input region above everything, so a click into the
 // very corner - the end of a flush taskbar, a window without gaps - landed on
-// nothing. Not while a panel or the editor is open, nor for the press that
+// nothing. Not while a panel is open, nor for the press that
 // has just closed a panel: Hyprland ends the open panel's focus grab on that
 // press and hands the press on here (`sinceClose`, ms since the last panel
 // closed), and it would open the panel again at once.
@@ -64,6 +64,6 @@ var TAP_AFTER_CLOSE_MS = 250
 function tapOpens(state) {
     const s = state || {}
     const since = Number(s.sinceClose)
-    return s.enabled === true && !s.panelOpen && !s.editing && !s.fullscreen
+    return s.enabled === true && !s.panelOpen && !s.fullscreen
         && !(isFinite(since) && since >= 0 && since < TAP_AFTER_CLOSE_MS)
 }

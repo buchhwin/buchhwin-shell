@@ -13,13 +13,13 @@ import "../../services/bar/BarLogic.js" as BarLogic
 import "../../services/model/KeyedLogic.js" as Keyed
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// The dock: a second bar of its own, next to the notch, the bar and the
-// widgets, in any desktop mode, and off until Settings > Dock or
-// Super+Shift+D switch it on. Its zones hold pills like the bar's
+// The dock: a second bar of its own beside the notch, off until Settings >
+// Dock or Super+Shift+D switch it on. Its zones hold pills
 // (LayoutService.dockLayout): the apps (shell/widgets/AppsWidget.qml), a
-// start button, and any widget the bar can carry; the layout editor edits
-// them (Super+Alt+E, "Dock"). Presets: a taskbar along the whole edge, and
-// the dock as it began (config/dock-presets/).
+// start button, and any widget the band can carry - the profile's stored
+// list, read and not arranged (until round 26 the layout editor arranged
+// them). Presets: a taskbar along the whole edge, and the dock as it began
+// (config/dock-presets/).
 //
 // One surface per screen, as thick as the settings make it. A side dock and
 // a "full" one run along the whole edge; a bottom dock in "fit" is only as
@@ -55,7 +55,6 @@ Scope {
             // bar's, the order they were laid out in), and its top is read
             // off its own length (surfaceTop).
             readonly property bool fitSurface: !vertical && !full
-            readonly property bool editing: LayoutService.editMode && LayoutService.editTarget === "dock"
 
             readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
             readonly property bool mapped: DockService.enabled
@@ -184,7 +183,7 @@ Scope {
             }
             readonly property bool dragging: DockService.dragKey.length > 0 && DockService.dragScreen === screenName
             readonly property bool covered: DockService.covered(screenName)
-            readonly property bool want: editing || Logic.wantRevealed({
+            readonly property bool want: Logic.wantRevealed({
                 enabled: DockService.enabled, fullscreen: fullscreenOn, dragging: dragging,
                 menuOpen: DockService.menuOpenOn(screenName) || panelFromHere || previewHere, keyboard: keyboard, mode: DockService.visibility,
                 pointer: pointerHolds, hotkey: DockService.hotkeyScreen === screenName, covered: covered
@@ -293,11 +292,11 @@ Scope {
             // ---- how long a fit surface is ------------------------------------------------
             // The body at rest, the most magnification can add to it, and at
             // each end half the widest name (it stands centred over an end
-            // icon, and a drag along the dock ends where the surface does):
-            // the edge's room while the editor works on the dock. Set in
-            // steps by sizeSurface, never bound to the content itself - the
-            // magnified body moves with every move of the pointer.
-            readonly property real surfaceNeed: !fitSurface ? 0 : editing ? edgeLength
+            // icon, and a drag along the dock ends where the surface does).
+            // Set in steps by sizeSurface, never bound to the content itself -
+            // the magnified body moves with every move of the pointer. (Until
+            // round 26 the edge's whole room while the editor worked on it.)
+            readonly property real surfaceNeed: !fitSurface ? 0
                 : restLength + Metrics.dockLabelMaxWidth
                   + (restMeasured ? Logic.magnifyGrowth(DockService.iconSize, Metrics.dockMagnifyScale, Metrics.dockMagnifyReach) : 0)
             property real surfaceLength: 0
@@ -366,7 +365,6 @@ Scope {
                 DockService.reportReach(screenName, DockService.margin + across)
                 DockService.reportOrigin(screenName, origin)
                 DockService.reportAppsRoom(screenName, appsRoom)
-                reportZones()
             }
             // The body at rest: global for intellihide, on the screen for the
             // panels that come out of the dock.
@@ -378,46 +376,12 @@ Scope {
                 decide()
             }
             onRestBodyChanged: report()
-            // The zones' frames only matter to the editor; magnifying moves them
-            // with every move of the pointer.
-            onBodyChanged: if (editing) Qt.callLater(reportZones)
             onOriginChanged: report()
             onScreenPlaceChanged: report()
-            onEditingChanged: Qt.callLater(reportZones)
             Component.onDestruction: {
                 leaving = true
                 DockService.forget(screenName)
-                for (const key of ["left", "center", "right"]) {
-                    LayoutService.reportSurfaceRect(screenName, "dock-zone:" + key, null)
-                    LayoutService.reportSurfaceRect(screenName, "dock-row:" + key, null)
-                }
             }
-            // The editor draws its drop marker and zone hints on the real dock:
-            // the dock's zones say where they are while it is edited (the bar's
-            // `zone:`/`row:` reports, under the dock's own names).
-            // Not edited, they are taken back once and then left alone: the
-            // zones move with every move of the pointer while magnifying.
-            property bool zonesReported: true
-            function reportZones() {
-                if (leaving) return
-                const on = editing && active
-                if (!on && !zonesReported) return
-                zonesReported = on
-                const zones = [["left", leftZone], ["center", centerZone], ["right", rightZone]]
-                const third = (vertical ? body.height : body.width) / 3
-                let index = 0
-                for (const [key, zone] of zones) {
-                    LayoutService.reportSurfaceRect(screenName, "dock-zone:" + key, !on ? null : vertical
-                        ? { x: origin.x + body.x, y: origin.y + body.y + third * index, width: across, height: third }
-                        : { x: origin.x + body.x + third * index, y: origin.y + body.y, width: third, height: across })
-                    const at = zone.mapToItem(content, 0, 0)
-                    LayoutService.reportSurfaceRect(screenName, "dock-row:" + key, !on ? null
-                        : { x: origin.x + at.x, y: origin.y + at.y,
-                            width: Math.max(zone.width, 1), height: Math.max(zone.height, 1) })
-                    index += 1
-                }
-            }
-
             // ---- input areas ------------------------------------------------------------
             // The body, the band down to the edge, and - magnifying - the room the
             // icons grow into.

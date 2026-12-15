@@ -34,10 +34,6 @@ Singleton {
     // Changing something that is already there - renaming a preset, editing
     // an event, another folder or wallpaper: a pencil. The grid stood for
     // these too and read as "layout" there.
-    // Grouping widgets into one pill and taking the group apart again (the
-    // editor's menu): the glyphs it had were a buffet and praying hands.
-    readonly property string group: "\u{f02c3}"
-    readonly property string ungroup: "\u{f0550}"
     // The control center, wherever something opens it: the dashboard tiles
     // of its widget (the launcher had the settings cog, the tour a speaker).
     readonly property string controlCenter: "\u{f056e}"
@@ -45,10 +41,6 @@ Singleton {
     // Showing a password and hiding it again: the open eye and the closed one.
     readonly property string reveal: "󰈈"
     readonly property string conceal: "󰈉"
-    // Snapping to the grid in the layout editor. Its own glyph: the toolbar
-    // already shows `arrange` on the mode switch beside it, and one glyph for
-    // two buttons in one row read as one button twice.
-    readonly property string grid: "󰋁"
 
     // Playing something. The media popup, the media card, the lock screen and
     // the phone page all drew the same four glyphs.
@@ -83,8 +75,6 @@ Singleton {
     readonly property string apps: "󰀻"
     // A computer, as a Bluetooth device that is one.
     readonly property string computer: "\u{f07c0}"
-    // Where a floating panel is taken to move it (the editor's side panels).
-    readonly property string dragHandle: "\u{f01db}"
     // A screen: the Displays page, and a wired connection where it is a
     // glyph (Windows draws a wired network as a screen; the bar and the
     // notch draw it themselves, NetworkWidget).

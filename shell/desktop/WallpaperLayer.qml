@@ -5,11 +5,10 @@ import qs.theme
 import qs.services
 import "../../services/wallpaper/WallpaperLogic.js" as Logic
 
-// Desktop background per screen with a short cross-fade between images, and
-// the screen's desktop widgets drawn into the same surface (DesktopWidgets):
-// one render thread and one buffer chain per screen instead of a window per
-// widget. The input region is the widgets alone; everywhere else the pointer
-// passes through to the desktop, as it did before.
+// Desktop background per screen with a short cross-fade between images. It
+// takes no input: the pointer passes through to the desktop. (Until round 26
+// the screen's desktop widgets were drawn into the same surface, and the
+// input region was theirs.)
 Variants {
     model: Quickshell.screens
 
@@ -22,7 +21,7 @@ Variants {
         anchors { top: true; bottom: true; left: true; right: true }
         WlrLayershell.namespace: "buchhwin-wallpaper"
         WlrLayershell.layer: WlrLayer.Background
-        mask: Region { regions: widgets.regions }
+        mask: Region {}
 
         property bool showFirst: true
         // Whether the next switch between the two images fades (round 23).
@@ -168,7 +167,8 @@ Variants {
             }
         }
 
-        // The two images, in one item: the cards blur it behind them.
+        // The two images, in one item (until round 26 the desktop widgets'
+        // cards blurred it behind them).
         Item {
             id: images
             anchors.fill: parent
@@ -258,13 +258,6 @@ Variants {
                 }
                 onStatusChanged: if (status === Image.Ready) { if (window.showFirst) window.show(second); refitSoon.restart() }
             }
-        }
-
-        DesktopWidgets {
-            id: widgets
-            anchors.fill: parent
-            screenModel: window.modelData
-            backdrop: images
         }
     }
 }

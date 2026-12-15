@@ -137,7 +137,7 @@ PanelWindow {
     // pays that round trip itself by now - its surface is the size of its
     // card and made on every open (ShellPanel) - and the scrim's surface is
     // mapped 1-8 ms after the panel's (Hyprland's `openlayer` events, median
-    // 4 ms: inside one refresh). The panels' own counter (`editor get` ->
+    // 4 ms: inside one refresh). The panels' own counter (`popup frames` ->
     // openFrames) said 14 frames for every open in both arms, worst gap
     // median 17-18 ms mapped all session, 17 ms mapped per open; the first
     // open after a move to the other screen was 29-34 ms before, 17 now (a

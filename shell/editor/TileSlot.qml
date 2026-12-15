@@ -21,8 +21,6 @@ ArrangeItem {
 
     readonly property bool shown: tile.item !== null && tile.item.shown === true
 
-    draggable: false
-    resizable: false
     // The cell decides the size; this only says whether the tile holds a
     // place at all. A tile with nothing to show does not.
     contentHeight: visible ? 1 : 0

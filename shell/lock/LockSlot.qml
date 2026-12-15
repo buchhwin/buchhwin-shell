@@ -3,8 +3,8 @@ import qs.theme
 import qs.shell.components
 
 // One item of the lock screen's grid, the active profile's stored list
-// (fixed since round 26). It never drags, never resizes and never shows a
-// remove button: editing a surface whose whole job is to be modal is a trap.
+// (fixed since round 26; it was never arranged on the lock screen itself:
+// editing a surface whose whole job is to be modal is a trap).
 ArrangeItem {
     id: slot
     required property string blockId
@@ -12,8 +12,6 @@ ArrangeItem {
     property Component content: null
 
     itemId: blockId
-    draggable: false
-    resizable: false
     contentHeight: 1
 
     Loader {

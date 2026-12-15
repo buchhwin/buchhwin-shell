@@ -8,7 +8,7 @@ import "notch/NotchLogic.js" as NotchLogic
 import "notch/NotchDisplay.js" as NotchDisplay
 import "dock/DockLogic.js" as DockLogic
 
-// Shared state of the notch (desktop mode "notch", shell/notch/Notch.qml):
+// Shared state of the notch (shell/notch/Notch.qml):
 // its settings, the expansion requested over IPC (tests cannot hover) and a
 // synthetic track for screenshots. Each notch reports what it shows, as ids
 // and sizes only (no titles).
@@ -36,10 +36,10 @@ Singleton {
     readonly property string rightAction: NotchLogic.buttonAction(SettingsService.value("notch.rightAction"))
     readonly property bool swipe: SettingsService.value("notch.swipe") !== false
     // The neutral status glyphs in the accent instead of white: "off",
-    // "overview" or "all" (the strip too). The two flags are what the surfaces
-    // read; a glyph that shows a state keeps its colour either way.
+    // "overview" or "all" (the strip too). The strip reads its flag; until
+    // round 26 the arranged overview read one for "overview"; a glyph that
+    // shows a state keeps its colour either way.
     readonly property string accentGlyphs: NotchLogic.accentGlyphs(SettingsService.value("notch.accentGlyphs"))
-    readonly property bool overviewGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "overview")
     readonly property bool stripGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "strip")
     // Panels open out of the notch - or the pill - rather than below it
     // (ShellPanel; round 21: the pill too, by the same switch).
@@ -56,27 +56,22 @@ Singleton {
     // How tall it is (the size step, notch.size: 28 / 32 / 38 / 46 px in
     // every profile), how round its bottom corners are and how much air the
     // strip keeps at both ends. Radius and air are numbers at the Default's
-    // 32 px (a preset carries them, which is how Classic gets the 11 / 16 of
-    // the notch before Island) and grow with the step, as the strip's
-    // contents do (`sizeScale`). The expanded shape keeps the theme's own sizes.
+    // 32 px (a profile may carry others; the notch presets did until round
+    // 26) and grow with the step, as the strip's contents do (`sizeScale`).
+    // The expanded shape keeps the theme's own sizes.
     readonly property string size: NotchLogic.sizeName(SettingsService.value("notch.size"))
     readonly property real sizeScale: NotchLogic.sizeScale(size)
     readonly property int bodyHeight: NotchLogic.sizeHeight(size)
     readonly property int bodyRadius: NotchLogic.bodySize(SettingsService.value("notch.bodyRadius"), NotchLogic.BODY_RADIUS, Metrics.notchRadius)
     // The radius the body is drawn with: the setting under the shell corner
     // scale, as every other corner is (Metrics.cornerScale, 1 at the designed
-    // 20). `bodyRadius` stays the stored number, which is what a preset saves.
+    // 20). `bodyRadius` stays the stored number.
     readonly property int drawnBodyRadius: Math.round(bodyRadius * Metrics.cornerScale * sizeScale)
     readonly property int bodyPadding: Math.round(NotchLogic.bodySize(SettingsService.value("notch.bodyPadding"), NotchLogic.BODY_PADDING, Metrics.notchPadding) * sizeScale)
-    // ---- the size of the two shapes ---------------------------------------
-    // Both are dragged in the layout editor: the strip only horizontally - its
-    // height is the notch's own - and the overview freely. Neither is a
-    // preset any more; "wide" and "stacked" were the two sizes on offer and
-    // are read once, here, to fill the width in for a session that had them.
+    // The strip is as wide as what it shows and the open notch is one look
+    // (shell/notch/NotchSimple.qml): the widths dragged in the layout editor
+    // and the arranged overview went in round 26.
     readonly property string shape: SettingsService.value("notch.shape") === "pill" ? "pill" : "notch"
-    // What the open notch shows: the overview the user arranges, or the
-    // one fixed line (shell/notch/NotchSimple.qml).
-    readonly property string overviewStyle: SettingsService.value("notch.overviewStyle") === "simple" ? "simple" : "custom"
     readonly property bool pill: shape === "pill"
     // ---- where it stands (round 25: the movable notch) ---------------------
     // Per monitor and profile (`notch.places`, NotchLogic.parsePlaces); a
@@ -99,7 +94,7 @@ Singleton {
     }
     // The shape a screen's notch is drawn as: the user's own at home, a pill
     // anywhere else (NotchLogic.placedShape). `shape` and `pill` stay the
-    // setting, which is what the editor and the presets show and save.
+    // setting, which is what Settings shows.
     function shapeOn(screenName) { return NotchLogic.placedShape(shape, shownPlace(screenName)) }
     function pillOn(screenName) { return shapeOn(screenName) === "pill" }
     // "top", "left" or "right": where a screen's notch stands. On a side it
@@ -128,16 +123,15 @@ Singleton {
     // ---- grown into a bar (round 26) ---------------------------------------
     // SUPER+R: the notch at home grows into a band across the top edge
     // (shell/notch/NotchBar.qml). Open or not per monitor and profile
-    // (`notch.bars`, NotchLogic.parseBars); never while the editor arranges
-    // the notch. A notch that stands elsewhere goes home for it (`shownPlace`)
-    // and back to its own place when the band has closed - the stored place
-    // is never written by it.
+    // (`notch.bars`, NotchLogic.parseBars). A notch that stands elsewhere
+    // goes home for it (`shownPlace`) and back to its own place when the band
+    // has closed - the stored place is never written by it.
     readonly property var bars: NotchLogic.parseBars(SettingsService.value("notch.bars"))
     function barOn(screenName) {
         return NotchLogic.barFor(bars, monitorOf(screenName), DisplayService.monitors || [])
     }
     function barWanted(screenName) {
-        return onScreen(String(screenName || "")) && !arranging && barOn(screenName)
+        return onScreen(String(screenName || "")) && barOn(screenName)
     }
     // A band that is closing is still drawn: NotchBar holds its screen until
     // it has shrunk back into the notch.
@@ -217,11 +211,11 @@ Singleton {
         if (JSON.stringify(next) === JSON.stringify(dragPlaces)) return
         dragPlaces = next
     }
-    // The drop: one undo step (LayoutService.notchKeys), nothing written
-    // when it lands where it was.
+    // The drop: nothing written when it lands where it was (SettingsService.
+    // set leaves a value that is set already alone).
     function commitPlace(screenName, place) {
         const text = NotchLogic.withPlace(places, monitorOf(screenName), place, DisplayService.monitors || [])
-        LayoutService.changeNotch("notch.places", text)
+        SettingsService.set("notch.places", text)
     }
     // ---- dragging it ---------------------------------------------------
     // The left button held on the notch and moved (Notch.qml's DragHandler,
@@ -234,7 +228,7 @@ Singleton {
     property var dragPoint: null
     property bool dragHeld: false
     function pickUp(screenName, x, y) {
-        if (dragArmed || arranging || barShownOn(screenName)) return false
+        if (dragArmed || barShownOn(screenName)) return false
         dragPoint = { x: x, y: y }
         dragHeld = true
         dragScreen = String(screenName || "")
@@ -272,23 +266,9 @@ Singleton {
     // A screen's notch stands at its stored place and is drawn again (after a
     // drop, Notch.qml): the drag's copy hands back to it.
     signal placeSettled(string screenName)
-    readonly property real storedCollapsedWidth: SettingsService.value("notch.collapsedWidth")
-    readonly property real storedExpandedWidth: SettingsService.value("notch.expandedWidth")
-    readonly property real storedExpandedHeight: SettingsService.value("notch.expandedHeight")
-    // Zero means "never dragged", and the clamp in NotchLogic.expandedSize
-    // fills the default in. The two presets this used to fall back to are
-    // gone: nothing had written them since the notch grew a corner to pull.
-    readonly property real expandedWidth: storedExpandedWidth
-    // How many columns that width is worth. A wider notch gets more columns
-    // rather than wider cells, so a cell stays the size of what it holds.
-    readonly property int columns: NotchLogic.gridColumns(expandedWidth, Metrics.notchGridCell, Metrics.notchGridColumns)
-    readonly property bool wide: columns > 2
-    // What the notch shows, in the order the user put it in.
+    // What the strip shows, in its stored order (LayoutService.notchLayout).
     readonly property var collapsedItems: Logic.notchItems(LayoutService.notchLayout, "collapsed")
-    readonly property var expandedItems: Logic.notchItems(LayoutService.notchLayout, "expanded")
     readonly property var collapsedTypes: collapsedItems.map(item => item.type)
-    readonly property var expandedTypes: expandedItems.map(item => item.type)
-    function shows(type) { return expandedTypes.indexOf(type) >= 0 }
     // ---- beside a taskbar ---------------------------------------------------
     // notch.dockDuplicates "hide": on a screen with a dock along the whole
     // edge and always there, the strip leaves out the readouts that dock holds
@@ -302,60 +282,18 @@ Singleton {
         ? DockLogic.screensFor(SettingsService.value("dock.screens"), Quickshell.screens.map(screen => screen.name)) : []
     readonly property var dockReadouts: dockDuplicatesHidden
         ? NotchLogic.DOCK_READOUTS.filter(type => Logic.dockHasType(LayoutService.dockLayout, type)) : []
-    // The types the strip on this screen leaves out; [] with "keep". The pill
-    // bar asks the same with its own editor's state (`editing`): a bar shows
-    // the taskbar's readouts a second time just as the strip did.
-    function dockDuplicatesOn(screenName, editing) {
+    // The types the strip on this screen leaves out; [] with "keep". The band
+    // asks the same: it would show the taskbar's readouts a second time just
+    // as the strip did.
+    function dockDuplicatesOn(screenName) {
         if (!dockDuplicatesHidden) return []
         return NotchLogic.dockDuplicateTypes(dockDuplicates, {
             enabled: SettingsService.value("dock.enabled") === true,
             span: SettingsService.value("dock.span"),
             visibility: SettingsService.value("dock.visibility"),
             screens: dockScreenNames
-        }, dockReadouts, screenName, editing === undefined ? arranging : editing)
+        }, dockReadouts, screenName)
     }
-    // While the notch is arranged it shows every item of the list being
-    // arranged (the strip on the collapsed notch, the overview on the expanded
-    // one), whether or not it has anything to say: an item left out would make
-    // the indices the drop maths produces count a shorter list.
-    readonly property bool arranging: LayoutService.notchEditing
-    // Which of the notch's two shapes the editor is working on: the strip that
-    // is always there, or the overview it opens into. The strip is only as
-    // tall as the notch, so it is dragged sideways; the overview freely.
-    readonly property string arrangeZone: LayoutService.notchEditZone
-    readonly property bool arrangingExpanded: arranging && arrangeZone === "expanded"
-
-    // The notch's own blocks: the four things it draws better than a widget
-    // can (NotchLogic.BLOCKS). Three of them have no entry in WidgetRegistry;
-    // the weather has one, which is what the strip loads for it. Everything
-    // else in the catalogue is a widget and is named by the registry.
-    readonly property var blocks: NotchLogic.BLOCKS
-
-    // What a type is called and which glyph names it, wherever it comes from.
-    // A widget is called by the notch's own word where a block carries its
-    // registry name already (NotchLogic.widgetLabel: the calendar widget).
-    function entry(type) {
-        for (const block of blocks) if (block.type === type) return block
-        const widget = WidgetRegistry.type(type)
-        if (widget) return { type: type, label: NotchLogic.widgetLabel(type, widget.label), icon: widget.icon }
-        return { type: type, label: type, icon: "" }
-    }
-
-    // The whole catalogue the notch offers, its own blocks first and every
-    // type once (NotchLogic.catalogue).
-    function catalogue() {
-        return NotchLogic.catalogue(blocks, WidgetRegistry.availableTypes())
-    }
-
-    // Whether the strip can draw a type: everything but the media, events
-    // and status blocks, which only the overview has (NotchLogic.stripTakes).
-    function stripTakes(type) {
-        return NotchLogic.stripTakes(type)
-    }
-    // The overview's events: two (a setting without a row until round 23,
-    // never changed).
-    readonly property int eventCount: 2
-
     // ---- the notch as the display -----------------------------------------
     // Volume, a notification, a track change: shown *in* the notch instead of
     // in a surface below it. Who may, and who wins when two ask at once, is
@@ -408,8 +346,7 @@ Singleton {
         return NotchDisplay.takes(kind, {
             enabled: displayEnabled(kind),
             hasNotch: !!(state && state.shown) && LayoutService.notchRect(screenName) !== null,
-            overviewOpen: !!(state && state.expanded),
-            arranging: arranging
+            overviewOpen: !!(state && state.expanded)
         })
     }
 
@@ -422,15 +359,13 @@ Singleton {
                                                              Quickshell.screens.map(screen => screen.name))
     function onScreen(screenName) { return notchScreens.indexOf(screenName) >= 0 }
 
-    // Screens held expanded over IPC, by a click or by the layout editor.
-    // A list, not one name: the editor sits on every monitor at once, and
-    // each of its notches has to be the expanded one it arranges - with a
-    // single name the last editor to ask won, and the others arranged a
-    // collapsed notch under an expanded outline (seen with three monitors).
+    // Screens held expanded, by IPC or a click. A list, not one name: the
+    // layout editor held every monitor's at once until round 26, and a
+    // panel's way back opens the notch of its own screen while another may
+    // be open (returnTo).
     property var forcedScreens: []
     // Synthetic now-playing data (IPC `notch previewMedia`); controls stay disabled.
     property bool mediaPreview: false
-    readonly property var previewTrack: ({ title: "Sample track", artist: "Sample artist", playing: true })
 
     // screen name -> { shown, expanded, rows, width, height }
     property var states: ({})
@@ -525,7 +460,6 @@ Singleton {
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
                                 places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",
-                                presets: LayoutService.notchPresets.length,
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 display: displayKind, displayScreen: displayScreen,
                                 screens: states, coveredBy: covered })

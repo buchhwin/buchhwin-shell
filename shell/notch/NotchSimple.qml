@@ -7,14 +7,12 @@ import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/DateFormat.js" as DateFormat
 
-// The expanded notch's simple look (notch.overviewStyle "simple", Settings >
-// Bar & notch > Overview): one fixed line instead of the grid the user
-// arranges - the time, large and a little let through, over the date at the
-// left; at the right what is playing with its cover, a hairline, and the
-// workspaces. Nothing to arrange and nothing else in it: the arranged
-// overview (NotchOverview) is the other choice.
+// The open notch: one fixed line - the time, large and a little let through,
+// over the date at the left; at the right what is playing with its cover, a
+// hairline, and the workspaces. Nothing to arrange and nothing else in it.
+// (Until round 26 it was one of two looks, beside a grid the user arranged.)
 //
-// Loaded only while the notch is expanded, as the overview is.
+// Loaded only while the notch is expanded.
 Item {
     id: root
     required property var notch

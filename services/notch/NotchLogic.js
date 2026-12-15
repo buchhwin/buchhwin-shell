@@ -2,19 +2,19 @@
 .import "../appearance/TimeFormat.js" as TimeFormat
 .import "../display/DisplayLogic.js" as DisplayLogic
 
-// Pure helpers for the notch (desktop mode "notch", shell/notch): texts, the
-// catalogue the editor offers, status icons and the outline of the shape.
+// Pure helpers for the notch (shell/notch): texts, the strip, its places and
+// the outline of the shape.
 
 // The time the way the clock widget writes it: "18:52", or "6:52 PM" when
 // the clock is set to twelve hours (SettingsService.twelveHourClock, which
 // the caller passes). TimeFormat is the one place a time becomes text; this
-// was the copy it had missed, so the strip and the overview said "18:52"
+// was the copy it had missed, so the strip and the open notch said "18:52"
 // beside a bar clock that said "6:52 PM".
 function timeText(date, twelve) {
     return TimeFormat.time(date, twelve === true, ":")
 }
 
-// The event the overview shows: the timed event of today that has not ended
+// The event the lock screen shows: the timed event of today that has not ended
 // (the one running or starting first), else the first all-day event, else null.
 function nextEvent(events, now) {
     let best = null
@@ -32,23 +32,6 @@ function nextEvent(events, now) {
     return best || allDay
 }
 
-// The events the wide overview lists: timed events of today that have not
-// ended, earliest first, then all-day events, at most `count`. Unit tested.
-function upcomingEvents(events, now, count) {
-    const limit = Math.max(1, count || 1)
-    const timed = []
-    const allDay = []
-    for (const event of events || []) {
-        if (!event || !(event.start instanceof Date)) continue
-        if (event.allDay) { allDay.push(event); continue }
-        const end = event.end instanceof Date ? event.end : event.start
-        if (end.getTime() <= now.getTime() && event.start.getTime() < now.getTime()) continue
-        timed.push(event)
-    }
-    timed.sort((a, b) => a.start.getTime() - b.start.getTime())
-    return timed.concat(allDay).slice(0, limit)
-}
-
 // Short time line for the event row. `twelve` as in `timeText`.
 function eventWhen(event, now, twelve) {
     if (!event) return ""
@@ -62,189 +45,31 @@ function eventWhen(event, now, twelve) {
     return end > start ? timeText(event.start, twelve) + " – " + timeText(event.end, twelve) : timeText(event.start, twelve)
 }
 
-// Status icons of the overview: network, Bluetooth, Do Not Disturb (only
-// while on), volume and battery (with percent) - the order of the bars' and
-// the taskbar's status, the battery at the outer end where its percent is.
-// `dim` marks something off.
-// The battery is `charging` or `low` (PowerService.low, the level from
-// Settings > Power), never both: a battery on the charger is not in trouble,
-// whatever the number says.
-// The battery's figure is the caller's when it hands one (`figure`, a
-// string): the same rule as the bar's battery beside its capsule -
-// Typography.besideCapsule, and "" where Settings > Power says the symbol
-// alone (round 22: the overview drew "63%" in the font under a strip that
-// drew a bold dot "63", and ignored "Symbol only").
-function statusItems(state) {
-    const items = []
-    const s = state || {}
-    if (s.network) items.push({ id: "network", icon: s.network.icon, text: "", dim: !s.network.connected })
-    if (s.bluetooth && s.bluetooth.available)
-        items.push({ id: "bluetooth", icon: s.bluetooth.icon, text: "", dim: !s.bluetooth.connected })
-    if (s.dnd) items.push({ id: "dnd", icon: "󰂛", text: "", dim: false })
-    // Stay awake while it holds: { on, icon } (IdleService).
-    if (s.stayAwake && s.stayAwake.on === true)
-        items.push({ id: "stayAwake", icon: String(s.stayAwake.icon || ""), text: "", dim: false })
-    if (s.volume) items.push({ id: "volume", icon: s.volume.icon, text: "", dim: s.volume.muted === true })
-    if (s.battery && s.battery.present) {
-        const charging = s.battery.charging === true
-        const text = typeof s.battery.figure === "string" ? s.battery.figure : Math.round(s.battery.percent) + "%"
-        items.push({ id: "battery", icon: s.battery.icon, text: text, dim: false,
-                     charging: charging, low: !charging && s.battery.low === true })
-    }
-    return items
-}
-
-// What an overview cell with nothing to show says: what is missing, rather
-// than the bare name of the block ("Weather", "Events", "Active window"),
-// which read like a label someone forgot to fill in. Still one muted line
-// beside the block's glyph, so it is no louder than the name was; hiding the
-// cell instead would leave a hole in a grid the user arranged, and an empty
-// field that reads as broken - unless the item asks for exactly that
-// (`hidesEmpty`). `facts`: `weather` (WeatherService.status) and
-// `workspaceEmpty` (no window on the focused workspace). Anything else keeps
-// `fallback`, its name. Empty where the block's glyph alone says it (round
-// 24): a cloud with no place, a calendar with no events - the cell then
-// draws the glyph dim and no words.
-function emptyText(type, facts, fallback) {
-    const f = facts || {}
-    if (type === "weather") {
-        return f.weather === "disabled" ? "Weather off"
-            : f.weather === "noLocation" ? ""
-            : f.weather === "error" ? "No forecast"
-            : "Loading …"
-    }
-    if (type === "events" || type === "calendarSummary") return ""
-    if (type === "media" || type === "nowPlaying") return "Nothing playing"
-    if (type === "activeWindow") return f.workspaceEmpty === true ? "Empty workspace" : "No window"
-    return String(fallback || type || "")
-}
-
-// Whether an overview cell is left out of the grid for now. Only an item
-// that says so (`options.hideEmpty`, which the built-in presets give their
-// music block - "Nothing playing" was the biggest thing on Island most of the
-// time - and Classic its weather as well) and only while its block has
-// nothing to draw (no song, no forecast): the grid then closes up, and the
-// cell comes back with the song. Never while the notch is arranged, where
-// every item has to be there to be taken hold of. The notch's own blocks
-// only: a widget's emptiness is known once it is loaded, in the very cell
-// this would take away.
-var HIDE_EMPTY_TYPES = ["weather", "media", "events"]
-
-function hidesEmpty(item, hasContent, arranging) {
-    if (arranging === true || hasContent === true || !item || !item.options) return false
-    return item.options.hideEmpty === true && HIDE_EMPTY_TYPES.indexOf(item.type) >= 0
-}
-
-// ---- what the editor offers -------------------------------------------------
-// The notch's own blocks: what it draws better than a widget can - the
-// weather beside the time, the music with its controls, the day's events and
-// the status row. The weather is a widget too (WidgetRegistry), and that is
-// what the strip loads for it; the other three exist only as blocks.
-var BLOCKS = [
-    { type: "weather", label: "Weather", icon: "\u{f0590}" },
-    { type: "media", label: "Media", icon: "\u{f0386}" },
-    { type: "events", label: "Events", icon: "\u{f0e17}" },
-    { type: "status", label: "Status", icon: "\u{f0928}" }
-]
-
 // The blocks the strip cannot draw. It draws the time and the timer itself
-// and loads a widget file for everything else, and these have
-// none: put there, one was an empty spot that could not go back into the
-// overview either, because a type sits in one list only.
+// and loads a widget file for everything else, and these have none: they
+// were the arranged open notch's own (round 26 took it out), and one stored
+// in the strip is left out as the layout is read (LayoutLogic.sanitizeNotch).
 var STRIP_REFUSES = ["media", "events", "status"]
 
 function stripTakes(type) {
     return STRIP_REFUSES.indexOf(String(type)) < 0
 }
 
-// What a widget is called on the notch, where a block may already carry its
-// name: the calendar widget is "Events" everywhere else, and beside the
-// events block that was two buttons saying the same thing.
-var WIDGET_LABELS = { calendarSummary: "Calendar" }
-
-function widgetLabel(type, label) {
-    return Object.prototype.hasOwnProperty.call(WIDGET_LABELS, type) ? WIDGET_LABELS[type] : String(label || type || "")
-}
-
-// The whole catalogue: the blocks first, then every widget that is not one of
-// them already (the weather was offered twice). `widgets` is
-// WidgetRegistry.availableTypes(): `{ name, label, icon, category }`.
-function catalogue(blocks, widgets) {
-    const own = (Array.isArray(blocks) ? blocks : []).map(block =>
-        ({ type: block.type, label: block.label, icon: block.icon, category: "blocks" }))
-    const taken = own.map(block => block.type)
-    const rest = (Array.isArray(widgets) ? widgets : [])
-        .filter(widget => widget && taken.indexOf(widget.name) < 0)
-        .map(widget => ({ type: widget.name, label: widgetLabel(widget.name, widget.label),
-                          icon: widget.icon, category: widget.category }))
-    return own.concat(rest)
-}
-
-// What the editor's list offers for a zone: the catalogue less what is on the
-// notch already (a type sits in one list or the other), and for the strip
-// less what it cannot draw. `onNotch`: every type in either list.
-function offered(entries, onNotch, zone) {
-    const placed = Array.isArray(onNotch) ? onNotch : []
-    return (Array.isArray(entries) ? entries : []).filter(entry =>
-        placed.indexOf(entry.type) < 0 && (zone !== "collapsed" || stripTakes(entry.type)))
-}
-
-// The list in groups, in the order of `categories` ({ id, label }), the
-// blocks first under their own heading; anything in no known group comes
-// last rather than not at all. Groups left with nothing go.
-function catalogueGroups(entries, categories) {
-    const groups = [{ id: "blocks", label: "Blocks" }].concat(Array.isArray(categories) ? categories : [])
-    const ids = groups.map(group => group.id)
-    const list = Array.isArray(entries) ? entries : []
-    return groups.map(group => ({ id: group.id, label: group.label,
-                                  entries: list.filter(entry => entry.category === group.id) }))
-        .concat([{ id: "other", label: "Other", entries: list.filter(entry => ids.indexOf(entry.category) < 0) }])
-        .filter(group => group.entries.length > 0)
-}
-
-// Width of the collapsed notch: room for the strip the user arranged plus
-// padding on both sides, never below the minimum and never wider than the
-// expanded shape - a strip that outgrew the surface would be cut off by it.
-// The strip is measured rather than computed, because what it carries is a
-// list now and not a clock alone.
-function collapsedWidth(contentWidth, wanted, minWidth, maxWidth, padding) {
+// Width of the collapsed notch: room for the strip plus padding on both
+// sides, never below the minimum and never wider than the expanded shape - a
+// strip that outgrew the surface would be cut off by it. The strip is
+// measured rather than computed, because what it carries is a list and not a
+// clock alone. (A width dragged in the layout editor was a floor too, until
+// round 26.)
+function collapsedWidth(contentWidth, minWidth, maxWidth, padding) {
     const room = Math.max(minWidth, maxWidth)
     const content = Math.ceil(contentWidth + padding * 2)
-    // The width the user dragged is a floor, not a cage: a strip whose items
-    // no longer fit would cut them off, and there is no scrollbar on a notch.
-    const floor = Math.max(minWidth, Math.round(Number(wanted) || 0))
-    return Math.min(room, Math.max(floor, content))
+    return Math.min(room, Math.max(minWidth, content))
 }
 
-// The overview's size. Both are dragged, both are bounded by the surface, and
-// the height is a floor too: what the grid needs always wins.
-function expandedSize(wantedWidth, wantedHeight, contentHeight, defaults) {
-    const d = defaults || {}
-    const minWidth = Math.max(1, Number(d.minWidth) || 1)
-    const maxWidth = Math.max(minWidth, Number(d.maxWidth) || minWidth)
-    const maxHeight = Math.max(1, Number(d.maxHeight) || 1)
-    const fallback = Math.max(minWidth, Math.min(maxWidth, Number(d.width) || minWidth))
-    const width = Number(wantedWidth) > 0
-        ? Math.max(minWidth, Math.min(maxWidth, Math.round(Number(wantedWidth))))
-        : fallback
-    const floor = Number(wantedHeight) > 0 ? Math.round(Number(wantedHeight)) : 0
-    const height = Math.min(maxHeight, Math.max(floor, Math.round(Number(contentHeight) || 0)))
-    return { width: width, height: height }
-}
-
-// How many grid columns a width of that many pixels is worth. Wider notches
-// get more columns rather than wider cells, so a cell stays the size of the
-// things it holds. This is what replaced "wide" and "stacked".
-function gridColumns(width, cell, maxColumns) {
-    const step = Math.max(1, Number(cell) || 1)
-    const most = Math.max(1, Math.round(Number(maxColumns) || 1))
-    return Math.max(1, Math.min(most, Math.round(Number(width) / step)))
-}
-
-// The strip as it is drawn: the arranged list, led by the timer chip while
-// a countdown runs and the list does not carry one itself. The pill bar
-// follows the same rule for its own timer pill. The automatic chip has no
-// id because it is not in the list, which is also what makes it undraggable.
+// The strip as it is drawn: the stored list, led by the timer chip while a
+// countdown runs and the list does not carry one itself. The automatic chip
+// has no id because it is not in the list.
 function stripItems(items, timer) {
     const list = Array.isArray(items) ? items.slice() : []
     if (timer && !list.some(item => item && item.type === "timer"))
@@ -254,13 +79,10 @@ function stripItems(items, timer) {
 
 // Whether a part of the strip is drawn. A widget with nothing to say
 // (`hasData` false: a privacy item while nothing listens, a player that is
-// not there) is left out, as the pill bar and the overview leave it out; a
-// placed timer item only while one runs - before, the strip showed
-// "Microphone active" all day. While the notch is arranged every part is
-// there, so it can be taken hold of and the drop indices count the whole
-// list.
-function stripShows(type, hasData, timer, arranging) {
-    if (arranging === true) return true
+// not there) is left out, as the band leaves it out; a placed timer item
+// only while one runs - before, the strip showed "Microphone active" all
+// day.
+function stripShows(type, hasData, timer) {
     if (type === "timer") return timer === true
     return hasData !== false
 }
@@ -271,8 +93,7 @@ function stripShows(type, hasData, timer, arranging) {
 // clock on it shows them a second time on the screen the strip is on (Island's
 // strip: the time, Wi-Fi and the battery). With "hide" the strip on such a
 // screen leaves out the readouts the dock holds too; a dock that hides, fits
-// its apps, is off or is on another screen leaves the strip as it is, and so
-// does the layout editor, which arranges every item there is.
+// its apps, is off or is on another screen leaves the strip as it is.
 var DOCK_DUPLICATES = ["keep", "hide"]
 // What counts as a readout the two would show twice. The workspaces and
 // anything else stay on the strip.
@@ -286,8 +107,8 @@ function dockDuplicates(value) {
 // visibility, screens: [names it is on] }; `held`: the types its layout
 // holds. [] unless the setting is "hide" and the dock is a full, always
 // shown one on that screen.
-function dockDuplicateTypes(setting, dock, held, screenName, arranging) {
-    if (dockDuplicates(setting) !== "hide" || arranging === true || !dock || dock.enabled !== true) return []
+function dockDuplicateTypes(setting, dock, held, screenName) {
+    if (dockDuplicates(setting) !== "hide" || !dock || dock.enabled !== true) return []
     if (dock.span !== "full" || dock.visibility !== "always") return []
     if (!screenName || !Array.isArray(dock.screens) || dock.screens.indexOf(screenName) < 0) return []
     return (Array.isArray(held) ? held : []).filter(type => DOCK_READOUTS.indexOf(type) >= 0)
@@ -482,8 +303,7 @@ function delay(value, range) {
 // The ranges a number the IPC sets is checked against, by its key: the same
 // ones the notch clamps to when it reads them. One rule for all five - the
 // open delay used to be accepted up to 2000 ms and stored, while the notch
-// clamped it to 1000 and `notch get` said 1000, so a preset saved afterwards
-// carried a number the notch never used.
+// clamped it to 1000 and `notch get` said 1000.
 function optionRange(key) {
     if (key === "openDelay") return OPEN_DELAY
     if (key === "closeDelay") return CLOSE_DELAY
@@ -525,10 +345,9 @@ function glyphsInAccent(setting, where) {
 // How round the collapsed shape's bottom corners are and how much air the
 // strip keeps at both ends (notch.bodyRadius / bodyPadding), as numbers at the
 // Default step's 32 px; the size step scales them with the height. The
-// theme's tokens are the defaults (14 / 22); a preset carries both, which is
-// how Classic gets back the 11 / 16 of the notch before Island.
-// `BODY_RANGES` names them by their setting, for the IPC and the preset
-// files' checks.
+// theme's tokens are the defaults (14 / 22); a profile may carry others (the
+// notch presets did until round 26). `BODY_RANGES` names them by their
+// setting, for the IPC's checks.
 var BODY_RADIUS = { min: 0, max: 32 }
 var BODY_PADDING = { min: 0, max: 48 }
 var BODY_RANGES = { bodyRadius: BODY_RADIUS, bodyPadding: BODY_PADDING }
@@ -578,7 +397,7 @@ function bodySize(value, range, fallback) {
 // would run up into the ears. Clamped rather than scaled with the height: the
 // corners stay the number chosen while the height moves, and only a body too
 // low for them rounds off at its ends, as a pill's do. The stored radius is
-// untouched, so a preset saved afterwards keeps it.
+// untouched.
 function collapsedRadius(radius, height) {
     const r = Math.max(0, Number(radius) || 0)
     const h = Math.max(0, Number(height) || 0)

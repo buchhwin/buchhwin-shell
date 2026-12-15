@@ -172,7 +172,6 @@ Variants {
                     acceptedButtons: Qt.LeftButton
                     onTapped: {
                         if (!Hot.tapOpens({ enabled: screenScope.hot, panelOpen: PanelService.active.length > 0,
-                                            editing: LayoutService.editMode,
                                             fullscreen: corners.coveredOn(screenScope.modelData),
                                             sinceClose: Date.now() - bottomStrip.closedAt }))
                             return
@@ -201,7 +200,7 @@ Variants {
                 interval: Animations.hotCornerDelay
                 onTriggered: {
                     if (!Hot.mayOpen({ enabled: screenScope.hot, hovered: cornerHover.hovered, armed: bottomStrip.armed,
-                                       panelOpen: PanelService.active.length > 0, editing: LayoutService.editMode,
+                                       panelOpen: PanelService.active.length > 0,
                                        fullscreen: corners.coveredOn(screenScope.modelData) }))
                         return
                     bottomStrip.openPanel()

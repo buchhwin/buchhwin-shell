@@ -11,8 +11,9 @@ ShellRoot {
     // modes. The v2 steps are in ProfileLevelTest; v3 to v4 and its
     // acceptance test - every profile keeps the desktop of the mode it was
     // in, and nothing but the modes goes - are here, and so is v4 to v5:
-    // the desktop mode, the bar and the arranged launcher go, the notch is
-    // every profile's (round 26).
+    // the desktop mode, the bar, the arranged launcher, the widgets on the
+    // wallpaper and the notch's presets go, the notch is every profile's
+    // (round 26).
     function desktop(config, name) { return Logic.desktopOf(config, name || "default") }
 
     FileView { id: legacy; path: Qt.resolvedUrl("../fixtures/layout-v1-legacy-clock.json").toString().replace("file://", ""); blockLoading: true }
@@ -41,55 +42,22 @@ ShellRoot {
         // v1 knew one layout; it lands in the Default profile. Every
         // migration step runs in one pass.
         T.eq(result.to, 5, "and lands on the current version")
+        // v1's clock and the widgets beside it were carried to v4 and leave
+        // at v5 with the rest of the widgets on the wallpaper (round 26).
         const profile = desktop(Logic.sanitize(result.config))
-        const clock = profile.widgets.find(widget => widget.type === "clock")
-        T.eq(clock.id, "clock-eDP-1", "clock id")
-        T.eq([clock.x, clock.y, clock.scale, clock.anchorX], [0.9, 0.05, 1.2, "right"], "legacy clock fields keep position")
-        T.eq(profile.widgets.find(widget => widget.type === "date").visible, true, "date visibility kept")
-        T.eq(profile.widgets.find(widget => widget.type === "battery").visible, false, "battery visibility kept")
-        T.eq(profile.screens, ["eDP-1"], "migrated screen is materialized")
+        T.ok(result.config.profiles.default.widgets === undefined && result.config.profiles.default.screens === undefined
+             && profile.widgets === undefined, "its widgets go at v5")
         T.ok(profile.desktopMode === undefined && result.config.profiles.default.desktopMode === undefined,
              "and no desktop mode: the notch is every profile's since v5")
 
         T.eq(result.blank, false, "a real v1 layout is the user's")
         const plain = Migrations.migrate({ configVersion: 1, monitors: { "HDMI-A-1": { widgets: {} } } })
         T.eq(plain.blank, false, "and so is one with a monitor in it")
-        T.eq(desktop(Logic.sanitize(plain.config)).widgets.length, 1, "v1 screen without entries keeps default clock")
 
         const newer = Migrations.migrate(future.text())
         T.ok(!newer.ok && newer.readOnly, "future version is read-only")
         const bad = Migrations.migrate(broken.text())
         T.ok(!bad.ok && bad.readOnly, "broken JSON is read-only")
-
-        const sane = Logic.sanitize({ profiles: { default: {
-            widgets: [{ id: "a", type: "clock", screen: "X", x: 4, y: -1, scale: 9, style: "neon", extra: {}, options: { a: 1, b: {} } },
-                      { id: "b", type: "date", screen: "X", group: "missing" }],
-            groups: [{ id: "g", screen: "X", members: ["a", "ghost"] }, { id: "empty", screen: "X", members: [] }] } } })
-        const saneMode = desktop(sane)
-        const saneWidget = saneMode.widgets[0]
-        T.eq([saneWidget.x, saneWidget.y, saneWidget.scale, saneWidget.style], [1, 0, 2, "minimal"], "sanitize clamps values")
-        T.eq(saneWidget.options, { a: 1 }, "sanitize keeps primitive options only")
-        T.ok(saneWidget.extra === undefined, "sanitize drops unknown fields")
-        T.eq(saneMode.groups.map(group => group.id), ["g"], "empty groups removed")
-        T.eq(saneMode.groups[0].members, ["a"], "unknown members removed")
-        T.eq(saneMode.widgets[1].group, "", "dangling group reference cleared")
-
-        const made = Logic.materialize({ widgets: [
-            { key: "c", type: "clock", screen: "*", anchorX: "right", x: 0.98, y: 0.02 },
-            { key: "b", type: "battery", screen: "*", x: 0.9, y: 0.02 },
-            { key: "w", type: "weather", screen: "*" }],
-            groups: [{ members: ["b", "c"], x: 0.98, y: 0.02 }] }, "DP-1", ["clock-DP-1"], type => type !== "weather")
-        T.eq(made.widgets.map(widget => widget.id), ["clock-DP-1-2", "battery-DP-1"], "materialize avoids id clashes and unknown types")
-        T.eq(made.groups[0].members, ["battery-DP-1", "clock-DP-1-2"], "template groups map keys")
-        T.eq(made.widgets[0].group, made.groups[0].id, "grouped widget references group")
-
-        const profileState = { widgets: made.widgets, groups: made.groups }
-        T.eq(Logic.placements(profileState, "DP-1", false), [made.groups[0].id], "grouped widgets are placed through the group")
-
-        T.eq(Logic.pixelPosition({ anchorX: "right", x: 1, y: 0 }, 100, 40, 1000, 500), { x: 900, y: 0 }, "right anchor")
-        T.eq(Logic.pixelPosition({ anchorX: "center", x: 0.5, y: 0.5 }, 100, 40, 1000, 500), { x: 450, y: 250 }, "center anchor")
-        T.eq(Logic.relativePosition(10, 50, 100, 40, 1000, 500), { anchorX: "left", x: 0.01, y: 0.1 }, "left third")
-        T.eq(Logic.relativePosition(880, 0, 100, 40, 1000, 500), { anchorX: "right", x: 0.98, y: 0 }, "right third")
 
         // ---- v3 to v4: the modes go ----------------------------------------
         const before = JSON.parse(v3.text())
@@ -106,19 +74,21 @@ ShellRoot {
         const kept = desktop(migrated, "default")
         // The mode in use is what every profile keeps, field by field: the
         // desktop the user sees must come out the same.
-        T.eq([four.config.profiles.default.desktopMode, four.config.profiles.default.bar, kept.quick, kept.screens],
+        // The widgets are the step's own output here: v5 drops them as it
+        // reads (round 26).
+        const fourDefault = four.config.profiles.default
+        T.eq([fourDefault.desktopMode, fourDefault.bar, kept.quick, fourDefault.screens],
              [work.desktopMode, work.bar, Logic.sanitizeQuick(work.quick), work.screens],
              "the profile in use keeps the desktop of the mode it was in: the bar, the quick panel, the screens")
-        T.eq(kept.widgets.map(widget => [widget.id, widget.visible]), [["clock-DP-1", false], ["date-DP-1", false]],
+        T.eq(fourDefault.widgets.map(widget => [widget.id, widget.visible]), [["clock-DP-1", false], ["date-DP-1", false]],
              "widgets the bar hid stay hidden: they show beside the bar now, and the desktop looks as it did")
-        T.eq(kept.groups.map(group => [group.id, group.visible, group.members]), [["group-DP-1", false, ["clock-DP-1", "date-DP-1"]]],
+        T.eq(fourDefault.groups.map(group => [group.id, group.visible, group.members]), [["group-DP-1", false, ["clock-DP-1", "date-DP-1"]]],
              "and so does their group, members and all")
-        T.eq(kept.widgets.map(widget => [widget.x, widget.y, widget.style]), work.widgets.map(widget => [widget.x, widget.y, widget.style]),
+        T.eq(fourDefault.widgets.map(widget => [widget.x, widget.y, widget.style]), work.widgets.map(widget => [widget.x, widget.y, widget.style]),
              "where they were, as they were")
         T.eq(four.config.profiles.studio.desktopMode, "notch", "a profile without that mode keeps its minimal one")
         T.eq(four.config.profiles.nothing.desktopMode, "notch", "and one with it keeps it, whatever else it had")
-        T.eq([four.config.profiles.fresh.desktopMode, desktop(migrated, "fresh").widgets], ["notch", []],
-             "a profile never entered gets the template: the notch, no widgets")
+        T.eq(four.config.profiles.fresh.desktopMode, "notch", "a profile never entered gets the template: the notch")
         // The mode's appearance is the profile's own setting now.
         T.eq(four.config.profiles.default.state.settings.appearance,
              { accent: "#123456", theme: "dark", blurStrength: 0.25, gapsIn: 3, gapsOut: 7, animationMode: "reduced" },
@@ -138,7 +108,7 @@ ShellRoot {
         T.eq(migrated.activeProfile, "default", "the profile in use stays the profile in use")
         T.eq(Logic.sanitize(chained.config), migrated, "and v4 to v5 changes nothing else of it")
 
-        // ---- v4 to v5: the desktop mode, the bar and the launcher's blocks go (round 26)
+        // ---- v4 to v5: the desktop mode, the bar, the launcher's blocks and the widgets go (round 26)
         const fourBefore = JSON.parse(v4.text())
         const five = Migrations.migrate(v4.text())
         T.ok(five.ok && five.changed && !five.readOnly, "a v4 layout migrates")
@@ -149,8 +119,13 @@ ShellRoot {
         T.eq(Object.keys(five.config.profiles), ["default", "test", "bare"], "every profile stays, in its order")
         const six = Logic.sanitize(five.config)
         const kept5 = name => desktop(six, name)
-        T.eq([kept5("test").widgets.map(widget => [widget.id, widget.visible, widget.x]), kept5("test").screens],
-             [[["date-DP-1", false, 0.1]], ["DP-1", "HDMI-A-1"]], "the profile that showed the bar keeps its widgets and screens")
+        // The layout editor went (stage B3b): the widgets on the wallpaper,
+        // their groups and screens, and the notch's presets go with it.
+        T.ok(fourBefore.profiles.test.widgets.length > 0 && Object.keys(five.config.profiles).every(name =>
+                 ["widgets", "groups", "screens"].every(key => five.config.profiles[name][key] === undefined)),
+             "no profile keeps its widgets, their groups or screens")
+        T.ok(fourBefore.notchPresets !== undefined && five.config.notchPresets === undefined && six.notchPresets === undefined,
+             "and the notch's presets go")
         T.eq(kept5("default").quick, Logic.sanitizeQuick(fourBefore.profiles.default.quick), "the quick panel stays")
         // The arrangement editors went with it (stage B3): what the panels
         // show is the stored list, read only, so it stays; the arranged
@@ -173,14 +148,11 @@ ShellRoot {
         T.eq(Logic.sanitize(twice.config), six, "and reads back as the same layout")
 
         // Round 21: a widget type the shell no longer has (the command widgets)
-        // leaves the layout as it is read - the desktop, the bar's pills, the notch.
-        const gone = Logic.sanitizeDesktop({ widgets: [
-            { id: "c", type: "command1", screen: "DP-1" }, { id: "k", type: "clock", screen: "DP-1" }], groups: [] })
-        T.eq(gone.widgets.map(widget => widget.type), ["clock"], "a placed command widget is dropped from the desktop")
+        // leaves the layout as it is read - the dock's pills, the notch.
         const zones = Logic.sanitizeZones({ left: [{ id: "p", items: [{ type: "command2" }, { type: "clock" }] },
                                                    { id: "q", items: [{ type: "command3" }] }] }, ["left"])
         T.eq(zones.left.map(pill => pill.items.map(item => item.type)), [["clock"]],
-             "and from a pill, and a pill with nothing else goes too")
+             "a command widget is dropped from a pill, and a pill with nothing else goes too")
 
         T.finish("MigrationTest")
     }

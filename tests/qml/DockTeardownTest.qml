@@ -120,7 +120,7 @@ ShellRoot {
             T.ok(teardown.indexOf("leaving = true") >= 0
                  && teardown.indexOf("leaving = true") < teardown.indexOf("DockService.forget(screenName)"),
                  "Dock.qml sets leaving before the service forgets it")
-            for (const head of ["function report() {", "function reportPlace() {", "function reportZones() {"])
+            for (const head of ["function report() {", "function reportPlace() {"])
                 T.ok(root.block(dock, head).split("\n")[1].trim() === "if (leaving) return", head + " returns once leaving")
             T.ok(dock.indexOf("onAppsRoomChanged: if (!leaving) DockService.reportAppsRoom") >= 0,
                  "and so does the room it reports on its own")

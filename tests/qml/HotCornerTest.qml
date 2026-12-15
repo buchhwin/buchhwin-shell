@@ -23,12 +23,11 @@ ShellRoot {
         T.eq(H.outerCorner(left, [left, high]), true, "one that ends above the corner leaves it a corner")
         T.eq(H.outerCorner(null, [left]), false, "no screen, no corner")
 
-        const ok = { enabled: true, hovered: true, armed: true, panelOpen: false, editing: false, fullscreen: false }
+        const ok = { enabled: true, hovered: true, armed: true, panelOpen: false, fullscreen: false }
         T.eq(H.mayOpen(ok), true, "on, still in the corner, nothing open: it opens")
         T.eq(H.mayOpen(Object.assign({}, ok, { hovered: false })), false, "the pointer passed through: nothing")
         T.eq(H.mayOpen(Object.assign({}, ok, { enabled: false })), false, "switched off in Settings")
         T.eq(H.mayOpen(Object.assign({}, ok, { panelOpen: true })), false, "another panel is open")
-        T.eq(H.mayOpen(Object.assign({}, ok, { editing: true })), false, "the layout editor is open")
         T.eq(H.mayOpen(Object.assign({}, ok, { fullscreen: true })), false, "a fullscreen window covers the screen")
         T.eq(H.mayOpen(Object.assign({}, ok, { armed: false })), false, "not again before the pointer has left the corner")
         T.eq(H.mayOpen({}), false, "nothing known: nothing opens")
@@ -38,11 +37,11 @@ ShellRoot {
              "on its screen, a margin in from the corner, grown out of the corner's square")
         // Round 22: a press in the square opens at once, but not the press
         // that has just ended an open panel's grab.
-        const tap = { enabled: true, panelOpen: false, editing: false, fullscreen: false, sinceClose: 5000 }
+        const tap = { enabled: true, panelOpen: false, fullscreen: false, sinceClose: 5000 }
         T.eq(H.tapOpens(tap), true, "a click into the corner opens it")
         T.eq([H.tapOpens(Object.assign({}, tap, { enabled: false })), H.tapOpens(Object.assign({}, tap, { panelOpen: true })),
-              H.tapOpens(Object.assign({}, tap, { editing: true })), H.tapOpens(Object.assign({}, tap, { fullscreen: true }))],
-             [false, false, false, false], "not off, over a panel, in the editor or under fullscreen")
+              H.tapOpens(Object.assign({}, tap, { fullscreen: true }))],
+             [false, false, false], "not off, over a panel or under fullscreen")
         T.eq(H.tapOpens(Object.assign({}, tap, { sinceClose: 30 })), false, "the click that closed a panel does not reopen it")
         T.eq(H.tapOpens(Object.assign({}, tap, { sinceClose: H.TAP_AFTER_CLOSE_MS })), true, "a later one does")
         T.eq([H.tapOpens(Object.assign({}, tap, { sinceClose: undefined })), H.tapOpens({})], [true, false],

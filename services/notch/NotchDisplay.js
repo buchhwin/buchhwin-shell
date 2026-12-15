@@ -38,7 +38,7 @@ var KINDS = ["osd", "notification", "media"]
 //   enabled       the kind's own setting
 //   hasNotch      this screen reported a notch rectangle
 //   overviewOpen  the notch is expanded (hover, or held open over IPC)
-//   arranging     the notch is being arranged in the layout editor
+// (Until round 26 also `arranging`: nothing took a notch being arranged.)
 function takes(kind, state) {
     const s = state || {}
     if (KINDS.indexOf(String(kind)) < 0) return false
@@ -48,10 +48,6 @@ function takes(kind, state) {
     // is the whole answer for a screen without a notch.
     if (!s.hasNotch) return false
     if (s.overviewOpen) return false
-    // Arranged, the notch shows both of its lists and every item in them.
-    // Anything else taking it over would make the drop maths count a shorter
-    // list than the one on screen.
-    if (s.arranging) return false
     return true
 }
 

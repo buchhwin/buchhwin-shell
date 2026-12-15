@@ -36,7 +36,6 @@ PopupPanel {
                     level: 1
                     icon: Profile.profileIcon()
                     title: LayoutService.profileLabelOf(modelData)
-                    subtitle: LayoutService.desktopSummary(modelData)
                     selected: LayoutService.activeProfile === modelData
                     onClicked: LayoutService.setActiveProfile(modelData)
                 }

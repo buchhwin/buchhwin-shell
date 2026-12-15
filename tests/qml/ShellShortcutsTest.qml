@@ -14,7 +14,7 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 76, "51 shell actions, 2 x 9 workspace keys and 7 swipes")
+        T.eq(S.names().length, 75, "50 shell actions, 2 x 9 workspace keys and 7 swipes")
         T.eq([S.runsOn("notch.dragEnd", true), S.runsOn("notch.dragEnd", false)], [true, true],
              "the notch's drop, sent from the release bind's function: on whichever event arrives")
         // The start menu's key (Super+Space) acts only with the taskbar's

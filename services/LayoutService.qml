@@ -6,24 +6,21 @@ import "LayoutLogic.js" as Logic
 import "settings/ScopeLogic.js" as Scope
 import "../config/migrations/Migrations.js" as Migrations
 
-// Desktop widget layout (layout.json, schema v5). A **profile** holds a whole
-// desktop - widgets and groups per monitor, the quick panel and the
-// dashboard - and the rest of what is set with it in its state. Until
-// round 20 it held five modes of these (config/migrations/v3_to_v4.js);
-// ProfileLogic says which settings a profile keeps. The notch is the one
-// surface at the top of every desktop since round 26 (v4_to_v5.js).
+// The layout (layout.json, schema v5). A **profile** holds its control
+// center's tiles and its dashboard's cards, and the rest of what is set with
+// it in its state. Until round 20 it held five modes of a desktop
+// (config/migrations/v3_to_v4.js), until round 26 widgets on the wallpaper
+// too; ProfileLogic says which settings a profile keeps. The notch is the
+// one surface at the top of every desktop since round 26 (v4_to_v5.js), and
+// nothing in the layout is arranged in the shell any more: each surface
+// shows the stored list.
 //
-// Migrations, undo and read-only protection as before.
+// Migrations and read-only protection as before.
 Singleton {
     id: root
 
+    // A new object with every change, never changed in place.
     property var config: Migrations.emptyConfig()
-    // Counts the changes to `config`, for the two readers that act on each
-    // one (the editor's selection, Settings > Widgets). Everything else here
-    // reads `config` itself, which is a new object with every change - never
-    // changed in place - so reading this beside it only ran each of those
-    // bindings twice.
-    property int revision: 0
     property bool loaded: false
     property bool readOnly: false
     property string readOnlyReason: ""
@@ -35,27 +32,15 @@ Singleton {
     property string unreadableReason: ""
     // A write that fails says so once a start.
     property bool saveFailedWarned: false
-    property bool editMode: false
-    // A widget's scale while the editor's slider is held (round 20: it moved
-    // only on release): { id, scale }, drawn by WidgetFrame and never
-    // written; the release stores it as one change.
-    property var previewScale: ({ id: "", scale: 1 })
+    // Settings > Dock's Undo of a preset (applyDockPreset), the one undo
+    // there is since the layout editor went (round 26): the dock's steps,
+    // JSON strings, newest last.
     property var undoStack: []
-    // The factory desktop (config/profiles/default.json): what a new profile
-    // and a Reset start from. null until it is read.
-    property var template: null
     // The profiles, the user's list.
     readonly property var profileNames: Logic.profileNames(config)
     readonly property string activeProfile: config.activeProfile || Logic.DEFAULT_PROFILE
     readonly property string activeProfileLabel: Logic.profileLabel(config, activeProfile)
     readonly property string layoutPath: Paths.configDir + "/layout.json"
-    // The bound every grid cell in a layout file is sanitized against. A
-    // surface that drags a cell to a size clamps to the same number, so the
-    // preview stops where the write would have stopped it anyway.
-    readonly property int gridMaxRows: Logic.GRID_MAX_H
-
-    // Placement geometry reported by the desktop host (screen-relative pixels).
-    property var placementRects: ({})
 
     // The desktop of the active profile: the profile itself, every desktop
     // field in it (LayoutLogic.desktopOf).
@@ -63,7 +48,6 @@ Singleton {
         return Logic.desktopOf(config, activeProfile)
     }
 
-    readonly property var zones: Logic.ZONES
     // Collapsed notch per screen ({ x, y, width, height }, screen-relative),
     // reported by the notch: panels open centred below it.
     property var notchRects: ({})
@@ -71,7 +55,9 @@ Singleton {
     // ---- the dock's zones and pins -------------------------------------------
     // The dock (shell/dock/Dock.qml) is laid out as the pill bar was - zones
     // of pills of widgets - and lives outside the desktop like the notch: one dock in
-    // use, kept in a profile's state. Its options are settings (dock.*).
+    // use, kept in a profile's state. Its options are settings (dock.*). The
+    // zones are a preset's (Settings > Dock); the pins are the user's. (The
+    // layout editor arranged the zones until round 26.)
     readonly property var dockLayout: config.dock || Logic.defaultDock()
     // False, with no undo step and no write, when the operation changed
     // nothing: a pin refused (the limit, an id no entry can have), a drag
@@ -84,8 +70,13 @@ Singleton {
         const after = Logic.copyDock(operation.apply(null, [Logic.copyDock(dockLayout)].concat(args)))
         if (JSON.stringify(after) === JSON.stringify(before)) return false
         beginChange()
-        mutate((desktop, next) => { next.dock = after })
+        setDock(after)
         save()
+        return true
+    }
+    function setDock(dock) {
+        if (readOnly) return false
+        config = Logic.withDock(config, dock)
         return true
     }
     function dockPin(pin, index) { return changeDockLayout(Logic.dockPinAt, pin, index) }
@@ -98,55 +89,6 @@ Singleton {
     readonly property int dockPinLimit: Logic.DOCK_PIN_LIMIT
     readonly property bool dockPinsFull: (dockLayout.pins || []).length >= Logic.DOCK_PIN_LIMIT
 
-    // What the layout editor edits: "bar" (the notch: the name is the one
-    // the editor had while it also edited a pill bar, round 26), "dock" or
-    // "widgets". The pill functions below edit the dock's zones; the notch
-    // has its own (NotchService) and nothing else has pills to edit.
-    property string editTarget: "bar"
-    readonly property bool editsWidgets: editTarget === "widgets"
-    readonly property var noZones: Logic.sanitizeBar({})
-    function zonesOf(target) { return target === "dock" ? dockLayout : noZones }
-    function changeZones(target, operation) {
-        if (target !== "dock") return false
-        const args = Array.prototype.slice.call(arguments, 2)
-        return changeDockLayout((dock) => Logic.dockZoneOp(dock, operation, args))
-    }
-    function pillAdd(target, zone, type, display) {
-        if (!pillTypeAllowed(target, type)) return false
-        return changeZones(target, Logic.addPill, zone, type, display || defaultDisplay(type))
-    }
-    function pillAddItem(target, pillId, type, display) {
-        if (!pillTypeAllowed(target, type)) return false
-        return changeZones(target, Logic.addItem, pillId, type, display || defaultDisplay(type))
-    }
-    // Whether a widget of this type may go onto the dock. The
-    // dock's own pieces (WidgetRegistry `dockOnly`: its apps, the start
-    // button) need the dock around them, and the ones it holds once
-    // (`once`) are not added a second time - from the editor's picker, IPC
-    // or anywhere else.
-    function pillTypeAllowed(target, type) {
-        if (target !== "dock") return !WidgetRegistry.isDockOnly(type)
-        return !WidgetRegistry.isOnce(type) || !Logic.dockHasType(dockLayout, type)
-    }
-    function pillRemoveItem(target, pillId, index) { return changeZones(target, Logic.removeItem, pillId, index) }
-    function pillMoveItem(target, pillId, index, delta) { return changeZones(target, Logic.moveItem, pillId, index, delta) }
-    function pillSetDisplay(target, pillId, index, display) { return changeZones(target, Logic.setItemDisplay, pillId, index, display) }
-    function pillSetItemSize(target, pillId, index, size) { return changeZones(target, Logic.setItemSize, pillId, index, size) }
-    function pillMove(target, pillId, delta) { return changeZones(target, Logic.movePill, pillId, delta) }
-    function pillMoveTo(target, pillId, zone, index) { return changeZones(target, Logic.movePillTo, pillId, zone, index) }
-    function pillSplit(target, pillId, index) { return changeZones(target, Logic.splitItem, pillId, index) }
-    function pillMerge(target, pillId) { return changeZones(target, Logic.mergeWithNext, pillId) }
-    function pillRemove(target, pillId) { return changeZones(target, Logic.removePill, pillId) }
-    function pillPlace(target, pillId) { return Logic.findPill(zonesOf(target), pillId) }
-    function pillIds(target) { return Logic.barPillIds(zonesOf(target)) }
-    // Adds a pill and returns its id, or "" when nothing was added.
-    function pillAddId(target, zone, type, display) {
-        const before = pillIds(target)
-        if (!pillAdd(target, zone, type, display)) return ""
-        const added = pillIds(target).filter(id => before.indexOf(id) < 0)
-        return added.length ? added[0] : ""
-    }
-
     // ---- dock presets -----------------------------------------------------
     // A whole dock at once: its layout and the options that shape it
     // (LayoutLogic.DOCK_PRESET_OPTIONS). The user's own pins stay; a preset's
@@ -155,12 +97,11 @@ Singleton {
     // the dock as it was before there were presets.
     //
     // Applying one is a single undo step, the layout and the settings
-    // together. The settings go into the step itself (beginChange's
-    // `settings`) rather than into undoKeys: every Ctrl+Z would otherwise
-    // take back the dock options set in Settings > Dock since. `enable`
-    // switches the dock on in the same step (Settings > Dock's cards: choosing
-    // a dock is asking for one), and dock.enabled is in the step either way,
-    // so undoing a preset that was switched on beside it switches it off.
+    // together: the dock options it changes go into the step as they were
+    // (beginChange's `settings`). `enable` switches the dock on in the same
+    // step (Settings > Dock's cards: choosing a dock is asking for one), and
+    // dock.enabled is in the step either way, so undoing a preset that was
+    // switched on beside it switches it off.
     readonly property var builtinDockPresetNames: ["taskbar", "dock"]
     property var builtinDockPresets: []
     function dockPreset(id) {
@@ -173,7 +114,7 @@ Singleton {
         const before = { "dock.enabled": SettingsService.value("dock.enabled") }
         for (const key of Logic.DOCK_PRESET_OPTIONS) before["dock." + key] = SettingsService.value("dock." + key)
         beginChange(before)
-        mutate((desktop, next) => { next.dock = Logic.dockFromPreset(next.dock, preset.layout) })
+        setDock(Logic.dockFromPreset(dockLayout, preset.layout))
         const values = {}
         for (const key of Object.keys(preset.options)) values["dock." + key] = preset.options[key]
         if (enable === true) values["dock.enabled"] = true
@@ -183,96 +124,13 @@ Singleton {
     }
 
     // ---- the notch ----------------------------------------------------------
-    // The notch's two lists. Outside the desktop, because there is one notch
-    // in use - the rest of its options are in settings.json, which
-    // cannot hold a list at all (see the note in LayoutLogic). This is the
-    // notch in use; each profile keeps its own in its state and puts it back
-    // here when it is entered (enterProfile).
+    // The notch's strip: what the closed notch shows, in its order. Outside
+    // the desktop, because there is one notch in use - the rest of its
+    // options are in settings.json, which cannot hold a list at all (see the
+    // note in LayoutLogic). Each profile keeps its own in its state and puts
+    // it back here when it is entered (enterProfile). Fixed since round 26:
+    // the notch editor, its presets and the arranged open notch are gone.
     readonly property var notchLayout: config.notch || Logic.defaultNotch()
-    property bool notchEditing: false
-    // "collapsed" or "expanded": which shape the notch editor is working on.
-    property string notchEditZone: "expanded"
-
-    function changeNotchLayout(operation) {
-        if (readOnly) return false
-        const args = Array.prototype.slice.call(arguments, 1)
-        beginChange()
-        mutate((desktop, next) => {
-            next.notch = operation.apply(null, [next.notch || Logic.defaultNotch()].concat(args))
-        })
-        save()
-        return true
-    }
-    function notchMoveTo(id, zone, index) { return changeNotchLayout(Logic.moveNotchItemTo, id, zone, index) }
-    function notchRemove(id) { return changeNotchLayout(Logic.removeNotchItem, id) }
-    function notchSetSize(id, w, h) { return changeNotchLayout(Logic.setNotchItemSize, id, w, h) }
-    // The size of the notch itself. It lives in settings.json with the rest of
-    // the notch's options, so it takes changeNotch's undo step.
-    function notchResize(width, height) {
-        if (notchEditZone === "collapsed") return changeNotch("notch.collapsedWidth", Math.round(width))
-        beginChange()
-        // One write: two `set` calls in the same turn of the event loop each
-        // replace the file and the first is dropped in flight.
-        SettingsService.setAll({ "notch.expandedWidth": Math.round(width),
-                                 "notch.expandedHeight": Math.round(height) })
-        return true
-    }
-    function notchAdd(type, zone) {
-        if (WidgetRegistry.isDockOnly(type)) return false
-        return changeNotchLayout(Logic.addNotchItem, type, zone)
-    }
-    function notchResetLayout() { return changeNotchLayout(() => Logic.defaultNotch()) }
-
-    // ---- notch presets ----------------------------------------------------
-    // A whole notch at once: both lists and the options that shape it. The
-    // built-in ones are files in config/notch-presets/, the user's own live in
-    // the layout file next to the notch. Applying one is a single undo step,
-    // the layout and the settings together.
-    // In the picker's order. Classic is the notch as it was before Island:
-    // the time alone, the overview of five on hover.
-    readonly property var builtinNotchPresetNames: ["island", "classic"]
-    property var builtinNotchPresets: []
-    readonly property var notchPresets: builtinNotchPresets.concat(config.notchPresets || [])
-    function notchPreset(id) {
-        for (const preset of notchPresets) if (preset.id === id) return preset
-        return null
-    }
-    function applyNotchPreset(id) {
-        const preset = notchPreset(id)
-        if (!preset || readOnly) return false
-        beginChange()
-        mutate((desktop, next) => { next.notch = Logic.copyNotch(preset.layout) })
-        const values = {}
-        for (const key of Object.keys(preset.options)) values["notch." + key] = preset.options[key]
-        if (Object.keys(values).length) SettingsService.setAll(values)
-        save()
-        return true
-    }
-    // The notch as it is now, under a name of the user's choosing.
-    function saveNotchPreset(label) {
-        if (readOnly) return ""
-        const options = {}
-        for (const key of Logic.NOTCH_PRESET_OPTIONS) options[key] = SettingsService.value("notch." + key)
-        const result = Logic.addNotchPreset(config, label, notchLayout, options,
-                                            builtinNotchPresets.map(preset => preset.id))
-        if (!result.id.length) return ""
-        config = Logic.sanitize(result.config)
-        revision++
-        save()
-        return result.id
-    }
-    function renameNotchPreset(id, label) {
-        if (readOnly) return false
-        config = Logic.sanitize(Logic.renameNotchPreset(config, id, label))
-        revision++
-        return save()
-    }
-    function removeNotchPreset(id) {
-        if (readOnly) return false
-        config = Logic.sanitize(Logic.removeNotchPreset(config, id))
-        revision++
-        return save()
-    }
 
     // The lock screen's grid. Outside the desktop like the notch (and kept in a
     // profile's state like it): there is one lock screen whatever the desktop
@@ -295,11 +153,6 @@ Singleton {
     readonly property var dashboard: activeDesktop().dashboard || Logic.defaultDashboard()
     readonly property var dashboardTypes: Logic.dashboardTypes(dashboard)
     readonly property var dashboardItems: Logic.dashboardItems(dashboard)
-
-    function defaultDisplay(type) {
-        const entry = WidgetRegistry.type(type)
-        return entry && entry.pillDisplay ? entry.pillDisplay : "full"
-    }
 
     // Where a widget sits on the dock, by screen: every item on it reports
     // (Pill.reportRects), so the start menu and a panel opened by a key can
@@ -345,43 +198,13 @@ Singleton {
         return notchRect(screenName) ? NotchService.edgeOn(screenName) : "top"
     }
 
-    function isKnownType(type) {
-        return WidgetRegistry.isAvailable(type)
-    }
-
-    function placementIds(screenName, includeHidden) {
-        return Logic.placements(activeDesktop(), screenName, includeHidden === true)
-            .filter(id => {
-                const entry = root.widget(id)
-                return !entry || isKnownType(entry.type)
-            })
-    }
-
-    function widget(id) {
-        return activeDesktop().widgets.find(item => item.id === id) || null
-    }
-
-    function group(id) {
-        return activeDesktop().groups.find(item => item.id === id) || null
-    }
-
-    function item(id) {
-        return widget(id) || group(id)
-    }
-
-    function members(groupId) {
-        const target = group(groupId)
-        if (!target) return []
-        return target.members.map(id => widget(id)).filter(entry => entry && isKnownType(entry.type))
-    }
-
     // ---- persistence -------------------------------------------------------
 
     function load() {
         const text = layoutFile.text()
         // The watch reads back every write of our own, and that text is what
         // `config` already holds (the write timer keeps it as fileText).
-        // Parsed, migrated and sanitized again, it bought a revision that
+        // Parsed, migrated and sanitized again, it bought a new config that
         // re-ran every binding on the layout, after every edit. Nothing waits
         // for that read: the one-shots, the built-in profiles and the settling
         // all ran on the config it was written from, and a file this shell
@@ -419,10 +242,8 @@ Singleton {
         if (!loaded) layoutWasEmpty = result.ok && result.blank === true && !unreadableReason.length
         loaded = true
         decideFresh()
-        ensureScreens()
         adoptOnce()
         ensureBuiltinProfiles()
-        revision++
         if (migrated) {
             pendingBackup = text
             backupTimer.restart()
@@ -454,7 +275,6 @@ Singleton {
         config = Logic.sanitize(Logic.seedProfileKeys(config, { "dock.screens": SettingsService.value("dock.screens"),
                                                                 "notch.screens": SettingsService.value("notch.screens") },
                                                       "screensPerProfile"))
-        revision++
         return true
     }
 
@@ -465,7 +285,6 @@ Singleton {
         config = Logic.sanitize(Logic.seedProfileKeys(config, { "display.colorFilter": SettingsService.value("display.colorFilter"),
                                                                 "display.colorFilterOn": SettingsService.value("display.colorFilterOn") },
                                                       "colorFilterPerProfile"))
-        revision++
         return true
     }
 
@@ -474,7 +293,6 @@ Singleton {
     function growLockClock() {
         if (Logic.hasAdopted(config, "lockClockCell")) return false
         config = Logic.sanitize(Logic.growLockClock(config))
-        revision++
         return true
     }
 
@@ -483,14 +301,13 @@ Singleton {
     function seedNotchSize() {
         if (Logic.hasAdopted(config, "notchSizePerProfile")) return false
         config = Logic.sanitize(Logic.seedNotchSize(config, SettingsService.value("notch.size")))
-        revision++
         return true
     }
 
     // The dashboard's "Week and day" card is gone - the dashboard always shows
     // the month now, so the card could only ever draw nothing and leave a hole
     // in the grid. A card the catalogue no longer knows is not removed on load
-    // in general (the dashboard also accepts desktop widgets, and `sanitize`
+    // in general (the dashboard also accepts widgets, and `sanitize`
     // cannot ask the registry), so this one is taken out by name, once.
     function dropAgendaCards() {
         if (Logic.hasAdopted(config, "dashboardAgenda")) return false
@@ -503,7 +320,6 @@ Singleton {
         }
         next.adopted = Logic.withAdopted(next, "dashboardAgenda")
         config = Logic.sanitize(next)
-        revision++
         return true
     }
 
@@ -561,176 +377,36 @@ Singleton {
     property string pendingBackup: ""
     Timer { id: backupTimer; interval: 0; onTriggered: backupFile.setText(root.pendingBackup) }
 
-    // Every edit lands in the desktop of the active profile. The callback gets
-    // that desktop and the whole config, because a few things it may change -
-    // the notch, the dock, the lock screen, the adoption markers - are global.
-    // Those and the desktop are the callback's own copies; everything else is
-    // shared with the config as it was and must not be changed
-    // (LayoutLogic.edit). Each edit used to copy and check the whole layout,
-    // every profile's state and every desktop, and handed a new notch, dock
-    // and bar to every screen for a change to one of them.
-    function mutate(callback) {
-        if (readOnly) return false
-        config = Logic.edit(config, activeProfile, callback)
-        revision++
-        return true
-    }
-
-    // The notch's options are not in the layout file but in settings.json (a
-    // profile keeps them in its state with the rest). They are edited in the
-    // editor, and Ctrl+Z there has to reach them, so an undo step carries them
-    // along.
-    readonly property var notchKeys: ["notch.visibility", "notch.hoverMode", "notch.openDelay", "notch.closeDelay",
-                                      "notch.middleAction", "notch.rightAction", "notch.swipe", "notch.panelOrigin", "notch.accentGlyphs", "notch.reserve",
-                                      "notch.fullscreen", "notch.shape", "notch.size", "notch.collapsedWidth",
-                                      "notch.expandedWidth", "notch.expandedHeight",
-                                      "notch.bodyRadius", "notch.bodyPadding", "notch.dockDuplicates",
-                                      "notch.overviewStyle", "notch.places"]
-    // Every setting an undo step carries along: the notch's options, edited
-    // in the layout editor with an undo within reach. (The control center's
-    // and the dashboard's sizes were carried too while their grips took undo
-    // steps, until round 26.)
-    readonly property var undoKeys: notchKeys
-
-    function notchSnapshot() {
-        const values = {}
-        for (const key of undoKeys) values[key] = SettingsService.value(key)
-        return values
-    }
-
-    // A step keeps only what undo puts back. The profiles' stored states, the
-    // saved notch presets and the one-shot markers are taken from the config
-    // at hand when a step is undone (see undo), and the states - each
-    // profile's settings, notch and lock screen - were a third of every step
-    // with two profiles (10 of 30 KB, 15.10.), more with each profile, thirty
-    // steps deep. The one state undo reads from a step is one the step's own
-    // change took away with the steps kept, and that change hands it to its
-    // step (`states`): removeProfile the removed profile's, resetProfile that
-    // of a built-in one not in use (LayoutLogic.withUndoStates).
-    //
-    // This whole layout is a step of the profile level only
-    // (beginProfileChange). Every other step holds the one desktop an edit can
-    // change and the global surfaces (beginChange, LayoutLogic.undoTarget).
-    function undoConfig() {
-        const kept = Object.assign({}, config)
-        delete kept.notchPresets
-        delete kept.adopted
-        if (!config.profiles) return kept
-        kept.profiles = {}
-        for (const name of Object.keys(config.profiles)) {
-            const profile = Object.assign({}, config.profiles[name])
-            delete profile.state
-            kept.profiles[name] = profile
-        }
-        return kept
-    }
-
-    // A step before an edit: the desktop in use as it is now and the global
-    // surfaces beside it (notch, dock, lock screen) - all an edit can change
-    // (mutate). `settings` are settings this step's change alone takes along,
-    // by path, as they were before it (applyDockPreset;
-    // LayoutLogic.undoSettings).
+    // ---- undo: the dock's steps -----------------------------------------
+    // A step before a change to the dock (a preset, a pin): the dock as it
+    // is now, and `settings` this step's change alone takes along, by path,
+    // as they were before it (applyDockPreset). The one Undo is Settings >
+    // Dock's, offered while the preset's step is still the newest. Until
+    // round 26 every edit of the layout editor took a step - widgets, the
+    // notch and its options, the panels, the profiles - and Ctrl+Z in the
+    // editor took them back.
     function beginChange(settings) {
         if (readOnly) return
-        const step = { config: { notch: config.notch, dock: config.dock, lock: config.lock },
-                       desktop: { profile: activeProfile, value: Logic.desktopPart(activeDesktop()) },
-                       notch: notchSnapshot() }
+        const step = { dock: config.dock }
         if (settings && Object.keys(settings).length) step.settings = settings
-        pushStep(step)
-    }
-
-    // A step before a change to the profiles themselves - one added,
-    // duplicated, renamed, removed or reset: the whole layout (undoConfig).
-    // `states` are the stored states the change takes away, which undo brings
-    // back (LayoutLogic.withUndoStates).
-    function beginProfileChange(states) {
-        if (readOnly) return
-        const step = { config: undoConfig(), notch: notchSnapshot() }
-        if (states) step.states = states
-        pushStep(step)
-    }
-
-    function pushStep(step) {
         const next = undoStack.slice()
         next.push(JSON.stringify(step))
         if (next.length > 30) next.shift()
         undoStack = next
     }
 
-    // Notch options change settings only, so they take an undo step of their
-    // own rather than going through mutate.
-    function changeNotch(key, value) {
-        if (notchKeys.indexOf(key) < 0) return false
-        // The value it has already (the editor's segments re-emit the one they
-        // show): no undo step that undoes nothing.
-        if (JSON.stringify(SettingsService.value(key)) === JSON.stringify(value)) return true
-        beginChange()
-        SettingsService.set(key, value)
-        return true
-    }
-
     function undo() {
         if (!undoStack.length || readOnly) return
         const next = undoStack.slice()
         const step = JSON.parse(next.pop())
-        const before = config
-        // Saved notch presets are not part of an edit: saving, renaming or
-        // deleting one takes no undo step, so undoing the drag before it must
-        // not take the preset with it (or bring a deleted one back).
-        // Nor are the profiles' stored states and the one-shot markers. A
-        // state is what a profile was left with, or what entering a built-in
-        // one applied: Ctrl+Z right after that took the applied state away,
-        // and the next switch stored nothing for it. A marker says a
-        // migration has run, and an older list would run it again. A state
-        // the step's change took away (a removal, a Reset of a built-in one
-        // not in use) comes back from the step, which was handed it. A step
-        // of one desktop holds none of these, and every other profile
-        // stays as it is now (LayoutLogic.undoTarget).
-        const target = Logic.undoTarget(step, before)
-        // Nor are the built-in profiles: a step taken before one was added
-        // must not take it away again.
-        config = Logic.addBuiltinProfiles(Logic.sanitize(target, before),
-                                          builtinProfileNames.map(id => builtinProfiles[id]).filter(data => !!data)).config
-        // The widgets of every monitor the desktop in use has now. The step is
-        // from before whatever was materialized since without a step of its
-        // own - a monitor plugged in - and without this the desktop of that
-        // monitor stayed empty until the next screen change. Returns at once
-        // when nothing is missing.
-        ensureScreens()
-        const restored = Logic.undoSettings(step, undoKeys)
+        setDock(step.dock || Logic.defaultDock())
+        const restored = Logic.undoSettings(step)
         if (Object.keys(restored).length) SettingsService.setAll(restored)
         undoStack = next
-        revision++
         save()
     }
 
-    // ---- profiles and screens ----------------------------------------------
-
-    // The desktop in use gets a widget set for every monitor it has not seen
-    // before: copies of its own widgets kept for any screen, else the
-    // template's (LayoutLogic.screenTemplate). The template ships none, so on
-    // most desktops this only notes the screen as met.
-    function ensureScreens() {
-        if (!loaded) return
-        const target = activeDesktop()
-        // Not FALLBACK or a name still empty (LayoutLogic.realScreen).
-        const missing = Quickshell.screens.map(screen => String(screen.name || ""))
-            .filter(name => Logic.realScreen(name) && target.screens.indexOf(name) < 0)
-        if (!missing.length) return
-        // Materialized in memory; written with the next edit. Only this desktop
-        // is copied; the rest of the layout stays the objects it was.
-        const desktop = JSON.parse(JSON.stringify(Logic.desktopPart(target)))
-        const source = Logic.screenTemplate(desktop, template || {})
-        for (const screen of missing) {
-            const made = Logic.materialize(source, screen, desktop.widgets.map(w => w.id)
-                .concat(desktop.groups.map(g => g.id)), type => WidgetRegistry.type(type) !== null)
-            desktop.widgets = desktop.widgets.concat(made.widgets)
-            desktop.groups = desktop.groups.concat(made.groups)
-            desktop.screens.push(screen)
-        }
-        config = Logic.withDesktop(config, activeProfile, desktop)
-        revision++
-    }
+    // ---- profiles ------------------------------------------------------------
 
     // Where a setting path is kept, as a settings row or section says it
     // (SettingRow, SettingsSection): the same in every profile, or the
@@ -740,13 +416,12 @@ Singleton {
     }
 
     // ---- the profile: the level above --------------------------------------
-    // A profile keeps everything the user sets: its desktop in its own
-    // fields, and the rest in `state` (LayoutLogic.sanitizeProfileState) - every setting
+    // A profile keeps everything the user sets: its control center and
+    // dashboard in its own fields, and the rest in `state` (LayoutLogic.sanitizeProfileState) - every setting
     // that is a profile's (ProfileLogic.isProfileSetting), the notch and the
     // lock screen. The settings and the global notch and lock layouts are
     // what is live; a profile's state is a copy of them, taken when the
-    // profile is left and put back when it is entered. The notch presets stay
-    // global: they are a library to pick from, not a choice.
+    // profile is left and put back when it is entered.
 
     // The state as it is right now, in the form a profile keeps it.
     function currentState() {
@@ -832,7 +507,7 @@ Singleton {
         // backup-<day>. Its copy is of the files this switch has written,
         // which loses nothing: the profile left is in it, with its state.
         if (!shipped) backupToday()
-        // An undo step from the profile left would put its layout back under
+        // An undo step from the profile left would put its dock back under
         // the settings of this one, and the next switch would store that mix
         // as its state. Undo starts again in every profile.
         undoStack = []
@@ -845,7 +520,6 @@ Singleton {
         // it was (LayoutLogic.sanitize with the config it came from).
         config = stored ? Logic.restoreStateLayout(next, stored, config) : Logic.sanitize(next, config)
         const values = stored ? knownValues(profileLeaves(stored.settings)) : {}
-        ensureScreens()
         if (Object.keys(values).length) SettingsService.setAll(values)
         // The monitors' own wallpapers are the profile's (round 22): none for
         // a state stored before they were. A shipped setup names none either,
@@ -853,7 +527,6 @@ Singleton {
         // applied (finishBuiltin clears them again for a reset).
         if (stored) WallpaperService.setScreens(stored.wallpaperScreens || {})
         else if (shipped) WallpaperService.setScreens({})
-        revision++
         save()
         if (shipped) startBuiltin(id, name)
     }
@@ -918,7 +591,6 @@ Singleton {
         next.adopted = Logic.withAdopted(next, "profileState")
         if (action === "current") next.profiles[name].state = currentState()
         config = Logic.sanitize(next)
-        revision++
         save()
         if (action === "shipped") startBuiltin(id, name)
     }
@@ -994,25 +666,14 @@ Singleton {
         return Logic.profileLabel(config, name)
     }
 
-    // A line about a profile's desktop, for the line under its card: how many
-    // widgets it shows. Which surface it showed went with the desktop modes
-    // (round 26): the notch is every profile's.
-    function desktopSummary(name) {
-        const desktop = Logic.desktopOf(config, name)
-        const count = desktop.widgets.filter(widget => widget.visible).length
-        return count ? count + (count === 1 ? " widget" : " widgets") : "No widgets"
-    }
-
     // A profile only ever adds, duplicates, renames, removes or resets.
     //
     // A new profile has no state: entered the first time, it keeps the
     // settings, notch and lock screen in use then (enterProfile).
     function addProfile(label) {
         if (readOnly) return ""
-        beginProfileChange()
         const step = Logic.addProfile(config, label)
         config = step.config
-        revision++
         save()
         return step.name
     }
@@ -1021,7 +682,6 @@ Singleton {
     // set now, any other with the state it was left with.
     function duplicateProfile(name, label) {
         if (readOnly) return ""
-        beginProfileChange()
         // A built-in profile without a state of its own (never entered, or
         // forgotten by Restore) is copied with its shipped setup (round 22),
         // as entering it would have set it up; the one in use as it is now.
@@ -1029,16 +689,13 @@ Singleton {
         const state = shipped ? shipped : name === activeProfile && SettingsService.trusted ? currentState() : null
         const step = Logic.duplicateProfile(config, name, label, state)
         config = step.config
-        revision++
         save()
         return step.name
     }
 
     function renameProfile(name, label) {
         if (readOnly) return false
-        beginProfileChange()
         config = Logic.renameProfile(config, name, label)
-        revision++
         save()
         return true
     }
@@ -1054,23 +711,17 @@ Singleton {
             enterProfile(JSON.parse(JSON.stringify(next)), next.activeProfile)
             return true
         }
-        // Its state leaves with it, and the step is the only way back.
-        const removed = config.profiles[name]
-        const states = {}
-        if (removed && removed.state) states[name] = removed.state
-        beginProfileChange(Object.keys(states).length ? states : null)
+        // Its state leaves with it.
         config = Logic.removeProfile(config, name)
-        revision++
-        ensureScreens()
         save()
         return true
     }
 
-    // Back to the factory state: the template's desktop. Asked for explicitly,
-    // because Default itself gets changed and there was no way back from
-    // that. A built-in profile goes back to the desktop it shipped with, and
-    // not before that has been read: the template in its place would be a
-    // reset to the wrong state.
+    // Back to the factory state: the default control center and dashboard.
+    // Asked for explicitly, because Default itself gets changed and there was
+    // no way back from that. A built-in profile goes back to the ones it
+    // shipped with, and not before those have been read: the defaults in
+    // their place would be a reset to the wrong state.
     //
     // A built-in profile also brings back its shipped state: at once when it
     // is the profile in use (startBuiltin, with its backup), otherwise by
@@ -1086,18 +737,12 @@ Singleton {
         // in flight is refused a second start (startBuiltin), and the reset
         // would bring back the desktop without the rest.
         if (id.length && name === activeProfile && (applyProc.running || builtinApplying.length)) return false
-        // A built-in one not in use forgets its state below, which the steps
-        // do not hold: its step is handed it, so Undo brings back the user's
-        // settings, notch and lock screen with the desktop. And the day's
+        // A built-in one not in use forgets its state below: the day's
         // backup first, as Restore takes one for the same forgetting
         // (applyBuiltin).
-        const dropped = id.length && name !== activeProfile ? Logic.stateOf(config, name) : null
-        if (dropped) backupToday()
-        beginProfileChange(dropped ? { [name]: dropped } : null)
+        if (id.length && name !== activeProfile && Logic.stateOf(config, name)) backupToday()
         config = Logic.resetProfile(config, name, shipped)
         if (id.length && name !== activeProfile) config = Logic.withState(config, name, null)
-        revision++
-        ensureScreens()
         save()
         if (id.length && name === activeProfile) startBuiltin(id, name)
         return true
@@ -1105,7 +750,7 @@ Singleton {
 
     // ---- built-in profiles ---------------------------------------------------
     // Profiles the repository ships, read from config/builtin-profiles/<id>/
-    // the way the notch presets are read from config/notch-presets/. Each one
+    // the way the dock presets are read from config/dock-presets/. Each one
     // is always in the layout file (added once it has loaded), cannot be
     // removed, and resets to what it shipped with. "default" is the Default
     // profile every layout has (adopted, see LayoutLogic.addBuiltinProfiles),
@@ -1144,10 +789,9 @@ Singleton {
     // missing - this runs on every load of the file and as each shipped one
     // and the settings arrive.
     //
-    // On a first start the adopted Default takes the shipped desktop, and the
-    // desktop in use was materialized from the template a moment before: it
-    // is filled in again from the shipped one. Whether it is one is known once the settings have been read too, so
-    // nothing is added before that (decideFresh).
+    // On a first start the adopted Default takes the shipped desktop. Whether
+    // it is one is known once the settings have been read too, so nothing is
+    // added before that (decideFresh).
     function ensureBuiltinProfiles() {
         if (!loaded || readOnly || !freshDecided) return
         const shipped = builtinProfileNames.map(id => builtinProfiles[id]).filter(data => !!data)
@@ -1155,8 +799,6 @@ Singleton {
         const step = Logic.addBuiltinProfiles(config, shipped, freshLayout)
         if (!step.added.length) return
         config = step.config
-        if (freshLayout && step.added.indexOf(activeProfile) >= 0) ensureScreens()
-        revision++
         save()
     }
 
@@ -1175,10 +817,7 @@ Singleton {
         if (!holder.length) return false
         if (holder === activeProfile) return startBuiltin(id, holder)
         backupToday()
-        // No undo step: undo leaves the stored states alone (see undo), so
-        // it would be a step that takes nothing back.
         config = Logic.withState(config, holder, null)
-        revision++
         save()
         return true
     }
@@ -1231,7 +870,6 @@ Singleton {
             // stored nothing and every start applied it again.
             if (!readOnly && SettingsService.trusted && activeProfile === forProfile && waitingForShipped(forProfile)) {
                 config = Logic.withState(config, forProfile, currentState())
-                revision++
                 save()
             }
             return
@@ -1240,10 +878,9 @@ Singleton {
         setBuiltinError(id, "")
         if (!data || readOnly) return
         if (activeProfile !== forProfile) return
-        // No undo step, and the ones there are go: entering a profile is not
-        // an edit (setActiveProfile starts undo again too), and a step from
-        // before the apply would put the old notch and lock screen back under
-        // the shipped settings.
+        // The dock's undo steps go: entering a profile is not an edit
+        // (setActiveProfile starts undo again too), and a step from before
+        // the apply would put the old dock back under the shipped settings.
         undoStack = []
         // The settings this shell knows, in one write.
         const values = knownValues(profileLeaves(data.settings))
@@ -1268,7 +905,6 @@ Singleton {
         // user's changes to it, and the next entry restores those rather than
         // the shipped setup.
         config = Logic.withState(config, activeProfile, currentState())
-        revision++
         save()
         // Only what the script found installed: default-apps.py refuses an id
         // that is not, and that refusal would be the page's error line.
@@ -1307,168 +943,6 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { applyProc.output = text; applyProc.outputDone = true; applyProc.done() } }
         onStarted: { output = ""; outputDone = false; exitCode = -1 }
         onExited: code => { exitCode = code; done() }
-    }
-
-    // ---- editing -----------------------------------------------------------
-
-    function updateItem(id, patch) {
-        return mutate(desktop => {
-            const target = desktop.widgets.find(entry => entry.id === id) || desktop.groups.find(entry => entry.id === id)
-            if (target) Object.assign(target, patch)
-        })
-    }
-
-    function addWidget(screenName, type) {
-        const entry = WidgetRegistry.type(type)
-        // Not the dock's own pieces: an Apps widget on the desktop is empty
-        // while the dock is off, and a start button there opens nothing.
-        if (!entry || !entry.available || entry.dockOnly === true) return ""
-        let createdId = ""
-        mutate(desktop => {
-            const taken = desktop.widgets.map(w => w.id).concat(desktop.groups.map(g => g.id))
-            createdId = Logic.uniqueId(type + "-" + screenName, taken)
-            const widget = Object.assign({ visible: true, scale: 1, group: "", options: entry.options || {} },
-                                         entry.defaults, { id: createdId, type: type, screen: screenName })
-            desktop.widgets.push(widget)
-            if (desktop.screens.indexOf(screenName) < 0) desktop.screens.push(screenName)
-        })
-        return createdId
-    }
-
-    function removeItem(id) {
-        return removeItems([id])
-    }
-
-    // Several at once - the editor's selection - in one edit rather than one
-    // per item.
-    function removeItems(ids) {
-        const list = (Array.isArray(ids) ? ids : []).map(String)
-        if (!list.length) return false
-        return mutate(desktop => {
-            for (const id of list) {
-                const target = desktop.groups.find(entry => entry.id === id)
-                if (target) {
-                    desktop.widgets = desktop.widgets.filter(entry => target.members.indexOf(entry.id) < 0)
-                    desktop.groups = desktop.groups.filter(entry => entry.id !== id)
-                } else {
-                    desktop.widgets = desktop.widgets.filter(entry => entry.id !== id)
-                    for (const entry of desktop.groups) entry.members = entry.members.filter(member => member !== id)
-                }
-            }
-        })
-    }
-
-    function moveToScreen(id, screenName) {
-        return mutate(desktop => {
-            const target = desktop.widgets.find(entry => entry.id === id) || desktop.groups.find(entry => entry.id === id)
-            if (!target) return
-            target.screen = screenName
-            if (target.members)
-                for (const entry of desktop.widgets)
-                    if (target.members.indexOf(entry.id) >= 0) entry.screen = screenName
-            if (desktop.screens.indexOf(screenName) < 0) desktop.screens.push(screenName)
-        })
-    }
-
-    function groupItems(ids) {
-        const widgets = ids.map(id => widget(id)).filter(entry => entry && !entry.group.length)
-        if (widgets.length < 2) return ""
-        let groupId = ""
-        mutate(desktop => {
-            const first = widgets[0]
-            const taken = desktop.widgets.map(w => w.id).concat(desktop.groups.map(g => g.id))
-            groupId = Logic.uniqueId("group-" + first.screen, taken)
-            const sorted = widgets.slice().sort((a, b) => a.x - b.x).map(entry => entry.id)
-            desktop.groups.push({ id: groupId, screen: first.screen, anchorX: first.anchorX, x: first.x, y: first.y,
-                                  scale: 1, style: "capsule", visible: true, members: sorted })
-            for (const entry of desktop.widgets)
-                if (sorted.indexOf(entry.id) >= 0) { entry.group = groupId; entry.screen = first.screen }
-        })
-        return groupId
-    }
-
-    function ungroup(groupId) {
-        return mutate(desktop => {
-            const target = desktop.groups.find(entry => entry.id === groupId)
-            if (!target) return
-            let offset = 0
-            for (const memberId of target.members) {
-                const entry = desktop.widgets.find(item => item.id === memberId)
-                if (!entry) continue
-                entry.group = ""
-                entry.anchorX = target.anchorX
-                entry.x = target.x
-                entry.y = Math.min(1, target.y + offset)
-                offset += 0.06
-            }
-            desktop.groups = desktop.groups.filter(entry => entry.id !== groupId)
-        })
-    }
-
-    function moveMember(groupId, memberId, delta) {
-        return mutate(desktop => {
-            const target = desktop.groups.find(entry => entry.id === groupId)
-            if (!target) return
-            const index = target.members.indexOf(memberId)
-            const next = index + delta
-            if (index < 0 || next < 0 || next >= target.members.length) return
-            target.members.splice(index, 1)
-            target.members.splice(next, 0, memberId)
-        })
-    }
-
-    // A widget window reports on every change of its position or size, and
-    // most of those are the same rectangle again (its position is rebound
-    // when the screen's size changes, its implicit size whenever a child's
-    // does). Everything that reads `placementRects` rebuilds on the signal,
-    // so a report that changes nothing stays out of it - the way the cell
-    // reports below do.
-    function reportRect(screenName, id, rect) {
-        const key = screenName + "/" + id
-        const current = placementRects[key]
-        if (current && rect && current.x === rect.x && current.y === rect.y
-                && current.width === rect.width && current.height === rect.height) return
-        const next = Object.assign({}, placementRects)
-        next[key] = rect
-        placementRects = next
-    }
-
-    // Where the parts of a surface the editor cannot host are on screen, so it
-    // can work on the real thing instead of on a copy of it below. The dock and
-    // the notch are each their own layer surface, and the editor covers both.
-    // Keys: a pill id, `pill#index` for one of its items, `zone:left`,
-    // `notch:<id>` and `notchzone:collapsed`. Reported only while the editor
-    // is open, and dropped when it closes.
-    property var surfaceRects: ({})
-    // The pill the editor has selected, so the real dock can hold that one
-    // still while its neighbours lean.
-    property string editorSelection: ""
-    // The pill the editor is dragging right now, so a test can see that the
-    // drag really started rather than only that the drop landed.
-    property string editorDragging: ""
-    // The id an arrange surface is dragging right now, "" when none is. It is
-    // here rather than in the surface so Escape and the panel's own close path
-    // can see it, and so a test can ask whether a drag is running without a
-    // screenshot (`editor get`).
-    property string arrangeDragging: ""
-
-    function reportSurfaceRect(screenName, key, rect) {
-        const full = screenName + "/" + key
-        const current = surfaceRects[full] || null
-        if (JSON.stringify(current) === JSON.stringify(rect)) return
-        const next = Object.assign({}, surfaceRects)
-        if (rect === null) delete next[full]
-        else next[full] = rect
-        surfaceRects = next
-    }
-
-    function surfaceRect(screenName, key) {
-        return surfaceRects[screenName + "/" + key] || null
-    }
-
-    Connections {
-        target: Quickshell
-        function onScreensChanged() { root.ensureScreens() }
     }
 
     // layout.json is the user's alone (0600), as settings.json is (see
@@ -1521,29 +995,7 @@ Singleton {
         onSaved: Quickshell.execDetached(["chmod", "600", "--", path])
     }
 
-    // The built-in notch presets, read like the profile template.
-    Instantiator {
-        model: root.builtinNotchPresetNames
-        delegate: FileView {
-            required property string modelData
-            path: Quickshell.shellPath("config/notch-presets/" + modelData + ".json")
-            printErrors: false
-            onLoaded: {
-                try {
-                    const preset = Logic.sanitizeNotchPreset(JSON.parse(text()), true)
-                    if (!preset) return
-                    preset.id = modelData
-                    const order = root.builtinNotchPresetNames
-                    root.builtinNotchPresets = root.builtinNotchPresets.filter(item => item.id !== modelData)
-                        .concat([preset]).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-                } catch (error) {
-                    console.warn("buchhwin-shell: notch preset unreadable:", modelData, error)
-                }
-            }
-        }
-    }
-
-    // The dock's presets, read the same way.
+    // The dock's presets (config/dock-presets/), read like the profiles.
     Instantiator {
         model: root.builtinDockPresetNames
         delegate: FileView {
@@ -1565,7 +1017,7 @@ Singleton {
         }
     }
 
-    // The shipped profiles, read once like the notch presets above. Added to
+    // The shipped profiles, read once like the dock presets above. Added to
     // the layout as soon as both this and the layout file are in, whichever
     // comes last. A missing one (a profile not exported yet) is read too, as
     // nothing: the state of the profile in use is settled only once every
@@ -1592,21 +1044,6 @@ Singleton {
                 root.markBuiltinRead(modelData)
             }
             onLoadFailed: root.markBuiltinRead(modelData)
-        }
-    }
-
-    // The factory state (config/profiles/default.json). A new profile and a
-    // Reset are built from it, not from the Default profile.
-    FileView {
-        path: Quickshell.shellPath("config/profiles/default.json")
-        printErrors: false
-        onLoaded: {
-            try {
-                root.template = JSON.parse(text())
-                root.ensureScreens()
-            } catch (error) {
-                console.warn("buchhwin-shell: profile template unreadable:", error)
-            }
         }
     }
 }

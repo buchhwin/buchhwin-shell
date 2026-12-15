@@ -65,14 +65,13 @@ ShellPanel {
     // ---- the clock that travels (round 24) ----------------------------------
     // The header's time is the notch's own clock (ShellPanel.clockItem): it
     // flies in from the notch (or the panel before) and back into it. A click
-    // on it sends the panel back into the open notch (simple look), the time
-    // flying down into its place there.
+    // on it sends the panel back into the open notch, the time flying down
+    // into its place there.
     clockItem: page.length === 0 && !corner ? quickClock : null
     // With the band out (SUPER+R) it goes back into the band instead, as
     // it came out of it (ShellPanel.heldOrigin; the user, 15.12.).
     readonly property bool bandHere: screen !== null && NotchService.bandRect(screen.name) !== null
-    readonly property bool clockReturns: fromNotch && (NotchService.overviewStyle === "simple" || bandHere)
-        && !corner && screen !== null
+    readonly property bool clockReturns: fromNotch && !corner && screen !== null
     function returnToNotch() {
         if (!clockReturns) return
         if (bandHere) { PanelService.close("controlCenter"); return }

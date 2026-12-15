@@ -9,8 +9,8 @@ import qs.shell.widgets
 // above it (shell/startmenu), or the launcher (Settings > Dock > Start
 // button, WidgetRegistry.actionOf) - the registry's action, which the pill
 // runs with the button's place, so the panel comes out of it like any panel
-// out of its pill. `icon` stays the launcher's glyph: the editor's picker and
-// inspector list the type by it.
+// out of its pill. `icon` stays the launcher's glyph: the registry lists the
+// type by it (the layout editor's picker did too, until round 26).
 //
 // While its panel is open out of it on this screen the pill keeps the
 // button's backing (`panelOpen`), as a pressed start button does; with the

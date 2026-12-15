@@ -38,7 +38,6 @@ expect("shell/x/Y.qml", "color: Colors.accentFillHover\ncolor: Colors.accentLine
 expect("shell/x/Y.qml", "// the raw Colors.accent was 1.3:1\n", [], "a comment")
 expect("shell/x/Y.qml", "color: Colors.accent // style: the avatar's disc is the accent itself\n", [],
        "a line that says why")
-expect("shell/editor/EditLayer.qml", "color: Colors.accent\n", [], "the layout editor's chrome")
 expect("shell/lock/LockFace.qml", "color: Colors.accent\n", [], "the lock screen, dark in both themes")
 expect("shell/notch/NotchStrip.qml", "strokeColor: Colors.accent\n", [], "the notch, black in both themes")
 expect("services/CalendarService.qml", "return Logic.eventColor(event, Colors.accent, mode)\n", [],

@@ -11,9 +11,9 @@ ShellRoot {
         T.eq([P.groupFor("emoji"), P.groupFor("startMenu")], ["launcher", "launcher"], "the emoji picker and the start menu are launchers")
         T.eq([P.groupFor("wifiPassword"), P.groupFor("pairing"), P.groupFor("wifi"), P.groupFor("media"), P.groupFor(""), P.groupFor(undefined)],
              ["popups", "popups", "popups", "popups", "popups", "popups"], "dialogs, pill popups and unknown ids share a group")
-        T.eq([P.groupFor("pillBar"), P.groupFor("osd"), P.groupFor("widgets"), P.groupFor("notificationPopups")],
-             ["pillBar", "osd", "widgets", "notificationPopups"], "surface groups")
-        T.eq(P.GROUPS.length, 15, "all groups listed")
+        T.eq([P.groupFor("pillBar"), P.groupFor("osd"), P.groupFor("notificationPopups")],
+             ["pillBar", "osd", "notificationPopups"], "surface groups")
+        T.eq(P.GROUPS.length, 14, "all groups listed")
         T.ok(P.GROUPS.every(key => P.groupFor(key) === key), "every group maps to itself")
 
         T.near(P.effectiveOpacity("controlCenter", -1, 0.74), 0.74, "default follows the global value")

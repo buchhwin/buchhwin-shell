@@ -54,13 +54,6 @@ ShellRoot {
         const rows = Arrange.gridRows(cells, columns)
         return rows > 0 ? rows * Metrics.dashboardGridUnit + (rows - 1) * Metrics.cardGridGap : 0
     }
-    // The body the shipped profile's notch should have: Island's, which the
-    // profile's notch is.
-    FileView {
-        id: islandFile
-        path: Qt.resolvedUrl("../../config/notch-presets/island.json").toString().replace("file://", "")
-        blockLoading: true
-    }
     FileView {
         id: fastfetchFile
         path: Paths.configDir + "/fastfetch.jsonc"
@@ -79,22 +72,26 @@ ShellRoot {
         function onBuiltinApplied(id) { root.appliedSignal = id === "buchhwin" }
     }
 
-    function desktop(widgets) {
-        return { widgets: widgets, groups: [], screens: ["DP-1"] }
+    // A desktop told apart by its control center's tiles (no list: the
+    // default one).
+    function desktop(types) {
+        return { quick: { quick: types.map((type, index) => ({ id: "t-" + type + "-" + index, items: [{ type: type }] })) } }
     }
     // A built-in profile as sanitizeBuiltinProfile hands it to the layout:
     // its desktop beside its id and label.
-    function shippedWith(id, widgets) {
-        return { id: id, label: id === "default" ? "Default" : id, desktop: root.desktop(widgets) }
+    function shippedWith(id, types) {
+        return { id: id, label: id === "default" ? "Default" : id, desktop: root.desktop(types) }
     }
-    // The template (config/profiles/default.json), with a FileView of its
-    // own (pitfall 91).
-    function template() {
-        const view = Qt.createQmlObject('import Quickshell.Io; FileView { blockLoading: true }', root)
-        view.path = Qt.resolvedUrl("../../config/profiles/default.json").toString().replace("file://", "")
-        const data = JSON.parse(view.text())
-        view.destroy()
-        return data
+    // The tiles one profile's desktop shows.
+    function typesOf(config, name) {
+        return L.quickTypes(L.desktopOf(config, name).quick)
+    }
+    // The config with one profile's desktop changed (the layout editor's
+    // `edit` until round 26).
+    function withTiles(config, name, types) {
+        const next = JSON.parse(JSON.stringify(config))
+        next.profiles[name].quick = root.desktop(types).quick
+        return L.sanitize(next)
     }
 
     Component.onCompleted: {
@@ -104,7 +101,8 @@ ShellRoot {
         T.ok(shipped !== null, "the shipped profile reads")
         T.eq(shipped.id, "buchhwin", "under its id")
         T.eq(P.slug(shipped.id), shipped.id, "and the id is a profile name as ProfileLogic makes them")
-        T.ok(raw.modes === undefined && Array.isArray(raw.widgets), "one desktop at the top of the file, no modes")
+        T.ok(raw.modes === undefined && raw.quick !== undefined && raw.dashboard !== undefined,
+             "one desktop at the top of the file, no modes")
         // Round 26: the notch is the only top surface - a desktop carries no
         // mode and no bar of pills any more.
         T.eq([raw.desktopMode, raw.bar, shipped.desktop.desktopMode, shipped.desktop.bar], [undefined, undefined, undefined, undefined],
@@ -135,11 +133,14 @@ ShellRoot {
                  + tallest + " + " + root.dashboardChrome + ")")
             T.eq(profile.settings.appearance.accentFromWallpaper, false,
                  profile.id + ": the accent as measured, not one from a wallpaper another machine does not have")
-            // Widgets are desktop widgets of their own since round 20; a
-            // profile may ship some, but only for any screen ("*") - never a
-            // screen of the machine it was exported on.
-            T.eq([profile.configVersion, profile.groups, profile.screens], [2, [], []], profile.id + " ships flat, without screens")
-            T.ok(profile.widgets.every(widget => widget.screen === "*"), profile.id + "'s widgets are for any screen")
+            // Round 26: no desktop widgets, no notch presets and no arranged
+            // open notch, nor its sizes.
+            T.eq(profile.configVersion, 2, profile.id + " ships flat")
+            T.eq(["widgets", "groups", "screens", "notchPresets"].filter(key => profile[key] !== undefined)
+                     .concat(Object.keys(profile.notch).filter(key => key !== "collapsed"))
+                     .concat(["overviewStyle", "collapsedWidth", "expandedWidth", "expandedHeight"]
+                         .filter(key => profile.settings.notch[key] !== undefined)), [],
+                 profile.id + " ships no desktop widgets, no notch presets and no arranged open notch")
             // Round 24: the quick panel and the dashboard ship at their
             // automatic size (0, measured from their cards); the sizes the
             // user dragged stay theirs.
@@ -173,26 +174,14 @@ ShellRoot {
         T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")
         T.eq(rawNothing.settings.appearance.look, "nothing", "in the Nothing look")
         T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["notch", "click"], "with the notch the user set, opened by a click")
-        T.ok(rawNothing.notch.collapsed.length > 0 && rawNothing.notch.expanded.some(pill => pill.items[0].type === "volumeLevel"),
-             "and its strip and overview")
+        T.ok(rawNothing.notch.collapsed.length > 0, "and its strip")
         T.ok(nothing.dock !== undefined && nothing.dock.pins.length > 0, "it ships its dock")
         T.eq([rawNothing.settings.dock.enabled, rawNothing.settings.dock.visibility], [true, "hidden"], "on, hidden until the edge")
         T.eq(rawNothing.settings.dock.screens, undefined, "never the screens it is on")
         T.eq(rawNothing.wallpaper, { generate: "nothing" }, "its wallpaper drawn on this machine, never a file")
         T.eq(rawNothing.settings.wallpaper.path, "", "so it names no file")
         T.eq(rawNothing.settings.appearance.shellRadius, 25, "and the Nothing look's corners, not the mode's old ones")
-        // A screen a profile has not met gets the profile's own "*" widgets,
-        // not the template's (LayoutLogic.screenTemplate) - none ship now, but
-        // a desktop of one's own may still carry them.
-        const cards = { widgets: [{ type: "clock", screen: "*" }, { type: "date", screen: "*" }] }
-        T.eq(L.screenTemplate(cards, { widgets: [{ type: "weather", screen: "*" }] }).widgets.map(w => w.type),
-             ["clock", "date"], "the profile's cards for a new screen")
-        T.eq(L.screenTemplate({ widgets: [] }, { widgets: [{ type: "clock" }] }).widgets.map(w => w.type), ["clock"],
-             "a profile without them takes the template's")
-        const made = L.materialize(L.screenTemplate(cards, null), "DP-8", [], type => true)
-        T.ok(made.widgets.length === 2 && made.widgets.every(w => w.screen === "DP-8"), "copied onto the screen by name")
-
-        T.eq([rawDefault.desktopMode, root.template().desktopMode], [undefined, undefined], "nor in Default or the template")
+        T.eq(rawDefault.desktopMode, undefined, "nor in Default")
         T.eq(shipped.settings.workspaces.style, "bars", "buchhwin's workspaces are bars by its setting (round 20)")
         T.eq(L.sanitizeBuiltinProfile({ label: "x" }, "x"), null, "a file without its version is nothing to add")
         T.eq(L.sanitizeBuiltinProfile({ label: "x", configVersion: 1 }, "x"), null, "nor is one of version 1")
@@ -218,14 +207,15 @@ ShellRoot {
              {}, "a default app is a desktop id or nothing")
 
         // ---- always there, and only once ---------------------------------------
-        const small = root.shippedWith("buchhwin", [])
+        const small = root.shippedWith("buchhwin", ["wifi", "bluetooth"])
+        const factory = L.quickTypes(L.defaultQuick())
         const fresh = L.sanitize({})
         const once = L.addBuiltinProfiles(fresh, [small])
         T.eq(once.added, ["buchhwin"], "a missing built-in profile is added under its id")
         T.eq(L.profileNames(once.config), ["default", "buchhwin"], "beside the profile that was there")
         T.eq(L.builtinOf(once.config, "buchhwin"), "buchhwin", "marked as the built-in one")
         T.eq(once.config.activeProfile, "default", "adding it does not switch to it")
-        T.eq(L.desktopOf(once.config, "buchhwin").screens, ["DP-1"], "with the desktop it shipped with")
+        T.eq(root.typesOf(once.config, "buchhwin"), ["wifi", "bluetooth"], "with the desktop it shipped with")
         const twice = L.addBuiltinProfiles(once.config, [small])
         T.eq(twice.added, [], "added once, not twice")
         T.eq(L.profileNames(twice.config), ["default", "buchhwin"], "so the file is left as it was")
@@ -238,17 +228,17 @@ ShellRoot {
 
         // A profile the user called "buchhwin" before there was a built-in one.
         const mine = L.sanitize({ activeProfile: "buchhwin", profiles: {
-            buchhwin: Object.assign({ label: "Mine" }, root.desktop([{ id: "clock-a", type: "clock", screen: "DP-1" }])) } })
+            buchhwin: Object.assign({ label: "Mine" }, root.desktop(["audio"])) } })
         const beside = L.addBuiltinProfiles(mine, [small])
         T.eq(beside.added, ["buchhwin-2"], "a user's profile with the same name keeps it; the built-in one takes the next")
         T.eq(L.profileLabel(beside.config, "buchhwin"), "Mine", "the user's profile is not overwritten")
-        T.eq(L.desktopOf(beside.config, "buchhwin").widgets.length, 1, "nor is its desktop")
+        T.eq(root.typesOf(beside.config, "buchhwin"), ["audio"], "nor is its desktop")
         T.eq(L.builtinOf(beside.config, "buchhwin"), "", "and it does not become the built-in one")
         T.eq(L.builtinProfileName(beside.config, "buchhwin"), "buchhwin-2", "the built-in one is found by its mark")
         T.eq(L.addBuiltinProfiles(beside.config, [small]).added, [], "and is not added a third time")
 
         // ---- the Default profile is adopted, not added beside ---------------------
-        const shippedDefault = root.shippedWith("default", [{ id: "clock-s", type: "clock", screen: "DP-1" }])
+        const shippedDefault = root.shippedWith("default", ["dnd"])
         const existing = L.sanitize({ profiles: { default: Object.assign({ label: "Mine" }, root.desktop([]), {
             state: { settings: { appearance: { accent: "#111111" } } } }) } })
         const adopted = L.addBuiltinProfiles(existing, [shippedDefault, small])
@@ -256,21 +246,20 @@ ShellRoot {
         T.eq(L.profileNames(adopted.config), ["default", "buchhwin"], "no default-2")
         T.eq(L.builtinOf(adopted.config, "default"), "default", "Default is marked as the shipped one")
         T.eq(L.profileLabel(adopted.config, "default"), "Mine", "and keeps its label")
-        T.eq([L.desktopOf(adopted.config, "default").screens, L.desktopOf(adopted.config, "default").widgets],
-             [["DP-1"], []], "its desktop")
+        T.eq(root.typesOf(adopted.config, "default"), factory, "its desktop")
         T.eq(L.stateOf(adopted.config, "default").settings.appearance.accent, "#111111", "and its state")
         T.eq(L.addBuiltinProfiles(adopted.config, [shippedDefault]).added, [], "adopted once")
         T.eq(L.profileNames(L.removeProfile(adopted.config, "default")), ["default", "buchhwin"],
              "and from then on not removable")
         const firstStart = L.addBuiltinProfiles(L.sanitize({}), [shippedDefault], true)
         T.eq(firstStart.added, ["default"], "on a first start it is adopted too")
-        T.eq(L.desktopOf(firstStart.config, "default").widgets.map(widget => widget.id), ["clock-s"],
+        T.eq(root.typesOf(firstStart.config, "default"), ["dnd"],
              "and takes the shipped desktop: there is nothing of the user's to keep")
         T.eq(L.profileLabel(firstStart.config, "default"), "Default", "under the label it had")
         const noDefault = L.addBuiltinProfiles(L.sanitize({ activeProfile: "work", profiles: { work: { label: "Work" } } }),
                                                [shippedDefault])
         T.eq(L.profileNames(noDefault.config), ["work", "default"], "without a Default the shipped one is added")
-        T.eq(L.desktopOf(noDefault.config, "default").widgets.length, 1, "with its desktop")
+        T.eq(root.typesOf(noDefault.config, "default"), ["dnd"], "with its desktop")
         T.eq(L.builtinOf(once.config, "default"), "", "without a shipped Default, Default stays the user's profile")
 
         // ---- once per start: what the profile in use gets -------------------------
@@ -296,18 +285,13 @@ ShellRoot {
         T.eq(L.builtinOf(copy.config, copy.name), "", "a duplicate is the user's own profile")
 
         // ---- reset to the shipped state -----------------------------------------
-        const edited = L.edit(once.config, "buchhwin", desk => {
-            desk.widgets = [{ id: "x", type: "clock", screen: "DP-1" }]
-            desk.screens = []
-        })
-        T.eq(L.desktopOf(edited, "buchhwin").widgets.length, 1, "a built-in profile is the user's to change")
+        const edited = root.withTiles(once.config, "buchhwin", ["zoom"])
+        T.eq(root.typesOf(edited, "buchhwin"), ["zoom"], "a built-in profile is the user's to change")
         const back = L.resetProfile(edited, "buchhwin", small.desktop)
-        T.eq([L.desktopOf(back, "buchhwin").widgets, L.desktopOf(back, "buchhwin").screens],
-             [[], ["DP-1"]], "reset brings back the shipped desktop, as it shipped")
+        T.eq(root.typesOf(back, "buchhwin"), ["wifi", "bluetooth"], "reset brings back the shipped desktop, as it shipped")
         T.eq(L.builtinOf(back, "buchhwin"), "buchhwin", "it stays the built-in one")
-        const userReset = L.desktopOf(L.resetProfile(L.edit(edited, "default", desk => { desk.widgets = [{ id: "y", type: "clock", screen: "DP-1" }] }),
-                                                     "default", small.desktop), "default")
-        T.eq([userReset.widgets, userReset.screens], [[], []],
+        const userReset = L.resetProfile(root.withTiles(edited, "default", ["zoom"]), "default", small.desktop)
+        T.eq(root.typesOf(userReset, "default"), factory,
              "a profile of the user's ignores a shipped desktop and starts fresh")
 
         // ---- the settings it writes ---------------------------------------------
@@ -331,16 +315,16 @@ ShellRoot {
              "only ~ and ~/ are this home")
 
         // ---- the global half ----------------------------------------------------
+        // (Until round 26 also the notch presets it shipped.)
         const withPreset = L.sanitize(Object.assign(JSON.parse(JSON.stringify(once.config)), {
-            notchPresets: [{ id: "custom-mine", label: "Mine", layout: L.defaultNotch(), options: {} },
-                           { id: "custom-shared", label: "Old", layout: L.defaultNotch(), options: {} }] }))
+            notchPresets: [{ id: "custom-mine", label: "Mine", layout: L.defaultNotch(), options: {} }] }))
+        T.eq(withPreset.notchPresets, undefined, "notch presets left in a file are dropped as it is read (round 26)")
         const applied = L.applyBuiltinLayout(withPreset, {
             notch: shipped.notch, lock: shipped.lock,
             notchPresets: [{ id: "custom-shared", label: "New", layout: shipped.notch, options: {} }] })
         T.eq(applied.notch, shipped.notch, "the notch is replaced")
         T.eq(applied.lock, shipped.lock, "and the lock screen")
-        T.eq(applied.notchPresets.map(preset => preset.id + ":" + preset.label), ["custom-shared:New", "custom-mine:Mine"],
-             "a shipped preset replaces one of the same id, the user's own stay")
+        T.eq(applied.notchPresets, undefined, "a shipped preset is not taken")
         T.eq(L.profileNames(applied), L.profileNames(withPreset), "and the profiles are untouched")
 
         ready.start()
@@ -369,7 +353,6 @@ ShellRoot {
             // The sandbox's first start: Default in use, with its shipped desktop.
             T.eq([LayoutService.activeProfile, SettingsService.value("appearance.panelOpacity")],
                  ["default", 1], "a first start shows Default's opaque panels")
-            T.eq(L.desktopOf(LayoutService.config, "default").widgets, [], "without widgets")
             // Round 24: the user's workspace style is the default, in the code
             // and in every shipped profile.
             T.eq([SettingsService.defaultOf("workspaces.style")].concat(["default", "buchhwin", "nothing"].map(
@@ -431,16 +414,17 @@ ShellRoot {
             T.ok(fastfetch.indexOf("\"" + expected + "\"") >= 0, "pointing at the logo beside it (" + expected + ")")
             T.eq(LayoutService.undoStack.length, 0, "applying it takes no undo step, and undo starts again")
             // A later edit undone takes the edit back, not a state stored or
-            // a marker set after its step.
-            const notch = LayoutService.notchLayout
+            // a marker set after its step. (A dock pin: the dock is all an
+            // undo step holds since round 26.)
+            const dock = LayoutService.dockLayout
             const before = L.stateOf(LayoutService.config, "default")
-            LayoutService.notchResetLayout()
+            T.eq(LayoutService.dockPin("test-app", 0), true, "a pin is an undo step")
             const marked = JSON.parse(JSON.stringify(L.withState(LayoutService.config, "default",
                 { settings: { appearance: { panelColor: "#0a0a0a" } }, notch: null, lock: null })))
             marked.adopted.push("testMarker")
             LayoutService.config = L.sanitize(marked)
             LayoutService.undo()
-            T.eq(LayoutService.notchLayout, notch, "undo takes the edit back")
+            T.eq(LayoutService.dockLayout, dock, "undo takes the edit back")
             T.eq(L.stateOf(LayoutService.config, "default").settings.appearance.panelColor, "#0a0a0a",
                  "but not a state stored after its step")
             T.ok(L.hasAdopted(LayoutService.config, "testMarker"), "nor a marker set after it")
@@ -538,21 +522,17 @@ ShellRoot {
             LayoutService.config = L.withState(LayoutService.config, "buchhwin",
                                                L.stateOf(LayoutService.config, "default"))
             const customised = L.stateOf(LayoutService.config, "buchhwin")
-            LayoutService.config = L.edit(LayoutService.config, "buchhwin", desk => { desk.widgets = [{ id: "z", type: "clock", screen: "DP-1" }] })
+            T.ok(customised !== null, "a state to forget")
+            LayoutService.config = root.withTiles(LayoutService.config, "buchhwin", ["zoom"])
+            const steps = LayoutService.undoStack.length
             T.eq(LayoutService.resetProfile("buchhwin"), true, "Reset of the built-in profile not in use")
             T.eq(L.stateOf(LayoutService.config, "buchhwin"), null, "forgets its state, so it comes back shipped")
             T.eq(LayoutService.builtinApplying, "", "and applies nothing while it is not in use")
-            T.eq(L.desktopOf(LayoutService.config, "buchhwin").widgets,
-                 LayoutService.builtinProfiles.buchhwin.desktop.widgets, "its desktop is the shipped one")
-            // The steps hold no states, so the Reset hands the one it forgot
-            // to its own: Undo brings it back with the desktop, and the next
-            // entry keeps the user's setup rather than applying the shipped one.
-            const resetStep = JSON.parse(LayoutService.undoStack[LayoutService.undoStack.length - 1])
-            T.eq(Object.keys(resetStep.states || {}), ["buchhwin"], "its step carries that state and no other")
-            LayoutService.undo()
-            T.eq(L.stateOf(LayoutService.config, "buchhwin"), customised, "undo of the Reset brings the state back")
-            T.eq(LayoutService.resetProfile("buchhwin"), true, "and Reset again")
-            T.eq(L.stateOf(LayoutService.config, "buchhwin"), null, "forgets it again")
+            T.eq(L.desktopOf(LayoutService.config, "buchhwin").quick,
+                 LayoutService.builtinProfiles.buchhwin.desktop.quick, "its desktop is the shipped one")
+            // Since round 26 a profile change takes no undo step (the day's
+            // backup holds the forgotten state).
+            T.eq(LayoutService.undoStack.length, steps, "and takes no undo step")
             // The Default profile is the shipped one once its file is there,
             // and the user's own until then.
             if (LayoutService.builtinProfiles["default"] !== undefined)
@@ -637,7 +617,7 @@ ShellRoot {
             T.eq(L.stateOf(LayoutService.config, "buchhwin").settings.appearance.accent, "#0c0d0e",
                  "and keeps what is set as its state")
             T.eq(SettingsService.value("appearance.accent"), "#0c0d0e", "nothing that is set changes")
-            LayoutService.notchResetLayout()
+            LayoutService.dockPin("test-app", 0)
             const cursor = LayoutService.builtinProfiles.buchhwin.settings.appearance.cursorTheme
             LayoutService.finishBuiltin("buchhwin", "buchhwin", 0,
                 '{"ok": true, "apps": {}, "cursor": {"theme": "' + cursor + '", "installed": false}}')

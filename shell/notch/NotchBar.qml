@@ -387,7 +387,7 @@ Variants {
         // Fixed: the types the notch's strip does not show already, nor a
         // taskbar beside it (NotchLogic.barTypes). Each side's content stands
         // in the middle of its half, as the strip pads its lighter side.
-        readonly property var takenTypes: NotchService.collapsedTypes.concat(NotchService.dockDuplicatesOn(screenName, false))
+        readonly property var takenTypes: NotchService.collapsedTypes.concat(NotchService.dockDuplicatesOn(screenName))
         function itemsOf(side) {
             return Logic.barTypes(side, takenTypes).map(type => ({ type: type, display: Logic.barDisplay(type) }))
         }
