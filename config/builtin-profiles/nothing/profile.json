@@ -332,7 +332,6 @@
       "openDelay": 120,
       "closeDelay": 350,
       "middleAction": "controlCenter",
-      "swipe": true,
       "panelOrigin": "notch",
       "accentGlyphs": "off",
       "rightAction": "mediaPopup",

@@ -481,6 +481,25 @@ Singleton {
     readonly property int notchSimpleRule: 240
     readonly property int notchSimpleCover: 56
     readonly property int notchSimpleSide: spaceMd
+    // The open notch's pages (round 26): one size for every page, so paging
+    // never changes the shape - as wide as the simple overview was, and as
+    // tall as the month with its six weeks needs. The dots that say which
+    // page shows (the shown one a short bar), the media page's cover, the
+    // pages' round buttons (the play button larger), a day of the month, a
+    // day of the forecast, a meter's bar, the system page's column of second
+    // figures beside its bars and its right-hand column.
+    readonly property int notchPageWidth: notchSimpleWidth
+    readonly property int notchPageHeight: 236
+    readonly property int notchPageDot: 5
+    readonly property int notchPageDotLong: 14
+    readonly property int notchPageCover: 112
+    readonly property int notchPageButton: 34
+    readonly property int notchPageButtonLarge: 46
+    readonly property int notchPageDay: 26
+    readonly property int notchPageForecastDay: 78
+    readonly property int notchPageMeter: 8
+    readonly property int notchPageStatExtra: 84
+    readonly property int notchPageStatSide: 184
     readonly property int notchWideWidth: 700
     // The widest the open notch may be, and therefore the width the surface
     // must be able to hold (until round 26 the widest the arranged overview

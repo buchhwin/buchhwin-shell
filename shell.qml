@@ -1185,7 +1185,6 @@ ShellRoot {
                 return number !== null && step("notch." + key, number)
             }
             if (key === "reserve") return step("notch.reserve", value === "true")
-            if (key === "swipe") return step("notch.swipe", value === "true")
             // The form (notch or pill).
             if (key === "shape") return step("notch.shape", value)
             return false
@@ -1212,7 +1211,20 @@ ShellRoot {
             if (!Quickshell.screens.some(item => item.name === screen)) return false
             return NotchService.setBar(screen, on)
         }
-        // Mode, settings and per screen what is shown (row ids and sizes, no titles).
+        // A page of the open notch (round 26: start, media, weather,
+        // calendar, timer, system), on the focused screen's or else the one
+        // open: false while none is open, and for a page it does not page
+        // through (switched off, or nothing to show).
+        function page(name: string): bool {
+            const screen = PanelService.focusedScreen()
+            const focused = screen ? screen.name : ""
+            const state = NotchService.states[focused] || null
+            const open = state && state.expanded ? focused
+                : Object.keys(NotchService.states).find(key => NotchService.states[key] && NotchService.states[key].expanded) || ""
+            return open.length > 0 && NotchService.showPage(open, name)
+        }
+        // Mode, settings and per screen what is shown (row ids and sizes, no
+        // titles; the open notch's page and the pages it pages through).
         function get(): string { return NotchService.describe() }
     }
 

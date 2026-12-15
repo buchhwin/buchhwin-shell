@@ -124,16 +124,17 @@ Singleton {
             // The middle and the right button on the collapsed notch
             // (NotchLogic.BUTTON_ACTIONS); the left one opens the overview.
             "middleAction": "none",
-            // A scroll or swipe over the collapsed notch moves between the
-            // date, the strip and what is playing (NotchLogic.swipeSettle).
-            "swipe": true,
+            // The open notch's pages switched off, one comma-string of their
+            // names ("weather,system"; NotchLogic.PAGES, Start never). Empty
+            // is every page, and a page added later is on.
+            "hiddenPages": "",
             // Where a panel opens in notch mode: below the notch, or out of
             // it - glued to the top edge with the notch's ears, the notch
             // gone while it is open (ShellPanel `fromNotch`).
             "panelOrigin": "below",
             // The status glyphs (network, Bluetooth, battery, volume …) in
             // the accent instead of the notch's white: nowhere, only in the
-            // overview, or in the strip as well (NotchService.accentGlyphs).
+            // open notch's pages, or in the strip as well (NotchService.accentGlyphs).
             // Glyphs that show a state (charging, low, unread) keep its colour.
             "accentGlyphs": "off",
             "rightAction": "none",

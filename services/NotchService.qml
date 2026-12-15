@@ -34,13 +34,32 @@ Singleton {
     // what they open.
     readonly property string middleAction: NotchLogic.buttonAction(SettingsService.value("notch.middleAction"))
     readonly property string rightAction: NotchLogic.buttonAction(SettingsService.value("notch.rightAction"))
-    readonly property bool swipe: SettingsService.value("notch.swipe") !== false
     // The neutral status glyphs in the accent instead of white: "off",
-    // "overview" or "all" (the strip too). The strip reads its flag; until
-    // round 26 the arranged overview read one for "overview"; a glyph that
-    // shows a state keeps its colour either way.
+    // "overview" (the open notch's pages; until round 26 the arranged
+    // overview) or "all" (the strip too). A glyph that shows a state keeps
+    // its colour either way.
     readonly property string accentGlyphs: NotchLogic.accentGlyphs(SettingsService.value("notch.accentGlyphs"))
     readonly property bool stripGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "strip")
+    readonly property bool pageGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "overview")
+    // ---- the open notch's pages (round 26) ------------------------------
+    // Paged up and down by the wheel or two fingers (Notch.qml, NotchPages):
+    // Start and the pages not switched off in Settings > Bar & notch
+    // (`notch.hiddenPages`, NotchLogic.shownPages). Which page a notch shows
+    // is its own; `showPage` asks the notch of a screen for one (IPC).
+    readonly property string hiddenPagesText: String(SettingsService.value("notch.hiddenPages") || "")
+    readonly property var hiddenPages: NotchLogic.hiddenPages(hiddenPagesText)
+    function setPageShown(name, on) {
+        return SettingsService.set("notch.hiddenPages", NotchLogic.withPage(hiddenPagesText, name, on === true)) !== false
+    }
+    signal pageRequested(string screenName, string page)
+    // The page on the open notch of `screenName`: false while it is closed
+    // or the page is not among those it pages through.
+    function showPage(screenName, page) {
+        const state = states[String(screenName || "")] || null
+        if (!state || !state.expanded || !Array.isArray(state.pages) || state.pages.indexOf(String(page)) < 0) return false
+        pageRequested(String(screenName), String(page))
+        return true
+    }
     // Panels open out of the notch - or the pill - rather than below it
     // (ShellPanel; round 21: the pill too, by the same switch).
     readonly property bool panelsFromNotch: SettingsService.value("notch.panelOrigin") === "notch"
@@ -457,6 +476,7 @@ Singleton {
         for (const screen of Quickshell.screens) covered[screen.name] = HyprlandService.fullscreenReport(screen)
         return JSON.stringify({ reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
                                 openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
+                                hiddenPages: hiddenPages,
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
                                 places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",

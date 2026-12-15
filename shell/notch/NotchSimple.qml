@@ -6,11 +6,16 @@ import qs.services
 import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/DateFormat.js" as DateFormat
+import "../../services/calendar/MeetingLogic.js" as Meeting
 
 // The open notch: one fixed line - the time, large and a little let through,
 // over the date at the left; at the right what is playing with its cover, a
 // hairline, and the workspaces. Nothing to arrange and nothing else in it.
 // (Until round 26 it was one of two looks, beside a grid the user arranged.)
+//
+// Since round 26 it is also the open notch's Start page (NotchPages,
+// `showEvent`): the same line, as tall as every page, and under it the next
+// event of today - what the collapsed notch's date page said until then.
 //
 // Loaded only while the notch is expanded.
 Item {
@@ -34,10 +39,25 @@ Item {
     implicitHeight: line.implicitHeight + Metrics.notchExpandedPadding * 2
     implicitWidth: line.implicitWidth + sidePadding * 2
 
+    // ---- the day's next event (the Start page, round 26) -------------------
+    // A meeting that offers Join now, else the next timed event left today
+    // (NotchLogic.dayEvent), from the copy of today the calendar's hint keeps
+    // (CalendarService.hintToday): asked for while the page shows, sampled
+    // at most once an hour, never the backend held open for it.
+    property bool showEvent: false
+    readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showEvent && CalendarService.enabled }
+    readonly property var dayEvent: {
+        if (!showEvent) return null
+        const remaining = CalendarService.hintToday(root.now)
+        return Logic.dayEvent(remaining, Meeting.nextJoin(remaining, root.now))
+    }
+
     GridLayout {
         id: line
         anchors.fill: parent
         anchors.margins: Metrics.notchExpandedPadding
+        // Above the event's line, which stands at the bottom.
+        anchors.bottomMargin: Metrics.notchExpandedPadding + (eventLine.visible ? eventLine.height + Metrics.spaceMd : 0)
         anchors.leftMargin: root.sidePadding
         anchors.rightMargin: root.sidePadding
         columns: root.vertical ? 1 : 3
@@ -176,6 +196,52 @@ Item {
                     if (item.onDark !== undefined) item.onDark = true
                 }
             }
+        }
+    }
+
+    // The next event: its calendar's colour, when, what - and Join for a
+    // meeting about to start. A click on it turns to the month and the day.
+    RowLayout {
+        id: eventLine
+        visible: root.dayEvent !== null
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: root.sidePadding
+        anchors.rightMargin: root.sidePadding
+        anchors.bottomMargin: Metrics.notchExpandedPadding
+        spacing: Metrics.spaceSm
+        readonly property var event: root.dayEvent ? root.dayEvent.event : null
+        Rectangle {
+            Layout.preferredWidth: Metrics.notchPageDot * 2
+            Layout.preferredHeight: Metrics.notchPageDot * 2
+            radius: width / 2
+            color: eventLine.event ? CalendarService.colorFor(eventLine.event) : Colors.notchAccent
+        }
+        ShellText {
+            text: eventLine.event ? CalendarService.formatRange(eventLine.event) : ""
+            role: "small"
+            color: Colors.notchMutedText
+            font.features: { "tnum": 1 }
+        }
+        ShellText {
+            Layout.fillWidth: true
+            text: eventLine.event ? eventLine.event.title : ""
+            role: "small"
+            color: Colors.notchText
+            elide: Text.ElideRight
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.notch.pageList.indexOf("calendar") >= 0
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.notch.showPage("calendar")
+            }
+        }
+        // Only for a meeting about to start or running (MeetingLogic.soonJoin).
+        MeetingJoinButton {
+            event: root.dayEvent && root.dayEvent.join ? eventLine.event : null
+            now: root.now
+            soon: true
         }
     }
 }

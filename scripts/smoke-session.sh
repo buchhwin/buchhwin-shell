@@ -426,6 +426,36 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$hovered" "$left" "$held" "$clicked" "$hover_readings" "$leave_readings"
       status=1
     fi
+    # The open notch's pages (round 26): it opens on Start, `notch page`
+    # shows each page it lists (each is built as it is shown - a page that
+    # warns does so here, and the log check at the end sees it) and refuses
+    # a name it does not know; closed and opened again it is on Start.
+    notch_page() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.page'; }
+    quickshell ipc --path "$config_path" call notch expand >/dev/null
+    sleep 1
+    first_page=$(notch_page)
+    notch_pages=$(quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.pages | join(" ")')
+    missed=""
+    for name in $notch_pages; do
+      quickshell ipc --path "$config_path" call notch page "$name" >/dev/null
+      sleep 0.6
+      [[ $(notch_page) == "$name" ]] || missed+=" $name"
+    done
+    unknown=$(quickshell ipc --path "$config_path" call notch page nowhere)
+    quickshell ipc --path "$config_path" call notch collapse >/dev/null
+    sleep 0.8
+    quickshell ipc --path "$config_path" call notch expand >/dev/null
+    sleep 1
+    reopened=$(notch_page)
+    quickshell ipc --path "$config_path" call notch collapse >/dev/null
+    sleep 0.8
+    if [[ $first_page == start && $notch_pages == start* && -z $missed && $unknown == false && $reopened == start ]]; then
+      printf 'ok       the open notch shows its pages (%s) and opens on Start again\n' "$notch_pages"
+    else
+      printf 'failed   notch pages (first: %s, pages: %s, not shown:%s, unknown: %s, reopened on: %s)\n' \
+        "$first_page" "$notch_pages" "${missed:- none}" "$unknown" "$reopened"
+      status=1
+    fi
     # Auto-hide: the notch reserves nothing and is gone until the pointer
     # rests on the top edge, then comes in; gone again once the pointer has
     # left it (notch.visibility, RevealLogic). Back to "always" afterwards.

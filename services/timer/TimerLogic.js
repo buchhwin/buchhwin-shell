@@ -214,3 +214,42 @@ function describe(runs, now) {
         kind: item.kind, remaining: Math.max(0, Math.ceil((item.endsAt - Number(now)) / 1000))
     }))
 }
+
+// ---- the stopwatch (round 26, the open notch's timer page) ---------------------
+// Kept in memory only, and nothing ticks for it: { startedAt, elapsed } is
+// when it was last started (ms since the epoch, 0 while it stands) and the
+// time it ran before that. What it reads is worked out from the clock by
+// whoever shows it, as often as that wants.
+function stopwatchRest() {
+    return { startedAt: 0, elapsed: 0 }
+}
+
+function stopwatchRunning(watch) {
+    return !!watch && Number(watch.startedAt) > 0
+}
+
+// The time it has run by `now`, in ms; never less than nothing, should the
+// wall clock step back.
+function stopwatchElapsed(watch, now) {
+    if (!watch) return 0
+    const before = Math.max(0, Number(watch.elapsed) || 0)
+    return stopwatchRunning(watch) ? before + Math.max(0, Number(now) - Number(watch.startedAt)) : before
+}
+
+// Started where it stood, or stopped with what it ran kept.
+function stopwatchToggled(watch, now) {
+    const was = watch || stopwatchRest()
+    if (stopwatchRunning(was)) return { startedAt: 0, elapsed: stopwatchElapsed(was, now) }
+    return { startedAt: Number(now), elapsed: Math.max(0, Number(was.elapsed) || 0) }
+}
+
+// m:ss.t under an hour, h:mm:ss above (tenths no longer matter there).
+function stopwatchText(ms) {
+    const total = Math.max(0, Math.floor(Number(ms) / 100) || 0)
+    const tenths = total % 10
+    const seconds = Math.floor(total / 10)
+    const pad = n => (n < 10 ? "0" : "") + n
+    const hours = Math.floor(seconds / 3600)
+    if (hours > 0) return hours + ":" + pad(Math.floor((seconds % 3600) / 60)) + ":" + pad(seconds % 60)
+    return Math.floor(seconds / 60) + ":" + pad(seconds % 60) + "." + tenths
+}

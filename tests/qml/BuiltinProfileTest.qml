@@ -134,11 +134,11 @@ ShellRoot {
             T.eq(profile.settings.appearance.accentFromWallpaper, false,
                  profile.id + ": the accent as measured, not one from a wallpaper another machine does not have")
             // Round 26: no desktop widgets, no notch presets and no arranged
-            // open notch, nor its sizes.
+            // open notch, nor its sizes, nor the collapsed notch's swipe.
             T.eq(profile.configVersion, 2, profile.id + " ships flat")
             T.eq(["widgets", "groups", "screens", "notchPresets"].filter(key => profile[key] !== undefined)
                      .concat(Object.keys(profile.notch).filter(key => key !== "collapsed"))
-                     .concat(["overviewStyle", "collapsedWidth", "expandedWidth", "expandedHeight"]
+                     .concat(["overviewStyle", "collapsedWidth", "expandedWidth", "expandedHeight", "swipe"]
                          .filter(key => profile.settings.notch[key] !== undefined)), [],
                  profile.id + " ships no desktop widgets, no notch presets and no arranged open notch")
             // Round 24: the quick panel and the dashboard ship at their

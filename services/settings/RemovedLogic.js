@@ -4,7 +4,7 @@
 // picker, screen recording, the session apps and the terminal page's
 // generated prompt and kitty look (round 19), the automatic mode switching
 // (round 20), the rows Settings lost in round 23, the arranged launcher
-// (round 26) - are dropped from
+// and the collapsed notch's swipe (round 26) - are dropped from
 // settings.json and from a profile's stored state as they are read
 // (LayoutLogic.migrateSettings; a stored state also as layout.json is
 // sanitized, LayoutLogic.sanitizeProfileState, so it is written back without
@@ -58,7 +58,10 @@ var REMOVED = ["lock.showAvatar", "notch.clickAction", "notch.displayOsd", "notc
                "launcher.showPinned",
                // Round 26: the notch is no longer arranged or dragged to a
                // size - the open notch is the simple one, as wide as it is.
-               "notch.overviewStyle", "notch.collapsedWidth", "notch.expandedWidth", "notch.expandedHeight"]
+               "notch.overviewStyle", "notch.collapsedWidth", "notch.expandedWidth", "notch.expandedHeight",
+               // Round 26: the collapsed notch's swipe pages are gone - the
+               // open notch is paged instead, one way of paging.
+               "notch.swipe"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

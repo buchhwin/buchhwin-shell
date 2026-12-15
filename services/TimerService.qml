@@ -81,6 +81,16 @@ Singleton {
         save()
     }
 
+    // ---- the stopwatch (round 26) ---------------------------------------------
+    // The open notch's timer page starts, stops and resets it. In memory
+    // only (a restart sets it back), and no clock of its own: the page that
+    // shows it reads the time while it is shown (TimerLogic.stopwatchElapsed).
+    property var stopwatch: Logic.stopwatchRest()
+    readonly property bool stopwatchRunning: Logic.stopwatchRunning(stopwatch)
+    function toggleStopwatch() { stopwatch = Logic.stopwatchToggled(stopwatch, Date.now()) }
+    function resetStopwatch() { stopwatch = Logic.stopwatchRest() }
+    function stopwatchElapsed() { return Logic.stopwatchElapsed(stopwatch, Date.now()) }
+
     function tick() {
         now = Date.now()
         for (const item of Logic.due(runs, now)) finish(item)

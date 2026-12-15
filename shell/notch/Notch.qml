@@ -19,7 +19,8 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // edge of its screen, a pill there; back at the top centre it is what it was
 // (round 25, NotchService.storedPlace, NotchDrag).
 // Hovering or clicking it - as notch.hoverMode says -
-// morphs the shape into the open notch (NotchSimple). The surface is
+// morphs the shape into the open notch (NotchPages: Start, the simple notch,
+// and the pages under it; on a side NotchSimple stacked). The surface is
 // sized for the expanded shape; input only reaches the shape, so clicks next
 // to it go to the windows below. Panels opened by hotkeys appear centred
 // below the collapsed notch (LayoutService.notchRect). It is the one surface
@@ -87,7 +88,6 @@ Variants {
         onBarredChanged: if (barred) {
             hoverExpanded = false
             openTimer.stop()
-            page = 0
             NotchService.collapse(screenName)
         }
         // Dragged: NotchDrag draws it, and this one is not on screen while
@@ -240,53 +240,49 @@ Variants {
             displayOpen = true
             NotificationService.heldPopup = NotificationService.notchPopup
         }
-        // ---- pages: scrolled or swiped to on the collapsed notch -----------
-        // -1 the date and the next event, 0 the strip, +1 what is playing
-        // (only while something is). NotchLogic.swipeSettle decides.
-        property int page: 0
-        property bool swiped: false
-        property real swipePosition: 0
-        readonly property var pages: MprisService.hasPlayer ? [-1, 0, 1] : [-1, 0]
-        onPagesChanged: if (pages.indexOf(page) < 0) page = 0
-        readonly property bool paging: page !== 0 && !expanded && !displaying
-        readonly property var pageContent: page > 0
-            ? { kind: "page", icon: MprisService.artUrl.length ? "" : (MprisService.playing ? Icons.play : Icons.pause),
-                iconSource: MprisService.artUrl, title: MprisService.title, subtitle: MprisService.artist }
-            : page < 0 ? Object.assign({ kind: "page", icon: "\u{f00ed}" }, window.dayPage(WallClock.minute))
-            : null
-        function dayPage(now) {
-            const next = CalendarService.remainingToday(now).find(event => !event.allDay)
-            // A meeting about to start or running (MeetingLogic.soonJoin): the
-            // page says Join, and a click on it joins (below).
-            const meeting = CalendarService.nextJoin(now)
-            const found = meeting ? CalendarService.meetingFor(meeting) : null
-            const page = { title: DateFormat.date(now, SettingsService.locale, "long"),
-                           subtitle: found ? found.label + " \u00b7 " + meeting.title + " \u00b7 " + CalendarService.formatRange(meeting)
-                               : next ? next.title + " \u00b7 " + CalendarService.formatRange(next) : "Nothing else today",
-                           join: meeting }
-            if (found) page.icon = Icons.join
-            return page
+        // ---- the open notch's pages (round 26) ------------------------------
+        // The open notch is paged up and down (NotchPages): Start, and the
+        // pages Settings leaves on that have something to show
+        // (NotchLogic.shownPages). One wheel notch is a page, one touchpad
+        // gesture is a page (NotchLogic.pageScroll); the dots at the edge go
+        // straight to one. Every open starts on Start. Asked only while the
+        // notch is open, and never on a side, whose card is Start alone.
+        // (Until round 26 the collapsed notch had pages of its own, swiped
+        // sideways: the date, the strip, what was playing.)
+        property string page: "start"
+        // 1 when the page shown came from above (the next one), -1 from below.
+        property int pageDirection: 1
+        // Asked while its content is built, the fade out included: a page
+        // left mid-fade turned to Start under it.
+        readonly property var pageList: (wantExpanded || expanded || overviewLoader.active) && !side
+            ? Logic.shownPages(NotchService.hiddenPagesText,
+                               { media: MprisService.hasPlayer || NotchService.mediaPreview, weather: WeatherService.hasData })
+            : ["start"]
+        // A page that leaves while it shows (the player gone) turns to Start.
+        onPageListChanged: if (wantExpanded && pageList.indexOf(page) < 0) showPage("start")
+        function showPage(name) {
+            const to = pageList.indexOf(name)
+            if (to < 0 || name === page) return
+            pageDirection = to > pageList.indexOf(page) ? 1 : -1
+            page = name
         }
-        readonly property CalendarDemand calendarDemand: CalendarDemand { active: window.page < 0 }
-        readonly property real pageWidth: Math.max(collapsedWidth,
-            Math.min(Metrics.notchMaxExpandedWidth, pageLoader.item ? pageLoader.item.implicitWidth : collapsedWidth))
-        Timer {
-            id: swipeSettle
-            interval: Logic.SWIPE.idleMs
-            onTriggered: {
-                window.page = Logic.swipeSettle(window.page, window.swipePosition, window.pages)
-                window.swipePosition = 0
-            }
+        // A wheel or a touchpad over the open notch; not while it is being
+        // moved (NotchService.dragArmed), and the move takes no wheel.
+        property var pageScroll: Logic.pageScrollRest()
+        function scrollPages(event) {
+            const next = Logic.pageScroll(pageScroll, event.pixelDelta.y, event.angleDelta.y, event.phase === Qt.ScrollBegin)
+            pageScroll = next
+            pageScrollSettle.restart()
+            if (next.step !== 0) showPage(Logic.pageAfter(pageList, page, next.step))
         }
-        // Back to the strip a while after the pointer has left a page
-        // (NotchLogic.SWIPE.returnMs); a pointer that comes back keeps it.
-        // Started by the leave and by a page settling after it - the settle
-        // runs 150 ms after the last scroll, which can be past the edge.
-        onPageChanged: if (page !== 0 && !hover.hovered) pageReturn.restart()
         Timer {
-            id: pageReturn
-            interval: Logic.SWIPE.returnMs
-            onTriggered: if (!hover.hovered) window.page = 0
+            id: pageScrollSettle
+            interval: Logic.PAGE_SCROLL.settleMs
+            onTriggered: window.pageScroll = Logic.pageScrollRest()
+        }
+        Connections {
+            target: NotchService
+            function onPageRequested(name, which) { if (name === window.screenName) window.showPage(which) }
         }
 
         // The content's own height, opened or not: a notification in the
@@ -302,10 +298,10 @@ Variants {
         // way while it is open and comes back as the panel shrinks into it.
         readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
             && PanelService.active.length > 0 && PanelService.screen === modelData
-        // Open, showing something, paged, or a panel coming out of it on this
+        // Open, showing something, or a panel coming out of it on this
         // screen (from the moment it opens, not only once it is drawn): the
         // band (NotchBar) goes back into it meanwhile.
-        readonly property bool busy: wantExpanded || expanded || displaying || paging || madeWay
+        readonly property bool busy: wantExpanded || expanded || displaying || madeWay
             || (PanelService.overNotch && PanelService.active.length > 0 && PanelService.screen === modelData)
         property real bodyOpacity: madeWay ? 0 : 1
         // What every drawn part is shown at: made way, slid in, and not while
@@ -341,10 +337,11 @@ Variants {
         readonly property real collapsedWidth: Logic.collapsedWidth(strip.implicitWidth,
             Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
         readonly property real contentHeight: overviewLoader.item ? overviewLoader.item.implicitHeight : NotchService.bodyHeight
-        // The open notch is one fixed line (NotchSimple): its own width, and
-        // as tall as it is, bounded by the surface. (Until round 26 it could
-        // also be a grid the user arranged and dragged to a size of its own.)
-        readonly property int expandedWidth: Metrics.notchSimpleWidth
+        // The open notch is its pages (NotchPages), all of one fixed size:
+        // that width, and as tall as they are, bounded by the surface. (Until
+        // round 26 it could also be a grid the user arranged and dragged to a
+        // size of its own.)
+        readonly property int expandedWidth: Metrics.notchPageWidth
         readonly property real overviewHeight: Math.min(maxBodyHeight, Math.round(contentHeight))
 
         // The floor is the collapsed width the body last came to rest at, not
@@ -357,7 +354,7 @@ Variants {
         // Later, not inside the change: the floor is part of `value`'s own
         // binding, and moving it from its change handler was a binding loop.
         function settleCollapsedWidth() {
-            if (!expanded && !displaying && !paging && Math.abs(bodyWidth.value - collapsedWidth) < 0.5)
+            if (!expanded && !displaying && Math.abs(bodyWidth.value - collapsedWidth) < 0.5)
                 restingCollapsedWidth = collapsedWidth
         }
         Connections {
@@ -377,8 +374,7 @@ Variants {
                          : Math.min(window.collapsedWidth, window.restingCollapsedWidth || window.collapsedWidth, to)
                      to: window.side ? (window.expanded ? window.sideOpenAlong : window.tab.length)
                          : window.expanded ? window.expandedWidth
-                         : window.displaying ? window.displayWidth
-                         : window.paging ? window.pageWidth : window.collapsedWidth }
+                         : window.displaying ? window.displayWidth : window.collapsedWidth }
         // The body may use the whole surface but its bottom margin, so the
         // clamp and the surface can never drift apart.
         readonly property real maxBodyHeight: Metrics.notchSurfaceHeight - Metrics.spaceXl
@@ -444,6 +440,9 @@ Variants {
         onWantExpandedChanged: {
             if (wantExpanded) {
                 collapseTimer.stop()
+                // Every open starts on Start, the clock's page.
+                pageDirection = -1
+                page = "start"
                 expanded = true
                 // Under a panel that goes back into it: all there at once.
                 if (returning) { contentTimer.stop(); contentShown = true }
@@ -490,8 +489,9 @@ Variants {
             return place
         }
         function startClockFlight(direction) {
-            if (!clockTravels || settlesAtOnce || displaying || paging) { clockFlight = 0; return }
-            // An open look not built yet: nothing to fly to.
+            if (!clockTravels || settlesAtOnce || displaying) { clockFlight = 0; return }
+            // An open look not built yet, or a page without the time (only
+            // Start has it): nothing to fly to, the time fades as the rest.
             if (!openClock) { clockFlight = 0; return }
             // Turned round half-way: from where it is now.
             const was = clockFlight !== 0 ? clockFlyer.place() : null
@@ -503,8 +503,8 @@ Variants {
         }
         function stepClockFlight() {
             const out = clockFlight > 0
-            // A display or a page took the strip's place: nothing to land on.
-            if (!out && (displaying || paging)) { clockFlight = 0; return }
+            // A display took the strip's place: nothing to land on.
+            if (!out && displaying) { clockFlight = 0; return }
             if (Flight.landed(bodyWidth.value, out ? expandedWidth : collapsedWidth,
                               out ? overviewLoader.opacity : collapsedContent.opacity))
                 clockFlight = 0
@@ -630,6 +630,8 @@ Variants {
         readonly property var reportState: ({
             shown: active, revealed: revealed, expanded: expanded, content: contentShown,
             rows: overviewLoader.item ? overviewLoader.item.bodyTypes : [],
+            // The open notch's page and the pages it pages through.
+            page: window.page, pages: window.pageList,
             width: Math.round(bodyWidth.to), height: Math.round(bodyHeight.to),
             // The surface's own width and where it starts on the screen. A
             // rectangle the notch reports is in *its* coordinates, so these
@@ -777,7 +779,7 @@ Variants {
         Timer {
             id: openTimer
             interval: NotchService.openDelay
-            onTriggered: if (Logic.hoverMayOpen(hover.hovered, window.swiped, PanelService.active.length > 0, window.holdsHover))
+            onTriggered: if (Logic.hoverMayOpen(hover.hovered, PanelService.active.length > 0, window.holdsHover))
                 window.hoverExpanded = true
         }
         // The click that closes the overview (round 21, the user: not leaving
@@ -1175,20 +1177,17 @@ Variants {
                         // On a revealed notch the pointer holds it; a hidden
                         // one is reached through its strip alone.
                         if (window.revealed) window.armed = true
-                        pageReturn.stop()
                         leaveTimer.stop()
                         // On a side only a click opens it (the user: not
                         // under a pointer that passes while working).
                         if (NotchService.expandOnHover && !window.hoverExpanded && !window.side) openTimer.restart()
                     } else {
                         if (!stripHover.hovered) window.armed = false
-                        window.swiped = false
                         openTimer.stop()
                         // Leaving closes an overview the hover opened (round
                         // 22, the user); one a click opened waits for a click
                         // elsewhere (`catching`).
                         if (window.hoverExpanded && !window.forcedHere) leaveTimer.restart()
-                        if (window.page !== 0) pageReturn.restart()
                     }
                 }
             }
@@ -1205,15 +1204,10 @@ Variants {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: mouse => {
                     if (mouse.button === Qt.LeftButton && window.showingNotification) window.toggleDisplay()
-                    else if (mouse.button === Qt.LeftButton && window.paging && window.page < 0
-                             && window.pageContent && window.pageContent.join)
-                        CalendarService.join(window.pageContent.join)
-                    else if (mouse.button === Qt.LeftButton && window.paging)
-                        window.openPanel(window.page > 0 ? "mediaPopup" : "dashboard")
                     // A notification in the notch goes on a right or middle
                     // click while that button has nothing else to do: a
-                    // critical one has no timer and held the notch - clock,
-                    // strip and pages - until it was dismissed in the centre.
+                    // critical one has no timer and held the notch - clock
+                    // and strip - until it was dismissed in the centre.
                     // It stays in the history, the bell lit.
                     else if (window.showingNotification
                              && ((mouse.button === Qt.RightButton && NotchService.rightAction === "none")
@@ -1233,35 +1227,17 @@ Variants {
                 }
             }
 
-            WheelHandler {
-                enabled: NotchService.swipe && !window.expanded && !window.displaying && !window.side
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    // A hand that scrolls is paging, not resting: the hover
-                    // does not open the overview under it until it leaves.
-                    window.swiped = true
-                    openTimer.stop()
-                    window.swipePosition = Math.max(-1, Math.min(1, window.swipePosition
-                        + Logic.swipeStep(event.pixelDelta.x, event.pixelDelta.y, event.angleDelta.x, event.angleDelta.y)))
-                    swipeSettle.restart()
-                }
-            }
-
-            // A page, in the strip's place: the same row the display uses.
-            Loader {
-                id: pageLoader
-                x: (hitArea.width - width) / 2
-                width: Math.max(0, bodyWidth.value)
-                height: NotchService.bodyHeight
-                clip: true
-                active: window.paging || opacity > 0
-                opacity: window.paging ? 1 : 0
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing } }
-                sourceComponent: NotchDisplayContent {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    content: window.pageContent || ({})
-                }
+            // The open notch's pages, up and down (`scrollPages`). Only the
+            // vertical part of a scroll counts; a press held and moved is
+            // the drag above, which takes no wheel. A MouseArea that takes
+            // no button, under the page (as ScrollFeel's): a WheelHandler
+            // here heard no wheel at all nested (round 26, pitfall 230's
+            // kind), and this one hears both the wheel and the fingers.
+            MouseArea {
+                anchors.fill: parent
+                enabled: window.expanded && !window.side && window.pageList.length > 1 && !NotchService.dragArmed
+                acceptedButtons: Qt.NoButton
+                onWheel: event => window.scrollPages(event)
             }
 
             // The display, in the notch's own place. It fades over the strip
@@ -1290,7 +1266,7 @@ Variants {
                 x: (hitArea.width - width) / 2
                 width: window.collapsedWidth
                 height: NotchService.bodyHeight
-                opacity: window.expanded || window.displaying || window.paging ? 0 : 1
+                opacity: window.expanded || window.displaying ? 0 : 1
                 // Kept laid out while the clock flies back into it: hidden,
                 // the strip's row puts nothing in place, and the clock flew
                 // to where its time was not. Never on a side, whose tab
@@ -1350,8 +1326,10 @@ Variants {
                     sourceComponent: window.side ? sideOverview : simpleOverview
                     Component {
                         id: simpleOverview
-                        NotchSimple {
+                        NotchPages {
                             notch: window
+                            page: window.page
+                            direction: window.pageDirection
                             clockHidden: window.clockFlight !== 0
                             onClockClicked: window.clockToPanel()
                         }

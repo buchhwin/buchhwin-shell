@@ -163,6 +163,12 @@ ShellRoot {
              [null, null, null], "nothing found, or nothing searched")
 
         T.eq(W.privateFileCommand("/c/weather.json").slice(-1), ["/c/weather.json"], "the cache's path is the last argument")
+        // A glyph's colour on the notch's weather page (round 26).
+        T.eq([W.conditionKind(0), W.conditionKind(0, W.condition(0, false).icon), W.conditionKind(3), W.conditionKind(45)],
+             ["sun", "plain", "plain", "plain"], "the sun by day, the moon and clouds plain")
+        T.eq([W.conditionKind(61), W.conditionKind(81), W.conditionKind(56), W.conditionKind(73), W.conditionKind(86),
+              W.conditionKind(95), W.conditionKind(1234)], ["rain", "rain", "rain", "snow", "snow", "storm", "plain"],
+             "rain, snow, a storm, and plain for a code nobody knows")
         // A sandbox cache only: the runner sets one under its own temporary
         // directory, and without it nothing here may run.
         if (cache.indexOf("buchhwin-qmltest") < 0) {

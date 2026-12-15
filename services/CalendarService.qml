@@ -766,9 +766,21 @@ Singleton {
     property var hintEvents: []
     readonly property int hintEveryMs: 3600000
     property bool hintAfterLock: false
+    // The copy stays when the last hint lets go (round 26): the open notch's
+    // Start page asks for it on every open, and a sample per open would start
+    // the backend each time. A demand that comes back within `hintEveryMs`
+    // of the last copy reads that copy and samples when it is due.
+    property real hintTakenAt: 0
     function trackHint() {
         hintTrackers += 1
-        if (hintTrackers === 1) sampleHint()
+        if (hintTrackers !== 1) return
+        const age = Date.now() - hintTakenAt
+        if (hintTakenAt > 0 && age >= 0 && age < hintEveryMs) {
+            hintNext.interval = Math.max(1000, hintEveryMs - age)
+            hintNext.restart()
+        } else {
+            sampleHint()
+        }
     }
     function untrackHint() {
         hintTrackers = Math.max(0, hintTrackers - 1)
@@ -778,7 +790,12 @@ Singleton {
         hintGiveUp.stop()
         sampling = false
         hintAfterLock = false
-        hintEvents = []
+    }
+    // Today's events not over yet, from the copy the hint keeps (the
+    // synthetic ones of `calendar preview` instead while they are shown).
+    function hintToday(now) {
+        const at = now || new Date()
+        return Logic.remainingToday(previewEvents ? Logic.eventsForDay(previewEvents, at) : hintEvents, at)
     }
     function sampleHint() {
         if (hintTrackers === 0 || !enabled || sandboxed || backendBroken) return
@@ -795,6 +812,7 @@ Singleton {
     function takeHint() {
         if (!backendItem || calendarRows.length === 0) return
         hintEvents = todayEvents.concat(backendItem.eventsOn(backendItem.todayCalendar, Logic.addDays(new Date(), 1)))
+        hintTakenAt = Date.now()
     }
     function endSample() {
         hintSettle.stop()
@@ -826,7 +844,10 @@ Singleton {
     Timer {
         id: hintNext
         interval: root.hintEveryMs
-        onTriggered: root.sampleHint()
+        onTriggered: {
+            interval = root.hintEveryMs
+            root.sampleHint()
+        }
     }
     Connections {
         target: root.hintAfterLock ? LockStateService : null

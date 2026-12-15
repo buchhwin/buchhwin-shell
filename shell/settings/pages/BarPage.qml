@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../../services/dock/DockLogic.js" as DockLogic
+import "../../../services/notch/NotchLogic.js" as NotchLogic
 
 // The notch and the workspaces (round 26: the desktop mode and the pill bar
 // went - the notch is the one surface at the top, SUPER+R grows it into a
@@ -65,6 +66,35 @@ ColumnLayout {
             }
         }
         NotchHoverRows { Layout.fillWidth: true }
+        // The open notch's pages (round 26, NotchLogic.PAGES): on or off,
+        // nothing to arrange. Start cannot go - it is where every open begins.
+        SettingRow {
+            id: notchPages
+            Layout.fillWidth: true
+            label: "Pages"
+            hint: "The open notch turns its pages with the wheel or two fingers. Start is always there; a page with nothing to show (no player, no forecast) is left out."
+            readonly property var names: ({ start: "Start", media: "Media", weather: "Weather", calendar: "Calendar",
+                                            timer: "Timer", system: "System" })
+            // A Flow: the six do not fit beside the label, and a row of
+            // them pushed the page wider than its window.
+            Flow {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceSm
+                Repeater {
+                    model: NotchLogic.PAGES
+                    ChipButton {
+                        required property string modelData
+                        compact: true
+                        focusOnTab: true
+                        toggle: true
+                        title: notchPages.names[modelData] || modelData
+                        active: modelData === "start" || NotchService.hiddenPages.indexOf(modelData) < 0
+                        enabledState: modelData !== "start"
+                        onClicked: NotchService.setPageShown(modelData, !active)
+                    }
+                }
+            }
+        }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true

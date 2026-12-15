@@ -459,6 +459,9 @@ Singleton {
     // which is black in both themes; the notch's ink is then its white, as
     // the lock's is (lockAccent; round 22).
     readonly property color notchAccent: Contrast.readable(String(accentFixed ? lookValues.textDark : accent), String(notch), 3)
+    // What the open notch's pages fill with that accent - a level's bar, the
+    // shown page's dot, the play button, today - takes this on it.
+    readonly property color notchAccentText: labelOn(notchAccent)
     // The groove behind a level the notch itself is showing. Not `track`: that
     // one is made to sit on a panel, and on black it disappears.
     readonly property color notchTrack: Qt.rgba(1, 1, 1, 0.22)
@@ -473,6 +476,15 @@ Singleton {
     // The hairline around a floating notch pill, where the look draws one
     // (Looks.pillOutline): transparent otherwise.
     readonly property color notchPillOutline: lookValues.pillOutline === true ? notchTrack : "transparent"
+    // The weather's glyphs on the open notch's weather page, by what the sky
+    // does (WeatherLogic.conditionKind): the sun yellow, rain blue, snow ice,
+    // a storm violet; clouds, fog and a clear night keep the notch's whites.
+    // Not the status colours - sun is no warning - nor the accent. Each keeps
+    // 7:1 or more on the notch's black.
+    readonly property color weatherSun: "#ffd25e"
+    readonly property color weatherRain: "#6cb6ff"
+    readonly property color weatherSnow: "#c4e6ff"
+    readonly property color weatherStorm: "#c39bff"
     readonly property color notchButton: Qt.rgba(1, 1, 1, 0.14)
     readonly property color notchCoverFallback: Qt.rgba(1, 1, 1, 0.1)
 }

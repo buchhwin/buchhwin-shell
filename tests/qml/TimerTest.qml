@@ -17,6 +17,19 @@ ShellRoot {
              [0.5, 0, 1, 0], "how much is left, clamped")
         T.eq([L.label(300), L.label(60), L.label(3600), L.label(7200), L.label(90)],
              ["5 minutes", "1 minute", "1 hour", "2 hours", "90 seconds"], "the duration in words")
+
+        // The stopwatch (round 26): worked out from the clock, nothing ticks.
+        const rest = L.stopwatchRest()
+        T.eq([L.stopwatchRunning(rest), L.stopwatchElapsed(rest, 5000)], [false, 0], "it stands at nothing")
+        const started = L.stopwatchToggled(rest, 1000)
+        T.eq([L.stopwatchRunning(started), L.stopwatchElapsed(started, 4500)], [true, 3500], "started, it counts from the clock")
+        const stopped = L.stopwatchToggled(started, 6000)
+        T.eq([L.stopwatchRunning(stopped), L.stopwatchElapsed(stopped, 99000)], [false, 5000], "stopped, it keeps what it ran")
+        const again = L.stopwatchToggled(stopped, 10000)
+        T.eq([L.stopwatchElapsed(again, 12000), L.stopwatchElapsed(again, 9000)], [7000, 5000],
+             "started again it adds on, and a clock that steps back takes nothing off")
+        T.eq([L.stopwatchText(0), L.stopwatchText(7250), L.stopwatchText(65999), L.stopwatchText(3723400), L.stopwatchText(-3)],
+             ["0:00.0", "0:07.2", "1:05.9", "1:02:03", "0:00.0"], "m:ss.t, h:mm:ss past an hour")
         T.finish("TimerTest")
     }
 }

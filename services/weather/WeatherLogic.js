@@ -107,6 +107,20 @@ function condition(code, isDay) {
     return { label: entry.label, icon: isDay === false ? entry.night : entry.day }
 }
 
+// What the sky does, for a glyph's colour (the open notch's weather page,
+// Colors.weather*): "sun", "rain", "snow", "storm", or "plain" for clouds,
+// fog, a clear night and what is not known. `icon` is the glyph the forecast
+// carries: a clear or mainly clear hour after dark wears the moon, no sun.
+function conditionKind(code, icon) {
+    const entry = conditions[code]
+    if (!entry) return "plain"
+    if (code >= 95) return "storm"
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow"
+    if (code >= 51) return "rain"
+    if (code <= 2) return icon !== undefined && icon === entry.night && entry.night !== entry.day ? "plain" : "sun"
+    return "plain"
+}
+
 function numberAt(list, index) {
     const value = list ? list[index] : undefined
     return typeof value === "number" && isFinite(value) ? value : null

@@ -306,7 +306,6 @@
       "openDelay": 120,
       "closeDelay": 350,
       "middleAction": "none",
-      "swipe": true,
       "panelOrigin": "notch",
       "accentGlyphs": "all",
       "rightAction": "none",

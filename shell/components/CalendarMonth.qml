@@ -17,6 +17,18 @@ ColumnLayout {
     property bool selectable: false
     signal daySelected(date day)
     spacing: Metrics.spaceMd
+    // The surface's inks and the size of a day (round 26: the open notch's
+    // calendar page draws the month on its black, smaller, without the
+    // month's name and its arrows - the page shows this month alone).
+    property bool showHeader: true
+    property int dayHeight: Metrics.controlHeight
+    property string dayRole: "body"
+    property color textColor: Colors.text
+    property color mutedTextColor: Colors.mutedText
+    property color subtleColor: Colors.subtleText
+    property color todayFill: Colors.accentFill
+    property color todayText: Colors.accentFillText
+    property color markColor: Colors.accentLine
 
     function shift(delta) {
         const next = new Date(year, month + delta, 1)
@@ -89,6 +101,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        visible: root.showHeader
         ShellButton { focusOnTab: false; toolTip: "Previous month"; icon: Icons.back; variant: "ghost"; compact: true; onClicked: root.shift(-1) }
         ShellText {
             Layout.fillWidth: true
@@ -127,7 +140,7 @@ ColumnLayout {
     GridLayout {
         Layout.fillWidth: true
         columns: 7
-        rowSpacing: Metrics.spaceXs
+        rowSpacing: root.dayHeight < Metrics.controlHeight ? 0 : Metrics.spaceXs
         columnSpacing: Metrics.spaceXs
 
         Repeater {
@@ -140,7 +153,7 @@ ColumnLayout {
                 // One letter (round 24): the column says which day it is.
                 text: SettingsService.locale.dayName((index + 1) % 7, Locale.NarrowFormat)
                 role: "small"
-                muted: true
+                color: root.mutedTextColor
             }
         }
 
@@ -152,7 +165,7 @@ ColumnLayout {
                 required property var modelData
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                implicitHeight: Metrics.controlHeight
+                implicitHeight: root.dayHeight
                 // A stop for the panel's keys like a ListRow, only where a day
                 // can be chosen: the arrows walk the grid, Return or Space
                 // chooses the day as the click does.
@@ -168,10 +181,10 @@ ColumnLayout {
                 Accessible.onPressAction: if (root.selectable) root.choose(cell, false)
                 Rectangle {
                     anchors.centerIn: parent
-                    width: Metrics.controlHeight
+                    width: root.dayHeight
                     height: width
                     radius: width / 2
-                    color: cell.modelData.today ? Colors.accentFill
+                    color: cell.modelData.today ? root.todayFill
                         : cell.modelData.selected ? Colors.accentSoft
                         : dayMouse.containsMouse ? Colors.hover : "transparent"
                     border.width: cell.modelData.selected && !cell.modelData.today ? Metrics.borderWidth : 0
@@ -180,10 +193,11 @@ ColumnLayout {
                 }
                 ShellText {
                     anchors.centerIn: parent
+                    role: root.dayRole
                     text: cell.modelData.day
                     // A day of the next or last month is still a number to read:
                     // mutedText, not subtleText, which is for marks.
-                    color: cell.modelData.today ? Colors.accentFillText : cell.modelData.inMonth ? Colors.text : Colors.mutedText
+                    color: cell.modelData.today ? root.todayText : cell.modelData.inMonth ? root.textColor : root.mutedTextColor
                 }
                 Rectangle {
                     visible: cell.modelData.hasEvents
@@ -195,9 +209,9 @@ ColumnLayout {
                     radius: width / 2
                     // A mark: the accent's 3:1 line when no calendar names a
                     // colour (the raw teal was 1.2:1 on a light card).
-                    color: cell.modelData.today ? Colors.accentFillText
-                        : !cell.modelData.inMonth ? Colors.subtleText
-                        : cell.modelData.eventColor.length ? cell.modelData.eventColor : Colors.accentLine
+                    color: cell.modelData.today ? root.todayText
+                        : !cell.modelData.inMonth ? root.subtleColor
+                        : cell.modelData.eventColor.length ? cell.modelData.eventColor : root.markColor
                 }
                 MouseArea {
                     id: dayMouse

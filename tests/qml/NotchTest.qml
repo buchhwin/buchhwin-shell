@@ -178,14 +178,43 @@ ShellRoot {
         T.eq([N.hoverMode("click"), N.hoverMode("off"), N.hoverMode("sideways"), N.hoverMode(undefined)],
              ["click", "off", "hover", "hover"], "hover mode validated")
         T.eq([N.hoverOpens("hover"), N.hoverOpens("click"), N.hoverOpens("off")], [true, false, false], "only hover opens on hover")
-        // Swiping the collapsed notch between its pages.
-        T.eq(N.swipeStep(0, 0, 0, -120), 0.35, "a wheel notch down is a third of a page to the right")
-        T.ok(N.swipeStep(0, 0, 0, -240) >= N.SWIPE.threshold, "two notches turn the page")
-        T.eq(N.swipeStep(-60, 5, 0, 0), 0.2, "a touchpad's pixels count whole, the larger axis wins")
-        T.eq([N.swipeSettle(0, 0.6, [-1, 0, 1]), N.swipeSettle(0, -0.6, [-1, 0, 1]), N.swipeSettle(0, 0.4, [-1, 0, 1])],
-             [1, -1, 0], "past 56 % it crosses, short of it it snaps back")
-        T.eq([N.swipeSettle(0, 0.9, [-1, 0]), N.swipeSettle(1, 0.9, [-1, 0, 1]), N.swipeSettle(-1, 0.7, [-1, 0, 1])],
-             [0, 1, 0], "no page past the last, and back to the strip from the side")
+        // ---- the open notch's pages (round 26) ----------------------------
+        T.eq(N.PAGES, ["start", "media", "weather", "calendar", "timer", "system"], "six pages, Start first")
+        T.eq([N.hiddenPages(""), N.hiddenPages(undefined), N.hiddenPages(" system ,start,evil,media")],
+             [[], [], ["media", "system"]], "the pages switched off: known names, never Start, in their order")
+        T.eq([N.withPage("", "weather", false), N.withPage("system", "media", false), N.withPage("media,system", "media", true)],
+             ["weather", "media,system", "system"], "a page switched off and on again")
+        T.eq([N.withPage("media", "start", false), N.withPage("media", "evil", false), N.withPage("media", "media", false)],
+             ["media", "media", "media"], "Start and an unknown page change nothing, nor does switching off twice")
+        T.eq(N.shownPages("", {}), N.PAGES, "all on by default")
+        T.eq(N.shownPages("timer", { media: false, weather: true }), ["start", "weather", "calendar", "system"],
+             "a page switched off or with nothing to show is left out")
+        T.eq(N.shownPages("media,weather,calendar,timer,system", { media: true }), ["start"], "Start stays")
+        const list = ["start", "media", "timer"]
+        T.eq([N.pageAfter(list, "start", 1), N.pageAfter(list, "timer", 1), N.pageAfter(list, "start", -1),
+              N.pageAfter(list, "media", -1), N.pageAfter(list, "weather", 1), N.pageAfter([], "x", 1)],
+             ["media", "timer", "start", "start", "start", "start"], "one on, held at both ends, Start for a page that left")
+        // A wheel notch is a page; a touchpad gesture is one page however long.
+        const wheel = N.pageScroll(N.pageScrollRest(), -15, -120)
+        T.eq([wheel.step, N.pageScroll(N.pageScrollRest(), 15, 120).step], [1, -1], "a notch down is the next page, up the one before")
+        T.eq(N.pageScroll(wheel, -15, -120).step, 0, "a second notch before the settle is the same movement")
+        T.eq(N.pageScroll(N.pageScrollRest(), 0, -120).step, 1, "a wheel with no pixels counts its angle")
+        let fine = N.pageScrollRest()
+        const fineSteps = []
+        for (let i = 0; i < 8; ++i) { fine = N.pageScroll(fine, 0, -15); fineSteps.push(fine.step) }
+        T.eq(fineSteps, [0, 0, 0, 0, 0, 0, 1, 0], "a fine wheel's eighths add up to a notch")
+        let finger = N.pageScrollRest()
+        const fingerSteps = []
+        for (let i = 0; i < 10; ++i) { finger = N.pageScroll(finger, -4, -32); fingerSteps.push(finger.step) }
+        T.eq(fingerSteps, [0, 0, 1, 0, 0, 0, 0, 0, 0, 0], "fingers turn one page past the threshold, and no more in that movement")
+        T.eq(N.pageScroll(finger, -4, -32, true).step, 0, "a new one starts from nothing")
+        T.eq(N.pageScroll(N.pageScrollRest(), 2, 16).step, 0, "a brush of the fingers turns nothing")
+        T.eq(N.pageScroll(N.pageScroll(N.pageScrollRest(), 8, 64), 8, 64).step, -1, "fingers the other way go back")
+        T.eq(N.pageScroll(N.pageScrollRest(), 0, 0).step, 0, "an event without a vertical part does nothing")
+        // Start's line under the day: a meeting to join, else the next timed event.
+        const holiday = { title: "Holiday", allDay: true }, talk = { title: "Talk", allDay: false }, call = { title: "Call" }
+        T.eq([N.dayEvent([holiday, talk], null), N.dayEvent([holiday, talk], call), N.dayEvent([holiday], null), N.dayEvent(undefined, null)],
+             [{ event: talk, join: false }, { event: call, join: true }, null, null], "the meeting first, all-day events never")
         T.eq([N.buttonAction("clipboard"), N.buttonAction("playPause"), N.buttonAction("evil"), N.buttonAction(undefined)],
              ["clipboard", "playPause", "none", "none"], "the middle and right buttons do nothing unless set")
         // ---- hidden until the pointer reaches the edge ----------------------
@@ -201,16 +230,16 @@ ShellRoot {
         // The hover waits for a display: a notification widened the notch
         // under a resting pointer, the overview opened and the notification
         // jumped out into a popup over it.
-        T.eq(N.hoverMayOpen(true, false, false, false), true, "the pointer stayed: the overview opens")
-        T.eq(N.hoverMayOpen(true, false, false, true), false, "not while the notch shows a notification or a level")
-        T.eq([N.hoverMayOpen(false, false, false, false), N.hoverMayOpen(true, true, false, false), N.hoverMayOpen(true, false, true, false)],
-             [false, false, false], "nor once the pointer left, during a swipe, or with a panel up")
+        T.eq(N.hoverMayOpen(true, false, false), true, "the pointer stayed: the overview opens")
+        T.eq(N.hoverMayOpen(true, false, true), false, "not while the notch shows a notification or a level")
+        T.eq([N.hoverMayOpen(false, false, false), N.hoverMayOpen(true, true, false)],
+             [false, false], "nor once the pointer left, or with a panel up")
         T.eq([N.clickResult("hover"), N.clickResult("click"), N.clickResult("off"), N.clickResult("evil")],
              ["expand", "expand", "dashboard", "expand"], "a click opens the overview; the dashboard only where the overview never opens")
         T.eq([N.delay(120, N.OPEN_DELAY), N.delay(-5, N.OPEN_DELAY), N.delay(99999, N.CLOSE_DELAY), N.delay("x", N.CLOSE_DELAY)],
              [120, 0, 2000, 400], "delays clamped, nonsense falls back")
 
-        // Status glyphs in the accent: nowhere, the overview, or the strip too.
+        // Status glyphs in the accent: nowhere, the open notch's pages, or the strip too.
         T.eq(N.ACCENT_GLYPHS, ["off", "overview", "all"], "the three accent-glyph settings")
         T.eq([N.accentGlyphs("all"), N.accentGlyphs("overview"), N.accentGlyphs("evil"), N.accentGlyphs(undefined)],
              ["all", "overview", "off", "off"], "an unknown accent-glyph setting is off")
@@ -343,10 +372,6 @@ ShellRoot {
              "the blocks the strip refuses have no widget file to draw")
         T.ok(WidgetRegistry.type("workspace").icon !== WidgetRegistry.type("quickPanel").icon,
              "the workspaces have a glyph of their own, not the control center's squares")
-
-        // ---- a page turns back ------------------------------------------------
-        T.ok(N.SWIPE.returnMs >= 1000 && N.SWIPE.returnMs > N.SWIPE.idleMs,
-             "a page goes back to the strip a few seconds after the pointer has left")
 
         // Round 22: a collapse tells the notches (an overview the hover
         // opened is theirs alone), and the screens a notch stands on are one

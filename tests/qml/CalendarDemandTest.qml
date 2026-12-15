@@ -64,8 +64,9 @@ ShellRoot {
         T.eq([CalendarService.hintJoin(at(9, 56)), CalendarService.hintJoin(at(9, 40))], [call, null], "Join from five minutes before")
         T.eq(CalendarService.hintJoin(at(15, 10)), null, "an event without a link offers none")
         hint.active = false
-        T.eq([CalendarService.hintTrackers, CalendarService.hintEvents, CalendarService.wanted], [0, [], true],
-             "the last hint gone: its copy goes, the view's cool-down above is the only want left")
+        T.eq([CalendarService.hintTrackers, CalendarService.hintEvents.length, CalendarService.wanted], [0, 2, true],
+             "the last hint gone: its copy stays for the next (round 26), the view's cool-down above is the only want left")
+        T.eq(CalendarService.hintToday(at(14)), [later], "and today's events not over yet read from it (the notch's Start)")
         hint.destroy()
         T.ok(!CalendarService.writesBlocked && CalendarService.writerState === "",
              "outside the real session the writer is never asked for")

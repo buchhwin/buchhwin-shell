@@ -234,15 +234,15 @@ function hoverOpens(mode) {
 }
 
 // Whether the hover's delay may open the overview now: the pointer still on
-// the notch, no swipe in progress, no panel up - and no notification or level
+// the notch, no panel up - and no notification or level
 // on display (`holding`, Notch.qml's holdsHover). Either widens the notch, and
 // a pointer resting near the top found the notch grown under it: the overview
 // opened, took the display away from the notch, and the notification jumped
 // out into a popup of its own over the overview. The pointer that was there
 // first did not ask for the overview; it opens once the display has ended, if
 // the pointer is still there. Unit tested.
-function hoverMayOpen(hovered, swiped, panelsOpen, holding) {
-    return hovered === true && swiped !== true && panelsOpen !== true && holding !== true
+function hoverMayOpen(hovered, panelsOpen, holding) {
+    return hovered === true && panelsOpen !== true && holding !== true
 }
 
 // What a click on the *collapsed* notch does: the overview, or the
@@ -261,37 +261,86 @@ function buttonAction(value) {
     return BUTTON_ACTIONS.indexOf(value) >= 0 ? value : "none"
 }
 
-// ---- swiping the collapsed notch --------------------------------------------
-// A scroll or a two-finger swipe over the collapsed notch moves between its
-// pages: the date on the left (-1), the strip (0), what is playing on the
-// right (+1). Tide-island's numbers for a touchpad: a page is crossed past
-// 56 % of the way, the gesture settles 150 ms after the last event, the
-// larger axis wins and 240 px (times 0.8) is one page. A mouse wheel has no
-// pixels, and Tide's quarter of its angle made a page seven notches; here a
-// notch is 0.35 of a page, so two of them turn it.
-//
-// A page is not where the notch lives: `returnMs` after the pointer has left
-// it, the notch goes back to the strip, as an island does. A short touchpad
-// swipe on the way past the top edge turns a page, and it used to stay there
-// until scrolled back - the time and the workspaces gone, the calendar kept
-// awake for the date page.
-var SWIPE = { threshold: 0.56, idleMs: 150, pagePixels: 240, notchPage: 0.35, returnMs: 8000 }
+// ---- the open notch's pages (round 26) -------------------------------------
+// The open notch is paged vertically: Start (today's overview, the simple
+// notch), what is playing, the weather, the month, the timer and the
+// stopwatch, the system's load. Opening always shows Start. A page can be
+// switched off in Settings > Bar & notch (`notch.hiddenPages`, the pages
+// switched off as one comma-string - the settings file cannot hold a list -
+// so a page added later is on until the user says otherwise); Start cannot.
+// A page with nothing to show (no player, no forecast) is left out of the
+// paging until it has.
+var PAGES = ["start", "media", "weather", "calendar", "timer", "system"]
 
-// One wheel event as a step along the pages: positive is to the right (and
-// down, for a plain mouse wheel, which only has the one axis).
-function swipeStep(pixelX, pixelY, angleX, angleY) {
-    const px = Number(pixelX) || 0, py = Number(pixelY) || 0
-    if (px || py) return (Math.abs(px) >= Math.abs(py) ? -px : -py) * 0.8 / SWIPE.pagePixels
-    const ax = Number(angleX) || 0, ay = Number(angleY) || 0
-    return (Math.abs(ax) >= Math.abs(ay) ? -ax : -ay) / 120 * SWIPE.notchPage
+// The pages switched off, known names only and never Start, in PAGES' order.
+function hiddenPages(text) {
+    const named = String(text === undefined || text === null ? "" : text).split(",").map(part => part.trim())
+    return PAGES.filter(name => name !== "start" && named.indexOf(name) >= 0)
 }
 
-// Where a swipe lands: the next page past the threshold, if there is one,
-// else back where it started.
-function swipeSettle(page, position, pages) {
-    const list = Array.isArray(pages) ? pages : [0]
-    const target = position >= SWIPE.threshold ? page + 1 : position <= -SWIPE.threshold ? page - 1 : page
-    return list.indexOf(target) >= 0 ? target : page
+// The setting with `name` switched on or off; the same text for Start or an
+// unknown name.
+function withPage(text, name, on) {
+    const hidden = hiddenPages(text)
+    if (name === "start" || PAGES.indexOf(name) < 0) return hiddenPages(text).join(",")
+    const next = on === true ? hidden.filter(item => item !== name)
+        : hidden.indexOf(name) >= 0 ? hidden : hidden.concat([name])
+    return PAGES.filter(item => next.indexOf(item) >= 0).join(",")
+}
+
+// The pages to page through, in order: Start, then every page not switched
+// off whose `has[name]` is not false.
+function shownPages(text, has) {
+    const hidden = hiddenPages(text)
+    const data = has || {}
+    return PAGES.filter(name => name === "start" || (hidden.indexOf(name) < 0 && data[name] !== false))
+}
+
+// The page `step` pages on from `page` (1 down, -1 up), held at both ends
+// (a wheel turned on past the last page stays there); Start for a page that
+// is not in the list.
+function pageAfter(pages, page, step) {
+    const list = Array.isArray(pages) && pages.length ? pages : ["start"]
+    const index = list.indexOf(page)
+    if (index < 0) return list[0]
+    return list[Math.max(0, Math.min(list.length - 1, index + (step > 0 ? 1 : step < 0 ? -1 : 0)))]
+}
+
+// One wheel event over the open notch as a page step: one movement, one
+// page. Its first `threshold` px turn the page and the rest of it turns
+// nothing, until it has rested `settleMs` (the caller's timer calls
+// `pageScrollRest`) or a new one begins. On Wayland a mouse wheel's notch
+// and a touchpad's fingers come alike - pixels, the angle eight times them,
+// the device a touchpad either way (probed nested, round 26) - so one rule
+// for both: a notch is 15 px and turns its page at once, a fine wheel adds
+// its eighths up to it, and two fingers turn one page however far they
+// travel. Notches turned faster than the settle are one movement. Down is
+// the next page, as a list scrolls. `state` is { amount, used }; the answer
+// is the next state and its `step` (-1, 0 or 1).
+var PAGE_SCROLL = { threshold: 12, settleMs: 150 }
+
+function pageScroll(state, pixelY, angleY, begins) {
+    const was = begins === true ? pageScrollRest() : (state || pageScrollRest())
+    const pixels = (Number(angleY) || 0) / 8 || Number(pixelY) || 0
+    if (!pixels) return { amount: was.amount, used: was.used, step: 0 }
+    if (was.used) return { amount: 0, used: true, step: 0 }
+    const amount = was.amount - pixels
+    if (Math.abs(amount) < PAGE_SCROLL.threshold) return { amount: amount, used: false, step: 0 }
+    return { amount: 0, used: true, step: amount > 0 ? 1 : -1 }
+}
+
+function pageScrollRest() {
+    return { amount: 0, used: false, step: 0 }
+}
+
+// What Start's line under the day says (what the collapsed notch's date page
+// said until round 26): a meeting that offers Join now (`meeting`, from
+// MeetingLogic.nextJoin) first, else the next timed event left today
+// (`remaining`, today's events not yet over), else nothing.
+function dayEvent(remaining, meeting) {
+    if (meeting) return { event: meeting, join: true }
+    const next = (Array.isArray(remaining) ? remaining : []).find(event => event && !event.allDay)
+    return next ? { event: next, join: false } : null
 }
 
 function delay(value, range) {
@@ -323,17 +372,20 @@ function optionNumber(key, value) {
 
 // ---- status glyphs in the accent ---------------------------------------------
 // notch.accentGlyphs: the neutral status glyphs (network, Bluetooth, battery,
-// volume, the bell) in the accent instead of the notch's white - nowhere, only
-// in the hover overview, or on the collapsed strip as well. Only the neutral
-// ink: a glyph that shows a state (charging, low, unread, a warning) keeps its
-// own colour wherever this says, because that colour is the message.
+// volume, the bell, the system page's meters) in the accent instead of the
+// notch's white - nowhere, only in the open notch ("overview": its pages, since
+// round 26; until then the arranged overview), or on the collapsed strip as
+// well. Only the neutral ink: a glyph that shows a state (charging, low,
+// unread, a warning) keeps its own colour wherever this says, because that
+// colour is the message.
 var ACCENT_GLYPHS = ["off", "overview", "all"]
 
 function accentGlyphs(value) {
     return ACCENT_GLYPHS.indexOf(value) >= 0 ? value : "off"
 }
 
-// Whether the glyphs in `where` ("overview" or "strip") take the accent.
+// Whether the glyphs in `where` ("overview", the open notch's pages, or
+// "strip") take the accent.
 function glyphsInAccent(setting, where) {
     const value = accentGlyphs(setting)
     if (where === "overview") return value === "overview" || value === "all"
