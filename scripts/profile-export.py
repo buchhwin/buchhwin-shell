@@ -115,10 +115,15 @@ PERSONAL = {"launcher.searchUrl"}
 CITRIX = re.compile(r"Citrix_")
 # The fields of a layout profile that are its desktop (LayoutLogic.DESKTOP_KEYS),
 # written at the top of profile.json as they are at the top of the profile.
-DESKTOP = ("widgets", "groups", "screens", "desktopMode", "bar", "quick", "dashboard", "launcher")
+DESKTOP = ("widgets", "groups", "screens", "quick", "dashboard", "launcher")
 # The version of profile.json's own shape: 2 since the desktop is flat
-# (round 20); 1 carried five modes of it.
+# (round 20); 1 carried five modes of it. (LayoutLogic.BUILTIN_PROFILE_VERSION)
 PROFILE_VERSION = 2
+# The layout.json version this export reads (config/migrations/Migrations.js
+# CURRENT_VERSION): an older file still carries what the shell migrates away
+# the next time it starts - five modes per profile before v4, the desktop
+# mode and the bar before v5.
+LAYOUT_VERSION = 5
 
 COORDINATE = re.compile(r"[-+]?\d{1,3}\.\d{3,}\s*[,;]\s*[-+]?\d{1,3}\.\d{3,}")
 # The shape the shell and Open-Meteo store a place in - a number under a "lat"
@@ -266,10 +271,12 @@ def main(argv=None):
     if not isinstance(source, dict):
         print(json.dumps({"ok": False, "error": "no profile %r in layout.json" % name}))
         return 1
-    # A layout from before v4 still keeps five modes per profile: the shell
-    # migrates it the next time it starts (config/migrations/v3_to_v4.js).
-    if not isinstance(source.get("desktopMode"), str):
-        print(json.dumps({"ok": False, "error": "layout.json is from before v4: start the shell once to migrate it"}))
+    # A layout from an older shell: the shell migrates it the next time it
+    # starts (config/migrations/).
+    version = layout.get("configVersion")
+    if not isinstance(version, int) or isinstance(version, bool) or version < LAYOUT_VERSION:
+        print(json.dumps({"ok": False, "error": "layout.json is from before v%d: start the shell once to migrate it"
+                                                % LAYOUT_VERSION}))
         return 1
     # The settings, notch and lock screen in use belong to the active profile;
     # any other keeps its own in its state.

@@ -75,9 +75,9 @@ Item {
         return result
     }
     // Which lines are there, as their own conditions rather than read back
-    // from `visible`: that is false under any hidden parent too, and the bar
-    // hides its content while a fullscreen window covers it (PillBar) - the
-    // clock's size then shrank behind the hidden bar and its pill sprang
+    // from `visible`: that is false under any hidden parent too, and the
+    // notch hides its content while a fullscreen window covers it - the
+    // clock's size then shrank behind the hidden surface and its pill sprang
     // back to width on the way out of fullscreen.
     readonly property bool indicatorsShown: indicators.length > 0 || joinEvent !== null
     readonly property bool detailShown: sizeClass !== "small" || detail.opacity > 0

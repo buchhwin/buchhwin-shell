@@ -111,7 +111,7 @@ Singleton {
             // (ProfileLogic.GLOBAL_SETTINGS), like the weather's place.
             "worldClocks": ""
         },
-        // Desktop mode "notch" (shell/notch): exclusive zone, fullscreen and hover.
+        // The notch (shell/notch): exclusive zone, fullscreen and hover.
         "notch": {
             // Windows keep out of the notch's band (an exclusive zone).
             "reserve": true,

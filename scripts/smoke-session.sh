@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(desktop editor welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth kdeConnect fingerprint drives accounts updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays bar notch timer audio osd profile dock startMenu zoom colorFilter window dropdown passthrough citrix widgets health)
+expected_targets=(editor welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth kdeConnect fingerprint drives accounts updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd profile dock startMenu zoom colorFilter window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -369,11 +369,9 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       printf 'skip     keys (tool cannot build)\n'
       skipped=1
     fi
-    # Notch mode: hovering the notch expands it and leaving closes it again;
-    # one opened by IPC (as a click opens it) stays until a click elsewhere
+    # The notch: hovering it expands it and leaving closes it again; one
+    # opened by IPC (as a click opens it) stays until a click elsewhere
     # (round 22: hover closes on leave, a click-opened one holds a focus grab).
-    previous_mode=$(quickshell ipc --path "$config_path" call bar get | jq -r '.mode')
-    quickshell ipc --path "$config_path" call bar setMode notch >/dev/null
     # Until the notch on the test output says it is there: a fixed 0.6 s was
     # usually enough and sometimes not, and a pointer that arrives before the
     # surface does hovers nothing - a failure of the test, not of the notch.
@@ -575,7 +573,6 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         status=1
       fi
     fi
-    quickshell ipc --path "$config_path" call bar setMode "$previous_mode" >/dev/null
   fi
 fi
 

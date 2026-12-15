@@ -10,7 +10,9 @@ import "../../services/LayoutLogic.js" as L
 // That file was taken for a layout of the user's, migrated into a Default
 // with desktopMode "none", and the first login on a fresh Fedora had no bar,
 // no notch and none of the shipped Default (round 24's VM). It is a first
-// start: the shipped Default, exactly, as with no file at all.
+// start: the shipped Default, exactly, as with no file at all. (Since round
+// 26 there is no desktop mode: the notch is always there, and the file is
+// written as v5 without one.)
 ShellRoot {
     id: root
     property int waits: 0
@@ -48,13 +50,14 @@ ShellRoot {
             const desktop = L.desktopOf(LayoutService.config, home)
             T.ok(shipped !== undefined, "the shipped Default was read")
             if (shipped !== undefined) {
-                T.eq([desktop.desktopMode, desktop.bar, desktop.quick],
-                     [shipped.desktop.desktopMode, shipped.desktop.bar, shipped.desktop.quick],
+                T.eq([desktop.widgets, desktop.quick, desktop.dashboard],
+                     [shipped.desktop.widgets, shipped.desktop.quick, shipped.desktop.dashboard],
                      "with the shipped desktop")
                 T.eq(SettingsService.value("appearance.accent"), shipped.settings.appearance.accent,
                      "and its shipped setup")
             }
-            T.eq(desktop.desktopMode, "notch", "the notch, not \"none\"")
+            T.eq([LayoutService.config.configVersion, desktop.desktopMode, desktop.bar], [5, undefined, undefined],
+                 "a v5 layout, with no desktop mode left to be \"none\"")
             T.finish("FreshInstallTest")
         }
     }

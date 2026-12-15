@@ -9,8 +9,8 @@ import "../../services/origin/OriginLogic.js" as Origin
 import "../../services/notifications/NotificationLogic.js" as Logic
 import "../components/PanelPlaceLogic.js" as Place
 
-// Up to three popups directly below the clock on the focused monitor - or out
-// of the notch, when there is one: a notification belongs to the notch, and
+// Up to three popups out of the notch on the focused monitor, or in its
+// top-right corner when that screen shows none: a notification belongs to the notch, and
 // that is what a notch is for. With a fullscreen window on the focused
 // monitor and another one free, on that one instead
 // (NotificationService.popupScreenName).
@@ -19,60 +19,39 @@ PanelWindow {
     readonly property var targetScreen: NotificationService.popupScreenName.length
         ? (Quickshell.screens.find(item => item.name === NotificationService.popupScreenName) || PanelService.focusedScreen())
         : PanelService.focusedScreen()
-    readonly property var clockRect: LayoutService.clockRect(targetScreen ? targetScreen.name : "")
-    readonly property bool clockOnRight: clockRect !== null && targetScreen !== null && clockRect.x > targetScreen.width / 2
-    readonly property real barBottom: LayoutService.barBottom(targetScreen ? targetScreen.name : "")
-    // The collapsed notch on this screen, or null: another desktop mode, or a
-    // notch hidden behind a fullscreen window, reports none and the popups go
-    // back to the corner they have always used.
     readonly property string screenName: targetScreen ? targetScreen.name : ""
-    // What they come out of: the notch, or - in bar mode - the notification
-    // widget they belong to, or the bar's end when that widget is not on it.
-    readonly property string barEdge: LayoutService.barEdge(screenName)
-    readonly property bool barAtBottom: barEdge === "bottom"
-    readonly property bool barVertical: barEdge === "left" || barEdge === "right"
-    // Where the bar says notifications open. "widget" is what it always did -
-    // out of the notification pill when there is one, out of the bar's end
-    // when there is not - and the other three pin them to a place regardless.
-    // Separate from the panels' own spot on purpose: wanting the control
-    // center under your hand and the notifications out of the way is one
-    // wish, not two conflicting ones.
-    readonly property string spot: LayoutService.barNotificationSpot()
-    readonly property var barPlace: Origin.barSpot(LayoutService.barBottom(screenName),
-                          targetScreen ? targetScreen.width : 0,
-                          spot === "widget" ? "end" : spot, Metrics.screenMargin,
-                          barEdge, targetScreen ? targetScreen.height : 0)
-    readonly property var notch: Origin.notchBody(LayoutService.notchRect(screenName), NotchService.states[screenName])
-        || (spot === "widget" ? LayoutService.barItemRect(screenName, "notificationIndicator") : null)
-        || barPlace
-    // Downwards from a top edge, upwards from a bottom one, sideways from a
-    // bar that runs down the screen: the stack grows away from the thing it
-    // came out of in every case.
-    readonly property var fromNotch: barVertical
+    // The collapsed notch on this screen, or null: a notch hidden behind a
+    // fullscreen window, or a screen notch.screens leaves out, reports none
+    // and the popups go back to the corner they have always used.
+    readonly property var clockRect: LayoutService.notchRect(screenName)
+    readonly property bool clockOnRight: clockRect !== null && targetScreen !== null && clockRect.x > targetScreen.width / 2
+    readonly property real notchInset: LayoutService.notchInset(screenName)
+    // The edge the notch stands on: the top, or a side it was dragged to.
+    readonly property string notchEdge: LayoutService.notchEdge(screenName)
+    readonly property bool notchVertical: notchEdge === "left" || notchEdge === "right"
+    readonly property var notch: Origin.notchBody(clockRect, NotchService.states[screenName])
+    // Downwards from the top edge, sideways from a notch on a side: the stack
+    // grows away from the thing it came out of.
+    readonly property var fromNotch: notchVertical
         ? Origin.beside(notch, Metrics.notificationWidth, window.implicitHeight,
                         targetScreen ? targetScreen.width : 0,
                         targetScreen ? targetScreen.height : 0,
-                        Metrics.screenMargin, Metrics.spaceSm, barEdge === "right")
-        : barAtBottom
-        ? Origin.above(notch, Metrics.notificationWidth, window.implicitHeight,
-                       targetScreen ? targetScreen.width : 0,
-                       Metrics.screenMargin, Metrics.spaceSm)
+                        Metrics.screenMargin, Metrics.spaceSm, notchEdge === "right")
         : Origin.under(notch, Metrics.notificationWidth,
                        targetScreen ? targetScreen.width : 0,
                        Metrics.screenMargin, Metrics.spaceSm)
     // The corner they have always used, when there is no notch to come out of.
     readonly property real cornerTop: Math.max(
         clockOnRight ? clockRect.y + clockRect.height + Metrics.spaceSm : Metrics.screenMargin,
-        // A bar on a side takes nothing off the top, so it must not be
+        // A notch on a side takes nothing off the top, so it must not be
         // subtracted from it.
-        !barAtBottom && !barVertical && window.barBottom >= 0 ? window.barBottom + Metrics.spaceSm : 0)
+        !notchVertical && window.notchInset >= 0 ? window.notchInset + Metrics.spaceSm : 0)
     readonly property var settled: fromNotch !== null ? fromNotch
         : Origin.atTopRight(Metrics.notificationWidth, targetScreen ? targetScreen.width : 0,
                             cornerTop, Metrics.screenMargin)
-    // The dock beyond the bar, or beside the corner: the stack stands clear
-    // of it rather than over it - a bottom bar's popups came up right where
-    // the dock stands beyond it, and the corner ones covered a right dock
-    // (the OSD already did this). Read only while the
+    // The dock beside the corner: the stack stands clear of it rather than
+    // over it - the corner ones covered a right dock (the OSD already did
+    // this). Read only while the
     // dock is on, so a popup never starts the dock's service (pitfall 101).
     readonly property var dockState: SettingsService.value("dock.enabled") === true
         ? Object.assign({ position: DockService.position, shown: DockService.shownOn[screenName] === true,
@@ -82,7 +61,7 @@ PanelWindow {
         : null
     readonly property var place: Place.clearOfDock(settled, Metrics.notificationWidth, window.implicitHeight,
         targetScreen ? targetScreen.width : 0, targetScreen ? targetScreen.height : 0,
-        dockState, barEdge, barBottom, Metrics.spaceSm)
+        dockState, notchEdge, notchInset, Metrics.spaceSm)
 
     // The notch can be the display itself, and then the newest popup appears
     // *in* it and this stack stays away. Only the newest: the notch is a strip

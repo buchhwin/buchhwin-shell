@@ -5,7 +5,7 @@ import qs.services
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings' bar and notch preview (round 20) over the sandboxed LayoutService:
+// Settings' notch preview (round 20) over the sandboxed LayoutService:
 // it shows what the layout holds, and its remove, add and move are the
 // layout's own calls - each one undo step, undone by one undo. Under the lock
 // screen's shell id like EditorCardTest (no notification server asked for).
@@ -16,9 +16,8 @@ ShellRoot {
     FloatingWindow {
         implicitWidth: 900
         implicitHeight: 700
-        LayoutPreview { id: strip; width: 860; target: "notch"; zone: "collapsed" }
-        LayoutPreview { id: overview; y: 300; width: 860; target: "notch"; zone: "expanded" }
-        LayoutPreview { id: bar; y: 600; width: 860; target: "bar" }
+        LayoutPreview { id: strip; width: 860; zone: "collapsed" }
+        LayoutPreview { id: overview; y: 300; width: 860; zone: "expanded" }
     }
 
     Timer {
@@ -34,8 +33,6 @@ ShellRoot {
             const ids = list => list.map(item => item.id)
             T.eq(ids(strip.items), ids(NotchService.collapsedItems), "the strip shows the notch's collapsed items, in order")
             T.eq(ids(overview.items), ids(NotchService.expandedItems), "the overview shows the expanded ones")
-            const pills = LayoutService.zones.reduce((all, zone) => all.concat(LayoutService.bar[zone] || []), [])
-            T.eq(ids(bar.items), ids(pills), "the bar shows its pills, zone after zone")
 
             // Remove, then undo - on whichever shape holds more than one.
             const view = strip.items.length > 1 ? strip : overview
@@ -75,7 +72,6 @@ ShellRoot {
                 LayoutService.undo()
                 T.ok(NotchService.collapsedTypes.indexOf(type) < 0, "and undo takes it away")
             }
-            T.ok(bar.offered.every(entry => !WidgetRegistry.isDockOnly(entry.type)), "the bar's + offers no dock-only widget")
             T.finish("LayoutPreviewTest")
         }
     }

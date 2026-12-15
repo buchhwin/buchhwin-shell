@@ -22,7 +22,7 @@ ShellRoot {
     Component.onCompleted: {
         // ---- where a step undoes (round 22) ---------------------------------
         {
-            const desk = { label: "D", widgets: [], groups: [], screens: [], bar: { left: [] }, quick: [{ id: "q1" }] }
+            const desk = { label: "D", widgets: [], groups: [], screens: [], quick: [{ id: "q1" }] }
             const config = { activeProfile: "d", profiles: { d: desk }, notch: { collapsed: [] }, dock: {}, lock: {} }
             const notchNow = { "notch.shape": "notch", "desktop.quickWidth": 0 }
             const value = key => key === "dock.enabled" ? true : undefined
@@ -37,9 +37,9 @@ ShellRoot {
                                        notch: { "notch.shape": "pill", "desktop.quickWidth": 0 } })
             T.ok(L.undoesOnly([quickStep, notchStep], "notch", config, "d", notchNow, value), "a notch layout and option step is the notch's")
             const lockStep = stepOf({ config: { notch: config.notch, dock: {}, lock: { cells: [] } } })
-            T.eq(L.undoesOnly([lockStep], ["notch", "bar"], config, "d", notchNow, value), false, "a lock screen step is no Bar & notch step")
-            const barStep = stepOf({ desktop: { profile: "d", value: Object.assign(L.desktopPart(desk), { bar: { left: [{ id: "p" }] } }) } })
-            T.ok(L.undoesOnly([barStep], "bar", config, "d", notchNow, value), "a pill change is the bar's")
+            T.eq(L.undoesOnly([lockStep], "notch", config, "d", notchNow, value), false, "a lock screen step is no notch step")
+            const widgetStep = stepOf({ desktop: { profile: "d", value: Object.assign(L.desktopPart(desk), { widgets: [{ id: "w" }] }) } })
+            T.ok(L.undoesOnly([widgetStep], "widgets", config, "d", notchNow, value), "a widget change is the widgets'")
             T.eq(L.undoPlaces({ config: { profiles: {} } }, config, "d", notchNow, value), ["profiles"], "a profile step is the profiles'")
             T.eq(L.undoesOnly([], "notch", config, "d", notchNow, value), false, "an empty stack undoes nothing")
         }
@@ -100,30 +100,29 @@ ShellRoot {
         // A step of one desktop holds the desktop of the profile in use and
         // the global surfaces; it is laid over the config at hand, whose other
         // profiles, states, presets and markers stay.
-        const desktop = (desktopMode, gaps) => ({ widgets: [], groups: [], screens: ["eDP-1"], desktopMode: desktopMode,
-                                                  bar: { gaps: gaps } })
+        const desktop = (screen, tile) => ({ widgets: [], groups: [], screens: [screen], quick: { quick: [{ id: tile }] } })
         const current = { activeProfile: "p", notch: { n: "now" }, dock: { d: "now" }, lock: { l: "now" },
                           notchPresets: [{ id: "mine" }], adopted: ["m"],
-                          profiles: { p: Object.assign({ label: "P", state: { s: 1 }, builtin: "default" }, desktop("pills", 13)),
-                                      q: Object.assign({ label: "Q" }, desktop("notch", 2)) } }
+                          profiles: { p: Object.assign({ label: "P", state: { s: 1 }, builtin: "default" }, desktop("DP-1", "now")),
+                                      q: Object.assign({ label: "Q" }, desktop("DP-2", "q")) } }
         const editStep = { config: { notch: { n: "then" }, dock: { d: "then" }, lock: { l: "then" } },
-                           desktop: { profile: "p", value: desktop("none", 3) } }
+                           desktop: { profile: "p", value: desktop("eDP-1", "then") } }
         const laid = L.undoTarget(editStep, current)
         T.eq([laid.notch, laid.dock, laid.lock], [{ n: "then" }, { d: "then" }, { l: "then" }],
              "a step of one desktop brings back the global surfaces it was taken with")
-        T.eq([laid.profiles.p.desktopMode, laid.profiles.p.bar], ["none", { gaps: 3 }], "and the desktop it holds")
+        T.eq([laid.profiles.p.screens, laid.profiles.p.quick], [["eDP-1"], { quick: [{ id: "then" }] }], "and the desktop it holds")
         T.eq([laid.profiles.p.label, laid.profiles.p.builtin], ["P", "default"], "over the profile's own label and id")
         T.ok(laid.profiles.q === current.profiles.q && laid.profiles.p.state === current.profiles.p.state
              && laid.notchPresets === current.notchPresets && laid.adopted === current.adopted,
              "every other profile, state, preset and marker is the config's")
-        T.eq([current.profiles.p.desktopMode, current.notch.n], ["pills", "now"], "and the config at hand is not changed")
-        const stray = L.undoTarget({ config: {}, desktop: { profile: "gone", value: desktop("none", 1) } }, current)
+        T.eq([current.profiles.p.screens, current.notch.n], [["DP-1"], "now"], "and the config at hand is not changed")
+        const stray = L.undoTarget({ config: {}, desktop: { profile: "gone", value: desktop("eDP-1", "gone") } }, current)
         T.eq(Object.keys(stray.profiles), ["p", "q"], "a desktop of a profile that has gone since brings nothing back")
-        const wholeStep = { config: { profiles: { p: Object.assign({ label: "P" }, desktop("notch", 1)) } },
+        const wholeStep = { config: { profiles: { p: Object.assign({ label: "P" }, desktop("HDMI-A-1", "whole")) } },
                             states: { p: { s: 2 } } }
         const whole = L.undoTarget(wholeStep, current)
-        T.eq([Object.keys(whole.profiles), whole.profiles.p.desktopMode, whole.profiles.p.state, whole.notchPresets, whole.adopted],
-             [["p"], "notch", { s: 1 }, [{ id: "mine" }], ["m"]],
+        T.eq([Object.keys(whole.profiles), whole.profiles.p.screens, whole.profiles.p.state, whole.notchPresets, whole.adopted],
+             [["p"], ["HDMI-A-1"], { s: 1 }, [{ id: "mine" }], ["m"]],
              "a step of the profile level is the whole layout, with the states, presets and markers of the config at hand")
 
         // ---- a preset's description -----------------------------------------

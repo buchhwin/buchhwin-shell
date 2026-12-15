@@ -54,19 +54,12 @@ function publishes(inNotch, published) {
 
 // How far from the screen's sides the box out of `origin` (a rect, or null)
 // stays: the screen margin, but never further in than what it comes out of
-// (never less than 0), as ShellPanel's PanelPlaceLogic.outerClear. `barEnd`
-// is where a floating bar or the pills end along the screen (PillBar's
-// inset: the windows' gap, at least the bar margin), or a negative number
-// when the box does not come out of a bar that floats. Out of the status
-// pill that is the pill's own outer edge: the item inside it is further in,
-// and the box ended 4 px inside the pill once the pills moved out to the gap.
-function sideMargin(origin, screenWidth, margin, barEnd) {
+// (never less than 0), as ShellPanel's PanelPlaceLogic.outerClear. A
+// floating bar's end counted too until the bar went (round 26).
+function sideMargin(origin, screenWidth, margin) {
     if (!origin) return margin
     const width = Number(screenWidth) || 0
-    let clear = Math.min(margin, origin.x, width - origin.x - origin.width)
-    const end = Number(barEnd)
-    if (isFinite(end) && end >= 0) clear = Math.min(clear, end)
-    return Math.max(0, clear)
+    return Math.max(0, Math.min(margin, origin.x, width - origin.x - origin.width))
 }
 
 // ---- short messages for state changes (Settings > Desktop) ------------------

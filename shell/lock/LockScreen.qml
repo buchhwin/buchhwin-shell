@@ -49,7 +49,6 @@ Scope {
     // first - two writers on one file, for a surface that only ever displays.
     // A FileView and the pure sanitizer are the whole of what is needed.
     property var lockItems: LayoutLogic.lockItems(LayoutLogic.defaultLock())
-    property string desktopMode: LayoutLogic.desktopModeName("")
     FileView {
         path: Paths.configDir + "/layout.json"
         watchChanges: true
@@ -68,13 +67,6 @@ Scope {
             // same items (both give the default to a file without one).
             const parsed = JSON.parse(text)
             const items = LayoutLogic.lockItems(LayoutLogic.sanitizeLock(parsed && typeof parsed === "object" ? parsed.lock : null))
-            // And the active profile's desktop mode, for the lock notch's
-            // shape (LockNotch): the same read, the same "only what it needs".
-            const profile = parsed && parsed.profiles && typeof parsed.profiles === "object"
-                ? parsed.profiles[parsed.activeProfile] : null
-            // `mode` is the field's name before v3, as LayoutLogic reads it.
-            desktopMode = LayoutLogic.desktopModeName(profile && typeof profile === "object"
-                ? (profile.desktopMode !== undefined ? profile.desktopMode : profile.mode) : "")
             // The shell writes the file while the screen is locked (a mode
             // switch on docking), mostly without touching this section, and
             // a new array rebuilt every block on every screen, the rolling

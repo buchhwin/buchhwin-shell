@@ -160,11 +160,11 @@ ShellRoot {
 
         // ---- and the profile carries it ---------------------------------
 
-        const config = L.sanitize({ profiles: { default: { desktopMode: "pills" } }, activeProfile: "default" })
+        const config = L.sanitize({ profiles: { default: { label: "Desk" } }, activeProfile: "default" })
         const plain = config.profiles.default
         T.eq(L.launcherTypes(plain.launcher), ["search", "modes", "pinned", "categories", "results"],
             "a profile without a launcher is given the default one")
-        T.eq(plain.desktopMode, "pills", "and keeps what it did say")
+        T.eq(plain.label, "Desk", "and keeps what it did say")
 
         T.finish("LauncherLayoutTest")
     }

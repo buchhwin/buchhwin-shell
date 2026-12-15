@@ -74,7 +74,7 @@ Grid {
     readonly property string style: SettingsService.value("workspaces.style")
     property bool vertical: false
     // One row rather than a column count nothing reaches, which adds a
-    // gap to the width (as PillBar's zones).
+    // gap to the width.
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
     // Bars carry their air in their slots (the capsule takes some of its

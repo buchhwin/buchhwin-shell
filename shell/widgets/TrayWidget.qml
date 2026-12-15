@@ -100,10 +100,9 @@ Grid {
                     let args = {}
                     if (Logic.clickAction(button, icon.modelData.onlyMenu, icon.modelData.hasMenu) === "menu") {
                         const rect = root.screenRect(icon)
-                        // Whether the bar (or the notch) is on the edge this
+                        // Whether the notch (or its band) is on the edge this
                         // surface hangs from: then it is the bar itself.
-                        const barAtEdge = (LayoutService.notchShown && rect.edge === "top")
-                            || (LayoutService.barShown && LayoutService.barEdge(rect.screenName) === rect.edge)
+                        const barAtEdge = rect.edge === "top"
                         args = Logic.menuArgs(rect, rect.screenHeight, Metrics.spaceSm, rect.screenName, rect.edge, barAtEdge)
                     }
                     TrayService.click(icon.modelData, button, args)

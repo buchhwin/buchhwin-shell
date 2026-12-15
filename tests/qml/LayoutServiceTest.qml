@@ -7,8 +7,8 @@ import "../../services/LayoutLogic.js" as L
 
 // LayoutService itself, against the runner's sandboxed XDG_CONFIG_HOME: a
 // missing layout.json loads as an empty, writable layout; two edits in one
-// turn of the event loop are one pending text and one write; and the write
-// lands in layout.json with both. The load is asynchronous (the file is
+// turn of the event loop (two quick tiles removed) are one pending text and
+// one write; and the write lands in layout.json with both. The load is asynchronous (the file is
 // missing, and `loadFailed` is what loads the empty layout), so it is polled
 // for rather than assumed - and so is the write, which is a zero-interval
 // Timer and an asynchronous file operation away. Then the placement reports:
@@ -17,11 +17,11 @@ import "../../services/LayoutLogic.js" as L
 // options: settings, but changed where an undo is within reach (the editor,
 // Bar & notch), so `changeNotch` takes an undo step and `undo` brings them
 // back. And its own write, read back by the file's watch, is not loaded again.
-// Then a desktop mode undone. Then the dock: a preset undone with its
-// options, a change that changes nothing takes no step, and the dock's own
-// pieces stay on the dock, once. Then the cost of an edit: what is written is
-// the config as it is, an edit tells only what it changed (the notch, the
-// dock and the lock screen hear nothing of a bar edit), an appearance setting
+// Then the dock: a preset undone with its options, a change that changes
+// nothing takes no step, and the dock's own pieces stay on the dock, once.
+// Then the cost of an edit: what is written is the config as it is, an edit
+// tells only what it changed (the notch, the dock and the lock screen hear
+// nothing of a quick panel edit), an appearance setting
 // is no layout edit at all since the modes went, the profile in use asked
 // for again is no step, and a step is the one desktop, not the whole layout.
 // Then undo and the appearance: an unrelated Ctrl+Z keeps the gaps set
@@ -36,6 +36,8 @@ ShellRoot {
     // What each LayoutService surface announced, by name.
     property var heard: ({})
     property var settingPaths: []
+    // The two quick tiles the first edits remove.
+    property var removed: []
 
     function hear(name) {
         const next = Object.assign({}, heard)
@@ -54,7 +56,6 @@ ShellRoot {
         function onNotchLayoutChanged() { root.hear("notch") }
         function onDockLayoutChanged() { root.hear("dock") }
         function onLockLayoutChanged() { root.hear("lock") }
-        function onBarChanged() { root.hear("bar") }
         function onQuickChanged() { root.hear("quick") }
     }
     Connections {
@@ -69,8 +70,14 @@ ShellRoot {
         printErrors: false
     }
 
-    function activeBar(document) {
-        return document.profiles[LayoutService.activeProfile].bar
+    function activeQuickIds(document) {
+        const quick = document.profiles[LayoutService.activeProfile].quick
+        return quick ? quick.quick.map(tile => tile.id) : null
+    }
+    // A quick tile moved one place on: an edit of the desktop in use that
+    // changes something every time.
+    function moveQuick() {
+        return LayoutService.quickMoveTo(LayoutService.quick.quick[0].id, 1)
     }
 
     Timer {
@@ -87,12 +94,15 @@ ShellRoot {
             stop()
             T.ok(LayoutService.loaded, "the layout loads in the sandbox (" + Paths.configDir + ")")
             T.eq(LayoutService.readOnly, false, "a missing file is an empty layout, not a read-only one")
-            T.eq(LayoutService.setBarOption("edge", "bottom"), true, "a bar option is taken")
-            T.eq(LayoutService.setBarOption("style", "bar"), true, "and a second one in the same turn")
-            const pending = root.activeBar(JSON.parse(LayoutService.pendingText))
-            T.eq(pending.edge, "bottom", "one pending text holds the first")
-            T.eq(pending.style, "bar", "and the second")
-            T.eq(LayoutService.bar.edge, "bottom", "the value is live before the write")
+            const ids = LayoutService.quick.quick.map(tile => tile.id)
+            T.ok(ids.length > 3, "the control center has tiles to remove: " + ids)
+            root.removed = ids.slice(0, 2)
+            T.eq(LayoutService.quickRemove(root.removed[0]), true, "a quick tile removed is taken")
+            T.eq(LayoutService.quickRemove(root.removed[1]), true, "and a second one in the same turn")
+            const pending = root.activeQuickIds(JSON.parse(LayoutService.pendingText))
+            T.ok(pending.indexOf(root.removed[0]) < 0, "one pending text holds the first")
+            T.ok(pending.indexOf(root.removed[1]) < 0, "and the second")
+            T.ok(LayoutService.quick.quick.every(tile => root.removed.indexOf(tile.id) < 0), "the value is live before the write")
             settle.start()
         }
     }
@@ -106,12 +116,13 @@ ShellRoot {
             written.reload()
             let parsed = null
             try { parsed = JSON.parse(written.text()) } catch (error) { parsed = null }
-            const bar = parsed ? root.activeBar(parsed) : null
-            if ((!bar || bar.edge !== "bottom" || bar.style !== "bar") && root.tries < 50) return
+            const ids = parsed ? root.activeQuickIds(parsed) : null
+            const gone = id => ids !== null && ids.indexOf(id) < 0
+            if (!(gone(root.removed[0]) && gone(root.removed[1])) && root.tries < 50) return
             stop()
             T.ok(parsed !== null, "layout.json was written in the sandbox")
-            T.ok(bar !== null && bar.edge === "bottom", "the file holds the first option")
-            T.ok(bar !== null && bar.style === "bar", "and the second")
+            T.ok(gone(root.removed[0]), "the file holds the first edit")
+            T.ok(gone(root.removed[1]), "and the second")
             readBack.start()
         }
     }
@@ -236,31 +247,11 @@ ShellRoot {
             // re-emit it: no undo step that undoes nothing.
             const same = LayoutService.undoStack.length
             T.eq(LayoutService.changeNotch("notch.hoverMode", SettingsService.value("notch.hoverMode")), true, "a notch option set to its own value")
-            T.eq(LayoutService.setBarOption("scale", LayoutService.bar.scale), true, "a bar option set to its own value")
             T.eq(LayoutService.undoStack.length, same, "take no undo step")
-            desktopUndo.start()
-        }
-    }
-
-    // The desktop mode is a layout edit like the rest: one step, and undo
-    // brings the surface back. The widgets show beside any of the three.
-    Timer {
-        id: desktopUndo
-        interval: 50
-        onTriggered: {
-            const first = LayoutService.desktopMode
-            const other = first === "none" ? "pills" : "none"
-            const depth = LayoutService.undoStack.length
-            T.eq(LayoutService.setDesktopMode(other), true, "another desktop mode")
-            T.eq([LayoutService.desktopMode, LayoutService.undoStack.length], [other, depth + 1], "is set, in one step")
-            T.eq(L.desktopOf(LayoutService.config, LayoutService.activeProfile).desktopMode, other, "on the profile in use")
-            T.eq(LayoutService.shows.widgets, true, "and the widgets show with it")
-            T.eq(LayoutService.setDesktopMode("widgets"), false, "the old \"widgets\" is no desktop mode to set")
-            LayoutService.undo()
-            T.eq([LayoutService.desktopMode, LayoutService.undoStack.length], [first, depth], "undo brings the first back")
             dockSteps.start()
         }
     }
+
 
     function dockTypes() {
         const dock = LayoutService.dockLayout
@@ -298,7 +289,7 @@ ShellRoot {
             T.eq(LayoutService.undoStack.length, depth, "the step is gone")
 
             SettingsService.set("dock.span", "full")
-            T.eq(LayoutService.setBarOption("scale", LayoutService.bar.scale === 1.15 ? 1.2 : 1.15), true, "an unrelated edit")
+            T.eq(root.moveQuick(), true, "an unrelated edit")
             LayoutService.undo()
             T.eq(SettingsService.value("dock.span"), "full", "its undo leaves the dock's options as Settings > Dock set them")
 
@@ -310,9 +301,7 @@ ShellRoot {
             T.eq(LayoutService.dockPin(citrix), true, "a Citrix app is pinned")
             T.ok(LayoutService.dockLayout.pins.indexOf(citrix) >= 0, "and is on the dock")
 
-            T.eq(LayoutService.pillAdd("bar", "center", "apps", ""), false, "the dock's apps are not put on the bar")
-            T.eq(LayoutService.barAddPill("center", "start", ""), false, "nor its start button")
-            T.eq(LayoutService.addWidget("", "apps"), "", "nor on the desktop")
+            T.eq(LayoutService.addWidget("", "apps"), "", "the dock's apps are not put on the desktop")
             T.eq([LayoutService.quickAdd("start"), LayoutService.dashboardAdd("apps"), LayoutService.notchAdd("apps", "expanded")],
                  [false, false, false], "nor in the control center, the dashboard or the notch")
             T.ok(L.dockHasType(LayoutService.dockLayout, "apps"), "the dock has its apps")
@@ -328,20 +317,20 @@ ShellRoot {
         id: editCost
         interval: 50
         onTriggered: {
-            T.eq(LayoutService.setBarOption("scale", 1.3), true, "a bar edit")
+            T.eq(root.moveQuick(), true, "a quick panel edit")
             T.eq(LayoutService.pendingText, JSON.stringify(L.sanitize(LayoutService.config), null, 2) + "\n",
                  "the text written is the config as it is, checked once")
             const step = JSON.parse(LayoutService.undoStack[LayoutService.undoStack.length - 1])
-            T.eq([("profiles" in step.config), step.desktop.profile, step.desktop.value.desktopMode],
-                 [false, LayoutService.activeProfile, LayoutService.desktopMode],
+            T.eq([("profiles" in step.config), step.desktop.profile, Array.isArray(step.desktop.value.widgets)],
+                 [false, LayoutService.activeProfile, true],
                  "its undo step holds the desktop in use, not the whole layout")
             T.ok(LayoutService.undoStack[LayoutService.undoStack.length - 1].length < JSON.stringify(LayoutService.undoConfig()).length,
                  "and is smaller than the whole layout")
 
             root.listen()
-            T.eq(LayoutService.setBarOption("scale", 1.15), true, "another")
-            T.eq([root.heard.bar || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0, root.heard.quick || 0],
-                 [1, 0, 0, 0, 0], "a bar edit tells the bar, and not the notch, the dock, the lock screen or the tiles")
+            T.eq(root.moveQuick(), true, "another")
+            T.eq([root.heard.quick || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
+                 [1, 0, 0, 0], "a quick panel edit tells the tiles, and not the notch, the dock or the lock screen")
 
             // The blur, the gaps and the animations were a mode's until round
             // 20 and every change of them an edit of the layout. They are
@@ -353,7 +342,7 @@ ShellRoot {
             SettingsService.set("appearance.blurStrength", blur)
             T.eq([LayoutService.revision, LayoutService.pendingText === text], [revision, true],
                  "an appearance setting is no layout edit and no layout write")
-            T.eq([root.heard.bar || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
+            T.eq([root.heard.quick || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
                  [0, 0, 0, 0], "and tells no surface")
 
             const depth = LayoutService.undoStack.length
@@ -382,8 +371,7 @@ ShellRoot {
         interval: 50
         onTriggered: {
             SettingsService.set("appearance.gapsOut", 5)
-            // An edge the bar is not at: one it has already takes no step.
-            T.eq(LayoutService.setBarOption("edge", LayoutService.bar.edge === "top" ? "bottom" : "top"), true, "an edit")
+            T.eq(root.moveQuick(), true, "an edit")
             SettingsService.set("appearance.gapsOut", 13)
             LayoutService.undo()
             T.eq(SettingsService.value("appearance.gapsOut"), 13, "undoing it keeps the gaps set since")
@@ -392,15 +380,17 @@ ShellRoot {
             // template's desktop, and starts no shipped setup.
             const name = LayoutService.addProfile("Studio")
             T.eq(name, "studio", "a profile of the user's")
-            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "notch", "made from the template: the notch")
-            LayoutService.config = L.edit(LayoutService.config, name, desktop => { desktop.desktopMode = "pills" })
-            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "pills", "changed")
+            T.eq(L.desktopOf(LayoutService.config, name).widgets, [], "made from the template: no widgets")
+            LayoutService.config = L.edit(LayoutService.config, name, desktop => {
+                desktop.widgets = [{ id: "clock-DP-1", type: "clock", screen: "DP-1" }]
+            })
+            T.eq(L.desktopOf(LayoutService.config, name).widgets.length, 1, "changed")
             T.eq(LayoutService.resetProfile(name), true, "Reset")
-            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "notch", "back to the template's desktop")
+            T.eq(L.desktopOf(LayoutService.config, name).widgets, [], "back to the template's desktop")
             T.eq(SettingsService.value("appearance.gapsOut"), 13, "and the settings in use stay")
             LayoutService.undo()
-            T.eq(L.desktopOf(LayoutService.config, name).desktopMode, "pills", "undone, its desktop is back")
-            T.eq(LayoutService.desktopSummary(name), "Bar", "as the line under its card says")
+            T.eq(L.desktopOf(LayoutService.config, name).widgets.length, 1, "undone, its desktop is back")
+            T.eq(LayoutService.desktopSummary(name), "1 widget", "as the line under its card says")
             fileMode.running = true
         }
     }

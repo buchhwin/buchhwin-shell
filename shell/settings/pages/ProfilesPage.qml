@@ -180,11 +180,6 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
-            ShellText {
-                Layout.fillWidth: true
-                text: "Desktop mode: " + LayoutService.desktopModeLabel
-                muted: true; wrapMode: Text.Wrap
-            }
             ShellButton { icon: Icons.arrange; text: "Widgets"; compact: true; onClicked: PanelService.open("settings", { page: "widgets" }) }
             ShellButton { icon: "󰘔"; text: "Bar & notch"; compact: true; onClicked: PanelService.open("settings", { page: "bar" }) }
         }

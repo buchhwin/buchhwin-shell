@@ -50,7 +50,7 @@ Singleton {
     // emoji and the shortcut sheet - round 23: Super+M stood in the middle
     // while every other panel came out of the notch).
     function centrePlacement(screenName) {
-        return panelsFromNotch && LayoutService.notchShown && onScreen(screenName || "") ? "top-center" : "center"
+        return panelsFromNotch && onScreen(screenName || "") ? "top-center" : "center"
     }
     // ---- the collapsed body -----------------------------------------------
     // How tall it is (the size step, notch.size: 28 / 32 / 38 / 46 px in
@@ -137,7 +137,7 @@ Singleton {
         return NotchLogic.barFor(bars, monitorOf(screenName), DisplayService.monitors || [])
     }
     function barWanted(screenName) {
-        return LayoutService.notchShown && onScreen(String(screenName || "")) && !arranging && barOn(screenName)
+        return onScreen(String(screenName || "")) && !arranging && barOn(screenName)
     }
     // A band that is closing is still drawn: NotchBar holds its screen until
     // it has shrunk back into the notch.
@@ -196,7 +196,7 @@ Singleton {
     property real barToggledAt: 0
     function setBar(screenName, on) {
         const name = String(screenName || "")
-        if (!name.length || !LayoutService.notchShown || !onScreen(name) || dragArmed) return false
+        if (!name.length || !onScreen(name) || dragArmed) return false
         if (barOn(name) === (on === true)) return true
         barToggledAt = Date.now()
         return SettingsService.set("notch.bars", NotchLogic.withBar(bars, monitorOf(name), on === true, DisplayService.monitors || [])) !== false
@@ -234,7 +234,7 @@ Singleton {
     property var dragPoint: null
     property bool dragHeld: false
     function pickUp(screenName, x, y) {
-        if (dragArmed || !LayoutService.notchShown || arranging || barShownOn(screenName)) return false
+        if (dragArmed || arranging || barShownOn(screenName)) return false
         dragPoint = { x: x, y: y }
         dragHeld = true
         dragScreen = String(screenName || "")
@@ -407,7 +407,6 @@ Singleton {
         const state = states[screenName] || null
         return NotchDisplay.takes(kind, {
             enabled: displayEnabled(kind),
-            notchShown: LayoutService.notchShown,
             hasNotch: !!(state && state.shown) && LayoutService.notchRect(screenName) !== null,
             overviewOpen: !!(state && state.expanded),
             arranging: arranging
@@ -521,7 +520,7 @@ Singleton {
     function describe() {
         const covered = {}
         for (const screen of Quickshell.screens) covered[screen.name] = HyprlandService.fullscreenReport(screen)
-        return JSON.stringify({ mode: LayoutService.desktopMode, reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
+        return JSON.stringify({ reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
                                 openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,

@@ -6,64 +6,23 @@ import qs.services
 import qs.shell.components
 import "../../../services/dock/DockLogic.js" as DockLogic
 
-// Desktop mode and pill bar editor: pills per zone, items per pill. Select an
-// item chip to move, restyle, split or remove it. Changes apply live and can
-// be undone like layout edits.
+// The notch and the workspaces (round 26: the desktop mode and the pill bar
+// went - the notch is the one surface at the top, SUPER+R grows it into a
+// bar). Changes apply live and can be undone like layout edits. The page
+// keeps its id "bar", so links to it still land here.
 ColumnLayout {
     id: page
     spacing: Metrics.pageGap
 
-    property string selectedPill: ""
-    property int selectedItem: -1
-    readonly property var bar: LayoutService.bar
-    readonly property var typeOptions: WidgetRegistry.availableTypes()
-        .map(entry => ({ value: entry.name, label: entry.label }))
-        .sort((a, b) => a.label.localeCompare(b.label))
-    readonly property var zoneLabels: ({ left: "Left", center: "Center", right: "Right" })
-    // The bar style draws pills as item groups inside one bar.
-    readonly property string unit: bar.style === "bar" ? "group" : "pill"
-
-    function select(pillId, index) {
-        selectedPill = pillId
-        selectedItem = index
-    }
-
-    function typeLabel(type) {
-        const entry = WidgetRegistry.type(type)
-        return entry ? entry.label : type
-    }
-
-    function typeIcon(type) {
-        const entry = WidgetRegistry.type(type)
-        return entry ? entry.icon : "󰘔"
-    }
-
-    // A pill moved by the keyboard keeps the keyboard. Inside its zone the
-    // card moves along with the pill (the cards are keyed by pill id); into
-    // the next zone it is a new card there, and the focus goes to the same
-    // button on it, or to the other one at the end of the bar.
-    function movePill(pillId, delta, keepFocus) {
-        if (!LayoutService.barMovePill(pillId, delta) || !keepFocus) return
-        Qt.callLater(() => {
-            for (let zone = 0; zone < zoneRepeater.count; ++zone) {
-                const section = zoneRepeater.itemAt(zone)
-                const card = section ? section.cardFor(pillId) : null
-                if (card) { card.focusMove(delta); return }
-            }
-        })
-    }
-
-    DesktopModeSection { Layout.fillWidth: true }
-
-    SettingsSection {
+    // A layout file that is read only (from a newer shell, or unreadable)
+    // refuses every change on this page, so the page says so first (until
+    // round 26 the desktop mode section's line).
+    ShellText {
+        visible: LayoutService.readOnly
         Layout.fillWidth: true
-        visible: LayoutService.desktopMode === "none"
-        title: "No bar or notch"
-        hint: "The desktop shows only its widgets. The pills are kept and come back when the bar is on again."
-        ShellButton {
-            icon: Icons.arrange; text: "Open widgets"
-            onClicked: PanelService.open("settings", { page: "widgets" })
-        }
+        text: "Layout is read-only: " + LayoutService.readOnlyReason
+        color: Colors.warning
+        wrapMode: Text.Wrap
     }
 
     SettingsSection {
@@ -74,11 +33,10 @@ ColumnLayout {
         // key you just pressed must show what it did.
         hint: "What the strip and the open notch show, and how it opens."
             + "\n\nWhile the notch is open, what would show in it appears below it. When two ask at once the newer one wins."
-        visible: LayoutService.notchShown
 
         // The notch, large, arranged here (round 20): its strip and its
         // overview, a click to select, a drag to move, x and +.
-        LayoutPreview { Layout.fillWidth: true; target: "notch" }
+        LayoutPreview { Layout.fillWidth: true }
         SettingRow {
             Layout.fillWidth: true
             label: "Preset"
@@ -109,7 +67,7 @@ ColumnLayout {
                 onClicked: { PanelService.close("settings"); LayoutService.editTarget = "bar"; LayoutService.editMode = true }
             }
         }
-        // notch.screens: every screen by default, as the bar's own list.
+        // notch.screens: every screen by default.
         SettingRow {
             id: notchScreens
             visible: Quickshell.screens.length > 1
@@ -158,149 +116,6 @@ ColumnLayout {
                 options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
                 onSelected: value => LayoutService.changeNotch("notch.fullscreen", value)
             }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Bar"
-        hint: "Arranged here: the preview, and each pill's items in the lists below."
-        visible: LayoutService.barShown
-
-        LayoutPreview { Layout.fillWidth: true; target: "bar" }
-
-        SettingRow {
-            label: "Style"
-            hint: "Pills float as separate capsules; Bar joins all items into one continuous bar."
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.bar.style
-                options: [{ value: "pills", label: "Pills" }, { value: "bar", label: "Bar" }]
-                onSelected: value => LayoutService.setBarOption("style", value)
-            }
-        }
-        SettingRow {
-            visible: page.bar.style === "bar"
-            label: "Position"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.bar.position
-                options: [{ value: "floating", label: "Floating" }, { value: "attached", label: "Attached" }]
-                onSelected: value => LayoutService.setBarOption("position", value)
-            }
-        }
-        SettingRow {
-            // Not gated on the bar style: a floating row of pills may sit at
-            // the bottom of the screen just as well as a continuous bar can.
-            label: "Edge"
-            hint: "Left and right stand the bar on its side: its zones run from top to bottom, a pill stacks its items, and panels open beside it"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.bar.edge
-                options: [{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" },
-                          { value: "left", label: "Left" }, { value: "right", label: "Right" }]
-                onSelected: value => LayoutService.setBarOption("edge", value)
-            }
-        }
-        // Only worth asking when there is more than one screen to ask about.
-        SettingRow {
-            visible: Quickshell.screens.length > 1
-            label: "Show on"
-            // With every display ticked "all" is stored as "all", not as a
-            // list of the screens that happen to be here today, so a display
-            // plugged in later gets a bar as well.
-            hint: "Which displays carry the bar. With every display ticked, a new one gets a bar too."
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: Quickshell.screens
-                    ChipButton {
-                        required property var modelData
-                        readonly property var wanted: page.bar.screens || []
-                        compact: true
-                        title: modelData.name
-                        // An empty list means every screen, so nothing ticked
-                        // in the file is everything ticked on screen.
-                        active: !wanted.length || wanted.indexOf(modelData.name) >= 0
-                        focusOnTab: true
-                        onClicked: {
-                            const all = Quickshell.screens.map(screen => screen.name)
-                            const current = wanted.length ? wanted.slice() : all.slice()
-                            const at = current.indexOf(modelData.name)
-                            if (at >= 0) current.splice(at, 1)
-                            else current.push(modelData.name)
-                            // Taking the last one away would leave no bar and
-                            // no control to bring it back, so it is refused.
-                            if (!current.length) return
-                            LayoutService.setBarScreens(current, all)
-                        }
-                    }
-                }
-            }
-        }
-        SettingRow {
-            label: "Panels open"
-            hint: "Where a panel appears along the bar: under the widget that opened it, or always at the start, center or end - from a shortcut too"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.bar.panelSpot
-                options: [{ value: "widget", label: "By the widget" }, { value: "start", label: "Start" },
-                          { value: "centre", label: "Center" }, { value: "end", label: "End" }]
-                onSelected: value => LayoutService.setBarOption("panelSpot", value)
-            }
-        }
-        SettingRow {
-            label: "Notifications open"
-            // Asked apart from the panels: the control center under your hand
-            // and the notifications out of the way is one wish, not two.
-            hint: "The same for notification popups. By the widget means out of the notifications pill, or out of the bar's end without one."
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.bar.notificationSpot
-                options: [{ value: "widget", label: "By the widget" }, { value: "start", label: "Start" },
-                          { value: "centre", label: "Center" }, { value: "end", label: "End" }]
-                onSelected: value => LayoutService.setBarOption("notificationSpot", value)
-            }
-        }
-        BarPreview {
-            Layout.fillWidth: true
-            barStyle: page.bar.style
-            position: page.bar.position
-            edge: page.bar.edge
-            reserve: page.bar.reserve
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Reserve space for windows"
-            hint: "Windows start below the bar instead of behind it"
-            ShellToggle { checked: page.bar.reserve; onToggled: value => LayoutService.setBarOption("reserve", value) }
-        }
-        SettingRow {
-            label: "In fullscreen"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.bar.fullscreen
-                options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
-                onSelected: value => LayoutService.setBarOption("fullscreen", value)
-            }
-        }
-        SettingRow {
-            label: "Size"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(page.bar.scale)
-                options: [{ value: "0.9", label: "Small" }, { value: "1", label: "Normal" }, { value: "1.15", label: "Large" }]
-                onSelected: value => LayoutService.setBarOption("scale", Number(value))
-            }
-        }
-        // Edit layout and Undo are the Desktop mode section's, at the top of
-        // this page: here they were the same two buttons a second time.
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            ShellButton { icon: Icons.reset; text: "Restore default"; onClicked: { page.select("", -1); LayoutService.resetBar() } }
         }
     }
 
@@ -377,200 +192,6 @@ ColumnLayout {
         }
     }
 
-    Repeater {
-        id: zoneRepeater
-        model: LayoutService.barShown ? LayoutService.zones : []
-
-        SettingsSection {
-            id: zoneSection
-            required property string modelData
-            readonly property string zone: modelData
-            readonly property var pills: page.bar[zone] || []
-            property string addType: "clock"
-            Layout.fillWidth: true
-            title: page.zoneLabels[zone]
-
-            // This zone's card for a pill, or null.
-            function cardFor(pillId) {
-                for (let at = 0; at < pillRepeater.count; ++at) {
-                    const card = pillRepeater.itemAt(at)
-                    if (card && card.modelData === pillId) return card
-                }
-                return null
-            }
-
-            EmptyState {
-                Layout.fillWidth: true
-                visible: zoneSection.pills.length === 0
-                row: true
-                icon: "󰘔"
-                title: page.unit === "group" ? "No groups yet" : "No pills yet"
-            }
-            // Keyed by pill id: every change to the bar is a new list of new
-            // pills, and a Repeater over it built every card of the zone
-            // again, so after Move right, Merge or a display segment the
-            // keyboard's place was gone. A card stays with its pill now,
-            // through a move inside the zone too.
-            Repeater {
-                id: pillRepeater
-                model: ScriptModel { values: zoneSection.pills.map(pill => pill.id) }
-
-                ShellCard {
-                    id: pillCard
-                    // A card inside a settings section.
-                    level: 2
-                    required property string modelData
-                    required property int index
-                    readonly property var pill: zoneSection.pills.find(entry => entry.id === modelData) || ({ id: modelData, items: [] })
-                    readonly property bool selected: page.selectedPill === pill.id
-                    // After a move into another zone: the button that moved
-                    // it, or the other one where the bar ends.
-                    function focusMove(delta) {
-                        const wanted = delta < 0 ? moveLeftButton : moveRightButton
-                        const other = delta < 0 ? moveRightButton : moveLeftButton
-                        const zoneAt = LayoutService.zones.indexOf(zoneSection.zone)
-                        const atEnd = delta < 0 ? zoneAt === 0 && pillCard.index === 0
-                            : zoneAt === LayoutService.zones.length - 1 && pillCard.index === zoneSection.pills.length - 1
-                        const button = atEnd ? other : wanted
-                        button.forceActiveFocus()
-                    }
-                    Layout.fillWidth: true
-                    highlighted: selected
-                    interactive: true
-                    hovered: pillMouse.containsMouse
-                    pressed: pillMouse.pressed && pillMouse.containsMouse
-                    implicitHeight: pillColumn.implicitHeight + Metrics.spaceMd * 2
-
-                    MouseArea {
-                        id: pillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: page.select(pillCard.pill.id, -1)
-                    }
-
-                    ColumnLayout {
-                        id: pillColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: Metrics.spaceMd
-                        spacing: Metrics.spaceSm
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Metrics.spaceXs
-
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: Metrics.spaceXs
-                                Repeater {
-                                    model: pillCard.pill.items
-                                    ShellButton {
-                                        required property var modelData
-                                        required property int index
-                                        compact: true
-                                        icon: page.typeIcon(modelData.type)
-                                        text: page.typeLabel(modelData.type) + (modelData.display === "full" ? ""
-                                            : " · " + (WidgetRegistry.pillDisplays(modelData.type).find(option => option.value === modelData.display) || { label: "" }).label)
-                                        variant: pillCard.selected && page.selectedItem === index ? "accent" : "surface"
-                                        onClicked: page.select(pillCard.pill.id, index)
-                                    }
-                                }
-                            }
-
-                            // A click takes no focus, so the focus says the keyboard pressed it.
-                            ShellButton { id: moveLeftButton; icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move left"; onClicked: page.movePill(pillCard.pill.id, -1, activeFocus) }
-                            ShellButton { id: moveRightButton; icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move right"; onClicked: page.movePill(pillCard.pill.id, 1, activeFocus) }
-                            ShellButton {
-                                visible: pillCard.index < zoneSection.pills.length - 1
-                                icon: "󰘞"; variant: "ghost"; compact: true; toolTip: "Merge with next " + page.unit
-                                onClicked: LayoutService.barMergeWithNext(pillCard.pill.id)
-                            }
-                            // A whole pill with everything in it: it asks first.
-                            ShellButton {
-                                icon: Icons.remove; variant: "ghost"; compact: true; toolTip: "Remove " + page.unit
-                                confirm: true; confirmText: "Remove?"
-                                onClicked: { page.select("", -1); LayoutService.barRemovePill(pillCard.pill.id) }
-                            }
-                        }
-
-                        // Actions for the selected item of this pill.
-                        RowLayout {
-                            readonly property var item: pillCard.selected && page.selectedItem >= 0 ? pillCard.pill.items[page.selectedItem] : null
-                            id: itemActions
-                            visible: item !== undefined && item !== null
-                            Layout.fillWidth: true
-                            spacing: Metrics.spaceXs
-
-                            SegmentedControl {
-                                Layout.fillWidth: true
-                                current: itemActions.item ? itemActions.item.display : "full"
-                                options: itemActions.item ? WidgetRegistry.pillDisplays(itemActions.item.type) : []
-                                onSelected: value => LayoutService.barSetDisplay(pillCard.pill.id, page.selectedItem, value)
-                            }
-                            // At an end, the keyboard goes on to the button
-                            // that still moves the item.
-                            function stepItem(delta, keepFocus) {
-                                LayoutService.barMoveItem(pillCard.pill.id, page.selectedItem, delta)
-                                page.selectedItem += delta
-                                if (!keepFocus) return
-                                const wanted = delta < 0 ? itemLeftButton : itemRightButton
-                                const button = wanted.enabledState ? wanted : delta < 0 ? itemRightButton : itemLeftButton
-                                button.forceActiveFocus()
-                            }
-                            ShellButton {
-                                id: itemLeftButton
-                                icon: Icons.back; variant: "ghost"; compact: true; toolTip: "Move item left"
-                                enabledState: page.selectedItem > 0
-                                onClicked: itemActions.stepItem(-1, activeFocus)
-                            }
-                            ShellButton {
-                                id: itemRightButton
-                                icon: Icons.forward; variant: "ghost"; compact: true; toolTip: "Move item right"
-                                enabledState: page.selectedItem < pillCard.pill.items.length - 1
-                                onClicked: itemActions.stepItem(1, activeFocus)
-                            }
-                            ShellButton {
-                                visible: pillCard.pill.items.length > 1
-                                icon: "󰤼"; text: "Split off"; compact: true
-                                onClicked: { LayoutService.barSplitItem(pillCard.pill.id, page.selectedItem); page.select("", -1) }
-                            }
-                            ShellButton {
-                                icon: Icons.remove; text: "Remove"; variant: "danger"; compact: true
-                                onClicked: { LayoutService.barRemoveItem(pillCard.pill.id, page.selectedItem); page.select(pillCard.pill.id, -1) }
-                            }
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                ShellSelect {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    options: page.typeOptions
-                    current: zoneSection.addType
-                    onSelected: value => zoneSection.addType = value
-                }
-                ShellButton {
-                    Layout.alignment: Qt.AlignTop
-                    icon: Icons.add; text: "New " + page.unit
-                    onClicked: LayoutService.barAddPill(zoneSection.zone, zoneSection.addType, "")
-                }
-                ShellButton {
-                    Layout.alignment: Qt.AlignTop
-                    readonly property var place: page.selectedPill.length ? LayoutService.barPlace(page.selectedPill) : null
-                    visible: place !== null && place.zone === zoneSection.zone
-                    icon: Icons.add; text: "Add to " + page.unit
-                    onClicked: LayoutService.barAddItem(page.selectedPill, zoneSection.addType, "")
-                }
-            }
-        }
-    }
-
-    // The widgets on the desktop, beside the bar and the notch (round 20).
+    // The widgets on the desktop, beside the notch (round 20).
     WidgetsPage { Layout.fillWidth: true }
 }

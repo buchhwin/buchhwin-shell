@@ -15,7 +15,7 @@ import "../../services/notch/NotchLogic.js" as Logic
 // such screen (measured), nothing anywhere else.
 Variants {
     model: {
-        if (!LayoutService.loaded || !LayoutService.notchShown || !NotchService.reserve) return []
+        if (!LayoutService.loaded || !NotchService.reserve) return []
         const names = NotchService.notchScreens
         return Quickshell.screens.filter(screen => names.indexOf(screen.name) >= 0
                                          && NotchService.reservesOffHome(screen.name))

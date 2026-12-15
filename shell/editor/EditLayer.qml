@@ -53,24 +53,20 @@ Variants {
             readonly property var primary: selectedItems.length === 1 ? selectedItems[0] : null
             readonly property bool primaryIsGroup: primary !== null && primary.members !== undefined
 
-            // What is edited: the widgets, the desktop mode's surface (the bar
-            // or the notch) or the dock - one at a time, so exactly one of the
-            // four flags below is true. The widgets show beside the bar and
-            // the notch (round 20), so they are a target of their own rather
-            // than a desktop mode (LayoutService.editsWidgets).
+            // What is edited: the widgets, the notch or the dock - one at a
+            // time, so exactly one of the three flags below is true (a pill
+            // bar was a fourth until round 26).
             readonly property bool dockMode: LayoutService.editTarget === "dock"
             // What the toolbar's target switch shows.
-            readonly property string editing: dockMode ? "dock" : LayoutService.editsWidgets ? "widgets" : LayoutService.desktopMode
+            readonly property string editing: dockMode ? "dock" : LayoutService.editsWidgets ? "widgets" : "notch"
             // Whether the dock is off, which its segment says: a pick there
             // switches it on (chooseTarget). A bool of its own, so the
             // segments are not rebuilt on every other settings change.
             readonly property bool dockOff: SettingsService.value("dock.enabled") !== true
-            // The target switch: the widgets, the bar and the notch - choosing
-            // one of the last two switches the desktop mode itself, as
-            // Settings' switch does - and the dock beside them, a fourth
-            // target whose zones are edited like the bar's. One at a time. An off dock is switched on to be
-            // edited: asking to edit it is asking to see it. A pick of the
-            // target in use switches nothing, and takes no step.
+            // The target switch: the widgets, the notch and the dock. One at a
+            // time. An off dock is switched on to be edited: asking to edit it
+            // is asking to see it. A pick of the target in use switches
+            // nothing, and takes no step.
             // The panels that arrange themselves in place, by the flag that
             // puts each into its arrange mode: a pick closes the editor and
             // opens the panel arranging - the two are Overlay surfaces with
@@ -96,21 +92,19 @@ Variants {
                     return
                 }
                 LayoutService.editTarget = "bar"
-                if (value !== LayoutService.desktopMode) LayoutService.setDesktopMode(value)
             }
             readonly property bool widgetsMode: LayoutService.editsWidgets
-            readonly property bool barMode: LayoutService.barShown && LayoutService.editTarget === "bar"
-            // The bar and the dock are both zones of pills; their editing is
-            // one piece of code with a target (LayoutService.pill*).
-            readonly property bool zonesMode: barMode || dockMode
-            readonly property string zoneTarget: dockMode ? "dock" : "bar"
+            // The dock's zones of pills (LayoutService.pill*, with a target:
+            // the pill bar's were edited by the same code until round 26).
+            readonly property bool zonesMode: dockMode
+            readonly property string zoneTarget: "dock"
             readonly property var zones: LayoutService.zonesOf(zoneTarget)
             // The order the cards are drawn in, so each one can wiggle at a
             // different point of the cycle.
             function placementIndex(id) { return LayoutService.placementIds(screenName, true).indexOf(id) }
-            readonly property bool notchMode: LayoutService.notchShown && LayoutService.editTarget === "bar"
+            readonly property bool notchMode: LayoutService.editTarget === "bar"
 
-            // Bar editing: the selected pill and, inside it, an item
+            // Dock editing: the selected pill and, inside it, an item
             // (-1 = the whole pill).
             property string barPill: ""
             property int barItem: -1
@@ -123,23 +117,14 @@ Variants {
             property string addZone: "center"
             // Picker target: a new pill in `addZone` or the selected pill.
             property bool addToPill: false
-            readonly property string barUnit: dockMode || LayoutService.bar.style === "bar" ? "group" : "pill"
+            readonly property string barUnit: "group"
             // Where the editor's own panels may start, so the picker and the
-            // inspector never cover the bar being edited. The bar is on one
-            // edge, so exactly one of these three is pushed in - and `!==
-            // "bottom"` used to stand for "top", which was true while those
-            // were the only two edges there were: a bar on a *side* covers
-            // nothing along the top and was pushing the panels down anyway.
-            readonly property string barSide: barMode ? LayoutService.barEdge(screenName) : dockMode ? DockService.position : ""
-            // The dock stands beyond a bar on its own edge (Dock.qml
-            // `barInset`), so its body begins that much further in.
-            readonly property real dockBeyond: dockMode && LayoutService.barShown
-                && LayoutService.barEdge(screenName) === DockService.position
-                ? Math.max(0, LayoutService.barBottom(screenName)) : 0
+            // inspector never cover the dock being edited. The dock is on one
+            // edge, so exactly one of these is pushed in.
+            readonly property string barSide: dockMode ? DockService.position : ""
             function clearOf(side) {
                 if (editorRoot.barSide !== side) return Metrics.spaceXl
-                const reach = dockMode ? dockBeyond + DockService.margin + DockService.iconSize + Metrics.dockPadding * 2
-                    : LayoutService.barBottom(screenName)
+                const reach = DockService.margin + DockService.iconSize + Metrics.dockPadding * 2
                 return Math.max(Metrics.spaceXl, reach + Metrics.spaceLg)
             }
             readonly property real contentBottom: clearOf("bottom")
@@ -371,19 +356,6 @@ Variants {
                 return true
             }
 
-            // The desktop mode can also change from outside the editor
-            // (Super+Alt+D), so the selection is cleared on the change itself.
-            // The keys come back to the editor too: each mode has its own, and
-            // a switch Tab reached in one mode must not keep them in the next.
-            Connections {
-                target: LayoutService
-                function onDesktopModeChanged() {
-                    editorRoot.selection = []
-                    editorRoot.selectBar("", -1)
-                    editorRoot.takeFocus()
-                }
-            }
-
             // Into the controls from the selection: the toolbar, the inspector,
             // the picker. Widgets and the bar keep Tab for their selection,
             // which left every control there out of reach of the keyboard;
@@ -464,8 +436,7 @@ Variants {
                 }
             }
 
-            // Desktop mode "Bar", or the dock: frames and drop targets on the
-            // real bar or the real dock.
+            // The dock: frames and drop targets on the real dock.
             BarEditOverlay {
                 id: barOverlay
                 visible: editorRoot.zonesMode
@@ -474,8 +445,7 @@ Variants {
                 anchors.fill: parent
             }
 
-            // Desktop mode "Notch": the picker and the options below the
-            // notch, and the frames and the drop marker on top of it.
+            // The notch: the picker and the options below the notch, and the frames and the drop marker on top of it.
             NotchEdit {
                 visible: editorRoot.notchMode
                 screenName: editorRoot.screenName
@@ -539,8 +509,8 @@ Variants {
                     // leaves it free (notch mode); widgets and the bar use it
                     // to walk their own selection and get here with Ctrl+Tab.
                     // What this editor edits, one target at a time
-                    // (editorRoot.chooseTarget): the desktop mode's surface,
-                    // or the dock. The dock's segment says when a pick there
+                    // (editorRoot.chooseTarget): the widgets, the notch or the
+                    // dock. The dock's segment says when a pick there
                     // switches the dock on first.
                     // Hidden since round 20: the editor edits what it was
                         // opened for - the widgets from Super+Alt+E, the dock
@@ -551,7 +521,6 @@ Variants {
                         style: "pill"
                         current: editorRoot.editing
                         options: [{ value: "widgets", label: "Widgets", icon: Icons.arrange },
-                                  { value: "pills", label: "Bar", icon: "󰘔" },
                                   { value: "notch", label: "Notch", icon: "󱂩" },
                                   { value: "dock", label: "Dock", icon: Icons.dock,
                                     toolTip: editorRoot.dockOff ? "Switches the dock on to edit it" : "" },

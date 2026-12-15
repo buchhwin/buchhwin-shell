@@ -27,7 +27,6 @@ ShellPanel {
     cardWidth: Metrics.dockMenuWidth
     scrimColor: "transparent"
     followClock: false
-    followBarSpot: false
     outOfNotch: false
     keyNavigation: true
     onEscapePressed: DockService.noteMenuEscape()

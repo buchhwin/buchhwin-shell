@@ -51,14 +51,12 @@ ShellRoot {
             for (const name of LayoutService.profileNames)
                 T.ok(shown.indexOf(LayoutService.desktopSummary(name)) >= 0,
                      "the card of " + name + " says what its desktop shows: " + LayoutService.desktopSummary(name))
-            T.ok(shown.some(text => text.indexOf("Desktop mode: ") === 0), "the profile in use names its desktop mode")
-            T.ok(!shown.some(text => /\bmodes?\b/i.test(text) && text.indexOf("Desktop mode") < 0),
+            T.ok(!shown.some(text => /\bmodes?\b/i.test(text)),
                  "and nothing on the page speaks of modes: " + shown.filter(text => /\bmodes?\b/i.test(text)))
             T.ok(labels.indexOf("Do Not Disturb in this mode") < 0 && labels.indexOf("Choose the mode automatically") < 0,
                  "no mode's Do Not Disturb and no automatic switching")
-            T.eq(LayoutService.desktopSummary(LayoutService.activeProfile),
-                 LayoutService.desktopModeLabel === "None" ? "No bar or notch" : LayoutService.desktopModeLabel,
-                 "a profile without widgets is summed up by its surface alone")
+            T.eq(LayoutService.desktopSummary(LayoutService.activeProfile), "No widgets",
+                 "a profile without widgets says so (round 26: no desktop mode to name instead)")
             T.finish("ProfilesPageTest")
         }
     }

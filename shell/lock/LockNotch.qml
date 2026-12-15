@@ -41,7 +41,7 @@ Item {
     // as NotchService.notchScreens); a pill on the others.
     readonly property bool onNotchScreen: !screenName.length
         || DockLogic.screensFor(SettingsService.value("notch.screens"), lockState.screenNames).indexOf(screenName) >= 0
-    readonly property bool attached: onNotchScreen && LockLogic.notchAttached(lockState.desktopMode, SettingsService.value("notch.shape"))
+    readonly property bool attached: onNotchScreen && LockLogic.notchAttached(SettingsService.value("notch.shape"))
     readonly property real sizeScale: NotchLogic.sizeScale(SettingsService.value("notch.size"))
     readonly property int restHeight: NotchLogic.sizeHeight(SettingsService.value("notch.size"))
     readonly property real restRadius: NotchLogic.collapsedRadius(

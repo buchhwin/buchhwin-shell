@@ -186,10 +186,6 @@ ShellRoot {
         changed.lock.lock.pop()
         wrong.readLayout(JSON.stringify(changed))
         T.eq(wrong.lockItems.map(item => item.type), ["clock"], "a changed arrangement is taken")
-        // The desktop mode for the lock notch's shape, under either of its names.
-        const modeOf = profile => { wrong.readLayout(JSON.stringify({ configVersion: 3, activeProfile: "p", profiles: { p: profile } })); return wrong.desktopMode }
-        T.eq([modeOf({ desktopMode: "pills" }), modeOf({ mode: "none" }), modeOf({ desktopMode: "pills", mode: "none" }), modeOf({})],
-             ["pills", "none", "pills", "notch"], "the profile's desktopMode, or the older `mode`")
 
         // Keys: control characters never reach the password (Delete is "\x7f").
         faceState.type("\x7f")

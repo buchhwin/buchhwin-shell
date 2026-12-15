@@ -1,0 +1,46 @@
+{
+  "configVersion": 4,
+  "activeProfile": "test",
+  "profiles": {
+    "default": {
+      "label": "Default",
+      "builtin": "default",
+      "widgets": [
+        { "id": "clock-DP-1", "type": "clock", "screen": "DP-1", "anchorX": "right", "x": 0.98, "y": 0.02,
+          "scale": 1, "size": "small", "style": "minimal", "visible": true, "group": "", "options": {} }
+      ],
+      "groups": [], "screens": ["DP-1"], "desktopMode": "notch",
+      "bar": {
+        "reserve": true, "fullscreen": "hide", "scale": 1, "style": "pills", "position": "attached",
+        "edge": "top", "panelSpot": "widget", "notificationSpot": "widget", "screens": [],
+        "left": [], "center": [{ "id": "pill-1", "items": [{ "type": "clock", "display": "full", "size": "small", "w": 1, "h": 1, "options": {} }] }],
+        "right": []
+      },
+      "quick": { "quick": [{ "id": "quick-1", "items": [{ "type": "wifi", "display": "full", "size": "small", "w": 2, "h": 1, "options": {} }] }] },
+      "state": {
+        "settings": { "appearance": { "accent": "#123456" } },
+        "notch": { "collapsed": [{ "id": "notch-1", "items": [{ "type": "clock" }] }], "expanded": [] }
+      }
+    },
+    "test": {
+      "label": "Test",
+      "widgets": [
+        { "id": "date-DP-1", "type": "date", "screen": "DP-1", "anchorX": "left", "x": 0.1, "y": 0.2,
+          "scale": 1, "size": "small", "style": "card", "visible": false, "group": "", "options": {} }
+      ],
+      "groups": [], "screens": ["DP-1", "HDMI-A-1"], "desktopMode": "pills",
+      "bar": {
+        "reserve": true, "fullscreen": "show", "scale": 1.15, "style": "bar", "position": "floating",
+        "edge": "bottom", "panelSpot": "end", "notificationSpot": "end", "screens": ["DP-1"],
+        "left": [{ "id": "pill-1", "items": [{ "type": "workspace", "display": "full", "size": "small", "w": 1, "h": 1, "options": {} }] }],
+        "center": [], "right": [{ "id": "pill-2", "items": [{ "type": "volume", "display": "icon", "size": "small", "w": 1, "h": 1, "options": {} }] }]
+      }
+    },
+    "bare": { "label": "Bare", "widgets": [], "groups": [], "screens": [], "desktopMode": "none" }
+  },
+  "notch": { "collapsed": [{ "id": "notch-1", "items": [{ "type": "clock" }] }], "expanded": [] },
+  "notchPresets": [],
+  "dock": { "left": [], "center": [], "right": [], "pins": ["@files"] },
+  "lock": { "lock": [] },
+  "adopted": ["dashboardAgenda", "profileState"]
+}

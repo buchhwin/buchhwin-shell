@@ -59,7 +59,7 @@ function sinkFor(wanted, sinks) {
     return list.find(sink => String(sink.id) === text) || list.find(sink => sink.name === text) || null
 }
 
-// ---- popup openAt, controlCenter openPage, bar setWorkspaces ---------------------
+// ---- popup openAt, controlCenter openPage, workspaces setWorkspaces ---------------------
 // The arguments of `popup openAt NAME X Y WIDTH HEIGHT`: the rect a popup grows
 // out of, and the place below it, or null for a rect that is none. The client
 // hands "nan" and "inf" on as numbers, and `width <= 0` is false for NaN: a
@@ -82,7 +82,7 @@ function controlCenterPage(page) {
 }
 
 // Whether every value is one its setting allows (SettingsService.allowed), so
-// a call that sets several either sets them all or none: `bar setWorkspaces
+// a call that sets several either sets them all or none: `workspaces setWorkspaces
 // open 99` stored the mode, then refused the count.
 function allAllowed(values, allowed) {
     return Object.keys(values || {}).every(path =>

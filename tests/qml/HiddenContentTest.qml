@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import qs.shell.widgets
 import "Harness.js" as T
 
-// The notch and the pill bar stay mapped under a fullscreen window and hide
-// their content instead (Notch.qml and PillBar.qml, `active`): unmapping
+// The notch stays mapped under a fullscreen window and hides its content
+// instead (Notch.qml, `active`; the pill bar did the same until round 26): unmapping
 // destroyed the window and its GL context on every fullscreen toggle. Under
 // the hidden content every item's `visible` reads false, so nothing that
 // sizes the strip or a pill may be measured from it - the notch's collapsed
@@ -39,9 +39,9 @@ ShellRoot {
                 Rectangle { implicitWidth: 30; implicitHeight: 10 }
                 Rectangle { implicitWidth: 40; implicitHeight: 10 }
             }
-            // A bar zone (PillBar, BarPreview, the workspace pips): a Grid in
-            // one row, or one column down a vertical bar, with a pill that
-            // shows nothing among them.
+            // A zone of pills (the workspace pips): a Grid in one row, or one
+            // column down a vertical strip, with a pill that shows nothing
+            // among them.
             Grid {
                 id: zone
                 property bool vertical: false

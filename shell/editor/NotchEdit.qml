@@ -5,7 +5,7 @@ import qs.services
 import qs.shell.components
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
-// Desktop mode "Notch" inside the layout editor. The notch itself is a fixed
+// The notch inside the layout editor. The notch itself is a fixed
 // element at the top center - it cannot be moved - but what it carries can be
 // arranged, and that happens on the real notch, one of its two lists at a
 // time: the zone switch picks the always visible strip, arranged on the

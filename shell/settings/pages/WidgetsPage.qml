@@ -22,8 +22,8 @@ ColumnLayout {
     // memory only: the desktop followed at once, and the next restart brought
     // the old state back, with no undo.
     function change(callback) { EditLogic.change(LayoutService, callback) }
-    // Undo here undoes a widget change only (round 22, as on the notch's and
-    // the bar's previews, LayoutLogic.undoesOnly): it popped whatever was on
+    // Undo here undoes a widget change only (round 22, as on the notch's
+    // preview, LayoutLogic.undoesOnly): it popped whatever was on
     // the shared stack, a control center or lock screen edit made elsewhere.
     property bool undoable: false
     function readUndo() {

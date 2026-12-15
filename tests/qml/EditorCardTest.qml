@@ -18,10 +18,12 @@ import "../../shell/editor/EditLogic.js" as EditLogic
 // undo step at the drop, so one Escape ended, or one let go where it began,
 // leaves none; the rest of a press Escape ended moves nothing. A click on the
 // resize handle takes no step either. An edit that changes nothing takes no
-// step and no write (EditLogic), a full list of steps included. The bar's
-// inspector leaves a pill where it is when its own zone is clicked, carries
-// no option of the bar itself (Settings' rows; it offers the way there), and
-// the bar's overlay lets go of a drag when it is hidden or destroyed.
+// step and no write (EditLogic), a full list of steps included. The dock's
+// inspector leaves a group where it is when its own zone is clicked, carries
+// no option of the dock itself (Settings' rows; it offers the way there), and
+// the dock's overlay lets go of a drag when it is hidden or destroyed. (The
+// pill bar these were written against went in round 26; BarInspector and
+// BarEditOverlay edit the dock alone since.)
 //
 // It runs under the lock screen's shell id: nothing here needs the shell's,
 // and there no notification server is asked for on the session's bus
@@ -75,17 +77,17 @@ ShellRoot {
             }
         }
 
-        // The bar's side of the editor: what BarInspector and BarEditOverlay
+        // The dock's side of the editor: what BarInspector and BarEditOverlay
         // read of EditLayer's editorRoot.
         Item {
             id: barEd
             property string barPill: ""
             property int barItem: -1
-            readonly property string zoneTarget: "bar"
+            readonly property string zoneTarget: "dock"
             readonly property bool zonesMode: true
             readonly property string screenName: "TEST-1"
-            readonly property var zones: LayoutService.zonesOf("bar")
-            readonly property var barPlace: barPill.length && LayoutService.revision >= 0 ? LayoutService.pillPlace("bar", barPill) : null
+            readonly property var zones: LayoutService.zonesOf("dock")
+            readonly property var barPlace: barPill.length && LayoutService.revision >= 0 ? LayoutService.pillPlace("dock", barPill) : null
             readonly property var barPillEntry: barPlace ? ((zones[barPlace.zone] || [])[barPlace.index] || null) : null
             function selectBar(id, index) { barPill = id; barItem = index }
             function takeFocus() {}
@@ -102,7 +104,7 @@ ShellRoot {
                 active: root.overlayBuilt
                 sourceComponent: BarEditOverlay {
                     editor: barEd
-                    target: "bar"
+                    target: "dock"
                     visible: root.overlayShown
                     width: 1920
                     height: 1200
@@ -139,7 +141,7 @@ ShellRoot {
         }
         return null
     }
-    function leftZone() { return LayoutService.zonesOf("bar").left.map(pill => pill.id) }
+    function leftZone() { return LayoutService.zonesOf("dock").left.map(pill => pill.id) }
 
     Timer {
         interval: 20
@@ -257,31 +259,32 @@ ShellRoot {
     function barCases() {
         // The list was filled above; counted from empty again.
         LayoutService.undoStack = []
-        LayoutService.barAddPill("left", "cpu", "")
-        LayoutService.barAddPill("left", "ram", "")
+        LayoutService.pillAdd("dock", "left", "cpu", "")
+        LayoutService.pillAdd("dock", "left", "ram", "")
+        LayoutService.pillAdd("dock", "left", "clock", "")
         const left = leftZone()
-        T.ok(left.length >= 3, "a left zone of three pills or more")
+        T.ok(left.length >= 3, "a left zone of three groups or more")
         barEd.selectBar(left[0], -1)
         const zone = control(inspector, "Zone")
         T.ok(zone !== null, "the inspector's Zone control")
         if (!zone) { T.finish("EditorCardTest"); return }
         const before = steps()
         zone.choose("left")
-        T.eq([leftZone(), steps()], [left, before], "the zone it is in: the pill stays where it is, no step")
+        T.eq([leftZone(), steps()], [left, before], "the zone it is in: the group stays where it is, no step")
         zone.choose("right")
-        const right = LayoutService.zonesOf("bar").right.map(pill => pill.id)
+        const right = LayoutService.zonesOf("dock").right.map(pill => pill.id)
         T.eq([right[right.length - 1], steps()], [left[0], before + 1], "another zone: to its end, one step")
-        // Arranging only: the bar's size is a row on Settings > Bar & notch,
-        // and the inspector ends in the button that opens it.
-        T.eq(control(inspector, "Bar size"), null, "no Bar size control in the inspector")
+        // Arranging only: the dock's size is a row on Settings > Dock, and the
+        // inspector ends in the button that opens it.
+        T.eq([control(inspector, "Bar size"), control(inspector, "Dock size")], [null, null], "no size control in the inspector")
         T.ok(button(inspector, "Settings …") !== null, "a Settings button in its place")
 
-        // ---- the bar's overlay lets go of a drag --------------------------------------------------
+        // ---- the dock's overlay lets go of a drag --------------------------------------------------
         const overlay = overlayLoader.item
         overlay.beginDrag(left[1])
-        T.eq(LayoutService.editorDragging, left[1], "a pill is being dragged")
+        T.eq(LayoutService.editorDragging, left[1], "a group is being dragged")
         root.overlayShown = false
-        T.eq([LayoutService.editorDragging, overlay.dragPill], ["", ""], "hidden (the desktop mode switched): the drag ends")
+        T.eq([LayoutService.editorDragging, overlay.dragPill], ["", ""], "hidden: the drag ends")
         root.overlayShown = true
         overlayLoader.item.beginDrag(left[1])
         root.overlayBuilt = false

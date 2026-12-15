@@ -35,14 +35,14 @@ PanelWindow {
     property real cardWidth: Metrics.controlCenterWidth
     property real cardHeight: -1               // -1 follows content height
     // The most the card may be. Growing up out of something (a widget in the
-    // lower half, the dock's bell) it stops below the bar or the notch
-    // (`topClear`) rather than at the screen margin, where a tall one covered
-    // a top bar's end; beside a side dock it keeps clear of both.
+    // lower half, the dock's bell) it stops below the notch (`topClear`)
+    // rather than at the screen margin; beside a side dock it keeps clear of
+    // both.
     property real maxCardHeight: Math.max(0, anchorBottom >= 0 ? anchorBottom - topClear
         : dockAnchored ? screenH - topClear - bottomOffset
         : screenH - (anchorTop >= 0 ? anchorTop : Metrics.screenMargin) - bottomOffset)
     // What is really left below where the card starts, which without an anchor
-    // is `topOffset` (under the notch or the bar) rather than the screen edge.
+    // is `topOffset` (under the notch) rather than the screen edge.
     // `maxCardHeight` measures from the edge and so promises more room than
     // there is; a panel that fills its budget runs past the bottom of the
     // screen and clips its last rows away with no way to reach them.
@@ -55,7 +55,7 @@ PanelWindow {
     //
     // It is never more than the card may be, though: out of the dock the card
     // was capped at the room above the dock while a list sized by this figure
-    // took the room below the bar, and its last rows were cut off with no
+    // took the room below the notch, and its last rows were cut off with no
     // way to scroll to them. Out of the dock it is the
     // card's own bound - the card starts where that room starts.
     readonly property real roomBelowTop: dockAnchored ? maxCardHeight
@@ -96,23 +96,19 @@ PanelWindow {
     readonly property int elevationOffset: overScrim ? Effects.elevation3Offset : Effects.elevation2Offset
     // Panels open next to what opened them: centred below a pill or widget
     // (anchorX/anchorTop), above a widget in the lower half (anchorBottom).
-    // Opened by a hotkey, top-right panels follow the desktop clock: below it,
-    // centred on it unless it sits in the right third, and below the pill bar.
-    readonly property var clockRect: LayoutService.clockRect(screen ? screen.name : "")
-    // How far the bar reaches into this screen, and from which edge. A bar at
-    // the bottom keeps a panel off the bottom of the screen instead of off the
-    // top, so the one number turns into one of two offsets.
-    readonly property real barInset: LayoutService.barBottom(screen ? screen.name : "")
-    readonly property string barEdge: LayoutService.barEdge(screen ? screen.name : "")
-    readonly property bool barAtBottom: barEdge === "bottom"
-    readonly property bool barAtLeft: barEdge === "left"
-    readonly property bool barAtRight: barEdge === "right"
-    readonly property bool barVertical: barAtLeft || barAtRight
-    // A vertical bar takes nothing off the top, so the panel's top offset
-    // stops pretending it does.
-    readonly property real barBottom: barAtBottom || barVertical ? -1 : barInset
-    // A notch's tab on a side is no clock above the panels (round 25).
-    readonly property bool notchSideHere: LayoutService.notchShown && NotchService.sideOn(placeScreen)
+    // Opened by a hotkey, top-right panels follow the notch, which is the
+    // clock: below it, centred on it unless it sits in the right third.
+    readonly property var clockRect: LayoutService.notchRect(screen ? screen.name : "")
+    // How far the notch reaches into this screen, and from which edge: the
+    // top, or the side it was dragged to (round 25).
+    readonly property real notchInset: LayoutService.notchInset(screen ? screen.name : "")
+    readonly property string notchEdge: LayoutService.notchEdge(screen ? screen.name : "")
+    readonly property bool notchAtLeft: notchEdge === "left"
+    readonly property bool notchAtRight: notchEdge === "right"
+    // A notch's tab on a side is no clock above the panels (round 25), and
+    // takes nothing off the top.
+    readonly property bool notchSideHere: NotchService.sideOn(placeScreen)
+    readonly property real notchBottom: notchAtLeft || notchAtRight ? -1 : notchInset
     readonly property real clockBottom: clockRect && !notchSideHere ? clockRect.y + clockRect.height + Metrics.spaceSm
         : notchHidden ? Metrics.screenMargin : -1
     // A notch hidden under a fullscreen window reports no rect; the panel
@@ -120,16 +116,16 @@ PanelWindow {
     // corner a desktop without a clock gets (round 20). A screen that
     // `notch.screens` leaves out reports none either, and is a screen without
     // a notch, not one with a hidden notch (round 22).
-    readonly property bool notchHidden: !clockRect && LayoutService.notchShown && screenW > 0
+    readonly property bool notchHidden: !clockRect && screenW > 0
         && NotchService.onScreen(placeScreen)
     readonly property real clockCentre: clockRect ? clockRect.x + clockRect.width / 2 : notchHidden ? screenW / 2 : -1
-    property real topOffset: clockBottom >= 0 || barBottom >= 0
-        ? Math.max(clockBottom, barBottom >= 0 ? barBottom + Metrics.spaceSm : -1) : Metrics.panelTopOffset
-    // What every panel keeps clear of at the top, whatever opened it: the bar
-    // there or the notch. Less than `topOffset`, which also starts a panel
-    // without an anchor under a desktop clock; this is only where a panel
-    // growing up out of the dock or a widget has to stop.
-    readonly property real topClear: barBottom >= 0 ? barBottom + Metrics.spaceSm : Metrics.screenMargin
+    property real topOffset: clockBottom >= 0 || notchBottom >= 0
+        ? Math.max(clockBottom, notchBottom >= 0 ? notchBottom + Metrics.spaceSm : -1) : Metrics.panelTopOffset
+    // What every panel keeps clear of at the top, whatever opened it: the
+    // notch. Less than `topOffset`, which also starts a panel without an
+    // anchor under the clock; this is only where a panel growing up out of
+    // the dock or a widget has to stop.
+    readonly property real topClear: notchBottom >= 0 ? notchBottom + Metrics.spaceSm : Metrics.screenMargin
     // The dock, while it is on: how far it reaches in from each edge of this
     // screen while it is shown. Panels are Overlay surfaces that ignore every
     // reserved zone, so the taskbar's zone kept nothing off it - the
@@ -145,16 +141,14 @@ PanelWindow {
         ? ({ position: DockService.position, shown: DockService.shownOn[placeScreen] === true,
              reach: DockService.reachOn[placeScreen] || 0 })
         : null
-    // What a panel has to stay clear of at the bottom: the bar when it is
-    // there and the dock beyond it, otherwise the screen margin every panel
-    // already keeps.
-    readonly property real bottomOffset: Place.edgeClear(barAtBottom ? barInset : -1,
+    // What a panel has to stay clear of at the bottom: the dock when it is
+    // there, otherwise the screen margin every panel already keeps.
+    readonly property real bottomOffset: Place.edgeClear(-1,
         Place.dockReach(dockState, "bottom"), Metrics.spaceSm, Metrics.screenMargin)
-    // The same pair for a bar (and a dock) that runs down one side. `under`
-    // and `above` have a twin in `beside`, and so does this.
-    readonly property real leftOffset: Place.edgeClear(barAtLeft ? barInset : -1,
+    // The same for the sides: a dock there, and the notch's tab on a side.
+    readonly property real leftOffset: Place.edgeClear(notchAtLeft ? notchInset : -1,
         Place.dockReach(dockState, "left"), Metrics.spaceSm, Metrics.screenMargin)
-    readonly property real rightOffset: Place.edgeClear(barAtRight ? barInset : -1,
+    readonly property real rightOffset: Place.edgeClear(notchAtRight ? notchInset : -1,
         Place.dockReach(dockState, "right"), Metrics.spaceSm, Metrics.screenMargin)
     // Out of a pill near a side edge the card may stand as far out as the
     // pill does, so the two outer edges line up (PanelPlaceLogic.outerClear).
@@ -199,42 +193,28 @@ PanelWindow {
     // The notch's anchor is its centre, which is the clock again: a panel
     // that does not follow the clock does not follow that one either.
     readonly property bool notchAnchor: !!(openArgs && openArgs.fromNotch)
-    // A panel that stands beside what opened it whatever the bar or the
-    // notch say (the dock's menu): no bar spot, never out of the notch.
-    property bool followBarSpot: true
+    // A panel that stands beside what opened it whatever the notch says (the
+    // dock's menu): never out of the notch.
     property bool outOfNotch: true
     // Beside a thing on the left or the right edge (a side dock): the card's
     // near edge, with anchorY for its height.
     readonly property real anchorLeft: argNumber("anchorLeft")
     readonly property real anchorRight: argNumber("anchorRight")
     // Opened from the dock (a widget on it, its start button, an app's menu):
-    // the panel comes out of that place whatever the bar, the notch or the
+    // the panel comes out of that place whatever the notch or the
     // panel's own placement say - the launcher, centred otherwise, opens
     // above the start button.
     readonly property bool fromDock: !!(openArgs && openArgs.fromDock)
     readonly property bool dockAnchored: fromDock && (argNumber("anchorX") >= 0 || anchorLeft >= 0 || anchorRight >= 0)
-    readonly property real anchorX: spotAlong >= 0 && !barVertical && followBarSpot && !fromDock ? spotAlong
-        : argNumber("anchorX") >= 0 && (followClock || !notchAnchor) ? argNumber("anchorX")
+    readonly property real anchorX: argNumber("anchorX") >= 0 && (followClock || !notchAnchor) ? argNumber("anchorX")
         : followClock && placement === "top-right" && clockCentre >= 0 && clockCentre < screenW * 2 / 3
             ? clockCentre : -1
     readonly property real anchorTop: argNumber("anchorTop")
     readonly property real anchorBottom: argNumber("anchorBottom")
-    // The third anchor concept, for a bar that runs down the screen: "beside
-    // me, centred on this height". The x follows from which side the bar is
-    // on, so it needs no second number.
-    readonly property real anchorY: spotAlong >= 0 && barVertical && followBarSpot && !fromDock ? spotAlong : argNumber("anchorY")
-
-    // Where the bar says panels open, when it says anything: "widget" leaves
-    // the pill's own anchor alone, the other three pin every panel to a place
-    // along the bar whatever opened it. Wanting the control center under your
-    // hand and wanting it always in the middle are both reasonable and only
-    // the user knows which.
-    readonly property string barSpot: LayoutService.barPanelSpot()
-    readonly property real spotSpan: barVertical ? screenH : screenW
-    readonly property real spotAlong: barSpot === "start" ? Metrics.screenMargin
-        : barSpot === "centre" ? spotSpan / 2
-        : barSpot === "end" ? spotSpan - Metrics.screenMargin
-        : -1
+    // The third anchor concept, for a thing on a side (a side dock): "beside
+    // me, centred on this height". The x follows from which side it is on, so
+    // it needs no second number.
+    readonly property real anchorY: argNumber("anchorY")
     // Panels grow out of what opened them: the collapsed notch, or the pill or
     // widget that passes its rect in openArgs. `morph: false` is the escape
     // hatch for a panel where the grow does not read well.
@@ -245,7 +225,7 @@ PanelWindow {
     readonly property real originHeight: argNumber("originHeight")
     // The notch reports its collapsed rect, so a hotkey-opened panel grows out
     // of it without the caller passing anything.
-    readonly property var notchOrigin: LayoutService.notchShown ? clockRect : null
+    readonly property var notchOrigin: clockRect
     // Out of the notch (Settings: "Panels open: Out of the notch"): a panel
     // that docks at the top is glued to the top edge, centred on the notch,
     // with square top corners and the notch's ears, and the notch makes way
@@ -255,14 +235,13 @@ PanelWindow {
     // that was clicked, never out of the notch beside it.
     readonly property bool fromBar: !!(openArgs && openArgs.fromBar)
     readonly property bool fromNotch: outOfNotch && !fromDock && !fromBar && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
-        && showCard && (!barVertical || notchSideHere)
-        && (placement === "top-right" || placement === "top-center")
+        && showCard && (placement === "top-right" || placement === "top-center")
     // Out of the notch on a side (round 25): the same, turned - glued to the
     // left or right edge, centred on the notch, the edge's corners square
     // and the notch's ears above and below; it grows out of the tab (or the
     // open card) and goes back into it.
     readonly property bool sideGlued: fromNotch && notchSideHere
-    readonly property bool sideLeft: barAtLeft
+    readonly property bool sideLeft: notchAtLeft
     // Out of a pill (round 21): the same place at the top and the same grow,
     // but the pill floats below the edge - the card starts where the pill
     // does, round all round and without the notch's ears.
@@ -964,7 +943,7 @@ PanelWindow {
             readonly property real targetWidth: Math.min(window.cardWidth, window.screenW - Metrics.screenMargin * 2)
             readonly property real targetHeight: window.cardHeight > 0 ? Math.min(window.cardHeight, window.maxCardHeight)
                 : Math.min(body.childrenRect.height + Metrics.panelPadding * 2, window.maxCardHeight)
-            // A vertical bar pushes the panel sideways rather than down, so a
+            // A side dock pushes the panel sideways rather than down, so a
             // panel opened from one of its pills comes out *beside* it and every
             // other panel simply keeps clear of it.
             // Out of the notch: centred on it, wherever it was dragged to
@@ -972,7 +951,7 @@ PanelWindow {
             readonly property real targetX: window.sideGlued
                     ? (window.sideLeft ? 0 : window.screenW - targetWidth)
                 : window.fromSide
-                    ? Math.max(0, Math.min(window.screenW - targetWidth, window.barAtLeft
+                    ? Math.max(0, Math.min(window.screenW - targetWidth, window.notchAtLeft
                         ? window.notchOrigin.x + window.notchOrigin.width + Metrics.spaceSm
                         : window.notchOrigin.x - Metrics.spaceSm - targetWidth))
                 : window.fromNotch ? Math.max(window.leftOffset + window.earSize,
@@ -983,25 +962,23 @@ PanelWindow {
                        : Math.max(window.leftOffset, Math.min(window.screenW - targetWidth - window.rightOffset, window.anchorX - targetWidth / 2)))
                 : window.placement === "center" ? (window.screenW - targetWidth) / 2
                 : window.anchorLeft >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorLeft))
-                // Never over a bar or a dock on the right (round 22: the hot
+                // Never over a dock on the right (round 22: the hot
                 // corner anchors at the screen's own edge).
                 : window.anchorRight >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth,
                     Math.min(window.anchorRight, window.screenW - window.rightOffset) - targetWidth))
                 : window.anchorY >= 0
-                    ? (window.barAtRight ? Math.max(window.leftOffset, window.screenW - window.rightOffset - targetWidth)
+                    ? (window.notchAtRight ? Math.max(window.leftOffset, window.screenW - window.rightOffset - targetWidth)
                                          : window.leftOffset)
                 : window.anchorX >= 0 && window.placement !== "right"
                     ? Math.max(window.outerLeft, Math.min(window.screenW - targetWidth - window.outerRight, window.anchorX - targetWidth / 2))
                 : window.placement === "top-center" ? (window.screenW - targetWidth) / 2
                 : window.screenW - targetWidth - window.rightOffset
-            // A panel opened with no anchor sits under the bar when the bar is at
-            // the top, and above it when it is at the bottom. Its anchor is fixed
-            // for the panel's whole life and only this margin moves, which is what
-            // a mapped layer surface will accept.
-            // Out of the dock it stops below the bar or the notch rather than
-            // at the screen margin (`topClear`; the notification center from
-            // the taskbar's bell started 16 px from the top and covered a top
-            // bar's end), and beside a side dock it keeps off a bottom bar.
+            // A panel opened with no anchor sits under the notch. Its anchor is
+            // fixed for the panel's whole life and only this margin moves, which
+            // is what a mapped layer surface will accept.
+            // Out of the dock it stops below the notch rather than at the
+            // screen margin (`topClear`; the notification center from the
+            // taskbar's bell started 16 px from the top).
             readonly property real targetY: window.sideGlued
                     ? Math.max(window.earSize, Math.min(window.screenH - targetHeight - window.earSize,
                         window.notchOrigin.y + window.notchOrigin.height / 2 - targetHeight / 2))
@@ -1018,17 +995,16 @@ PanelWindow {
                 : window.placement === "right" ? Metrics.screenMargin
                 // Centred on the pill that opened it, clamped into the screen
                 // and above a bottom dock (`bottomOffset` is the screen margin
-                // beside a side bar without one).
+                // without one).
                 : window.anchorY >= 0
                     ? Math.max(Metrics.screenMargin,
                                Math.min(window.screenH - targetHeight - window.bottomOffset, window.anchorY - targetHeight / 2))
-                // Standing on a bottom bar or the taskbar, never over them
+                // Standing on the taskbar, never over it
                 // (round 22: the hot corner's control center covered the
                 // taskbar's clock and bell).
                 : window.anchorBottom >= 0 ? Math.max(window.topClear,
                     Math.min(window.anchorBottom, window.screenH - window.bottomOffset) - targetHeight)
                 : window.anchorTop >= 0 ? Math.min(window.anchorTop, window.screenH - targetHeight - window.bottomOffset)
-                : window.barAtBottom ? window.screenH - targetHeight - window.bottomOffset
                 : window.topOffset
             // Linear in the transition's own eased progress, so the grow follows
             // the same curve as the fade.
@@ -1058,11 +1034,10 @@ PanelWindow {
                 enabled: window.glidesHeight
                 SpringMotion { kind: "standard" }
             }
-            // And its top, on the same spring: a card that stands on a bottom
-            // bar or the dock, or sits in the middle of the screen, takes a
-            // new place with a new height, and with only the height gliding
-            // its top jumped there at once while its bottom slid over the bar
-            // and back. Two equal springs that start together keep the edge
+            // And its top, on the same spring: a card that stands on the dock,
+            // or sits in the middle of the screen, takes a new place with a new
+            // height, and with only the height gliding its top jumped there at
+            // once while its bottom slid over the dock and back. Two equal springs that start together keep the edge
             // it stands on where it is. Not while the title drags it, which
             // follows the hand.
             property real shownY: placedY

@@ -25,7 +25,6 @@ ShellRoot {
         signal shaking(int dots)
         property string inputScreen: ""
         property var screenNames: ["DP-1", "HDMI-A-1"]
-        property string desktopMode: "notch"
         property string status: ""
         property bool statusIsError: false
         // LockScreen counts a lockout down on the minute clock; here `now` stands in for it.
@@ -356,9 +355,8 @@ ShellRoot {
         T.eq([L.showsInput("DP-1", "DP-9", two), L.showsInput("HDMI-A-1", "DP-9", two)], [true, false], "and once the input screen is gone")
         T.eq([L.showsInput("eDP-1", "eDP-1", ["eDP-1"]), L.showsInput("eDP-1", "", []), L.showsInput("eDP-1", "eDP-1")], [true, true, true],
              "a single monitor draws it, and a lock that knows no screens draws it everywhere")
-        T.eq([L.notchAttached("notch", "notch"), L.notchAttached("notch", "pill"), L.notchAttached("pills", "notch"),
-              L.notchAttached("none", "notch"), L.notchAttached(undefined, undefined)], [true, false, false, false, false],
-             "the lock notch is attached only where the desktop's is; a pill for a pill, a bar or neither")
+        T.eq([L.notchAttached("notch"), L.notchAttached("pill"), L.notchAttached(undefined)], [true, false, true],
+             "the lock notch is attached as the desktop's is; a pill for a pill")
         T.eq([L.clockSize(696, 164), L.clockSize(696, 284), L.clockSize(696, 344), L.clockSize(340, 284), L.clockSize(0, 0)],
              [118, 204, 209, 102, 1], "the clock fills its cell by height, never wider than it; the old cell gives the old size")
         // The clock at its old start size grows once, wherever it is stored.

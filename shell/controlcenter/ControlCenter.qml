@@ -51,7 +51,6 @@ ShellPanel {
     // (the user: not the pointer leaving it).
     readonly property bool corner: openArgs.corner === true
     outOfNotch: !corner
-    followBarSpot: !corner
     scrimColor: corner ? "transparent" : Colors.scrim
     cardWidth: corner ? Metrics.quickCornerWidth : sizing ? dragWidth : box.width
     // The dragged height belongs to the overview. Every detail page used to
@@ -78,10 +77,14 @@ ShellPanel {
     // on it sends the panel back into the open notch (simple look), the time
     // flying down into its place there.
     clockItem: page.length === 0 && !corner ? quickClock : null
-    readonly property bool clockReturns: fromNotch && NotchService.overviewStyle === "simple"
+    // With the band out (SUPER+R) it goes back into the band instead, as
+    // it came out of it (ShellPanel.heldOrigin; the user, 15.12.).
+    readonly property bool bandHere: screen !== null && NotchService.bandRect(screen.name) !== null
+    readonly property bool clockReturns: fromNotch && (NotchService.overviewStyle === "simple" || bandHere)
         && !corner && screen !== null
     function returnToNotch() {
         if (!clockReturns) return
+        if (bandHere) { PanelService.close("controlCenter"); return }
         const name = screen.name
         NotchService.returnTo(name)
         const shape = NotchService.expandedRect(name)

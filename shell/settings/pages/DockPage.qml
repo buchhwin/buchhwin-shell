@@ -20,7 +20,6 @@ ColumnLayout {
     readonly property string screensStored: SettingsService.value("dock.screens")
     readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
     readonly property var shownOn: Logic.screensFor(screensStored, screenNames)
-    readonly property bool barHere: LayoutService.barShown && LayoutService.barEdge(PanelService.screen ? PanelService.screen.name : "") === position
 
     // The preset the dock is built from (its widgets; the pins and the
     // options tuned since are the user's, DockPageLogic): its card says "In
@@ -268,14 +267,6 @@ ColumnLayout {
                 options: [{ value: "fit", label: "Fit" }, { value: "full", label: "Whole edge" }]
                 onSelected: value => SettingsService.set("dock.span", value)
             }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            visible: page.barHere
-            text: "The bar is on this edge too. The dock stands beyond it."
-            role: "small"
-            muted: true
-            wrapMode: Text.Wrap
         }
         SettingRow {
             label: "Icon size"

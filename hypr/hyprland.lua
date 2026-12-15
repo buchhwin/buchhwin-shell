@@ -344,7 +344,6 @@ hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.s
 hl.bind(keyFor("SUPER + ALT + E"), shell("editor toggle"), { description = "Layout editor" })
 -- The notch grown into a band across the top and back (round 26).
 hl.bind(keyFor("SUPER + R"), shell("notch bar"), { description = "Notch as a bar" })
-hl.bind(keyFor("SUPER + ALT + D"), shell("desktop cycleMode"), { description = "Desktop mode: bar, notch, none" })
 hl.bind(keyFor("SUPER + ALT + P"), shell("profile cycle"), { description = "Next profile" })
 hl.bind(keyFor("SUPER + P"), shell("profile toggle"), { description = "Profiles" })
 -- The display switcher (laptop only, duplicate, extend, external only), and

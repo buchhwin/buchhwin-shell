@@ -13,7 +13,7 @@ import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/appearance/FlightLogic.js" as Flight
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// Desktop mode "notch": a black notch at the top centre of every screen, like
+// The notch: a black notch at the top centre of every screen, like
 // a MacBook notch, showing what its strip is given (the time, by default).
 // Dragged with SUPER+ALT held (NotchDrag) it stands anywhere along the top
 // edge of its screen, a pill there; back at the top centre it is what it was
@@ -22,14 +22,8 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // morphs the shape into a small overview (NotchOverview). The surface is
 // sized for the expanded shape; input only reaches the shape, so clicks next
 // to it go to the windows below. Panels opened by hotkeys appear centred
-// below the collapsed notch (LayoutService.clockRect).
-//
-// Built only while the desktop mode shows a notch, as the pill bar is: in the
-// widgets and bar modes every screen used to carry a hidden notch anyway - the
-// strip and its widget loaders, the springs, the shadow and its effect, the
-// timers - following workspaces, the minute and the network behind a surface
-// that never mapped. Leaving notch mode destroys them (each reports its
-// rectangle away on the way out) and coming back builds them again.
+// below the collapsed notch (LayoutService.notchRect). It is the one surface
+// at the top of every screen since the desktop modes went (round 26).
 //
 // On every screen unless `notch.screens` names some (a machine setting, a
 // comma list like `dock.screens`; empty - the default - is every screen, and a
@@ -38,7 +32,7 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // that screen's panels and displays do what they do on a screen without one.
 Variants {
     model: {
-        if (!LayoutService.loaded || !LayoutService.notchShown) return []
+        if (!LayoutService.loaded) return []
         const names = NotchService.notchScreens
         return Quickshell.screens.filter(screen => names.indexOf(screen.name) >= 0)
     }
@@ -50,8 +44,8 @@ Variants {
         readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
         readonly property bool hiddenForFullscreen: NotchService.fullscreen === "hide" && fullscreenOn
         readonly property bool fullscreenShown: NotchService.fullscreen === "show" && fullscreenOn
-        // Mapped for as long as the mode shows a notch; drawn and taking input
-        // only while no fullscreen window hides it.
+        // Mapped once the layout and the settings are read; drawn and taking
+        // input only while no fullscreen window hides it.
         //
         // A fullscreen window used to unmap it, and Quickshell destroys a
         // hidden layer window: every fullscreen toggle, and every switch to or
@@ -63,7 +57,7 @@ Variants {
         // below), the input mask is empty, and the zone stays what it is -
         // a real fullscreen window covers the whole monitor whatever is
         // reserved, and Hyprland does not draw the Top layer over one either.
-        readonly property bool mapped: LayoutService.loaded && SettingsService.loaded && LayoutService.notchShown
+        readonly property bool mapped: LayoutService.loaded && SettingsService.loaded
         readonly property bool active: mapped && !hiddenForFullscreen
         // A mapped layer surface keeps its exclusive zone and its anchors, so
         // a change of "Reserve space", of the zone's height or of home maps

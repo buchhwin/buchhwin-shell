@@ -27,18 +27,14 @@ PanelWindow {
     property bool expanded: true
 
     screen: PanelService.focusedScreen()
-    // Under a bar along the top of that screen, rather than over its
-    // right-hand pills (the status, Wi-Fi) - for four seconds in full and
-    // then for as long as the keys are away. The notch sits in the middle
-    // and leaves the corner free.
-    readonly property string screenName: screen ? screen.name : ""
-    readonly property real barReach: LayoutService.barShown && !LayoutService.notchShown
-        && LayoutService.barEdge(screenName) === "top" ? LayoutService.barBottom(screenName) : -1
+    // In the top-right corner - for four seconds in full and then for as
+    // long as the keys are away. The notch sits in the middle and leaves the
+    // corner free.
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
     margins {
-        top: barReach >= 0 ? barReach + Metrics.spaceSm : Metrics.screenMargin
+        top: Metrics.screenMargin
         right: Metrics.screenMargin
     }
     // Room for the whole text; the pill inside shrinks, the surface does not

@@ -68,34 +68,21 @@ Scope {
             property bool remapping: false
 
             // ---- what lies beside it --------------------------------------------------
-            // The bar, when there is one: on this edge the dock stands beyond it -
-            // a reserving bar's zone puts it there, a bar that reserves nothing
-            // gets the same room as this surface's margin. On a side it spans,
-            // a reserving bar shortens the surface.
-            readonly property real barInset: LayoutService.barShown ? LayoutService.barBottom(screenName) : -1
-            readonly property string barEdge: LayoutService.barEdge(screenName)
-            readonly property bool barReserves: LayoutService.barShown && LayoutService.bar && LayoutService.bar.reserve === true
-            readonly property real layerMargin: barInset > 0 && barEdge === edge && !barReserves ? barInset : 0
-            function barOn(side) {
-                return barInset > 0 && barEdge === side && (barReserves || side === edge) ? barInset : 0
-            }
-            // A side dock runs down from below whatever reserves the top - a bar,
-            // the notch's own zone (notch.reserve), anything else - so its top is
+            // A side dock runs down from below whatever reserves the top - the
+            // notch's own zone (notch.reserve), anything else - so its top is
             // read off the surface the compositor gave it: the screen less the
-            // surface's length less what is under it. Worked out from the bar
-            // alone it was the notch's zone too high in notch mode.
+            // surface's length. (A pill bar on an edge took its room too until
+            // the bar went, round 26.)
             readonly property real surfaceTop: vertical && window.height > 0 && modelData
-                ? Math.max(0, modelData.height - window.height - barOn("bottom")) : barOn("top")
+                ? Math.max(0, modelData.height - window.height) : 0
             // The room along the edge: the surface's own length where it runs
-            // along the whole edge; for a fit surface the screen's width less
-            // the zones of a bar on either side - the room the compositor
-            // centres it in.
-            readonly property real edgeLength: !fitSurface ? length
-                : Math.max(0, (modelData ? modelData.width : 0) - barOn("left") - barOn("right"))
+            // along the whole edge; for a fit surface the screen's width - the
+            // room the compositor centres it in.
+            readonly property real edgeLength: !fitSurface ? length : Math.max(0, modelData ? modelData.width : 0)
             // Where a fit surface starts in that room (the compositor's
             // centring; DockLogic.surfaceLength keeps the difference even).
             readonly property real alongShift: fitSurface ? Math.round((edgeLength - length) / 2) : 0
-            readonly property var offsets: ({ left: barOn("left") + alongShift, right: barOn("right"), top: surfaceTop, bottom: barOn("bottom") })
+            readonly property var offsets: ({ left: alongShift, right: 0, top: surfaceTop, bottom: 0 })
 
             // ---- thickness ------------------------------------------------------------
             // The body: the icon size and a padding on each side. The surface: the
@@ -130,11 +117,6 @@ Scope {
                 top: vertical
                 left: edge === "left" || (edge === "bottom" && !fitSurface)
                 right: edge === "right" || (edge === "bottom" && !fitSurface)
-            }
-            margins {
-                bottom: edge === "bottom" ? layerMargin : 0
-                left: edge === "left" ? layerMargin : 0
-                right: edge === "right" ? layerMargin : 0
             }
             implicitHeight: vertical ? 0 : thickness
             implicitWidth: vertical ? thickness : fitSurface ? Math.max(1, surfaceLength > 0 ? surfaceLength : edgeLength) : 0
@@ -503,10 +485,9 @@ Scope {
                 // dock's edge - its black, its small concave ears where the body
                 // meets the edge, its body's corner radius and its shadow
                 // (EdgeShapeLogic, the top edge's outline mirrored or turned).
-                // Not with the bar on the same edge, where the dock stands
-                // beyond the bar and floats; along the whole edge it is the
-                // flush taskbar in the notch's black, without ears.
-                readonly property bool atEdge: DockService.attached && window.barOn(window.edge) === 0
+                // Along the whole edge it is the flush taskbar in the notch's
+                // black, without ears.
+                readonly property bool atEdge: DockService.attached
                 readonly property bool shaped: atEdge && !flush
                 readonly property real edgeRadius: Math.min(NotchService.drawnBodyRadius, window.across / 2)
                 function outlineOf(body) {

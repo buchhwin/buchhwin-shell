@@ -4,11 +4,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The selected bar pill and its items inside the layout editor: what they
+// The selected dock pill and its items inside the layout editor: what they
 // show, where they stand, and the operations that split, merge and remove
-// them. Mirrors the list editor on Settings > Bar & notch and uses the same
-// LayoutService.bar* operations. Arranging only: the bar's own size, style
-// and edge are Settings' rows, and the button at the bottom opens them.
+// them (LayoutService.pill*; made for the pill bar, which went in round 26).
+// Arranging only: the dock's own size and edge are Settings' rows.
 EditorPanel {
     id: panel
     required property var editor
@@ -16,10 +15,10 @@ EditorPanel {
     readonly property var pill: editor.barPillEntry
     readonly property var currentItem: pill !== null && editor.barItem >= 0 ? pill.items[editor.barItem] : null
     readonly property bool itemSized: currentItem === null || currentItem === undefined || WidgetRegistry.pillSized(currentItem.type)
-    // The bar's or the dock's: the editor says which (LayoutService.pill*).
+    // The dock's: the editor says so (LayoutService.pill*).
     readonly property string target: editor.zoneTarget
     readonly property var zones: editor.zones
-    readonly property string unit: target === "dock" || LayoutService.bar.style === "bar" ? "Group" : "Pill"
+    readonly property string unit: "Group"
     visible: pill !== null && editor.zonesMode
     title: panel.unit + (panel.place ? " · " + (panel.place.zone === "left" ? "Left" : panel.place.zone === "center" ? "Center" : "Right") : "")
 
@@ -165,18 +164,16 @@ EditorPanel {
         }
     }
 
-    // The bar's size, style and edge, or the dock's look and behaviour: on
-    // their Settings page, which this opens. The editor closes for it, as
-    // NotchEdit's button says why.
+    // The dock's look and behaviour: on its Settings page, which this opens.
+    // The editor closes for it, as NotchEdit's button says why.
     ShellButton {
         Layout.fillWidth: true
         icon: Icons.settings
         text: "Settings …"
-        toolTip: panel.target === "dock" ? "The dock's options, on Settings > Dock"
-                                         : "The bar's size, style and edge, on Settings > Bar & notch"
+        toolTip: "The dock's options, on Settings > Dock"
         onClicked: {
             LayoutService.editMode = false
-            PanelService.open("settings", panel.target === "dock" ? { page: "dock" } : { page: "bar", section: "Bar" })
+            PanelService.open("settings", { page: "dock" })
         }
     }
 }

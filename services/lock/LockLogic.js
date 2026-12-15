@@ -104,11 +104,11 @@ function showsInput(screenName, inputScreen, screens) {
     return !names.length || name === names[0]
 }
 
-// The lock notch's shape: attached to the top edge with its ears where the
-// desktop has that notch, the floating pill for a pill-shaped notch and for a
-// desktop with a bar or with neither.
-function notchAttached(desktopMode, shape) {
-    return String(desktopMode || "") === "notch" && String(shape || "") !== "pill"
+// The lock notch's shape: attached to the top edge with its ears as the
+// desktop's notch is, the floating pill for a pill-shaped notch. Until round
+// 26 a desktop with a bar or with neither had the pill too.
+function notchAttached(shape) {
+    return String(shape || "") !== "pill"
 }
 
 // The clock's size for its cell: the digits fill the block the user gave

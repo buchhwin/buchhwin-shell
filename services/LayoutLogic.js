@@ -1,5 +1,4 @@
 .pragma library
-.import "bar/BarLogic.js" as BarLogic
 .import "quick/QuickLogic.js" as QuickLogic
 .import "dashboard/DashboardLogic.js" as DashboardLogic
 .import "arrange/FitLogic.js" as Fit
@@ -24,19 +23,6 @@ function sizeScale(size) {
 }
 var SCALE_MIN = 0.7
 var SCALE_MAX = 2.0
-// Desktop modes, exactly one at a time: the top bar (pill or bar style), a
-// notch at the top centre (time only, a small overview on hover) or neither.
-// Widgets are not one of them since round 20: they are desktop widgets of
-// their own, shown beside whichever of the three is chosen.
-var DESKTOP_MODES = ["pills", "notch", "none"]
-// Desktop mode names of older layouts. "both" showed widgets and the bar
-// together; it becomes the bar and keeps every widget and pill. "widgets"
-// was the desktop with nothing but its widgets, which "none" is now.
-var LEGACY_DESKTOP_MODES = { both: "pills", widgets: "none" }
-var DESKTOP_MODE_LABELS = { pills: "Bar", notch: "Notch", none: "None" }
-// What a profile without a desktop mode of its own shows: the template's
-// (config/profiles/default.json).
-var DEFAULT_DESKTOP_MODE = "notch"
 var ZONES = ["left", "center", "right"]
 // Pill item looks: full, icon (compact) and expanded (only some widgets
 // draw more, e.g. media with artist and controls; others treat it as full).
@@ -45,7 +31,7 @@ var DISPLAYS = ["full", "icon", "expanded"]
 // not at the surface so a layout file can never ask for a tile taller than the
 // screen it is drawn on.
 //
-// `GRID_MAX_H` is what a surface gets unless it says otherwise: the bar, the
+// `GRID_MAX_H` is what a surface gets unless it says otherwise: the dock, the
 // notch, the control center and the dashboard all stop at six rows. A surface
 // with a taller grid passes its own ceiling down through `sanitizeZones` - the
 // launcher's is eight, because its grid is eight rows of an eighth of its card
@@ -53,25 +39,6 @@ var DISPLAYS = ["full", "icon", "expanded"]
 // which `tests/qml/BarTest.qml` caught within the minute.
 var GRID_MAX_W = 4
 var GRID_MAX_H = 6
-var FULLSCREEN = ["hide", "show"]
-
-// A stored mode name as one of DESKTOP_MODES: legacy names migrate, unknown ones
-// become the default.
-function desktopModeName(mode) {
-    const migrated = LEGACY_DESKTOP_MODES[mode] || mode
-    return DESKTOP_MODES.indexOf(migrated) >= 0 ? migrated : DEFAULT_DESKTOP_MODE
-}
-
-// Which desktop surface a mode shows: the bar, the notch or neither. The
-// widgets show in every one.
-function desktopModeShows(mode) {
-    const name = desktopModeName(mode)
-    return { widgets: true, bar: name === "pills", notch: name === "notch" }
-}
-
-function desktopModeLabel(mode) {
-    return DESKTOP_MODE_LABELS[desktopModeName(mode)]
-}
 
 function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value))
@@ -149,20 +116,20 @@ function sanitizeGroup(group) {
 
 // ---- profiles ---------------------------------------------------------------
 // A **profile** is one whole desktop: widgets, groups, the screens they have
-// been made for, which surface it shows, the bar, the quick panel, the
-// dashboard and the launcher - its fields, at the top of the profile beside
+// been made for, the quick panel, the dashboard and the launcher - its fields, at the top of the profile beside
 // its label - and everything else set with it in its `state`. Until round 20
-// it held five modes of these (config/migrations/v3_to_v4.js); `ProfileLogic`
+// it held five modes of these (config/migrations/v3_to_v4.js), until round 26
+// it said which surface it showed and kept a bar (v4_to_v5.js); `ProfileLogic`
 // says which settings a profile keeps.
 var DEFAULT_PROFILE = "default"
 var DEFAULT_PROFILE_LABEL = "Default"
 // The fields of a profile that are its desktop: what an edit changes, what
 // an undo step of one holds and what a Reset brings back.
-var DESKTOP_KEYS = ["widgets", "groups", "screens", "desktopMode", "bar", "quick", "dashboard", "launcher"]
+var DESKTOP_KEYS = ["widgets", "groups", "screens", "quick", "dashboard", "launcher"]
 
-// A desktop nobody has touched: the template's surface, no widgets.
+// A desktop nobody has touched: no widgets.
 function emptyDesktop() {
-    return { widgets: [], groups: [], screens: [], desktopMode: DEFAULT_DESKTOP_MODE, bar: defaultBar(),
+    return { widgets: [], groups: [], screens: [],
              quick: defaultQuick(), dashboard: defaultDashboard(), launcher: defaultLauncher() }
 }
 
@@ -198,15 +165,11 @@ function sanitizeDesktop(desktop) {
         widgets: widgets,
         groups: groups,
         screens: (Array.isArray(source.screens) ? source.screens : []).map(String).filter(realScreen),
-        // `mode` was this field's name until v3. The migrations rename it;
-        // reading both keeps a hand-edited or hand-restored file working.
-        desktopMode: desktopModeName(source.desktopMode !== undefined ? source.desktopMode : source.mode),
-        bar: sanitizeBar(source.bar),
         quick: sanitizeQuick(source.quick),
         dashboard: sanitizeDashboard(source.dashboard),
         // A desktop written before the launcher had a layout simply gets the
         // default, the way one without a `quick` does - so no version bump and
-        // no migration step, the same as `bar.screens` the round before.
+        // no migration step.
         launcher: sanitizeLauncher(source.launcher)
     }
 }
@@ -465,15 +428,14 @@ function undoSettings(step, keys) {
 }
 
 // Where undoing a step would change something, from what it would put back
-// against what is there now (round 22): "notch", "bar", "dock", "lock",
-// "widgets", "quick", "dashboard", "launcher", "settings", "profiles". The
-// Undo buttons in Settings (Bar & notch, Desktop widgets) pop the one shared
+// against what is there now (round 22): "notch", "dock", "lock", "widgets",
+// "quick", "dashboard", "launcher", "settings", "profiles". The Undo buttons
+// in Settings (Bar & notch, Desktop widgets) pop the one shared
 // stack, and with no question asked they undid a control center or lock
 // screen edit made elsewhere; they offer it now only while the step on top
 // is their own place's. `notchNow` is LayoutService.notchSnapshot() - the
 // settings every step carries - and `settingsNow(key)` a setting's value.
-const UNDO_DESKTOP_PLACES = { widgets: "widgets", groups: "widgets", screens: "widgets", desktopMode: "bar", bar: "bar",
-                              quick: "quick", dashboard: "dashboard", launcher: "launcher" }
+const UNDO_DESKTOP_PLACES = { widgets: "widgets", groups: "widgets", screens: "widgets", quick: "quick", dashboard: "dashboard", launcher: "launcher" }
 function undoPlaces(step, config, activeProfile, notchNow, settingsNow) {
     if (!step || typeof step !== "object") return []
     const places = []
@@ -560,7 +522,7 @@ function sanitize(config, previous) {
     // adoption markers are global.
     // A file without one of them simply gets the default, the way a profile
     // without a `quick` does, so no version bump and no migration step is needed.
-    const result = { configVersion: 4, activeProfile: DEFAULT_PROFILE,
+    const result = { configVersion: 5, activeProfile: DEFAULT_PROFILE,
                      profiles: {}, notch: defaultNotch(), notchPresets: [], dock: defaultDock(), lock: defaultLock(), adopted: [] }
     if (!config || typeof config !== "object") return result
     // A part shared with `previous` is previous's; any other is checked.
@@ -660,25 +622,19 @@ function withDesktop(config, profileName, desktop) {
     return sanitize(next, config)
 }
 
-// A desktop from the template (config/profiles/default.json): its desktop
-// mode and its bar. Its widgets are made per screen as each one is met
+// A desktop from the template (config/profiles/default.json): nothing yet.
+// Its widgets are made per screen as each one is met
 // (LayoutService.ensureScreens).
-function freshDesktop(template) {
-    const desktop = { widgets: [], groups: [], screens: [] }
-    // `desktopMode`, the layout file's own word for it; `mode` is what the
-    // templates called it before.
-    const shown = template ? template.desktopMode || template.mode : ""
-    desktop.desktopMode = desktopModeName(shown || DEFAULT_DESKTOP_MODE)
-    if (template && template.bar) desktop.bar = copyConfig(template.bar)
-    return desktop
+function freshDesktop() {
+    return { widgets: [], groups: [], screens: [] }
 }
 
 // A new profile starts from the template, not from the profile in use: that
 // is what "copies from the factory state, not from Default" means.
-function addProfile(config, label, template) {
+function addProfile(config, label) {
     const next = copyConfig(config)
     const name = Profile.uniqueName(label, Object.keys(next.profiles))
-    next.profiles[name] = Object.assign({ label: String(label || "").trim() || name }, freshDesktop(template))
+    next.profiles[name] = Object.assign({ label: String(label || "").trim() || name }, freshDesktop())
     return { config: sanitize(next), name: name }
 }
 
@@ -718,9 +674,9 @@ function removeProfile(config, name) {
     return sanitize(next)
 }
 
-// Back to the factory state: the template's desktop (`template`,
-// config/profiles/default.json), whose widgets the next `ensureScreens`
-// makes again.
+// Back to the factory state: the template's desktop (freshDesktop), whose
+// widgets the next `ensureScreens` makes again from
+// config/profiles/default.json.
 //
 // A built-in profile has a state of its own to go back to - the desktop it
 // shipped with - and `shipped` is that.
@@ -730,7 +686,7 @@ function removeProfile(config, name) {
 // factory state of a setting is its default, and resetting the layouts is not
 // a request to reset the accent - so it keeps its state. A built-in profile's
 // shipped state comes back through LayoutService.resetProfile.
-function resetProfile(config, name, shipped, template) {
+function resetProfile(config, name, shipped) {
     const next = copyConfig(config)
     const profile = next.profiles[String(name)]
     if (!profile) return sanitize(next)
@@ -738,7 +694,7 @@ function resetProfile(config, name, shipped, template) {
     if (profile.builtin && shipped && typeof shipped === "object")
         Object.assign(profile, JSON.parse(JSON.stringify(desktopPart(shipped))))
     else
-        Object.assign(profile, freshDesktop(template))
+        Object.assign(profile, freshDesktop())
     return sanitize(next)
 }
 
@@ -753,14 +709,17 @@ function resetProfile(config, name, shipped, template) {
 // profile keeps whatever the user makes of it.
 
 // The shipped file, whitelisted like everything else that is read: null when
-// it has no desktop, because a built-in profile without one is nothing to
-// add. A file from before v4 (its desktops in `modes`) is one of those: the
-// repository ships the flat form only.
+// it is not the flat profile.json the export writes (`configVersion`, the
+// file's own shape: scripts/profile-export.py PROFILE_VERSION). A file from
+// before v4 (version 1, its desktops in `modes`) is nothing to add: the
+// repository ships the flat form only. Until round 26 its `desktopMode` was
+// the mark; the flat file has none since.
+var BUILTIN_PROFILE_VERSION = 2
 function sanitizeBuiltinProfile(data, id) {
     if (!data || typeof data !== "object") return null
     const key = String(id || "")
     if (!key.length || Profile.slug(key) !== key) return null
-    if (typeof data.desktopMode !== "string") return null
+    if (typeof data.configVersion !== "number" || data.configVersion < BUILTIN_PROFILE_VERSION) return null
     const label = typeof data.label === "string" && data.label.trim().length ? data.label.trim().slice(0, 40) : key
     const apps = {}
     const sourceApps = data.defaultApps && typeof data.defaultApps === "object" ? data.defaultApps : {}
@@ -1001,28 +960,11 @@ function relativePosition(left, top, width, height, screenWidth, screenHeight) {
     }
 }
 
-// ---- pill bar --------------------------------------------------------------
-// bar: { reserve, fullscreen, scale, style, position, left: [pill], center: [pill], right: [pill] }
-// style "pills" (capsules) or "bar" (one continuous bar, position "floating"
-// or "attached"); a missing style is "pills".
-// pill: { id, items: [{ type, display, options }] }
-
-function defaultBar() {
-    return {
-        reserve: true,
-        fullscreen: "hide",
-        scale: 1,
-        style: "pills",
-        position: "floating",
-        edge: "top",
-        panelSpot: "widget",
-        notificationSpot: "widget",
-        screens: [],
-        left: [{ id: "pill-1", items: [{ type: "nowPlaying", display: "icon", options: {} }] }],
-        center: [{ id: "pill-2", items: [{ type: "clock", display: "full", options: {} }] }],
-        right: [{ id: "pill-3", items: [{ type: "network", display: "icon", options: {} }] }]
-    }
-}
+// ---- pills in zones ------------------------------------------------------------
+// The shape the pill bar had and the dock has: { left: [pill], center: [pill],
+// right: [pill] }, pill: { id, items: [{ type, display, size, w, h, options }] }.
+// The bar itself went in round 26 (the notch is the one top surface); its
+// operations below serve the dock (dockZoneOp).
 
 function sanitizeBarItem(item, ceiling) {
     return {
@@ -1783,33 +1725,10 @@ function sanitizeDockPreset(preset) {
              layout: sanitizeDock(preset.layout), options: options }
 }
 
+// The three zones, checked; anything else on `bar` is dropped.
 function sanitizeBar(bar) {
-    // The default checked like any stored bar, so a profile without one reads
-    // back the same the second time (its items get their sizes here).
-    if (!bar || typeof bar !== "object") return sanitizeBar(defaultBar())
-    const result = {
-        reserve: bar.reserve === undefined ? true : Boolean(bar.reserve),
-        fullscreen: oneOf(bar.fullscreen, FULLSCREEN, "hide"),
-        scale: clamp(num(bar.scale, 1), SCALE_MIN, 1.5),
-        style: BarLogic.style(bar.style),
-        position: BarLogic.position(bar.position),
-        // Sanitizing is total, so a file written before there was an edge
-        // simply gets "top" when it is read. No version bump, no migration.
-        edge: BarLogic.edge(bar.edge),
-        // Where a panel and where a notification open along the bar. Both
-        // default to "widget", which is the behaviour every bar had before
-        // there was a choice, so a file written without them reads as one that
-        // asked for what it already had.
-        panelSpot: BarLogic.spot(bar.panelSpot),
-        notificationSpot: BarLogic.spot(bar.notificationSpot),
-        // Which screens carry the bar. **Empty means every screen**, which is
-        // what every bar did before there was a choice - so a file written
-        // without it reads as one that asked for what it already had, and a
-        // monitor plugged in later is included rather than left bare.
-        screens: Array.isArray(bar.screens)
-            ? bar.screens.filter(name => typeof name === "string" && name.length) : []
-    }
-    const zones = sanitizeZones(bar, ZONES)
+    const zones = sanitizeZones(bar && typeof bar === "object" ? bar : {}, ZONES)
+    const result = {}
     for (const zone of ZONES) result[zone] = zones[zone]
     return result
 }

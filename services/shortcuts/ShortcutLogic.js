@@ -39,7 +39,7 @@ var titleGroups = {
     "Emoji picker": "panels", "Wallpaper picker": "panels", "Profiles": "panels", "Dock": "panels",
     "Start menu": "panels", "Display switcher": "panels",
     "All keyboard shortcuts": "panels", "Pick a color off the screen": "panels",
-    "Desktop mode: bar, notch, none": "workspaces", "Next profile": "workspaces",
+    "Next profile": "workspaces",
     "Dashboard": "panels", "Session menu": "panels", "Overview": "panels", "Clipboard history": "panels",
     "Layout editor": "panels", "Notch as a bar": "panels",
     "Close window": "windows", "Fullscreen": "windows", "Maximize": "windows", "Toggle floating": "windows",
@@ -188,7 +188,6 @@ function describeExec(arg) {
         if (match[1] === "kbdBacklight") return titleOf(match[2] === "up" ? "Keyboard light up"
             : match[2] === "down" ? "Keyboard light down" : "Keyboard light on or off")
         if (match[1] === "colorPicker") return titleOf("Pick a color off the screen")
-        if (match[1] === "desktop") return titleOf("Desktop mode: bar, notch, none")
         if (match[1] === "profile" && match[2] === "cycle") return titleOf("Next profile")
         if (panelTitles[match[1]]) return titleOf(panelTitles[match[1]])
     }

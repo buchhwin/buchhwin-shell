@@ -42,14 +42,11 @@ ShellRoot {
         T.eq(O.deviceChanged(builtin, builtin, true), false, "the same device is no change")
 
         // ---- how far from the screen's sides ---------------------------------
-        T.eq(O.sideMargin(null, 1920, 16, 12), 16, "no origin: the screen margin")
-        T.eq(O.sideMargin({ x: 900, y: 0, width: 120, height: 30 }, 1920, 16, -1), 16, "out of the middle: the margin")
-        T.eq(O.sideMargin({ x: 1700, y: 0, width: 40, height: 30 }, 1920, 16, 12), 12,
-             "out of an item in the status pill: the pill's outer edge at the windows' gap")
-        T.eq(O.sideMargin({ x: 1700, y: 0, width: 40, height: 30 }, 1920, 16, -1), 16, "an attached bar: the margin")
-        T.eq(O.sideMargin({ x: 1700, y: 0, width: 40, height: 30 }, 1920, 16, 24), 16, "never further in than the margin")
-        T.eq(O.sideMargin({ x: 8, y: 0, width: 300, height: 34 }, 1920, 16, -1), 8, "a notch closer to the edge than the margin")
-        T.eq(O.sideMargin({ x: -4, y: 0, width: 40, height: 30 }, 1920, 16, 12), 0, "never less than 0")
+        T.eq(O.sideMargin(null, 1920, 16), 16, "no origin: the screen margin")
+        T.eq(O.sideMargin({ x: 900, y: 0, width: 120, height: 30 }, 1920, 16), 16, "out of the middle: the margin")
+        T.eq(O.sideMargin({ x: 1700, y: 0, width: 40, height: 30 }, 1920, 16), 16, "near a side: the margin")
+        T.eq(O.sideMargin({ x: 8, y: 0, width: 300, height: 34 }, 1920, 16), 8, "a notch closer to the edge than the margin")
+        T.eq(O.sideMargin({ x: -4, y: 0, width: 40, height: 30 }, 1920, 16), 0, "never less than 0")
 
         // ---- the notch's slot ------------------------------------------------
         T.eq(O.publishes(true, false), true, "into the notch")

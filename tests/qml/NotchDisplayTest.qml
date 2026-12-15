@@ -9,7 +9,7 @@ import "../../services/notch/NotchDisplay.js" as Display
 // and those are the two the plan said the time would go into.
 ShellRoot {
     function state(extra) {
-        return Object.assign({ enabled: true, notchShown: true, hasNotch: true,
+        return Object.assign({ enabled: true, hasNotch: true,
                                overviewOpen: false, arranging: false }, extra || {})
     }
 
@@ -24,8 +24,6 @@ ShellRoot {
 
         // The answer for a screen with no notch, which is the question that was
         // left open: it does exactly what it always did.
-        T.ok(!Display.takes("osd", state({ notchShown: false })),
-             "widgets or bar mode: no notch to take")
         T.ok(!Display.takes("osd", state({ hasNotch: false })),
              "a second monitor without one, or a notch behind a fullscreen window")
 

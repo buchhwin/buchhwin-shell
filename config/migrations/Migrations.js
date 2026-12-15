@@ -2,14 +2,15 @@
 .import "v1_to_v2.js" as V1
 .import "v2_to_v3.js" as V2
 .import "v3_to_v4.js" as V3
+.import "v4_to_v5.js" as V4
 
 // Layout configuration migrations. migrate() never throws; callers must not
 // write when `readOnly` is set (unknown future version or unreadable file).
-var CURRENT_VERSION = 4
+var CURRENT_VERSION = 5
 
 function emptyConfig() {
     return { configVersion: CURRENT_VERSION, activeProfile: V2.DEFAULT_PROFILE,
-             profiles: { [V2.DEFAULT_PROFILE]: Object.assign({ label: V2.DEFAULT_LABEL }, V3.TEMPLATE_DESKTOP) } }
+             profiles: { [V2.DEFAULT_PROFILE]: { label: V2.DEFAULT_LABEL } } }
 }
 
 // What install.sh wrote until round 24 for a new user: a v1 layout with no
@@ -55,6 +56,7 @@ function migrate(input) {
     if (from < 2) config = V1.migrate(parsed)
     if (from < 3) config = V2.migrate(config)
     if (from < 4) config = V3.migrate(config)
+    if (from < 5) config = V4.migrate(config)
     return { ok: true, readOnly: false, changed: from !== CURRENT_VERSION, blank: false, from: from,
              to: CURRENT_VERSION, config: config }
 }

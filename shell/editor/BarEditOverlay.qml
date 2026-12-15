@@ -6,9 +6,10 @@ import "../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../services/bar/BarLogic.js" as BarLogic
 import "../../services/LayoutLogic.js" as Logic
 
-// Bar editing inside the layout editor (desktop modes "Pills" and "Bar").
+// Dock editing inside the layout editor (made for the pill bar, which went
+// in round 26).
 //
-// It edits the real bar in place. The bar is a layer surface of its own, so
+// It edits the real dock in place. The dock is a layer surface of its own, so
 // the editor cannot host its pills; instead every pill and every item reports
 // where it is (LayoutService.surfaceRects) and this overlay puts the frames, the
 // drag surfaces and the drop marker exactly there. Before, the bar was edited
@@ -17,13 +18,13 @@ import "../../services/LayoutLogic.js" as Logic
 Item {
     id: overlay
     required property var editor
-    // "bar" or "dock": the two surfaces of pills (LayoutService.pill*). The
-    // dock reports its zones under its own names (Dock.qml).
-    property string target: "bar"
-    readonly property string prefix: target === "dock" ? "dock-" : ""
+    // "dock", the one surface of pills left to edit (LayoutService.pill*).
+    // The dock reports its zones under its own names (Dock.qml).
+    property string target: "dock"
+    readonly property string prefix: "dock-"
     readonly property string screenName: editor.screenName
     readonly property var bar: LayoutService.zonesOf(target)
-    readonly property string unit: target === "dock" || LayoutService.bar.style === "bar" ? "group" : "pill"
+    readonly property string unit: "group"
 
     // Drag state; `dropIndex` counts the target zone without the dragged pill.
     property string dragPill: ""
@@ -33,10 +34,10 @@ Item {
     property real ghostY: 0
 
     readonly property var zoneKeys: ["left", "center", "right"]
-    // Which way the bar runs. Every piece of this file that has a direction
+    // Which way the dock runs. Every piece of this file that has a direction
     // asks it: the zone the pointer is over, the index a drop would take, the
     // marker, the drag threshold and the labels.
-    readonly property string edgeName: target === "dock" ? DockService.position : BarLogic.edge(LayoutService.bar.edge)
+    readonly property string edgeName: DockService.position
     readonly property bool vertical: BarLogic.vertical(edgeName)
 
     function rectOf(key) {

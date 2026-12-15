@@ -69,12 +69,10 @@ ShellRoot {
               S.describeExec("quickshell --path /opt/b ipc call profile toggle").title,
               S.describeExec("quickshell --path /opt/b ipc call wallpaperPicker toggle").title,
               S.describeExec("quickshell --path /opt/b ipc call colorPicker pick").title,
-              S.describeExec("quickshell --path /opt/b ipc call desktop cycleMode").title,
               S.describeExec("quickshell --path /opt/b ipc call profile cycle").title],
             ["All keyboard shortcuts", "Profiles", "Wallpaper picker",
-             "Pick a color off the screen", "Desktop mode: bar, notch, none",
-             "Next profile"],
-            "and the six surfaces that had no pattern at all")
+             "Pick a color off the screen", "Next profile"],
+            "and the five surfaces that had no pattern at all")
         T.eq(S.describeExec("quickshell --path /opt/b ipc call shortcuts toggleSheet").group, "panels",
             "the sheet is a panel, not Other")
         // scripts/launch-terminal.sh: the session's terminal, with or without

@@ -9,7 +9,7 @@ import "../../services/LayoutLogic.js" as L
 // else with the config it started from, and checks only what it copied - and
 // the result must be the very one a whole copy and a whole check give. Every
 // part that did not change is the object it was, so a QML binding on the
-// notch, the dock or another profile's bar is not told about it. Then the settings a profile
+// notch, the dock or another profile's quick panel is not told about it. Then the settings a profile
 // switch writes: the migrations a stored state goes through, home paths and
 // the defaults, and a value this version refuses.
 ShellRoot {
@@ -60,7 +60,7 @@ ShellRoot {
                                         root.withWidget(buchhwin))
             }
         }))
-        T.ok(config.profiles.buchhwin.bar.left.length > 0 && config.profiles.buchhwin.widgets.length === 1,
+        T.ok(config.profiles.buchhwin.quick.quick.length > 1 && config.profiles.buchhwin.widgets.length === 1,
              "the fixture is a real layout: buchhwin's shipped desktop, with a widget")
 
         // ---- a check with the config it came from ---------------------------
@@ -71,7 +71,7 @@ ShellRoot {
         const thawed = JSON.parse(JSON.stringify(config))
         T.eq(json(L.sanitize(thawed, config)), json(config), "a copy checked against the config is equal")
         const kept = L.sanitize(thawed, config)
-        T.ok(kept.notch === config.notch && kept.profiles.buchhwin.bar === config.profiles.buchhwin.bar
+        T.ok(kept.notch === config.notch && kept.profiles.buchhwin.quick === config.profiles.buchhwin.quick
              && kept.profiles["default"].state === config.profiles["default"].state,
              "and the parts that came out the same are the config's objects, not the copy's")
         T.eq(json(L.sanitize(root.freeze(JSON.parse(JSON.stringify(config))))), json(config),
@@ -79,9 +79,9 @@ ShellRoot {
 
         // ---- one edit -------------------------------------------------------
         const edits = [
-            ["a bar option", (mode, next) => { mode.bar = Object.assign({}, mode.bar, { edge: "bottom" }) }],
-            ["a pill moved", (mode, next) => { mode.bar = L.movePill(mode.bar, mode.bar.left[0].id, 1) }],
-            ["the desktop mode", (mode, next) => { mode.desktopMode = "notch" }],
+            ["a quick tile removed", (mode, next) => { mode.quick = { quick: mode.quick.quick.slice(1) } }],
+            ["the quick tiles reordered", (mode, next) => { mode.quick = { quick: mode.quick.quick.slice().reverse() } }],
+            ["the screens", (mode, next) => { mode.screens = ["DP-1", "DP-2"] }],
             ["a widget moved", (mode, next) => { mode.widgets[0].x = 0.5 }],
             ["the notch", (mode, next) => { next.notch = L.defaultNotch() }],
             ["the dock", (mode, next) => { next.dock = L.dockPinAt(next.dock, "org.example.App", 0) }],
@@ -96,14 +96,14 @@ ShellRoot {
             T.ok(made.profiles["default"] === config.profiles["default"], entry[0] + ": the other profile is the object it was")
             T.ok(made.profiles.buchhwin.state === config.profiles.buchhwin.state, entry[0] + ": and so is the profile's state")
         }
-        const barEdit = L.edit(config, "buchhwin", mode => { mode.bar = Object.assign({}, mode.bar, { edge: "bottom" }) })
+        const quickEdit = L.edit(config, "buchhwin", mode => { mode.quick = { quick: mode.quick.quick.slice(1) } })
         const before = config.profiles.buchhwin
-        const after = barEdit.profiles.buchhwin
-        T.ok(barEdit.notch === config.notch && barEdit.dock === config.dock && barEdit.lock === config.lock
-             && barEdit.notchPresets === config.notchPresets && barEdit.adopted === config.adopted,
-             "a bar edit leaves the notch, the dock, the lock screen, the presets and the markers the objects they were")
-        T.ok(after.bar !== before.bar && after.bar.edge === "bottom", "the bar is new")
-        T.ok(after.quick === before.quick && after.dashboard === before.dashboard && after.launcher === before.launcher
+        const after = quickEdit.profiles.buchhwin
+        T.ok(quickEdit.notch === config.notch && quickEdit.dock === config.dock && quickEdit.lock === config.lock
+             && quickEdit.notchPresets === config.notchPresets && quickEdit.adopted === config.adopted,
+             "a quick panel edit leaves the notch, the dock, the lock screen, the presets and the markers the objects they were")
+        T.ok(after.quick !== before.quick && after.quick.quick.length === before.quick.quick.length - 1, "the quick panel is new")
+        T.ok(after.dashboard === before.dashboard && after.launcher === before.launcher
              && after.widgets === before.widgets && after.groups === before.groups,
              "and the desktop's other parts are the objects they were")
         const notchEdit = L.edit(config, "buchhwin", (mode, next) => { next.notch = L.defaultNotch() })
@@ -113,7 +113,7 @@ ShellRoot {
         T.ok(nothing.profiles === config.profiles && nothing.notch === config.notch, "an edit that changes nothing changes no part")
         // A profile that is not in the file yet.
         const plain = L.sanitize({ activeProfile: "default", profiles: { "default": { label: "Default" } } })
-        const intoNew = mode => { mode.desktopMode = "pills" }
+        const intoNew = mode => { mode.screens = ["DP-2"] }
         T.eq(json(L.edit(plain, "default", intoNew)), json(root.wholeEdit(plain, "default", intoNew)),
              "a profile's desktop is changed in place by its first edit")
         T.eq(json(L.edit(plain, "other", intoNew)), json(root.wholeEdit(plain, "other", intoNew)),
@@ -121,12 +121,12 @@ ShellRoot {
 
         // ---- one desktop replaced, a state put back ---------------------------
         const desktop = JSON.parse(JSON.stringify(L.desktopPart(config.profiles.buchhwin)))
-        desktop.desktopMode = "none"
+        desktop.screens = ["DP-9"]
         const replaced = L.withDesktop(config, "buchhwin", desktop)
         const whole = JSON.parse(JSON.stringify(config))
         Object.assign(whole.profiles.buchhwin, desktop)
         T.eq(json(replaced), json(L.sanitize(whole)), "a desktop replaced: what a whole check gives")
-        T.ok(replaced.profiles["default"] === config.profiles["default"] && replaced.profiles.buchhwin.bar === config.profiles.buchhwin.bar
+        T.ok(replaced.profiles["default"] === config.profiles["default"] && replaced.profiles.buchhwin.quick === config.profiles.buchhwin.quick
              && replaced.notch === config.notch, "with the rest the objects they were")
         const state = config.profiles["default"].state
         const entered = Object.assign({}, config, { activeProfile: "default" })
@@ -136,14 +136,13 @@ ShellRoot {
 
         // ---- a desktop from the template -----------------------------------
         const template = JSON.parse(templateFile.text())
-        const fresh = L.freshDesktop(template)
-        T.eq([fresh.desktopMode, fresh.widgets, fresh.screens], ["notch", [], []],
-             "a new desktop has the template's desktop mode, the notch, and no widgets")
-        T.ok(template.widgets === undefined, "the template ships no widgets")
-        T.eq(L.sanitizeDesktop(L.freshDesktop({ widgets: [] })).desktopMode, "notch", "a template without one: the notch")
-        const barred = { desktopMode: "pills", bar: { left: [], center: [], right: [] } }
-        T.ok(L.freshDesktop(barred).bar !== barred.bar && json(L.freshDesktop(barred).bar) === json(barred.bar),
-             "a copy of the template's bar")
+        const fresh = L.freshDesktop()
+        T.eq([fresh.desktopMode, fresh.bar, fresh.widgets, fresh.groups, fresh.screens], [undefined, undefined, [], [], []],
+             "a new desktop has no widgets, and since round 26 no desktop mode and no bar")
+        T.ok(template.widgets === undefined && template.desktopMode === undefined && template.bar === undefined,
+             "the template ships no widgets and no desktop mode")
+        T.eq(Object.keys(L.sanitizeDesktop(L.freshDesktop())).filter(key => key === "desktopMode" || key === "bar"), [],
+             "nor does a check give it one")
 
         // ---- the settings a switch writes -----------------------------------
         const migrated = L.migrateSettings({ notch: { expandOnHover: false }, appearance: { animationMode: "reduced" } })

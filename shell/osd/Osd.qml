@@ -73,16 +73,10 @@ PanelWindow {
 
     readonly property var targetScreen: PanelService.focusedScreen()
     readonly property string screenName: targetScreen ? targetScreen.name : ""
-    // What it comes out of: the notch, or - in bar mode - the volume widget it
-    // belongs to, or the middle of the bar when that widget is not on it.
-    readonly property string barEdge: LayoutService.barEdge(screenName)
-    readonly property bool barAtBottom: barEdge === "bottom"
-    readonly property bool barVertical: barEdge === "left" || barEdge === "right"
+    // What it comes out of: the notch, on the top edge or a side.
+    readonly property string notchEdge: LayoutService.notchEdge(screenName)
+    readonly property bool notchVertical: notchEdge === "left" || notchEdge === "right"
     readonly property var notch: LayoutService.notchRect(screenName)
-        || LayoutService.barItemRect(screenName, "volume")
-        || Origin.barSpot(LayoutService.barBottom(screenName),
-                          targetScreen ? targetScreen.width : 0, "centre", Metrics.screenMargin,
-                          barEdge, targetScreen ? targetScreen.height : 0)
     // A message is as wide as its words, up to Metrics.osdMessageMaxWidth: at
     // the levels' width the one that says what to do was cut off ("Leave
     // full screen in the Citrix toolba…"). Read from the text's natural width,
@@ -91,38 +85,25 @@ PanelWindow {
         ? Math.min(Metrics.osdMessageMaxWidth, Math.max(Metrics.osdWidth, messageText.implicitWidth + Metrics.iconMd
                                                                               + Metrics.spaceMd + Metrics.spaceLg * 2))
         : Metrics.osdWidth
-    // The box out of a bar's pill ends at the pill's outer edge rather than
-    // at the screen margin further in: never further in than what it comes
-    // out of, never less than 0 (as ShellPanel's PanelPlaceLogic.outerClear).
-    // What it comes out of in bar mode is an item inside a pill, so the end
-    // of a floating bar or of the pills counts too (PillBar's inset); an
-    // attached bar runs to the screen's sides.
-    readonly property bool fromFloatingBar: !LayoutService.notchRect(screenName)
-        && LayoutService.barItemRect(screenName, "volume") !== null
-        && !(LayoutService.bar.style === "bar" && LayoutService.bar.position === "attached")
-    readonly property real sideMargin: Logic.sideMargin(notch, targetScreen ? targetScreen.width : 0, Metrics.screenMargin,
-        fromFloatingBar ? Math.max(Metrics.barMargin, SettingsService.gapsOut) : -1)
+    // The box out of a notch near a side ends at the notch's outer edge
+    // rather than at the screen margin further in: never further in than
+    // what it comes out of, never less than 0 (as ShellPanel's
+    // PanelPlaceLogic.outerClear).
+    readonly property real sideMargin: Logic.sideMargin(notch, targetScreen ? targetScreen.width : 0, Metrics.screenMargin)
     readonly property real boxHeight: Metrics.pillHeight + Metrics.spaceMd * 2
     // Out of the notch when there is one, at the bottom of the screen when
     // there is not - and nothing at all until the screen is known, because a
     // place computed from a width of zero is the left-hand margin, which is
     // what put the volume bar in the top left corner.
-    // Out of the thing it belongs to, downwards from a top edge and upwards
-    // from a bottom one - a box that came out downwards from a bar at the
-    // bottom would leave the screen.
-    // And sideways out of a bar that runs down the screen: coming out
-    // *downwards* from a spot halfway down the left edge would put it over the
-    // middle of the screen with the bar beside it, which is neither where it
-    // came from nor out of the way.
-    readonly property var fromNotch: barVertical
+    // Out of the notch, downwards from the top edge, and sideways out of its
+    // tab on a side: coming out *downwards* from a spot halfway down the
+    // left edge would put it over the middle of the screen, which is neither
+    // where it came from nor out of the way.
+    readonly property var fromNotch: notchVertical
         ? Origin.beside(notch, boxWidth, boxHeight,
                         targetScreen ? targetScreen.width : 0,
                         targetScreen ? targetScreen.height : 0,
-                        Metrics.screenMargin, Metrics.spaceSm, barEdge === "right")
-        : barAtBottom
-        ? Origin.above(notch, boxWidth, boxHeight,
-                       targetScreen ? targetScreen.width : 0,
-                       sideMargin, Metrics.spaceSm)
+                        Metrics.screenMargin, Metrics.spaceSm, notchEdge === "right")
         : Origin.under(notch, boxWidth,
                        targetScreen ? targetScreen.width : 0,
                        sideMargin, Metrics.spaceSm)
@@ -167,8 +148,8 @@ PanelWindow {
                           targetScreen ? targetScreen.width : 0,
                           targetScreen ? targetScreen.height : 0,
                           Math.max(Metrics.osdBottomMargin, dockLift + Metrics.spaceMd), Metrics.screenMargin)
-    // And beside a side bar, clear of a dock beyond it (the bottom has its
-    // lift above): the box came out over the dock.
+    // And beside the notch's tab on a side, clear of a dock beyond it (the
+    // bottom has its lift above): the box came out over the dock.
     readonly property var sideDock: SettingsService.value("dock.enabled") === true && DockService.position !== "bottom"
         ? Object.assign({ position: DockService.position, shown: DockService.shownOn[screenName] === true,
              reach: DockService.reachOn[screenName] || 0 },
@@ -176,10 +157,9 @@ PanelWindow {
                           targetScreen ? targetScreen.x : 0, targetScreen ? targetScreen.y : 0))
         : null
     readonly property var place: fromNotch !== null
-        ? (barAtBottom && dockLift > 0 ? { x: fromNotch.x, y: Math.max(0, fromNotch.y - dockLift) }
-            : Place.clearOfDock(fromNotch, boxWidth, boxHeight, targetScreen ? targetScreen.width : 0,
-                                targetScreen ? targetScreen.height : 0, sideDock, barEdge,
-                                LayoutService.barBottom(screenName), Metrics.spaceSm))
+        ? Place.clearOfDock(fromNotch, boxWidth, boxHeight, targetScreen ? targetScreen.width : 0,
+                            targetScreen ? targetScreen.height : 0, sideDock, notchEdge,
+                            LayoutService.notchInset(screenName), Metrics.spaceSm)
         : bottomPlace
 
     screen: targetScreen

@@ -10,8 +10,10 @@ import "../../services/profile/ProfileLogic.js" as P
 // held five modes).
 //
 // The first half of this file is the migration's acceptance test from v2,
-// which goes through v3 (five modes of one profile) to v4 in one pass: **the
-// desktop the user was in must come out unchanged.** Every field of the mode
+// which goes through v3 (five modes of one profile) and v4 to v5 in one pass:
+// **the desktop the user was in must come out unchanged** - but for its
+// desktop mode and its bar, which v5 drops (round 26: the notch is every
+// profile's). Every field of the mode
 // in use has to come out the other side identical - which is not something a
 // nested session can show, because a layout that is subtly wrong still draws.
 // v3 to v4 on its own is MigrationTest's.
@@ -26,7 +28,7 @@ ShellRoot {
         const source = JSON.parse(v2.text())
         const result = Migrations.migrate(v2.text())
         T.ok(result.ok && result.changed && !result.readOnly, "a v2 layout migrates and is not read-only")
-        T.eq([result.from, result.to], [2, 4], "from v2 to v4, every step in one pass")
+        T.eq([result.from, result.to], [2, 5], "from v2 to v5, every step in one pass")
         const config = L.sanitize(result.config)
 
         // ---- the desktop in use comes through -------------------------------
@@ -46,10 +48,9 @@ ShellRoot {
              "every widget survives, hidden as the notch hid it")
         T.eq(after.groups, before.groups.map(group => Object.assign({}, group, { visible: false })), "and every group")
         T.eq(after.screens, before.screens, "and the screens it knows")
-        T.eq(after.bar, before.bar, "and the whole bar, zone for zone")
         T.eq(after.quick, before.quick, "and the quick panel")
         T.eq(after.dashboard, before.dashboard, "and the dashboard")
-        T.eq(after.desktopMode, "notch", "`mode` becomes `desktopMode` with the same value")
+        T.ok(after.desktopMode === undefined && after.bar === undefined, "the desktop mode and the bar go (v5)")
 
         // The three things that were never in a profile stay where they were.
         T.eq(config.notch, source.notch, "the notch is global and is not touched")
@@ -61,13 +62,12 @@ ShellRoot {
         const untouched = L.desktopOf(config, "ghost")
         T.eq([untouched.widgets, untouched.groups, untouched.screens], [[], [], []],
              "a profile that is not there reads as empty")
-        T.eq(untouched.desktopMode, "notch", "and shows the template's notch")
-        T.ok(untouched.bar !== undefined && untouched.quick !== undefined,
-             "with a bar and a quick panel, not holes")
+        T.ok(untouched.quick !== undefined && untouched.dashboard !== undefined,
+             "with a quick panel and a dashboard, not holes")
 
         // Twice is once: migrating an already-migrated file is a no-op.
         const again = Migrations.migrate(JSON.stringify(result.config))
-        T.ok(again.ok && !again.changed, "a v4 file does not migrate again")
+        T.ok(again.ok && !again.changed, "a v5 file does not migrate again")
         T.eq(L.sanitize(again.config), config, "and reads back as exactly the same layout")
 
         // ---- the profile level ----------------------------------------------
@@ -75,27 +75,23 @@ ShellRoot {
         // That is what "copies from the factory state, not from Default" means
         // in the file: a new profile cannot inherit anything the user did to
         // Default.
-        const template = { desktopMode: "pills", bar: { left: [], center: [{ id: "pill-9", items: [{ type: "clock" }] }], right: [] } }
-        const added = L.addProfile(config, "Studio", template)
+        const added = L.addProfile(config, "Studio")
         T.eq(added.name, "studio", "a profile's id comes from its name")
         T.eq(L.profileLabel(added.config, "studio"), "Studio", "and the name is kept as it was typed")
         const fresh = L.desktopOf(added.config, "studio")
-        T.eq([fresh.widgets, fresh.groups, fresh.screens, fresh.desktopMode], [[], [], [], "pills"],
+        T.eq([fresh.widgets, fresh.groups, fresh.screens], [[], [], []],
              "a new profile starts from the template, not from Default")
-        T.eq(fresh.bar.center[0].items[0].type, "clock", "with the template's bar")
-        T.eq(L.desktopOf(L.addProfile(config, "Bare", null).config, "bare").desktopMode, "notch",
-             "and without a template read yet, the notch")
         T.eq(L.desktopOf(added.config, "default").widgets, after.widgets, "and takes nothing away from the profile it was made in")
         T.eq(added.config.activeProfile, "default", "adding one does not switch to it")
 
-        const twice = L.addProfile(added.config, "Studio", template)
+        const twice = L.addProfile(added.config, "Studio")
         T.eq(twice.name, "studio-2", "two profiles may carry the same name")
-        T.eq(L.addProfile(config, "  ", template).name, "profile", "and a name with nothing in it still gives an id")
+        T.eq(L.addProfile(config, "  ").name, "profile", "and a name with nothing in it still gives an id")
 
         // Duplicate is the other case: this profile as it stands.
         const copied = L.duplicateProfile(config, "default", "Copy")
         T.eq(L.desktopOf(copied.config, "copy").widgets, after.widgets, "a duplicate carries the desktop it was copied from")
-        T.eq(L.desktopOf(copied.config, "copy").bar, after.bar, "the bar as well")
+        T.eq(L.desktopOf(copied.config, "copy").quick, after.quick, "the quick panel as well")
         T.ok(L.duplicateProfile(config, "ghost", "X").name === "", "and a profile that is not there copies to nothing")
 
         // Rename, remove, reset.
@@ -109,15 +105,14 @@ ShellRoot {
 
         // Reset puts the template's desktop back; ensureScreens makes its
         // widgets per screen as each is met.
-        const reset = L.desktopOf(L.resetProfile(config, "default", null, template), "default")
-        T.eq([reset.widgets, reset.groups, reset.screens, reset.desktopMode], [[], [], [], "pills"],
+        const reset = L.desktopOf(L.resetProfile(config, "default", null), "default")
+        T.eq([reset.widgets, reset.groups, reset.screens], [[], [], []],
              "resetting a profile puts its desktop back to the factory state")
-        T.eq(L.resetProfile(config, "default", null, template).profiles.default.label, "Default", "and keeps its name")
+        T.eq(L.resetProfile(config, "default", null).profiles.default.label, "Default", "and keeps its name")
 
         // ---- a layout file with nothing in it --------------------------------
         const empty = L.sanitize({})
         T.eq(L.profileNames(empty), ["default"], "an empty layout still has a profile")
-        T.eq(L.desktopOf(empty, "default").desktopMode, "notch", "showing the notch")
         const stray = L.sanitize({ activeProfile: "ghost", profiles: { real: {} } })
         T.eq(stray.activeProfile, "real", "an active profile that does not exist is corrected, not believed")
         T.ok(L.sanitize({ activeMode: "work", profiles: { default: {} } }).activeMode === undefined,

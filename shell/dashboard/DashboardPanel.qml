@@ -10,6 +10,7 @@ import "../../services/dashboard/DashboardLogic.js" as Dash
 import "../../services/arrange/FitLogic.js" as Fit
 import "../../services/appearance/TimeFormat.js" as TimeFormat
 import "../../services/appearance/DateFormat.js" as DateFormat
+import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // Time / weather / calendar dashboard (Super+K or click on the clock).
 // Weather comes from Open-Meteo, events from the KDE calendars (Akonadi).
@@ -19,12 +20,12 @@ ShellPanel {
     readonly property CalendarDemand calendarDemand: CalendarDemand { active: root.shown }
     panelId: "dashboard"
     placement: "top-right"
-    // Its clock card's time is the notch's one clock (ShellPanel.clockItem):
-    // it flies in out of the notch or the panel before, and home again.
-    // Set by the card while it is there; drawn at its own weight and ink.
-    property Item cardClock: null
-    clockItem: cardClock
-    clockOpacity: 1
+    // The header's time is the notch's one clock (ShellPanel.clockItem), as
+    // the control center's and the session menu's (the user, 15.12.): it
+    // flies in out of the notch, the band or the panel before, and a click
+    // on it sends the dashboard back where it came from - into the band
+    // when it came out of it - the time flying home with it.
+    clockItem: headerClock
     // The dashboard is a grid the user sizes, the way the control center and
     // the notch are. Its own size is dragged from the grip on its bottom left
     // corner while the cards are being arranged; until it is, the default is
@@ -131,13 +132,29 @@ ShellPanel {
         width: parent.width
         spacing: Metrics.panelGap
 
-        // The header every panel has, so the title sits where the control
-        // center's does; the arrange button arranges the cards the way it
+        // The header every panel has, the time where the control center
+        // has its own; the arrange button arranges the cards the way it
         // arranges the tiles there.
         PanelHeader {
             id: header
             Layout.fillWidth: true
-            title: "Dashboard"
+            leading: DigitText {
+                id: headerClock
+                Layout.alignment: Qt.AlignVCenter
+                text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+                color: Colors.text
+                opacity: root.clockFlying ? 0 : headerClockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
+                pixelSize: Typography.headlineSize
+                weight: Typography.bold
+                bold: true
+                letterSpacing: Typography.pillClockTracking
+                MouseArea {
+                    id: headerClockMouse
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: PanelService.close("dashboard")
+                }
+            }
 
             ShellButton {
                 focusOnTab: false
@@ -380,9 +397,6 @@ ShellPanel {
                 // draw it as a dot matrix.
                 DigitText {
                     id: cardTime
-                    Component.onCompleted: root.cardClock = cardTime
-                    Component.onDestruction: if (root.cardClock === cardTime) root.cardClock = null
-                    opacity: root.clockFlying ? 0 : 1
                     // The plain colon the notch and the lock have (round 24:
                     // " : " was the one spaced clock).
                     text: TimeFormat.time(clock.date, SettingsService.twelveHourClock, ":")

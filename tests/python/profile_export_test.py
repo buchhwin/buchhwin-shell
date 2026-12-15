@@ -75,6 +75,12 @@ for entry in global_settings:
 check(not module.dropped("displayX") and not module.dropped("notch.dockDuplicates"), "a group is matched whole")
 check(js_list("DESKTOP_KEYS", ROOT / "services" / "LayoutLogic.js") == list(module.DESKTOP),
       "the desktop's fields are LayoutLogic.DESKTOP_KEYS")
+migrations = (ROOT / "config" / "migrations" / "Migrations.js").read_text(encoding="utf-8")
+check(re.search(r"^var CURRENT_VERSION = (\d+)", migrations, re.M).group(1) == str(module.LAYOUT_VERSION),
+      "the export reads the layout version the shell writes (Migrations.CURRENT_VERSION)")
+logic = (ROOT / "services" / "LayoutLogic.js").read_text(encoding="utf-8")
+check(re.search(r"^var BUILTIN_PROFILE_VERSION = (\d+)", logic, re.M).group(1) == str(module.PROFILE_VERSION),
+      "and writes the profile.json version the shell reads (LayoutLogic.BUILTIN_PROFILE_VERSION)")
 
 # The shipped profiles themselves: edited by hand as well as written by the
 # export, and a global setting in one is set on every machine that uses it.
@@ -134,9 +140,9 @@ with tempfile.TemporaryDirectory() as temp:
         "lock": {"fingerprint": "on", "showStatus": True},
     }
     layout = {
-        "configVersion": 4, "activeProfile": "default",
+        "configVersion": 5, "activeProfile": "default",
         "profiles": {"default": {"label": "Default", "widgets": [], "groups": [], "screens": ["DP-1"],
-                                 "desktopMode": "notch", "bar": {"left": []}}},
+                                 "quick": {"quick": []}}},
         "notch": {"collapsed": [], "expanded": []}, "notchPresets": [], "lock": {"lock": []},
     }
     write_json(shell / "settings.json", settings)
@@ -191,8 +197,9 @@ with tempfile.TemporaryDirectory() as temp:
     check(profile["settings"]["lock"] == {"showStatus": True}, "and so is the fingerprint reader, the rest of the lock screen is not")
     check("autoLocate" not in weather, "asking where this machine is goes with the place")
     check(profile["label"] == "Default", "the label is the profile's own")
-    check("modes" not in profile and profile["desktopMode"] == "notch" and profile["screens"] == ["DP-1"]
-          and profile["bar"] == {"left": []}, "the desktop's fields at the top, as the profile has them")
+    check("modes" not in profile and profile["screens"] == ["DP-1"]
+          and profile["quick"] == {"quick": []}, "the desktop's fields at the top, as the profile has them")
+    check("desktopMode" not in profile and "bar" not in profile, "no desktop mode and no bar (round 26)")
     check(profile["defaultApps"] == {"terminal": "Alacritty.desktop", "files": "org.kde.dolphin.desktop"},
           "the session's terminal and file manager")
     check(profile.get("fastfetch") == {"config": "fastfetch.jsonc", "logo": "saturn.txt"}, "fastfetch named")
@@ -265,8 +272,8 @@ with tempfile.TemporaryDirectory() as temp:
                            "wallpaper": {"path": str(home / "Pictures" / "other.webp")}},
               "notch": {"collapsed": [{"id": "n1", "items": [{"type": "clock"}]}], "expanded": []},
               "lock": {"lock": [{"id": "l1", "items": [{"type": "clock"}]}]}}
-    two = dict(layout, profiles=dict(layout["profiles"], studio={"label": "Studio", "desktopMode": "pills", "state": stored},
-                                     bare={"label": "Bare", "desktopMode": "pills"}))
+    two = dict(layout, profiles=dict(layout["profiles"], studio={"label": "Studio", "widgets": [], "state": stored},
+                                     bare={"label": "Bare", "widgets": []}))
     write_json(shell / "layout.json", two)
     write_json(shell / "settings.json", settings)
     status, answer = run("--name", "studio", "--profile", "studio", "--out", str(base / "studio"))
@@ -281,12 +288,17 @@ with tempfile.TemporaryDirectory() as temp:
     check(status == 1 and "no state" in answer.get("error", "") and not (base / "bare").exists(),
           "one that keeps no state yet is refused rather than given the settings in use: %r" % answer)
 
-    # ---- a layout from before v4 ------------------------------------------------
+    # ---- a layout from before v5 ------------------------------------------------
     write_json(shell / "layout.json", dict(layout, configVersion=3, activeMode="work",
                                            profiles={"default": {"label": "Default", "modes": {"work": {}}}}))
     status, answer = run("--out", str(base / "old"))
-    check(status == 1 and "before v4" in answer.get("error", "") and not (base / "old").exists(),
+    check(status == 1 and "before v5" in answer.get("error", "") and not (base / "old").exists(),
           "a layout with modes is refused until the shell has migrated it: %r" % answer)
+    write_json(shell / "layout.json", dict(layout, configVersion=4,
+                                           profiles={"default": {"label": "Default", "widgets": [], "desktopMode": "pills"}}))
+    status, answer = run("--out", str(base / "four"))
+    check(status == 1 and "before v5" in answer.get("error", "") and not (base / "four").exists(),
+          "and so is one with a desktop mode: %r" % answer)
 
     # ---- nothing to export -----------------------------------------------------
     write_json(shell / "layout.json", dict(layout, activeProfile="gone", profiles={}))

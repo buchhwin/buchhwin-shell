@@ -5,18 +5,14 @@ import QtQuick
 import "LayoutLogic.js" as Logic
 import "launcher/LauncherCatalogue.js" as LauncherCatalogue
 import "settings/ScopeLogic.js" as Scope
-import "bar/BarLogic.js" as BarLogic
 import "../config/migrations/Migrations.js" as Migrations
 
-// Desktop widget layout (layout.json, schema v4). A **profile** holds a whole
-// desktop - widgets and groups per monitor, which surface it shows, the bar,
-// the quick panel, the dashboard and the launcher - and the rest of what is
-// set with it in its state. Until round 20 it held five modes of these
-// (config/migrations/v3_to_v4.js); ProfileLogic says which settings a profile
-// keeps.
-//
-// `desktopMode` is which surface the desktop shows beside its widgets: the
-// bar, the notch or neither.
+// Desktop widget layout (layout.json, schema v5). A **profile** holds a whole
+// desktop - widgets and groups per monitor, the quick panel, the dashboard
+// and the launcher - and the rest of what is set with it in its state. Until
+// round 20 it held five modes of these (config/migrations/v3_to_v4.js);
+// ProfileLogic says which settings a profile keeps. The notch is the one
+// surface at the top of every desktop since round 26 (v4_to_v5.js).
 //
 // Migrations, undo and read-only protection as before.
 Singleton {
@@ -59,8 +55,7 @@ Singleton {
     // preview stops where the write would have stopped it anyway.
     readonly property int gridMaxRows: Logic.GRID_MAX_H
 
-    // Placement geometry reported by the desktop host (screen-relative pixels),
-    // used by notification popups to appear below the clock.
+    // Placement geometry reported by the desktop host (screen-relative pixels).
     property var placementRects: ({})
 
     // The desktop of the active profile: the profile itself, every desktop
@@ -69,70 +64,14 @@ Singleton {
         return Logic.desktopOf(config, activeProfile)
     }
 
-    // ---- desktop mode and pill bar -----------------------------------------
-    readonly property string desktopMode: Logic.desktopModeName(activeDesktop().desktopMode)
-    readonly property string desktopModeLabel: Logic.desktopModeLabel(desktopMode)
-    readonly property var shows: Logic.desktopModeShows(desktopMode)
-    readonly property bool barShown: shows.bar
-    // Desktop mode "notch": only the notch at the top centre (shell/notch).
-    readonly property bool notchShown: shows.notch
-    readonly property var bar: activeDesktop().bar || Logic.defaultBar()
-    readonly property var desktopModes: Logic.DESKTOP_MODES
     readonly property var zones: Logic.ZONES
-    // Bottom edge of the pill bar per screen (screen-relative pixels), reported
-    // by the bar so panels and popups open below it.
-    property var barBottoms: ({})
-    property var barEdges: ({})
     // Collapsed notch per screen ({ x, y, width, height }, screen-relative),
     // reported by the notch: panels open centred below it.
     property var notchRects: ({})
 
-    // Exactly one surface at a time, the widgets beside any of them; legacy
-    // names like "both" and "widgets" are refused (stored, they migrate to
-    // "pills" and "none" when the layout is read).
-    function setDesktopMode(name) {
-        if (Logic.DESKTOP_MODES.indexOf(name) < 0 || readOnly) return false
-        beginChange()
-        mutate(desktop => { desktop.desktopMode = name })
-        save()
-        return true
-    }
-
-    // Apply a pure bar operation, e.g. changeBar(Logic.addPill, "left", "clock").
-    function changeBar(operation) {
-        if (readOnly) return false
-        const args = Array.prototype.slice.call(arguments, 1)
-        const after = operation.apply(null, [JSON.parse(JSON.stringify(bar))].concat(args))
-        // Nothing changed (a display or a size it has already, an item moved
-        // past its end): true as before, but no undo step and no write, as
-        // changeDockLayout does.
-        if (JSON.stringify(after) === JSON.stringify(bar)) return true
-        beginChange()
-        mutate(desktop => { desktop.bar = after })
-        save()
-        return true
-    }
-
-    function barAddPill(zone, type, display) {
-        if (!pillTypeAllowed("bar", type)) return false
-        return changeBar(Logic.addPill, zone, type, display || defaultDisplay(type))
-    }
-    function barAddItem(pillId, type, display) {
-        if (!pillTypeAllowed("bar", type)) return false
-        return changeBar(Logic.addItem, pillId, type, display || defaultDisplay(type))
-    }
-    function barRemoveItem(pillId, index) { return changeBar(Logic.removeItem, pillId, index) }
-    function barMoveItem(pillId, index, delta) { return changeBar(Logic.moveItem, pillId, index, delta) }
-    function barSetDisplay(pillId, index, display) { return changeBar(Logic.setItemDisplay, pillId, index, display) }
-    function barMovePill(pillId, delta) { return changeBar(Logic.movePill, pillId, delta) }
-    function barSplitItem(pillId, index) { return changeBar(Logic.splitItem, pillId, index) }
-    function barMergeWithNext(pillId) { return changeBar(Logic.mergeWithNext, pillId) }
-    function barRemovePill(pillId) { return changeBar(Logic.removePill, pillId) }
-    function barPlace(pillId) { return Logic.findPill(bar, pillId) }
-
     // ---- the dock's zones and pins -------------------------------------------
-    // The dock (shell/dock/Dock.qml) is laid out like the bar - zones of pills
-    // of widgets - and lives outside the desktop like the notch: one dock in
+    // The dock (shell/dock/Dock.qml) is laid out as the pill bar was - zones
+    // of pills of widgets - and lives outside the desktop like the notch: one dock in
     // use, kept in a profile's state. Its options are settings (dock.*).
     readonly property var dockLayout: config.dock || Logic.defaultDock()
     // False, with no undo step and no write, when the operation changed
@@ -160,21 +99,18 @@ Singleton {
     readonly property int dockPinLimit: Logic.DOCK_PIN_LIMIT
     readonly property bool dockPinsFull: (dockLayout.pins || []).length >= Logic.DOCK_PIN_LIMIT
 
-    // What the layout editor edits: "bar" (the desktop mode's surface, the
-    // bar or the notch), "dock" or "widgets". The functions below take the
-    // first two, so the editor's overlay, its inspector and its keys serve
-    // both; the bar's own names above stay for everything else.
+    // What the layout editor edits: "bar" (the notch: the name is the one
+    // the editor had while it also edited a pill bar, round 26), "dock" or
+    // "widgets". The pill functions below edit the dock's zones; the notch
+    // has its own (NotchService) and nothing else has pills to edit.
     property string editTarget: "bar"
-    // Whether the editor is on the desktop widgets: chosen, or the desktop
-    // mode has no bar or notch to edit. Widgets show beside the bar and the
-    // notch since round 20, so this is a choice of the editor's, not of the
-    // desktop mode.
-    readonly property bool editsWidgets: editTarget === "widgets" || (editTarget === "bar" && !barShown && !notchShown)
-    function zonesOf(target) { return target === "dock" ? dockLayout : bar }
+    readonly property bool editsWidgets: editTarget === "widgets"
+    readonly property var noZones: Logic.sanitizeBar({})
+    function zonesOf(target) { return target === "dock" ? dockLayout : noZones }
     function changeZones(target, operation) {
+        if (target !== "dock") return false
         const args = Array.prototype.slice.call(arguments, 2)
-        if (target === "dock") return changeDockLayout((dock) => Logic.dockZoneOp(dock, operation, args))
-        return changeBar.apply(null, [operation].concat(args))
+        return changeDockLayout((dock) => Logic.dockZoneOp(dock, operation, args))
     }
     function pillAdd(target, zone, type, display) {
         if (!pillTypeAllowed(target, type)) return false
@@ -184,7 +120,7 @@ Singleton {
         if (!pillTypeAllowed(target, type)) return false
         return changeZones(target, Logic.addItem, pillId, type, display || defaultDisplay(type))
     }
-    // Whether a widget of this type may go onto the bar or the dock. The
+    // Whether a widget of this type may go onto the dock. The
     // dock's own pieces (WidgetRegistry `dockOnly`: its apps, the start
     // button) need the dock around them, and the ones it holds once
     // (`once`) are not added a second time - from the editor's picker, IPC
@@ -488,89 +424,7 @@ Singleton {
         return entry && entry.pillDisplay ? entry.pillDisplay : "full"
     }
 
-    // Options of the bar itself; "style", "position" and "edge" only take
-    // known values.
-    function setBarOption(key, value) {
-        if (["reserve", "fullscreen", "scale", "style", "position", "edge",
-             "panelSpot", "notificationSpot"].indexOf(key) < 0 || readOnly) return false
-        if ((key === "panelSpot" || key === "notificationSpot") && BarLogic.SPOTS.indexOf(value) < 0) return false
-        if (key === "style" && BarLogic.STYLES.indexOf(value) < 0) return false
-        if (key === "position" && BarLogic.POSITIONS.indexOf(value) < 0) return false
-        if (key === "edge" && BarLogic.EDGES.indexOf(value) < 0) return false
-        if (key === "fullscreen" && Logic.FULLSCREEN.indexOf(value) < 0) return false
-        // The value it has already: no undo step that undoes nothing, no write.
-        if (JSON.stringify(bar[key]) === JSON.stringify(value)) return true
-        beginChange()
-        mutate(desktop => {
-            const next = JSON.parse(JSON.stringify(desktop.bar || Logic.defaultBar()))
-            next[key] = value
-            desktop.bar = next
-        })
-        save()
-        return true
-    }
-
-    // Which screens carry the bar. Its own function rather than a case in
-    // `setBarOption`, which validates scalars by value; this one is a list and
-    // an empty list is the meaningful default ("every screen").
-    //
-    // A caller that names every screen there is gets an empty list stored, so
-    // the answer stays "all" when the next monitor arrives instead of quietly
-    // excluding it.
-    function setBarScreens(names, allNames) {
-        if (readOnly) return false
-        const wanted = (Array.isArray(names) ? names : [])
-            .filter(name => typeof name === "string" && name.length)
-        const all = Array.isArray(allNames) ? allNames : []
-        const covers = all.length > 0 && all.every(name => wanted.indexOf(name) >= 0)
-        return changeBar(bar => {
-            const next = JSON.parse(JSON.stringify(bar))
-            next.screens = covers ? [] : wanted
-            return next
-        })
-    }
-
-    function resetBar() {
-        return changeBar(() => Logic.sanitizeBar(template && template.bar ? template.bar : null))
-    }
-
-    // How far into the screen the bar reaches on a screen, and from which
-    // edge. The two travel together: a caller that only had the number had to
-    // assume it came from the top, which was true only while that was the
-    // only edge there was.
-    function reportBarInset(screenName, inset, edge) {
-        if (barBottoms[screenName] === inset && barEdges[screenName] === edge) return
-        const next = Object.assign({}, barBottoms)
-        next[screenName] = inset
-        barBottoms = next
-        const edges = Object.assign({}, barEdges)
-        edges[screenName] = edge
-        barEdges = edges
-    }
-
-    // Where a widget type sits on the bar, by screen. Unlike `surfaceRects`
-    // this is reported the whole time the bar is up, because it is what tells
-    // a notification and an OSD where to come from - and a thing that appears
-    // on its own cannot wait for the editor to be opened first. Keyed by type
-    // rather than by pill, because that is the question being asked: "where is
-    // the volume widget", not "which pill holds it".
-    property var barItemRects: ({})
-    function reportBarItemRect(screenName, type, rect) {
-        const key = screenName + "/" + type
-        const current = barItemRects[key] || null
-        if (JSON.stringify(current) === JSON.stringify(rect)) return
-        const next = Object.assign({}, barItemRects)
-        if (rect === null) delete next[key]
-        else next[key] = rect
-        barItemRects = next
-    }
-
-    function barItemRect(screenName, type) {
-        if (!barShown) return null
-        return barItemRects[screenName + "/" + type] || null
-    }
-
-    // The same for a widget on the dock: every item on it reports
+    // Where a widget sits on the dock, by screen: every item on it reports
     // (Pill.reportRects), so the start menu and a panel opened by a key can
     // come out of the item a click would have used. A pill takes back only
     // what it reported itself, so two items of one type no longer wipe each
@@ -597,38 +451,22 @@ Singleton {
     }
 
     function notchRect(screenName) {
-        if (!notchShown) return null
         return notchRects[screenName] || null
     }
 
-    // How far the bar (or the notch) reaches into a screen from its own edge,
-    // or -1. `barEdge` says which edge that is; a notch is at the top unless
-    // it was dragged to a side.
-    function barBottom(screenName) {
-        if (notchShown) {
-            const rect = notchRect(screenName)
-            // On a side (round 25) it reaches in from that edge, as a
-            // vertical bar does: the tab's depth.
-            if (rect && NotchService.sideOn(screenName)) return rect.width
-            return rect ? rect.y + rect.height : -1
-        }
-        if (!barShown) return -1
-        const value = barBottoms[screenName]
-        return value === undefined ? -1 : value
+    // How far the notch reaches into a screen from its own edge, or -1.
+    // `notchEdge` says which edge that is: the top unless it was dragged to
+    // a side.
+    function notchInset(screenName) {
+        const rect = notchRect(screenName)
+        // On a side (round 25) it reaches in from that edge: the tab's depth.
+        if (rect && NotchService.sideOn(screenName)) return rect.width
+        return rect ? rect.y + rect.height : -1
     }
 
-    function barEdge(screenName) {
-        // A notch stands at the top, or on the side it was dragged to.
-        if (notchShown) return notchRect(screenName) ? NotchService.edgeOn(screenName) : "top"
-        if (!barShown) return "top"
-        return barEdges[screenName] || "top"
+    function notchEdge(screenName) {
+        return notchRect(screenName) ? NotchService.edgeOn(screenName) : "top"
     }
-
-    // Where a panel and where a notification open along the bar. Only in bar
-    // mode: in notch mode they come out of the notch, which is what a notch is
-    // for, and with neither there is no bar to place anything along.
-    function barPanelSpot() { return barShown && !notchShown ? BarLogic.spot(bar.panelSpot) : "widget" }
-    function barNotificationSpot() { return barShown && !notchShown ? BarLogic.spot(bar.notificationSpot) : "widget" }
 
     function isKnownType(type) {
         return WidgetRegistry.isAvailable(type)
@@ -960,7 +798,7 @@ Singleton {
     }
 
     // Notch options change settings only, so they take an undo step of their
-    // own rather than going through changeBar/mutate.
+    // own rather than going through mutate.
     function changeNotch(key, value) {
         if (notchKeys.indexOf(key) < 0) return false
         // The value it has already (the editor's segments re-emit the one they
@@ -1296,14 +1134,13 @@ Singleton {
         return Logic.profileLabel(config, name)
     }
 
-    // A line about a profile's desktop, for the line under its card: which
-    // surface it shows, and how many widgets.
+    // A line about a profile's desktop, for the line under its card: how many
+    // widgets it shows. Which surface it showed went with the desktop modes
+    // (round 26): the notch is every profile's.
     function desktopSummary(name) {
         const desktop = Logic.desktopOf(config, name)
         const count = desktop.widgets.filter(widget => widget.visible).length
-        const surface = Logic.desktopModeName(desktop.desktopMode)
-        const shown = surface === "none" ? "No bar or notch" : Logic.desktopModeLabel(surface)
-        return count ? shown + ", " + count + (count === 1 ? " widget" : " widgets") : shown
+        return count ? count + (count === 1 ? " widget" : " widgets") : "No widgets"
     }
 
     // A profile only ever adds, duplicates, renames, removes or resets.
@@ -1313,7 +1150,7 @@ Singleton {
     function addProfile(label) {
         if (readOnly) return ""
         beginProfileChange()
-        const step = Logic.addProfile(config, label, template)
+        const step = Logic.addProfile(config, label)
         config = step.config
         revision++
         save()
@@ -1397,7 +1234,7 @@ Singleton {
         const dropped = id.length && name !== activeProfile ? Logic.stateOf(config, name) : null
         if (dropped) backupToday()
         beginProfileChange(dropped ? { [name]: dropped } : null)
-        config = Logic.resetProfile(config, name, shipped, template)
+        config = Logic.resetProfile(config, name, shipped)
         if (id.length && name !== activeProfile) config = Logic.withState(config, name, null)
         revision++
         ensureScreens()
@@ -1737,13 +1574,13 @@ Singleton {
     }
 
     // Where the parts of a surface the editor cannot host are on screen, so it
-    // can work on the real thing instead of on a copy of it below. The bar and
+    // can work on the real thing instead of on a copy of it below. The dock and
     // the notch are each their own layer surface, and the editor covers both.
     // Keys: a pill id, `pill#index` for one of its items, `zone:left`,
     // `notch:<id>` and `notchzone:collapsed`. Reported only while the editor
     // is open, and dropped when it closes.
     property var surfaceRects: ({})
-    // The pill the editor has selected, so the real bar can hold that one
+    // The pill the editor has selected, so the real dock can hold that one
     // still while its neighbours lean.
     property string editorSelection: ""
     // The pill the editor is dragging right now, so a test can see that the
@@ -1794,19 +1631,6 @@ Singleton {
     function reportLauncherCells(cells) {
         if (JSON.stringify(launcherCells) === JSON.stringify(cells)) return
         launcherCells = cells || ({})
-    }
-
-    // Rectangle of the first visible clock on a screen, if any. In notch mode
-    // the collapsed notch is the clock.
-    function clockRect(screenName) {
-        if (notchShown) return notchRect(screenName)
-        for (const id of placementIds(screenName, false)) {
-            const target = item(id)
-            const isClock = target && (target.type === "clock"
-                || (target.members && members(id).some(entry => entry.type === "clock")))
-            if (isClock && placementRects[screenName + "/" + id]) return placementRects[screenName + "/" + id]
-        }
-        return null
     }
 
     Connections {

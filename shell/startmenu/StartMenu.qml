@@ -40,7 +40,6 @@ ShellPanel {
     // A menu: it does not dim the screen.
     scrimColor: "transparent"
     followClock: false
-    followBarSpot: false
     outOfNotch: false
     keyForward: searchField
     escapeHandler: () => root.face !== null && root.face.stepBack()

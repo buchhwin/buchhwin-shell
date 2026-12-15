@@ -12,7 +12,8 @@ import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/LayoutLogic.js" as LayoutLogic
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// One pill of the top bar with one or more widget items. Items reuse the
+// One pill of the dock or of the band the notch grows into (round 26: the
+// top bar it was made for went) with one or more widget items. Items reuse the
 // desktop widget files in their compact form (inGroup, sizeClass "small" or
 // "icon"). A click runs the item's registry action and opens the panel below.
 // The pill hides while none of its items has data.
@@ -45,22 +46,18 @@ Rectangle {
     readonly property bool iconsOnly: pill.items.every(item => item.display === "icon")
     property int showingCount: 0
     readonly property bool hasContent: showingCount > 0
-    // While the layout editor is open the pill is the thing being edited: it
-    // leans like a desktop tile, it reports where it is so the editor can draw
-    // its frame and its drop marker on the real bar, and its items stop
-    // opening panels.
-    readonly property bool editing: surface === "notchBar" ? false
-        : surface === "dock" ? LayoutService.editMode && LayoutService.editTarget === "dock"
-        : LayoutService.editMode && LayoutService.barShown && LayoutService.editTarget === "bar"
+    // While the layout editor is open on the dock the pill is the thing being
+    // edited: it leans like a desktop tile, it reports where it is so the
+    // editor can draw its frame and its drop marker on the real dock, and its
+    // items stop opening panels.
+    readonly property bool editing: surface === "dock" && LayoutService.editMode && LayoutService.editTarget === "dock"
     readonly property bool selected: editing && LayoutService.editorSelection === pill.id
-    // Which surface holds this pill: the bar, or the dock (shell/dock/Dock.qml,
-    // the same pills on another layer). A dock's pill edits with the dock,
-    // tells nothing to the table of where the bar's widgets are (a popup of
-    // the bar's clock must not come out of the dock's), and opens its panels
-    // beside the dock on `dockEdge`. Or the band the notch grows into
-    // (shell/notch/NotchBar.qml, round 26): fixed, never edited, on the
-    // notch's black, its panels below it under the item.
-    property string surface: "bar"
+    // Which surface holds this pill: the dock (shell/dock/Dock.qml), whose
+    // pills edit with the dock and open their panels beside the dock on
+    // `dockEdge`, or the band the notch grows into (shell/notch/NotchBar.qml,
+    // round 26): fixed, never edited, on the notch's black, its panels below
+    // it under the item.
+    property string surface: "dock"
     property string dockEdge: "bottom"
     property int wiggleIndex: 0
     // The dock on the edge (dock.shape "attached") is the notch's black in
@@ -78,12 +75,6 @@ Rectangle {
             const segment = itemRepeater.itemAt(index)
             LayoutService.reportSurfaceRect(screenName, pill.id + "#" + index,
                 on && segment && segment.visible ? screenRect(segment) : null)
-            // And, whether or not the editor is open, where this type of
-            // widget is: a notification and an OSD come out of the thing they
-            // belong to, and they cannot wait for an editor to be opened.
-            if (index < pill.items.length && surface === "bar")
-                LayoutService.reportBarItemRect(screenName, pill.items[index].type,
-                    visible && segment && segment.visible ? screenRect(segment) : null)
             // Every item on the dock the same way (the start menu opened by a
             // key or IPC comes out of the start button, a panel opened by its
             // hotkey can come out of its item) - by the pill's own condition,
@@ -110,10 +101,10 @@ Rectangle {
     }
     function reportSoon() { reportTimer.restart() }
 
-    // Where the bar's surface sits on the screen. Mapping to `null` maps to
-    // the *window*, and the bar's window is only as thick as the bar and hangs
-    // from its own edge - so on a bottom or a right bar every rectangle this
-    // pill reports would be a screen's width out. See PillBar.reportOrigin.
+    // Where the pill's surface sits on the screen. Mapping to `null` maps to
+    // the *window*, and a window that is only as thick as the dock hangs from
+    // its own edge - so on a bottom or a right dock every rectangle this pill
+    // reports would be a screen's width out.
     property var reportOrigin: ({ x: 0, y: 0 })
     // What the places are measured in: the window (null), or on the dock its
     // drawn content, which slides out over the edge as the dock hides - the
@@ -130,7 +121,6 @@ Rectangle {
         LayoutService.reportSurfaceRect(screenName, pill.id, null)
         for (let index = 0; index < pill.items.length; ++index) {
             LayoutService.reportSurfaceRect(screenName, pill.id + "#" + index, null)
-            if (surface === "bar") LayoutService.reportBarItemRect(screenName, pill.items[index].type, null)
         }
         for (const type of Object.keys(dockReports.types)) reportDockItem(type, null)
     }
@@ -349,7 +339,7 @@ Rectangle {
 
         Repeater {
             id: itemRepeater
-            // Matched, not rebuilt: a pill PillBar keeps is handed a new but
+            // Matched, not rebuilt: a pill the dock keeps is handed a new but
             // equal `pill` on every write of the layout, and a plain array
             // would load all of its widgets again. Kept only while equal.
             model: ScriptModel { values: root.keptItems(root.itemKeys(root.pill.items)); objectProp: "itemKey" }
@@ -459,7 +449,6 @@ Rectangle {
                     // be the focused one (the dock stays shown for a panel it
                     // opened only on its screen, Dock.qml `panelFromHere`).
                     const anchor = root.surface === "notchBar" ? { anchorX: along, fromBar: true, onScreen: root.screenName }
-                        : root.surface !== "dock" ? (root.vertical ? { anchorY: along } : { anchorX: along })
                         : Object.assign(DockLogic.panelAnchor(root.dockEdge, { x: topLeft.x, y: topLeft.y, width: box.width, height: box.height },
                                                               Metrics.dockPanelGap, DockService.placeOf(root.screenName)),
                                         { onScreen: root.screenName })

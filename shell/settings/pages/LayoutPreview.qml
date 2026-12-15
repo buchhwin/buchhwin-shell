@@ -8,22 +8,20 @@ import qs.shell.notch
 import "../../../services/notch/NotchLogic.js" as NotchLogic
 import "../../../services/LayoutLogic.js" as LayoutLogic
 
-// The bar's or the notch's layout, edited where it is shown (round 20: "Bar &
-// notch" are arranged in Settings, Super+Alt+E is for widgets only).
+// The notch's layout, edited where it is shown (round 20: "Bar & notch" are
+// arranged in Settings, Super+Alt+E is for widgets only; the bar it showed
+// too went in round 26).
 // The notch is the real one (round 21, the user: the preview's sizes and
 // glyphs were not the notch's, and its black slab and round chips were its
 // own): the notch's own strip and overview, drawn by their own files at
 // their own size on the notch's black body, hanging from a screen edge -
 // only made smaller where the page is narrower. The overview is arranged on
 // it in place, through a grid laid exactly over its own; the strip's items
-// are picked and moved in the row under it. The bar's pills are a row of
-// chips. A click selects, a drag moves, × removes and "+" adds from the
+// are picked and moved in the row under it. A click selects, a drag moves, × removes and "+" adds from the
 // catalogue. Every change is a LayoutService call, one undo step each, as
 // the editor's were.
 ColumnLayout {
     id: root
-    // "notch" or "bar".
-    property string target: "notch"
     // The notch's two shapes: "collapsed" (the strip) or "expanded" (the
     // overview).
     property string zone: "collapsed"
@@ -31,10 +29,8 @@ ColumnLayout {
     property bool adding: false
     spacing: Metrics.spaceMd
 
-    readonly property bool notch: target === "notch"
     // One list of { id, type, label, icon, w, h, zone } for what is shown.
-    readonly property var items: notch ? notchEntries(zone === "collapsed" ? NotchService.collapsedItems : NotchService.expandedItems)
-                                       : barEntries()
+    readonly property var items: notchEntries(zone === "collapsed" ? NotchService.collapsedItems : NotchService.expandedItems)
     function notchEntries(list) {
         return list.map(item => {
             const entry = NotchService.entry(item.type)
@@ -44,36 +40,20 @@ ColumnLayout {
                      w: grid ? item.w || 1 : 1, h: grid ? item.h || 1 : 1, zone: root.zone }
         })
     }
-    function barEntries() {
-        const out = []
-        for (const zoneName of LayoutService.zones) {
-            for (const pill of (LayoutService.bar[zoneName] || [])) {
-                const types = pill.items.map(item => item.type)
-                const first = WidgetRegistry.type(types[0]) || {}
-                out.push({ id: pill.id, type: types[0], types: types, label: types.map(type => (WidgetRegistry.type(type) || {}).label || type).join(" · "),
-                           icon: first.icon || "", w: 1, h: 1, zone: zoneName })
-            }
-        }
-        return out
-    }
-    // What "+" offers: for the notch what is not on it yet (a type sits in
-    // one shape or the other, NotchLogic.offered), for the bar every widget
-    // that is not the dock's own.
-    readonly property var offered: notch
-        ? NotchLogic.offered(NotchService.catalogue(), NotchService.collapsedTypes.concat(NotchService.expandedTypes), zone)
-        : Object.keys(WidgetRegistry.types).filter(type => !WidgetRegistry.isDockOnly(type))
-            .map(type => ({ type: type, label: WidgetRegistry.types[type].label, icon: WidgetRegistry.types[type].icon }))
+    // What "+" offers: what is not on the notch yet (a type sits in one shape
+    // or the other, NotchLogic.offered).
+    readonly property var offered: NotchLogic.offered(NotchService.catalogue(),
+        NotchService.collapsedTypes.concat(NotchService.expandedTypes), zone)
 
     // Undo here undoes a change here (round 22): the step on top of the one
     // shared stack, only while it is this preview's place's - the notch (its
-    // layout and options) or the bar (its pills and the desktop mode). It
-    // used to pop whatever was on top: a control center or lock screen edit
+    // layout and options). It used to pop whatever was on top: a control center or lock screen edit
     // made elsewhere went back without a word. Read once the stack or the
     // layout has settled, not as a binding: one over the notch's settings
     // ran again on every settings write anywhere.
     property bool undoable: false
     function readUndo() {
-        undoable = LayoutLogic.undoesOnly(LayoutService.undoStack, notch ? "notch" : "bar", LayoutService.config,
+        undoable = LayoutLogic.undoesOnly(LayoutService.undoStack, "notch", LayoutService.config,
                                           LayoutService.activeProfile, LayoutService.notchSnapshot(), key => SettingsService.value(key))
     }
     Connections {
@@ -94,32 +74,23 @@ ColumnLayout {
         return null
     }
     function remove(entry) {
-        if (notch) LayoutService.notchRemove(entry.id)
-        else LayoutService.barRemovePill(entry.id)
+        LayoutService.notchRemove(entry.id)
         if (selected === entry.id) selected = ""
     }
     function add(type) {
-        if (notch) LayoutService.notchAdd(type, zone)
-        else LayoutService.barAddPill(LayoutService.zones[LayoutService.zones.length - 1], type)
+        LayoutService.notchAdd(type, zone)
         adding = false
     }
-    // A drop at `index` of the same list. The bar moves a pill a step at a
-    // time (LayoutService.barMovePill), across a zone's end into the next.
+    // A drop at `index` of the same list.
     function moveTo(entry, index) {
         const from = items.findIndex(item => item.id === entry.id)
         if (from < 0 || index === from) return
-        if (notch) {
-            LayoutService.notchMoveTo(entry.id, zone, index)
-            return
-        }
-        const step = index > from ? 1 : -1
-        for (let at = from; at !== index; at += step) LayoutService.barMovePill(entry.id, step)
+        LayoutService.notchMoveTo(entry.id, zone, index)
     }
 
     // The notch's two shapes.
     SegmentedControl {
         Layout.fillWidth: true
-        visible: root.notch
         current: root.zone
         options: [{ value: "collapsed", label: "Strip" }, { value: "expanded", label: "Overview" }]
         onSelected: value => { root.zone = value; root.selected = ""; root.adding = false }
@@ -131,18 +102,16 @@ ColumnLayout {
     // pill shape - in the size the notch has on screen.
     Item {
         id: stage
-        visible: root.notch
         Layout.fillWidth: true
         // Made smaller, never larger, where the page is narrower.
         readonly property real fit: Math.min(1, width / Math.max(1, body.width))
         implicitHeight: (body.height + Metrics.borderWidth) * fit
         readonly property bool expanded: root.zone === "expanded"
         // The real strip and overview are made only for the shape on show,
-        // and only for a notch preview that is seen (round 22): the bar's
-        // preview and the notch's in bar mode built both, hidden, with every
-        // widget the notch holds - the overview's calendar demand started
-        // KDE's calendar backend for a page about the bar.
-        readonly property bool built: root.notch && root.visible
+        // and only for a preview that is seen (round 22): hidden ones built
+        // both, with every widget the notch holds - the overview's calendar
+        // demand started KDE's calendar backend for a page about the bar.
+        readonly property bool built: root.visible
         readonly property real overviewHeight: realOverview.item ? realOverview.item.implicitHeight : 0
         readonly property real collapsedWidth: NotchLogic.collapsedWidth(realStrip.item ? realStrip.item.implicitWidth : 0, NotchService.storedCollapsedWidth,
                                                                        Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
@@ -272,23 +241,22 @@ ColumnLayout {
         }
     }
 
-    // ---- the chips: the bar's pills, the strip's items --------------------
+    // ---- the chips: the strip's items --------------------------------------
+    // They sit on the page under the notch.
     Rectangle {
         id: surface
-        visible: !root.notch || root.zone === "collapsed"
+        visible: root.zone === "collapsed"
         Layout.fillWidth: true
-        implicitHeight: row.implicitHeight + (root.notch ? 0 : Metrics.spaceLg * 2)
+        implicitHeight: row.implicitHeight
         radius: Metrics.radiusCard
-        // The strip's items sit on the page under the notch; the bar's pills
-        // on a panel, as the bar is one.
-        color: root.notch ? "transparent" : Colors.surface2
+        color: "transparent"
         readonly property color ink: Colors.text
         readonly property color mutedInk: Colors.mutedText
 
         Flow {
             id: row
             anchors.centerIn: parent
-            width: parent.width - (root.notch ? 0 : Metrics.spaceLg * 2)
+            width: parent.width
             spacing: Metrics.spaceSm
             Repeater {
                 model: ScriptModel { values: surface.visible ? root.items.map(item => item.id) : [] }

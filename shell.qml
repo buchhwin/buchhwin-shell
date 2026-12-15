@@ -72,7 +72,6 @@ ShellRoot {
     WallpaperLayer {}
     ScreenCorners {}
     WidgetHost {}
-    PillBar {}
     Notch {}
     // Its band while it stands off the top centre (round 25).
     NotchReserve {}
@@ -135,24 +134,10 @@ ShellRoot {
     LazyLoader { source: PanelService.demanded.shortcutSheet === true ? "shell/shortcuts/ShortcutSheet.qml" : ""; active: source.length > 0 }
 
     IpcHandler {
-        id: desktopIpc
-        target: "desktop"
-        // The desktop mode had no key of its own: it could only be changed in
-        // Settings or through three launcher commands. Bar, notch, neither.
-        function cycleMode(): string {
-            const modes = LayoutService.desktopModes
-            const next = modes[(modes.indexOf(LayoutService.desktopMode) + 1) % modes.length]
-            if (!LayoutService.setDesktopMode(next)) return LayoutService.desktopMode
-            osd.showMessage(LayoutService.desktopModeLabel, LayoutService.notchShown ? "󱂩" : LayoutService.barShown ? "󰘔" : Icons.arrange)
-            return next
-        }
-    }
-
-    IpcHandler {
         id: editorIpc
         target: "editor"
-        // Super+Alt+E is the widgets' editor (round 20): the bar and the
-        // notch are arranged in Settings > Bar & notch, with a preview.
+        // Super+Alt+E is the widgets' editor (round 20): the notch is
+        // arranged in Settings > Bar & notch, with a preview.
         function toggle(): void {
             if (!LayoutService.editMode) LayoutService.editTarget = "widgets"
             LayoutService.editMode = !LayoutService.editMode
@@ -1002,6 +987,13 @@ ShellRoot {
         function moveNext(): void { HyprlandService.stepWindow(1) }
         function movePrevious(): void { HyprlandService.stepWindow(-1) }
         function scroll(direction: string): void { HyprlandService.stepWorkspace(direction === "up" ? -1 : 1) }
+        // Workspace indicator: mode "open", "gapless" or "fixed", 1–10 slots.
+        // Both or neither: the mode used to be stored before a count out of
+        // range was refused. (On the `bar` target until the bar went, round 26.)
+        function setWorkspaces(mode: string, count: int): bool {
+            const values = { "workspaces.mode": mode, "workspaces.count": count }
+            return IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)
+        }
         function get(): string {
             return JSON.stringify({ perMonitor: HyprlandService.perMonitor,
                                     focusedMonitor: HyprlandService.focusedMonitorName,
@@ -1232,41 +1224,6 @@ ShellRoot {
         // Settings > Displays' Mirror into the draft ("" for none); apply and
         // keep as for the rest of the page.
         function setMirror(name: string, source: string): bool { return DisplayService.setMirror(name, source) }
-    }
-
-    IpcHandler {
-        target: "bar"
-        function setMode(mode: string): bool { return LayoutService.setDesktopMode(mode) }
-        function addPill(zone: string, type: string): bool { return LayoutService.barAddPill(zone, type, "") }
-        // Keys: reserve true|false, fullscreen hide|show, scale 0.9|1|1.15,
-        // style pills|bar, position floating|attached, edge top|bottom|left|
-        // right, panelSpot and notificationSpot widget|start|centre|end.
-        function setOption(key: string, value: string): bool {
-            // 0.7-1.5, the range the bar clamps its scale to when the layout
-            // is read (LayoutLogic.sanitizeBar): refused here rather than
-            // stored as NaN or clamped silently.
-            if (key === "scale") {
-                const number = Number(value)
-                if (!isFinite(number) || number < 0.7 || number > 1.5) return false
-                return LayoutService.setBarOption("scale", number)
-            }
-            return LayoutService.setBarOption(key, key === "reserve" ? value === "true" : value)
-        }
-        function reset(): bool { return LayoutService.resetBar() }
-        // Workspace indicator: mode "open", "gapless" or "fixed", 1–10 slots.
-        // Both or neither: the mode used to be stored before a count out of
-        // range was refused.
-        function setWorkspaces(mode: string, count: int): bool {
-            const values = { "workspaces.mode": mode, "workspaces.count": count }
-            return IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)
-        }
-        function get(): string {
-            const bar = LayoutService.bar
-            const describe = zone => bar[zone].map(pill => pill.items.map(item => item.type + (item.display === "icon" ? "*" : "")).join("+"))
-            return JSON.stringify({ mode: LayoutService.desktopMode, reserve: bar.reserve, fullscreen: bar.fullscreen, scale: bar.scale,
-                                    style: bar.style, position: bar.position, edge: bar.edge,
-                                    left: describe("left"), center: describe("center"), right: describe("right") })
-        }
     }
 
     IpcHandler {
@@ -1545,7 +1502,7 @@ ShellRoot {
     // two processes a key press used to start. Touchpad swipes that open a
     // panel send one too (GestureLogic, `gestures run <name>`).
     readonly property var shortcutTargets: ({
-        editor: editorIpc, desktop: desktopIpc, profile: profileIpc, shortcuts: shortcutsIpc,
+        editor: editorIpc, profile: profileIpc, shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
