@@ -276,6 +276,10 @@ PanelWindow {
     // shrinks into instead of the closed notch - opaque to the end, as it
     // grew out of it (NotchService.returnTo).
     property var closeInto: null
+    // `heldOrigin` is the band the notch grew into (round 26), not an open
+    // notch: the clock there is the strip's own, so it flies to and from the
+    // strip's time, as out of the closed notch.
+    property bool heldIsBand: false
     readonly property var startOrigin: heldOrigin || notchOrigin
     readonly property real fromX: originWidth > 0 ? originX : startOrigin ? startOrigin.x : 0
     readonly property real fromY: originWidth > 0 ? originY : startOrigin ? startOrigin.y : 0
@@ -548,7 +552,9 @@ PanelWindow {
             // (`closeInto`, the open notch the control center's clock
             // returns to), into the band where it is out, else into the
             // closed notch.
-            heldOrigin = closeInto || (fromNotch && screen ? NotchService.bandRect(screen.name) : null)
+            const band = !closeInto && fromNotch && screen ? NotchService.bandRect(screen.name) : null
+            heldOrigin = closeInto || band
+            heldIsBand = band !== null
             closeInto = null
             // A card taken by a panel still waiting for its first frame
             // (`takenFrom`) is let go: nothing is going to draw it.
@@ -616,7 +622,10 @@ PanelWindow {
         const left = fromNotch && screen ? PanelService.takeCard(panelId, screen.name) : null
         takenFrom = left ? PanelService.lastTakenFrom : ""
         // Out of the band the notch grew into, where it is out (round 26).
-        heldOrigin = left || (fromNotch && screen ? NotchService.expandedRect(screen.name) || NotchService.bandRect(screen.name) : null)
+        const open = !left && fromNotch && screen ? NotchService.expandedRect(screen.name) : null
+        const band = !left && !open && fromNotch && screen ? NotchService.bandRect(screen.name) : null
+        heldOrigin = left || open || band
+        heldIsBand = band !== null
         openFrames = 0
         openWorstMs = 0
         progress.armed = false
@@ -687,8 +696,8 @@ PanelWindow {
         awaitedClock = null
         if (!clockTravels) return
         const from = takenFrom.length ? PanelService.clockPlace(takenFrom)
-            : NotchService.clockPlace(screen.name, heldOrigin ? "open" : "strip")
-        const fromStrip = !takenFrom.length && !heldOrigin
+            : NotchService.clockPlace(screen.name, heldOrigin && !heldIsBand ? "open" : "strip")
+        const fromStrip = !takenFrom.length && (!heldOrigin || heldIsBand)
         // A clock built with the panel's first open (the dashboard's cards)
         // is not there yet: the flight starts as it arrives, from where the
         // clock stood as the panel opened.
@@ -705,7 +714,7 @@ PanelWindow {
     function clockHome() {
         if (!clockTravels || !clockItem || !hasOrigin) { endClockFlight(); return }
         const name = screen.name
-        const kind = heldOrigin ? "open" : "strip"
+        const kind = heldOrigin && !heldIsBand ? "open" : "strip"
         flyClock(-1, clockPlace(), () => NotchService.clockPlace(name, kind), kind === "strip")
     }
     function stepClockFlight() {
