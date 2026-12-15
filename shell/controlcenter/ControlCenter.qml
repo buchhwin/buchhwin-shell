@@ -17,10 +17,12 @@ ShellPanel {
     keyNavigation: true
     panelId: "controlCenter"
     placement: "top-right"
-    // The panel's own size is the one settings.json keeps (desktop.quickWidth
-    // and quickHeight; 0 is its designed size). It was dragged from its
-    // corner while the tiles were arranged, until round 26. Both ends are
-    // real clamps: the panel can neither grow past the room below its own top
+    // The panel's own width is the one settings.json keeps (desktop.quickWidth;
+    // 0 is its designed width). It was dragged from its corner while the
+    // tiles were arranged, until round 26. Its height follows the tiles (the
+    // user, 15.12.): a height dragged then and kept since was a few pixels
+    // short of them and the overview scrolled by those. Both ends are real
+    // clamps: the panel can neither grow past the room below its own top
     // edge nor shrink to a height at which its body computed to nothing.
     readonly property real minPanelHeight: header.height + Metrics.quickGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
@@ -29,8 +31,7 @@ ShellPanel {
                                          width: Metrics.controlCenterWidth,
                                          minHeight: minPanelHeight,
                                          room: roomBelowTop })
-    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.quickWidth"),
-                                              SettingsService.value("desktop.quickHeight"),
+    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.quickWidth"), 0,
                                               sizeBounds)
     // Its pages differ in height; the surface stays put while they switch
     // (see ShellPanel.stableSurfaceHeight).

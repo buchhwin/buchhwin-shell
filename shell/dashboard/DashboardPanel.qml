@@ -27,10 +27,11 @@ ShellPanel {
     // when it came out of it - the time flying home with it.
     clockItem: headerClock
     // The dashboard is a grid of the active profile's cards, fixed since
-    // round 26 (its arrange mode, picker and grip are gone). Its own size is
-    // the one settings.json keeps (desktop.dashboardWidth and
-    // dashboardHeight); without one, the default is the width the month
-    // needs.
+    // round 26 (its arrange mode, picker and grip are gone). Its own width is
+    // the one settings.json keeps (desktop.dashboardWidth); without one, the
+    // default is the width the month needs. Its height follows the cards (the
+    // user, 15.12.): a height dragged with the grip and kept since was a few
+    // pixels short of them, and the list scrolled by those.
     readonly property real minPanelHeight: header.height + Metrics.dashboardGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.dashboardMinWidth,
@@ -38,8 +39,7 @@ ShellPanel {
                                          width: Metrics.dashboardWidth,
                                          minHeight: minPanelHeight,
                                          room: roomBelowTop })
-    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.dashboardWidth"),
-                                                SettingsService.value("desktop.dashboardHeight"),
+    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.dashboardWidth"), 0,
                                                 sizeBounds)
     cardWidth: box.width
     cardHeight: box.height
@@ -143,12 +143,17 @@ ShellPanel {
         // off below the card's edge. The granted height may only be
         // read when one is stored: without one the card measures its own
         // content, and reading it back here would be a binding loop.
+        // The list takes all of what the card leaves under the header, as the
+        // control center's does: a spaceLg more taken off it left 16 px of
+        // empty card under the list and made a grid that fits the stored
+        // height scroll by those 16 px (the user: the dashboard scrolled with
+        // nothing to scroll to).
         ScrollList {
             Layout.fillWidth: true
             card: false
             maxHeight: Math.max(Metrics.dashboardGridUnit,
                 (root.cardHeight > 0 ? root.cardTargetHeight : root.roomBelowTop)
-                - header.height - Metrics.panelPadding * 2 - Metrics.panelGap - Metrics.spaceLg)
+                - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
 
             ColumnLayout {
                 width: parent.width
