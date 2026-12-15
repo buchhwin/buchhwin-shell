@@ -1,7 +1,6 @@
 import Quickshell
 import QtQuick
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
-import org.kde.plasma.PimCalendars
 import org.kde.kitemmodels
 // This import is where the shell log's "QSettings::value: Empty key passed"
 // comes from: akonadi_quick_plugin links KPim6AkonadiWidgets, which links
@@ -71,11 +70,11 @@ Scope {
             if (!row || !row.isEnabled) continue
             const wanted = CalendarService.hiddenIds.indexOf(row.collectionId) < 0
             if (row.isChecked !== wanted) {
-                pimCalendars.setChecked(row.collectionId, wanted)
+                if (pimCalendars) pimCalendars.setChecked(row.collectionId, wanted)
                 changed = true
             }
         }
-        if (changed) pimCalendars.saveConfig()
+        if (changed && pimCalendars) pimCalendars.saveConfig()
     }
 
     PlasmaCalendar.EventPluginsManager {
@@ -125,7 +124,20 @@ Scope {
         onTriggered: CalendarService.revision++
     }
 
-    PimCalendarsModel { id: pimCalendars }
+    // The PIM calendar list. kdepim-addons renamed its module with 26.12
+    // (org.kde.plasma.PimCalendars -> org.kde.CalendarEventsPlugin), and an
+    // import of the name that is gone left the whole backend unloaded - the
+    // dashboard said "KDE calendars are unavailable" with Akonadi running. So
+    // it is not imported here: the file for the new name is made, else the
+    // one for the old name. Null when neither loads; the backend then lists
+    // no calendars to hide, and the events still come from Plasma's plugin.
+    readonly property var pimCalendars: {
+        for (const file of ["PimCalendarsModel.qml", "PimCalendarsModelOld.qml"]) {
+            const component = Qt.createComponent(Qt.resolvedUrl(file))
+            if (component.status === Component.Ready) return component.createObject(scope)
+        }
+        return null
+    }
 
     // Calendars that accept new events (read-only Akonadi collection list).
     Instantiator {

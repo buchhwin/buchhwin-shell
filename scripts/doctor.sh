@@ -234,21 +234,28 @@ else
   missing gtk-launch "gtk-launch (default apps without a launcher of their own and app shortcuts do nothing; $(distro_install_hint "$distro" "$(package_for gtk3 gtk3)"))"
 fi
 # The QML modules the calendar's backend imports (services/calendar/
-# CalendarBackend.qml): PimCalendars (kdepim-addons), the Plasma calendar
+# CalendarBackend.qml): the PIM calendar list (kdepim-addons), the Plasma calendar
 # (plasma-workspace), KItemModels and Akonadi (merkuro pulls it in; on Fedora
 # akonadi-server ships it). The package for the hint differs per
 # distribution. Until round 24 they were imports of CalendarService itself,
 # and one missing took the whole shell with it (Fedora 44 without
 # plasma-workspace); the backend is a file loaded on demand now, so a missing
 # one costs the calendar alone - said, and the run still passes.
-while IFS='|' read -r module label package; do
-  if [[ -d $qt6_dir/qml/$module ]]; then
-    printf 'ok       %s QML module (%s)\n' "$label" "${module//\//.}"
+# A module may go by two names, the newer first (kdepim-addons renamed
+# org.kde.plasma.PimCalendars to org.kde.CalendarEventsPlugin with 26.12;
+# CalendarBackend loads whichever is there).
+while IFS='|' read -r modules label package; do
+  module=${modules%%,*}
+  found=""
+  IFS=',' read -ra names <<<"$modules"
+  for name in "${names[@]}"; do [[ -d $qt6_dir/qml/$name ]] && { found=$name; break; }; done
+  if [[ -n $found ]]; then
+    printf 'ok       %s QML module (%s)\n' "$label" "${found//\//.}"
   else
     missing "qml:${module//\//.}" "$label QML module ${module//\//.} (no calendar events without it; $(distro_install_hint "$distro" "$package"))"
   fi
 done <<MODULES
-org/kde/plasma/PimCalendars|KDE PIM calendar|kdepim-addons
+org/kde/CalendarEventsPlugin,org/kde/plasma/PimCalendars|KDE PIM calendar|kdepim-addons
 org/kde/plasma/workspace/calendar|Plasma calendar|$(package_for plasma-workspace plasma-workspace)
 org/kde/kitemmodels|KItemModels|$(package_for kitemmodels kf6-kitemmodels)
 org/kde/akonadi|Akonadi|$(package_for merkuro akonadi-server)
