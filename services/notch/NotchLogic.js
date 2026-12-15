@@ -790,17 +790,6 @@ function withBar(bars, monitor, on, monitors) {
     return Object.keys(next).length ? JSON.stringify(next) : ""
 }
 
-// Where the band reaches, `progress` 0 (the notch alone) to 1 (the screen's
-// edges): it grows out of the notch's sides, `left` and `right`, to both
-// ends of the screen at once.
-function barSpan(left, right, screenWidth, progress) {
-    const width = Math.max(0, Number(screenWidth) || 0)
-    const p = Math.max(0, Math.min(1, Number(progress) || 0))
-    const l = Math.max(0, Math.min(width, Number(left) || 0))
-    const r = Math.max(l, Math.min(width, Number(right) || 0))
-    return { left: l * (1 - p), right: r + (width - r) * p }
-}
-
 // The types the band carries, in its order, less those the notch's own strip
 // shows on that screen already (`shown`: an island's dots, Wi-Fi, battery).
 var BAR_LEFT = ["workspace", "nowPlaying"]

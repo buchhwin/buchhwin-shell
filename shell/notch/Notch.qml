@@ -651,7 +651,10 @@ Variants {
             reportX: Math.round(reportOrigin.x),
             // Where it stands, and the strip's width whatever edge it is on
             // (the drag's copy draws the closed top notch from it).
-            edge: window.edge, stripWidth: Math.round(window.collapsedWidth)
+            edge: window.edge, stripWidth: Math.round(window.collapsedWidth),
+            // Mapped at home and drawn there: the band (NotchBar) is made only
+            // then, so it stands above the notch, never under it.
+            home: window.anchoredHome && !window.remapping && window.home
         })
         // A turn later, not inside the change: the report rewrites
         // `NotchService.states`, `displaying` reads it back and the body's

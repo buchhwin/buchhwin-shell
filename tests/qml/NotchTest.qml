@@ -752,10 +752,6 @@ ShellRoot {
              true, "the same monitor on another connector")
         T.eq(N.withBar(barred, desk, false, both), "", "closed again: nothing stored at all")
         T.eq(Object.keys(JSON.parse(N.withBar(barred, laptop, true, both))).sort(), ["DP-3", "eDP-1"], "two monitors, two entries")
-        T.eq(N.barSpan(900, 1100, 2000, 0), { left: 900, right: 1100 }, "closed: the band is the notch")
-        T.eq(N.barSpan(900, 1100, 2000, 1), { left: 0, right: 2000 }, "open: edge to edge")
-        T.eq(N.barSpan(900, 1100, 2000, 0.5), { left: 450, right: 1550 }, "half-way out on both sides at once")
-        T.eq(N.barSpan(900, 1100, 2000, 1.3), { left: 0, right: 2000 }, "a spring's overshoot stays on the screen")
         T.eq(N.barTypes("left", []), ["workspace", "nowPlaying"], "left: the workspaces and the player")
         T.eq(N.barTypes("right", ["clock", "network", "battery"]),
              ["tray", "notificationIndicator", "vpn", "bluetooth", "volume"], "right: the status the strip does not show already")
