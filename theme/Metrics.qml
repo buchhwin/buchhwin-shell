@@ -266,9 +266,7 @@ Singleton {
     // costs a session.
     readonly property int powerMenuWidth: 780
     readonly property int powerMenuTileHeight: 128
-    readonly property int powerMenuIcon: 32
-    // The session menu's round buttons.
-    readonly property int powerMenuButton: 80
+    readonly property int powerMenuIcon: 40
     // The settings window and its sidebar follow the interface font: at a
     // larger size the window grows rather than the content being squeezed.
     readonly property int settingsWidth: Math.round(980 * Typography.scale)

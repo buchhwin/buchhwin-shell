@@ -101,19 +101,28 @@ ShellPanel {
                     Layout.alignment: Qt.AlignVCenter
                     text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
                     color: Colors.text
-                    opacity: root.clockFlying ? 0 : Effects.notchClockGlass
+                    opacity: root.clockFlying ? 0 : menuClockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
                     pixelSize: Typography.headlineSize
                     weight: Typography.bold
                     bold: true
                     letterSpacing: Typography.pillClockTracking
+                    // A click on the time sends the menu back where it came
+                    // from, the time flying home, as the dashboard's does
+                    // (the user, 15.12.).
+                    MouseArea {
+                        id: menuClockMouse
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: PanelService.close("powerMenu")
+                    }
                 }
             }
 
-            // Round buttons with their name below, not cards (the user,
-            // 15.12.: the tiles looked clumsy).
+            // The cards again (the user, 15.12.: the round buttons looked
+            // worse), with the question in the card itself: the asked one
+            // turns red with a tick, the others step back.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Metrics.powerMenuTileHeight
                 spacing: Metrics.cardGridGap
 
                 Repeater {
@@ -123,64 +132,59 @@ ShellPanel {
                         required property var modelData
                         required property int index
                         readonly property bool asking: root.pendingAction === modelData.id
-                        readonly property bool focused: root.focusIndex === index
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        Layout.preferredHeight: Metrics.powerMenuTileHeight
                         // In one after another as the menu opens, as the
                         // launcher's rows come in (Entrance sets the tile's
-                        // own opacity, so the stepping back is its face's).
+                        // own opacity, so the stepping back is the card's).
                         transform: Entrance { item: tile; index: tile.index; since: root.openedAt }
 
-                        Item {
-                            id: face
+                        ShellCard {
+                            id: card
                             anchors.fill: parent
+                            interactive: true
+                            hovered: tileMouse.containsMouse
+                            pressed: tileMouse.pressed && tileMouse.containsMouse
+                            highlighted: root.focusIndex === tile.index && !tile.asking
                             // The others step back while one asks.
                             opacity: root.pending && !tile.asking ? 0.35 : 1
                             Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
+                            // The question: the card turns red.
                             Rectangle {
-                                id: disc
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: Metrics.spaceSm
-                                width: Metrics.powerMenuButton
-                                height: width
-                                radius: width / 2
-                                color: tile.asking
-                                    ? (tileMouse.pressed ? Colors.dangerSoftPressed : Colors.dangerSoftHover)
-                                    : tileMouse.pressed ? Colors.surface2Pressed
-                                    : tileMouse.containsMouse || tile.focused ? Colors.surface2Hover : Colors.surface2
-                                Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                                // The keys' place: a ring, as on every other
-                                // focused control.
-                                border.width: tile.focused && !tile.asking ? Metrics.borderWidth * 2 : 0
-                                border.color: Colors.focusRing
-                                scale: tileMouse.pressed ? 0.94 : 1
-                                Behavior on scale { NumberAnimation { duration: Animations.press; easing.type: Animations.easing } }
+                                anchors.fill: parent
+                                radius: card.radius
+                                color: tileMouse.pressed ? Colors.dangerSoftPressed : Colors.dangerSoftHover
+                                opacity: tile.asking ? 1 : 0
+                                visible: opacity > 0
+                                Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
+                            }
 
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: Metrics.spaceSm
                                 ShellIcon {
-                                    anchors.centerIn: parent
+                                    Layout.alignment: Qt.AlignHCenter
                                     glyph: tile.asking ? Icons.check : tile.modelData.icon
                                     size: Metrics.powerMenuIcon
                                     color: tile.asking ? Colors.dangerOnSoft
-                                        : tile.modelData.id === "poweroff" ? Colors.danger : Colors.text
+                                        : tile.modelData.id === "poweroff" ? Colors.danger : Colors.accentForeground
                                 }
-
-                                MouseArea {
-                                    id: tileMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: root.focusIndex = tile.index
-                                    onClicked: root.request(tile.modelData)
+                                ShellText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: tile.modelData.label
+                                    role: "bodyLarge"
+                                    color: tile.asking ? Colors.dangerOnSoft : Colors.text
                                 }
                             }
-                            ShellText {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: disc.bottom
-                                anchors.topMargin: Metrics.spaceSm
-                                text: tile.modelData.label
-                                role: "body"
-                                color: tile.asking ? Colors.dangerOnSoft : Colors.text
+
+                            MouseArea {
+                                id: tileMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: root.focusIndex = tile.index
+                                onClicked: root.request(tile.modelData)
                             }
                         }
                     }
