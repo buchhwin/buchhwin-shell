@@ -74,15 +74,16 @@ ShellRoot {
         T.eq(pagesFound("hotspot"), ["network"], "a subtitle word finds its page and no other")
         T.eq(pagesFound("sddm"), [], "the login screen's section is gone (round 26)")
         T.eq(pagesFound("wetter"), ["calendar"], "and the weather on the calendar's")
-        T.eq(pagesFound("taskleiste"), ["dock"], "German finds the dock")
+        T.eq(pagesFound("laufende programme"), ["dock"], "German finds the dock")
+        T.eq(pagesFound("taskleiste"), [], "the taskbar is gone (16.12.)")
         T.eq(pagesFound("dock"), ["dock"], "dock finds the dock")
         T.eq(pagesFound("dashboard"), ["calendar"], "the old group name still finds the calendar and weather page")
-        // The launcher's pins are the start menu's Pinned grid too; the dock
-        // keeps its own (and its Taskbar preset brings the start button).
-        T.eq(pagesFound("pinned"), ["dock", "launcher", "desktop"], "pinned finds the three lists of pins: the dock's, the launcher's, the clipboard's")
-        T.eq(pagesFound("start menu"), ["dock", "launcher"], "the start menu: its button on the dock, its pins in the launcher")
-        T.eq(pagesFound("angeheftet"), ["dock", "launcher", "desktop"], "German too")
-        T.eq(pagesFound("anheften"), ["launcher", "desktop"], "the launcher's and the clipboard's German word for pinning")
+        // The dock keeps its pins; the launcher's went with the start menu
+        // (16.12.).
+        T.eq(pagesFound("pinned"), ["dock", "desktop"], "pinned finds the two lists of pins: the dock's, the clipboard's")
+        T.eq(pagesFound("start menu"), [], "no start menu any more")
+        T.eq(pagesFound("angeheftet"), ["dock", "desktop"], "German too")
+        T.eq(pagesFound("anheften"), ["desktop"], "the clipboard's German word for pinning")
         T.eq(pagesFound("alacritty"), [], "no Alacritty section any more (round 23: its transparency row went)")
         // Page titles are sentence case, like the section titles under them,
         // and the search ignores case, so the old spelling still finds them.

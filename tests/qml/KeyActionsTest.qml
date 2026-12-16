@@ -49,8 +49,8 @@ ShellRoot {
         T.eq(Shell.names().filter((name, index, all) => all.indexOf(name) !== index), [], "no name twice")
         // The Citrix span has no key: IPC and the launcher's, and a command
         // shortcut of one's own (`buchhwin citrix span`) where it earns one.
-        T.eq([Shell.bindable("citrix span"), Shell.names().indexOf("citrix.span")], [false, -1], "the Citrix span is no key")
-        T.eq(S.shellTitle("citrix  span"), "Spread Citrix over the screens", "but has a title for one")
+        // (Its title from the conf is below.)
+        T.eq(Shell.names().indexOf("citrix.span"), -1, "the Citrix span is no key")
 
         // The conf dialect's rows carry no description: titles from the command.
         const ipc = "quickshell --path /p ipc call "

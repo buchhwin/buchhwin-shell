@@ -14,16 +14,10 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 72, "47 shell actions, 2 x 9 workspace keys and 7 swipes")
-        // The start menu's key (Super+Space) acts only with the taskbar's
-        // start button; that action is the one Settings > Shortcuts offers for
-        // a key of one's own, not IPC's toggle, which works without a dock.
-        T.ok(S.names().indexOf("startMenu.key") >= 0 && S.names().indexOf("startMenu.toggle") >= 0, "the start menu's key and IPC's toggle")
+        T.eq(S.names().length, 70, "45 shell actions, 2 x 9 workspace keys and 7 swipes")
+        // The start menu went with the taskbar (16.12.): no key, no IPC.
+        T.ok(S.names().every(name => name.indexOf("startMenu.") !== 0), "no start menu action")
         T.ok(S.names().indexOf("displays.toggleSwitcher") >= 0 && S.names().indexOf("displays.key") >= 0, "the display switcher's keys")
-        T.eq([S.bindable("startMenu key"), S.bindable("startMenu toggle"),
-              S.bindable("launcher toggle"), S.bindable("")],
-             [true, false, false, false], "the start menu's key is offered for one, nothing else")
-        T.eq(S.shortcutName("startMenu toggle"), "buchhwin:startMenu.toggle", "the global shortcut a bind sends")
         T.ok(S.names().indexOf("brightness.up") >= 0 && S.names().indexOf("brightness.down") >= 0, "the brightness keys")
         T.ok(["audio.up", "audio.down", "audio.mute", "audio.micMute"].every(name => S.names().indexOf(name) >= 0), "the volume keys")
         T.ok(S.names().indexOf("gestures.run.closePanel") >= 0, "the swipes")

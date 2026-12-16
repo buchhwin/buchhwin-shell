@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint drives updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd profile dock startMenu zoom window dropdown passthrough citrix widgets health)
+expected_targets=(welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint drives updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd profile dock zoom window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -610,15 +610,13 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
   fi
 fi
 
-# The dock and the start menu (nested only, IPC only). Neither is built while
-# the dock is off - its Variants model is empty, the start menu's LazyLoader
-# inactive - and the sandbox has it off, so a TypeError, a binding loop or an
-# "Unable to assign" in Dock, DockZone, a dock Pill, the Saturn button, the
-# apps, the start menu or the dock's menu never reached the log read below,
-# while the user runs the dock. After the pointer
-# steps: a taskbar along the whole bottom edge would sit under their click
-# outside. Nothing in either is clicked, and the dock is off again at the end
-# (a kept sandbox keeps the Taskbar's layout; the deploy's starts fresh).
+# The dock (nested only, IPC only). It is not built while it is off - its
+# Variants model is empty - and the sandbox has it off, so a TypeError, a
+# binding loop or an "Unable to assign" in Dock, DockZone, a dock Pill, the
+# apps or the dock's menu never reached the log read below, while the user
+# runs the dock. After the pointer steps, so a dock never sits under their
+# click outside. Nothing in it is clicked, and the dock is off again at the
+# end.
 if [[ ${1:-} == --nested ]]; then
   ipc_call() { quickshell ipc --path "$config_path" call "$@" 2>/dev/null || true; }
   # Settings is a window, not the active panel (pitfall 202): `popup get`
@@ -642,7 +640,6 @@ if [[ ${1:-} == --nested ]]; then
     printf '%s' "$state"
   }
   dock_ready='.enabled == true and .screens > 0 and .items > 0'
-  preset=$(ipc_call dock preset taskbar)
   ipc_call dock setEnabled true >/dev/null
   dock_state=""
   for _ in {1..30}; do
@@ -650,39 +647,12 @@ if [[ ${1:-} == --nested ]]; then
     [[ $(jq -r "$dock_ready" <<<"$dock_state" 2>/dev/null) == true ]] && break
     sleep 0.1
   done
-  if [[ $preset == true && $(jq -r "$dock_ready" <<<"$dock_state" 2>/dev/null) == true ]]; then
-    printf 'ok       the dock is on with the Taskbar preset (%s)\n' \
+  if [[ $(jq -r "$dock_ready" <<<"$dock_state" 2>/dev/null) == true ]]; then
+    printf 'ok       the dock is on (%s)\n' \
       "$(jq -r '"\(.items) items, \(.screens) screens, shown on \(.shown)"' <<<"$dock_state")"
   else
-    printf 'failed   the dock with the Taskbar preset (preset: %s, get: %s)\n' "${preset:-none}" "${dock_state:-none}"
+    printf 'failed   the dock (get: %s)\n' "${dock_state:-none}"
     status=1
-  fi
-  # The start menu: open (out of the Saturn button on the focused screen),
-  # All apps, closed again.
-  ipc_call startMenu open >/dev/null
-  opened=$(popup_is startMenu)
-  menu_state=""
-  for _ in {1..20}; do
-    menu_state=$(ipc_call startMenu get)
-    [[ $(jq -r '.loaded == true and .shown == true' <<<"$menu_state" 2>/dev/null) == true ]] && break
-    sleep 0.1
-  done
-  ipc_call startMenu openView all >/dev/null
-  view=""
-  for _ in {1..20}; do
-    view=$(ipc_call startMenu get | jq -r '.view // empty' 2>/dev/null || true)
-    [[ $view == all ]] && break
-    sleep 0.1
-  done
-  ipc_call startMenu close >/dev/null
-  shut=$(popup_is "")
-  if [[ $opened == startMenu && $view == all && -z $shut ]]; then
-    printf 'ok       the start menu opens, shows All apps and closes\n'
-  else
-    printf 'failed   the start menu (open: %s, view: %s, after close: %s, get: %s)\n' \
-      "${opened:-none}" "${view:-none}" "${shut:-none}" "${menu_state:-none}"
-    status=1
-    [[ -n $shut ]] && ipc_call popup close >/dev/null || true
   fi
   # The dock's menu for its first app, and closed again.
   menu_opened=false

@@ -72,8 +72,9 @@ ShellRoot {
         T.eq([SettingsService.value("power.battery.lockedScreenOffMinutes"), SettingsService.value("power.ac.lockedScreenOffMinutes")],
              [0, 0], "and a locked screen stays on until the idle times say otherwise")
         T.eq(SettingsService.value("terminal.alacrittyDaemon"), true, "new Alacritty windows come from one Alacritty")
-        T.eq(SettingsService.value("notch.dockDuplicates"), "keep", "the notch keeps its clock beside a taskbar")
-        T.eq(SettingsService.set("notch.dockDuplicates", "sometimes"), false, "and knows keep and hide only")
+        // The Taskbar's own settings went with it (16.12.).
+        T.eq(["notch.dockDuplicates", "dock.span", "dock.margin", "dock.activeClick", "launcher.pinned"].map(key => SettingsService.value(key)),
+             [undefined, undefined, undefined, undefined, undefined], "no taskbar settings")
         const before = SettingsService.pendingText
         T.eq(SettingsService.set("nothing.here", 1), false, "an unknown key is refused")
         T.eq(SettingsService.pendingText, before, "nothing refused is written")

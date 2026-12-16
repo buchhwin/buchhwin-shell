@@ -67,13 +67,3 @@ function anchorAlong(segmentStart, segmentSize) {
     return Math.round(Number(segmentStart) + nonNegative(segmentSize) / 2)
 }
 
-// A zone's pills without the item types in `types` (the readouts a taskbar on
-// the same screen shows already, NotchService.dockDuplicatesOn). A pill left
-// with nothing goes; with no types the zone is the very list it was.
-function withoutTypes(pills, types) {
-    const list = Array.isArray(pills) ? pills : []
-    if (!Array.isArray(types) || !types.length) return list
-    return list.map(pill => Object.assign({}, pill, {
-        items: (Array.isArray(pill && pill.items) ? pill.items : []).filter(item => !(item && types.indexOf(item.type) >= 0))
-    })).filter(pill => pill.items.length > 0)
-}

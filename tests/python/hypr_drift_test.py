@@ -139,8 +139,8 @@ check(checks.no_anim_problems({"launcher"}, layers, "hyprland.lua") == [],
       "a panel in the no_anim rule passes")
 check(len(checks.no_anim_problems({"launcher", "colorPicker"}, layers, "hyprland.lua")) == 1,
       "the colour picker is a panel like any other since its overlay has a namespace of its own")
-missing_panel = checks.no_anim_problems({"launcher", "startMenu"}, layers, "hyprland.lua")
-check(len(missing_panel) == 1 and "startMenu" in missing_panel[0], f"a panel outside it is reported: {missing_panel}")
+missing_panel = checks.no_anim_problems({"launcher", "dockMenu"}, layers, "hyprland.lua")
+check(len(missing_panel) == 1 and "dockMenu" in missing_panel[0], f"a panel outside it is reported: {missing_panel}")
 
 if failures:
     for failure in failures:

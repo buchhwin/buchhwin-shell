@@ -375,31 +375,6 @@ Singleton {
     // What the strip shows, in its stored order (LayoutService.notchLayout).
     readonly property var collapsedItems: Logic.notchItems(LayoutService.notchLayout, "collapsed")
     readonly property var collapsedTypes: collapsedItems.map(item => item.type)
-    // ---- beside a taskbar ---------------------------------------------------
-    // notch.dockDuplicates "hide": on a screen with a dock along the whole
-    // edge and always there, the strip leaves out the readouts that dock holds
-    // as well - the time, Wi-Fi, the battery twice on one screen otherwise
-    // (NotchLogic.dockDuplicateTypes). Read from the settings and the layout,
-    // never from DockService, and only with "hide": the default "keep" asks
-    // nothing of the dock, and a dock that is off builds nothing of its own.
-    readonly property string dockDuplicates: NotchLogic.dockDuplicates(SettingsService.value("notch.dockDuplicates"))
-    readonly property bool dockDuplicatesHidden: dockDuplicates === "hide"
-    readonly property var dockScreenNames: dockDuplicatesHidden
-        ? DockLogic.screensFor(SettingsService.value("dock.screens"), Quickshell.screens.map(screen => screen.name)) : []
-    readonly property var dockReadouts: dockDuplicatesHidden
-        ? NotchLogic.DOCK_READOUTS.filter(type => Logic.dockHasType(LayoutService.dockLayout, type)) : []
-    // The types the strip on this screen leaves out; [] with "keep". The band
-    // asks the same: it would show the taskbar's readouts a second time just
-    // as the strip did.
-    function dockDuplicatesOn(screenName) {
-        if (!dockDuplicatesHidden) return []
-        return NotchLogic.dockDuplicateTypes(dockDuplicates, {
-            enabled: SettingsService.value("dock.enabled") === true,
-            span: SettingsService.value("dock.span"),
-            visibility: SettingsService.value("dock.visibility"),
-            screens: dockScreenNames
-        }, dockReadouts, screenName)
-    }
     // ---- the notch as the display -----------------------------------------
     // Volume, a notification, a track change: shown *in* the notch instead of
     // in a surface below it. Who may, and who wins when two ask at once, is
@@ -564,7 +539,6 @@ Singleton {
         return JSON.stringify({ reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
                                 openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
                                 hiddenPages: hiddenPages,
-                                dockDuplicates: dockDuplicates,
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
                                 places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,

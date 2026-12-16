@@ -20,7 +20,7 @@ var ACTIONS = [
     "clipboard toggle", "emoji toggle",
     "kbdBacklight up", "kbdBacklight down", "kbdBacklight toggle", "brightness up", "brightness down",
     "audio up", "audio down", "audio mute", "audio micMute", "audio talk",
-    "dock toggle", "startMenu toggle", "startMenu key", "displays toggleSwitcher", "displays key",
+    "dock toggle", "displays toggleSwitcher", "displays key",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
     "zoom increase", "zoom decrease", "zoom reset",
@@ -28,14 +28,6 @@ var ACTIONS = [
     "notch bar"
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces switchTo " + n))
  .concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces move " + n))
-
-// The actions Settings > Shortcuts offers to put on a key of one's own
-// (ShortcutLogic: a custom shortcut `{ shell }`), beside the built-in keys it
-// can move. The start menu's: `startMenu key` acts only while the dock has a
-// start button (the taskbar) and opens what a click on it opens - its
-// built-in key is Super+Space; `startMenu toggle` is IPC's, which opens the
-// menu even without a dock and is not offered.
-var BINDABLE = ["startMenu key"]
 
 // The touchpad swipes that open a panel (Settings > Input): in a Lua session
 // a swipe's action sends `buchhwin:gestures.run.<name>` (GestureLogic.shortcut)
@@ -88,13 +80,4 @@ function runsOn(name, pressed) {
 
 function names() {
     return ACTIONS.concat(GESTURES).map(nameOf)
-}
-
-function bindable(action) {
-    return BINDABLE.indexOf(String(action || "")) >= 0
-}
-
-// The global shortcut of an action as a bind sends it: "buchhwin:startMenu.toggle".
-function shortcutName(action) {
-    return APPID + ":" + nameOf(action)
 }

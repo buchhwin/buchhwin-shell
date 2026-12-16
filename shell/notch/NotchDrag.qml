@@ -407,7 +407,6 @@ Variants {
                 visible: opacity > 0
                 scaleFactor: NotchService.sizeScale
                 widgetScreen: window.screenName
-                ownerScreen: window.screenName
             }
             Rectangle {
                 opacity: ghost.onSide ? 1 : 0

@@ -133,10 +133,6 @@ Singleton {
             // go of it and is rounded all the way round. Everything it carries
             // and everything it does stays the same.
             "shape": "notch",
-            // A screen whose dock is a whole-edge taskbar carrying the status
-            // or the clock: the notch strip there keeps its own clock, Wi-Fi
-            // and battery ("keep") or leaves them to the taskbar ("hide").
-            "dockDuplicates": "keep",
             // The screens that show the notch, a comma-string of output names
             // like dock.screens, "" for every screen. A profile's (round 21),
             // as the bar's screens are.
@@ -222,9 +218,6 @@ Singleton {
         "launcher": {
             "fileSearch": true,
             "searchEngine": "duckduckgo",
-            // The pinned apps (the start menu's Pinned grid), as a
-            // comma-string of desktop entry ids (see services/launcher/Pinned.js).
-            "pinned": "",
             // What a typed search lists besides apps and commands
             // (LauncherService): open windows to switch to, the folders VS
             // Code opened last and those under ~/git, recently used files
@@ -241,8 +234,7 @@ Singleton {
         },
         // The dock (shell/dock/Dock.qml): its own block next to the notch,
         // the bar and the widgets, in any desktop mode, and off until it is
-        // switched on. What it holds - its pins, the apps, the start button,
-        // any widget - is layout.json's `dock`, not here. `screens` is a
+        // switched on. Its pins are layout.json's `dock`, not here. `screens` is a
         // comma-string of output names, "" for all - this file cannot store a
         // list - and a profile's (round 21), as the bar's screens are.
         "dock": {
@@ -251,26 +243,16 @@ Singleton {
             "opacity": 0.6,
             "visibility": "intellihide",
             "position": "bottom",
-            // "fit": as long as what is on it; "full": the whole edge, like a
-            // taskbar.
-            "span": "fit",
             // "floating": a panel at its margin from the edge; "attached": on
             // the edge itself, shaped like the notch (black, concave ears, the
             // notch's shadow).
             "shape": "floating",
             "iconSize": 48,
-            "margin": 8,
             "screens": "",
             "showRunning": true,
             // Each dock's running apps: those of every screen ("all"), or those
-            // with a window on the dock's own screen ("screen": a taskbar per
-            // screen). The pins are on every dock either way.
+            // with a window on the dock's own screen ("screen"). The pins are on every dock either way.
             "runningOn": "all",
-            // A click on the app in front: "cycle" to its next window (the
-            // dock as it was), or "minimize" it as a Windows or KDE taskbar
-            // does - the Taskbar preset's (DockLogic.clickPlan). Set by the
-            // presets and `dock setOption`; no row since round 23.
-            "activeClick": "cycle",
             // Off until Settings > Dock turns them on: an app's windows under
             // the pointer (shell/dock/DockPreview.qml).
             "previews": false
@@ -462,12 +444,9 @@ Singleton {
         "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
         "dock.position": ["bottom", "left", "right"],
-        "dock.span": ["fit", "full"],
         "dock.shape": ["floating", "attached"],
         "dock.iconSize": [40, 48, 56, 64],
-        "dock.margin": [0, 4, 8, 16],
         "dock.runningOn": ["all", "screen"],
-        "dock.activeClick": ["cycle", "minimize"],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
         "appearance.digits": ["text", "dots"],
@@ -480,7 +459,6 @@ Singleton {
         "workspaces.mode": ["open", "gapless", "fixed"],
         "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
         "notch.fullscreen": ["hide", "show"],
-        "notch.dockDuplicates": ["keep", "hide"],
         "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "weather.unit": ["celsius", "fahrenheit"],
         "lock.fingerprint": ["auto", "on", "off"],

@@ -18,17 +18,16 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // (LayoutService.dockLayout): the apps (shell/widgets/AppsWidget.qml), a
 // start button, and any widget the band can carry - the profile's stored
 // list, read and not arranged (until round 26 the layout editor arranged
-// them). Presets: a taskbar along the whole edge, and the dock as it began
-// (config/dock-presets/).
+// them). Since the taskbar went (16.12.) it holds the apps alone.
 //
-// One surface per screen, as thick as the settings make it. A side dock and
-// a "full" one run along the whole edge; a bottom dock in "fit" is only as
+// One surface per screen, as thick as the settings make it. A side dock
+// runs along the whole edge; a bottom dock is only as
 // long as its content, with the names' room at both ends, in whole steps
 // (DockLogic.surfaceLength) - anchored to the bottom alone, centred by the
 // compositor, so its body stays where it was. Its length changes only when
 // the content's length does, never with a slide (testing.md pitfall 57).
-// The body is drawn in it - as long as its content ("fit") or along the
-// whole edge ("full") - and the input mask is the body: the rest is
+// The body is drawn in it, as long as its content, and the input mask is
+// the body: the rest is
 // transparent and takes no input.
 //
 // Shown, it stays unless a window comes over it (intellihide), its edge is
@@ -48,13 +47,12 @@ Scope {
             readonly property string screenName: modelData ? modelData.name : ""
             readonly property string edge: DockService.position
             readonly property bool vertical: Logic.vertical(edge)
-            readonly property bool full: DockService.span === "full"
             // Only as long as its content: a bottom dock in fit. A side dock
             // keeps the whole edge - where the compositor centres a shorter
             // one depends on every zone above and below it (the notch's, a
             // bar's, the order they were laid out in), and its top is read
             // off its own length (surfaceTop).
-            readonly property bool fitSurface: !vertical && !full
+            readonly property bool fitSurface: !vertical
 
             readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
             readonly property bool mapped: DockService.enabled
@@ -140,7 +138,7 @@ Scope {
             onExclusiveZoneChanged: remap()
             onEdgeChanged: remap()
             onThicknessChanged: remap()
-            // Its anchors change between fit and full.
+            // Its anchors change between a bottom and a side dock.
             onFitSurfaceChanged: { remap(); sizeSurface(false) }
             function remap() {
                 if (!window.visible) return
@@ -255,18 +253,15 @@ Scope {
             readonly property bool contentShown: active && (shown || progress > 0)
 
             // ---- the body ---------------------------------------------------------------
-            // Along the edge: as long as the zones in fit, the whole edge less the
-            // margins in full. Across: the margin from the edge, then the body.
-            // The zones' lengths and where each starts along the body: one after
-            // the other in fit, start/centre/end in full (the bar's rule: the
-            // centre never under a neighbour).
+            // Along the edge: as long as the zones. Across: the margin from the
+            // edge, then the body. The zones' lengths and where each starts along
+            // the body: one after the other.
             function zoneLength(zone) { return zone.visibleCount > 0 ? (vertical ? zone.implicitHeight : zone.implicitWidth) : 0 }
             readonly property var lengths: [zoneLength(leftZone), zoneLength(centerZone), zoneLength(rightZone)]
             readonly property real contentLength: Logic.zonesLength(lengths, Metrics.dockZoneGap)
-            readonly property var starts: Logic.zoneStarts(lengths, full, bodyLength, Metrics.dockPadding, Metrics.dockZoneGap)
-            readonly property real bodyLength: full ? Math.max(0, length - DockService.margin * 2)
-                : Math.min(edgeLength - DockService.margin * 2, contentLength + Metrics.dockPadding * 2)
-            readonly property real bodyStart: full ? DockService.margin : Math.round((length - bodyLength) / 2)
+            readonly property var starts: Logic.zoneStarts(lengths, Metrics.dockPadding, Metrics.dockZoneGap)
+            readonly property real bodyLength: Math.min(edgeLength - DockService.margin * 2, contentLength + Metrics.dockPadding * 2)
+            readonly property real bodyStart: Math.round((length - bodyLength) / 2)
             readonly property real bodyAcross: edge === "bottom" ? thickness - DockService.margin - across
                 : edge === "left" ? DockService.margin : thickness - DockService.margin - across
             readonly property var body: vertical
@@ -415,22 +410,12 @@ Scope {
                     y: window.edge === "bottom" ? content.away : 0
                 }
 
-                // Along a whole edge without a margin a taskbar is part of the
-                // edge, not something on it: square, and its line only on the
-                // inner edge - a border all round ran along the screen's edges
-                // too, a hairline around the bar (a Rectangle draws its border
-                // over its own fill only inside, the outer pixels on what is
-                // behind).
-                readonly property bool flush: window.full && DockService.margin === 0
-
                 // **On the edge** (dock.shape "attached"): the notch's shape on the
                 // dock's edge - its black, its small concave ears where the body
                 // meets the edge, its body's corner radius and its shadow
                 // (EdgeShapeLogic, the top edge's outline mirrored or turned).
-                // Along the whole edge it is the flush taskbar in the notch's
-                // black, without ears.
                 readonly property bool atEdge: DockService.attached
-                readonly property bool shaped: atEdge && !flush
+                readonly property bool shaped: atEdge
                 readonly property real edgeRadius: Math.min(NotchService.drawnBodyRadius, window.across / 2)
                 function outlineOf(body) {
                     return window.vertical
@@ -527,18 +512,10 @@ Scope {
                     y: window.body.y
                     width: window.body.width
                     height: window.body.height
-                    radius: content.flush ? 0 : Math.min(Metrics.radiusPanel, window.across / 2)
+                    radius: Math.min(Metrics.radiusPanel, window.across / 2)
                     color: content.atEdge ? Colors.notch : Colors.panelFor("dock")
-                    border.width: content.flush || content.atEdge ? 0 : Metrics.borderWidth
+                    border.width: content.atEdge ? 0 : Metrics.borderWidth
                     border.color: Colors.dockBorder
-                }
-                Rectangle {
-                    visible: content.flush && !content.atEdge
-                    x: window.edge === "left" ? window.body.x + window.body.width - width : window.body.x
-                    y: window.body.y
-                    width: window.vertical ? Metrics.borderWidth : window.body.width
-                    height: window.vertical ? window.body.height : Metrics.borderWidth
-                    color: Colors.dockBorder
                 }
 
                 // The three zones, placed along the body (`starts`), centred across it.

@@ -398,26 +398,6 @@ ShellRoot {
             const logo = Paths.configDir + "/saturn.txt"
             const expected = logo.indexOf(Paths.home + "/") === 0 ? "~" + logo.slice(Paths.home.length) : logo
             T.ok(fastfetch.indexOf("\"" + expected + "\"") >= 0, "pointing at the logo beside it (" + expected + ")")
-            T.eq(LayoutService.undoStack.length, 0, "applying it takes no undo step, and undo starts again")
-            // A later edit undone takes the edit back, not a state stored or
-            // a marker set after its step. (A dock pin: the dock is all an
-            // undo step holds since round 26.)
-            const dock = LayoutService.dockLayout
-            const before = L.stateOf(LayoutService.config, "default")
-            T.eq(LayoutService.dockPin("test-app", 0), true, "a pin is an undo step")
-            const marked = JSON.parse(JSON.stringify(L.withState(LayoutService.config, "default",
-                { settings: { appearance: { panelColor: "#0a0a0a" } }, notch: null, lock: null })))
-            marked.adopted.push("testMarker")
-            LayoutService.config = L.sanitize(marked)
-            LayoutService.undo()
-            T.eq(LayoutService.dockLayout, dock, "undo takes the edit back")
-            T.eq(L.stateOf(LayoutService.config, "default").settings.appearance.panelColor, "#0a0a0a",
-                 "but not a state stored after its step")
-            T.ok(L.hasAdopted(LayoutService.config, "testMarker"), "nor a marker set after it")
-            T.eq(L.stateOf(LayoutService.config, "buchhwin").notch, shipped.notch, "the applied state stays")
-            const clean = JSON.parse(JSON.stringify(L.withState(LayoutService.config, "default", before)))
-            clean.adopted = clean.adopted.filter(name => name !== "testMarker")
-            LayoutService.config = L.sanitize(clean)
             kept.start()
         }
     }
@@ -510,15 +490,11 @@ ShellRoot {
             const customised = L.stateOf(LayoutService.config, "buchhwin")
             T.ok(customised !== null, "a state to forget")
             LayoutService.config = root.withTiles(LayoutService.config, "buchhwin", ["zoom"])
-            const steps = LayoutService.undoStack.length
             T.eq(LayoutService.resetProfile("buchhwin"), true, "Reset of the built-in profile not in use")
             T.eq(L.stateOf(LayoutService.config, "buchhwin"), null, "forgets its state, so it comes back shipped")
             T.eq(LayoutService.builtinApplying, "", "and applies nothing while it is not in use")
             T.eq(L.desktopOf(LayoutService.config, "buchhwin").quick,
                  LayoutService.builtinProfiles.buchhwin.desktop.quick, "its desktop is the shipped one")
-            // Since round 26 a profile change takes no undo step (the day's
-            // backup holds the forgotten state).
-            T.eq(LayoutService.undoStack.length, steps, "and takes no undo step")
             // The Default profile is the shipped one once its file is there,
             // and the user's own until then.
             if (LayoutService.builtinProfiles["default"] !== undefined)
@@ -612,7 +588,6 @@ ShellRoot {
                  "and applies the shipped settings")
             T.eq(SettingsService.value("appearance.cursorTheme"), "breeze_cursors",
                  "but not a cursor theme this machine does not have")
-            T.eq(LayoutService.undoStack.length, 0, "and the undo steps from before it are gone")
             LayoutService.finishBuiltin("buchhwin", "buchhwin", 0,
                 '{"ok": true, "apps": {}, "cursor": {"theme": "' + cursor + '", "installed": true}}')
             T.eq(SettingsService.value("appearance.cursorTheme"), cursor, "one it has is applied")

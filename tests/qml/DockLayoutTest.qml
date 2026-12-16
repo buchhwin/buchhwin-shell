@@ -1,18 +1,15 @@
 import Quickshell
-import Quickshell.Io
-import qs.services
 import QtQuick
 import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 import "../../services/dock/DockLogic.js" as D
 
-// The dock's layout in layout.json (LayoutLogic: zones of pills like the
-// bar's, the dock's own pins, kept in a profile's state), its two shipped
-// presets, and where its zones go along it. (Until round 26 also the layout
-// editor's operations on it and its frames.)
+// The dock's layout in layout.json (LayoutLogic: the bar's zone -> pill ->
+// item shape, always the apps alone in the middle, the dock's own pins, kept
+// in a profile's state) and where its zones go along it. (Until round 26 also
+// the layout editor's operations on it and its frames, until 16.12. the
+// Taskbar and Dock presets.)
 ShellRoot {
-    FileView { id: taskbarFile; path: Qt.resolvedUrl("../../config/dock-presets/taskbar.json").toString().replace("file://", ""); blockLoading: true }
-    FileView { id: dockFile; path: Qt.resolvedUrl("../../config/dock-presets/dock.json").toString().replace("file://", ""); blockLoading: true }
 
     function types(zone) { return zone.map(pill => pill.items.map(item => item.type).join("+")) }
 
@@ -23,11 +20,16 @@ ShellRoot {
         T.eq(fresh.pins, ["@files", "@terminal", "@settings", "@browser"], "pinned: files, terminal, Settings, browser")
         T.eq(L.sanitizeDock(null), fresh, "nothing stored: the default")
         T.eq(L.sanitize({}).dock, fresh, "a layout file without a dock gets the default")
-        const odd = L.sanitizeDock({ left: [{ id: "pill-1", items: [{ type: "clock" }] }, { id: "pill-1", items: [{ type: "date" }] }],
-                                    center: [{ items: [] }], pins: ["org.kde.dolphin.desktop", "@terminal", "@nope", "a b", "@terminal"] })
-        T.eq(odd.left.map(pill => pill.id), ["dock-pill-1", "dock-pill"], "pill ids start with dock-, and stay unique")
-        T.eq(odd.center, [], "an empty pill is no pill")
-        T.eq(odd.pins, ["org.kde.dolphin", "@terminal", "a b"], "pins: ids without .desktop, known defaults, once each")
+        // A layout stored while the Taskbar was there: its start button and
+        // readouts go, the apps stand alone in the middle, the pins stay.
+        const taskbar = L.sanitizeDock({ left: [{ id: "dock-start", items: [{ type: "start" }] }, { id: "dock-apps", items: [{ type: "apps" }] }],
+                                        center: [{ items: [] }],
+                                        right: [{ id: "dock-status", items: [{ type: "network" }, { type: "battery" }] },
+                                                { id: "dock-clock", items: [{ type: "clock" }, { type: "date" }] }],
+                                        pins: ["org.kde.dolphin.desktop", "@terminal", "@nope", "a b", "@terminal"] })
+        T.eq([taskbar.left, types(taskbar.center), taskbar.right], [[], ["apps"], []], "stored zones go: the apps alone in the middle")
+        T.eq(taskbar.center, fresh.center, "as the default has them")
+        T.eq(taskbar.pins, ["org.kde.dolphin", "@terminal", "a b"], "pins: ids without .desktop, known defaults, once each")
         // Citrix's subscribed apps are desktop ids with spaces and '$'
         // (StartupWMClass=RDS-…): "Pin to dock" did nothing for them.
         const citrix = "Citrix_subscribed_XenApp 7.x.RDS-Sample $S101-255"
@@ -53,17 +55,6 @@ ShellRoot {
         T.eq(L.dockPinAt(full, "more").pins, full.pins, "nothing new past the limit")
         T.eq(L.dockPinAt(full, "app5", 0).pins[0], "app5", "but a pinned one still moves")
 
-        // ---- a preset and the user's pins ------------------------------------------------
-        const presetLayout = L.sanitizeDock({ center: [{ id: "dock-apps", items: [{ type: "apps" }] }], pins: ["@files", "@browser"] })
-        const mine = L.dockPinAt(fresh, "org.kde.kate")
-        T.eq(L.dockFromPreset(mine, presetLayout).pins, mine.pins, "a preset keeps the apps the user pinned")
-        T.eq(L.dockFromPreset(mine, presetLayout).center, presetLayout.center, "and brings its zones")
-        T.eq(L.dockFromPreset(fresh, presetLayout).pins, ["@files", "@browser"], "onto the default pins it brings its own")
-        T.eq(L.dockFromPreset(L.sanitizeDock({ pins: [] }), presetLayout).pins, ["@files", "@browser"], "and onto none")
-        T.eq(L.dockFromPreset(undefined, presetLayout).pins, ["@files", "@browser"], "no dock yet: the preset's")
-        const reordered = L.dockPinAt(fresh, "@browser", 0)
-        T.eq(L.dockFromPreset(reordered, presetLayout).pins, reordered.pins, "the defaults in an order of the user's are theirs too")
-
         // ---- a profile keeps its dock ----------------------------------------------------
         const state = L.sanitizeProfileState({ settings: {}, dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }], pins: ["x"] } })
         T.eq(state.dock.pins, ["x"], "a profile's state keeps its dock")
@@ -71,35 +62,17 @@ ShellRoot {
         const restored = L.restoreStateLayout(L.sanitize({}), state)
         T.eq(restored.dock.pins, ["x"], "entering the profile puts it back")
 
-        // ---- the shipped presets -----------------------------------------------------------
-        const taskbar = L.sanitizeDockPreset(JSON.parse(taskbarFile.text()))
-        const dockPreset = L.sanitizeDockPreset(JSON.parse(dockFile.text()))
-        T.eq([taskbar.id, taskbar.label, dockPreset.id, dockPreset.label], ["taskbar", "Taskbar", "dock", "Dock"], "both presets read")
-        T.eq(types(taskbar.layout.left), ["start", "apps"], "taskbar: the start button, then the apps")
-        T.ok(L.dockHasType(taskbar.layout, "start"), "the taskbar has a start button")
-        T.ok(!L.dockHasType(L.defaultDock(), "start") && L.dockHasType(L.defaultDock(), "apps"), "the default dock has the apps only")
-        T.ok(!L.dockHasType(null, "start") && !L.dockHasType({ left: "junk", center: [null, { items: 3 }] }, "start"), "junk has none")
-        T.eq(types(taskbar.layout.right), ["network+volume+battery", "notificationIndicator", "clock+date"],
-             "taskbar: status, notifications and the clock on the right")
-        T.eq(taskbar.layout.pins, ["@files", "@terminal", "@settings", "@browser"], "taskbar: files, terminal, Settings, browser")
-        T.eq([taskbar.options.span, taskbar.options.visibility, taskbar.options.margin], ["full", "always", 0], "taskbar: the whole edge, always there")
-        T.eq([dockPreset.options.span, dockPreset.options.visibility], ["fit", "intellihide"], "dock: fit, hiding for windows")
-        T.eq(types(dockPreset.layout.center), ["apps"], "dock: the apps in the middle")
-        // Round 20: the dock's presets are Taskbar and Dock.
-        T.ok(LayoutService.builtinDockPresetNames.indexOf("nothing") < 0, "no dock preset named after a look")
-        T.ok(L.DOCK_PRESET_OPTIONS.indexOf("shape") >= 0, "a preset carries the dock's shape")
-        for (const preset of [taskbar, dockPreset])
-            for (const key of Object.keys(preset.options))
-                T.ok(D.optionValue(key, String(preset.options[key])) !== null, preset.id + ": " + key + " is a value the dock takes")
-        T.eq(L.sanitizeDockPreset({ options: {} }), null, "a preset without a label is none")
+        // ---- options --------------------------------------------------------------------------
+        // The Taskbar's own options went with it (16.12.).
+        T.eq(["span", "margin", "activeClick"].map(key => D.optionValue(key, key === "margin" ? "8" : "full")), [null, null, null],
+             "span, margin and the active click are no dock options")
+        T.eq(D.optionValue("iconSize", "48"), 48, "the icon size still is")
 
         // ---- zones along the dock ------------------------------------------------------------
         T.eq(D.zonesLength([100, 0, 50], 12), 162, "the zones' length: what they hold and one gap between them")
         T.eq(D.zonesLength([0, 0, 0], 12), 0, "nothing")
-        T.eq(D.zoneStarts([100, 0, 50], false, 200, 6, 12), [6, 118, 118], "fit: one after the other, an empty one takes no room")
-        T.eq(D.zoneStarts([100, 40, 50], true, 1000, 6, 12), [6, 480, 944], "full: start, centred, end")
-        T.eq(D.zoneStarts([600, 40, 50], true, 1000, 6, 12)[1], 618, "the centre never under the start zone")
-        T.eq(D.zoneStarts([10, 300, 650], true, 1000, 6, 12)[1], 32, "nor under the end zone, as far as it can")
+        T.eq(D.zoneStarts([100, 0, 50], 6, 12), [6, 118, 118], "one after the other, an empty one takes no room")
+        T.eq(D.zoneStarts([0, 80, 0], 6, 12), [6, 6, 98], "the apps alone: at the padding")
 
         // ---- defaults and starting ---------------------------------------------------------------
         const categories = [{ id: "terminal", current: "Alacritty.desktop" }, { id: "browser", current: "brave-browser.desktop" }]

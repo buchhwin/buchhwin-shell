@@ -73,20 +73,9 @@ Item {
     }
     // The screen the strip's widgets belong to, always the window's own.
     property string widgetScreen: ""
-    // The screen the strip belongs to, kept while the notch is expanded too:
-    // what a taskbar on that screen shows already
-    // stays left out through the morph, so the strip keeps its width. Empty
-    // leaves nothing out (Notch.qml: under a fullscreen window, where the
-    // dock is not drawn).
-    property string ownerScreen: ""
-    // The stored list, without the readouts a taskbar on this screen holds
-    // as well when the notch is told so (notch.dockDuplicates "hide"; with the
-    // default "keep" this reads nothing else). While a timer runs its chip
-    // leads the strip, unless the list carries one itself.
-    readonly property var shownItems: NotchService.dockDuplicatesHidden
-        ? Logic.withoutTypes(NotchService.collapsedItems, NotchService.dockDuplicatesOn(ownerScreen))
-        : NotchService.collapsedItems
-    readonly property var items: Logic.stripItems(shownItems, TimerService.running)
+    // The stored list. While a timer runs its chip leads the strip, unless
+    // the list carries one itself.
+    readonly property var items: Logic.stripItems(NotchService.collapsedItems, TimerService.running)
 
     implicitWidth: symmetry.width
     implicitHeight: NotchService.bodyHeight

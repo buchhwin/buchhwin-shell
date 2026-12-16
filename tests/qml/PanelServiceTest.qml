@@ -17,18 +17,18 @@ import "Harness.js" as T
 // closed for a while is let go and built again on its next open (round 23).
 ShellRoot {
     id: root
-    // The start menu's feature: a dock with a start button that opens it.
+    // The dock menu's feature: the dock it opens from.
     property bool feature: true
-    onFeatureChanged: if (!feature) PanelService.release("startMenu")
+    onFeatureChanged: if (!feature) PanelService.release("dockMenu")
     property int built: 0
     property int builtBefore: 0
     property int settingsBuilt: 0
 
     LazyLoader {
-        active: root.feature && PanelService.demanded.startMenu === true
+        active: root.feature && PanelService.demanded.dockMenu === true
         QtObject {
-            Component.onCompleted: { root.built += 1; PanelService.reportPresent("startMenu", true) }
-            Component.onDestruction: PanelService.reportPresent("startMenu", false)
+            Component.onCompleted: { root.built += 1; PanelService.reportPresent("dockMenu", true) }
+            Component.onDestruction: PanelService.reportPresent("dockMenu", false)
         }
     }
     // A panel with no feature around it, as Settings is in shell.qml.
@@ -133,38 +133,38 @@ ShellRoot {
             switch (root.step++) {
             case 0:
                 root.shellLoaders()
-                T.eq([PanelService.isPresent("startMenu"), root.built], [false, 0], "not built at the start")
-                T.ok(!PanelService.canOpen("startMenu") && PanelService.canOpen("launcher"), "a lazy panel cannot open while it is not there")
-                T.eq(PanelService.open("startMenu", { startView: "all" }), true, "opening it asks for it")
-                T.eq([PanelService.isPresent("startMenu"), root.built], [true, 1], "and it is built at once")
+                T.eq([PanelService.isPresent("dockMenu"), root.built], [false, 0], "not built at the start")
+                T.ok(!PanelService.canOpen("dockMenu") && PanelService.canOpen("launcher"), "a lazy panel cannot open while it is not there")
+                T.eq(PanelService.open("dockMenu", { entryId: "firefox" }), true, "opening it asks for it")
+                T.eq([PanelService.isPresent("dockMenu"), root.built], [true, 1], "and it is built at once")
                 T.eq(root.state(), ["", false], "but nothing opens, and no scrim, before it has reported in")
                 break
             case 1:
-                T.eq(root.state(), ["startMenu", true], "it opens a turn later")
-                T.eq(PanelService.args.startView, "all", "with its arguments")
-                PanelService.close("startMenu")
+                T.eq(root.state(), ["dockMenu", true], "it opens a turn later")
+                T.eq(PanelService.args.entryId, "firefox", "with its arguments")
+                PanelService.close("dockMenu")
                 T.eq(root.state(), ["", false], "closed")
-                T.eq(PanelService.open("startMenu"), true, "a second open")
-                T.eq([root.state(), root.built], [["startMenu", true], 1], "opens at once: it is still there")
+                T.eq(PanelService.open("dockMenu"), true, "a second open")
+                T.eq([root.state(), root.built], [["dockMenu", true], 1], "opens at once: it is still there")
 
                 // ---- the hand-back to a panel that went ---------------------------------
                 // A popup stands in for the dialog: it is built at the
                 // start, and the dialogs are not any more.
                 PanelService.openOver("networkPopup", {})
-                T.eq([PanelService.active, PanelService.args.returnTo.panel], ["networkPopup", "startMenu"], "a dialog over the start menu")
+                T.eq([PanelService.active, PanelService.args.returnTo.panel], ["networkPopup", "dockMenu"], "a dialog over the dock menu")
                 // The dock switched off meanwhile (the item goes at the end
                 // of the turn).
                 root.feature = false
                 break
             case 2:
-                T.eq(PanelService.isPresent("startMenu"), false, "the start menu is unloaded")
+                T.eq(PanelService.isPresent("dockMenu"), false, "the dock menu is unloaded")
                 T.eq(PanelService.active, "networkPopup", "the dialog stays")
                 PanelService.close("networkPopup")
                 T.eq(root.state(), ["", false], "no scrim left over nothing after the dialog")
                 T.eq(PanelService.pending, null, "and nothing waiting")
 
                 // A feature that is off builds nothing, and nothing opens later.
-                T.eq(PanelService.open("startMenu"), true, "asked for with its feature off")
+                T.eq(PanelService.open("dockMenu"), true, "asked for with its feature off")
                 T.eq(root.state(), ["", false], "nothing opens")
                 break
             case 3:
@@ -176,28 +176,28 @@ ShellRoot {
                 T.eq(root.state(), ["", false], "but the dropped open does not come back with it")
 
                 // ---- the hand-back to a panel that is there --------------------------------
-                PanelService.open("startMenu", { anchorX: 40 })
+                PanelService.open("dockMenu", { anchorX: 40 })
                 PanelService.openOver("networkPopup", {})
                 PanelService.close("networkPopup")
-                T.eq([root.state(), PanelService.args.anchorX], [["startMenu", true], 40], "a dialog hands back with the arguments")
-                PanelService.close("startMenu")
+                T.eq([root.state(), PanelService.args.anchorX], [["dockMenu", true], 40], "a dialog hands back with the arguments")
+                PanelService.close("dockMenu")
 
                 // ---- another open or a close first -----------------------------------------
                 root.feature = false
                 root.feature = true
-                PanelService.open("startMenu")
+                PanelService.open("dockMenu")
                 PanelService.open("launcher")
                 T.eq([PanelService.pending, PanelService.active], [null, "launcher"], "another panel opened first: the wait is dropped")
                 PanelService.close()
                 break
             case 5:
-                T.eq(root.state(), ["", false], "and the start menu did not open over it")
-                T.eq([PanelService.isPresent("startMenu"), PanelService.present.startMenu], [true, 1],
+                T.eq(root.state(), ["", false], "and the dock menu did not open over it")
+                T.eq([PanelService.isPresent("dockMenu"), PanelService.present.dockMenu], [true, 1],
                      "switched off and on in one turn: the new one counts, the old one's goodbye does not take it along")
                 root.feature = false
                 root.feature = true
-                PanelService.open("startMenu")
-                PanelService.close("startMenu")
+                PanelService.open("dockMenu")
+                PanelService.close("dockMenu")
                 T.eq(PanelService.pending, null, "closed while it waited")
                 break
             case 6:
@@ -321,47 +321,47 @@ ShellRoot {
                 // ---- a long-closed panel is let go (round 23) ---------------------------
                 // The stand-in reports idle as a ShellPanel does once closed.
                 root.feature = true
-                PanelService.demand("startMenu")
-                T.ok(PanelService.isPresent("startMenu"), "the start menu is built")
+                PanelService.demand("dockMenu")
+                T.ok(PanelService.isPresent("dockMenu"), "the dock menu is built")
                 PanelService.reportIdle("launcher", true)
                 PanelService.reportIdle("settings", true)
                 T.eq(Object.keys(PanelService.idleSince), [], "a panel built at the start and Settings (its own release) are not counted")
-                PanelService.reportIdle("startMenu", true)
-                T.eq(Object.keys(PanelService.idleSince), ["startMenu"], "a closed lazy panel waits")
+                PanelService.reportIdle("dockMenu", true)
+                T.eq(Object.keys(PanelService.idleSince), ["dockMenu"], "a closed lazy panel waits")
                 PanelService.releaseIdle()
-                T.eq([PanelService.demanded.startMenu, Object.keys(PanelService.idleSince)], [true, ["startMenu"]], "not before its time")
-                PanelService.reportIdle("startMenu", false)
+                T.eq([PanelService.demanded.dockMenu, Object.keys(PanelService.idleSince)], [true, ["dockMenu"]], "not before its time")
+                PanelService.reportIdle("dockMenu", false)
                 T.eq(Object.keys(PanelService.idleSince), [], "opened again (or holding a draft): it waits no more")
                 // Closed an hour "from now" (the wall clock set back since):
                 // its wait starts anew from now instead of an hour on.
-                PanelService.reportIdle("startMenu", true)
+                PanelService.reportIdle("dockMenu", true)
                 const ahead = Date.now() + 3600000
-                PanelService.idleSince = { startMenu: ahead }
+                PanelService.idleSince = { dockMenu: ahead }
                 PanelService.releaseIdle()
-                T.ok(PanelService.demanded.startMenu === true && PanelService.idleSince.startMenu < ahead - 3000000,
+                T.ok(PanelService.demanded.dockMenu === true && PanelService.idleSince.dockMenu < ahead - 3000000,
                      "the wall clock set back: its wait starts again from now")
-                PanelService.idleSince = { startMenu: Date.now() - PanelService.releaseAfterMs - 1 }
+                PanelService.idleSince = { dockMenu: Date.now() - PanelService.releaseAfterMs - 1 }
                 PanelService.releaseIdle()
-                T.eq([PanelService.demanded.startMenu, Object.keys(PanelService.idleSince)], [undefined, []], "its time up: let go")
+                T.eq([PanelService.demanded.dockMenu, Object.keys(PanelService.idleSince)], [undefined, []], "its time up: let go")
                 root.builtBefore = root.built
                 break
             case 8:
-                T.eq([PanelService.isPresent("startMenu"), root.built], [false, root.builtBefore], "and unloaded")
-                PanelService.open("startMenu")
+                T.eq([PanelService.isPresent("dockMenu"), root.built], [false, root.builtBefore], "and unloaded")
+                PanelService.open("dockMenu")
                 break
             case 9:
-                T.eq([PanelService.active, root.built], ["startMenu", root.builtBefore + 1], "the next open builds it again and opens it")
+                T.eq([PanelService.active, root.built], ["dockMenu", root.builtBefore + 1], "the next open builds it again and opens it")
                 // One a dialog over it will hand back to stays, and waits anew.
                 PanelService.openOver("networkPopup", {})
-                PanelService.reportIdle("startMenu", true)
+                PanelService.reportIdle("dockMenu", true)
                 const longAgo = Date.now() - PanelService.releaseAfterMs - 1
-                PanelService.idleSince = { startMenu: longAgo }
+                PanelService.idleSince = { dockMenu: longAgo }
                 PanelService.releaseIdle()
-                T.ok(PanelService.demanded.startMenu === true && PanelService.idleSince.startMenu > longAgo,
+                T.ok(PanelService.demanded.dockMenu === true && PanelService.idleSince.dockMenu > longAgo,
                      "a panel a dialog returns to is kept, its wait started anew")
                 PanelService.close("networkPopup")
-                T.eq(PanelService.active, "startMenu", "and the dialog hands back to it")
-                PanelService.reportIdle("startMenu", false)
+                T.eq(PanelService.active, "dockMenu", "and the dialog hands back to it")
+                PanelService.reportIdle("dockMenu", false)
                 PanelService.close()
                 // A handover out of the notch (round 24): the card left is
                 // taken by the next panel on the same screen, which says so
@@ -396,9 +396,9 @@ ShellRoot {
                     PanelService.close()
                     return seen
                 }
-                T.ok(PanelService.isPresent("startMenu"), "the lazy start menu is there for the pairs")
+                T.ok(PanelService.isPresent("dockMenu"), "the lazy dock menu is there for the pairs")
                 for (const pair of [["controlCenter", "overview"], ["overview", "controlCenter"], ["controlCenter", "dashboard"],
-                                    ["launcher", "startMenu"], ["startMenu", "overview"]]) {
+                                    ["launcher", "dockMenu"], ["dockMenu", "overview"]]) {
                     T.eq(pingPong(pair[0], pair[1], 4), [pair[0], pair[1], pair[0], pair[1]], pair.join(" / ") + ": A, B, A, B")
                     T.eq(pingPong(pair[0], pair[1], 5), [pair[0], pair[1], pair[0], pair[1], pair[0]], pair.join(" / ") + ": and A again")
                 }

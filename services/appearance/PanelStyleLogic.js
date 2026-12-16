@@ -33,11 +33,8 @@ var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notificatio
 // ShellPanel ids whose group has another name. Unknown ids (pill popups,
 // Wi-Fi and pairing dialogs, future panels) fall back to FALLBACK_GROUP.
 var PANEL_GROUPS = {
-    // The emoji picker is a launcher with one kind of result in it, and the
-    // start menu a launcher with the pins and the places around it (not the
-    // dock's group, which may go to nothing).
-    emoji: "launcher",
-    startMenu: "launcher"
+    // The emoji picker is a launcher with one kind of result in it.
+    emoji: "launcher"
 }
 var FALLBACK_GROUP = "popups"
 

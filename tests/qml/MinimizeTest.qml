@@ -130,20 +130,18 @@ ShellRoot {
              "a minimized window is never the one in front (Quickshell keeps it as the active one)")
         T.eq(D.frontAddress({ address: "0x2", workspace: -98 }, 2), "0x2", "a scratchpad's still is")
         const app = items[0]
-        T.eq(D.clickPlan(app, "", [], "cycle"), { action: "focus", address: "0x1" }, "not in front: the window used first, as before")
-        T.eq(D.clickPlan(app, "", ["0x2"], "cycle"), { action: "restore", address: "0x2" },
+        T.eq(D.clickPlan(app, "", []), { action: "focus", address: "0x1" }, "not in front: the window used first, as before")
+        T.eq(D.clickPlan(app, "", ["0x2"]), { action: "restore", address: "0x2" },
              "the window used last is minimized: it comes back rather than its special workspace opening")
-        T.eq(D.clickPlan(app, "0x1", ["0x1"], "cycle"), { action: "restore", address: "0x2" }, "in front: the next window, brought back")
-        T.eq(D.clickPlan(app, "0x1", ["0x1"], "minimize"), { action: "minimize", address: "0x1" },
-             "in front, on a taskbar that minimizes: the window in front is minimized")
-        T.eq(D.clickPlan({ entryId: "code", windows: [{ address: "0x1" }] }, "0x1", [], "cycle"), { action: "none", address: "" },
+        T.eq(D.clickPlan(app, "0x1", ["0x1"]), { action: "restore", address: "0x2" }, "in front: the next window, brought back")
+        T.eq(D.clickPlan({ entryId: "code", windows: [{ address: "0x1" }] }, "0x1", []), { action: "none", address: "" },
              "one window in front, cycling: nothing, as before")
         const dropdown = { entryId: "dd", windows: [{ address: "0x7", appClass: "buchhwin-dropdown", workspace: -98, workspaceName: "special:buchhwin-dropdown" }] }
-        T.eq(D.clickPlan(dropdown, "0x7", ["0x7"], "minimize"), D.clickTarget(dropdown, "0x7", ["0x7"]),
+        T.eq(D.clickPlan(dropdown, "0x7", ["0x7"]), D.clickTarget(dropdown, "0x7", ["0x7"]),
              "a window that cannot be minimized (the drop-down terminal): the click it always was")
         T.eq(D.menuRows(dropdown, [], false, 6, [], { minimize: true }).map(row => row.kind).filter(kind => kind === "minimize"), [],
              "and its menu offers no minimize")
-        T.eq(D.clickPlan({ entryId: "code", windows: [] }, "", [], "minimize"), { action: "launch", address: "" }, "nothing open: start it")
+        T.eq(D.clickPlan({ entryId: "code", windows: [] }, "", []), { action: "launch", address: "" }, "nothing open: start it")
         T.eq(D.dotStates(app, true, false, false, 3), ["window", "minimized"], "a hollow dot for the minimized window")
         T.eq(D.dotStates(app, true, true, false, 3), ["active"], "the app in front: the bar")
         T.eq(D.dotStates({ windows: [] }, false, false, true, 3), ["launching"], "starting: one faint dot")
@@ -157,8 +155,6 @@ ShellRoot {
         T.eq(D.menuRows(app, [], false, 6, []).map(row => row.kind), ["window", "window", "new", "pin", "uninstall", "close"],
              "without the option, the rows as they were")
         T.eq(D.workspaceLabel(-97, "special:buchhwin-minimized-2"), "Minimized · Workspace 2", "the window row says where it goes back to")
-        T.eq([D.optionValue("activeClick", "minimize"), D.optionValue("activeClick", "cycle"), D.optionValue("activeClick", "close")],
-             ["minimize", "cycle", null], "dock setOption activeClick")
 
         // ---- the overview, Alt+Tab ------------------------------------------------------------------
         const clients = [

@@ -281,18 +281,6 @@ function knownSettings(leaves, defaultOf, allowed, valueOf) {
     return values
 }
 
-// ---- undo ----------------------------------------------------------------
-// The settings a dock step puts back (LayoutService.undo): the ones the
-// step's own change took along (`step.settings`) - a dock preset's dock.*
-// options and whether the dock was on.
-function undoSettings(step) {
-    const restored = {}
-    const own = step && step.settings && typeof step.settings === "object" ? step.settings : {}
-    for (const key of Object.keys(own))
-        if (own[key] !== undefined && own[key] !== null) restored[key] = own[key]
-    return restored
-}
-
 // What the profile in use gets once per start (LayoutService.settleActiveState):
 // "" when it has a state already; "shipped" for a built-in one whose shipped
 // setup (`hasShipped`: the file was read) is to be applied; "current" when it
@@ -899,16 +887,12 @@ function lockItems(lock) { return tileItems(LOCK, lock) }
 function lockTypes(lock) { return tileTypes(LOCK, lock) }
 
 // ---- the dock ---------------------------------------------------------------
-// The dock's zones (shell/dock/Dock.qml): the bar's zone -> pill -> item
-// shape, plus the dock's own pinned apps. Outside the desktop like the notch
-// - one dock in use - and kept in a profile's state. The zones are a
-// preset's (config/dock-presets/): the layout editor that arranged them went
-// in round 26. Its pill ids start with "dock-" (the editor found the bar's
-// pills and the dock's in one table, and "pill-1" was both).
-//
-// Two item types are the dock's own: "apps" (the pinned and running apps)
-// and "start" (a button for the launcher); a preset sets the widgets beside
-// them.
+// The dock (shell/dock/Dock.qml) on the bar's zone -> pill -> item shape, plus
+// its pinned apps. Outside the desktop like the notch - one dock in use - and
+// kept in a profile's state. Since the taskbar went (16.12.) it holds the
+// apps alone: one pill in the middle, whatever zones a layout stored (the
+// Taskbar preset's start button, status, notifications and clock are left
+// out as it is read).
 //
 // A pin is a desktop entry id, or one of the session's defaults, which the
 // dock resolves when it draws: @files, @terminal, @browser (Settings >
@@ -953,35 +937,11 @@ function sanitizeDockPins(list) {
     return result
 }
 
-// In two passes: every pill whose id starts with "dock-" keeps it, and only
-// the rest - a pill named in the bar's own way ("pill-3", as the editor's
-// operations made them until round 26) - is named around them. In one pass,
-// in zone order, a new pill in an earlier zone could take the id of an
-// untouched one further on, which was renamed instead.
+// The pins are all a stored dock keeps: the zones are always the apps' one.
 function sanitizeDock(dock) {
     if (!dock || typeof dock !== "object" || Array.isArray(dock)) return defaultDock()
-    const zones = sanitizeZones(dock, ZONES)
-    const taken = []
-    const kept = {}
-    for (const zone of ZONES)
-        zones[zone].forEach((pill, index) => {
-            if (pill.id.indexOf("dock-") !== 0 || taken.indexOf(pill.id) >= 0) return
-            taken.push(pill.id)
-            kept[zone + "/" + index] = pill.id
-        })
-    const result = { pins: Array.isArray(dock.pins) ? sanitizeDockPins(dock.pins) : DOCK_DEFAULT_PINS.slice() }
-    for (const zone of ZONES) {
-        result[zone] = zones[zone].map((pill, index) => {
-            let id = kept[zone + "/" + index]
-            if (!id) {
-                const wanted = pill.id.indexOf("dock-") === 0 ? "dock-pill" : "dock-" + pill.id
-                id = taken.indexOf(wanted) < 0 ? wanted : uniqueId("dock-pill", taken)
-                taken.push(id)
-            }
-            return { id: id, items: pill.items }
-        })
-    }
-    return result
+    return { pins: Array.isArray(dock.pins) ? sanitizeDockPins(dock.pins) : DOCK_DEFAULT_PINS.slice(),
+             left: [], center: [dockPill("dock-apps", "apps")], right: [] }
 }
 
 function copyDock(dock) {
@@ -1006,45 +966,4 @@ function dockUnpin(dock, pin) {
     const name = String(pin || "").replace(/\.desktop$/, "")
     next.pins = next.pins.filter(item => item !== name)
     return next
-}
-// Whether any pill on the dock holds a widget of this type (the start button:
-// the start menu is built only for a dock that has one).
-function dockHasType(dock, type) {
-    if (!dock || typeof dock !== "object") return false
-    return ["left", "center", "right"].some(zone => Array.isArray(dock[zone]) && dock[zone].some(pill =>
-        pill && Array.isArray(pill.items) && pill.items.some(item => item && item.type === type)))
-}
-
-// Dock presets (config/dock-presets/*.json): its options in settings.json
-// (dock.*) and its layout here, applied together as one step.
-// The shape (floating or attached) too: a preset is how the dock looks.
-const DOCK_PRESET_OPTIONS = ["visibility", "position", "span", "shape", "iconSize", "margin", "showRunning", "activeClick"]
-
-// How long a preset's description may be. The picker wraps it under the
-// name, so this only keeps a hand-edited file from filling the card.
-var PRESET_DESCRIPTION_MAX = 280
-
-// The dock a preset makes of the one there is: the preset's zones, and its
-// pins only where the pins are still the defaults or none at all. Apps the
-// user pinned (or put in an order of their own) are theirs; a preset is how
-// the dock looks, and both shipped ones say "your apps".
-function dockFromPreset(current, layout) {
-    const next = copyDock(layout)
-    const pins = copyDock(current).pins
-    const own = pins.length > 0 && JSON.stringify(pins) !== JSON.stringify(DOCK_DEFAULT_PINS)
-    if (own) next.pins = pins
-    return next
-}
-function sanitizeDockPreset(preset) {
-    if (!preset || typeof preset !== "object") return null
-    const label = typeof preset.label === "string" ? preset.label.trim().slice(0, 40) : ""
-    if (!label.length) return null
-    const options = {}
-    const source = preset.options && typeof preset.options === "object" ? preset.options : {}
-    for (const key of DOCK_PRESET_OPTIONS)
-        if (source[key] !== undefined && source[key] !== null && typeof source[key] !== "object") options[key] = source[key]
-    return { id: typeof preset.id === "string" && preset.id.length ? preset.id : Profile.slug(label), label: label,
-             description: typeof preset.description === "string" ? preset.description.slice(0, PRESET_DESCRIPTION_MAX) : "",
-             icon: typeof preset.icon === "string" ? preset.icon.slice(0, 8) : "",
-             layout: sanitizeDock(preset.layout), options: options }
 }

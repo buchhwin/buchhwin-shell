@@ -8,7 +8,6 @@ import "launcher/Calculator.js" as Calc
 import "launcher/Usage.js" as Usage
 import "launcher/IconLogic.js" as IconLogic
 import "launcher/WebSearch.js" as Web
-import "launcher/Pinned.js" as Pinned
 import "launcher/LaunchLogic.js" as Launch
 import "launcher/WindowClassLogic.js" as WindowClass
 import "launcher/FileSearch.js" as FileSearch
@@ -46,18 +45,6 @@ Singleton {
     // what it does (its glyph and "Run …") while the prefix is there.
     readonly property var runMode: ({ id: "run", prefix: Run.PREFIX, label: "Run", icon: "󰆍" })
 
-    // ---- pinned apps -------------------------------------------------------
-    // What you want before you type: the start menu's Pinned grid, pinned
-    // and marked in the launcher's list. See services/launcher/Pinned.js.
-    readonly property string pinnedStored: SettingsService.value("launcher.pinned")
-    readonly property var pinnedApps: Pinned.apps(pinnedStored, entries)
-    readonly property bool pinnedFull: Pinned.full(pinnedStored)
-    readonly property int pinLimit: Pinned.LIMIT
-    function isPinned(id) { return Pinned.has(pinnedStored, id) }
-    // True when pinning `id` would be refused for the limit (Pinned.refused).
-    function pinRefused(id) { return Pinned.refused(pinnedStored, id) }
-    function togglePin(id) { return SettingsService.set("launcher.pinned", Pinned.toggle(pinnedStored, id)) }
-    function movePinned(id, delta) { return SettingsService.set("launcher.pinned", Pinned.move(pinnedStored, id, delta)) }
 
     readonly property var categories: [
         { name: "All", icon: Icons.apps, keys: [] },
@@ -912,21 +899,17 @@ Singleton {
         releaseTimer.stop()
     }
 
-    // The same goes when something else asked: the start menu's search
-    // reads these sources too, and IPC `launcher results` with nothing open.
-    // The launcher lets go itself when it closes; for the others it is half
-    // a minute after the last read, or once the start menu has closed. The
-    // timer only runs while something read is held.
+    // The same goes when something else asked: IPC `launcher results` with
+    // nothing open. The launcher lets go itself when it closes; for the rest
+    // it is half a minute after the last read. The timer only runs while
+    // something read is held.
     function holdBriefly() {
         if (PanelService.active !== "launcher") releaseTimer.restart()
     }
     Timer {
         id: releaseTimer
         interval: 30000
-        onTriggered: {
-            if (PanelService.active === "startMenu") restart()
-            else if (PanelService.active !== "launcher") root.launcherClosed()
-        }
+        onTriggered: if (PanelService.active !== "launcher") root.launcherClosed()
     }
 
     // The rows a query gives, as the launcher would show them, for IPC

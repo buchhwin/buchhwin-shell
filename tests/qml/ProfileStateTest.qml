@@ -136,18 +136,18 @@ ShellRoot {
             calendar: ["enabled"],
             desktop: ["clockIndicators", "dashboardWidth", "hotCorner",
                       "osd", "quickWidth"],
-            dock: ["activeClick", "enabled", "iconSize", "margin", "opacity", "position", "previews",
-                   "runningOn", "screens", "shape", "showRunning", "span", "visibility"],
+            dock: ["enabled", "iconSize", "opacity", "position", "previews",
+                   "runningOn", "screens", "shape", "showRunning", "visibility"],
             emoji: ["tone"],
             gestures: ["enabled", "fourDown", "fourHorizontal", "fourUp", "pinchIn",
                        "pinchOut", "threeDown", "threeHorizontal", "threeUp"],
             input: ["passthroughCitrix", "repeatDelay", "repeatRate"],
-            launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch", "pinned",
+            launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch",
                        "recentFiles", "searchEngine", "windows"],
             lock: ["showPowerButtons", "showStatus"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
             notch: ["accentGlyphs", "bars", "bodyPadding", "bodyRadius", "closeDelay",
-                    "dockDuplicates", "fullscreen", "hiddenPages", "hoverMode", "middleAction",
+                    "fullscreen", "hiddenPages", "hoverMode", "middleAction",
                     "openDelay", "panelOrigin", "places", "reserve", "rightAction", "screens", "shape", "size", "visibility"],
             notifications: ["popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             timer: ["sound"],
@@ -195,8 +195,8 @@ ShellRoot {
         const docked = L.sanitize({ dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }], pins: ["x"] }, profiles: { a: {} } })
         T.eq(L.restoreStateLayout(docked, partial).dock, L.defaultDock(), "the dock is the profile's: a state without one gets the default")
         T.eq(L.applyBuiltinLayout(docked, { notch: null }).dock, L.defaultDock(), "and so does a shipped profile without one")
-        T.eq(P.completeLeaves({ "dock.enabled": true }, { "dock.enabled": false, "dock.margin": 8 }),
-             { "dock.enabled": true, "dock.margin": 8 }, "a profile's settings: what it names, the default for the rest")
+        T.eq(P.completeLeaves({ "dock.enabled": true }, { "dock.enabled": false, "dock.iconSize": 48 }),
+             { "dock.enabled": true, "dock.iconSize": 48 }, "a profile's settings: what it names, the default for the rest")
 
         // ---- the profile operations -----------------------------------------------
         const copy = L.duplicateProfile(config, "default", "Copy")
@@ -283,7 +283,6 @@ ShellRoot {
                  "a profile without a state keeps what is set")
             T.eq(L.stateOf(LayoutService.config, root.studio).settings.appearance.panelColor, "#202020",
                  "and takes it as its own")
-            T.eq(LayoutService.undoStack.length, 0, "undo starts again in the profile entered")
             changed.start()
         }
     }
@@ -358,12 +357,8 @@ ShellRoot {
             const twin = LayoutService.duplicateProfile(root.studio, "Studio copy")
             T.eq(L.stateOf(LayoutService.config, twin).settings.wallpaper.intervalMinutes, intervalDefault,
                  "a duplicate of the profile in use takes the settings as they are now")
-            // An undo step is the dock alone since round 26: a profile
-            // duplicated or removed takes none.
-            const steps = LayoutService.undoStack.length
             T.eq(LayoutService.removeProfile(twin), true, "removing a profile not in use")
             T.ok(LayoutService.profileNames.indexOf(twin) < 0, "takes it away")
-            T.eq(LayoutService.undoStack.length, steps, "with no undo step")
             T.ok(L.stateOf(LayoutService.config, "default") !== null && L.hasAdopted(LayoutService.config, "profileState"),
                  "and leaves the other states and the markers")
             T.eq(LayoutService.removeProfile(root.studio), true, "removing the profile in use")

@@ -18,14 +18,12 @@ import qs.theme
 // once flags, and `live`, which gave a desktop widget a window of its own).
 Singleton {
     readonly property var types: ({
-        // The dock's own (shell/dock/Dock.qml): the pinned and running apps,
-        // and a start button with the fastfetch Saturn that opens the start
-        // menu (shell/startmenu). Only the dock carries them - the apps need
-        // the dock's surface around them.
+        // The dock's own (shell/dock/Dock.qml): the pinned and running apps.
+        // Only the dock carries them - they need the dock's surface around
+        // them.
         // The apps take their size from Settings > Dock (dock.iconSize).
         "apps": { label: "Apps", icon: Icons.window, file: "AppsWidget.qml", action: "",
                   available: true },
-        "start": { label: "Start button", icon: Icons.apps, file: "StartWidget.qml", action: "startMenu", available: true },
         "clock": { label: "Clock", icon: "󰥔", file: "ClockWidget.qml",
                    action: "dashboard", available: true },
         "date": { label: "Date", icon: "󰃭", file: "DateWidget.qml",

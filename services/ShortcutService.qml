@@ -56,9 +56,6 @@ Singleton {
         const app = entry.app ? DesktopEntries.byId(entry.app) : null
         return app ? LauncherService.iconSource(app.icon) : ""
     }
-    // The shell actions a shortcut can be put on, as { value, label }
-    // (ShellShortcuts.BINDABLE: the start menu).
-    readonly property var shellActions: Logic.shellActions()
     function comboOf(entry) { return Logic.comboOf(entry) }
 
     // The combination a shortcut started on. For one that has not been moved
@@ -203,8 +200,7 @@ Singleton {
     property var boundCommands: ({})
     function bindKey(entry) { return Logic.comboOf(entry) + "|" + Logic.descriptionFor(entry) }
     // The command line of a custom shortcut: an app the way the launcher
-    // starts it (Logic.commandFor); a shell action's bind sends its global
-    // shortcut instead (Logic.globalBind).
+    // starts it (Logic.commandFor).
     function commandOf(entry) {
         return Logic.commandFor(entry, { app: entry.app ? DesktopEntries.byId(entry.app) : null,
                                          overrides: LauncherService.appOverrides, script: name => Paths.script(name) })
@@ -219,8 +215,7 @@ Singleton {
         for (const entry of custom) {
             const text = commandOf(entry)
             try {
-                built[bindKey(entry)] = { text: text, bind: entry.shell ? Logic.globalBind(entry)
-                                                         : HyprCompat.commands.bindExec(entry.mods, entry.key, text, Logic.descriptionFor(entry)) }
+                built[bindKey(entry)] = { text: text, bind: HyprCompat.commands.bindExec(entry.mods, entry.key, text, Logic.descriptionFor(entry)) }
             } catch (error) {
                 console.warn("buchhwin-shell: shortcut rejected:", Logic.comboOf(entry), error)
                 if (!failed.length) failed = Logic.comboOf(entry)

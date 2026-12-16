@@ -8,8 +8,7 @@ import qs.shell.components
 // The launcher's face (round 20, the user's picture; the only one since
 // round 26): a search line, a hairline, and one list - an icon tile, the
 // name, what it is. It runs on the launcher's own query, results, selection
-// and keys (Launcher.qml), so the modes (":" "=" "$" ...), Tab, Ctrl+P and
-// the pins work. The motion: the selection glides from row to row, and the
+// and keys (Launcher.qml), so the modes (":" "=" "$" ...) and Tab work. The motion: the selection glides from row to row, and the
 // rows come in one after another as the launcher opens.
 ColumnLayout {
     id: simple
@@ -218,27 +217,16 @@ ColumnLayout {
                             elide: Text.ElideRight
                         }
                     }
-                    ShellIcon {
-                        visible: row.entry.appId !== undefined && LauncherService.isPinned(row.entry.appId)
-                        glyph: Icons.pin
-                        size: Metrics.iconXs
-                        color: Colors.accentForeground
-                    }
                 }
                 MouseArea {
                     anchors.fill: parent
                     hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     // The pointer selects only when it moves over a still
                     // list: one that scrolls under a resting pointer must not
                     // take the selection away from the keys.
                     onPositionChanged: list.pointAt(row.index)
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton) {
-                            if (row.entry.appId) simple.launcher.pin(row.entry.appId)
-                            return
-                        }
+                    onClicked: {
                         simple.launcher.selectedIndex = row.index
                         simple.launcher.run(false)
                     }

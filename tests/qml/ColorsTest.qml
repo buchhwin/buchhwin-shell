@@ -29,8 +29,8 @@ ShellRoot {
     // beside the switch's own 3.9:1.
     property Item headerTile: PanelHeader { icon: "x"; iconTile: true; iconActive: true; title: "Wi-Fi" }
     property Item accentButton: ShellButton { variant: "accent"; text: "Connect" }
-    // The gliding selection on a card, as the start menu, the launcher, the
-    // clipboard and the selects draw it.
+    // The gliding selection on a card, as the launcher, the clipboard and
+    // the selects draw it.
     property Item cardGlide: GlideHighlight { level: 1 }
     function tileOf(header) {
         for (const child of header.children)
@@ -151,14 +151,6 @@ ShellRoot {
                      label + ": and under the pointer " + contrast(Colors.accentFillText, Colors.accentFillHover))
                 T.ok(contrast(Colors.accentFill, Colors.panelBase) >= 3,
                      label + ": the header tile on the panel " + contrast(Colors.accentFill, Colors.panelBase))
-                // The fastfetch Saturn: two colours that read on the panel
-                // and from each other.
-                T.ok(contrast(Colors.saturnPlanet, Colors.contrastBase) >= (theme === "light" ? 4.5 : 3), label + ": the Saturn's planet " + hex(Colors.saturnPlanet))
-                T.ok(contrast(Colors.saturnRing, Colors.contrastBase) >= 3, label + ": its ring " + hex(Colors.saturnRing))
-                // Apart enough to read as two at the menu's small letters:
-                // the teal's half-white ring was 1.25:1 from its planet.
-                T.ok(contrast(Colors.saturnPlanet, Colors.saturnRing) >= Colors.saturnSeparation,
-                     label + ": planet and ring apart " + contrast(Colors.saturnPlanet, Colors.saturnRing))
             }
         }
         // What the components draw. Their colours glide (a Behavior on each),
@@ -180,13 +172,6 @@ ShellRoot {
         T.ok(Qt.colorEqual(root.meterWidget.meterColor, Colors.accentFill) && !Qt.colorEqual(Colors.accentFill, Colors.accent),
              "a light panel's meter: the 3:1 line, not the raw teal")
         T.ok(contrast(root.meterWidget.meterColor, Colors.cardBase) >= 3, "and it stands off the card")
-        set("dark", "auto", "#50e2cb")
-        T.ok(Colors.saturnRing.r > Colors.saturnRingMix.r, "the teal's ring takes more white than ff's half")
-        // `ff`'s second colour: the accent mixed half with white, which is
-        // the shipped logo's pale blue for its sky blue.
-        set("dark", "auto", "#5fafff")
-        T.eq(hex(Colors.saturnRingMix), "#afd7ff", "ff's ring colour for the logo's own blue")
-        T.eq([hex(Colors.saturnPlanet), hex(Colors.saturnRing)], ["#5fafff", "#afd7ff"], "on a dark panel the Saturn is fastfetch's")
         set("light", "auto", "#4f8ff7")
         T.eq(hex(Colors.accentFill), C.readable(hex(Colors.accentLine), "#ffffff", 4.5),
              "light switches and sliders fill with the 3:1 line, darkened until white words on it read")

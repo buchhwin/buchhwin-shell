@@ -170,7 +170,7 @@ Singleton {
 
     // Panels built on demand (shell.qml's LazyLoaders): a panel is built at the
     // start whether it opens or not (testing.md pitfall 101), and these may
-    // never open in a session - the dock's menu, the start menu, the tour
+    // never open in a session - the dock's menu, the tour
     // after the first start, Settings, the dialogs (Wi-Fi password, pairing,
     // drive unlock, event editor), the power menu, the shortcut sheet, the
     // emoji and wallpaper pickers, the clipboard and notification histories,
@@ -183,7 +183,7 @@ Singleton {
     // raised for a panel that is not there dims over nothing and catches the
     // next click (pitfall 110). A loader whose feature is off builds nothing,
     // and then nothing opens.
-    readonly property var lazyPanels: ["dockMenu", "startMenu", "welcome", "settings", "eventEditor",
+    readonly property var lazyPanels: ["dockMenu", "welcome", "settings", "eventEditor",
                                        "wifiPassword", "pairing", "driveUnlock", "powerMenu", "shortcutSheet",
                                        "emoji", "wallpaperPicker", "clipboard", "notifications", "trayMenu",
                                        "displaySwitcher"]

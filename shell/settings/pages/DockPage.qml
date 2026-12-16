@@ -21,33 +21,6 @@ ColumnLayout {
     readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
     readonly property var shownOn: Logic.screensFor(screensStored, screenNames)
 
-    // The preset the dock is built from (its widgets; the pins and the
-    // options tuned since are the user's, DockPageLogic): its card says "In
-    // use". The two cards looked the same whichever one was applied.
-    readonly property string presetInUse: PageLogic.presetInUse(LayoutService.builtinDockPresets, LayoutService.dockLayout,
-                                                                key => SettingsService.value("dock." + key))
-    // A preset is one click, and it replaces the dock's layout and options:
-    // the step it took is kept here, and "Undo" stays offered while that
-    // step is still the last one (LayoutService.undo takes it back, the
-    // dock switched on with it included).
-    property var appliedStep: null
-    property string appliedLabel: ""
-    readonly property bool presetUndoable: appliedStep !== null && LayoutService.undoStack.length > 0
-        && LayoutService.undoStack[LayoutService.undoStack.length - 1] === appliedStep
-    function applyPreset(preset) {
-        if (LayoutService.readOnly || !preset) return
-        // Switched on with it, in the preset's own undo step: choosing a
-        // dock is asking for one.
-        if (!LayoutService.applyDockPreset(preset.id, true)) return
-        page.appliedStep = LayoutService.undoStack.length ? LayoutService.undoStack[LayoutService.undoStack.length - 1] : null
-        page.appliedLabel = preset.label
-    }
-    function undoPreset() {
-        if (!page.presetUndoable) return
-        page.appliedStep = null
-        LayoutService.undo()
-    }
-
     // The dock's pins as they are stored, each with the entry it stands for
     // now. Read here rather than from DockService, which this page never
     // starts (see above): the same resolution, desktop ids and the defaults
@@ -85,124 +58,11 @@ ColumnLayout {
             DefaultAppsService.refresh()
     }
 
-    // A whole dock at once (config/dock-presets/): the taskbar first.
     SettingsSection {
         Layout.fillWidth: true
-        title: "Presets"
-        hint: "A whole dock at once: its layout and how it shows"
-
-        Repeater {
-            model: LayoutService.builtinDockPresets
-            ShellCard {
-                id: card
-                required property var modelData
-                readonly property bool inUse: page.presetInUse === modelData.id
-                // A start button on it: the taskbar, whose mark is the Saturn
-                // the button wears, not the apps grid the Default apps page
-                // has too.
-                readonly property bool withStart: PageLogic.holds(modelData.layout, "start")
-                Layout.fillWidth: true
-                interactive: !LayoutService.readOnly
-                hovered: cardMouse.containsMouse
-                pressed: cardMouse.pressed && cardMouse.containsMouse
-                implicitHeight: cardBody.implicitHeight + Metrics.spaceSm * 2
-                // The one in use is framed in the accent, beside its chip.
-                border.color: inUse ? Colors.accentBorder : Colors.border
-                activeFocusOnTab: !LayoutService.readOnly
-                Keys.onReturnPressed: apply()
-                Keys.onSpacePressed: apply()
-                Accessible.name: modelData.label + (inUse ? ", in use" : "")
-                function apply() { page.applyPreset(card.modelData) }
-                FocusRing { active: card.activeFocus; controlRadius: card.radius }
-                MouseArea {
-                    id: cardMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    enabled: !LayoutService.readOnly
-                    onClicked: card.apply()
-                }
-                RowLayout {
-                    id: cardBody
-                    anchors.fill: parent
-                    anchors.margins: Metrics.spaceSm
-                    spacing: Metrics.spaceSm
-                    // One box for both marks, so the two titles start at the
-                    // same x: the glyphs differ in width.
-                    Item {
-                        Layout.preferredWidth: Metrics.iconXl
-                        Layout.preferredHeight: Metrics.iconLg
-                        SaturnGlyph {
-                            visible: card.withStart
-                            anchors.centerIn: parent
-                            width: Metrics.startGlyphWidth
-                            height: Metrics.startGlyphHeight
-                        }
-                        ShellIcon {
-                            visible: !card.withStart
-                            anchors.centerIn: parent
-                            glyph: Icons.dock
-                            size: Metrics.iconLg
-                            color: Colors.accentForeground
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Metrics.spaceSm
-                            ShellText { text: card.modelData.label; role: "title" }
-                            Rectangle {
-                                visible: card.inUse
-                                implicitWidth: inUseText.implicitWidth + Metrics.spaceSm * 2
-                                implicitHeight: inUseText.implicitHeight + Metrics.spaceXxs * 2
-                                radius: Metrics.pillRadius(height)
-                                color: Colors.accentSoft
-                                ShellText {
-                                    id: inUseText
-                                    anchors.centerIn: parent
-                                    text: "In use"
-                                    role: "caption"
-                                    color: Colors.accentOnSoft
-                                }
-                            }
-                            Item { Layout.fillWidth: true }
-                        }
-                        ShellText {
-                            Layout.fillWidth: true
-                            text: card.modelData.description
-                            role: "small"
-                            muted: true
-                            wrapMode: Text.Wrap
-                        }
-                    }
-                }
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            visible: page.presetUndoable
-            spacing: Metrics.spaceSm
-            ShellText {
-                Layout.fillWidth: true
-                text: page.appliedLabel + " applied"
-                role: "small"
-                muted: true
-                wrapMode: Text.Wrap
-            }
-            ShellButton {
-                icon: Icons.undo; text: "Undo"; compact: true
-                onClicked: page.undoPreset()
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        // Not "Dock" a third time: the page and a preset are called that.
+        // Not "Dock" a second time: the page is called that.
         title: "Behavior"
-        hint: "Your pinned and running apps at the screen edge, as a dock in the middle or a taskbar along the whole edge"
+        hint: "Your pinned and running apps at the screen edge"
 
         SettingRow {
             labelFills: true
@@ -236,18 +96,6 @@ ColumnLayout {
                 current: page.position
                 options: [{ value: "bottom", label: "Bottom" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }]
                 onSelected: value => SettingsService.set("dock.position", value)
-            }
-        }
-        SettingRow {
-            label: "Width"
-            hint: "Fit: as long as what is on it, in the middle. Whole edge: along the full edge of the screen, like a taskbar."
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Width"
-                current: SettingsService.value("dock.span")
-                options: [{ value: "fit", label: "Fit" }, { value: "full", label: "Whole edge" }]
-                onSelected: value => SettingsService.set("dock.span", value)
             }
         }
         SettingRow {
@@ -314,7 +162,7 @@ ColumnLayout {
             hint: "Apps with a window that are not pinned, after a line"
         }
         // With docks on more than one screen: every screen's running apps on
-        // each, or each dock its own screen's - a taskbar per screen.
+        // each, or each dock its own screen's.
         SettingRow {
             visible: Quickshell.screens.length > 1 && SettingsService.value("dock.showRunning") !== false
             label: "Running apps of"
@@ -328,9 +176,6 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("dock.runningOn", value)
             }
         }
-        // A click on the app in front (dock.activeClick): its next window, as
-        // the dock always did, or minimize it - the Taskbar preset's
-        // (DockLogic.clickPlan). No row since round 23: the presets set it.
         SettingToggle {
             path: "dock.previews"
             enabledState: page.enabled

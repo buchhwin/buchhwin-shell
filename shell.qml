@@ -13,7 +13,6 @@ import qs.shell.dashboard
 import qs.shell.settings
 import qs.shell.notch
 import qs.shell.dock
-import qs.shell.startmenu
 import qs.shell.network
 import qs.shell.bluetooth
 import qs.shell.drives
@@ -141,50 +140,6 @@ ShellRoot {
         function toggle(): void { PanelService.toggle("emoji") }
         function open(): void { PanelService.open("emoji") }
         function close(): void { PanelService.close("emoji") }
-    }
-
-    // The start menu (shell/startmenu). `get` and `rects` are counts, flags
-    // and places, never an app's or the user's name.
-    IpcHandler {
-        id: startMenuIpc
-        target: "startMenu"
-        function toggle(): void {
-            if (PanelService.isOpen("startMenu")) PanelService.close("startMenu")
-            else root.openStartMenu("home")
-        }
-        function open(): void { root.openStartMenu("home") }
-        // "home" or "all".
-        function openView(view: string): bool {
-            if (view !== "home" && view !== "all") return false
-            if (PanelService.isOpen("startMenu") && startMenuLoader.item) startMenuLoader.item.openView(view)
-            else root.openStartMenu(view)
-            return true
-        }
-        function close(): void { PanelService.close("startMenu") }
-        // The start menu's key (Super+Space, Settings > Shortcuts): a press
-        // of the start button. Only while the dock is on and has one - the
-        // taskbar -, and it opens the start menu out of the button; pressed
-        // again, it closes it. Anywhere else it does nothing (false).
-        function key(): bool {
-            if (SettingsService.value("dock.enabled") !== true || !LayoutService.dockHasStart) return false
-            if (PanelService.isOpen("startMenu")) PanelService.close("startMenu")
-            else root.openStartMenu("home")
-            return true
-        }
-        function get(): string {
-            const menu = startMenuLoader.item
-            return JSON.stringify(Object.assign({ loaded: menu !== null && menu !== undefined },
-                                                menu ? JSON.parse(menu.describe()) : {}))
-        }
-        // The start button and the card on the screen the menu is on (or the
-        // focused one), screen-local.
-        function rects(): string {
-            const menu = startMenuLoader.item
-            const focused = PanelService.focusedScreen()
-            const name = PanelService.isOpen("startMenu") ? PanelService.screenName : focused ? focused.name : ""
-            return JSON.stringify({ screen: name, button: LayoutService.dockItemRect(name, "start"),
-                                    card: menu && PanelService.isOpen("startMenu") ? menu.cardPlace() : null })
-        }
     }
 
     IpcHandler {
@@ -696,8 +651,6 @@ ShellRoot {
             const parsed = DockLogic.optionValue(key, value)
             return parsed !== null && SettingsService.set("dock." + key, parsed)
         }
-        // A shipped preset (taskbar, dock): layout, pins and options at once.
-        function preset(name: string): bool { return LayoutService.applyDockPreset(name) }
         // By index, as `rects` lists them.
         // An index into the focused dock's own list: the same as
         // DockService.items unless dock.runningOn is "screen".
@@ -1091,7 +1044,7 @@ ShellRoot {
                 if (fallback === undefined || typeof next !== typeof fallback || (choices && choices.indexOf(next) < 0)) return false
                 return SettingsService.set(path, next)
             }
-            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "size", "dockDuplicates"].indexOf(key) >= 0)
+            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "size"].indexOf(key) >= 0)
                 return step("notch." + key, value)
             // Always on the screen, or hidden until the pointer reaches the edge.
             if (key === "visibility") return step("notch.visibility", value)
@@ -1312,31 +1265,6 @@ ShellRoot {
         source: feature && PanelService.demanded.dockMenu === true ? "shell/dock/DockMenu.qml" : ""
         active: source.length > 0
     }
-    // The start menu: opened by a dock's start button or by IPC, which works
-    // without a dock too (centred then). The dock's start button going away
-    // lets it go.
-    LazyLoader {
-        id: startMenuLoader
-        readonly property bool feature: SettingsService.value("dock.enabled") === true && LayoutService.dockHasStart
-        onFeatureChanged: if (!feature) PanelService.release("startMenu")
-        source: PanelService.demanded.startMenu === true ? "shell/startmenu/StartMenu.qml" : ""
-        active: source.length > 0
-    }
-    // Out of the dock's start button when there is one on that screen, a gap
-    // off the dock's body as a click on it does (Pill.qml), in the middle of
-    // the screen otherwise. PanelService builds it first if it is not.
-    // DockService only with a dock that is on (testing.md pitfall 101: the
-    // service is not made for one that is off), whose button it is.
-    function openStartMenu(view) {
-        const screen = PanelService.focusedScreen()
-        const name = screen ? screen.name : ""
-        const button = SettingsService.value("dock.enabled") === true ? LayoutService.dockItemRect(name, "start") : null
-        const args = { onScreen: name, startView: view }
-        if (button) Object.assign(args, DockLogic.panelAnchor(SettingsService.value("dock.position"), button,
-                                                              Metrics.dockPanelGap, DockService.placeOf(name)),
-                                  { originX: button.x, originY: button.y, originWidth: button.width, originHeight: button.height })
-        PanelService.open("startMenu", args)
-    }
     ColorPickerPopup {}
     ColorPickerOverlay {}
     IdentifyOverlay {}
@@ -1354,7 +1282,7 @@ ShellRoot {
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
         workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc,
-        gestures: gesturesIpc, dock: dockIpc, startMenu: startMenuIpc, displays: displaysIpc,
+        gestures: gesturesIpc, dock: dockIpc, displays: displaysIpc,
         zoom: zoomIpc, window: windowIpc, dropdown: dropdownIpc,
         notch: notchIpc
     })

@@ -61,18 +61,6 @@ ShellRoot {
         T.eq(B.segmentPadding(true, true, true, pads), { start: 1, end: 1 }, "cover only")
         T.eq([B.anchorAlong(100, 40), B.anchorAlong(100.4, 41)], [120, 121], "popup centred on the item along the bar")
 
-        // Beside a taskbar: the readouts it shows already leave the band's pills.
-        const zone = [{ id: "a", items: [{ type: "clock" }, { type: "date" }] },
-                      { id: "b", items: [{ type: "network" }, { type: "volume" }, { type: "battery" }] },
-                      { id: "c", items: [{ type: "workspace" }] }]
-        const kept = B.withoutTypes(zone, ["clock", "date", "network", "volume", "battery"])
-        T.eq(kept.map(pill => [pill.id, pill.items.map(item => item.type)]), [["c", ["workspace"]]],
-             "a pill of nothing but repeated readouts goes, the workspaces stay")
-        T.eq(B.withoutTypes(zone, ["date"]).map(pill => pill.items.map(item => item.type)),
-             [["clock"], ["network", "volume", "battery"], ["workspace"]], "a pill that keeps an item stays, without the rest")
-        T.ok(B.withoutTypes(zone, []) === zone, "nothing to leave out: the very list")
-        T.eq([B.withoutTypes(null, ["clock"]), B.withoutTypes([{ id: "x" }], ["clock"])], [[], []], "no list, or a pill without items")
-        T.eq(zone[0].items.length, 2, "and the layout's own pills are not touched")
         T.finish("BarTest")
     }
 }

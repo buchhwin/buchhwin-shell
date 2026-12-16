@@ -32,10 +32,6 @@ Singleton {
     property string unreadableReason: ""
     // A write that fails says so once a start.
     property bool saveFailedWarned: false
-    // Settings > Dock's Undo of a preset (applyDockPreset), the one undo
-    // there is since the layout editor went (round 26): the dock's steps,
-    // JSON strings, newest last.
-    property var undoStack: []
     // The profiles, the user's list.
     readonly property var profileNames: Logic.profileNames(config)
     readonly property string activeProfile: config.activeProfile || Logic.DEFAULT_PROFILE
@@ -55,21 +51,19 @@ Singleton {
     // ---- the dock's zones and pins -------------------------------------------
     // The dock (shell/dock/Dock.qml) is laid out as the pill bar was - zones
     // of pills of widgets - and lives outside the desktop like the notch: one dock in
-    // use, kept in a profile's state. Its options are settings (dock.*). The
-    // zones are a preset's (Settings > Dock); the pins are the user's. (The
-    // layout editor arranged the zones until round 26.)
+    // use, kept in a profile's state. Its options are settings (dock.*). It
+    // holds the apps alone since the taskbar went (16.12.); the pins are the
+    // user's.
     readonly property var dockLayout: config.dock || Logic.defaultDock()
-    // False, with no undo step and no write, when the operation changed
-    // nothing: a pin refused (the limit, an id no entry can have), a drag
-    // dropped where it started. Every such call used to leave an empty step
-    // behind and rewrite layout.json.
+    // False, with no write, when the operation changed nothing: a pin
+    // refused (the limit, an id no entry can have), a drag dropped where it
+    // started.
     function changeDockLayout(operation) {
         if (readOnly) return false
         const args = Array.prototype.slice.call(arguments, 1)
         const before = Logic.copyDock(dockLayout)
         const after = Logic.copyDock(operation.apply(null, [Logic.copyDock(dockLayout)].concat(args)))
         if (JSON.stringify(after) === JSON.stringify(before)) return false
-        beginChange()
         setDock(after)
         save()
         return true
@@ -85,43 +79,8 @@ Singleton {
     // dockPinName): a menu offers "Pin to dock" switched off for one it would
     // refuse, rather than a row that does nothing.
     function dockPinnable(pin) { return Logic.dockPinName(pin).length > 0 }
-    readonly property bool dockHasStart: Logic.dockHasType(dockLayout, "start")
     readonly property int dockPinLimit: Logic.DOCK_PIN_LIMIT
     readonly property bool dockPinsFull: (dockLayout.pins || []).length >= Logic.DOCK_PIN_LIMIT
-
-    // ---- dock presets -----------------------------------------------------
-    // A whole dock at once: its layout and the options that shape it
-    // (LayoutLogic.DOCK_PRESET_OPTIONS). The user's own pins stay; a preset's
-    // pins only replace the defaults (LayoutLogic.dockFromPreset). Files in
-    // config/dock-presets/, in the picker's order: the taskbar first, then
-    // the dock as it was before there were presets.
-    //
-    // Applying one is a single undo step, the layout and the settings
-    // together: the dock options it changes go into the step as they were
-    // (beginChange's `settings`). `enable` switches the dock on in the same
-    // step (Settings > Dock's cards: choosing a dock is asking for one), and
-    // dock.enabled is in the step either way, so undoing a preset that was
-    // switched on beside it switches it off.
-    readonly property var builtinDockPresetNames: ["taskbar", "dock"]
-    property var builtinDockPresets: []
-    function dockPreset(id) {
-        for (const preset of builtinDockPresets) if (preset.id === id) return preset
-        return null
-    }
-    function applyDockPreset(id, enable) {
-        const preset = dockPreset(id)
-        if (!preset || readOnly) return false
-        const before = { "dock.enabled": SettingsService.value("dock.enabled") }
-        for (const key of Logic.DOCK_PRESET_OPTIONS) before["dock." + key] = SettingsService.value("dock." + key)
-        beginChange(before)
-        setDock(Logic.dockFromPreset(dockLayout, preset.layout))
-        const values = {}
-        for (const key of Object.keys(preset.options)) values["dock." + key] = preset.options[key]
-        if (enable === true) values["dock.enabled"] = true
-        if (Object.keys(values).length) SettingsService.setAll(values)
-        save()
-        return true
-    }
 
     // ---- the notch ----------------------------------------------------------
     // The notch's strip: what the closed notch shows, in its order. Outside
@@ -371,35 +330,6 @@ Singleton {
     property string pendingBackup: ""
     Timer { id: backupTimer; interval: 0; onTriggered: backupFile.setText(root.pendingBackup) }
 
-    // ---- undo: the dock's steps -----------------------------------------
-    // A step before a change to the dock (a preset, a pin): the dock as it
-    // is now, and `settings` this step's change alone takes along, by path,
-    // as they were before it (applyDockPreset). The one Undo is Settings >
-    // Dock's, offered while the preset's step is still the newest. Until
-    // round 26 every edit of the layout editor took a step - widgets, the
-    // notch and its options, the panels, the profiles - and Ctrl+Z in the
-    // editor took them back.
-    function beginChange(settings) {
-        if (readOnly) return
-        const step = { dock: config.dock }
-        if (settings && Object.keys(settings).length) step.settings = settings
-        const next = undoStack.slice()
-        next.push(JSON.stringify(step))
-        if (next.length > 30) next.shift()
-        undoStack = next
-    }
-
-    function undo() {
-        if (!undoStack.length || readOnly) return
-        const next = undoStack.slice()
-        const step = JSON.parse(next.pop())
-        setDock(step.dock || Logic.defaultDock())
-        const restored = Logic.undoSettings(step)
-        if (Object.keys(restored).length) SettingsService.setAll(restored)
-        undoStack = next
-        save()
-    }
-
     // ---- profiles ------------------------------------------------------------
 
     // Where a setting path is kept, as a settings row or section says it
@@ -501,10 +431,6 @@ Singleton {
         // backup-<day>. Its copy is of the files this switch has written,
         // which loses nothing: the profile left is in it, with its state.
         if (!shipped) backupToday()
-        // An undo step from the profile left would put its dock back under
-        // the settings of this one, and the next switch would store that mix
-        // as its state. Undo starts again in every profile.
-        undoStack = []
         next.activeProfile = name
         if (!stored && !shipped) {
             next.profiles = Object.assign({}, next.profiles)
@@ -743,8 +669,8 @@ Singleton {
     }
 
     // ---- built-in profiles ---------------------------------------------------
-    // Profiles the repository ships, read from config/builtin-profiles/<id>/
-    // the way the dock presets are read from config/dock-presets/. Each one
+    // Profiles the repository ships, read from config/builtin-profiles/<id>/.
+    // Each one
     // is always in the layout file (added once it has loaded), cannot be
     // removed, and resets to what it shipped with. "default" is the Default
     // profile every layout has (adopted, see LayoutLogic.addBuiltinProfiles),
@@ -872,10 +798,6 @@ Singleton {
         setBuiltinError(id, "")
         if (!data || readOnly) return
         if (activeProfile !== forProfile) return
-        // The dock's undo steps go: entering a profile is not an edit
-        // (setActiveProfile starts undo again too), and a step from before
-        // the apply would put the old dock back under the shipped settings.
-        undoStack = []
         // The settings this shell knows, in one write.
         const values = knownValues(profileLeaves(data.settings))
         // The cursor theme only where it is installed (profile-apply.py
@@ -985,29 +907,7 @@ Singleton {
         onSaved: Quickshell.execDetached(["chmod", "600", "--", path])
     }
 
-    // The dock's presets (config/dock-presets/), read like the profiles.
-    Instantiator {
-        model: root.builtinDockPresetNames
-        delegate: FileView {
-            required property string modelData
-            path: Quickshell.shellPath("config/dock-presets/" + modelData + ".json")
-            printErrors: false
-            onLoaded: {
-                try {
-                    const preset = Logic.sanitizeDockPreset(JSON.parse(text()))
-                    if (!preset) return
-                    preset.id = modelData
-                    const order = root.builtinDockPresetNames
-                    root.builtinDockPresets = root.builtinDockPresets.filter(item => item.id !== modelData)
-                        .concat([preset]).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-                } catch (error) {
-                    console.warn("buchhwin-shell: dock preset unreadable:", modelData, error)
-                }
-            }
-        }
-    }
-
-    // The shipped profiles, read once like the dock presets above. Added to
+    // The shipped profiles, read once. Added to
     // the layout as soon as both this and the layout file are in, whichever
     // comes last. A missing one (a profile not exported yet) is read too, as
     // nothing: the state of the profile in use is settled only once every

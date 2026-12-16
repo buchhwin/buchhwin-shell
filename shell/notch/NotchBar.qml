@@ -338,10 +338,10 @@ Variants {
         // Built with the window and kept with it (made anew it cost ~100 ms
         // of CPU at every SUPER+R); not drawn while the band is in. Measured
         // first, so the halves spring out to its width.
-        // Fixed: the types the notch's strip does not show already, nor a
-        // taskbar beside it (NotchLogic.barTypes). Each side's content stands
+        // Fixed: the types the notch's strip does not show already
+        // (NotchLogic.barTypes). Each side's content stands
         // in the middle of its half, as the strip pads its lighter side.
-        readonly property var takenTypes: NotchService.collapsedTypes.concat(NotchService.dockDuplicatesOn(screenName))
+        readonly property var takenTypes: NotchService.collapsedTypes
         function itemsOf(side) {
             return Logic.barTypes(side, takenTypes).map(type => ({ type: type, display: Logic.barDisplay(type) }))
         }

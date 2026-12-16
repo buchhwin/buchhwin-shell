@@ -5,7 +5,7 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // How the notch shows and opens, on the Bar & notch page: its visibility,
-// what opens it, where panels open, the strip beside a taskbar and its size.
+// what opens it, where panels open and the strip's size.
 // A plain setting each; until round 26 each change was a layout undo step,
 // for the editor that showed these rows too.
 ColumnLayout {
@@ -50,24 +50,6 @@ ColumnLayout {
             current: SettingsService.value("notch.panelOrigin")
             options: [{ value: "below", label: "Below" }, { value: "notch", label: "Out of the notch" }]
             onSelected: value => root.set("panelOrigin", value)
-        }
-    }
-    // A taskbar along the whole edge of a screen, always shown, already
-    // holds the clock and the status glyphs; "Hide" leaves them out of that
-    // screen's strip and its bar (notch.dockDuplicates, NotchLogic.dockDuplicates;
-    // the bar through BarLogic.withoutTypes). Shown only while there is
-    // such a taskbar, as the Dock page shows "Start button" only with a start
-    // button: without one Keep and Hide made no difference.
-    SettingRow {
-        Layout.fillWidth: true
-        visible: DockService.enabled && DockService.span === "full" && DockService.visibility === "always"
-        label: "Beside a taskbar"
-        hint: "Leave out the clock and status icons a full taskbar on the same screen shows"
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: NotchService.dockDuplicates
-            options: [{ value: "keep", label: "Keep" }, { value: "hide", label: "Hide" }]
-            onSelected: value => root.set("dockDuplicates", value)
         }
     }
     // Steps, like a cursor's size: the whole strip larger or smaller.

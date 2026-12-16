@@ -71,7 +71,7 @@ check(len(global_settings) > 5, "ProfileLogic.GLOBAL_SETTINGS is found: %r" % gl
 for entry in global_settings:
     check(module.dropped(entry) and module.dropped(entry + ".leaf"),
           "the export drops %s (and what is under it), as ProfileLogic.GLOBAL_SETTINGS does" % entry)
-check(not module.dropped("displayX") and not module.dropped("notch.dockDuplicates"), "a group is matched whole")
+check(not module.dropped("displayX") and not module.dropped("notch.hoverMode"), "a group is matched whole")
 check(js_list("DESKTOP_KEYS", ROOT / "services" / "LayoutLogic.js") == list(module.DESKTOP),
       "the desktop's fields are LayoutLogic.DESKTOP_KEYS")
 migrations = (ROOT / "config" / "migrations" / "Migrations.js").read_text(encoding="utf-8")
@@ -179,10 +179,10 @@ with tempfile.TemporaryDirectory() as temp:
           "as it is set: taken from the wallpaper, it would be another machine's first image's")
     check(profile["settings"]["input"] == {"repeatRate": 30},
           "the keyboard layout and the pointer are this machine's, the repeat rate is not")
-    launcher = profile["settings"]["launcher"]
+    launcher = profile["settings"].get("launcher") or {}
     check("searchUrl" not in launcher and "searchEngine" not in launcher,
           "an old custom search address and its engine are not shipped (round 26 took them out)")
-    check(launcher.get("pinned") == "org.kde.dolphin.desktop,firefox.desktop", "the launcher's pins are a profile's")
+    check("pinned" not in launcher, "nor the launcher's pins, which went with the start menu (16.12.)")
     check(not {"autostart", "clipboard", "updates", "drives"} & set(profile["settings"]),
           "what the login starts, the clipboard history, updates and drives are this machine's")
     check("terminal" not in profile["settings"],
@@ -255,17 +255,17 @@ with tempfile.TemporaryDirectory() as temp:
     # not exported at all.
     error = refused("weather.unit", "someone@example.org", "email")
     check("e-mail" in error, "an e-mail address in a field is named: %r" % error)
-    error = refused("launcher.pinned", "/home/someone/bin/tool.desktop", "home")
+    error = refused("weather.unit", "/home/someone/bin/tool.desktop", "home")
     check("/home/<user>" in error, "another user's /home path in a field is named: %r" % error)
     error = refused("weather.unit", "12.345, 67.890", "coordinate")
     check("coordinate" in error, "a coordinate pair in a field is named: %r" % error)
     # Put together from pieces, so this file passes the suite's own check.
-    error = refused("launcher.pinned", "lat=12." + "345&lon=67." + "890", "coordinate-keys")
+    error = refused("weather.unit", "lat=12." + "345&lon=67." + "890", "coordinate-keys")
     check("coordinate" in error, "a coordinate under a lat/lon key is named: %r" % error)
-    error = refused("launcher.pinned", str(home / "bin" / "x.desktop"), "own-home")
+    error = refused("weather.unit", str(home / "bin" / "x.desktop"), "own-home")
     check(str(home) in error or "/home" in error or "path under" in error,
           "a path under the home directory outside the known path fields is named: %r" % error)
-    error = refused("launcher.pinned", "firefox.desktop,Citrix_subscribed_XenApp 7.x.RDS-Example $S1-2", "citrix")
+    error = refused("weather.unit", "firefox.desktop,Citrix_subscribed_XenApp 7.x.RDS-Example $S1-2", "citrix")
     check("Citrix" in error, "a Citrix app's id, which names the employer's farm, is named: %r" % error)
 
     # ---- a profile that is not in use: its own state -----------------------------

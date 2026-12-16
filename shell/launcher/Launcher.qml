@@ -88,7 +88,6 @@ ShellPanel {
         else if (event.key === Qt.Key_End && ctrl) root.selectedIndex = Math.max(0, root.results.length - 1)
         else if (event.key === Qt.Key_Tab) root.cycleMode(1)
         else if (event.key === Qt.Key_Backtab) root.cycleMode(-1)
-        else if (event.key === Qt.Key_P && ctrl) root.togglePin()
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.run(ctrl)
         else event.accepted = false
     }
@@ -103,19 +102,6 @@ ShellPanel {
         const index = Math.max(0, list.findIndex(item => item.name === category))
         category = list[(index + step + list.length) % list.length].name
         selectedIndex = 0
-    }
-
-    function togglePin() {
-        const entry = results[selectedIndex]
-        if (entry && entry.appId) pin(entry.appId)
-    }
-
-    // Pinning one more than the limit is refused (Pinned.toggle). The
-    // arranged style's result rows said so for a moment; the list marks a
-    // pinned app only (round 26).
-    function pin(appId) {
-        if (!appId || LauncherService.pinRefused(appId)) return
-        LauncherService.togglePin(appId)
     }
 
     function cycleMode(step) {

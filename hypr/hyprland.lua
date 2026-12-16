@@ -358,9 +358,6 @@ hl.bind(keyFor("SUPER + M"), shell("powerMenu toggle"), { description = "Session
 hl.bind(keyFor("SUPER + W"), shell("overview toggle"), { description = "Overview" })
 hl.bind(keyFor("SUPER + SHIFT + W"), shell("wallpaperPicker toggle"), { description = "Wallpaper picker" })
 hl.bind(keyFor("SUPER + SHIFT + D"), shell("dock toggle"), { description = "Dock" })
--- The start menu, only while the dock has a start button (the taskbar): what a
--- click on it opens, out of it. Anywhere else the key does nothing.
-hl.bind(keyFor("SUPER + SPACE"), shell("startMenu key"), { description = "Start menu" })
 hl.bind(keyFor("SUPER + SHIFT + C"), shell("colorPicker pick"), { description = "Pick a color off the screen" })
 -- Alt+Tab switcher: releasing Alt focuses the selection (transparent, so apps
 -- still see the release; a confirm without an open switcher does nothing).
@@ -689,7 +686,7 @@ hl.layer_rule({ name = "buchhwin-notch-drag-noblur", match = { namespace = "^(bu
 -- round 26 the desktop widgets' own windows, which showed and hid by
 -- mapping). One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|startMenu|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|profilePopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
 -- exactly "wfica") on a workspace of its choosing, such as 1 while the
 -- session sits on 2, which looks like a hung session. Floating, centred and

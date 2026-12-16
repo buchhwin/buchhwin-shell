@@ -239,8 +239,7 @@
       "bodyRadius": 11,
       "size": "default",
       "bodyPadding": 16,
-      "shape": "pill",
-      "dockDuplicates": "keep"
+      "shape": "pill"
     },
     "workspaces": {
       "mode": "open",
@@ -272,7 +271,6 @@
     "launcher": {
       "fileSearch": true,
       "searchEngine": "duckduckgo",
-      "pinned": "",
       "windows": true,
       "codeFolders": true,
       "recentFiles": true,
@@ -284,13 +282,10 @@
       "opacity": 0.6,
       "visibility": "hidden",
       "position": "bottom",
-      "span": "fit",
       "shape": "floating",
       "iconSize": 48,
-      "margin": 8,
       "showRunning": true,
       "runningOn": "all",
-      "activeClick": "cycle",
       "previews": true
     },
     "lock": {

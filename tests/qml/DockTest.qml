@@ -30,7 +30,6 @@ ShellRoot {
         T.eq(D.optionValue("iconSize", "48"), 48, "an icon size")
         T.eq(D.optionValue("iconSize", "50"), null, "a size that is not offered")
         T.eq(D.optionValue("iconSize", "48.0"), null, "only whole numbers")
-        T.eq(D.optionValue("margin", "16"), 16, "a margin")
         T.eq([D.optionValue("opacity", "0.5"), D.optionValue("opacity", "-1"), D.optionValue("opacity", "1.5"), D.optionValue("opacity", "")],
              [0.5, -1, null, null], "the dock's own opacity, or -1 for the panels'")
         T.eq(D.optionValue("enabled", "true"), true, "a switch on")

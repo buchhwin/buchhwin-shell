@@ -287,11 +287,6 @@ Singleton {
     readonly property color scrimFaint: Qt.rgba(0, 0, 0, dark ? 0.08 : 0.05)
     // Text directly on a dark scrim, in both themes.
     readonly property color scrimText: "#f5f6f8"
-    // Soft halo behind a glyph drawn straight on the wallpaper (the Saturn;
-    // until round 26 the minimal desktop widgets too): dark behind light
-    // text, light behind the dark text of light panels (a dark shadow there
-    // only smudged the glyphs). It follows the ink, so the panels' side.
-    readonly property color textHalo: surfaceDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(1, 1, 1, 0.75)
 
     // Pill bar capsules: near-black on dark panels like the mockup, light glass otherwise.
     // The panel colour replaces them when one is chosen. `pill` itself serves
@@ -313,36 +308,6 @@ Singleton {
     readonly property color pillBorder: surfaceDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.12)
     // The dock's outline: fainter than a panel's - the dock stays on screen,
     // and a full panel border read as a frame around the apps.
-    // The fastfetch Saturn (the start button, the start menu's header), in
-    // the colours `ff` gives it in the session: the planet in the accent, the
-    // ring in the accent mixed half with white - which is exactly the pale
-    // blue of the shipped logo's second colour (#5fafff → #afd7ff). On a light
-    // panel the planet is the accent as text and the ring that pale mix
-    // darkened until it is a mark that reads (3:1).
-    //
-    // The two keep `saturnSeparation` apart, or at the menu's small letters
-    // they run into one mass: the teal's half-white ring was 1.25:1 from its
-    // planet. On a dark panel the ring takes more white
-    // until it stands that far off (the logo's own blue already does, and
-    // stays #afd7ff); on a light one the planet is darkened past its 4.5:1
-    // until it stands that far below the ring.
-    readonly property real saturnSeparation: 1.5
-    readonly property color saturnRingMix: Qt.tint(accent, Qt.rgba(1, 1, 1, 0.5)) // style: ff's own mix, half white
-    readonly property color saturnRingLight: Contrast.readable(String(saturnRingMix), String(contrastBase), Contrast.LARGE_RATIO)
-    readonly property color saturnPlanet: surfaceDark ? accentLine
-        : Contrast.readable(String(accent), String(contrastBase),
-            Math.max(Contrast.TEXT_RATIO, Contrast.contrast(String(saturnRingLight), String(contrastBase)) * saturnSeparation))
-    readonly property color saturnRing: surfaceDark ? ringApart(String(accent), String(saturnPlanet)) : saturnRingLight
-    // The accent mixed with white from ff's half upwards, in steps of a
-    // twentieth, until it stands `saturnSeparation` off `planet`; white when
-    // nothing short of it does.
-    function ringApart(accentHex, planet) {
-        for (let step = 10; step <= 20; ++step) {
-            const ring = Contrast.over("#ffffff", step / 20, accentHex)
-            if (Contrast.contrast(ring, planet) >= saturnSeparation) return ring
-        }
-        return "#ffffff"
-    }
     readonly property color dockBorder: borderInner
     // Bar style "bar": item hover highlight and the line between item groups.
     readonly property color barItemHover: surfaceDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06)

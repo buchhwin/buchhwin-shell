@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import qs.theme
 import qs.services
@@ -9,8 +8,6 @@ import "../../services/LayoutLogic.js" as L
 import "../../services/dock/RevealLogic.js" as R
 
 ShellRoot {
-    FileView { id: taskbarFile; path: Qt.resolvedUrl("../../config/dock-presets/taskbar.json").toString().replace("file://", ""); blockLoading: true }
-
     Component.onCompleted: {
         const at = (h, m) => new Date(2026, 8, 17, h, m || 0)
         const now = at(14, 30)
@@ -336,36 +333,6 @@ ShellRoot {
         T.eq(N.optionNumber("bodyPadding", "49"), null, "and one outside it")
         T.eq(N.optionNumber("reserve", "1"), null, "a key that takes no number")
         T.eq(N.delay(N.optionNumber("openDelay", "1000"), N.OPEN_DELAY), 1000, "what is stored is what the notch uses")
-
-        // ---- beside a taskbar (notch.dockDuplicates) -----------------------
-        T.eq([N.dockDuplicates("hide"), N.dockDuplicates("keep"), N.dockDuplicates(undefined), N.dockDuplicates("x")],
-             ["hide", "keep", "keep", "keep"], "keep unless told to hide")
-        // The real Taskbar preset's layout and a strip as Island had it.
-        const taskbar = JSON.parse(taskbarFile.text())
-        const held = N.DOCK_READOUTS.filter(type => L.dockHasType(taskbar.layout, type))
-        T.eq(held, ["clock", "date", "network", "volume", "battery", "notificationIndicator"],
-             "the Taskbar holds the clock, the date, the status glyphs and the bell")
-        const bar = { enabled: true, span: taskbar.options.span, visibility: taskbar.options.visibility, screens: ["eDP-1"] }
-        const islandStrip = L.notchItems(L.sanitizeNotch({ collapsed: ["workspace", "clock", "network", "battery"]
-            .map(type => ({ id: type, items: [{ type: type }] })) }), "collapsed")
-        const stripLeft = types => N.withoutTypes(islandStrip, types).map(item => item.type)
-        T.eq(stripLeft(N.dockDuplicateTypes("hide", bar, held, "eDP-1")), ["workspace"],
-             "hidden: Island's strip keeps its workspaces, the time, Wi-Fi and the battery go")
-        T.eq(stripLeft(N.dockDuplicateTypes("keep", bar, held, "eDP-1")), ["workspace", "clock", "network", "battery"],
-             "kept by default")
-        T.eq(N.dockDuplicateTypes("hide", bar, held, "DP-8"), [], "a screen without the taskbar keeps its strip")
-        T.eq(N.dockDuplicateTypes("hide", bar, held, ""), [], "a strip that names no screen keeps everything")
-        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { enabled: false }), held, "eDP-1"), [],
-             "a dock that is off shows nothing twice")
-        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { span: "fit" }), held, "eDP-1"), [],
-             "nor does a dock that only fits its apps")
-        T.eq(N.dockDuplicateTypes("hide", Object.assign({}, bar, { visibility: "intellihide" }), held, "eDP-1"), [],
-             "nor one that hides: the strip would be the only readout most of the time")
-        T.eq(N.dockDuplicateTypes("hide", bar, ["apps", "start", "clock"], "eDP-1"), ["clock"],
-             "only readouts count")
-        T.eq(N.dockDuplicateTypes("hide", null, held, "eDP-1"), [], "no dock at all")
-        T.ok(N.withoutTypes(islandStrip, []) === islandStrip, "nothing to leave out: the very list")
-        T.eq(N.withoutTypes(null, ["clock"]), [], "no list")
 
         // ---- what the strip draws ------------------------------------------
         // A widget with nothing to say is left out, as the band leaves it

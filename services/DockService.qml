@@ -27,8 +27,7 @@ import "overview/OverviewLogic.js" as Overview
 // always or edge-only: no reads at all.
 //
 // Minimized windows (services/MinimizeService.qml) stay on the dock with
-// their app, a hollow dot each; a click or the menu brings one back, and the
-// Taskbar preset's click on the app in front minimizes it (`activeClick`). A
+// their app, a hollow dot each; a click or the menu brings one back. A
 // Citrix session belongs to the subscribed desktop its title names
 // (DockLogic.citrixEntryFor). Off until Settings > Dock turns them on:
 // previews of an app's windows under the pointer (shell/dock/DockPreview.qml).
@@ -41,18 +40,14 @@ Singleton {
     readonly property bool enabled: SettingsService.value("dock.enabled") === true
     readonly property string visibility: SettingsService.value("dock.visibility")
     readonly property string position: SettingsService.value("dock.position")
-    readonly property string span: SettingsService.value("dock.span")
     readonly property int iconSize: SettingsService.value("dock.iconSize")
     // On the edge (dock.shape "attached"): no margin, the notch's shape.
     readonly property bool attached: SettingsService.value("dock.shape") === "attached"
-    readonly property int margin: attached ? 0 : SettingsService.value("dock.margin")
+    readonly property int margin: attached ? 0 : Metrics.dockMargin
     readonly property bool showRunning: SettingsService.value("dock.showRunning") !== false
     // Each dock's running apps are its own screen's (DockLogic.RUNNING_ON),
     // or those of every screen.
     readonly property bool perScreen: SettingsService.value("dock.runningOn") === "screen"
-    // A click on the app in front: its next window, or minimize it (the
-    // Taskbar preset's; DockLogic.clickPlan).
-    readonly property string activeClick: SettingsService.value("dock.activeClick") === "minimize" ? "minimize" : "cycle"
     // Off until Settings > Dock turns them on: the windows' previews under
     // the pointer (dock/PreviewLogic.js).
     readonly property bool previewsOn: enabled && SettingsService.value("dock.previews") === true
@@ -819,10 +814,6 @@ Singleton {
         if (PanelService.active === "dockMenu") PanelService.close("dockMenu")
         return MinimizeService.restore(address, true, held ? Animations.overviewDispatchDelay : 0)
     }
-    function minimizeWindow(address) {
-        endKeyboard()
-        return MinimizeService.minimize(address)
-    }
     // All of an app's windows that are not minimized, or all that are (the
     // menu's two rows) - those on `name` when the docks show their own
     // screen's. Restored, the one used last ends in front.
@@ -846,16 +837,14 @@ Singleton {
 
     // A click: start it, its window to the front, or the next of its windows -
     // of those on `name` when the docks show their own screen's.
-    // A window minimized comes back, and with dock.activeClick "minimize" the
-    // app in front is minimized (DockLogic.clickPlan).
+    // A window minimized comes back (DockLogic.clickPlan).
     function activate(key, name) {
         const item = itemFor(key, name)
         if (!item) return false
-        const target = Logic.clickPlan(item, activeAddress, mru, activeClick)
+        const target = Logic.clickPlan(item, activeAddress, mru)
         if (target.action === "launch") return launch(item)
         if (target.action === "focus") focusWindow(target.address)
         else if (target.action === "restore") return restoreWindow(target.address)
-        else if (target.action === "minimize") return minimizeWindow(target.address)
         else endKeyboard()
         return target.action !== "none"
     }
@@ -997,7 +986,7 @@ Singleton {
     // For `dock get`: counts and flags, never a name or a title.
     function describe() {
         return JSON.stringify({
-            enabled: enabled, visibility: visibility, position: position, span: span, iconSize: iconSize, margin: margin,
+            enabled: enabled, visibility: visibility, position: position, iconSize: iconSize, margin: margin,
             screens: screens.length, items: items.length, pinned: pinnedCount, running: runningCount,
             windows: windows.length, shown: screens.filter(screen => shownOn[screen.name] === true).length,
             covered: screens.filter(screen => covered(screen.name)).length, polling: polling,
@@ -1005,7 +994,7 @@ Singleton {
             menuOpen: PanelService.active === "dockMenu", dragging: dragKey.length > 0,
             perScreen: perScreen, keyOnItem: keyItemType.length > 0,
             minimized: windows.filter(window => Minimize.isParked(window.workspaceName)).length,
-            activeClick: activeClick, previews: previewsOn, previewOpen: previewShown
+            previews: previewsOn, previewOpen: previewShown
         })
     }
     // The apps' places on the screens, for tests: by index, screen-local,

@@ -37,7 +37,7 @@ var titleGroups = {
     "Terminal": "apps", "Web browser": "apps", "File manager": "apps",
     "Launcher": "panels", "Control center": "panels", "Settings": "panels", "Notification center": "panels",
     "Emoji picker": "panels", "Wallpaper picker": "panels", "Profiles": "panels", "Dock": "panels",
-    "Start menu": "panels", "Display switcher": "panels",
+    "Display switcher": "panels",
     "All keyboard shortcuts": "panels", "Pick a color off the screen": "panels",
     "Next profile": "workspaces",
     "Dashboard": "panels", "Session menu": "panels", "Overview": "panels", "Clipboard history": "panels",
@@ -61,9 +61,8 @@ var titleGroups = {
     "Push to talk (hold)": "system"
 }
 
-// The shell actions that are no panel, by what they do: a custom shortcut's
-// title (shellTitle) and the conf dialect's rows (describeExec), which carry
-// no description.
+// The shell actions that are no panel, by what they do: the conf dialect's
+// rows (describeExec), which carry no description.
 var actionTitles = {
     "workspaces next": "Next workspace", "workspaces previous": "Previous workspace",
     "workspaces moveNext": "Move window to the next workspace",
@@ -80,7 +79,7 @@ var panelTitles = {
     launcher: "Launcher", controlCenter: "Control center", settings: "Settings", notifications: "Notification center",
     dashboard: "Dashboard", powerMenu: "Session menu", overview: "Overview", clipboard: "Clipboard history",
     emoji: "Emoji picker", wallpaperPicker: "Wallpaper picker",
-    profile: "Profiles", shortcuts: "All keyboard shortcuts", dock: "Dock", startMenu: "Start menu", displays: "Display switcher"
+    profile: "Profiles", shortcuts: "All keyboard shortcuts", dock: "Dock", displays: "Display switcher"
 }
 
 var keyLabels = {
@@ -464,34 +463,17 @@ function validAppId(id) {
     return typeof id === "string" && /^[^\x00-\x1f\x7f;\/-][^\x00-\x1f\x7f;\/]{0,254}$/.test(id)
 }
 
-// { mods, key, app }, { mods, key, shell } (a shell action from
-// ShellShortcuts.BINDABLE: "startMenu key") or { mods, key, command }. A
-// shortcut stored as "startMenu toggle" (offered for a few hours once)
-// is read as the key's action.
+// { mods, key, app } or { mods, key, command }. A shell action
+// ({ mods, key, shell }: the start menu's key, until it went with the
+// taskbar, 16.12.) is read as nothing.
 function normalizeEntry(item) {
     if (!item || typeof item !== "object" || !Array.isArray(item.mods)) return null
     const mods = modifiers.map(mod => mod.name).filter(name => item.mods.map(mod => String(mod).toUpperCase()).indexOf(name) >= 0)
     if (item.mods.length !== mods.length || comboError(mods, item.key)) return null
     const key = String(item.key)
     if (typeof item.app === "string" && validAppId(item.app)) return { mods: mods, key: key, app: item.app }
-    const shell = item.shell === "startMenu toggle" ? "startMenu key" : item.shell
-    if (typeof shell === "string" && Shell.bindable(shell)) return { mods: mods, key: key, shell: shell }
     if (typeof item.command === "string" && !commandError(item.command)) return { mods: mods, key: key, command: item.command.trim() }
     return null
-}
-
-// What a shell action is called on the sheet and in the list: the panel it
-// opens ("startMenu key" is "Start menu"), or what it does ("citrix span").
-function shellTitle(action) {
-    const text = String(action || "").trim().split(/\s+/).join(" ")
-    if (Object.prototype.hasOwnProperty.call(actionTitles, text)) return actionTitles[text]
-    const target = text.split(" ")[0]
-    return Object.prototype.hasOwnProperty.call(panelTitles, target) ? panelTitles[target] : String(action || "")
-}
-
-// The shell actions Settings > Shortcuts offers, as { value, label }.
-function shellActions() {
-    return Shell.BINDABLE.map(action => ({ value: action, label: shellTitle(action) }))
 }
 
 function parseStore(text) {
@@ -523,7 +505,7 @@ function storeReadIsNews(loaded, text, written) {
 }
 
 function entryLabel(entry) {
-    return entry.app ? entry.app : entry.shell ? shellTitle(entry.shell) : entry.command
+    return entry.app ? entry.app : entry.command
 }
 
 function comboOf(entry) {
@@ -557,34 +539,13 @@ function commandLine(context) {
 // was a bare `gtk-launch ID`, past all three. Only an id the desktop entries
 // do not know (yet) keeps gtk-launch, in launch-app.sh's unit.
 // `start`: { app (the DesktopEntry, or null), overrides (LauncherService.
-// appOverrides), script (name -> path in scripts/) }. A shell action runs no
-// command (globalBind); this names what its bind sends.
+// appOverrides), script (name -> path in scripts/) }.
 function commandFor(entry, start) {
     const how = start || {}
-    if (entry.shell) return "global " + Shell.shortcutName(entry.shell)
     if (!entry.app) return entry.command
     const script = typeof how.script === "function" ? how.script : name => name
     const context = how.app ? Launch.launchContext(how.app, how.overrides || {}, script) : null
     return commandLine(context || { command: [script("launch-app.sh"), entry.app, "gtk-launch", entry.app] })
-}
-
-// A shell action's bind: the global shortcut itself, the way hypr/
-// hyprland.lua's `shell("…")` binds send theirs - pressed and released like
-// any key, so the shell acts on the press. Not `exec hyprctl dispatch
-// global`: a dispatch from outside sends only one of the two, and which one
-// is Hyprland's to say. { legacy, legacyEmpty, lua } for HyprCompat, checked
-// by HyprCommands' own rules.
-function globalBind(entry) {
-    const combo = Hypr.bindCombo(entry.mods, entry.key)
-    const name = Shell.shortcutName(entry.shell)
-    const label = descriptionFor(entry)
-    if (!Shell.bindable(entry.shell) || /[,;#$\x00-\x1f]/.test(label)) throw new Error("invalid shell shortcut")
-    return {
-        legacy: "keyword bindd " + combo.mods.join(" ") + "," + combo.key + "," + label + ",global," + name,
-        legacyEmpty: [],
-        lua: "hl.bind(" + Hypr.luaString(combo.mods.concat([combo.key]).join(" + ")) + ", hl.dsp.global(" + Hypr.luaString(name)
-            + "), { description = " + Hypr.luaString(label) + " })"
-    }
 }
 
 // Bind description; the prefix marks the shell's own binds. Hyprlang

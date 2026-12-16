@@ -11,12 +11,10 @@
 // decide.
 
 var POSITIONS = ["bottom", "left", "right"]
-var SPANS = ["fit", "full"]
 // "attached": on the edge, shaped like the notch (shell/dock/Dock.qml).
 var SHAPES = ["floating", "attached"]
 var VISIBILITY = ["always", "intellihide", "hidden"]
 var ICON_SIZES = [40, 48, 56, 64]
-var MARGINS = [0, 4, 8, 16]
 // Dots under an app: one per window, up to this many.
 var MAX_DOTS = 3
 // The smallest an icon is fitted down to when the edge runs out of room.
@@ -39,10 +37,6 @@ var COVER_EVENTS = ["openwindow", "closewindow", "movewindow", "movewindowv2", "
 // on each dock those with a window on its own screen (`dock.runningOn`). The
 // pins are on every dock either way.
 var RUNNING_ON = ["all", "screen"]
-// What a click on the app in front does (`dock.activeClick`): its next window,
-// as the dock always did, or minimize it, as a Windows or KDE taskbar does -
-// the Taskbar preset's.
-var ACTIVE_CLICK = ["cycle", "minimize"]
 
 function lower(text) { return String(text || "").toLowerCase() }
 
@@ -76,12 +70,9 @@ function optionValue(key, value) {
         return text === "true" ? true : text === "false" ? false : null
     case "visibility": return VISIBILITY.indexOf(text) >= 0 ? text : null
     case "position": return POSITIONS.indexOf(text) >= 0 ? text : null
-    case "span": return SPANS.indexOf(text) >= 0 ? text : null
     case "shape": return SHAPES.indexOf(text) >= 0 ? text : null
     case "runningOn": return RUNNING_ON.indexOf(text) >= 0 ? text : null
-    case "activeClick": return ACTIVE_CLICK.indexOf(text) >= 0 ? text : null
     case "iconSize": return ICON_SIZES.indexOf(Number(text)) >= 0 && /^\d+$/.test(text) ? Number(text) : null
-    case "margin": return MARGINS.indexOf(Number(text)) >= 0 && /^\d+$/.test(text) ? Number(text) : null
     // The dock's own opacity 0-1, or -1 to follow the panels.
     case "opacity": return text.length && (Number(text) === -1 || (Number(text) >= 0 && Number(text) <= 1)) ? Number(text) : null
     // Output names (eDP-1, DP-8, HDMI-A-1), comma-separated; "" is every screen.
@@ -313,17 +304,10 @@ function clickTarget(item, activeAddress, mru) {
 
 // clickTarget with minimized windows: a window it would bring to the front
 // that is minimized comes back instead ("restore": focusing it would open its
-// special workspace over the screen), and with `activeClick` "minimize" (the
-// Taskbar preset's, dock.activeClick) a click on the app in front minimizes
-// its window, as a Windows or KDE taskbar does - the next click brings it
-// back, since the window used last is the one restored. A window that cannot
-// be minimized (MinimizeLogic.canMinimize: the drop-down terminal, a
-// scratchpad) cycles as before.
-function clickPlan(item, activeAddress, mru, activeClick) {
+// special workspace over the screen).
+function clickPlan(item, activeAddress, mru) {
     const target = clickTarget(item, activeAddress, mru)
     const windows = (item && item.windows) || []
-    const active = windows.find(window => window.address === activeAddress) || null
-    if (active && activeClick === "minimize" && Minimize.canMinimize(active)) return { action: "minimize", address: active.address }
     if (target.action !== "focus") return target
     const window = windows.find(candidate => candidate.address === target.address)
     return window && window.minimized === true ? { action: "restore", address: target.address } : target
@@ -1018,24 +1002,14 @@ function zonesLength(lengths, gap) {
     return used.reduce((sum, length) => sum + length, 0) + Math.max(0, used.length - 1) * gap
 }
 
-// Where each of the three zones starts along the body. Fit: one after the
-// other from the padding. Full: the start zone at the start, the end zone at
-// the end, the centre zone centred but never under a neighbour.
-function zoneStarts(lengths, full, bodyLength, pad, gap) {
-    const l = Array.prototype.slice.call(lengths || [0, 0, 0])
-    if (!full) {
-        const starts = []
-        let at = pad
-        for (const length of l) {
-            starts.push(at)
-            if (length > 0) at += length + gap
-        }
-        return starts
+// Where each of the three zones starts along the body: one after the other
+// from the padding.
+function zoneStarts(lengths, pad, gap) {
+    const starts = []
+    let at = pad
+    for (const length of Array.prototype.slice.call(lengths || [0, 0, 0])) {
+        starts.push(at)
+        if (length > 0) at += length + gap
     }
-    const start = pad
-    const end = bodyLength - pad - l[2]
-    const low = l[0] > 0 ? start + l[0] + gap : start
-    const high = (l[2] > 0 ? end - gap : bodyLength - pad) - l[1]
-    const centred = (bodyLength - l[1]) / 2
-    return [start, Math.min(Math.max(low, centred), Math.max(low, high)), end]
+    return starts
 }

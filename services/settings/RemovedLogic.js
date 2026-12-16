@@ -4,7 +4,8 @@
 // picker, screen recording, the session apps and the terminal page's
 // generated prompt and kitty look (round 19), the automatic mode switching
 // (round 20), the rows Settings lost in round 23, the arranged launcher
-// the collapsed notch's swipe and stage D's rows (round 26), the looks - are dropped from
+// the collapsed notch's swipe and stage D's rows (round 26), the looks, the
+// taskbar's options - are dropped from
 // settings.json and from a profile's stored state as they are read
 // (LayoutLogic.migrateSettings; a stored state also as layout.json is
 // sanitized, LayoutLogic.sanitizeProfileState, so it is written back without
@@ -88,7 +89,12 @@ var REMOVED = ["lock.showAvatar", "notch.clickAction", "notch.displayOsd", "notc
                "desktop.quickHeight", "desktop.dashboardHeight",
                // The Nothing look is gone (16.12.): one palette, and the
                // small caps always in the interface font.
-               "appearance.look", "appearance.labelFont"]
+               "appearance.look", "appearance.labelFont",
+               // The taskbar went (16.12.), and with it what only it used:
+               // the dock along the whole edge and flush on it, the click
+               // that minimizes, the notch leaving out what the taskbar
+               // showed, and the launcher's pins (the start menu's grid).
+               "dock.span", "dock.margin", "dock.activeClick", "notch.dockDuplicates", "launcher.pinned"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree
