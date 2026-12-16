@@ -55,10 +55,10 @@ Singleton {
         lastHiddenIds.list = next
         return next
     }
-    // The colour of the bar next to an event: the accent, so the dashboard,
-    // the notch and the widgets match the rest of the shell (round 23: the
-    // calendar's own colour, a choice nobody made, is gone).
-    function colorFor(event) { return Colors.accent }
+    // The colour of the bar next to an event: its calendar's own colour (the
+    // user, 16.12.: work and private apart at a glance - set in Merkuro or at
+    // Google/Exchange), the accent when the calendar has none.
+    function colorFor(event) { return event && event.color ? event.color : Colors.accent }
 
     // Nested test sessions sandbox XDG_CONFIG_HOME and never load the Akonadi
     // plugin: a client without the host's server would start a second Akonadi
