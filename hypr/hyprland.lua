@@ -503,9 +503,9 @@ hl.define_submap("passthrough", function()
 end)
 
 -- Pointer moving and resizing.
--- SUPER and the left button on the notch move the notch instead (round 25's
--- gesture, back since round 26 - the user: a plain drag on the open notch
--- turns its pages, so only SUPER moves it): it floats with the pointer and
+-- ALT and the left button on the notch move the notch (round 25's gesture;
+-- the user, 16.12.: ALT rather than SUPER, a plain drag on the open notch
+-- turns its pages): it floats with the pointer and
 -- lands at the nearest edge when the button is let go (shell/notch/
 -- NotchDrag.qml). On the notch is the shell's answer: it keeps the notch's
 -- shapes in a file (NotchService.rectsPath, `screen x y w h` a line), read
@@ -516,7 +516,10 @@ end)
 -- bind did. One gesture at a time: only the first call of a press acts (a
 -- press bind whose function dispatched runs twice, probed), the release ends
 -- it. SUPER let go first, no release comes for the combo: its key event ends
--- a window's drag here, and the notch's goes on to the button's release. The
+-- a window's drag here. ALT may go as soon as the notch is held: the notch's
+-- drag goes on to the button's release. ALT's bind takes nothing from anyone
+-- (non_consuming): ALT and a click stay an app's own everywhere else (an
+-- editor's second cursor), and the notch ignores a press made with ALT. The
 -- shell hears of the notch's gesture through a file it watches
 -- (NotchService.dragSignalPath): after a press bind that dispatched a global
 -- shortcut its release bind never fired (probed nested).
@@ -555,21 +558,24 @@ local function notchUnderCursor()
 end
 hl.bind(keyFor("SUPER + mouse:272"), function()
     if pointerDrag ~= "none" then return end
+    pointerDrag = "window"
+    hl.dispatch(hl.dsp.window.drag())
+end, { description = "Move window" })
+hl.bind(keyFor("ALT + mouse:272"), function()
+    if pointerDrag ~= "none" then return end
     local notch = notchUnderCursor()
     if notch then
         pointerDrag = "notch"
         tellShell("start " .. notch)
-    else
-        pointerDrag = "window"
-        hl.dispatch(hl.dsp.window.drag())
     end
-end, { description = "Move window" })
+end, { non_consuming = true, description = "Move the notch" })
 hl.bind(keyFor("SUPER + mouse:272"), function()
-    if pointerDrag == "notch" then tellShell("end")
-    elseif pointerDrag == "window" then hl.dispatch(hl.dsp.window.drag()) end
-    pointerDrag = "none"
+    if pointerDrag == "window" then
+        hl.dispatch(hl.dsp.window.drag())
+        pointerDrag = "none"
+    end
 end, { release = true, description = "Drop the window" })
--- SUPER let go during the notch's drag changes nothing (hold the button and
+-- ALT let go during the notch's drag changes nothing (hold the button and
 -- drag on); the button's release ends it whatever the keys are, from a
 -- release bind that ignores them and takes nothing from anyone else - it is
 -- asked at every left button release and does nothing but then.

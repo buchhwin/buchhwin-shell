@@ -237,10 +237,10 @@ Singleton {
         SettingsService.set("notch.places", text)
     }
     // ---- dragging it ---------------------------------------------------
-    // SUPER and the left button held on the notch and moved (round 25's
-    // gesture, back in round 26 - the user: a plain drag on the open notch
-    // turns its pages, so only SUPER moves it). The layer surface hears no
-    // keys, and Hyprland's SUPER+button bind takes the press: hyprland.lua
+    // ALT and the left button held on the notch and moved (round 25's
+    // gesture; the user, 16.12.: ALT, and a plain drag on the open notch
+    // turns its pages). The layer surface hears no keys, so Hyprland's
+    // ALT+button bind (which takes nothing from the press): hyprland.lua
     // decides at the press whether it is on a notch (from `rectsPath`) and
     // tells this through a file it watches (`dragSignalPath`). The notch is
     // picked up at `dragPoint`, follows it while `dragHeld` (NotchDrag's

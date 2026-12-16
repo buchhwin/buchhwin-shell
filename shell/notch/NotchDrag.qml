@@ -8,7 +8,7 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// Moving the notch (round 25): SUPER and the left button held on it and
+// Moving the notch (round 25): ALT and the left button held on it and
 // moved (hyprland.lua finds the notch under the press and tells
 // NotchService, which picks it up; the moves come from this overlay's
 // pointer, the drop from hyprland.lua's bind on the button's release). This overlay maps on that screen for as

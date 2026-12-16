@@ -1167,7 +1167,7 @@ Variants {
             // wheel's notch. A click stays a click: the press is the page's
             // until it has moved past the threshold, and then this takes it
             // (a page's button hears no click, the media bar keeps its press).
-            // Moving the notch is SUPER's (hyprland.lua, NotchService.
+            // Moving the notch is ALT's (hyprland.lua, NotchService.
             // dragSignalPath): the plain drag that did it until round 26 is
             // this one now.
             DragHandler {
@@ -1217,7 +1217,12 @@ Variants {
                 enabled: !window.expanded
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
+                // ALT and the left button move the notch (hyprland.lua): that
+                // press reaches the notch too, and is no click on it.
+                property bool moving: false
+                onPressed: mouse => moving = (mouse.modifiers & Qt.AltModifier) !== 0 || NotchService.dragArmed
                 onClicked: mouse => {
+                    if (moving || NotchService.dragArmed) return
                     if (mouse.button === Qt.LeftButton && window.showingNotification) window.toggleDisplay()
                     // A notification in the notch goes on a right or middle
                     // click while that button has nothing else to do: a

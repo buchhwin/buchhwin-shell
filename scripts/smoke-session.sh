@@ -491,8 +491,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$reserve" "$hidden" "$came" "$went" "$back"
       status=1
     fi
-    # The movable notch (round 25; SUPER's since round 26): hyprland.lua's
-    # SUPER+button bind finds the notch under the press and writes "start
+    # The movable notch (round 25; ALT's since 16.12.): hyprland.lua's
+    # ALT+button bind finds the notch under the press and writes "start
     # SCREEN X Y" into the file the shell watches, the overlay follows the
     # pointer, the button's release writes "end" and it lands at the nearest
     # edge; off home along the top the windows stay below it (NotchReserve).
@@ -521,7 +521,7 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       homed=$(notch_place); homed_reserve=$(top_reserved)
       pointer_at "$centre" "$bottom" || true
       if [[ $moved != home && $moved != null && ${moved_reserve:-0} -gt 0 && $homed == '"home"' && ${homed_reserve:-0} -gt 0 ]]; then
-        printf 'ok       the notch moves with SUPER along the top, keeping its band, and snaps home again\n'
+        printf 'ok       the notch moves with ALT along the top, keeping its band, and snaps home again\n'
       else
         printf 'failed   notch drag (moved to: %s, band: %s; back: %s, band: %s)\n' "$moved" "$moved_reserve" "$homed" "$homed_reserve"
         status=1
