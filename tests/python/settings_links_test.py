@@ -20,11 +20,6 @@ PAGES_DIR = ROOT / "shell" / "settings" / "pages"
 nav = (ROOT / "services" / "settings" / "SettingsNavLogic.js").read_text(encoding="utf-8")
 pages_block = nav[nav.index("PAGES = ["):nav.index("CATEGORIES = [")]
 page_ids = set(re.findall(r'^\s*\{ id: "(\w+)"', pages_block, re.M))
-# Old ids of pages that live inside another since round 20 open their host
-# (SettingsNavLogic.ALIASES); a link may still name them, with a section of
-# the absorbed page's own file.
-aliases = re.search(r"const ALIASES = \{([^}]*)\}", nav)
-page_ids |= set(re.findall(r"(\w+):", aliases.group(1))) if aliases else set()
 if len(page_ids) < 10:
     print("settings_links_test: the page list did not read (%d pages)" % len(page_ids))
     sys.exit(1)
@@ -35,10 +30,11 @@ def page_file(page_id):
 
 
 def section_titles(page_id):
-    """The SettingsSection titles of a page, and of the section files it places
-    (`LoginSection {` beside the pages), as SettingsPanel.findSection sees them."""
+    """The SettingsSection titles of a page, and of the section files and the
+    pages it places (`LoginSection {` beside the pages, `DefaultAppsPage {` in
+    Installed), as SettingsPanel.findSection sees them."""
     files = [page_file(page_id)]
-    for name in re.findall(r"^\s*([A-Z]\w*Section)\s*\{", files[0].read_text(encoding="utf-8"), re.M):
+    for name in re.findall(r"^\s*([A-Z]\w*(?:Section|Page))\s*\{", files[0].read_text(encoding="utf-8"), re.M):
         part = PAGES_DIR / (name + ".qml")
         if part.exists() and part not in files:
             files.append(part)
@@ -53,16 +49,6 @@ LAUNCHER = re.compile(r'\{ title: "[^"]+", keywords: "[^"]*", page: "(\w+)"')
 WIDGET = re.compile(r'action: "settings", actionArgs: \{ page: "(\w+)"(?:, section: "([^"]+)")?')
 
 problems = []
-# An old id opens the section of its own file (ALIAS_SECTIONS, round 21): that
-# title must be there, and the id must be an alias at all.
-alias_sections = re.search(r"const ALIAS_SECTIONS = \{([^}]*)\}", nav)
-for alias, section in re.findall(r'(\w+): "([^"]+)"', alias_sections.group(1) if alias_sections else ""):
-    if not aliases or alias not in re.findall(r"(\w+):", aliases.group(1)):
-        problems.append("ALIAS_SECTIONS: %r is no alias" % alias)
-    elif section not in section_titles(alias):
-        problems.append("ALIAS_SECTIONS: %r is not a title of %s" % (section, page_file(alias).name))
-if not alias_sections:
-    problems.append("ALIAS_SECTIONS did not read")
 for path in sorted(list((ROOT / "shell").rglob("*.qml")) + list((ROOT / "services").rglob("*.qml"))
                    + list((ROOT / "services").rglob("*.js")) + [ROOT / "shell.qml"]):
     text = path.read_text(encoding="utf-8")

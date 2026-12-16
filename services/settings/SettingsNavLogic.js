@@ -53,20 +53,6 @@ const CATEGORIES = [
     { id: "system", title: "System", icon: "\u{f0493}", pages: ["updates", "profiles", "about"] } // Icons.settingsApp
 ]
 
-// Pages that live inside another since round 20 (26 pages were too many):
-// their old ids - IPC `settings open appearance`, deep links, the launcher -
-// open the page that holds them now, whose search words carry theirs.
-// (`widgets`, the desktop widgets' section of Bar & notch, went with them in
-// round 26.)
-const ALIASES = { appearance: "theme", defaultApps: "installed", autostart: "installed" }
-// And the section of the page they became (round 21): Default apps sit
-// under the whole program list, and a link to them landed at its top.
-const ALIAS_SECTIONS = { defaultApps: "Default apps", autostart: "Apps at login" }
-
-function aliasSection(id) {
-    return ALIAS_SECTIONS[id] || ""
-}
-
 // The sections a page opens with (round 20): what most visits are for. Any
 // other section with much in it is a title to open; a page not named here
 // opens on its first.
@@ -87,9 +73,7 @@ function openSections(id) {
 }
 
 function pageById(id, pages) {
-    const list = pages || PAGES
-    const wanted = ALIASES[id] !== undefined && !list.some(page => page.id === id) ? ALIASES[id] : id
-    return list.find(page => page.id === wanted) || null
+    return (pages || PAGES).find(page => page.id === id) || null
 }
 
 // A page matches when every word of the query appears in its title,
@@ -111,7 +95,7 @@ function categoryById(id, categories) {
     return (categories || CATEGORIES).find(category => category.id === id) || null
 }
 
-// The category that holds the page `id` (an old id through ALIASES), or null.
+// The category that holds the page `id`, or null.
 function categoryOf(id, categories, pages) {
     const page = pageById(id, pages)
     if (!page) return null
@@ -119,10 +103,10 @@ function categoryOf(id, categories, pages) {
 }
 
 // What a name asked for opens (`settings open NAME`, a deep link): a page
-// id or an old one first - its category, scrolled to the page - and else a
-// category's own id, at its top. Where the two share a name (desktop,
-// notifications, power, and appearance, Theme's old id) the page is in the
-// category of that name, so either reading opens the same category. Null
+// id first - its category, scrolled to the page - and else a category's own
+// id, at its top. Where the two share a name (desktop, notifications, power)
+// the page is in the category of that name, so either reading opens the
+// same category. Null
 // for a name Settings does not have.
 function resolve(asked, categories, pages) {
     if (typeof asked !== "string" || !asked.length) return null

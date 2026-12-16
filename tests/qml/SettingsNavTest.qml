@@ -11,9 +11,11 @@ ShellRoot {
         T.eq(N.uncategorizedPages(), [], "every page is in exactly one category")
         T.eq(new Set(N.PAGES.map(page => page.id)).size, N.PAGES.length, "page ids are unique")
         T.ok(N.CATEGORIES.every(category => category.pages.every(id => N.pageById(id) !== null)), "categories only name known pages")
-        T.ok(["theme", "appearance", "wallpaper", "desktop", "bar", "notifications", "calendar", "network",
-              "bluetooth", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
-              "updates", "autostart", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
+        T.ok(["theme", "wallpaper", "desktop", "bar", "notifications", "calendar", "network",
+              "bluetooth", "audio", "lockScreen", "power", "shortcuts", "input", "displays",
+              "updates", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
+        T.eq(["appearance", "defaultApps", "autostart"].map(id => N.pageById(id)), [null, null, null],
+             "the old ids of pages placed in another went in round 28")
 
         // Round 27: eight categories without headings, in the user's order.
         T.eq(N.CATEGORIES.map(category => category.id),
@@ -35,16 +37,14 @@ ShellRoot {
         // The category a page is in, and what a name asked for opens.
         T.eq(["theme", "wallpaper", "dock", "calendar", "bluetooth", "input", "lockScreen", "shortcuts", "about"].map(id => N.categoryOf(id).id),
              ["appearance", "appearance", "desktop", "notifications", "connections", "devices", "power", "apps", "system"], "each page's category")
-        T.eq([N.categoryOf("defaultApps").id, N.categoryOf("appearance").id], ["apps", "appearance"], "an old page id finds the category of the page that holds it")
         T.eq([N.categoryOf("nowhere"), N.categoryOf("connections")], [null, null], "a name that is no page has no category")
         T.eq([N.categoryById("devices").title, N.categoryById("theme")], ["Devices", null], "categories by their own ids only")
         T.eq(N.resolve("input"), { category: "devices", page: "input" }, "a page opens its category, at the page")
-        T.eq(N.resolve("autostart"), { category: "apps", page: "installed" }, "an old id opens the category of its host page")
         T.eq(N.resolve("connections"), { category: "connections", page: "" }, "a category's id opens it at its top")
         T.eq([N.resolve("desktop"), N.resolve("power"), N.resolve("notifications")],
              [{ category: "desktop", page: "desktop" }, { category: "power", page: "power" }, { category: "notifications", page: "notifications" }],
              "a name that is a page and a category opens the page, in the category of that name")
-        T.eq(N.resolve("appearance"), { category: "appearance", page: "theme" }, "Theme's old id is the Appearance category's first page")
+        T.eq(N.resolve("appearance"), { category: "appearance", page: "" }, "Theme's old id is the Appearance category's, at its top")
         T.eq([N.resolve("foo"), N.resolve(""), N.resolve(undefined)], [null, null, null], "an unknown name opens nothing")
 
         // The search: a category is listed when any of its pages matches.
@@ -109,8 +109,6 @@ ShellRoot {
         const wifi = N.rows("wifi")
         T.eq([N.step(wifi, "appearance", 1), N.step(wifi, "appearance", -1)], ["connections", "connections"], "a hidden current category jumps into the list")
         T.eq(N.step([], "appearance", 1), "", "no rows")
-        T.eq([N.pageById("appearance").id, N.pageById("defaultApps").id, N.pageById("autostart").id],
-             ["theme", "installed", "installed"], "an old page id opens the page that holds it now")
         // Round 26: the phone and the accounts went, and their page ids with them.
         T.eq([N.pageById("kdeConnect"), N.pageById("accounts")], [null, null], "no page answers to their old ids")
         // Round 26: the desktop widgets went, and their page id with them.

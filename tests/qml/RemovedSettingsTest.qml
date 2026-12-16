@@ -8,29 +8,21 @@ import "../../services/LayoutLogic.js" as L
 // profile's state is read (services/settings/RemovedLogic.js).
 ShellRoot {
     Component.onCompleted: {
-        const document = { assistant: { url: "x" }, recording: { fps: 30 },
-                           autostart: { apps: "a", workAtLogin: true, reopen: false },
-                           terminal: { fontSize: 11, alacrittyDaemon: false }, notch: { hoverMode: "hover" } }
+        const document = { login: { blur: true }, toasts: { vpn: true },
+                           launcher: { modeOrder: "apps", showPinned: true, fileSearch: true },
+                           notch: { swipe: true, hoverMode: "hover" } }
         T.eq(R.migrate(document),
-             { autostart: { apps: "a" }, terminal: { alacrittyDaemon: false }, notch: { hoverMode: "hover" } },
+             { launcher: { fileSearch: true }, notch: { hoverMode: "hover" } },
              "a whole group by its name, a key inside a kept group by its path; the rest as it was")
-        T.ok(document.assistant !== undefined && document.autostart.workAtLogin === true && document.terminal.fontSize === 11,
+        T.ok(document.login !== undefined && document.launcher.showPinned === true && document.notch.swipe === true,
              "the document read is left as it was")
         const kept = { notch: { hoverMode: "click" }, autostart: { apps: "" } }
         T.ok(R.migrate(kept) === kept, "nothing to drop: the same object, so nothing is announced")
         T.eq([R.migrate(null), R.migrate("x"), R.migrate(undefined)], [null, "x", undefined], "not a document: handed back")
-        T.eq(L.migrateSettings({ recording: { fps: 60 }, notch: { hoverMode: "click" } }), { notch: { hoverMode: "click" } },
+        T.eq(L.migrateSettings({ toasts: { vpn: true }, notch: { hoverMode: "click" } }), { notch: { hoverMode: "click" } },
              "settings.json's read drops them")
-        // Round 23: the rows Settings lost - a whole group (windows, audio)
-        // by its name, the rest by its path, the kept keys beside them stay.
-        T.eq(R.migrate({ appearance: { appsFollowTheme: true, animationSpeed: 1.5, dateOrder: "monthDay", theme: "dark" },
-                         calendar: { eventHint: false, eventColor: "calendar", hiddenCalendars: "a" },
-                         power: { battery: { effects: "light", profile: "keep" }, ac: { effects: "keep" } },
-                         windows: { minimizeRequests: false }, audio: { micKeyAll: false },
-                         dock: { iconSize: 48 }, desktop: { clockIndicators: false, mediaVisualizer: true } }),
-             { appearance: { theme: "dark" }, calendar: { hiddenCalendars: "a" }, power: { battery: { profile: "keep" }, ac: {} },
-               dock: { iconSize: 48 }, desktop: { clockIndicators: false } },
-             "round 23's keys go; the dock's icon size and the clock's one hint switch stay")
+        T.eq(R.migrate({ assistant: { url: "x" }, notch: { hoverMode: "click" } }), { assistant: { url: "x" }, notch: { hoverMode: "click" } },
+             "a key removed before round 26 is no longer on the list: every file was written without it since")
         // Round 26, stage D: whole groups (login, toasts, network) and single
         // rows go; their neighbours stay.
         T.eq(R.migrate({ login: { blur: true }, toasts: { vpn: true }, network: { portalNotify: false },
@@ -49,9 +41,9 @@ ShellRoot {
         T.eq(L.sanitizeProfileState({ settings: { dock: { span: "full", iconSize: 40 }, launcher: { pinned: "firefox" } } }).settings,
              { dock: { iconSize: 40 } }, "and from a stored state")
         // A profile's stored state as layout.json is sanitized: written back
-        // without them, not carried for good (test's notch.osdStyle).
-        T.eq(L.sanitizeProfileState({ settings: { notch: { osdStyle: "ring", hoverMode: "click" },
-                                                  terminal: { opacity: 0.7 } } }).settings,
+        // without them, not carried for good.
+        T.eq(L.sanitizeProfileState({ settings: { notch: { overviewStyle: "ring", hoverMode: "click" },
+                                                  desktop: { launcherStyle: "grid" } } }).settings,
              { notch: { hoverMode: "click" } }, "a stored state's removed leaves are dropped too")
         T.finish("RemovedSettingsTest")
     }

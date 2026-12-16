@@ -96,7 +96,7 @@ def labels(path):
     return found
 
 
-# The pages that live inside another (SettingsNavLogic.ALIASES).
+# The pages that live inside another since round 20, placed by their host.
 ABSORBED = {"appearance", "defaultApps", "autostart"}
 
 

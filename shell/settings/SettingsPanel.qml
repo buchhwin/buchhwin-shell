@@ -229,10 +229,8 @@ FloatingWindow {
     // holds the page, scrolled to the page's block (and to the section, if
     // one is named); a category's own id opens it at its top (Nav.resolve).
     function openPage(asked, section, filter) {
-        // An old page's id opens the page that holds it now (Nav.ALIASES).
         const target = Nav.resolve(asked)
         if (target) chooseCategory(target.category)
-        if ((typeof section !== "string" || !section.length) && typeof asked === "string") section = Nav.aliasSection(asked)
         askedFilter = typeof filter === "string" ? filter : ""
         Qt.callLater(applyFilter)
         revealTarget(target ? target.page : "", typeof section === "string" ? section : "")

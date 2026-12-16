@@ -89,11 +89,12 @@ function audioParts(shape, rows) {
 // anything unknown, which leaves Settings where it was.
 var SETTINGS_PAGES = {
     network: "network", bluetooth: "bluetooth", audio: "audio", power: "power",
-    dnd: "notifications", drives: "desktop", tray: "autostart"
+    dnd: "notifications", drives: "desktop", tray: "installed"
 }
 // And the section there, for a page that holds more than the detail page's
-// subject (round 21: Drives sit at the bottom of Desktop extras).
-var SETTINGS_SECTIONS = { drives: "Drives" }
+// subject (round 21: Drives sit at the bottom of Desktop extras, the apps at
+// login under the installed apps).
+var SETTINGS_SECTIONS = { drives: "Drives", tray: "Apps at login" }
 function settingsSection(page) {
     const key = String(page || "")
     return Object.prototype.hasOwnProperty.call(SETTINGS_SECTIONS, key) ? SETTINGS_SECTIONS[key] : ""

@@ -196,7 +196,7 @@ ColumnLayout {
             // on; leavesPanel is for what opens Settings from somewhere else.
             ShellButton {
                 trailingIcon: Icons.forward; text: "Default apps"; variant: "ghost"; compact: true
-                onClicked: PanelService.open("settings", { page: "defaultApps" })
+                onClicked: PanelService.open("settings", { page: "installed", section: "Default apps" })
             }
         }
 

@@ -99,8 +99,9 @@ ShellRoot {
 
         // ---- the header's way to Settings and Escape --------------------------
         T.eq(["network", "bluetooth", "audio", "power", "dnd", "drives", "tray"].map(Q.settingsPage),
-             ["network", "bluetooth", "audio", "power", "notifications", "desktop", "autostart"],
+             ["network", "bluetooth", "audio", "power", "notifications", "desktop", "installed"],
              "each detail page has the Settings page that belongs to it")
+        T.eq(["drives", "tray", "network"].map(Q.settingsSection), ["Drives", "Apps at login", ""], "and the section there, where it is not the page's top")
         T.eq(Q.settingsPage(""), "", "the overview leaves Settings where it was")
         T.eq(Q.settingsPage("constructor"), "", "an unknown page too, inherited names included")
         T.eq(Q.pageAfterEscape("network"), "", "Escape on a detail page goes back to the overview")

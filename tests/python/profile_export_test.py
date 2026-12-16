@@ -97,7 +97,7 @@ for shipped in sorted((ROOT / "config" / "builtin-profiles").glob("*/profile.jso
 removed_settings = js_list("REMOVED", ROOT / "services" / "settings" / "RemovedLogic.js")
 check(len(removed_settings) > 20 and module.REMOVED == removed_settings,
       "the export's removed settings are RemovedLogic.REMOVED: %r" % module.REMOVED)
-check(module.removed("audio.micKeyAll") and module.removed("terminal.opacity") and not module.removed("audioX"),
+check(module.removed("toasts.vpn") and module.removed("appearance.look") and not module.removed("toastsX"),
       "a removed group goes whole, a removed key by its path")
 
 
@@ -116,9 +116,9 @@ with tempfile.TemporaryDirectory() as temp:
     settings = {
         "configVersion": 1,
         "appearance": {"accent": "#50e2cb", "accentFromWallpaper": True, "blurStrength": 0.9, "gapsIn": 3,
-                       "theme": "dark", "appsFollowTheme": True},
-        "calendar": {"eventHint": True},
-        "audio": {"micKeyAll": True},
+                       "theme": "dark", "look": "nothing"},
+        "calendar": {"hintMinutes": 15},
+        "toasts": {"vpn": True},
         "weather": {"enabled": True, "locationName": "Exampletown", "lat": 12.34, "lon": 56.78, "unit": "celsius"},
         "wallpaper": {"path": str(home / "Pictures" / "w.webp"), "folder": str(home / "Pictures" / "Walls"),
                       "recentFolders": str(home / "Pictures")},
@@ -132,9 +132,8 @@ with tempfile.TemporaryDirectory() as temp:
         "clipboard": {"history": False, "maxAgeHours": 24},
         "updates": {"checkHours": 6, "shellAuto": True},
         "drives": {"autoOpen": True},
-        "terminal": {"alacrittyDaemon": False, "fontSize": 12, "opacity": 0.8},
+        "terminal": {"alacrittyDaemon": False},
         "display": {"xwaylandSharp": True},
-        "notch": {"bodyHeight": 32},
         "power": {"lowBatteryLevel": 20, "ac": {"lidAction": "nothing"}},
         "lock": {"fingerprint": "on", "showStatus": True},
     }
@@ -185,10 +184,9 @@ with tempfile.TemporaryDirectory() as temp:
     check("pinned" not in launcher, "nor the launcher's pins, which went with the start menu (16.12.)")
     check(not {"autostart", "clipboard", "updates", "drives"} & set(profile["settings"]),
           "what the login starts, the clipboard history, updates and drives are this machine's")
-    check("terminal" not in profile["settings"],
-          "how Alacritty runs is this machine's, and the terminal's look rows are gone from the shell")
-    check("appsFollowTheme" not in profile["settings"]["appearance"] and "calendar" not in profile["settings"]
-          and "audio" not in profile["settings"],
+    check("terminal" not in profile["settings"], "how Alacritty runs is this machine's")
+    check("look" not in profile["settings"]["appearance"] and "calendar" not in profile["settings"]
+          and "toasts" not in profile["settings"],
           "a setting of a feature the shell no longer has is not shipped, by its key or its whole group")
     check("display" not in profile["settings"], "the screens are this machine's")
     check("power" not in profile["settings"], "power - the lid, sleep, the battery - is this machine's")
@@ -251,8 +249,7 @@ with tempfile.TemporaryDirectory() as temp:
         check(not target.exists(), label + ": and writes nothing")
         return answer.get("error", "")
 
-    # Fields the export keeps: one of a removed feature (terminal.symbol) is
-    # not exported at all.
+    # Fields the export keeps (a removed feature's are not exported at all).
     error = refused("weather.unit", "someone@example.org", "email")
     check("e-mail" in error, "an e-mail address in a field is named: %r" % error)
     error = refused("weather.unit", "/home/someone/bin/tool.desktop", "home")

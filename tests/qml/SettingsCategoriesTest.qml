@@ -125,14 +125,14 @@ ShellRoot {
             T.eq([panel.category, flick().contentY], ["connections", 0], "a category's id opens it at its top")
             T.eq(loaded()[0], "network", "with its first page built")
             T.eq(panel.footer, null, "and the footer gone with Displays")
-            PanelService.open("settings", { page: "defaultApps" })
+            PanelService.open("settings", { page: "installed", section: "Default apps" })
             return true
         }
         if (at === 6) {
             if (panel.askedSection.length) return false
-            T.eq(panel.category, "apps", "an old page id opens the category of the page that holds it")
+            T.eq(panel.category, "apps", "a page with a section opens the page's category")
             const section = findSection(block("installed").page, "Default apps")
-            T.ok(section !== null && section.expanded && atTop(section), "and the section it became, opened and scrolled to (ALIAS_SECTIONS)")
+            T.ok(section !== null && section.expanded && atTop(section), "and the section, inside a page placed in it, opened and scrolled to")
             panel.goBack()
             return true
         }

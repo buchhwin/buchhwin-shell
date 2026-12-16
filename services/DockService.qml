@@ -820,7 +820,7 @@ Singleton {
         }
         // A default that names no app: where one is chosen.
         if (item.special === "choose") {
-            PanelService.open("settings", { page: "defaultApps" })
+            PanelService.open("settings", { page: "installed", section: "Default apps" })
             return true
         }
         // A default goes the way its hotkey does (launch-default.sh: the
