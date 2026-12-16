@@ -727,10 +727,14 @@ if [[ ${1:-} == --nested ]]; then
   # Each is opened and closed again over IPC, and the log read below covers
   # them. Left out is what would start something on the host the nested shell
   # shares: Network and Bluetooth scan with the real NetworkManager and BlueZ,
-  # and Settings > Audio's level meter records the real microphone.
+  # and Settings > Audio's level meter records the real microphone. Since
+  # round 27 a page opens its whole category, and Displays and Input show
+  # Audio between them: a nested shell runs no meter (AudioService's
+  # meterAllowed). The page ids are read from PAGES alone: the categories
+  # after it have ids of their own.
   not_opened=()
   walked=0
-  pages=$(sed -n 's/^[[:space:]]*{ id: "\([A-Za-z]*\)".*/\1/p' "$project_dir/services/settings/SettingsNavLogic.js")
+  pages=$(sed -n '/^const PAGES/,/^]/s/^[[:space:]]*{ id: "\([A-Za-z]*\)".*/\1/p' "$project_dir/services/settings/SettingsNavLogic.js")
   first=1
   for page in $pages; do
     case $page in network | bluetooth | audio) continue ;; esac

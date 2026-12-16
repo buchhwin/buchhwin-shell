@@ -1,7 +1,7 @@
 .pragma library
 
 // Pure helpers for the settings sidebar (shell/settings/SettingsPanel.qml):
-// page list, groups, search filtering and keyboard navigation.
+// page list, categories, search filtering and keyboard navigation.
 
 // Page ids are used by IPC `settings open PAGE`, the launcher `@` entries and
 // the page file names (id "lockScreen" → pages/LockScreenPage.qml). The
@@ -38,19 +38,22 @@ const PAGES = [
     { id: "about", subtitle: "This session, the system and the versions it runs on", title: "About", icon: "󰋼", keywords: "system fedora arch version info buchhwin-shell tour welcome rundgang willkommen health doctor session-check check fix problems warnings sudo command recent changes commits changelog what's new whats gesundheit prüfung probleme befehl änderungen neuigkeiten" } // Icons.info
 ]
 
-// Sidebar sections in display order; every page id belongs to exactly one.
-const GROUPS = [
-    // The look: the theme and the panels, the wallpaper, and the screen
-    // before you are in.
-    { key: "personalization", title: "Look", pages: ["theme", "wallpaper", "lockScreen"] },
-    { key: "desktop", title: "Desktop", pages: ["profiles", "bar", "dock", "desktop", "notifications", "launcher", "shortcuts"] },
-    { key: "connectivity", title: "Connectivity", pages: ["network", "bluetooth"] },
-    { key: "devices", title: "Devices", pages: ["displays", "audio", "input", "power"] },
-    { key: "apps", title: "Programs", pages: ["installed", "updates"] },
-    // The calendar (with the weather on its page) is set once and feeds more
-    // than the dashboard - the notch, the clock's hints -, so it sits
-    // low, beside About.
-    { key: "system", title: "System", pages: ["calendar", "about"] }
+// The sidebar's categories in display order (round 27, the user: twenty
+// pages under six headings were too many rows to find one's way in). A
+// category shows all of its pages stacked on the right, each under its own
+// title, and every page id belongs to exactly one category. The page ids
+// stay what IPC `settings open PAGE`, the deep links and the launcher name;
+// a category's own id opens it as well (`resolve`). The glyphs are written
+// out as on the pages, since a library cannot import the theme.
+const CATEGORIES = [
+    { id: "appearance", title: "Appearance", icon: "\u{f027c}", pages: ["theme", "wallpaper"] }, // the Theme page's
+    { id: "desktop", title: "Desktop", icon: "\u{f10b5}", pages: ["bar", "dock", "launcher", "desktop"] }, // Desktop extras'
+    { id: "notifications", title: "Notifications", icon: "\u{f009a}", pages: ["notifications", "calendar"] }, // its page's
+    { id: "connections", title: "Connections", icon: "\u{f0928}", pages: ["network", "bluetooth"] }, // Network's
+    { id: "devices", title: "Devices", icon: "\u{f07c0}", pages: ["displays", "audio", "input"] }, // Icons.computer
+    { id: "power", title: "Power & lock", icon: "\u{f240}", pages: ["power", "lockScreen"] }, // Icons.battery
+    { id: "apps", title: "Apps & keys", icon: "\u{f003b}", pages: ["installed", "shortcuts"] }, // Icons.apps
+    { id: "system", title: "System", icon: "\u{f0493}", pages: ["updates", "profiles", "about"] } // Icons.settingsApp
 ]
 
 // Pages that live inside another since round 20 (26 pages were too many):
@@ -93,89 +96,89 @@ function pageById(id, pages) {
 }
 
 // A page matches when every word of the query appears in its title,
-// subtitle, keywords or group title (case-insensitive). An empty query
-// matches everything. The subtitle counts as well: Network's says "hotspot"
-// and Displays' "refresh rate", and neither found its page. The search never
-// sees a page itself, so the keywords carry the words of its sections and
-// rows (tests/python/settings_nav_test.py fails on one they miss).
-function matches(page, groupTitle, query) {
+// subtitle, keywords or its category's title (case-insensitive). An empty
+// query matches everything. The subtitle counts as well: Network's says
+// "hotspot" and Displays' "refresh rate", and neither found its page. The
+// search never sees a page itself, so the keywords carry the words of its
+// sections and rows (tests/python/settings_nav_test.py fails on one they
+// miss).
+function matches(page, categoryTitle, query) {
     const words = String(query || "").toLowerCase().split(/\s+/).filter(word => word.length > 0)
     if (!words.length) return true
-    const haystack = (page.title + " " + (page.subtitle || "") + " " + (page.keywords || "") + " " + (groupTitle || "")).toLowerCase()
+    const haystack = (page.title + " " + (page.subtitle || "") + " " + (page.keywords || "") + " " + (categoryTitle || "")).toLowerCase()
     return words.every(word => haystack.includes(word))
 }
 
-// Flat sidebar rows: { kind: "heading", key, title } before the pages of each
-// group, { kind: "page", id, title, icon, group } per page. Groups without a
-// matching page get no heading; unknown page ids in a group are skipped.
-function rows(query, groups, pages) {
-    const groupList = groups || GROUPS
-    const pageList = pages || PAGES
-    const result = []
-    for (const group of groupList) {
-        const matching = group.pages
-            .map(id => pageById(id, pageList))
-            .filter(page => page !== null && matches(page, group.title, query))
-        if (!matching.length) continue
-        result.push({ kind: "heading", key: group.key, title: group.title })
-        // `first` and `last` let the sidebar draw one card behind each group,
-        // the same surface the page's own sections use on the right.
-        matching.forEach((page, index) => result.push({
-            kind: "page", id: page.id, title: page.title, icon: page.icon, group: group.key,
-            first: index === 0, last: index === matching.length - 1
-        }))
-    }
-    return result
+// The category with this id, or null.
+function categoryById(id, categories) {
+    return (categories || CATEGORIES).find(category => category.id === id) || null
 }
 
-// A row's key in the sidebar: "h:" and the group for a heading, "p:" and the
-// id for a page. The sidebar's Repeater runs over these strings rather than
-// over the rows themselves: `rows()` builds new objects for every query, and
-// a Repeater over them built all 34 sidebar rows again on every keystroke
-// (about 30 ms). Strings compare by value, so narrowing the search only
-// takes rows away and widening it adds them (testing.md pitfall 76).
-function rowKey(row) {
-    return row.kind === "heading" ? "h:" + row.key : "p:" + row.id
+// The category that holds the page `id` (an old id through ALIASES), or null.
+function categoryOf(id, categories, pages) {
+    const page = pageById(id, pages)
+    if (!page) return null
+    return (categories || CATEGORIES).find(category => category.pages.indexOf(page.id) >= 0) || null
 }
 
-// The rows by their keys, for a delegate that has only its key.
-function rowsByKey(rowList) {
-    const byKey = {}
-    for (const row of rowList || []) byKey[rowKey(row)] = row
-    return byKey
+// What a name asked for opens (`settings open NAME`, a deep link): a page
+// id or an old one first - its category, scrolled to the page - and else a
+// category's own id, at its top. Where the two share a name (desktop,
+// notifications, power, and appearance, Theme's old id) the page is in the
+// category of that name, so either reading opens the same category. Null
+// for a name Settings does not have.
+function resolve(asked, categories, pages) {
+    if (typeof asked !== "string" || !asked.length) return null
+    const page = pageById(asked, pages)
+    const holder = page ? categoryOf(page.id, categories, pages) : null
+    if (holder) return { category: holder.id, page: page.id }
+    const category = categoryById(asked, categories)
+    return category ? { category: category.id, page: "" } : null
 }
 
-// The index in `rowList` of the heading over the page `id` (the first row of
-// its group), -1 when the page is not listed. Revealing a page scrolls to
-// that heading where it fits, so the group's card is not cut square under
-// the search field with its name above the fold.
-function headingIndex(rowList, id) {
-    const list = rowList || []
-    const index = list.findIndex(row => row.kind === "page" && row.id === id)
-    for (let at = index; at >= 0; --at)
-        if (list[at].kind === "heading") return at
-    return -1
+// The ids of a category's pages the query finds, in the category's order
+// (all of them for an empty query); unknown page ids are skipped.
+function matchingPages(category, query, pages) {
+    if (!category) return []
+    return category.pages
+        .map(id => pageById(id, pages))
+        .filter(page => page !== null && matches(page, category.title, query))
+        .map(page => page.id)
 }
 
-// Page ids of the rows in display order (headings skipped).
-function pageIds(rowList) {
-    return (rowList || []).filter(row => row.kind === "page").map(row => row.id)
+// The sidebar's rows: the categories the search leaves, { id, title, icon }
+// each in display order. A category matches when any of its pages does.
+function rows(query, categories, pages) {
+    return (categories || CATEGORIES)
+        .filter(category => matchingPages(category, query, pages).length > 0)
+        .map(category => ({ id: category.id, title: category.title, icon: category.icon }))
 }
 
-// Page id `delta` steps from `current` among the visible pages, clamped to the
-// ends. An unknown current page starts at the first (down) or last (up) page.
+// The rows by their ids, for a sidebar delegate that has only its id. The
+// sidebar's Repeater runs over the id strings rather than over the rows:
+// `rows()` builds new objects for every query, and a Repeater over them
+// built every row again on each keystroke. Strings compare by value, so
+// narrowing the search only takes rows away (testing.md pitfall 76).
+function rowsById(rowList) {
+    const byId = {}
+    for (const row of rowList || []) byId[row.id] = row
+    return byId
+}
+
+// The id `delta` steps from `current` among the listed rows, clamped to the
+// ends. An unknown current one starts at the first (down) or last (up) row.
 function step(rowList, current, delta) {
-    const ids = pageIds(rowList)
+    const ids = (rowList || []).map(row => row.id)
     if (!ids.length) return ""
     const index = ids.indexOf(current)
     if (index < 0) return delta < 0 ? ids[ids.length - 1] : ids[0]
     return ids[Math.max(0, Math.min(ids.length - 1, index + delta))]
 }
 
-// Page ids that are in no group or in more than one (for the unit test).
-function ungroupedPages(groups, pages) {
+// Page ids that are in no category or in more than one (for the unit test).
+function uncategorizedPages(categories, pages) {
     const counts = {}
-    for (const group of groups || GROUPS)
-        for (const id of group.pages) counts[id] = (counts[id] || 0) + 1
+    for (const category of categories || CATEGORIES)
+        for (const id of category.pages) counts[id] = (counts[id] || 0) + 1
     return (pages || PAGES).filter(page => counts[page.id] !== 1).map(page => page.id)
 }

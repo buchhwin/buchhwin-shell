@@ -35,8 +35,13 @@ def loop_names(variable):
 # The settings pages, read from SettingsNavLogic.js with the script's own
 # pattern; each has its page file (SettingsPanel loads pages/<Id>Page.qml).
 nav = (ROOT / "services" / "settings" / "SettingsNavLogic.js").read_text()
-check('{ id: "\\([A-Za-z]*\\)"' in smoke, "the smoke test reads the page ids with the pattern this test checks")
-pages = re.findall(r'^\s*\{ id: "([A-Za-z]*)"', nav, re.M)
+check("'/^const PAGES/,/^]/s/^[[:space:]]*{ id: \"\\([A-Za-z]*\\)\"" in smoke,
+      "the smoke test reads the page ids from PAGES alone, with the pattern this test checks")
+# PAGES alone (round 27): the categories after it are entries with ids too,
+# and no page file stands behind theirs.
+pages_block = re.search(r"^const PAGES = \[\n(.*?)^\]", nav, re.M | re.S)
+check(pages_block is not None, "SettingsNavLogic.js has its PAGES list")
+pages = re.findall(r'^\s*\{ id: "([A-Za-z]*)"', pages_block.group(1) if pages_block else "", re.M)
 check(len(pages) >= 10, f"the settings page ids are found in SettingsNavLogic.js ({len(pages)})")
 for page in pages:
     file = ROOT / "shell" / "settings" / "pages" / (page[0].upper() + page[1:] + "Page.qml")

@@ -57,6 +57,11 @@ Singleton {
     // the music to telephone quality while the page was shown. Marking the
     // stream a monitor would keep the profile, but say something untrue.
     readonly property bool meterBlocked: !!source && String(source.name || "").startsWith("bluez_")
+    // And never in a nested test session, which shares the host's PipeWire
+    // (round 27): Settings stacks Displays, Audio and Input in one scroll,
+    // so the smoke's walk over Displays and Input shows the Audio page, and
+    // its meter recorded the real microphone for a test.
+    readonly property bool meterAllowed: Quickshell.env("BUCHHWIN_NESTED") !== "1"
 
     function trackRouting() { routingTrackers += 1 }
     function untrackRouting() { routingTrackers = Math.max(0, routingTrackers - 1) }
@@ -323,7 +328,7 @@ Singleton {
     Process {
         id: levelProc
         stderr: ErrorLog { label: "AudioService.levelProc" }
-        running: root.meterTrackers > 0 && root.ready && !root.meterPaused && !root.meterBlocked
+        running: root.meterTrackers > 0 && root.ready && root.meterAllowed && !root.meterPaused && !root.meterBlocked
         command: [Paths.script("audio-level.py")]
         stdout: SplitParser {
             onRead: data => {

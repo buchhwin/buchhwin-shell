@@ -3,7 +3,7 @@
 
 SettingsPanel.openPage lets an unknown page go without a word and lands on
 whatever page was open last, and a section title the page does not have is
-let go the same way (SettingsPanel.revealSection) - so a page merged into
+let go the same way (SettingsPanel.revealAsked) - so a page merged into
 another, or a section renamed, broke its links silently: the weather page's
 buttons opened Settings on the last page seen. This reads every
 `PanelService.open("settings", { page, section })` (and `openOver`), the
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGES_DIR = ROOT / "shell" / "settings" / "pages"
 
 nav = (ROOT / "services" / "settings" / "SettingsNavLogic.js").read_text(encoding="utf-8")
-pages_block = nav[nav.index("PAGES = ["):nav.index("GROUPS = [")]
+pages_block = nav[nav.index("PAGES = ["):nav.index("CATEGORIES = [")]
 page_ids = set(re.findall(r'^\s*\{ id: "(\w+)"', pages_block, re.M))
 # Old ids of pages that live inside another since round 20 open their host
 # (SettingsNavLogic.ALIASES); a link may still name them, with a section of

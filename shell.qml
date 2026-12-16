@@ -296,9 +296,10 @@ ShellRoot {
                 ? IpcLogic.withheldAnswer(value, SettingsService.defaultOf(path)) : value)
         }
         // A page id that is not one of Settings' pages is refused (false), so a
-        // typo in a script says so instead of opening the last page.
+        // typo in a script says so instead of opening the last page. A
+        // category's id opens it at its top (round 27, SettingsNav.resolve).
         function open(page: string): bool {
-            if (page.length && !SettingsNav.pageById(page)) return false
+            if (page.length && !SettingsNav.resolve(page)) return false
             PanelService.open("settings", page.length ? { page: page } : {})
             return true
         }

@@ -2,7 +2,7 @@
 """Settings' search finds a page by the words of its own sections and rows.
 
 The search (SettingsNavLogic.matches) looks for every word of the query in a
-page's title, subtitle, keywords and group title - it never sees the page
+page's title, subtitle, keywords and category title - it never sees the page
 itself, so a section or a row added to a page is found only once its words
 are in the page's keywords as well. Typing "night light", "refresh rate",
 "natural scrolling" or "time format" said "No settings match" while each was
@@ -47,24 +47,27 @@ def unescape(text):
 
 
 def nav_pages(source):
-    """Each page entry of PAGES with its group title, as the search sees it."""
+    """Each page entry of PAGES with its category's title, as the search sees it."""
     pages = {}
-    block = source[source.index("const PAGES"):source.index("const GROUPS")]
+    block = source[source.index("const PAGES"):source.index("const CATEGORIES")]
     for line in block.splitlines():
         line = line.strip()
         if not line.startswith("{ id:"):
             continue
         fields = {key: unescape(value) for key, value in FIELD.findall(line)}
         pages[fields["id"]] = fields
-    groups = source[source.index("const GROUPS"):]
-    for title, ids in re.findall(r'title: "([^"]+)", pages: \[([^\]]*)\]', groups):
+    categories = source[source.index("const CATEGORIES"):]
+    for title, ids in re.findall(r'title: "([^"]+)", icon: "[^"]*", pages: \[([^\]]*)\]', categories):
         for page_id in re.findall(r'"(\w+)"', ids):
-            pages[page_id]["group"] = title
+            pages[page_id]["category"] = title
+    missing = sorted(page_id for page_id, page in pages.items() if "category" not in page)
+    if missing:
+        raise SystemExit("TESTS FAILED settings_nav_test: no category read for %s - did the pattern go stale?" % " ".join(missing))
     return pages
 
 
 def haystack(page):
-    return " ".join(page.get(key, "") for key in ("title", "subtitle", "keywords", "group")).lower()
+    return " ".join(page.get(key, "") for key in ("title", "subtitle", "keywords", "category")).lower()
 
 
 def labels(path):

@@ -15,19 +15,13 @@ ColumnLayout {
     // The level meter runs only while this page is on screen (the Settings
     // panel hides instead of destroying the page) - seen, not only shown, as
     // PageActivity has it (round 22): left on another workspace, Settings
-    // kept the microphone open and recording.
-    readonly property bool meterWanted: QsWindow.window !== null && QsWindow.window.visible
-        && QsWindow.window.inSight !== false
-    property bool meterTracked: false
-    onMeterWantedChanged: syncMeter()
-    Component.onCompleted: syncMeter()
-    Component.onDestruction: if (meterTracked) AudioService.untrackMeter()
-
-    function syncMeter() {
-        if (meterWanted === meterTracked) return
-        meterTracked = meterWanted
-        if (meterTracked) AudioService.trackMeter()
-        else AudioService.untrackMeter()
+    // kept the microphone open and recording. Since round 27 the page shares
+    // a scroll with Displays and Input, and PageActivity also asks whether
+    // the page has been scrolled into view: a link to Input loads Audio
+    // above it, and the microphone recorded for a page nobody looked at.
+    PageActivity {
+        onOpened: AudioService.trackMeter()
+        onClosed: AudioService.untrackMeter()
     }
 
     // Output and input side by side where the page is wide (round 20).
