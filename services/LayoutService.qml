@@ -200,6 +200,11 @@ Singleton {
 
     // ---- persistence -------------------------------------------------------
 
+    // What the watch does on a change, for a caller that cannot wait for it:
+    // a test on a runner whose watch missed a file renamed over this one
+    // (the CI's container, test-arch 07.12. and 16.12.).
+    function reread() { layoutFile.reload() }
+
     function load() {
         const text = layoutFile.text()
         // The watch reads back every write of our own, and that text is what

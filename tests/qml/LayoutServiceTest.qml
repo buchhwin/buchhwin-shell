@@ -165,6 +165,12 @@ ShellRoot {
             // runner (CI) takes longer than 300 ms, so wait for it, 6 s at most.
             if (LayoutService.ownWrites.length > 0 && root.putBacks < 22)
                 return lateRead.start()
+            // Never heard by then (the CI's container: the watch missed the
+            // file renamed over the watched one): read it as the watch would.
+            if (LayoutService.ownWrites.length > 0 && root.putBacks === 22) {
+                LayoutService.reread()
+                return lateRead.start()
+            }
             T.eq([LayoutService.ownWrites.length, LayoutService.config === root.configBefore], [0, true],
                  "the newest read back ends the list, and loads nothing either")
             placementReports.start()
