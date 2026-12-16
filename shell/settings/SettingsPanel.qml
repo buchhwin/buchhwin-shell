@@ -334,20 +334,20 @@ FloatingWindow {
         return found
     }
     // Brings `item` (a page block or a section) to the top of the view, with
-    // `air` above it.
+    // `air` above it. False while the content below is too short to bring it
+    // there: the pages under it are built only once the view has moved, and
+    // the next try scrolls on.
     function scrollTo(item, air) {
         const top = item.mapToItem(contentFlick.contentItem, 0, 0).y - air
         const maxY = Math.max(0, contentFlick.contentHeight - contentFlick.height)
         contentFlick.contentY = Math.max(0, Math.min(maxY, top))
+        return top <= maxY + 1
     }
     function revealAsked() {
         if (contentFlick.height <= 0) return false
         const block = askedPage.length ? blockFor(askedPage) : null
         if (askedPage.length && (!block || !block.page || block.page.height <= 0)) return false
-        if (!askedSection.length) {
-            scrollTo(block, 0)
-            return true
-        }
+        if (!askedSection.length) return scrollTo(block, 0)
         let section = null
         for (const item of block ? [block.page] : pageItems()) {
             section = findSection(item, askedSection)
@@ -366,8 +366,7 @@ FloatingWindow {
             section.expanded = true
             return false
         }
-        scrollTo(section, Metrics.spaceLg)
-        return true
+        return scrollTo(section, Metrics.spaceLg)
     }
     onCategoryChanged: {
         contentFlick.contentY = 0
@@ -747,8 +746,14 @@ FloatingWindow {
                                 readonly property bool placed: index === 0 || y > 0
                                 readonly property real viewTop: contentFlick.contentY
                                 readonly property real viewHeight: contentFlick.height
-                                readonly property bool near: placed && viewHeight > 0
-                                    && y + height >= viewTop - viewHeight && y <= viewTop + viewHeight * 2
+                                // Ahead of the scroll only once the category has
+                                // been scrolled: at the open only what is in sight
+                                // is built (measured nested, 16.12.: Appearance
+                                // built Wallpaper's picker with Theme, +7 MB and
+                                // twice the CPU to open Settings).
+                                readonly property bool near: placed && viewHeight > 0 && (viewTop > 0
+                                    ? y + height >= viewTop - viewHeight && y <= viewTop + viewHeight * 2
+                                    : y < viewHeight)
                                 readonly property bool inView: placed && viewHeight > 0
                                     && y + height > viewTop && y < viewTop + viewHeight
                                 // Loaded once wanted, and kept from then on: the
