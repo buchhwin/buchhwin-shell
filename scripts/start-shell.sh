@@ -515,10 +515,6 @@ fi
 # panels are (the symbolic icons of a dark theme are light). Launcher
 # screenshots with and without the plugin differ in 604 of 537 600 pixels.
 icon_theme=""
-# Set when the panels chose, so the shell can tell when they have changed
-# under it (services/SessionService.qml): Qt reads the icon theme once, at
-# the start.
-icon_theme_auto=""
 kdeglobals="${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals"
 # Guarded and status-caught: under `set -e` with pipefail a missing file (a
 # nested session's sandbox has none) would end this script here, before the
@@ -555,7 +551,6 @@ panels_light='
     end'
 if [[ -z $icon_theme ]]; then
   icon_theme=breeze-dark
-  icon_theme_auto=1
   settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
   if command -v jq >/dev/null 2>&1 && [[ -s $settings ]] \
      && [[ $(jq -r --argjson hour "$(( 10#$(date +%H) ))" "$panels_light" "$settings" 2>/dev/null) == true ]]; then
@@ -632,7 +627,7 @@ fi
 # exported value is the session's, and stays.
 app_unset=()
 for name in MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION \
-            QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO QS_DISABLE_CRASH_HANDLER; do
+            QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME QS_DISABLE_CRASH_HANDLER; do
   [[ -n ${!name:-} ]] || app_unset+=("$name")
 done
 app_qpa_theme=${QT_QPA_PLATFORMTHEME:-}
@@ -676,7 +671,7 @@ first_start=1
 while true; do
   status=0
   release_tray
-  env -u QT_QPA_PLATFORMTHEME QS_ICON_THEME="$icon_theme" BUCHHWIN_ICON_THEME_AUTO="$icon_theme_auto" \
+  env -u QT_QPA_PLATFORMTHEME QS_ICON_THEME="$icon_theme" \
     MALLOC_ARENA_MAX="$malloc_arenas" MALLOC_CONF="$malloc_conf" \
     mesa_glthread="$mesa_glthread_value" GALLIUM_THREAD="$gallium_thread" \
     QT_WAYLAND_DISABLE_WINDOWDECORATION="$disable_decorations" QSG_DISTANCEFIELD_ANTIALIASING="$text_antialiasing" \

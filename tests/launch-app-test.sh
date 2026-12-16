@@ -25,7 +25,7 @@ stub systemctl "case \"\$*\" in *show-environment*) cat \"$sandbox/session-env\"
 # come from whoever runs this test - a terminal or an editor the shell
 # started has them - and would change what every launch below runs with.
 unset MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION \
-  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME
+  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME
 # The user manager is there when its socket is (launch-app.sh): one in the
 # sandbox's runtime directory, so the result does not depend on whether the
 # machine running this has a user manager (CI's container has none).
@@ -124,11 +124,11 @@ check '[[ $out == ws ]]' "a helper that fails stops no start"
 # the session had (not in the record) stays, and nothing outside the shell's
 # own names is ever unset.
 appenv() { tr '\0' '\n' < /proc/self/environ; }
-shell_env=(QS_ICON_THEME=breeze-dark MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0 MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray BUCHHWIN_ICON_THEME_AUTO=1
-           BUCHHWIN_APP_ENV_UNSET="MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO PATH"
+shell_env=(QS_ICON_THEME=breeze-dark MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0 MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray
+           BUCHHWIN_APP_ENV_UNSET="MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME PATH"
            BUCHHWIN_APP_QPA_THEME=kde)
 out=$(env -u QT_QPA_PLATFORMTHEME "${shell_env[@]}" "$project_dir/scripts/launch-app.sh" org.kde.dolphin env)
-check '! grep -qE "^(MALLOC_ARENA_MAX|MALLOC_CONF|mesa_glthread|GALLIUM_THREAD|QT_WAYLAND_DISABLE_WINDOWDECORATION|QSG_DISTANCEFIELD_ANTIALIASING|QS_ICON_THEME|BUCHHWIN_ICON_THEME_AUTO)=" <<<"$out"' \
+check '! grep -qE "^(MALLOC_ARENA_MAX|MALLOC_CONF|mesa_glthread|GALLIUM_THREAD|QT_WAYLAND_DISABLE_WINDOWDECORATION|QSG_DISTANCEFIELD_ANTIALIASING|QS_ICON_THEME)=" <<<"$out"' \
   "the shell's own settings do not reach the application ($(grep -E "^(MALLOC|mesa|GALLIUM|QS_)" <<<"$out" | tr '\n' ' '))"
 check 'grep -qx "QT_QPA_PLATFORMTHEME=kde" <<<"$out"' "the session's platform theme is back"
 check '! grep -q "^BUCHHWIN_APP_" <<<"$out"' "and the record goes with them"
@@ -394,11 +394,11 @@ stub xdg-mime 'case "$*" in "query default x-scheme-handler/mailto") echo org.kd
 cp "$sys/xdg-open" "$sandbox/xdg-open.kept"
 printf '#!/bin/sh\nenv > "%s"\n' "$sandbox/xdg-environ" > "$sys/xdg-open"
 env QS_ICON_THEME=breeze-dark MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0 \
-  MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray BUCHHWIN_ICON_THEME_AUTO=1 \
-  BUCHHWIN_APP_ENV_UNSET="MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO" \
+  MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray \
+  BUCHHWIN_APP_ENV_UNSET="MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME" \
   BUCHHWIN_APP_QPA_THEME=kde \
   xdg-open "$sandbox/does-not-exist"
-check 'grep -qx "QT_QPA_PLATFORMTHEME=kde" "$sandbox/xdg-environ" && ! grep -qE "^(MALLOC_ARENA_MAX|MALLOC_CONF|mesa_glthread|GALLIUM_THREAD|QT_WAYLAND_DISABLE_WINDOWDECORATION|QSG_DISTANCEFIELD_ANTIALIASING|QS_ICON_THEME|BUCHHWIN_ICON_THEME_AUTO|BUCHHWIN_APP_ENV_UNSET)=" "$sandbox/xdg-environ"' \
+check 'grep -qx "QT_QPA_PLATFORMTHEME=kde" "$sandbox/xdg-environ" && ! grep -qE "^(MALLOC_ARENA_MAX|MALLOC_CONF|mesa_glthread|GALLIUM_THREAD|QT_WAYLAND_DISABLE_WINDOWDECORATION|QSG_DISTANCEFIELD_ANTIALIASING|QS_ICON_THEME|BUCHHWIN_APP_ENV_UNSET)=" "$sandbox/xdg-environ"' \
   "no handler known: the system xdg-open gets the session's environment ($(grep -E "^(MALLOC|mesa|GALLIUM|QT_WAYLAND|QSG_|QS_|BUCHHWIN_ICON|QT_QPA)" "$sandbox/xdg-environ" | tr '\n' ' '))"
 mv "$sandbox/xdg-open.kept" "$sys/xdg-open"
 

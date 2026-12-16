@@ -28,7 +28,7 @@
 # not have is that shell's, and the platform theme comes back from there.
 # Source this file.
 app_env_shell_names=(MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION
-  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO QS_DISABLE_CRASH_HANDLER)
+  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME QS_DISABLE_CRASH_HANDLER)
 
 app_env_restore() {
   local name known line session

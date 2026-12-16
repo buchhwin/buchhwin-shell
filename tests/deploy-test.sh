@@ -94,7 +94,7 @@ unset XDG_STATE_HOME BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR BUCHHWIN_START_WITHOUT_
 # The shell's own settings and its record of them, from a caller the shell
 # started, would send start-shell.sh to the user manager (a stub here too).
 unset MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION \
-  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME
+  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME
 for tool in systemctl hyprctl quickshell systemd-run setsid busctl pgrep pkill Hyprland; do
   [[ $(command -v "$tool") == "$work/bin/$tool" ]] || fail "the $tool stub is not first in PATH"
 done

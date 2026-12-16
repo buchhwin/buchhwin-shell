@@ -145,7 +145,7 @@ export PATH="$SB/bin:$PATH" XDG_STATE_HOME="$SB/state" XDG_CONFIG_HOME="$SB/conf
 # test - a terminal or an editor the shell started has them - and would be
 # taken for the session's. So does a nested session's flag.
 unset MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION \
-  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO QS_DISABLE_CRASH_HANDLER BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME \
+  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME QS_DISABLE_CRASH_HANDLER BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME \
   BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR BUCHHWIN_NESTED_MODE BUCHHWIN_NESTED_SCALE XDG_CACHE_HOME
 : > "$SESSION_ENV"
 echo 0 > "$LINGER"; : > "$PKILLS"
@@ -369,7 +369,7 @@ envcase() {
 has() { grep -qx -- "$2" "$SB/$1.env"; }
 lacks() { ! grep -q -- "^$2=" "$SB/$1.env"; }
 # Everything the shell sets for itself, in the order of the record.
-own_names="MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO QS_DISABLE_CRASH_HANDLER"
+own_names="MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME QS_DISABLE_CRASH_HANDLER"
 own_pattern="^(MALLOC|mesa|GALLIUM|QT_WAYLAND_DISABLE|QSG_|QS_|BUCHHWIN_ICON)"
 envcase -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORMTHEME=kde
 check 'has shell MALLOC_ARENA_MAX=2 && has shell mesa_glthread=false && has shell GALLIUM_THREAD=0 && lacks shell QT_QPA_PLATFORMTHEME' \
@@ -396,7 +396,7 @@ check 'lacks app QT_QPA_PLATFORMTHEME' "and a session without a platform theme g
 # started by something that came from a shell (a reload from a terminal the
 # shell opened): the record is undone first, so it is the session's again
 envcase -u QT_QPA_PLATFORMTHEME QS_ICON_THEME=breeze MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0 \
-  MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray BUCHHWIN_ICON_THEME_AUTO=1 \
+  MALLOC_CONF=narenas:2 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_DISTANCEFIELD_ANTIALIASING=gray \
   "BUCHHWIN_APP_ENV_UNSET=$own_names" BUCHHWIN_APP_QPA_THEME=kde
 check 'has shell "BUCHHWIN_APP_ENV_UNSET=$own_names" && has shell BUCHHWIN_APP_QPA_THEME=kde' \
   "a caller from the shell is taken back to the session's values first"
@@ -427,23 +427,23 @@ real_date=$(command -v date)
 mkdir -p "$SB/clock" "$SB/config/buchhwin-shell"
 printf '#!/bin/sh\nif [ "$1" = "+%%H" ] && [ -n "$HOUR" ]; then echo "$HOUR"; exit 0; fi\nexec %s "$@"\n' "$real_date" > "$SB/clock/date"
 chmod +x "$SB/clock/date"
-icons() {   # icons SETTINGS-JSON HOUR: the theme the shell got, and whether the panels chose it
+icons() {   # icons SETTINGS-JSON HOUR: the theme the shell got
   printf '%s\n' "$1" > "$SB/config/buchhwin-shell/settings.json"
   envcase PATH="$SB/clock:$PATH" HOUR="$2"
-  printf '%s %s' "$(sed -n 's/^QS_ICON_THEME=//p' "$SB/shell.env")" "$(sed -n 's/^BUCHHWIN_ICON_THEME_AUTO=//p' "$SB/shell.env")"
+  sed -n 's/^QS_ICON_THEME=//p' "$SB/shell.env"
 }
-check '[[ $(icons "{}" 12) == "breeze-dark 1" ]]' "no setting: the dark theme's icons ($(icons "{}" 12))"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 22) == "breeze 1" ]]' "light: the light theme's icons"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"auto\"}}" 12) == "breeze 1" ]]' "auto by day: the light theme's icons ($(icons "{\"appearance\":{\"theme\":\"auto\"}}" 12))"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"auto\"}}" 19) == "breeze-dark 1" && $(icons "{\"appearance\":{\"theme\":\"auto\"}}" 6) == "breeze-dark 1" ]]' \
+check '[[ $(icons "{}" 12) == "breeze-dark" ]]' "no setting: the dark theme's icons ($(icons "{}" 12))"
+check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 22) == "breeze" ]]' "light: the light theme's icons"
+check '[[ $(icons "{\"appearance\":{\"theme\":\"auto\"}}" 12) == "breeze" ]]' "auto by day: the light theme's icons ($(icons "{\"appearance\":{\"theme\":\"auto\"}}" 12))"
+check '[[ $(icons "{\"appearance\":{\"theme\":\"auto\"}}" 19) == "breeze-dark" && $(icons "{\"appearance\":{\"theme\":\"auto\"}}" 6) == "breeze-dark" ]]' \
   "auto at night: the dark theme's icons"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"light\",\"panelColor\":\"#000000\"}}" 12) == "breeze-dark 1" ]]' \
+check '[[ $(icons "{\"appearance\":{\"theme\":\"light\",\"panelColor\":\"#000000\"}}" 12) == "breeze-dark" ]]' \
   "light with black panels (buchhwin): light icons on the black ($(icons "{\"appearance\":{\"theme\":\"light\",\"panelColor\":\"#000000\"}}" 12))"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"dark\",\"panelColor\":\" FFF \"}}" 22) == "breeze 1" ]]' \
+check '[[ $(icons "{\"appearance\":{\"theme\":\"dark\",\"panelColor\":\" FFF \"}}" 22) == "breeze" ]]' \
   "dark with white panels: dark icons on the white (three digits, no #, spaces)"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"light\",\"panelColor\":\"auto\"}}" 3) == "breeze 1" ]]' "an automatic panel colour follows the theme"
+check '[[ $(icons "{\"appearance\":{\"theme\":\"light\",\"panelColor\":\"auto\"}}" 3) == "breeze" ]]' "an automatic panel colour follows the theme"
 printf '[General]\nColorScheme=BreezeDark\n\n[Icons]\nTheme=Papirus\n' > "$SB/config/kdeglobals"
-check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 12) == "Papirus " ]]' "kdeglobals' theme wins, and the panels did not choose ($(icons "{\"appearance\":{\"theme\":\"light\"}}" 12))"
+check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 12) == "Papirus" ]]' "kdeglobals' theme wins ($(icons "{\"appearance\":{\"theme\":\"light\"}}" 12))"
 rm -f "$SB/config/kdeglobals" "$SB/config/buchhwin-shell/settings.json"
 
 # ---- a shell restarted into a nested session -------------------------------

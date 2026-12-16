@@ -74,7 +74,7 @@ python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[
 unset BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR WAYLAND_DISPLAY BUCHHWIN_START_WITHOUT_HYPRLAND
 unset BUCHHWIN_SHELL_PATH
 unset MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION \
-  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_ICON_THEME_AUTO BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME
+  QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME
 for tool in systemctl hyprctl quickshell notify-send systemd-run setsid busctl pgrep pkill; do
   if [[ $(command -v "$tool") != "$work/bin/$tool" ]]; then
     printf 'shell-update test: the %s stub is not first in PATH, refusing to run\n' "$tool" >&2
