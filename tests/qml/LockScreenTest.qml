@@ -161,8 +161,7 @@ ShellRoot {
         // Only the lock section, and the same items the whole file's sanitizer
         // gives - for the fixture, for a file without one and for nonsense.
         const fixture = {
-            configVersion: 3, activeMode: "minimal",
-            profiles: { default: { modes: { minimal: {} } } },
+            configVersion: 5, dock: { pins: ["@files"] },
             lock: { lock: [{ id: "lock-1", items: [{ type: "clock", display: "full", size: "small", w: 2, h: 2, options: {} }] },
                            { id: "lock-2", items: [{ type: "weather", display: "full", size: "small", w: 9, h: 9, options: {} }] }] }
         }
@@ -178,8 +177,7 @@ ShellRoot {
         const read = wrong.lockItems
         T.eq(read.map(item => item.type), ["clock", "weather"], "the file's arrangement is read")
         const elsewhere = JSON.parse(JSON.stringify(fixture))
-        elsewhere.activeMode = "work"
-        elsewhere.profiles.default.modes.work = {}
+        elsewhere.dock.pins = ["@files", "@terminal"]
         wrong.readLayout(JSON.stringify(elsewhere))
         T.ok(wrong.lockItems === read, "a write elsewhere in the file rebuilds nothing")
         const changed = JSON.parse(JSON.stringify(fixture))

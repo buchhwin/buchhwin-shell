@@ -6,8 +6,8 @@ import "../../services/LayoutLogic.js" as L
 
 // The dashboard's cards: the catalogue, and the surface they sit on - which is
 // the control center's surface with a different catalogue, so the point of
-// most of this is that the shared reading really is shared. Which cards a
-// profile shows is fixed since round 26: the arrange mode is gone.
+// most of this is that the shared reading really is shared. Which cards it
+// shows is fixed since round 26: the arrange mode is gone.
 ShellRoot {
     function types(dashboard) { return L.dashboardTypes(dashboard) }
 
@@ -29,8 +29,7 @@ ShellRoot {
 
         // ---- the surface ----------------------------------------------------
         const d = L.defaultDashboard()
-        // The built-in Default profile's (round 26; BuiltinProfileTest holds
-        // the two together), the day's events a row shorter than they start.
+        // The shipped cards, the day's events a row shorter than they start.
         T.eq(types(d), ["calendar", "notes", "events"], "the dashboard it starts with")
         T.ok(types(d).every(type => D.isKnown(type)), "and every one of them is in the catalogue")
         T.eq(L.dashboardItems(d)[0].id, "dashboard-1", "ids are the surface's own")
@@ -53,10 +52,9 @@ ShellRoot {
 
         // The two surfaces are the same surface: their ids never collide and
         // neither one's list reaches into the other.
-        const config = L.sanitize({ configVersion: 4, profiles: { default: {} } })
-        const mode = L.desktopOf(config, "default")
+        const mode = L.sanitize({ configVersion: 5 })
         T.ok(mode.dashboard !== undefined && mode.quick !== undefined,
-             "a profile's desktop carries both surfaces")
+             "the layout carries both surfaces")
         T.eq(types(mode.dashboard), types(d), "the dashboard is filled in like the tiles are")
         T.ok(L.dashboardItems(mode.dashboard).every(card => card.id.indexOf("dashboard-") === 0),
              "and its ids are its own")

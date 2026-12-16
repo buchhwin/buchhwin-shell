@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 import qs.shell.components
 
-// One item of the lock screen's grid, the active profile's stored list
+// One item of the lock screen's grid, the stored list
 // (fixed since round 26; it was never arranged on the lock screen itself:
 // editing a surface whose whole job is to be modal is a trap).
 ArrangeItem {

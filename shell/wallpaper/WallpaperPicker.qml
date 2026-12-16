@@ -53,10 +53,10 @@ ShellPanel {
     property string query: ""
     // Which chip is chosen: "" for everything, Logic.FAVOURITES for the
     // starred ones, otherwise a subfolder's name. The picker opens on the chip
-    // clicked last (WallpaperService.pickerFilter, kept in wallpapers.json and
-    // the same in every profile): a folder of wallpapers is a place one goes
-    // back to, and opening on everything each time meant clicking the same
-    // chip again after every open.
+    // clicked last (WallpaperService.pickerFilter, kept in wallpapers.json): a
+    // folder of wallpapers is a place one goes back to, and opening on
+    // everything each time meant clicking the same chip again after every
+    // open.
     property string filter: ""
     // The remembered chip while this open could not show it yet: at a start
     // the folder and its subfolders are read in steps after the first open.

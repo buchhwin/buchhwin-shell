@@ -9,7 +9,7 @@ import qs.theme
 // Drawn only while the control has the keyboard focus, and built only then:
 // every button, row, toggle, field and slider carries one, nearly all of
 // them in panels that are built at start and in controls that never see a
-// key, and the rings were a tenth of the shell's objects at start (a profile
+// key, and the rings were a tenth of the shell's objects at start (a measurement
 // counted 268 of them, 804 objects) for an outline that is almost never on
 // screen. The Loader is synchronous, so the ring is there in the frame the
 // focus arrives in.

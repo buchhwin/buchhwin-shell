@@ -2,7 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import "LayoutLogic.js" as LayoutLogic
+import "settings/RemovedLogic.js" as Removed
 import "lock/LockLogic.js" as LockLogic
 
 // User preferences in ~/.config/buchhwin-shell/settings.json. Missing keys fall
@@ -83,8 +83,7 @@ Singleton {
             "settingsHeight": 970,
             // The dashboard's world clock (shell/dashboard/WorldClockCard.qml):
             // its places as tz names, one comma-string ("Europe/London,
-            // Asia/Tokyo") because the file cannot hold a list. The machine's
-            // (ProfileLogic.GLOBAL_SETTINGS), like the weather's place.
+            // Asia/Tokyo") because the file cannot hold a list.
             "worldClocks": ""
         },
         // The notch (shell/notch): exclusive zone, fullscreen and hover.
@@ -134,8 +133,7 @@ Singleton {
             // and everything it does stays the same.
             "shape": "notch",
             // The screens that show the notch, a comma-string of output names
-            // like dock.screens, "" for every screen. A profile's (round 21),
-            // as the bar's screens are.
+            // like dock.screens, "" for every screen.
             "screens": "",
             // Where the notch stands on each monitor, dragged there with
             // SUPER+ALT held: a JSON object as text, "" for the top centre
@@ -185,7 +183,7 @@ Singleton {
             // freedesktop sound theme).
             "sounds": false,
             // The newest 50 kept in a file only the user can read, across a
-            // restart; the machine's (ProfileLogic.GLOBAL_SETTINGS).
+            // restart.
             "keepHistory": false
         },
         "emoji": {
@@ -236,7 +234,7 @@ Singleton {
         // the bar and the widgets, in any desktop mode, and off until it is
         // switched on. Its pins are layout.json's `dock`, not here. `screens` is a
         // comma-string of output names, "" for all - this file cannot store a
-        // list - and a profile's (round 21), as the bar's screens are.
+        // list.
         "dock": {
             "enabled": false,
             // Its own transparency, or -1 for the panels' (Settings > Dock).
@@ -400,8 +398,8 @@ Singleton {
     // Focus's quieter motion (AdaptiveService, round 21): Full runs as
     // Reduced while Focus is on (services/appearance/FocusMotionLogic.js). A value of
     // the running shell, never written to the file - Focus used to write
-    // Reduced into the settings, where a profile switch or a restart during
-    // Focus kept it for good.
+    // Reduced into the settings, where a restart during Focus kept it for
+    // good.
     property bool focusMotion: false
     // Named here rather than read through `value()` at the point of use,
     // because `AppearanceService` pushes Hyprland's options on the *signals*
@@ -538,8 +536,8 @@ Singleton {
 
     // A value that is set already is no change: no new `data` (which would
     // run every value() binding in the shell again), no write and no
-    // settingChanged. Undo hands all its keys back at once, a profile switch
-    // writes what it holds, and most of that is what is set. Before the file
+    // settingChanged. Undo hands all its keys back at once, and most of
+    // them are what is set. Before the file
     // is in it still counts as a change: an early value is laid over the file
     // once it is read, and the file may hold another.
     function unchanged(path, newValue) {
@@ -603,9 +601,8 @@ Singleton {
     // The file did not parse at the first read, so what is set is the
     // defaults, not the user's (until a read of the file that parses).
     property bool defaultsOnly: false
-    // What is set is the user's and may be stored elsewhere: LayoutService
-    // takes a profile's state from it only then - a state taken from the
-    // defaults was stored over the profile being left.
+    // What is set is the user's: LayoutService decides a first start only
+    // then.
     readonly property bool trusted: loaded && !readOnly && !defaultsOnly
     function refuseWrites(reason) {
         if (!readOnly)
@@ -626,9 +623,8 @@ Singleton {
         console.warn("buchhwin-shell: settings.json could not be written (" + reason
                      + "): changes are lost when the shell restarts")
     }
-    // The file as last read or written, for the backup LayoutService keeps
-    // before the first profile switch of a day: the file itself, keys this
-    // version would drop included; "" while there is none. Kept here rather
+    // The file as last read or written, keys this version would drop
+    // included; "" while there is none (LayoutService's first start). Kept here rather
     // than asked of the FileView, whose text() stays empty for a file that
     // did not exist when it was first read.
     property string fileText: ""
@@ -753,9 +749,7 @@ Singleton {
         fileText = text
         ownWrites = []
         try {
-            // The same runs on a profile's stored settings and on a shipped
-            // profile's when one is entered.
-            data = text.trim().length ? LayoutLogic.migrateSettings(JSON.parse(text)) : defaults
+            data = text.trim().length ? Removed.migrate(JSON.parse(text)) : defaults
             dataSanitized = false
             defaultsOnly = false
         } catch (error) {

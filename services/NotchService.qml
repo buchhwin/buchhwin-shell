@@ -72,12 +72,11 @@ Singleton {
         return panelsFromNotch && onScreen(screenName || "") ? "top-center" : "center"
     }
     // ---- the collapsed body -----------------------------------------------
-    // How tall it is (the size step, notch.size: 28 / 32 / 38 / 46 px in
-    // every profile), how round its bottom corners are and how much air the
-    // strip keeps at both ends. Radius and air are numbers at the Default's
-    // 32 px (a profile may carry others; the notch presets did until round
-    // 26) and grow with the step, as the strip's contents do (`sizeScale`).
-    // The expanded shape keeps the theme's own sizes.
+    // How tall it is (the size step, notch.size: 28 / 32 / 38 / 46 px), how
+    // round its bottom corners are and how much air the strip keeps at both
+    // ends. Radius and air are numbers at the Default step's 32 px and grow
+    // with the step, as the strip's contents do (`sizeScale`). The expanded
+    // shape keeps the theme's own sizes.
     readonly property string size: NotchLogic.sizeName(SettingsService.value("notch.size"))
     readonly property real sizeScale: NotchLogic.sizeScale(size)
     readonly property int bodyHeight: NotchLogic.sizeHeight(size)
@@ -93,7 +92,7 @@ Singleton {
     readonly property string shape: SettingsService.value("notch.shape") === "pill" ? "pill" : "notch"
     readonly property bool pill: shape === "pill"
     // ---- where it stands (round 25: the movable notch) ---------------------
-    // Per monitor and profile (`notch.places`, NotchLogic.parsePlaces); a
+    // Per monitor (`notch.places`, NotchLogic.parsePlaces); a
     // monitor without an entry is at home, the top centre. While the notch is
     // dragged (shell/notch/NotchDrag.qml) its place is `dragPlaces`', drawn
     // by the drag's own copy and written once, on the drop.
@@ -141,7 +140,7 @@ Singleton {
 
     // ---- grown into a bar (round 26) ---------------------------------------
     // SUPER+R: the notch at home grows into a band across the top edge
-    // (shell/notch/NotchBar.qml). Open or not per monitor and profile
+    // (shell/notch/NotchBar.qml). Open or not per monitor
     // (`notch.bars`, NotchLogic.parseBars). A notch that stands elsewhere
     // goes home for it (`shownPlace`) and back to its own place when the band
     // has closed - the stored place is never written by it.

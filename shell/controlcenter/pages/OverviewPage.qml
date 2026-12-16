@@ -10,7 +10,7 @@ import "../../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../../services/arrange/FitLogic.js" as Fit
 
 // The control center's front page. Which tiles it shows and in which order is
-// the active profile's (LayoutService.quick, same zone -> pill -> item model as
+// the stored list (LayoutService.quick, same zone -> pill -> item model as
 // the dock), fixed since round 26 - the panel's arrange mode, its picker and
 // its reset went with the other arrangement editors. The tiles themselves are
 // the components at the bottom of this file and keep their own conditions, so
@@ -57,10 +57,10 @@ ColumnLayout {
         }
     }
     // The tiles glide only once the panel is in. ArrangeArea draws its first
-    // placement in place for as long as a panel takes to open - but only
-    // when the area itself appears, and a kept page never disappears: what
-    // changed while the panel was closed (another profile's tiles, another
-    // screen's width) would glide into place on every open instead.
+    // placement in place for as long as a panel takes to open - but only when
+    // the area itself appears, and a kept page never disappears: what changed
+    // while the panel was closed (another screen's width) would glide into
+    // place on every open instead.
     property bool settled: false
     Timer {
         id: settleTimer
@@ -95,7 +95,7 @@ ColumnLayout {
 
     // Opened from the hot corner (round 22, the user: too much in it): the
     // volume, Wi-Fi and Bluetooth, and the way to the whole control center -
-    // the same tiles, whatever the profile's panel holds.
+    // the same tiles, whatever the panel holds.
     readonly property bool corner: panel ? panel.corner === true : false
     // A cell of `h` grid rows, as ArrangeLogic.gridLayout makes it.
     function cornerHeight(h) { return h * Metrics.quickGridUnit + (h - 1) * Metrics.cardGridGap }
@@ -525,7 +525,7 @@ ColumnLayout {
     // A round button of the shortcuts row (round 24): the switch tiles'
     // circle - filled while `active` - and no card and no word: the name is
     // its tooltip and what a screen reader says, with what a chip's second
-    // line said (the profile, the screens, Focus's end).
+    // line said (the screens, Focus's end).
     component RoundChip: Item {
         id: chip
         property string icon: ""

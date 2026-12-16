@@ -104,7 +104,7 @@ Singleton {
     // Modes and states with a switch of their own. One meaning, one glyph -
     // and the other way round: the moon stood for the dark theme, for Night
     // Light and for Do Not Disturb until the morning at once, with Focus's
-    // crescent beside it, and the apps grid for every profile. The moon is
+    // crescent beside it. The moon is
     // left to the dark theme (and to a clear night in the forecast, which is
     // the weather's own glyph and why it has no name here).
     // A lamp with a moon: the warm screen at night.
@@ -113,8 +113,6 @@ Singleton {
     readonly property string untilMorning: "\u{f059c}"
     // Focus mode: a viewfinder's centre, nothing else around it.
     readonly property string focus: "\u{f02f1}"
-    // A profile: a card that says whose setup this is. The cog is Settings'.
-    readonly property string profile: "\u{f05d2}"
     // What starts with the session.
     readonly property string autostart: "\u{f14de}"
 

@@ -105,7 +105,7 @@ Item {
         anchors.fill: parent
 
 
-        // The profile's stored list, above the login block. A grid like the
+        // The stored list, above the login block. A grid like the
         // control center's and the dashboard's, on the same ArrangeArea -
         // never dragged (fixed since round 26).
         //

@@ -61,8 +61,7 @@ Scope {
         if (!text || !text.trim().length) return
         try {
             // Only the lock section, which sits at the top level of the file:
-            // sanitizing all of it - every profile, mode and stored state -
-            // to take that one part cost a few milliseconds per read, for the
+            // sanitizing all of it to take that one part cost a few milliseconds per read, for the
             // same items (both give the default to a file without one).
             const parsed = JSON.parse(text)
             const items = LayoutLogic.lockItems(LayoutLogic.sanitizeLock(parsed && typeof parsed === "object" ? parsed.lock : null))

@@ -15,9 +15,8 @@ Singleton {
     // What the panels really are, which decides every ink and surface step
     // drawn on them. The theme's own panels follow the theme; a panel colour
     // chosen in Settings > Appearance is what it is. With the theme alone
-    // deciding, a black panel colour in the light theme - the buchhwin
-    // profile after one tap on Dark mode - drew dark text and dark card
-    // steps on black: titles at 1.25:1 and cards that were not there.
+    // deciding, a black panel colour in the light theme drew dark text and
+    // dark card steps on black: titles at 1.25:1 and cards that were not there.
     readonly property bool surfaceDark: PanelStyleService.customColor ? !PanelStyleService.lightColor : dark
 
     SystemClock { id: clock; precision: SystemClock.Hours; enabled: WallClock.ticking }
@@ -112,11 +111,10 @@ Singleton {
     // `accentText` is the same for the raw accent, which the dark side's
     // fill is.
     readonly property color accentFillText: labelOn(accentFill)
-    // Accent choices offered in Settings > Appearance. The teal is the one
-    // the shipped profiles use, so a fresh install shows its accent chosen.
+    // Accent choices offered in Settings > Appearance.
     readonly property var accentChoices: ["#4f8ff7", "#8b6cf6", "#d46ad8", "#ef5f67", "#f28b3c", "#e7b43c", "#4fbf73", "#50e2cb", "#8f97a6"]
     // The swatches to show: the choices, and the chosen colour after them
-    // when it is none of them (one from the wallpaper, a profile's own), so
+    // when it is none of them (one from the wallpaper, the shipped setup's), so
     // the colour in use is always there to be seen as the chosen one. The
     // chosen colour, not the accent in effect: under the Ink swatch that is
     // the ink, which has its own swatch - a row would show it twice.
@@ -127,9 +125,9 @@ Singleton {
     }
 
     readonly property color background: dark ? "#0d0f14" : "#eef0f4"
-    // The desktop with no picture at all (a fresh install's empty folder, a
-    // profile that names none): the background with the accent let into its
-    // top, fading out towards the middle (WallpaperLayer's `drawn`).
+    // The desktop with no picture at all (a fresh install's empty folder): the
+    // background with the accent let into its top, fading out towards the
+    // middle (WallpaperLayer's `drawn`).
     readonly property color wallpaperDrawnTop: Qt.tint(background, withAlpha(accent, dark ? 0.2 : 0.16))
     readonly property color wallpaperDrawnMiddle: Qt.tint(background, withAlpha(accent, dark ? 0.05 : 0.04))
     // Panel backgrounds: the theme colour or the panel colour chosen in

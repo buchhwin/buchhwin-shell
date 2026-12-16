@@ -45,7 +45,7 @@ Grid {
     readonly property color levelFill: onNotch ? Colors.notchAccent : Colors.accentFill
     // The setting is the one source, in the bar, the notch and on the
     // desktop alike: a per-item mode or style overrode it unseen (round 20 -
-    // "the workspace style does nothing"). A profile ships its own values.
+    // "the workspace style does nothing").
     readonly property string mode: SettingsService.value("workspaces.mode")
     readonly property var list: Logic.entries(root.mode, SettingsService.value("workspaces.count"),
         HyprlandService.workspaces.map(workspace => ({

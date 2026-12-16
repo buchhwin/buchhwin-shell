@@ -17,7 +17,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Apps at login"
-        scope: "autostart.apps"
         hint: "They start only in buchhwin-shell, once per login. Plasma stays unchanged."
 
         Repeater {

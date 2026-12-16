@@ -85,9 +85,9 @@ ShellRoot {
 
         // With nothing moved every hint reads exactly as the text it replaced.
         const spaced = { "SUPER + K": "Super + K", "SUPER + M": "Super + M", "SUPER + V": "Super + V",
-                         "SUPER + ALT + P": "Super + Alt + P", "SUPER + SHIFT + D": "Super + Shift + D",
+                         "SUPER + SHIFT + P": "Super + Shift + P", "SUPER + SHIFT + D": "Super + Shift + D",
                          "SUPER + CTRL + R": "Super + Ctrl + R" }
-        const compact = { "SUPER + L": "Super+L", "SUPER + ALT + P": "Super+Alt+P", "SUPER + SHIFT + C": "Super+Shift+C",
+        const compact = { "SUPER + L": "Super+L", "SUPER + SHIFT + P": "Super+Shift+P", "SUPER + SHIFT + C": "Super+Shift+C",
                           "SUPER + B": "Super+B", "SUPER + E": "Super+E", "SUPER + RETURN": "Super+Enter",
                           "SUPER + F1": "Super+F1", "SUPER + I": "Super+I", "SUPER + 3": "Super+3" }
         for (const combo of Object.keys(spaced)) T.eq(L.comboLabel(combo), spaced[combo], "hint for " + combo)

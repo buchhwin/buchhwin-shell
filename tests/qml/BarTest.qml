@@ -34,9 +34,9 @@ ShellRoot {
         T.eq(L.sanitizeZones({ left: [{ id: "m", items: [{ type: "nowPlaying", display: "expanded" }] }] }).left[0].items[0].display, "expanded", "expanded display kept")
         T.eq(shape(L.sanitizeZones({ left: [], center: [], right: [] })), { left: [], center: [], right: [] }, "an emptied set stays empty")
 
-        // A profile keeps neither a desktop mode nor a bar (v5, round 26).
-        const read = L.desktopOf(L.sanitize({ profiles: { work: { widgets: [], groups: [], desktopMode: "pills",
-            bar: { left: [{ id: "x", items: [{ type: "battery" }] }], center: [], right: [] } } } }), "work")
+        // The layout keeps neither a desktop mode nor a bar (v5, round 26).
+        const read = L.sanitize({ configVersion: 5, desktopMode: "pills",
+            bar: { left: [{ id: "x", items: [{ type: "battery" }] }], center: [], right: [] } })
         T.ok(read.desktopMode === undefined && read.bar === undefined, "a stored desktop mode and bar are dropped as the layout is read")
 
         // What is left of the bar's geometry (BarLogic)

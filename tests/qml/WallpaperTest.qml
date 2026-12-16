@@ -381,7 +381,7 @@ ShellRoot {
             WallpaperService.refresh()
             T.eq(root.imageLists, lists, "reading the same folder again does not hand out a new list")
             // A file outside the folder is asked for; this one is there.
-            const outside = Quickshell.shellPath("config/builtin-profiles/buchhwin/saturn.txt")
+            const outside = Quickshell.shellPath("config/fastfetch.jsonc")
             SettingsService.set("wallpaper.path", outside)
             T.eq(WallpaperService.current, "", "a file outside the folder shows nothing until it was asked for")
             root.waits = 0
@@ -394,7 +394,7 @@ ShellRoot {
         interval: 1500
         onTriggered: {
             T.ok(!WallpaperService.configuredMissing, "one that is there stays the wallpaper after it was asked")
-            T.eq(WallpaperService.current, Quickshell.shellPath("config/builtin-profiles/buchhwin/saturn.txt"), "as it was")
+            T.eq(WallpaperService.current, Quickshell.shellPath("config/fastfetch.jsonc"), "as it was")
             T.eq(root.accentSource, WallpaperService.current, "the accent was asked for each wallpaper")
             T.eq(SettingsService.value("appearance.accent"), "#50e2cb",
                  "and an image that is gone or cannot be read keeps the accent rather than turning it blue")

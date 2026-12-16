@@ -5,7 +5,7 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 20, "all pages listed (round 20: five live inside others; round 26: the phone page gone)")
+        T.eq(N.PAGES.length, 19, "all pages listed")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.uncategorizedPages(), [], "every page is in exactly one category")
@@ -24,7 +24,7 @@ ShellRoot {
              ["Appearance", "Desktop", "Notifications", "Connections", "Devices", "Power & lock", "Apps & keys", "System"], "and their titles")
         T.eq(N.CATEGORIES.map(category => category.pages.join(" ")),
              ["theme wallpaper", "bar dock launcher desktop", "notifications calendar", "network bluetooth",
-              "displays audio input", "power lockScreen", "installed shortcuts", "updates profiles about"], "each with its pages in order")
+              "displays audio input", "power lockScreen", "installed shortcuts", "updates about"], "each with its pages in order")
         T.ok(N.CATEGORIES.every(category => typeof category.icon === "string" && category.icon.length > 0), "every category has a glyph")
         T.ok(N.CATEGORIES.every(category => category.pages.length > 1), "every category holds more than one page (each page block has its title)")
         T.eq(new Set(N.CATEGORIES.map(category => category.id)).size, N.CATEGORIES.length, "category ids are unique")
@@ -57,7 +57,7 @@ ShellRoot {
         T.eq(N.rows("#connectivity").length, 0, "no match gives no rows")
         T.eq(N.matchingPages(N.categoryById("apps"), "keys"), ["installed", "shortcuts"], "a category's title matches its pages")
         T.eq(N.matchingPages(N.categoryById("power"), "lock fingerprint"), ["lockScreen"], "every word must match")
-        T.eq(N.matchingPages(N.categoryById("system"), ""), ["updates", "profiles", "about"], "an empty query matches every page")
+        T.eq(N.matchingPages(N.categoryById("system"), ""), ["updates", "about"], "an empty query matches every page")
         T.eq(N.matchingPages(null, "x"), [], "no category, no pages")
         // Words of the pages' own sections and rows, and of their subtitles
         // (the search used to read only titles and keywords).

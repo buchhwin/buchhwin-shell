@@ -3,7 +3,6 @@ import Quickshell.Io
 import QtQuick
 import "Harness.js" as T
 import "../../services/ipc/IpcLogic.js" as I
-import "../../services/profile/ProfileLogic.js" as P
 
 // What shell.qml's IPC `get` handlers hand out (services/ipc/IpcLogic.js):
 // `settings get` keeps the private settings to itself, and `audio get`
@@ -34,7 +33,8 @@ ShellRoot {
              "a group that holds one: its whole object would carry it")
         T.ok(I.privateSetting("") && I.privateSetting(undefined) && I.privateSetting("  "), "and the whole file")
         T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("display.ddc"), "a key inside a private group")
-        T.ok(P.GLOBAL_SETTINGS.every(path => I.privateSetting(path)), "everything a profile leaves out as this machine's or this person's")
+        T.ok(["onboarding", "input.kbLayout", "power", "clipboard", "desktop.worldClocks"].every(path => I.privateSetting(path)),
+             "this machine's and this person's settings")
         T.eq(["appearance.theme", "appearance", "dock.position", "weather.enabled", "weatherly", "launcher.searchEngine"]
              .filter(path => I.privateSetting(path)), [], "the look is not private, nor a name that only starts alike")
         T.eq(I.withheldAnswer("Invented Town", ""), { withheld: true, set: true }, "only whether it is set") // private-data: invented

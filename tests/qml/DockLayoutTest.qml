@@ -5,8 +5,8 @@ import "../../services/LayoutLogic.js" as L
 import "../../services/dock/DockLogic.js" as D
 
 // The dock's layout in layout.json (LayoutLogic: the bar's zone -> pill ->
-// item shape, always the apps alone in the middle, the dock's own pins, kept
-// in a profile's state) and where its zones go along it. (Until round 26 also
+// item shape, always the apps alone in the middle, the dock's own pins) and
+// where its zones go along it. (Until round 26 also
 // the layout editor's operations on it and its frames, until 16.12. the
 // Taskbar and Dock presets.)
 ShellRoot {
@@ -17,7 +17,7 @@ ShellRoot {
         // ---- the default and sanitizing -----------------------------------------
         const fresh = L.defaultDock()
         T.eq(types(fresh.center), ["apps"], "the default dock is its apps, in the middle")
-        T.eq(fresh.pins, ["@files", "@terminal", "@settings", "@browser"], "pinned: files, terminal, Settings, browser")
+        T.eq(fresh.pins, ["@files", "@terminal", "@browser"], "pinned: files, terminal, browser")
         T.eq(L.sanitizeDock(null), fresh, "nothing stored: the default")
         T.eq(L.sanitize({}).dock, fresh, "a layout file without a dock gets the default")
         // A layout stored while the Taskbar was there: its start button and
@@ -48,19 +48,12 @@ ShellRoot {
         T.eq(dock.pins[dock.pins.length - 1], "org.kde.kate", "pinned at the end")
         dock = L.dockPinAt(dock, "org.kde.kate", 0)
         T.eq(dock.pins[0], "org.kde.kate", "moved to the front, not doubled")
-        T.eq(dock.pins.length, 5, "five pins")
+        T.eq(dock.pins.length, 4, "four pins")
         dock = L.dockUnpin(dock, "org.kde.kate.desktop")
         T.eq(dock.pins, fresh.pins, "unpinned by id, .desktop or not")
         const full = L.sanitizeDock({ pins: Array.from({ length: L.DOCK_PIN_LIMIT }, (_, i) => "app" + i) })
         T.eq(L.dockPinAt(full, "more").pins, full.pins, "nothing new past the limit")
         T.eq(L.dockPinAt(full, "app5", 0).pins[0], "app5", "but a pinned one still moves")
-
-        // ---- a profile keeps its dock ----------------------------------------------------
-        const state = L.sanitizeProfileState({ settings: {}, dock: { center: [{ id: "dock-apps", items: [{ type: "apps" }] }], pins: ["x"] } })
-        T.eq(state.dock.pins, ["x"], "a profile's state keeps its dock")
-        T.eq(L.sanitizeProfileState({ settings: {} }).dock, null, "a state without one leaves the dock as it is")
-        const restored = L.restoreStateLayout(L.sanitize({}), state)
-        T.eq(restored.dock.pins, ["x"], "entering the profile puts it back")
 
         // ---- options --------------------------------------------------------------------------
         // The Taskbar's own options went with it (16.12.).

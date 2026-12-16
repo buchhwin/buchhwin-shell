@@ -187,7 +187,7 @@ if $run_tests; then
   printf 'Running scripts/test.sh --session …\n'
   # From an empty sandbox (BUCHHWIN_NESTED_FRESH, scripts/nested-session.sh):
   # the last run's settings.json and layout.json - a bar mode a failed smoke
-  # run left switched, a wallpaper path of another profile (pitfall 92) -
+  # run left switched, a wallpaper path left behind (pitfall 92) -
   # failed good commits, and a first start was never what the deploy tested.
   # BUCHHWIN_NESTED_FRESH=0 keeps the sandbox.
   if ! BUCHHWIN_NESTED_DIR=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-/tmp}/buchhwin-nested-deploy"} \

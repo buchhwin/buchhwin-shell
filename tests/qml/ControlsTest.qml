@@ -113,7 +113,7 @@ ShellRoot {
         implicitHeight: 120
         Row {
             SegmentedControl {
-                id: profileModes
+                id: fiveModes
                 options: ["Minimal", "Work", "Gaming", "Laptop", "Docked"].map(name => ({ value: name, label: name }))
                 current: "Minimal"
             }
@@ -152,13 +152,13 @@ ShellRoot {
         id: laidOut
         interval: 300
         onTriggered: {
-            const labels = root.findAll(profileModes, child => child.truncated !== undefined && child.role !== undefined && child.visible)
+            const labels = root.findAll(fiveModes, child => child.truncated !== undefined && child.role !== undefined && child.visible)
                 .concat(root.findAll(desktopModes, child => child.truncated !== undefined && child.role !== undefined && child.visible))
             T.eq(labels.map(label => label.text), ["Minimal", "Work", "Gaming", "Laptop", "Docked", "Widgets", "Bar", "Notch"], "the toolbar's labels")
             T.eq(labels.filter(label => label.truncated).map(label => label.text), [],
                  "at its own width a pill control cuts no label (the trough's inset is asked for)")
-            const row = root.find(profileModes, child => child instanceof RowLayout)
-            T.eq(profileModes.implicitWidth, row.implicitWidth + Metrics.spaceXs * 2, "the inset on both sides")
+            const row = root.find(fiveModes, child => child instanceof RowLayout)
+            T.eq(fiveModes.implicitWidth, row.implicitWidth + Metrics.spaceXs * 2, "the inset on both sides")
 
             // ---- field: no passphrase kept past the focus ----------------
             const secretInput = root.find(secret, child => child instanceof TextInput)

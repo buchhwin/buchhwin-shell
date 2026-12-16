@@ -4,8 +4,7 @@ import qs.theme
 import qs.services
 
 // Optional CPU, RAM or disk usage from SystemStatsService, which samples only
-// while such a widget (or the system popup) exists. Hidden by default and
-// never part of a default profile.
+// while such a widget (or the system popup) exists. Hidden by default.
 WidgetBase {
     id: root
     readonly property string metric: instance && instance.options && instance.options.metric ? instance.options.metric

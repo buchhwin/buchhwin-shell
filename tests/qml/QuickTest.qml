@@ -6,7 +6,7 @@ import "../../services/quick/QuickLogic.js" as Q
 
 // The control center's tiles: the model behind them and their catalogue. The
 // tiles sit on the same zone -> pill -> item shape as the dock, with one zone
-// and one tile per pill. Which tiles a profile shows is fixed since round 26:
+// and one tile per pill. Which tiles it shows is fixed since round 26:
 // the panel's arrange mode (moving, adding, removing, sizing) is gone.
 ShellRoot {
     function types(quick) { return L.quickTypes(quick) }
@@ -14,11 +14,10 @@ ShellRoot {
     Component.onCompleted: {
         // ---- defaults ------------------------------------------------------
         const fresh = L.defaultQuick()
-        // The built-in Default profile's tiles (round 26; BuiltinProfileTest
-        // holds the two together): the switches two by two, then the bars and
-        // the player across the panel.
+        // The shipped tiles: the switches two by two, then the bars and the
+        // player across the panel.
         T.eq(types(fresh), ["wifi", "dnd", "bluetooth", "battery", "audio", "brightness", "media"],
-             "in the built-in Default profile's order")
+             "in the shipped order")
         T.ok(types(fresh).every(type => Q.isKnown(type)), "every default tile is in the catalogue")
         T.eq(fresh.quick.map(pill => pill.items.length), types(fresh).map(() => 1), "one tile per pill")
 
@@ -65,19 +64,6 @@ ShellRoot {
         const flat = L.quickItems(L.sanitizeQuick({ quick: [{ id: "d", items: [{ type: "drives", w: 1, h: 1 }] },
                                                              { id: "m", items: [{ type: "media", w: 1, h: 1 }] }] }))
         T.eq(flat.map(item => [item.w, item.h]), [[2, 1], [1, 2]], "a file below the floor is raised to it on load")
-
-        // ---- the one-shot markers -------------------------------------------
-        // They live in the layout file, with the data they guard. The tiles'
-        // marker used to live in settings.json while the sizes lived here, so
-        // restoring one file without the other reset every hand-set size.
-        const plain = L.sanitize(null)
-        T.eq(plain.adopted, [], "a fresh file has run nothing")
-        T.ok(!L.hasAdopted(plain, "quickSizes"), "and says so")
-        const marked = L.sanitize(Object.assign({}, plain, { adopted: L.withAdopted(plain, "quickSizes") }))
-        T.ok(L.hasAdopted(marked, "quickSizes"), "a marker survives being written and read back")
-        T.eq(L.withAdopted(marked, "quickSizes"), ["quickSizes"], "marking twice marks once")
-        T.eq(L.sanitize({ adopted: ["quickSizes", 7, ""] }).adopted, ["quickSizes"],
-             "anything that is not a name is dropped")
 
         // A desktop widget a stored list carries stays: the layout library
         // cannot see the registry, so it cannot tell it from a typo.

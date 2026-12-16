@@ -13,7 +13,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Weather"
-        scope: "weather.locationName"
         hint: "Only the location, rounded to about 1 km, is sent to Open-Meteo, and it is stored only locally. "
             + "Without one it is detected automatically: ipinfo.io is asked once and sees this connection's IP address."
 

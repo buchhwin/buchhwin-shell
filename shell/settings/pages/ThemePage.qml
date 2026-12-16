@@ -225,8 +225,6 @@ GridLayout {
         Layout.alignment: Qt.AlignTop
         title: "Animations"
         hint: "How the shell and the windows move"
-        // The mode's own, like the window effects on Appearance.
-        scope: "appearance.animationMode"
 
         keywords: "animations full reduced off animation style balanced snappy bouncy smooth preset windows pop in slide grow workspaces slide & fade fade motion animationen stil federnd fenster arbeitsflächen bewegung"
         lazyBody: ColumnLayout {

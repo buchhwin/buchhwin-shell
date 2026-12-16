@@ -13,7 +13,7 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
 // The dock: a second bar of its own beside the notch, off until Settings >
 // Dock or Super+Shift+D switch it on. It holds one pill: the apps
-// (shell/widgets/AppsWidget.qml), the profile's pins and what runs.
+// (shell/widgets/AppsWidget.qml), the pins and what runs.
 //
 // One surface per screen, as thick as the settings make it. A side dock
 // runs along the whole edge; a bottom dock is only as
@@ -191,8 +191,8 @@ Scope {
             property bool shown: false
             // Whether it was shown or not is first decided once its body is
             // reported: before that intellihide knows of nothing over it, so a
-            // dock made under a window (the shell starting, a profile with the
-            // dock, a screen plugged in) slid in and out again. Without
+            // dock made under a window (the shell starting, a screen plugged
+            // in) slid in and out again. Without
             // intellihide, or under a fullscreen window, nothing waits.
             property bool decided: false
             function decide() {

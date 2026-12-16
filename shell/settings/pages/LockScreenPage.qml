@@ -8,7 +8,7 @@ import "../../../services/fingerprint/FingerprintLogic.js" as FingerprintLogic
 
 // Settings > Lock Screen: its corners (changes apply the next time the screen
 // locks) and fingerprints (fprintd): enrolled fingers with Delete and a guided
-// enrollment. What it shows in the middle is the profile's, fixed since round
+// enrollment. What it shows in the middle is the stored list, fixed since round
 // 26 (the arrangement on a preview here went then).
 ColumnLayout {
     id: root
@@ -77,7 +77,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Fingerprint"
-        scope: "lock.fingerprint"
         // While the card for password dialogs offers a command, the hint
         // says what it changes; the card keeps only the command.
         hint: "Unlock the lock screen with a finger; typing your password always works too."
@@ -469,7 +468,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Security key"
-        scope: "lock.securityKey"
         hint: "Unlock the lock screen with a YubiKey or another FIDO2 key: its PIN, then a touch. While it is plugged in it is asked first, before the fingerprint; Escape or \"Use password instead\" goes to the password. The login screen, sudo and the keyring stay with the password, and other sign-ins on the key, such as Microsoft's, stay as they are."
             + " Each wrong PIN counts against the key's own tries (8 on a YubiKey); when they run out, its FIDO part has to be reset, which removes those other sign-ins too."
 

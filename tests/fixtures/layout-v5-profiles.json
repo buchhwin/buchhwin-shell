@@ -1,0 +1,31 @@
+{
+  "configVersion": 5,
+  "activeProfile": "default",
+  "profiles": {
+    "default": {
+      "label": "Default",
+      "quick": {"quick": [{"id": "quick-1", "items": [{"type": "wifi", "display": "full", "size": "small", "w": 1, "h": 2, "options": {}}]}, {"id": "quick-2", "items": [{"type": "vpn", "display": "full", "size": "small", "w": 1, "h": 2, "options": {}}]}, {"id": "quick-3", "items": [{"type": "dnd", "display": "full", "size": "small", "w": 1, "h": 2, "options": {}}]}, {"id": "quick-4", "items": [{"type": "battery", "display": "full", "size": "small", "w": 1, "h": 2, "options": {}}]}, {"id": "quick-5", "items": [{"type": "audio", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]},
+      "dashboard": {"dashboard": [{"id": "dashboard-1", "items": [{"type": "calendar", "display": "full", "size": "small", "w": 1, "h": 5, "options": {}}]}, {"id": "dashboard-2", "items": [{"type": "weather", "display": "full", "size": "small", "w": 1, "h": 4, "options": {}}]}]},
+      "builtin": "default",
+      "state": {"settings": {"appearance": {"accent": "#5095e2", "theme": "dark"}, "dock": {"enabled": true}}, "notch": {"collapsed": [{"id": "notch-clock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]}, "dock": {"pins": ["@files", "@terminal", "@browser", "org.example.Editor"], "left": [], "center": [{"id": "dock-apps", "items": [{"type": "apps", "display": "full", "size": "small", "w": 1, "h": 1, "options": {}}]}], "right": []}, "lock": {"lock": [{"id": "lock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 5, "options": {}}]}, {"id": "lock-2", "items": [{"type": "date", "display": "full", "size": "small", "w": 2, "h": 1, "options": {}}]}]}, "wallpaperScreens": {}}
+    },
+    "work": {
+      "label": "Work",
+      "quick": {"quick": [{"id": "quick-1", "items": [{"type": "bluetooth", "display": "full", "size": "small", "w": 1, "h": 2, "options": {}}]}, {"id": "quick-2", "items": [{"type": "media", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]},
+      "dashboard": {"dashboard": [{"id": "dashboard-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 1, "h": 2, "options": {}}]}]},
+      "builtin": "buchhwin",
+      "state": {"settings": {"appearance": {"accent": "#8b6cf6", "theme": "dark"}, "dock": {"enabled": true}}, "notch": {"collapsed": [{"id": "notch-clock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]}, "dock": {"pins": ["@files", "@terminal", "@browser", "org.example.Editor"], "left": [], "center": [{"id": "dock-apps", "items": [{"type": "apps", "display": "full", "size": "small", "w": 1, "h": 1, "options": {}}]}], "right": []}, "lock": {"lock": [{"id": "lock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 5, "options": {}}]}, {"id": "lock-2", "items": [{"type": "date", "display": "full", "size": "small", "w": 2, "h": 1, "options": {}}]}]}, "wallpaperScreens": {}}
+    },
+    "nothing": {
+      "label": "Nothing",
+      "quick": {"quick": [{"id": "quick-1", "items": [{"type": "drives", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]},
+      "dashboard": {"dashboard": [{"id": "dashboard-1", "items": [{"type": "events", "display": "full", "size": "small", "w": 1, "h": 3, "options": {}}]}]},
+      "builtin": "nothing",
+      "state": {"settings": {"appearance": {"accent": "#ffffff", "theme": "dark"}, "dock": {"enabled": true}}, "notch": {"collapsed": [{"id": "notch-clock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]}, "dock": {"pins": ["@files", "@terminal", "@browser", "org.example.Editor"], "left": [], "center": [{"id": "dock-apps", "items": [{"type": "apps", "display": "full", "size": "small", "w": 1, "h": 1, "options": {}}]}], "right": []}, "lock": {"lock": [{"id": "lock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 5, "options": {}}]}, {"id": "lock-2", "items": [{"type": "date", "display": "full", "size": "small", "w": 2, "h": 1, "options": {}}]}]}, "wallpaperScreens": {}}
+    }
+  },
+  "notch": {"collapsed": [{"id": "notch-clock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {}}]}]},
+  "dock": {"pins": ["@files", "@terminal", "@browser", "org.example.Editor"], "left": [], "center": [{"id": "dock-apps", "items": [{"type": "apps", "display": "full", "size": "small", "w": 1, "h": 1, "options": {}}]}], "right": []},
+  "lock": {"lock": [{"id": "lock-1", "items": [{"type": "clock", "display": "full", "size": "small", "w": 2, "h": 5, "options": {}}]}, {"id": "lock-2", "items": [{"type": "date", "display": "full", "size": "small", "w": 2, "h": 1, "options": {}}]}]},
+  "adopted": ["quickSizes", "dashboardAgenda", "profileState", "lockClockCell"]
+}

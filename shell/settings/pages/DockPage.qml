@@ -127,7 +127,6 @@ ColumnLayout {
             visible: Quickshell.screens.length > 1
             label: "Show on"
             hint: "Which displays have a dock. With all of them ticked a new display gets one too. The last one cannot be unticked: switch the dock off instead."
-            scope: "dock.screens"
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm

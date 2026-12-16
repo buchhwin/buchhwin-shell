@@ -93,11 +93,9 @@ Variants {
         // `again` decodes a picture that is there already once more (refit).
         function apply(path, again) {
             const target = showFirst ? second : first
-            // No picture (a profile without one of its own, after one with):
-            // the shown one goes - faded out where it fades - instead of
-            // staying until a picture comes. An empty image never reaches
-            // Ready, which is what shows one, so the picture of the profile
-            // left stayed on (round 24: one profile's picture over Default's).
+            // No picture (the wallpaper cleared): the shown one goes - faded
+            // out where it fades - instead of staying until a picture comes.
+            // An empty image never reaches Ready, which is what shows one.
             if (!path.length) {
                 load(target, "")
                 show(target)

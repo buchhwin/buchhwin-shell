@@ -49,17 +49,14 @@ ShellRoot {
         L.sanitizeLock(d)
         T.eq(JSON.stringify(d), before, "reading never touches the input")
 
-        // ---- it lives beside the others, and never in them -------------------
-        const config = L.sanitize({ configVersion: 4, profiles: { default: {} } })
-        const mode = L.desktopOf(config, "default")
-        T.ok(config.lock !== undefined && config.notch !== undefined,
-             "the lock screen sits outside the profiles, next to the notch")
-        T.eq(mode.lock, undefined, "and not inside a profile's desktop")
+        // ---- it lives beside the others ----------------------------------------
+        const config = L.sanitize({ configVersion: 5 })
+        T.ok(config.lock !== undefined && config.notch !== undefined, "the lock screen sits next to the notch")
         T.eq(types(config.lock), types(d), "a file without one gets the default, with no migration")
         const ids = L.lockItems(config.lock).map(item => item.id)
             .concat(L.notchItems(config.notch, "expanded").map(item => item.id))
-            .concat(L.quickItems(mode.quick).map(item => item.id))
-            .concat(L.dashboardItems(mode.dashboard).map(item => item.id))
+            .concat(L.quickItems(config.quick).map(item => item.id))
+            .concat(L.dashboardItems(config.dashboard).map(item => item.id))
         T.eq(ids.length, new Set(ids).size, "and no surface's ids collide with another's")
 
         T.finish("LockSurfaceTest")

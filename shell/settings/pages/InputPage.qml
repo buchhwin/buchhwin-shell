@@ -18,7 +18,6 @@ ColumnLayout {
 
         SettingRow {
             label: "Layout"
-            scope: "input.kbLayout"
             ShellSelect {
                 Layout.fillWidth: true
                 // "" is the system's layout (localectl's), named by its code.
@@ -32,7 +31,6 @@ ColumnLayout {
         }
         SettingRow {
             label: "Variant"
-            scope: "input.kbVariant"
             ShellSelect {
                 Layout.fillWidth: true
                 options: InputService.variantsFor(SettingsService.value("input.kbLayout"))
@@ -40,9 +38,6 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("input.kbVariant", value)
             }
         }
-        // The layout is the machine's; the repeat below is the profile's. The
-        // two rows above say so in their own "i", and a line parts them from
-        // the repeat, which belongs to the profile and says nothing.
         Divider {}
         SettingRow {
             label: "Repeat rate"
@@ -77,7 +72,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Mouse and pointer"
-        scope: "input.sensitivity"
 
         SettingRow {
             label: "Speed"
@@ -119,7 +113,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Touchpad"
-        scope: "input.touchpadNaturalScroll"
 
         SettingRow {
             Layout.fillWidth: true

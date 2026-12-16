@@ -108,9 +108,8 @@ Item {
         // Nothing selected, nothing drawn. `indicatorReady` only says the
         // capsule has been given a width at some point; it stays true when
         // `current` later matches no option, and the capsule then sits empty
-        // wherever it last was - which is what a profile that is not the
-        // active one looked like on the Profiles page: a blank grey pill
-        // floating between two glyphs.
+        // wherever it last was: a blank grey pill floating between two
+        // glyphs.
         visible: root.indicatorReady && root.currentIndex >= 0
         x: root.activeX + (root.style === "underline" ? Metrics.spaceLg : 0)
         width: Math.max(0, root.activeWidth - (root.style === "underline" ? Metrics.spaceLg * 2 : 0))
@@ -169,8 +168,7 @@ Item {
                 Accessible.checked: segment.active
                 Accessible.onPressAction: root.choose(segment.modelData.value)
 
-                // The label a glyph stands for, or the option's own tip (the
-                // modes' shipped descriptions on Settings > Profiles), under a
+                // The label a glyph stands for, or the option's own tip, under a
                 // resting pointer; a segment that draws its label and has no
                 // tip of its own has nothing to add.
                 ToolTipHost {

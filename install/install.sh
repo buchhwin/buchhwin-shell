@@ -143,11 +143,9 @@ if ! grep -qx -- "$completion_dir" <<<"$zsh_fpath"; then
     "$completion_dir"
 fi
 
-# No layout.json: the shell writes it at its first start, from the shipped
-# Default (a missing file is a first start, LayoutService.freshLayout). The
-# empty v1 file this wrote until round 24 was taken for a layout of the
-# user's, and a fresh install came up with no bar, no notch and no shipped
-# setup (config/migrations/Migrations.js now reads that file as missing).
+# No layout.json: a missing file is a first start, with the shipped setup
+# (LayoutService.freshLayout). An empty v1 file was taken for a layout of
+# the user's (config/migrations/Migrations.js now reads it as missing).
 mkdir -p -- "$config_home/buchhwin-shell"
 
 # Reuse the Fedora dwl session's Fastfetch look as an independent copy. The

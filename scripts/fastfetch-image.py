@@ -3,8 +3,8 @@
 
   fastfetch-image.py get          print {"kind": "builtin"|"image"|"text", "source": …, "width": …}
 
-A text logo of one's own (fastfetch's "file" type, like the Saturn the
-buchhwin profile ships) is a third kind: neither the distribution's logo nor
+A text logo of one's own (fastfetch's "file" type, like a
+Saturn in ASCII) is a third kind: neither the distribution's logo nor
 an image.
 
 The configuration is ${XDG_CONFIG_HOME:-~/.config}/buchhwin-shell/fastfetch.jsonc

@@ -746,8 +746,8 @@ Singleton {
     // ---- the clock's event hint, read now and then (round 23) ---------------
     // A desktop clock with hints (ClockWidget) shows a glyph from
     // `hintMinutes` before an event's start, and Join for a meeting. It held
-    // the backend for as long as such a clock was there - all session in a
-    // profile with desktop clocks, for the start time of the next event. Now
+    // the backend for as long as such a clock was there - all session with
+    // desktop clocks, for the start time of the next event. Now
     // it samples (CalendarDemand's `hint`): the backend is started, or found
     // running for a view, today's and tomorrow's events are copied once they
     // have settled, and it is let go at once, without the cool-down a view

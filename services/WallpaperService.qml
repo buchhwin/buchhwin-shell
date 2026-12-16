@@ -32,15 +32,15 @@ Singleton {
     property var images: []
     readonly property var favourites: state.favourites
     // The picker's last chip ("" everything, Logic.FAVOURITES or a subfolder's
-    // name), kept here with the favourites so it is the same in every profile
-    // (WallpaperLogic, "the picker's last chip").
+    // name), kept here with the favourites (WallpaperLogic, "the picker's
+    // last chip").
     readonly property string pickerFilter: state.pickerFilter || ""
     property string slideshowPath: ""
     readonly property string current: Logic.currentPath(slideshow ? slideshowPath : "", configuredPath, images,
                                                         checkedPath, missingPath)
 
-    // The configured image when it is not there (a profile from another
-    // machine, a file moved away): handed to the desktop as it was, it drew
+    // The configured image when it is not there (a settings file from
+    // another machine, a file moved away): handed to the desktop as it was, it drew
     // nothing, and after a restart only the background colour showed. Then the
     // folder's first image is the wallpaper, or none.
     //
@@ -48,8 +48,8 @@ Singleton {
     // `test -f` - when the path changes, and when the folder's list does (an
     // image added or moved away) - never per frame. Until it answers the
     // desktop shows nothing rather than a path that may not exist
-    // (Logic.currentPath): a new path is asked about at once, so a start or a
-    // profile switch waits milliseconds.
+    // (Logic.currentPath): a new path is asked about at once, so a start waits
+    // milliseconds.
     property string missingPath: ""
     property string checkedPath: ""
     readonly property bool configuredMissing: configuredPath.length > 0 && missingPath === configuredPath
@@ -114,14 +114,6 @@ Singleton {
     // has been read it is not known whether a screen has a wallpaper of its
     // own, and until the folder has, whether that one is there.
     function currentFor(screen) { return Logic.pathFor(state, screen, current, images, imagesReady, stateLoaded) }
-    // Every monitor's own wallpaper at once, from a profile entered
-    // (LayoutService.enterProfile): {} takes them all away. No write when
-    // nothing changes.
-    function setScreens(screens) {
-        const next = Logic.parseState(JSON.stringify(Object.assign({}, state, { screens: screens || {} })))
-        if (JSON.stringify(next.screens) === JSON.stringify(state.screens)) return
-        saveState(next)
-    }
     function hasOwn(screen) { return state.screens[screen] !== undefined }
     function resetScreen(screen) { saveState(Logic.withScreen(state, screen, "")) }
     function isFavourite(path) { return state.favourites.indexOf(path) >= 0 }

@@ -7,7 +7,7 @@
 // GridLayout, which owns its children's geometry and cannot let them glide.
 //
 // Until round 26 the cells were arranged by dragging, and this file also
-// answered where a drop would land; what each surface shows is the profile's
+// answered where a drop would land; what each surface shows is its
 // stored list since then, read and never edited.
 //
 // Everything is plain data: a cell going in is { id, w, h }, a cell coming
@@ -87,9 +87,8 @@ function gridLayout(cells, columns, width, gap, unit) {
 }
 
 // How many rows a list of sized cells packs into - the same packing as
-// gridLayout, with no pixel in the sum (BuiltinProfileTest measures the
-// shipped dashboards with it; until round 26 the launcher's arranged grid
-// sized its rows from it).
+// gridLayout, with no pixel in the sum (until round 26 the launcher's arranged
+// grid sized its rows from it).
 function gridRows(cells, columns) {
     return gridLayout(cells, columns, 0, 0, 1).rows
 }

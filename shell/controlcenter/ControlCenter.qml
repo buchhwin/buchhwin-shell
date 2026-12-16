@@ -11,7 +11,7 @@ import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // Super+O control center: quick tiles, sliders, media, audio and status chips
 // with detail pages for network, Bluetooth, audio, DND, power, drives and tray.
-// Which tiles it shows is the active profile's (see OverviewPage).
+// Which tiles it shows is the stored list (see OverviewPage).
 ShellPanel {
     id: root
     keyNavigation: true

@@ -58,7 +58,7 @@ ColumnLayout {
         label: "Size"
         hint: "How tall the notch is, in pixels, everything in its strip with it"
         // In pixels, as a cursor's size is chosen (the user, round 20): the
-        // body's height at each step, the same four in every profile.
+        // body's height at each step.
         SegmentedControl {
             Layout.fillWidth: true
             current: NotchService.size

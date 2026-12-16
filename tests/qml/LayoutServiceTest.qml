@@ -8,8 +8,8 @@ import "../../services/LayoutLogic.js" as L
 // LayoutService itself, against the runner's sandboxed XDG_CONFIG_HOME: a
 // missing layout.json loads as an empty, writable layout; two edits in one
 // turn of the event loop (two apps pinned to the dock - the one edit left
-// beside the profile level since the layout editor went in round 26) are one
-// pending text and one write; and the write lands in layout.json with both.
+// since the layout editor went in round 26) are one pending text and one
+// write; and the write lands in layout.json with both.
 // The load is asynchronous (the file is missing, and `loadFailed` is what
 // loads the empty layout), so it is polled for rather than assumed - and so
 // is the write, which is a zero-interval Timer and an asynchronous file
@@ -18,16 +18,14 @@ import "../../services/LayoutLogic.js" as L
 // apps alone, and a change that changes nothing is no edit. Then the cost of
 // an edit: what is written is the config as it is, an edit tells only what it
 // changed (the tiles, the notch and the lock screen hear nothing of a dock
-// edit), an appearance setting is no layout edit at all, and the profile in
-// use asked for again changes nothing. Then a Reset of a profile goes back to
-// the factory desktop. Last, layout.json is the user's alone (0600).
+// edit) and an appearance setting is no layout edit at all. Last, layout.json
+// is the user's alone (0600).
 ShellRoot {
     id: root
     property int waits: 0
     property int tries: 0
     // What each LayoutService surface announced, by name.
     property var heard: ({})
-    property var settingPaths: []
     // The two apps the first edits pin.
     property var pinned: ["org.example.First", "org.example.Second"]
 
@@ -38,7 +36,6 @@ ShellRoot {
     }
     function listen() {
         heard = ({})
-        settingPaths = []
     }
 
     Connections {
@@ -47,10 +44,6 @@ ShellRoot {
         function onDockLayoutChanged() { root.hear("dock") }
         function onLockLayoutChanged() { root.hear("lock") }
         function onQuickChanged() { root.hear("quick") }
-    }
-    Connections {
-        target: SettingsService
-        function onSettingChanged(path, value) { root.settingPaths = root.settingPaths.concat([path]) }
     }
 
     FileView {
@@ -76,9 +69,7 @@ ShellRoot {
         running: true
         onTriggered: {
             root.waits += 1
-            // Settled too: a first start applies the shipped Default, and
-            // its writes would land in the middle of the ones below.
-            const there = LayoutService.loaded && LayoutService.stateSettled && !LayoutService.builtinApplying.length
+            const there = LayoutService.loaded && LayoutService.freshDecided
             if (!there && root.waits < 250) return
             stop()
             T.ok(LayoutService.loaded, "the layout loads in the sandbox (" + Paths.configDir + ")")
@@ -235,37 +226,6 @@ ShellRoot {
                  "an appearance setting is no layout edit and no layout write")
             T.eq([root.heard.quick || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
                  [0, 0, 0, 0], "and tells no surface")
-
-            root.listen()
-            T.eq(LayoutService.setActiveProfile(LayoutService.activeProfile), true, "the profile in use asked for again")
-            T.eq([root.settingPaths.length, LayoutService.config === config], [0, true],
-                 "writes no setting and changes nothing")
-            profileReset.start()
-        }
-    }
-
-    // A Reset of a profile goes back to the factory desktop and keeps the
-    // settings in use. (Until 16.12. the layout had an undo stack, and an
-    // unrelated Ctrl+Z kept the gaps set since.)
-    Timer {
-        id: profileReset
-        interval: 50
-        onTriggered: {
-            SettingsService.set("appearance.gapsOut", 13)
-
-            // A profile of the user's, not in use: its Reset is the
-            // factory desktop, and starts no shipped setup.
-            const name = LayoutService.addProfile("Studio")
-            T.eq(name, "studio", "a profile of the user's")
-            const factory = L.quickTypes(L.defaultQuick())
-            T.eq(L.quickTypes(L.desktopOf(LayoutService.config, name).quick), factory, "made with the factory desktop")
-            const changed = JSON.parse(JSON.stringify(LayoutService.config))
-            changed.profiles[name].quick = { quick: [{ id: "quick-zoom", items: [{ type: "zoom" }] }] }
-            LayoutService.config = L.sanitize(changed)
-            T.eq(L.quickTypes(L.desktopOf(LayoutService.config, name).quick), ["zoom"], "changed")
-            T.eq(LayoutService.resetProfile(name), true, "Reset")
-            T.eq(L.quickTypes(L.desktopOf(LayoutService.config, name).quick), factory, "back to the factory desktop")
-            T.eq(SettingsService.value("appearance.gapsOut"), 13, "and the settings in use stay")
             fileMode.running = true
         }
     }

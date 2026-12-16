@@ -171,8 +171,6 @@ GridLayout {
                 : "For every panel. A light panel stays at most "
                   + Math.round((1 - PanelStyleService.lightMinOpacity) * 100)
                   + "% transparent, so its text keeps its contrast."
-            // The profile's own, said after the hint in the same bubble.
-            scope: "appearance.panelOpacity"
             ShellSlider {
                 slim: true
                 Layout.fillWidth: true
@@ -195,8 +193,6 @@ GridLayout {
         Layout.alignment: Qt.AlignTop
         title: "Windows & effects"
         hint: "Blur, corners, borders and gaps. The animations are on Theme."
-        // Most of these are the mode's own; the two that are not say so.
-        scope: "appearance.blurStrength"
 
         keywords: "dim behind panels darken blur translucent transparent shows the windows behind graphics window corners shell corners rounding round the screen corners bezel window borders border width gap gaps between windows screen edge abdunkeln unschärfe transparenz ecken rahmen rahmenbreite abstand bildschirmrand effekte"
         lazyBody: ColumnLayout {

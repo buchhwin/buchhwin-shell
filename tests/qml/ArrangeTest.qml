@@ -11,7 +11,7 @@ ShellRoot {
     Component.onCompleted: {
         // ---- the control center's own arrangement -------------------------
         // The regression guard for replacing its GridLayout: the seven default
-        // tiles (the Default profile's since round 26), three of them wide, in
+        // tiles, three of them wide, in
         // the two-column panel.
         const quick = L.quickItems(L.defaultQuick()).map(item => ({ id: item.id, w: item.w, h: item.h }))
         const panel = A.gridLayout(quick, 2, 410, 10, 30)

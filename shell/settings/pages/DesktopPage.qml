@@ -84,7 +84,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Clipboard"
-        scope: "clipboard.history"
         hint: "History with " + ShortcutService.keyHint("SUPER + V", true) + ". Ctrl+P in it pins an entry, which stays through Clear history until you unpin it."
         SettingRow {
             Layout.fillWidth: true
@@ -113,7 +112,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Drives"
-        scope: "drives.notify"
         hint: "USB sticks, SD cards, external disks, encrypted volumes and MTP phones"
         keywords: "drives notify when a drive is connected encrypted show drives warn when the system disk is almost full space free low usb stick sd card external disk mtp phone laufwerke benachrichtigen verbunden speicherplatz voll festplatte warnen"
         lazyBody: ColumnLayout {

@@ -54,7 +54,7 @@ function toggleFavourite(state, path) {
 // but only once it is known to be there: an image the folder lists is, any
 // other waits for its `test -f` (checkedPath) and shows nothing meanwhile, a
 // few milliseconds at a start. Handed to the desktop before the answer, a
-// configured file that is not there (a profile from another machine) drew
+// configured file that is not there (a settings file from another machine) drew
 // nothing for the debounce's second and logged "Cannot open". A missing one
 // gives way to the folder's first image.
 function currentPath(slideshowPath, configuredPath, images, checkedPath, missingPath) {
@@ -182,9 +182,7 @@ function pickerFilters(images, favourites, folder) {
 // The picker opens on the chip chosen last: a folder of wallpapers one keeps
 // going back to is where it opens, not one click away again after every open.
 // It is kept in wallpapers.json beside the favourites, not in settings.json:
-// it is the same in every profile - a profile switch saves and restores
-// settings.json, and must not move the picker to another folder - and a chip
-// click is not a settings change for the undo history.
+// a chip click is not a settings change for the undo history.
 
 // A stored chip: "", FAVOURITES or one folder name (no "/", no NUL - nothing
 // a subfolder's name can hold); anything else reads as everything.

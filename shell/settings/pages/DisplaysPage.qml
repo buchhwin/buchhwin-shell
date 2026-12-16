@@ -65,7 +65,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Arrangement"
-        scope: "display"
         hint: "Drag displays to arrange them. Edges snap together."
 
         Rectangle {
@@ -490,7 +489,6 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.hasExternal
         title: "External displays"
-        scope: "display.ddc"
 
         SettingToggle {
             Layout.fillWidth: true

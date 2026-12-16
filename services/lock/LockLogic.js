@@ -246,7 +246,7 @@ function passwordInstead(stage, pending, service, passwordOnlyService) {
 // Only scripts/fastfetch-image.py can say for certain - with no type
 // ("auto") fastfetch decides by what the file holds - and asking it costs a
 // Python start at every lock (~76 ms) for an answer the configuration often
-// gives itself: no source, a named logo, a text one (the buchhwin profile's
+// gives itself: no source, a named logo, a text one (a
 // saturn.txt) or a .txt file is no picture. The types as logo_kind reads them.
 var LOGO_NAMED_TYPES = ["builtin", "small", "none"]
 var LOGO_TEXT_TYPES = ["file", "file-raw", "data", "data-raw"]

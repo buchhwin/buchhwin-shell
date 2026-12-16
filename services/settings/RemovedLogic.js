@@ -2,13 +2,9 @@
 
 // Settings of features the shell no longer has (round 26 on: the arranged
 // launcher, the arranged notch and its swipe, stage D's rows, the looks, the
-// taskbar's options) are dropped from settings.json and from a profile's
-// stored state as they are read (LayoutLogic.migrateSettings; a stored state
-// also as layout.json is sanitized, LayoutLogic.sanitizeProfileState, so it
-// is written back without them). SettingsService drops an unknown key on its
-// next write anyway; a state in layout.json is written back as it was and
-// would carry them for good, and a switch into it would be refused one key
-// at a time. A whole group goes by its name, a key inside a kept group by
+// taskbar's options) are dropped from settings.json as it is read
+// (SettingsService.load); SettingsService drops an unknown key on its next
+// write anyway. A whole group goes by its name, a key inside a kept group by
 // its path. The document read is left as it was: a copy is made along the
 // way to a dropped key, and nothing else is touched. (Keys removed before
 // round 26 went from this list in round 28: every file has been written

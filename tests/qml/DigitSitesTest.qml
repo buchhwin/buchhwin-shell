@@ -98,9 +98,8 @@ ShellRoot {
         property int tries: 0
         onTriggered: {
             tries += 1
-            // The layout's first read applies the active profile's settings;
-            // side by side with other tests it can come after the set above
-            // and put the digits back - ask again until they hold.
+            // Side by side with other tests a settings write can come after
+            // the set above and put the digits back - ask again until they hold.
             if (Typography.digitStyle !== "dots") SettingsService.set("appearance.digits", "dots")
             if ((Typography.digitStyle !== "dots" || root.matrices(lockClock).length < 2 || root.shownDigits(level).length < 1 || root.shownDigits(onNotch).length < 1
                  || root.matrices(spaced).length < 1) && tries < 240) return

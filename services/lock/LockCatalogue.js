@@ -1,8 +1,8 @@
 .pragma library
 .import "../arrange/FitLogic.js" as Fit
 
-// What the lock screen can show above its login block. Which of it a profile
-// shows is its stored list (fixed since round 26: the picker and the preview
+// What the lock screen can show above its login block. Which of it it
+// shows is the stored list (fixed since round 26: the picker and the preview
 // in Settings went then).
 //
 // Its own table rather than the control center's or the dashboard's, for the

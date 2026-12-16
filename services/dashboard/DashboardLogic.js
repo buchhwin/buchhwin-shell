@@ -3,7 +3,7 @@
 
 // The cards the dashboard can show: what they are called and how big they
 // start. The cards themselves live in shell/dashboard/DashboardPanel.qml, and
-// which of them a profile shows is its stored list (fixed since round 26; the
+// which of them it shows is the stored list (fixed since round 26; the
 // picker and the edit mode went then).
 //
 // A card that has nothing to show hides itself.

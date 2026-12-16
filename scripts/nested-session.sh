@@ -170,7 +170,7 @@ if [[ ! -O $base || -L $base ]]; then
 fi
 # BUCHHWIN_NESTED_FRESH=1 starts from an empty sandbox: the config, state and
 # cache of the last run are removed first. They outlive the session (pitfall
-# 92) - a wallpaper path another profile left failed a good deploy, a bar mode
+# 92) - a wallpaper path left behind failed a good deploy, a bar mode
 # a failed smoke run left switched carried into the next one - and a first
 # start (a fresh layout, the migrations) is otherwise never what a run tests.
 # Only a sandbox this script built before (its hyprland.log is there), and

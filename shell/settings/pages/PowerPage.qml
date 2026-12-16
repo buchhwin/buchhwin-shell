@@ -122,7 +122,6 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: PowerService.hasBattery
         title: "Low battery"
-        scope: "power"
         hint: "Warnings while running on battery; below 10% and 5% they stay until you close them"
 
         SettingToggle {
@@ -162,7 +161,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Sleep"
-        scope: "power"
         hint: PowerService.hasBattery ? "These apply on battery and when plugged in" : ""
 
         // How long, as on the control center's Power page; the battery
@@ -214,7 +212,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "When idle"
-        scope: "power"
         // Which set the rows edit stays in sight, as on the lid's section.
         description: PowerService.hasBattery ? page.sourceLabel : ""
         hint: "Apps that are playing video prevent this automatically."
@@ -260,7 +257,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: PowerService.hasBattery ? "Lid and power profile" : "Lid"
-        scope: "power"
         description: PowerService.hasBattery ? page.sourceLabel : ""
 
         SettingRow {

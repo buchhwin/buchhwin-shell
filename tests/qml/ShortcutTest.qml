@@ -62,13 +62,10 @@ ShellRoot {
         T.eq(S.describeExec("quickshell --path /opt/b ipc call workspaces move 7 || hyprctl dispatch movetoworkspacesilent 7"),
             { title: "Move window to workspace 7", group: "workspaces" }, "and so does moving a window there")
         T.eq([S.describeExec("quickshell --path /opt/b ipc call shortcuts toggleSheet").title,
-              S.describeExec("quickshell --path /opt/b ipc call profile toggle").title,
               S.describeExec("quickshell --path /opt/b ipc call wallpaperPicker toggle").title,
-              S.describeExec("quickshell --path /opt/b ipc call colorPicker pick").title,
-              S.describeExec("quickshell --path /opt/b ipc call profile cycle").title],
-            ["All keyboard shortcuts", "Profiles", "Wallpaper picker",
-             "Pick a color off the screen", "Next profile"],
-            "and the five surfaces that had no pattern at all")
+              S.describeExec("quickshell --path /opt/b ipc call colorPicker pick").title],
+            ["All keyboard shortcuts", "Wallpaper picker", "Pick a color off the screen"],
+            "and the three surfaces that had no pattern at all")
         T.eq(S.describeExec("quickshell --path /opt/b ipc call shortcuts toggleSheet").group, "panels",
             "the sheet is a panel, not Other")
         // scripts/launch-terminal.sh: the session's terminal, with or without

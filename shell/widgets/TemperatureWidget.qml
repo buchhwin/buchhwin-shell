@@ -6,7 +6,7 @@ import qs.services
 // How hot the CPU is, from the sensor SystemStatsService picked (SensorLogic):
 // the figure, the name and a bar from the medium size up, and the GPU and the
 // fan at large. Warm (80 °C) and hot (90 °C) colour the glyph. Hidden on a
-// machine that has no CPU sensor, and never part of a default profile.
+// machine that has no CPU sensor.
 WidgetBase {
     id: root
     readonly property real celsius: SystemStatsService.cpuTemp

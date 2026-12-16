@@ -533,8 +533,8 @@ fi
 # PanelStyleLogic.isLight, 0.179; three or six hex digits, with or without
 # the #), and the theme's own panels follow the theme, "auto" being dark
 # from 19:00 to 07:00. The theme alone decided before: "auto" always got the
-# dark theme's light icons, by day on light cards too, and the buchhwin
-# profile's black panels in the light theme got dark icons on black.
+# dark theme's light icons, by day on light cards too, and black panels in
+# the light theme got dark icons on black.
 panels_light='
   def channel: if . <= 0.04045 then . / 12.92 else pow((. + 0.055) / 1.055; 2.4) end;
   def digit: if . >= 97 then . - 87 else . - 48 end;

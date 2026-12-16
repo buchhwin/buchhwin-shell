@@ -405,7 +405,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Automatic check"
-        scope: "updates"
         hint: "Looks for updates in the background and installs nothing, unless the shell's own updates are handed to it below."
             + (UpdatesService.realSession ? ""
                 : " Only in the buchhwin-shell session: a test session checks from the cached package data.")

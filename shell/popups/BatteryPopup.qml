@@ -99,7 +99,7 @@ PopupPanel {
         CardSection {
             Layout.fillWidth: true
             title: "Power profile"
-            // Compact like the Profile popup's modes: three full labels do not
+            // Compact: three full labels do not
             // fit the popup's width and were cut to "Po…", "Bal…" and "Perf…".
             // The chosen profile keeps its name, the others their glyph and
             // their name as a tooltip.

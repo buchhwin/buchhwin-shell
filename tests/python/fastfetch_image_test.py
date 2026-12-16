@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as directory:
     named.write_text('{"logo": {"padding": {"left": 1}}, "display": {"separator": "  "}}', encoding="utf-8")
     check(module.get(named) == {"kind": "builtin", "source": "", "width": 0}, "no source is the system logo")
 
-    # A text logo of one's own (the Saturn the buchhwin profile ships) is its
+    # A text logo of one's own (a Saturn in ASCII) is its
     # own kind: not an image to decode, not the system logo.
     saturn = base / "saturn.txt"
     saturn.write_text("  .-.\n ( o )\n  '-'\n", encoding="utf-8")

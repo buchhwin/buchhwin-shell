@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint drives updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd profile dock zoom window dropdown passthrough citrix widgets health)
+expected_targets=(welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint drives updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd dock zoom window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -733,7 +733,7 @@ if [[ ${1:-} == --nested ]]; then
   [[ -z $(popup_is "") ]] || not_opened+=("controlCenter (did not close)")
   # At a screen x like a pill click: a negative number would read as an
   # option to the IPC client.
-  for popup in vpn media volume battery weather events privacy system profile; do
+  for popup in vpn media volume battery weather events privacy system; do
     if [[ $(ipc_call popup open "$popup" 600) != true || $(popup_is "${popup}Popup") != "${popup}Popup" ]]; then
       not_opened+=("popup $popup")
     fi

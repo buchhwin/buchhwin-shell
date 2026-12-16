@@ -28,7 +28,6 @@ import qs.shell.popups
 import qs.shell.components
 import qs.services
 import qs.theme
-import "services/profile/ProfileLogic.js" as Profile
 import "services/notch/NotchLogic.js" as NotchLogic
 import "services/appearance/AnimationLogic.js" as AnimationLogic
 import "services/shortcuts/ShellShortcuts.js" as ShellShortcuts
@@ -298,7 +297,7 @@ ShellRoot {
         // properties, and a list cannot cross IPC.
         function isPopup(name: string): bool {
             return ["network", "vpn", "bluetooth", "media", "volume", "battery",
-                    "weather", "events", "privacy", "system", "profile"].indexOf(name) >= 0
+                    "weather", "events", "privacy", "system"].indexOf(name) >= 0
         }
         // An x that is no place (NaN, an infinity) is the default place too.
         function open(name: string, anchorX: real): bool {
@@ -825,10 +824,10 @@ ShellRoot {
                                     holdLimit: HyprlandService.holdLimit() })
         }
         // Empty workspaces held open (Settings > Bar & notch, "Keep empty
-        // workspaces open"; the profile's setting), switched while the shell
-        // runs: the smoke test turns it on and off around a step of its own,
-        // where a seeded settings.json would hold workspaces for every other
-        // step too (testing.md pitfall 102).
+        // workspaces open"), switched while the shell runs: the smoke test
+        // turns it on and off around a step of its own, where a seeded
+        // settings.json would hold workspaces for every other step too
+        // (testing.md pitfall 102).
         function setKeepEmpty(on: bool): bool { return SettingsService.set("workspaces.keepEmpty", on) }
     }
 
@@ -1159,41 +1158,6 @@ ShellRoot {
         }
     }
 
-    IpcHandler {
-        // The profiles. Adding, duplicating, renaming, removing and resetting
-        // are here too, because a profile is the one thing in the layout file
-        // with no fixed set of names - it is the user's list.
-        id: profileIpc
-        target: "profile"
-        function set(name: string): bool { return LayoutService.setActiveProfile(name) }
-        function get(): string { return LayoutService.activeProfile }
-        function list(): string { return LayoutService.profileNames.join(" ") }
-        // `Super+P`.
-        function toggle(): void { PanelService.toggle("profilePopup") }
-        function add(label: string): string { return LayoutService.addProfile(label) }
-        function duplicate(name: string, label: string): string { return LayoutService.duplicateProfile(name, label) }
-        function rename(name: string, label: string): bool { return LayoutService.renameProfile(name, label) }
-        function remove(name: string): bool { return LayoutService.removeProfile(name) }
-        // Back to the template's desktop; a built-in profile to the desktop
-        // and the state it shipped with.
-        function reset(name: string): bool { return LayoutService.resetProfile(name) }
-        // A built-in profile's shipped state again, without switching to it:
-        // in use, its settings, notch, lock screen, default apps and fastfetch
-        // at once, after a backup; otherwise the next time it is entered.
-        // Takes the built-in id or the profile's name; anything else is
-        // refused there.
-        function restore(name: string): bool { return LayoutService.applyBuiltin(name) }
-        // `Super+Alt+P`: the next profile, as the mode key cycled the modes
-        // until round 20.
-        function cycle(): string {
-            const names = LayoutService.profileNames
-            const next = Profile.nextProfile(LayoutService.activeProfile, names)
-            if (!next.length || !LayoutService.setActiveProfile(next)) return LayoutService.activeProfile
-            osd.showMessage(LayoutService.activeProfileLabel, Profile.profileIcon())
-            return next
-        }
-    }
-
     DashboardPanel {}
     // The event editor keeps an unsaved draft in itself: it stays built
     // while it holds one (EventEditor's holdsInput).
@@ -1247,7 +1211,6 @@ ShellRoot {
     EventsPopup {}
     PrivacyPopup {}
     SystemPopup {}
-    ProfilePopup {}
     // The display switcher (Super+Shift+P, the projector key): built on its
     // first open - most sessions never meet a projector (PanelService.lazyPanels).
     LazyLoader { source: PanelService.demanded.displaySwitcher === true ? "shell/displays/DisplaySwitcher.qml" : ""; active: source.length > 0 }
@@ -1276,7 +1239,7 @@ ShellRoot {
     // two processes a key press used to start. Touchpad swipes that open a
     // panel send one too (GestureLogic, `gestures run <name>`).
     readonly property var shortcutTargets: ({
-        profile: profileIpc, shortcuts: shortcutsIpc,
+        shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,

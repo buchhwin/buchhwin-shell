@@ -165,9 +165,9 @@ ShellRoot {
              "and a strip of nothing else gets its time back")
 
         // The whole layout carries it.
-        const config = L.sanitize({ configVersion: 5, profiles: {} })
+        const config = L.sanitize({ configVersion: 5 })
         T.eq(types(config.notch), ["clock"], "a file without a notch gets the default")
-        const stored = L.sanitize({ configVersion: 5, profiles: {},
+        const stored = L.sanitize({ configVersion: 5,
                                     notch: { collapsed: [{ id: "x", items: [{ type: "date" }] }] } })
         T.eq(types(stored.notch), ["date"], "a file with one keeps it")
 
@@ -264,7 +264,7 @@ ShellRoot {
               N.bodySize(11.4, N.BODY_RADIUS, 16), N.bodySize("x", N.BODY_PADDING, 22), N.bodySize(undefined, N.BODY_PADDING, 22)],
              [32, 11, 22, 22], "body sizes clamped and rounded, nonsense falls back to the token")
         T.eq(Object.keys(N.BODY_RANGES), ["bodyRadius", "bodyPadding"], "one range per body setting, under its key")
-        // Round 24: the steps are heights, the same four in every profile,
+        // Round 24: the steps are heights,
         // and the strip scales with the height over the Default's 32.
         T.eq(N.SIZE_NAMES.map(name => N.sizeHeight(name)), [28, 32, 38, 46], "four heights, growing")
         T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name) * 32), [28, 32, 38, 46], "the strip scales with them over the Default's 32")

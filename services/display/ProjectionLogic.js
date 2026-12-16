@@ -14,7 +14,7 @@
 // is kept. Unit tested (ProjectionTest).
 
 // In the order Windows shows them. The glyphs say what a choice is, so they
-// stay here with it, as a mode's glyph stays with ProfileLogic.
+// stay here with it.
 var CHOICES = [
     { value: "internal", label: "Laptop only", glyph: "\u{f0322}" },
     { value: "duplicate", label: "Duplicate", glyph: "\u{f0191}" },

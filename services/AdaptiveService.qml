@@ -7,8 +7,7 @@ import "timer/TimerLogic.js" as TimerLogic
 
 // Adaptive behaviour: accent colour from the wallpaper, and a focus mode that
 // silences notifications (until round 26 it also hid the desktop widgets but
-// the clock) - open ended, or as a session that ends by itself (`focusFor`). Nothing here
-// switches the profile: the profile is what the user chose.
+// the clock) - open ended, or as a session that ends by itself (`focusFor`).
 Singleton {
     id: root
 

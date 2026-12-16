@@ -126,8 +126,6 @@ ColumnLayout {
             id: groupSection
             required property var modelData
             Layout.fillWidth: true
-            // Which calendars are shown is the machine's.
-            scope: "calendar.hiddenCalendars"
             title: modelData.name
             hint: modelData.id === -1 ? "Calendars on this computer" : "The calendars of this account"
 

@@ -10,8 +10,7 @@ import "../../services/dock/DockLogic.js" as DockLogic
 
 // The lock screen's notch: where the desktop's notch is, in its size and its
 // shape (attached with its ears, or the floating pill - which is also what a
-// profile with a bar or with neither gets, and a screen notch.screens leaves
-// out), and where the password goes.
+// screen notch.screens leaves out gets), and where the password goes.
 //
 // It says everything in signs and nothing in words. Closed it is the notch
 // with one glyph in it: a lock, the fingerprint while the reader waits, the

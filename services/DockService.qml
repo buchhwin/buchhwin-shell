@@ -347,7 +347,7 @@ Singleton {
         refresh()
         if (intellihide) seedSpecials()
     }
-    // Switched on again (a profile with the dock, Settings > Dock): what
+    // Switched on again (Settings > Dock): what
     // happened meanwhile was not heard. The windows opened while it was off
     // get their place in the order now, in the toplevels' order (close to
     // the order they opened in) - they had none and sorted first, then

@@ -279,7 +279,7 @@ FloatingWindow {
     }
     function findSection(item, title) {
         if (!item || item.visible === false) return null
-        if (item.title === title && item.scope !== undefined) return item
+        if (item.title === title && item.keywords !== undefined) return item
         for (const child of item.children) {
             const found = findSection(child, title)
             if (found) return found
@@ -327,7 +327,7 @@ FloatingWindow {
     }
     function collapsibles(item, found) {
         if (!item) return found
-        if (item.collapsible === true && item.scope !== undefined) found.push(item)
+        if (item.collapsible === true && item.keywords !== undefined) found.push(item)
         for (const child of item.children) collapsibles(child, found)
         return found
     }

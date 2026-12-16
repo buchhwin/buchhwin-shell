@@ -595,8 +595,8 @@ Variants {
             target: window.modelData
             function onWidthChanged() { window.reportPlace() }
         }
-        // Its expansion goes with it (round 22): a screen unplugged, a mode
-        // or profile switched with the overview open kept the name in
+        // Its expansion goes with it (round 22): a screen unplugged with
+        // the overview open kept the name in
         // `forcedScreens`, and the notch built for it later started open.
         Component.onDestruction: {
             // A notification open in it lets go of its hold too: only

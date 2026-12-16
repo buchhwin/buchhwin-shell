@@ -82,8 +82,8 @@ Singleton {
         }
     }
 
-    // Debounced through callLater: a profile switch writes theme, choice and
-    // place in one go.
+    // Debounced through callLater: theme, choice and place can change in
+    // one go.
     onBySunChanged: Qt.callLater(update)
     onWantedChanged: Qt.callLater(update)
     onKnownChanged: Qt.callLater(update)

@@ -8,7 +8,7 @@
 // icons on dark panels, the light theme's dark ones on light panels. Qt
 // reads the theme at the start and has no way to change it in a running
 // process, so when the panels change brightness under a running shell (the
-// theme switched, a panel colour chosen, another profile) its symbolic icons
+// theme switched, a panel colour chosen) its symbolic icons
 // stay as they were until the shell starts again.
 
 var DARK_PANELS = "breeze-dark"

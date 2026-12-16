@@ -26,7 +26,7 @@ ShellPanel {
     // on it sends the dashboard back where it came from - into the band
     // when it came out of it - the time flying home with it.
     clockItem: headerClock
-    // The dashboard is a grid of the active profile's cards, fixed since
+    // The dashboard is a grid of the stored cards, fixed since
     // round 26 (its arrange mode, picker and grip are gone). Its own width is
     // the one settings.json keeps (desktop.dashboardWidth); without one, the
     // default is the width the month needs. Its height follows the cards (the
@@ -176,10 +176,10 @@ ShellPanel {
                     model: root.cardCells
 
                     // Matched by id, not rebuilt: the card list is new on every
-                    // write of the layout file - any surface, a profile switch,
-                    // an undo - and on a plain array every card (the
-                    // month's 42 cells, the media card, the weather) was thrown
-                    // away and built again, hidden or not.
+                    // write of the layout file - any surface, an undo - and on
+                    // a plain array every card (the month's 42 cells, the media
+                    // card, the weather) was thrown away and built again,
+                    // hidden or not.
                     //
                     // The model is the ids themselves, not the cards with
                     // `objectProp: "id"`: Quickshell 0.3.2's ScriptModel stops
@@ -195,8 +195,7 @@ ShellPanel {
                         TileSlot {
                             required property string modelData
                             // Gone from the table in the same turn as the slot
-                            // itself when its card goes (another profile's
-                            // list); empty, it unloads rather than build a
+                            // itself when its card goes; empty, it unloads rather than build a
                             // card on its way out.
                             readonly property var card: root.cardById[modelData] || null
                             area: cardArea
@@ -228,7 +227,7 @@ ShellPanel {
     // The cells the area places, handed over by hand rather than bound. The
     // cards used to be built again on every write, already in their new
     // places; kept (the ScriptModel above), one whose cell moved would glide
-    // there instead - an undo, a profile switch with the panel open - and
+    // there instead - an undo with the panel open - and
     // start springs that never ran on a write (pitfall 40). So a write lands
     // as it always did: the glide is off before the new cells reach the area
     // and back on once that turn is over. A new width moves the cells without

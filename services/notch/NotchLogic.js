@@ -382,18 +382,16 @@ function glyphsInAccent(setting, where) {
 // How round the collapsed shape's bottom corners are and how much air the
 // strip keeps at both ends (notch.bodyRadius / bodyPadding), as numbers at the
 // Default step's 32 px; the size step scales them with the height. The
-// theme's tokens are the defaults (14 / 22); a profile may carry others (the
-// notch presets did until round 26). `BODY_RANGES` names them by their
+// theme's tokens are the defaults (14 / 22). `BODY_RANGES` names them by their
 // setting, for the IPC's checks.
 var BODY_RADIUS = { min: 0, max: 32 }
 var BODY_PADDING = { min: 0, max: 48 }
 var BODY_RANGES = { bodyRadius: BODY_RADIUS, bodyPadding: BODY_PADDING }
 
 // notch.size: steps like a cursor's size (round 20, the user: one too small
-// should simply be made bigger), as the body's height in pixels - the same
-// four in every profile (round 24; they were factors on a profile's own
-// height, so each profile showed other numbers). The air, the corners and
-// everything in the strip scale with the height over the Default's 32.
+// should simply be made bigger), as the body's height in pixels. The air,
+// the corners and everything in the strip scale with the height over the
+// Default's 32.
 var SIZES = { small: 28, "default": 32, large: 38, xlarge: 46 }
 var SIZE_NAMES = ["small", "default", "large", "xlarge"]
 var SIZE_BASE = 32
@@ -439,7 +437,7 @@ function collapsedRadius(radius, height) {
 // attached or a pill as `notch.shape` says, reserving its band. Off home it
 // is a pill and reserves nothing, so the windows take the top.
 //
-// One place per monitor, in a profile's settings (`notch.places`, a JSON
+// One place per monitor, in the settings (`notch.places`, a JSON
 // object as text): { "<connector>": { description, edge, offset } }. Found by
 // DisplayLogic.matchKey, the description first, as the saved display
 // settings are: a dock hands out connector names in the order it finds its
@@ -575,7 +573,7 @@ function surfaceStart(centre, surfaceLength, screenLength) {
 // SUPER+R grows the notch at home into a band across the whole top edge: the
 // notch stays where it is, clock and all, and the band (shell/notch/NotchBar)
 // carries the workspaces and what is playing on its left, the status and the
-// tray on its right. Open or not per monitor and profile (`notch.bars`, a
+// tray on its right. Open or not per monitor (`notch.bars`, a
 // JSON object as text: { "<connector>": { description } }), found as the
 // places are; a monitor without an entry shows the notch alone.
 function parseBars(text) {

@@ -128,7 +128,7 @@ ShellRoot {
         id: barWait; interval: 50; repeat: true
         onTriggered: {
             root.waits += 1
-            const settled = LayoutService.loaded && LayoutService.stateSettled && !LayoutService.builtinApplying.length
+            const settled = LayoutService.loaded && LayoutService.freshDecided
             if (!settled && root.waits < 400) return
             stop()
             barStep.start()

@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import qs.theme
-import qs.services
 
 // Label on the left, control on the right, in the two shapes the shell uses:
 //   labelFills false - the label keeps a fixed column so the controls of a
@@ -24,12 +23,7 @@ GridLayout {
     // overlay and moves nothing. (`hintOnHover` used to switch the first
     // behaviour off and was never set anywhere, so it is gone.)
     property string hint: ""
-    // A setting path whose scope is said in the same bubble after the hint:
-    // "The same in every profile" - the line it used to be
-    // under a control is gone (SettingsSection says it for a whole section).
-    property string scope: ""
-    readonly property string scopeNote: !scope.length ? "" : LayoutService.scopeNote(scope)
-    readonly property string hintText: [hint, scopeNote].filter(text => text.length > 0).join("\n\n")
+    readonly property string hintText: hint
     property real labelWidth: Metrics.settingLabelWidth
     // And the other half of it: the bubble opens under the pointer, which
     // meant fifty-nine explanations no keyboard could ever reach. The answer

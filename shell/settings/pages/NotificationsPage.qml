@@ -81,7 +81,6 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "History"
-        scope: "notifications.keepHistory"
         SettingRow {
             Layout.fillWidth: true
             labelFills: true

@@ -1,5 +1,4 @@
 .pragma library
-.import "../profile/ProfileLogic.js" as Profile
 
 // What shell.qml's IPC `get` handlers hand out. They answer agents, tests and
 // CI logs (`buchhwin <target> get`), so they return counts and flags, never a
@@ -8,12 +7,24 @@
 // set together. Unit tested (IpcLogicTest).
 
 // ---- settings get PATH -----------------------------------------------------------
-// The settings that say where this person is or what they did rather than
-// how the desktop looks: everything a profile leaves out as this machine's or
-// this person's (ProfileLogic.GLOBAL_SETTINGS: the weather place, the
-// calendars, the colours picked, the folders used …), and the paths on disk
-// a profile does carry - a file name says something about whose machine it is.
-var PRIVATE_SETTINGS = ["wallpaper.path", "wallpaper.folder"]
+// The settings that say where this person is, what they did or what this
+// machine is rather than how the desktop looks: the weather place, the
+// calendars, the colours picked, the folders used, the screens, the keys and
+// the hardware's own answers - and the paths on disk, since a file name says
+// something about whose machine it is.
+var PRIVATE_SETTINGS = ["configVersion", "onboarding",
+                        "weather.locationName", "weather.lat", "weather.lon",
+                        "calendar.hiddenCalendars", "calendar.newEventCalendar",
+                        "colorPicker.history", "wallpaper.recentFolders",
+                        "display.xwaylandSharp", "display.ddc", "input.kbLayout", "input.kbVariant",
+                        "input.sensitivity", "input.mouseNaturalScroll",
+                        "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
+                        "input.disableWhileTyping",
+                        "desktop.settingsWidth", "desktop.settingsHeight",
+                        "power", "lock.fingerprint", "lock.securityKey",
+                        "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
+                        "notifications.keepHistory", "desktop.worldClocks",
+                        "wallpaper.path", "wallpaper.folder"]
 
 // Whether `settings get` keeps a path to itself: one of those settings, a
 // key inside one, or a group that holds one ("weather" holds the place, ""
@@ -21,8 +32,7 @@ var PRIVATE_SETTINGS = ["wallpaper.path", "wallpaper.folder"]
 function privateSetting(path) {
     const text = String(path === undefined || path === null ? "" : path).trim()
     if (!text.length) return true
-    const all = Profile.GLOBAL_SETTINGS.concat(PRIVATE_SETTINGS)
-    return all.some(entry => text === entry || text.indexOf(entry + ".") === 0 || entry.indexOf(text + ".") === 0)
+    return PRIVATE_SETTINGS.some(entry => text === entry || text.indexOf(entry + ".") === 0 || entry.indexOf(text + ".") === 0)
 }
 
 // The answer for such a path: only whether it holds anything other than its

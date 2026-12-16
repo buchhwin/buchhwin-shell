@@ -5,14 +5,13 @@
 var CURRENT_VERSION = 5
 
 function emptyConfig() {
-    return { configVersion: CURRENT_VERSION, activeProfile: "default",
-             profiles: { "default": { label: "Default" } } }
+    return { configVersion: CURRENT_VERSION }
 }
 
 // `blank`: there is no layout of the user's to read - an empty file, or one
 // older than v5 (the steps from v1 to v4 went in round 28, when every
 // machine had been on v5 for weeks) - so a first start may take the shipped
-// Default. An older file is `changed`: LayoutService keeps a copy of it
+// setup. An older file is `changed`: LayoutService keeps a copy of it
 // (layout.v<N>.backup.json) before the defaults are written over it.
 function migrate(input) {
     let parsed = input

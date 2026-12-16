@@ -2,9 +2,7 @@
 .import "quick/QuickLogic.js" as QuickLogic
 .import "dashboard/DashboardLogic.js" as DashboardLogic
 .import "lock/LockCatalogue.js" as LockCatalogue
-.import "profile/ProfileLogic.js" as Profile
 .import "notch/NotchLogic.js" as NotchLogic
-.import "settings/RemovedLogic.js" as Removed
 
 // Pure layout operations shared by LayoutService and the unit tests.
 var SIZES = ["small", "medium", "large"]
@@ -53,7 +51,7 @@ function sanitizeOptions(options) {
 }
 
 // A workspace item takes its mode and style from the settings only (round 20):
-// the per-item copies a preset or profile carried overrode the Settings rows
+// the per-item copies a preset carried overrode the Settings rows
 // without a word. Dropped as they are read, so old layouts heal too.
 var SETTING_OWNED_OPTIONS = { workspace: ["mode", "style"] }
 
@@ -72,68 +70,30 @@ function knownType(item) {
     return REMOVED_TYPES.indexOf(String(item && item.type)) < 0
 }
 
-// ---- profiles ---------------------------------------------------------------
-// A **profile** holds the control center's tiles and the dashboard's cards -
-// its desktop, at the top of the profile beside its label - and everything
-// else set with it in its `state`. Until round 20 it held five modes of a
-// desktop, until round 26 it said which surface it showed, kept a bar, an
-// arranged launcher and the widgets on the wallpaper; `ProfileLogic` says
-// which settings a profile keeps.
-var DEFAULT_PROFILE = "default"
-var DEFAULT_PROFILE_LABEL = "Default"
-// The fields of a profile that are its desktop: what a Reset brings back.
-var DESKTOP_KEYS = ["quick", "dashboard"]
 
-// A desktop nobody has touched.
-function emptyDesktop() {
-    return { quick: defaultQuick(), dashboard: defaultDashboard() }
-}
+// The layout file: the control center's tiles, the dashboard's cards, the
+// notch's strip, the dock and the lock screen, each a stored list read as it
+// is. A file without one of them gets the default, so no migration is needed.
+// The defaults are the shell's one shipped setup.
 
-function sanitizeDesktop(desktop) {
-    const source = desktop && typeof desktop === "object" ? desktop : {}
-    return {
-        quick: sanitizeQuick(source.quick),
-        dashboard: sanitizeDashboard(source.dashboard)
-    }
-}
-
-// The desktop part of a profile, on its own.
-function desktopPart(profile) {
-    const result = {}
-    for (const key of DESKTOP_KEYS) if (profile && profile[key] !== undefined) result[key] = profile[key]
-    return result
-}
-
-// `previous` is this profile in the config the caller started from, already
-// sanitized (see sanitize): a desktop or a state still shared with it is
-// taken over unchecked, and one that comes out the same is that one.
-function sanitizeProfile(profile, previous) {
-    const source = profile && typeof profile === "object" ? profile : {}
-    const old = previous && typeof previous === "object" ? previous : null
-    const result = { label: typeof source.label === "string" && source.label.length ? source.label : "" }
-    const shared = old && DESKTOP_KEYS.every(key => source[key] === old[key])
-    const desktop = shared ? old : sanitizeDesktop(source)
-    for (const key of DESKTOP_KEYS) result[key] = shared ? old[key] : keep(old ? old[key] : undefined, desktop[key])
-    // Which shipped profile this is (config/builtin-profiles/<id>), so it can
-    // be told from a profile of the user's that happens to carry the same
-    // name. Only written when set: the user's own profiles stay as they were.
-    if (typeof source.builtin === "string" && source.builtin.length && Profile.slug(source.builtin) === source.builtin)
-        result.builtin = source.builtin
-    // Everything else the profile keeps (see sanitizeProfileState). Only
-    // written once it has one: a profile that has never been left since
-    // states existed simply has none yet.
-    const state = old && old.state && source.state === old.state
-        ? old.state : keep(old ? old.state : undefined, sanitizeProfileState(source.state))
-    if (state) result.state = state
-    return old && sameMembers(result, old) ? old : result
+// What a first start sets beside the defaults (LayoutService.firstStart):
+// the shipped setup's settings that differ from SettingsService's defaults.
+var FIRST_START_SETTINGS = {
+    "appearance.accent": "#5095e2", // style: the shipped setup's accent, the user's to change
+    "notch.hoverMode": "click",
+    "notch.shape": "pill",
+    "dock.enabled": true,
+    "dock.visibility": "hidden",
+    "dock.previews": true,
+    "lock.showPowerButtons": true
 }
 
 // ---- keeping what did not change ----------------------------------------------
 // The config is never changed in place: every change is a new object, handed
 // to LayoutService.config. A QML property given the very object it holds does
 // not notify, so a part that came out the same as before is handed back as
-// the object it was - and the notch, the dock and every profile's bar are not
-// re-read on every screen for an edit somewhere else.
+// the object it was - and the notch and the dock are not re-read on every
+// screen for a pin moved.
 
 // `after`, or `before` when the two say the same.
 function keep(before, after) {
@@ -141,456 +101,49 @@ function keep(before, after) {
     return JSON.stringify(before) === JSON.stringify(after) ? before : after
 }
 
-// Whether two objects hold the very same members under the same keys.
-function sameMembers(a, b) {
-    const keys = Object.keys(a)
-    if (keys.length !== Object.keys(b).length) return false
-    return keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key])
+// A file written while there were profiles keeps its tiles and cards in the
+// one in use: they come to the top level, the rest of the profiles is left
+// out. Can go once both machines have written their layout once.
+function hasProfiles(config) {
+    return !!config && typeof config === "object" && !!config.profiles && typeof config.profiles === "object"
 }
 
-// ---- a profile's own state ---------------------------------------------------
-// What a profile keeps beside its desktop: every setting that is a
-// profile's (ProfileLogic.isProfileSetting - not the machine's),
-// the notch and the lock screen. LayoutService stores it when a profile is
-// left and puts it back when the profile is entered again, so switching
-// brings back the panel colour and the notch as well as the layouts.
-//
-// The shell wrote it, so it is checked loosely: the settings are kept as the
-// primitive leaves of a profile's settings (whether this version knows them
-// is SettingsService's question when they are restored, so a state written by
-// a newer shell keeps its keys), the notch and the lock screen go through
-// their own sanitizers. A part that is missing is null: restoring keeps the
-// notch or the lock screen in use for it and gives the default dock
-// (restoreStateLayout), the way a setting the state does not name gets its
-// default (ProfileLogic.completeLeaves).
-function sanitizeProfileState(state) {
-    if (!state || typeof state !== "object" || Array.isArray(state)) return null
-    return {
-        // Without the settings the shell no longer has (RemovedLogic): a
-        // state kept them for good otherwise, written back as it was read.
-        // The notch's own step first: it reads bodyHeight before it goes.
-        settings: Profile.profileSettings(Removed.migrate(state.settings), ""),
-        notch: state.notch && typeof state.notch === "object" ? sanitizeNotch(state.notch) : null,
-        dock: state.dock && typeof state.dock === "object" ? sanitizeDock(state.dock) : null,
-        lock: state.lock && typeof state.lock === "object" ? sanitizeLock(state.lock) : null,
-        wallpaperScreens: sanitizeWallpaperScreens(state.wallpaperScreens)
-    }
-}
-
-// A built-in profile's shipped setup as a state (round 22), for a copy of one
-// that was never entered (or was forgotten by Restore) and so has no state of
-// its own: the copy is a plain profile, which keeps what is set on its first
-// entry, and it came out with the settings, notch, dock and lock screen of
-// whatever profile was in use - not "a copy of this profile, settings
-// included". What only the apply script does (a drawn wallpaper, default
-// apps) is not in it. `data` is LayoutService.builtinProfiles[id].
-function shippedState(data) {
-    if (!data || typeof data !== "object") return null
-    const settings = data.settings && typeof data.settings === "object" ? JSON.parse(JSON.stringify(data.settings)) : {}
-    return sanitizeProfileState({ settings: migrateSettings(settings), notch: data.notch || defaultNotch(),
-                                  dock: data.dock && typeof data.dock === "object" ? data.dock : defaultDock(),
-                                  lock: data.lock || defaultLock() })
-}
-
-// A wallpaper of a single monitor (wallpapers.json `screens`) is a profile's
-// since round 22: the profile's wallpaper is, and a monitor's own picture
-// kept across a switch covered the new profile's on that monitor. Connector
-// name -> absolute image path, as WallpaperLogic.parseState keeps them; null
-// for a state stored before, which restores as none.
-function sanitizeWallpaperScreens(screens) {
-    if (!screens || typeof screens !== "object" || Array.isArray(screens)) return null
-    const out = {}
-    for (const name of Object.keys(screens)) {
-        const path = screens[name]
-        if (/^[A-Za-z0-9_.-]+$/.test(name) && typeof path === "string" && path.indexOf("/") === 0
-                && /\.(png|jpe?g|webp)$/i.test(path))
-            out[name] = path
-    }
-    return out
-}
-
-// A profile's stored state, or null.
-function stateOf(config, name) {
-    const profile = config && config.profiles ? config.profiles[String(name)] : null
-    return profile && profile.state ? profile.state : null
-}
-
-// The config with a profile's state replaced; null takes it away, so the next
-// time the profile is entered it keeps what is set then - or, for a built-in
-// one, gets its shipped state again.
-function withState(config, name, state) {
-    const next = copyConfig(config)
-    const profile = next.profiles[String(name)]
-    if (!profile) return sanitize(next)
-    if (state) profile.state = JSON.parse(JSON.stringify(state))
-    else delete profile.state
-    return sanitize(next)
-}
-
-// ---- a state's settings, applied --------------------------------------------
-
-// What settings.json goes through when it is read (SettingsService.load), for
-// a settings tree kept anywhere else too: a profile's stored state and a
-// shipped profile - the keys of removed features dropped (RemovedLogic). A
-// tree it has nothing to do with passes through unchanged.
-function migrateSettings(tree) {
-    return Removed.migrate(tree)
-}
-
-// A state's or a shipped profile's settings as the leaves a switch writes:
-// every setting a profile owns - what `tree` names, the default (`defaults`,
-// SettingsService.defaults) for what it does not (ProfileLogic.completeLeaves).
-// A home path `tree` names is expanded (the export writes "~/"), but the
-// defaults are left as they are: expanded, a "~/" default became the
-// absolute path at the first switch and the folder was never at its default
-// again. A path the tree names that *is* the default once expanded - every
-// state stored since then, both shipped profiles - is that default.
-function profileLeaves(tree, defaults, home) {
-    const fallback = Profile.settingLeaves(defaults, "")
-    const leaves = Profile.settingLeaves(tree, home)
-    for (const path of Object.keys(leaves)) {
-        const value = fallback[path]
-        if (typeof value === "string" && value !== leaves[path] && Profile.expandHome(value, home) === leaves[path])
-            leaves[path] = value
-    }
-    return Profile.completeLeaves(leaves, fallback)
-}
-
-// Of those leaves, the ones to write: each one SettingsService knows (a
-// default that is not a group: `defaultOf`), as the value to set - the leaf,
-// or the default where this version refuses the leaf (the wrong type, a value
-// `allowed` does not list) - and only where that differs from what is set
-// (`valueOf`). A refused value used to be skipped, which kept the setting of
-// the profile just left, and the next switch stored that into this profile.
-function knownSettings(leaves, defaultOf, allowed, valueOf) {
-    const values = {}
-    const lists = allowed && typeof allowed === "object" ? allowed : {}
-    for (const path of Object.keys(leaves || {})) {
-        const fallback = defaultOf(path)
-        if (fallback === undefined || fallback === null || typeof fallback === "object") continue
-        const choices = lists[path]
-        const accepted = typeof leaves[path] === typeof fallback && (!choices || choices.indexOf(leaves[path]) >= 0)
-        const value = accepted ? leaves[path] : fallback
-        if (valueOf(path) !== value) values[path] = value
-    }
-    return values
-}
-
-// What the profile in use gets once per start (LayoutService.settleActiveState):
-// "" when it has a state already; "shipped" for a built-in one whose shipped
-// setup (`hasShipped`: the file was read) is to be applied; "current" when it
-// takes what is set now. The first start of this version over an existing
-// layout file (no `profileState` marker, not `fresh`) never applies a shipped
-// setup: the built-in profile in use was entered by a version that applied it
-// on every entry, and what the user changed since stays.
-function settleAction(config, name, hasShipped, fresh) {
-    if (stateOf(config, name)) return ""
-    const first = !hasAdopted(config, "profileState")
-    if (builtinOf(config, name).length && hasShipped === true && (!first || fresh === true)) return "shipped"
-    return "current"
-}
-
-// A state put back: the notch and the lock screen it names replace the
-// global ones. Its settings are SettingsService's to write, not this file's.
-// `previous` as for sanitize: the config `config` shares its parts with.
-function restoreStateLayout(config, state, previous) {
-    const next = previous ? Object.assign({}, config) : copyConfig(config)
-    if (state && state.notch) next.notch = copyNotch(state.notch)
-    // The dock is the profile's like its settings (ProfileLogic.completeLeaves):
-    // a state from before the dock gets the default one, not the dock of the
-    // profile left.
-    next.dock = state && state.dock ? copyDock(state.dock) : defaultDock()
-    if (state && state.lock) next.lock = sanitizeLock(JSON.parse(JSON.stringify(state.lock)))
-    return sanitize(next, previous)
+function foldProfiles(config) {
+    if (!hasProfiles(config)) return config
+    const active = config.profiles[config.activeProfile] || config.profiles["default"] || {}
+    return Object.assign({}, config, { quick: active.quick, dashboard: active.dashboard })
 }
 
 // Rebuild a layout from whitelisted primitive fields only.
 //
 // `previous`, when given, is the config `config` was made from: a result of
 // this function, never changed in place since. A part of `config` that is
-// still one of previous's own objects - a profile, a desktop or a state an
-// edit did not touch - is taken over as it is rather than checked again, and
-// every part that comes out the same as before is the previous object (see
-// keep). The result is the one a whole check would give; an edit of one
-// pill used to copy and check every profile's state and every desktop.
-//
-// What the file holds and the shell no longer reads is left out here, so a
-// v5 file written before it went loses it on its next write: the notch's
-// presets (`notchPresets`, until round 26) at the top, and in a profile its
-// widgets, groups and screens (sanitizeProfile takes DESKTOP_KEYS only).
+// still one of previous's own objects is taken over as it is rather than
+// checked again, and every part that comes out the same as before is the
+// previous object (see keep).
 function sanitize(config, previous) {
     const before = previous && typeof previous === "object" ? previous : {}
-    // The notch, the dock and the lock screen at the top level are the ones
-    // of the profile in use - each profile keeps its own copies in its state
-    // (restoreStateLayout puts them back) - and the adoption markers are
-    // global.
-    // A file without one of them simply gets the default, the way a profile
-    // without a `quick` does, so no version bump and no migration step is needed.
-    const result = { configVersion: 5, activeProfile: DEFAULT_PROFILE,
-                     profiles: {}, notch: defaultNotch(), dock: defaultDock(), lock: defaultLock(), adopted: [] }
+    const result = { configVersion: 5, quick: defaultQuick(), dashboard: defaultDashboard(),
+                     notch: defaultNotch(), dock: defaultDock(), lock: defaultLock() }
     if (!config || typeof config !== "object") return result
+    const source = foldProfiles(config)
     // A part shared with `previous` is previous's; any other is checked.
-    const part = (key, check) => before[key] !== undefined && config[key] === before[key]
-        ? before[key] : keep(before[key], check(config[key]))
-    result.adopted = part("adopted", list => Array.isArray(list)
-        ? list.filter(name => typeof name === "string" && name.length).map(String) : [])
-    result.notch = part("notch", notch => notch ? sanitizeNotch(notch) : defaultNotch())
-    // The dock's zones and pins; a file without them gets the default dock.
-    result.dock = part("dock", dock => dock ? sanitizeDock(dock) : defaultDock())
-    result.lock = part("lock", lock => lock ? sanitizeLock(lock) : defaultLock())
-    if (typeof config.activeProfile === "string" && config.activeProfile.length)
-        result.activeProfile = config.activeProfile
-    const profiles = config.profiles && typeof config.profiles === "object" ? config.profiles : {}
-    const oldProfiles = before.profiles && typeof before.profiles === "object" ? before.profiles : {}
-    for (const name of Object.keys(profiles)) {
-        if (removedBuiltin(profiles[name])) continue
-        const old = oldProfiles[String(name)]
-        result.profiles[String(name)] = old !== undefined && profiles[name] === old ? old : sanitizeProfile(profiles[name], old)
-    }
-    // A file with no profile at all still has one to be in, and the active
-    // profile always names a profile that exists - otherwise every read falls
-    // through to `emptyDesktop` and the user's panels are simply gone. One
-    // that went (a removed built-in) hands over to the Default profile.
-    if (!Object.keys(result.profiles).length)
-        result.profiles[DEFAULT_PROFILE] = sanitizeProfile({ label: DEFAULT_PROFILE_LABEL })
-    if (!result.profiles[result.activeProfile])
-        result.activeProfile = result.profiles[DEFAULT_PROFILE] ? DEFAULT_PROFILE : Object.keys(result.profiles)[0]
-    if (before.profiles && sameMembers(result.profiles, oldProfiles)) result.profiles = oldProfiles
+    const part = (key, check) => before[key] !== undefined && source[key] === before[key]
+        ? before[key] : keep(before[key], check(source[key]))
+    result.quick = part("quick", sanitizeQuick)
+    result.dashboard = part("dashboard", sanitizeDashboard)
+    result.notch = part("notch", sanitizeNotch)
+    result.dock = part("dock", sanitizeDock)
+    result.lock = part("lock", sanitizeLock)
     return result
 }
 
-// ---- reading profiles ---------------------------------------------------------
-
-function profileNames(config) {
-    return Object.keys(config && config.profiles ? config.profiles : {})
-}
-
-function profileLabel(config, name) {
-    const profile = config && config.profiles ? config.profiles[String(name)] : null
-    return profile && profile.label ? profile.label : String(name || "")
-}
-
-// The desktop of one profile: the profile itself, which carries every
-// desktop field once sanitized. A profile that is not in the file reads as
-// an empty desktop rather than as nothing at all.
-function desktopOf(config, profileName) {
-    const profile = config && config.profiles ? config.profiles[String(profileName)] : null
-    return profile && profile.quick ? profile : emptyDesktop()
-}
-
-// ---- changing the profile level --------------------------------------------
-// All of these return a new config and never mutate the input. None of them
-// touches the notch, the dock or the lock screen in use or the adoption
-// markers: the first three are the profile in use's (LayoutService copies
-// them into its state and back), the markers are global.
-
-function copyConfig(config) {
-    return JSON.parse(JSON.stringify(config))
-}
-
 // ---- the dock in use ------------------------------------------------------------
-// The one change left beside the profile level (a pin, a dock preset, its
-// undo): the dock replaced, everything else shared with the config it starts
-// from (a sanitize result), which sanitize then takes over unchecked. Until
-// round 26 an edit could change the desktop in use and every global surface
-// (the layout editor's `edit`).
+// The one change left: the dock replaced (a pin), everything else shared with
+// the config it starts from (a sanitize result), which sanitize then takes
+// over unchecked.
 function withDock(config, dock) {
     return sanitize(Object.assign({}, config, { dock: dock }), config)
-}
-
-// A new profile starts from the defaults, not from the profile in use: that
-// is what "copies from the factory state, not from Default" means.
-function addProfile(config, label) {
-    const next = copyConfig(config)
-    const name = Profile.uniqueName(label, Object.keys(next.profiles))
-    next.profiles[name] = { label: String(label || "").trim() || name }
-    return { config: sanitize(next), name: name }
-}
-
-// The other case: this profile as it stands, copied whole - its desktop and
-// its state. `state` is the one to copy: the caller passes the settings as
-// they are now when the source is the profile in use, whose stored state is
-// only as new as the last time it was left. Without one the source's own is
-// copied, if it has one.
-function duplicateProfile(config, source, label, state) {
-    const next = copyConfig(config)
-    const from = next.profiles[String(source)]
-    if (!from) return { config: sanitize(next), name: "" }
-    const name = Profile.uniqueName(label, Object.keys(next.profiles))
-    next.profiles[name] = Object.assign({ label: String(label || "").trim() || name },
-                                        JSON.parse(JSON.stringify(desktopPart(from))))
-    const kept = state || from.state
-    if (kept) next.profiles[name].state = JSON.parse(JSON.stringify(kept))
-    return { config: sanitize(next), name: name }
-}
-
-function renameProfile(config, name, label) {
-    const next = copyConfig(config)
-    const profile = next.profiles[String(name)]
-    if (!profile) return sanitize(next)
-    profile.label = String(label || "").trim() || String(name)
-    return sanitize(next)
-}
-
-// The last profile is not removable: there has to be one to be in. Nor is a
-// built-in one: it would only come back on the next start.
-function removeProfile(config, name) {
-    const next = copyConfig(config)
-    const key = String(name)
-    if (!next.profiles[key] || next.profiles[key].builtin || Object.keys(next.profiles).length < 2) return sanitize(next)
-    delete next.profiles[key]
-    if (next.activeProfile === key) next.activeProfile = Object.keys(next.profiles)[0]
-    return sanitize(next)
-}
-
-// Back to the factory state: the default control center and dashboard.
-//
-// A built-in profile has a state of its own to go back to - the desktop it
-// shipped with - and `shipped` is that.
-//
-// The profile's stored state (settings, notch, lock screen) is not touched
-// here. A profile of the user's has no factory settings to go back to - the
-// factory state of a setting is its default, and resetting the layouts is not
-// a request to reset the accent - so it keeps its state. A built-in profile's
-// shipped state comes back through LayoutService.resetProfile.
-function resetProfile(config, name, shipped) {
-    const next = copyConfig(config)
-    const profile = next.profiles[String(name)]
-    if (!profile) return sanitize(next)
-    for (const key of DESKTOP_KEYS) delete profile[key]
-    if (profile.builtin && shipped && typeof shipped === "object")
-        Object.assign(profile, JSON.parse(JSON.stringify(desktopPart(shipped))))
-    return sanitize(next)
-}
-
-// ---- built-in profiles -------------------------------------------------------
-// A profile the repository ships: config/builtin-profiles/<id>/profile.json,
-// written by scripts/profile-export.py. It is always in the layout file, marked
-// with `builtin: "<id>"`; its desktop and its state are the user's to change
-// like any other profile's, and "Reset" brings back the shipped ones. The rest
-// of the file - the notch, the dock, the lock screen, the settings, the
-// default apps and fastfetch - is applied the first time the profile is
-// entered (LayoutService.startBuiltin) and becomes its state; after that the
-// profile keeps whatever the user makes of it.
-
-// The shipped file, whitelisted like everything else that is read: null when
-// it is not the flat profile.json the export writes (`configVersion`, the
-// file's own shape: scripts/profile-export.py PROFILE_VERSION). A file from
-// before v4 (version 1, its desktops in `modes`) is nothing to add: the
-// repository ships the flat form only. Until round 26 its `desktopMode` was
-// the mark; the flat file has none since.
-var BUILTIN_PROFILE_VERSION = 2
-
-// Built-in profiles the repository no longer ships: the Nothing profile went
-// with its look (16.12.). A profile that carries one is dropped as the file is
-// sanitized (sanitize), so it is not left waiting for a shipped setup that
-// will never come; a profile of the user's that only shares the name stays.
-var REMOVED_BUILTINS = ["nothing"]
-function removedBuiltin(profile) {
-    return !!profile && typeof profile === "object" && REMOVED_BUILTINS.indexOf(profile.builtin) >= 0
-}
-function sanitizeBuiltinProfile(data, id) {
-    if (!data || typeof data !== "object") return null
-    const key = String(id || "")
-    if (!key.length || Profile.slug(key) !== key) return null
-    if (typeof data.configVersion !== "number" || data.configVersion < BUILTIN_PROFILE_VERSION) return null
-    const label = typeof data.label === "string" && data.label.trim().length ? data.label.trim().slice(0, 40) : key
-    const apps = {}
-    const sourceApps = data.defaultApps && typeof data.defaultApps === "object" ? data.defaultApps : {}
-    for (const category of ["terminal", "files"]) {
-        const value = sourceApps[category]
-        if (typeof value === "string" && /^[A-Za-z0-9._-]+\.desktop$/.test(value)) apps[category] = value
-    }
-    const profile = {
-        id: key,
-        label: label,
-        desktop: sanitizeDesktop(data),
-        notch: sanitizeNotch(data.notch),
-        lock: sanitizeLock(data.lock),
-        settings: data.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : {},
-        defaultApps: apps
-    }
-    // A profile that ships its dock (the dock on, its zones and pins):
-    // applyBuiltinLayout takes it; one without keeps the default dock.
-    if (data.dock && typeof data.dock === "object" && !Array.isArray(data.dock)) profile.dock = sanitizeDock(data.dock)
-    return profile
-}
-
-// Which built-in profile a profile is, or "".
-function builtinOf(config, name) {
-    const profile = config && config.profiles ? config.profiles[String(name)] : null
-    return profile && typeof profile.builtin === "string" ? profile.builtin : ""
-}
-
-// The profile that carries a built-in id, or "".
-function builtinProfileName(config, id) {
-    for (const name of profileNames(config))
-        if (builtinOf(config, name) === String(id)) return name
-    return ""
-}
-
-// Every built-in profile the file does not carry yet, added under its own id.
-// A profile of the user's may already have that name (one they called
-// "buchhwin" before there was a built-in one): it stays exactly as it is, and
-// the built-in one takes the next free name instead - recognised by its
-// `builtin` field from then on, never by its name. `added` is empty when
-// nothing changed, so the caller writes only then.
-//
-// The one exception is the Default profile. Every layout file has one (the
-// sanitizer makes it), and the shipped "default" is that profile rather than
-// a second one beside it: an unmarked "default" is adopted - marked, with its
-// label, its desktop and its state kept. Only a file that is new (`fresh`:
-// the layout file was missing or empty, a first start) takes the shipped
-// desktop as well, because there is nothing of the user's in it to keep yet.
-function addBuiltinProfiles(config, builtins, fresh) {
-    const next = copyConfig(config)
-    const added = []
-    for (const data of Array.isArray(builtins) ? builtins : []) {
-        if (!data || typeof data.id !== "string" || !data.id.length) continue
-        if (builtinProfileName(next, data.id).length) continue
-        const own = next.profiles[data.id]
-        const desktop = JSON.parse(JSON.stringify(desktopPart(data.desktop || {})))
-        if (data.id === DEFAULT_PROFILE && own && !own.builtin) {
-            own.builtin = data.id
-            if (fresh === true) {
-                for (const key of DESKTOP_KEYS) delete own[key]
-                Object.assign(own, desktop)
-            }
-            added.push(data.id)
-            continue
-        }
-        const name = Profile.uniqueName(data.id, Object.keys(next.profiles))
-        next.profiles[name] = Object.assign({ label: data.label || data.id }, desktop, { builtin: data.id })
-        added.push(name)
-    }
-    return { config: added.length ? sanitize(next) : config, added: added }
-}
-
-// The global half of a built-in profile: its notch, its dock and its lock
-// screen replace the ones in the file.
-function applyBuiltinLayout(config, data) {
-    const next = copyConfig(config)
-    if (!data || typeof data !== "object") return sanitize(next)
-    next.notch = copyNotch(data.notch || defaultNotch())
-    next.lock = sanitizeLock(JSON.parse(JSON.stringify(data.lock || defaultLock())))
-    // A shipped profile without a dock of its own (Default, buchhwin) has the
-    // default one - and its settings the dock off (completeLeaves).
-    next.dock = data.dock && typeof data.dock === "object" ? sanitizeDock(data.dock) : defaultDock()
-    return sanitize(next)
-}
-
-// One-shot migrations that have already run on this file. The marker belongs
-// in the same file as the data it guards: the quick tiles' one lived in
-// settings.json while the sizes lived here, so restoring one file without the
-// other silently reset every size the user had set by hand.
-function hasAdopted(config, name) {
-    return !!(config && Array.isArray(config.adopted) && config.adopted.indexOf(name) >= 0)
-}
-
-function withAdopted(config, name) {
-    const list = config && Array.isArray(config.adopted) ? config.adopted.slice() : []
-    if (list.indexOf(name) < 0) list.push(name)
-    return list
 }
 
 function uniqueId(prefix, taken) {
@@ -647,14 +200,11 @@ function sanitizeZones(config, zoneNames) {
 
 // ---- the notch --------------------------------------------------------
 // The strip that is always on screen, on the same zone -> pill -> item shape
-// as the dock: one zone, `collapsed`. It lives at the top level of the layout
-// file rather than inside a profile's desktop, because there is one notch in
-// use; each profile keeps its own copy in its state, put back when the
-// profile is entered (restoreStateLayout). What it shows is fixed since
-// round 26: the notch editor, its presets and the arranged open notch (the
-// zone `expanded`, a grid the user filled) are gone, and the open notch is
-// one look (shell/notch/NotchSimple.qml). A stored `expanded` is left out as
-// the layout is read.
+// as the dock: one zone, `collapsed`. What it shows is fixed: the notch
+// editor, its presets and the arranged open notch (the zone `expanded`, a
+// grid the user filled) are gone, and the open notch is one look
+// (shell/notch/NotchSimple.qml). A stored `expanded` is left out as the
+// layout is read.
 //
 // It cannot live in settings.json, where the rest of the notch's options
 // are: SettingsService rebuilds every stored object with Object.keys, which
@@ -713,26 +263,21 @@ function copyNotch(notch) {
 // shape as the dock. A flat list would have been shorter, but the shape is
 // what lets the surfaces share sanitizeZones and their ids.
 //
-// What each shows is fixed since round 26 (stage B3): the list the active
-// profile stores, read and never edited - the panels lost their arrange
-// modes, the lock screen its preview in Settings. A tile that is not in the
-// list is simply not shown.
+// What each shows is the stored list, read and never edited. A tile that is
+// not in the list is simply not shown.
 //
 // Everything below takes a `kind`, which names the zone, what the surface
 // starts with and where a type's starting size comes from.
-// The built-in Default profile's tiles (config/builtin-profiles/default), in
-// its order: the switches two by two, then the two bars and the player across
-// the panel (round 24, after the user's reference - one height for every
-// tile, no half row left empty). The battery is the header's (ControlCenter)
-// as well. A new profile and a file without the list start from these.
+// The shipped tiles: the switches two by two, then the two bars and the
+// player across the panel - one height for every tile, no half row left
+// empty. The battery is the header's (ControlCenter) as well.
 const QUICK = {
     zone: "quick",
     defaults: ["wifi", "dnd", "bluetooth", "battery", "audio", "brightness", "media"],
     sizeOf: QuickLogic.size,
     leastOf: QuickLogic.minSize
 }
-// The built-in Default profile's cards, at its sizes: the day's events there
-// are a row shorter than the catalogue's start size (`sizes`).
+// The shipped cards: the day's events are a row shorter than the catalogue's start size (`sizes`).
 const DASHBOARD = {
     zone: "dashboard",
     defaults: ["calendar", "notes", "events"],
@@ -742,8 +287,7 @@ const DASHBOARD = {
 }
 // The lock screen's own surface. It sits outside the desktop for the same
 // reason the notch does: there is one lock screen, whatever a desktop says
-// about monitors; each profile keeps its own copy in its state, like the
-// notch. The password is not in here: it is the lock's notch
+// about monitors. The password is not in here: it is the lock's notch
 // (shell/lock/LockNotch.qml).
 const LOCK = {
     zone: "lock",
@@ -826,8 +370,7 @@ function lockTypes(lock) { return tileTypes(LOCK, lock) }
 
 // ---- the dock ---------------------------------------------------------------
 // The dock (shell/dock/Dock.qml) on the bar's zone -> pill -> item shape, plus
-// its pinned apps. Outside the desktop like the notch - one dock in use - and
-// kept in a profile's state. It holds the apps alone: one pill in the
+// its pinned apps. It holds the apps alone: one pill in the
 // middle, whatever zones a layout stored (anything else in them is left out
 // as it is read).
 //
@@ -841,7 +384,7 @@ function dockPill(id, type, display) {
     return { id: id, items: [{ type: type, display: display || "full", options: {} }] }
 }
 
-const DOCK_DEFAULT_PINS = ["@files", "@terminal", "@settings", "@browser"]
+const DOCK_DEFAULT_PINS = ["@files", "@terminal", "@browser"]
 
 // Sanitized like a stored one, so a default written and read back is the
 // same text.

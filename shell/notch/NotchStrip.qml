@@ -7,7 +7,7 @@ import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// The always-visible strip: the profile's stored list, in its order. The
+// The always-visible strip: the stored list, in its order. The
 // notch draws two of them itself - the time, which carries the notch's own
 // typography rather than a widget's, and the timer chip - and falls back to
 // the widget file for everything else,
@@ -94,7 +94,7 @@ Item {
         Repeater {
             id: parts
             // Matched, not rebuilt: `items` is a new list on every write of
-            // the layout (a mode or profile switch, an undo, any edit) and
+            // the layout (an undo, any edit) and
             // whenever the timer starts or stops, and on a
             // plain array every part on every screen was thrown away and
             // loaded again. The key is the whole item (`partKeys`), so a part

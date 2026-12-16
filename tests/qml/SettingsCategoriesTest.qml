@@ -52,13 +52,13 @@ ShellRoot {
     }
     function expandedSection(item, title) {
         if (!item) return false
-        if (item.title === title && item.scope !== undefined) return item.expanded === true
+        if (item.title === title && item.keywords !== undefined) return item.expanded === true
         for (const child of item.children) if (expandedSection(child, title)) return true
         return false
     }
     function findSection(item, title) {
         if (!item) return null
-        if (item.title === title && item.scope !== undefined) return item
+        if (item.title === title && item.keywords !== undefined) return item
         for (const child of item.children) {
             const found = findSection(child, title)
             if (found) return found

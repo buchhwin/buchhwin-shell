@@ -3,8 +3,8 @@
 
 // The tiles the control center can show: what they are called and how big
 // they start. The tiles themselves live in
-// shell/controlcenter/pages/OverviewPage.qml, and which of them a profile
-// shows is its stored list (fixed since round 26; the picker and the edit
+// shell/controlcenter/pages/OverviewPage.qml, and which of them it
+// shows is the stored list (fixed since round 26; the picker and the edit
 // mode these names and glyphs were for went then).
 //
 // A tile that has nothing to show hides itself (no reader, no removable

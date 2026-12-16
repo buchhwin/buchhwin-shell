@@ -97,7 +97,7 @@ ShellRoot {
         T.eq(hex(Colors.accentForeground), "#4f8ff7", "the dark theme keeps the blue")
         inksHold("dark")
 
-        // The buchhwin profile after one tap on Dark mode.
+        // Black panels in the light theme.
         set("light", "#000000", "#50e2cb")
         T.eq([Colors.dark, Colors.surfaceDark], [false, true], "light theme, black panels: the theme is light, the panels dark")
         T.ok(contrast(Colors.text, "#000000") >= 15, "light text on the black panel")

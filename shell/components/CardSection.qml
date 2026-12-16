@@ -17,10 +17,7 @@ ShellCard {
     // title. `description` stays for what is a state rather than an
     // explanation - a battery's time left - and is shown as before.
     property string hint: ""
-    // Said after the hint in the same bubble, by whoever wraps the card -
-    // Settings' sections put where their settings are kept there.
-    property string hintNote: ""
-    readonly property string hintText: [hint, hintNote].filter(text => text.length > 0).join("\n\n")
+    readonly property string hintText: hint
     property real padding: Metrics.spaceLg
     property real spacing: Metrics.spaceMd
     // Where the title sits from the card's edges: one inset for every titled

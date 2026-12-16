@@ -6,7 +6,7 @@ import "../../services/arrange/ArrangeLogic.js" as Arrange
 // of leaving that to a layout: a QtQuick layout owns its children's geometry
 // outright and cannot let them glide to a new place when the list or the
 // width changes. The control center, the dashboard and the lock screen sit on
-// it, each showing the active profile's stored list. Until round 26 the items
+// it, each showing its stored list. Until round 26 the items
 // were rearranged and sized here by dragging; the name stayed.
 Item {
     id: area
