@@ -69,10 +69,11 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-giveup.") as base:
     settings = config_home / "buchhwin-shell" / "settings.json"
     write(settings, json.dumps({"power": {"lockBeforeSleep": True, "battery": {"lockMinutes": 5},
                                           "ac": {"lockMinutes": 0}}}))
-    # quickshell: never listed, and every start counted; CRASH=1 crashes, EXIT
-    # ends it with that status (255: the configuration did not load), else a
-    # clean exit.
+    # quickshell: its version answered, never listed, and every start counted;
+    # CRASH=1 crashes, EXIT ends it with that status (255: the configuration
+    # did not load), else a clean exit.
     write(bin_dir / "quickshell", """#!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell 0.3.2 (revision test)"; exit 0; }
 [[ ${1:-} == list ]] && exit 1
 n=$(cat "$COUNT" 2>/dev/null || echo 0); echo $((n+1)) > "$COUNT"
 [[ ${CRASH:-0} == 1 ]] && exit 139
