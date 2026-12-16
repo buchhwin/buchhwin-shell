@@ -29,10 +29,9 @@ Item {
     property color mutedTextColor: Colors.mutedText
     // A surface that stays dark in both themes (the notch): the hints take
     // their on-dark colours, as WidgetBase's states do. The charging hint is
-    // the green or the accent (Settings > Power > Status colors), a low
-    // battery red in both.
+    // green, a low battery red.
     property bool onDark: false
-    readonly property color successInk: onDark ? Colors.positiveOnDark : Colors.positive
+    readonly property color successInk: onDark ? Colors.successOnDark : Colors.success
     readonly property color dangerInk: onDark ? Colors.dangerOnDark : Colors.danger
     readonly property color warningInk: onDark ? Colors.warningOnDark : Colors.warning
     readonly property color accentInk: onDark ? Colors.notchAccent : Colors.accentForeground

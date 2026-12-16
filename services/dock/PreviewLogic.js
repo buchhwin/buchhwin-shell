@@ -46,19 +46,6 @@ function clamp(value, low, high) {
     return Math.max(low, Math.min(Math.max(low, high), value))
 }
 
-// The body a magnifying dock draws its icons into: `grow` past the body at
-// rest towards the screen, as far as the dock's own input reaches then
-// (Dock.qml). The strip stands off that, or the icon under the pointer -
-// the one magnified - would grow under the strip, and its top would be the
-// strip's input instead of the dock's.
-function grown(edge, body, grow) {
-    const g = Math.max(0, Number(grow) || 0)
-    if (!body || g === 0) return body || null
-    if (edge === "left") return { x: body.x, y: body.y, width: body.width + g, height: body.height }
-    if (edge === "right") return { x: body.x - g, y: body.y, width: body.width + g, height: body.height }
-    return { x: body.x, y: body.y - g, width: body.width, height: body.height + g }
-}
-
 // Where the surface stands on the screen (`x`, `y`, screen-local - its layer
 // margins from the top-left corner), where the strip is inside it (`stripX`,
 // `stripY`) and the input mask (`mask`: the strip and its bridge). Against

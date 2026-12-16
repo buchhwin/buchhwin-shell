@@ -152,7 +152,7 @@ Item {
             RowLayout {
                 visible: PowerService.hasBattery
                 spacing: Metrics.spaceXs
-                BatteryIcon { size: Metrics.iconMd; color: Colors.lockText; outlineColor: Colors.lockMuted; chargingColor: Colors.positiveOnDark; lowColor: Colors.dangerOnDark }
+                BatteryIcon { size: Metrics.iconMd; color: Colors.lockText; outlineColor: Colors.lockMuted; chargingColor: Colors.successOnDark; lowColor: Colors.dangerOnDark }
                 LockDigits {
                     Layout.alignment: Qt.AlignVCenter
                     text: Typography.besideCapsule(PowerService.percent)
@@ -455,7 +455,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     size: Metrics.iconMd
                     color: Colors.lockText; outlineColor: Colors.lockMuted
-                    chargingColor: Colors.positiveOnDark; lowColor: Colors.dangerOnDark
+                    chargingColor: Colors.successOnDark; lowColor: Colors.dangerOnDark
                 }
                 LockDigits {
                     anchors.verticalCenter: parent.verticalCenter

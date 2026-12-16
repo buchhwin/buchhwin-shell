@@ -5,15 +5,15 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 21, "all pages listed (round 20: five live inside others)")
+        T.eq(N.PAGES.length, 20, "all pages listed (round 20: five live inside others; round 26: the phone page gone)")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.ungroupedPages(), [], "every page is in exactly one group")
         T.eq(new Set(N.PAGES.map(page => page.id)).size, N.PAGES.length, "page ids are unique")
         T.ok(N.GROUPS.every(group => group.pages.every(id => N.pageById(id) !== null)), "groups only name known pages")
         T.ok(["theme", "appearance", "wallpaper", "desktop", "bar", "notifications", "calendar", "network",
-              "bluetooth", "kdeConnect", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
-              "updates", "autostart", "accounts", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
+              "bluetooth", "audio", "lockScreen", "power", "shortcuts", "input", "displays", "defaultApps",
+              "updates", "autostart", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
 
         const all = N.rows("")
         T.eq(all.filter(row => row.kind === "heading").length, N.GROUPS.length, "one heading per group")
@@ -25,14 +25,13 @@ ShellRoot {
         const wifi = N.rows("wifi")
         T.eq(wifi.map(row => row.kind === "heading" ? "#" + row.key : row.id), ["#connectivity", "network"], "search hides empty groups")
         T.eq(N.rows("  WiFi ").length, 2, "search ignores case and outer spaces")
-        // The battery: the laptop's (Power), a phone's (KDE Connect), a headset's
-        // (Bluetooth) and the automatic mode's target on battery (Profiles).
-        T.eq(N.pageIds(N.rows("akku")), ["bluetooth", "kdeConnect", "power"], "keywords from different groups")
-        T.eq(N.pageIds(N.rows("konten")), ["calendar"], "German keyword finds the accounts, on the calendar's page")
+        // The battery: the laptop's (Power) and a headset's (Bluetooth).
+        T.eq(N.pageIds(N.rows("akku")), ["bluetooth", "power"], "keywords from different groups")
+        T.eq(N.pageIds(N.rows("konten")), [], "the accounts are gone (round 26), and their words with them")
         T.eq(N.rows("#connectivity").length, 0, "no match gives no rows")
         T.eq(N.pageIds(N.rows("programs")), ["installed", "updates"], "group title matches its pages")
-        T.eq(N.pageIds(N.rows("devices")), ["bluetooth", "kdeConnect", "displays", "audio", "input", "power"],
-             "the Devices group, and the phone page with its own lists of devices")
+        T.eq(N.pageIds(N.rows("devices")), ["bluetooth", "displays", "audio", "input", "power"],
+             "the Devices group, and Bluetooth with its own lists of devices")
         // Words of the pages' own sections and rows, and of their subtitles
         // (the search used to read only titles and keywords).
         const found = [["refresh rate", "displays"], ["idle", "power"], ["hotspot", "network"], ["vrr", "displays"],
@@ -48,9 +47,9 @@ ShellRoot {
         T.eq(N.GROUPS.map(group => group.title),
              ["Look", "Desktop", "Connectivity", "Devices", "Programs", "System"],
              "sidebar sections in their order")
-        T.eq(N.step(all, "kdeConnect", 1), "displays", "Connectivity follows Desktop, nothing in between")
-        T.eq(N.step(all, "calendar", 1), "about", "About closes the list, after the calendar and its accounts")
-        T.eq(N.pageIds(N.rows("login screen")), ["lockScreen"], "the login screen is on the lock screen's page")
+        T.eq(N.step(all, "bluetooth", 1), "displays", "Devices follow Connectivity, nothing in between")
+        T.eq(N.step(all, "calendar", 1), "about", "About closes the list, after the calendar")
+        T.eq(N.pageIds(N.rows("sddm")), [], "the login screen's section is gone (round 26)")
         T.eq(N.pageIds(N.rows("wetter")), ["calendar"], "and the weather on the calendar's")
         T.eq(N.step(all, "bar", 1), "dock", "the dock follows Bar & notch")
         T.eq(N.step(all, "dock", 1), "desktop", "and the desktop extras follow it")
@@ -58,7 +57,7 @@ ShellRoot {
         T.eq(N.pageIds(N.rows("dock")), ["dock"], "dock finds the dock")
         T.eq(N.pageIds(N.rows("dashboard")), ["calendar"], "the old group name still finds the calendar and weather page")
         // The launcher's pins are the start menu's Pinned grid too; the dock
-        // keeps its own (and its Start button setting).
+        // keeps its own (and its Taskbar preset brings the start button).
         T.eq(N.pageIds(N.rows("pinned")), ["dock", "desktop", "launcher"], "pinned finds the three lists of pins: the dock's, the clipboard's, the launcher's")
         T.eq(N.pageIds(N.rows("start menu")), ["dock", "launcher"], "the start menu: its button on the dock, its pins in the launcher")
         T.eq(N.pageIds(N.rows("angeheftet")), ["dock", "desktop", "launcher"], "German too")
@@ -89,10 +88,12 @@ ShellRoot {
         T.eq(N.step(all, "theme", 1), "wallpaper", "down to the next page")
         T.eq(N.step(all, "lockScreen", 1), "profiles", "down skips the heading")
         T.eq(N.step(all, "wallpaper", 1), "lockScreen",
-             "the lock screen, with the login screen on its page, closes the Look group")
+             "the lock screen closes the Look group")
         T.eq(N.step(all, "profiles", 1), "bar", "Bar & notch comes right after Profiles: both shipped profiles run the notch")
-        T.eq([N.pageById("appearance").id, N.pageById("defaultApps").id, N.pageById("autostart").id, N.pageById("accounts").id],
-             ["theme", "installed", "installed", "calendar"], "an old page id opens the page that holds it now")
+        T.eq([N.pageById("appearance").id, N.pageById("defaultApps").id, N.pageById("autostart").id],
+             ["theme", "installed", "installed"], "an old page id opens the page that holds it now")
+        // Round 26: the phone and the accounts went, and their page ids with them.
+        T.eq([N.pageById("kdeConnect"), N.pageById("accounts")], [null, null], "no page answers to their old ids")
         // Round 26: the desktop widgets went, and their page id with them.
         T.eq(N.pageById("widgets"), null, "no page answers to the desktop widgets' old id")
         T.eq(N.step(all, "profiles", -1), "lockScreen", "up skips the heading")

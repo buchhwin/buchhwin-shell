@@ -17,9 +17,6 @@ var SHAPES = ["floating", "attached"]
 var VISIBILITY = ["always", "intellihide", "hidden"]
 var ICON_SIZES = [40, 48, 56, 64]
 var MARGINS = [0, 4, 8, 16]
-// What the start button opens (`dock.startOpens`): the start menu, or the
-// launcher as it did before the start menu was there.
-var START_OPENS = ["startMenu", "launcher"]
 // Dots under an app: one per window, up to this many.
 var MAX_DOTS = 3
 // The smallest an icon is fitted down to when the edge runs out of room.
@@ -75,13 +72,12 @@ function toggleScreen(stored, name, all) {
 function optionValue(key, value) {
     const text = String(value === undefined || value === null ? "" : value).trim()
     switch (key) {
-    case "enabled": case "showRunning": case "magnification": case "badges": case "previews": case "wheelVolume":
+    case "enabled": case "showRunning": case "previews":
         return text === "true" ? true : text === "false" ? false : null
     case "visibility": return VISIBILITY.indexOf(text) >= 0 ? text : null
     case "position": return POSITIONS.indexOf(text) >= 0 ? text : null
     case "span": return SPANS.indexOf(text) >= 0 ? text : null
     case "shape": return SHAPES.indexOf(text) >= 0 ? text : null
-    case "startOpens": return START_OPENS.indexOf(text) >= 0 ? text : null
     case "runningOn": return RUNNING_ON.indexOf(text) >= 0 ? text : null
     case "activeClick": return ACTIVE_CLICK.indexOf(text) >= 0 ? text : null
     case "iconSize": return ICON_SIZES.indexOf(Number(text)) >= 0 && /^\d+$/.test(text) ? Number(text) : null
@@ -238,12 +234,11 @@ function build(pins, windows, lookup, options) {
             byKey[item.key] = item
             items.push(item)
         }
-        // `minimized`: on its special workspace (MinimizeLogic); `badge`: the
-        // count its title shows, while the dock's badges are on (BadgeLogic).
+        // `minimized`: on its special workspace (MinimizeLogic).
         item.windows.push({ address: window.address, workspace: window.workspace,
                             workspaceName: String(window.workspaceName || ""), monitor: window.monitor,
                             seq: window.seq || 0, urgent: window.urgent === true, appClass: String(window.appClass),
-                            minimized: Minimize.isParked(window.workspaceName), badge: Math.max(0, Number(window.badge) || 0) })
+                            minimized: Minimize.isParked(window.workspaceName) })
     }
     for (const item of items) {
         item.running = item.windows.length > 0
@@ -711,34 +706,18 @@ function fit(count, icon, gap, room, pad) {
     return Math.max(MIN_ICON, Math.min(icon, Math.floor(free / n)))
 }
 
-// Where each icon starts along the body, its size scaled by `scales` (all 1
-// without magnification), and the body's length. `sep` is the index of the
-// first unpinned app (-1: none), which gets a separator's room before it.
-function layout(count, icon, gap, scales, pad, sep, sepRoom) {
+// Where each icon starts along the body, and the body's length. `sep` is
+// the index of the first unpinned app (-1: none), which gets a separator's
+// room before it.
+function layout(count, icon, gap, pad, sep, sepRoom) {
     const offsets = []
-    const sizes = []
     let at = pad
     for (let index = 0; index < count; ++index) {
         if (index === sep && index > 0) at += sepRoom
-        const size = icon * (scales && scales.length > index ? scales[index] : 1)
         offsets.push(at)
-        sizes.push(size)
-        at += size + (index < count - 1 ? gap : 0)
+        at += icon + (index < count - 1 ? gap : 0)
     }
-    return { offsets: offsets, sizes: sizes, length: (count > 0 ? at : 0) + pad }
-}
-
-// Magnification: each icon's scale for a pointer at `pointer` along the dock
-// (-1: away), from the icons' resting centres, falling off over `reach`.
-function magnify(pointer, centres, peak, reach) {
-    const list = Array.prototype.slice.call(centres || [])
-    if (!(pointer >= 0) || !(reach > 0) || !(peak > 1)) return list.map(() => 1)
-    return list.map(centre => {
-        const distance = Math.abs(pointer - centre)
-        if (distance >= reach) return 1
-        const weight = (Math.cos(Math.PI * distance / reach) + 1) / 2
-        return 1 + (peak - 1) * weight
-    })
+    return { offsets: offsets, length: (count > 0 ? at : 0) + pad }
 }
 
 // The room the apps have along the body: the body at its longest (`room`,
@@ -773,21 +752,10 @@ var SURFACE_STEP = 256
 // How long the content must have been still before the surface shrinks (ms).
 var SURFACE_SETTLE = 1200
 
-// How far magnified icons can make the body longer than at rest: the
-// icons within the bump's reach (`reach` slots each side, every one at
-// most `peak` times its size) - a bound, never less than the real growth
-// (DockLogic.magnify's cosine sums to well under it).
-function magnifyGrowth(icon, peak, reach) {
-    const size = Math.max(0, Number(icon) || 0)
-    const extra = Math.max(0, (Number(peak) || 1) - 1)
-    const within = Math.floor(2 * Math.max(0, Number(reach) || 0)) + 1
-    return Math.ceil(size * extra * within)
-}
-
-// The length the surface asks for: `need` (the body at rest, its growth and
-// the room for the names at both ends) rounded up to a step, within `room`
-// (the edge less what the side zones take), with the same parity as `room`
-// so the compositor's centring lands on a whole pixel. `current` is the
+// The length the surface asks for: `need` (the body and the room for the
+// names at both ends) rounded up to a step, within `room` (the edge less
+// what the side zones take), with the same parity as `room` so the
+// compositor's centring lands on a whole pixel. `current` is the
 // length it has: kept while the content fits and would not save a whole
 // step. `shrink` false keeps it whenever the content fits (a drawn dock:
 // a resize shows a frame or two of the old buffer in the wrong place);

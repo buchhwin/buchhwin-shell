@@ -23,13 +23,13 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 //
 // One surface per screen, as thick as the settings make it. A side dock and
 // a "full" one run along the whole edge; a bottom dock in "fit" is only as
-// long as its content at its most magnified, with the names' room at both
-// ends, in whole steps (DockLogic.surfaceLength) - anchored to the bottom
-// alone, centred by the compositor, so its body stays where it was. Its
-// length changes only when the content's resting length does, never with
-// the magnification or a slide (testing.md pitfall 57). The body is drawn in
-// it - as long as its content ("fit") or along the whole edge ("full") - and
-// the input mask is the body: the rest is transparent and takes no input.
+// long as its content, with the names' room at both ends, in whole steps
+// (DockLogic.surfaceLength) - anchored to the bottom alone, centred by the
+// compositor, so its body stays where it was. Its length changes only when
+// the content's length does, never with a slide (testing.md pitfall 57).
+// The body is drawn in it - as long as its content ("fit") or along the
+// whole edge ("full") - and the input mask is the body: the rest is
+// transparent and takes no input.
 //
 // Shown, it stays unless a window comes over it (intellihide), its edge is
 // all there is of it (hidden) or it reserves its room (always) - and while
@@ -86,13 +86,12 @@ Scope {
             // ---- thickness ------------------------------------------------------------
             // The body: the icon size and a padding on each side. The surface: the
             // margin to the edge, the body, and the room beyond it for the apps'
-            // names and their magnification - fixed by the settings alone. A name
-            // stands above an icon on a bottom dock and beside it on a side one,
-            // where the room is a whole label wide (the rest of the surface is
-            // transparent and the input mask keeps the pointer to the body).
+            // names - fixed by the settings alone. A name stands above an icon on
+            // a bottom dock and beside it on a side one, where the room is a whole
+            // label wide (the rest of the surface is transparent and the input
+            // mask keeps the pointer to the body).
             readonly property real across: DockService.iconSize + Metrics.dockPadding * 2
             readonly property real headroom: (vertical ? Metrics.dockLabelMaxWidth : Metrics.dockLabelHeight) + Metrics.dockLabelGap
-                + (DockService.magnifies ? Math.ceil(DockService.iconSize * (Metrics.dockMagnifyScale - 1)) : 0)
             readonly property real thickness: DockService.margin + across + headroom
             // Widgets on the dock are drawn a little larger than on the bar, in
             // proportion to the dock's thickness, within a ceiling.
@@ -193,7 +192,7 @@ Scope {
             // dock's own surface.
             readonly property bool previewHere: DockService.previewShown && DockService.previewScreen === screenName
             // A panel a widget on this dock opened (its clock's calendar, the
-            // launcher from the start button) keeps the dock while it is open.
+            // start menu from the start button) keeps the dock while it is open.
             readonly property bool panelFromHere: PanelService.active.length > 0 && PanelService.args && PanelService.args.fromDock === true
                 && PanelService.screenName === screenName
             property bool shown: false
@@ -273,32 +272,13 @@ Scope {
             readonly property var body: vertical
                 ? { x: bodyAcross, y: bodyStart, width: across, height: bodyLength }
                 : { x: bodyStart, y: bodyAcross, width: bodyLength, height: across }
-            // The body at rest: magnified icons make it longer under the pointer
-            // (fit), and only the input mask follows that - intellihide and the
-            // panels out of the dock go by the body at rest, which does not move
-            // with every move of the pointer. Its length: the zones with the apps
-            // at their resting length (AppsWidget reports it).
-            readonly property bool restMeasured: DockService.magnifies && !full
-                && (leftZone.holdsApps || centerZone.holdsApps || rightZone.holdsApps)
-            function restZoneLength(zone) { return zone.holdsApps ? zone.lengthBesideApps + (DockService.appsRestOn[screenName] || 0) : zoneLength(zone) }
-            readonly property real restLength: !restMeasured ? bodyLength
-                : Math.min(edgeLength - DockService.margin * 2, Logic.zonesLength([restZoneLength(leftZone), restZoneLength(centerZone),
-                                                                              restZoneLength(rightZone)], Metrics.dockZoneGap) + Metrics.dockPadding * 2)
-            readonly property real restStart: restMeasured ? Math.round((length - restLength) / 2) : bodyStart
-            readonly property var restBody: vertical
-                ? { x: bodyAcross, y: restStart, width: across, height: restLength }
-                : { x: restStart, y: bodyAcross, width: restLength, height: across }
-
             // ---- how long a fit surface is ------------------------------------------------
-            // The body at rest, the most magnification can add to it, and at
-            // each end half the widest name (it stands centred over an end
-            // icon, and a drag along the dock ends where the surface does).
-            // Set in steps by sizeSurface, never bound to the content itself -
-            // the magnified body moves with every move of the pointer. (Until
-            // round 26 the edge's whole room while the editor worked on it.)
-            readonly property real surfaceNeed: !fitSurface ? 0
-                : restLength + Metrics.dockLabelMaxWidth
-                  + (restMeasured ? Logic.magnifyGrowth(DockService.iconSize, Metrics.dockMagnifyScale, Metrics.dockMagnifyReach) : 0)
+            // The body, and at each end half the widest name (it stands centred
+            // over an end icon, and a drag along the dock ends where the surface
+            // does). Set in steps by sizeSurface, never bound to the content
+            // itself. (Until round 26 the edge's whole room while the editor
+            // worked on it.)
+            readonly property real surfaceNeed: !fitSurface ? 0 : bodyLength + Metrics.dockLabelMaxWidth
             property real surfaceLength: 0
             // Longer at once (with a step to spare while it is drawn), shorter
             // only while nothing of it is drawn and nothing is dragged on it,
@@ -366,16 +346,16 @@ Scope {
                 DockService.reportOrigin(screenName, origin)
                 DockService.reportAppsRoom(screenName, appsRoom)
             }
-            // The body at rest: global for intellihide, on the screen for the
-            // panels that come out of the dock.
+            // The body: global for intellihide, on the screen for the panels
+            // that come out of the dock.
             function reportPlace() {
                 if (leaving) return
-                DockService.reportBody(screenName, active ? Logic.globalRect(restBody, screenRect(), offsets, thickness, edge) : null)
+                DockService.reportBody(screenName, active ? Logic.globalRect(body, screenRect(), offsets, thickness, edge) : null)
                 DockService.reportPlace(screenName, !active ? null
-                    : { x: origin.x + restBody.x, y: origin.y + restBody.y, width: restBody.width, height: restBody.height })
+                    : { x: origin.x + body.x, y: origin.y + body.y, width: body.width, height: body.height })
                 decide()
             }
-            onRestBodyChanged: report()
+            onBodyChanged: report()
             onOriginChanged: report()
             onScreenPlaceChanged: report()
             Component.onDestruction: {
@@ -383,16 +363,14 @@ Scope {
                 DockService.forget(screenName)
             }
             // ---- input areas ------------------------------------------------------------
-            // The body, the band down to the edge, and - magnifying - the room the
-            // icons grow into.
+            // The body and the band down to the edge.
             Item {
                 id: hitArea
-                readonly property real grow: DockService.magnifies ? Math.ceil(DockService.iconSize * (Metrics.dockMagnifyScale - 1)) : 0
-                x: window.edge === "left" ? 0 : window.edge === "right" ? window.body.x - grow : window.body.x
-                y: window.vertical ? window.body.y : window.body.y - grow
-                width: window.edge === "left" ? window.body.x + window.across + grow
-                    : window.edge === "right" ? window.thickness - window.body.x + grow : window.body.width
-                height: window.vertical ? window.body.height : window.thickness - window.body.y + grow
+                x: window.edge === "left" ? 0 : window.body.x
+                y: window.body.y
+                width: window.edge === "left" ? window.body.x + window.across
+                    : window.edge === "right" ? window.thickness - window.body.x : window.body.width
+                height: window.vertical ? window.body.height : window.thickness - window.body.y
             }
             Item {
                 id: stripArea
@@ -465,18 +443,15 @@ Scope {
                 // The shadow, as the notch casts it: from a plain rectangle that
                 // reaches past the edge by the corner radius, so the square corners
                 // on the edge cast nothing, masked so only what falls outside the
-                // body is drawn. The body at rest, not the one magnification
-                // stretches under the pointer: a layer and a blur per frame of that
-                // is the cost the notch avoids the same way.
-                readonly property var shadowBody: window.restBody
+                // body is drawn.
                 readonly property real shadowReach: content.edgeRadius
                 Rectangle {
                     id: edgeShadowCaster
                     visible: false
-                    x: window.edge === "left" ? content.shadowBody.x - content.shadowReach : content.shadowBody.x
-                    y: content.shadowBody.y
-                    width: content.shadowBody.width + (window.vertical ? content.shadowReach : 0)
-                    height: content.shadowBody.height + (window.vertical ? 0 : content.shadowReach)
+                    x: window.edge === "left" ? window.body.x - content.shadowReach : window.body.x
+                    y: window.body.y
+                    width: window.body.width + (window.vertical ? content.shadowReach : 0)
+                    height: window.body.height + (window.vertical ? 0 : content.shadowReach)
                     topLeftRadius: window.edge === "bottom" || window.edge === "right" ? content.edgeRadius : 0
                     topRightRadius: window.edge === "bottom" || window.edge === "left" ? content.edgeRadius : 0
                     bottomLeftRadius: window.edge === "right" ? content.edgeRadius : 0

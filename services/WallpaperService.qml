@@ -7,9 +7,9 @@ import Qt.labs.folderlistmodel
 import qs.theme
 import "wallpaper/WallpaperLogic.js" as Logic
 
-// Wallpaper selection and slideshow. The folder is watched by
-// FolderListModel, so no polling is needed. Per-monitor choices, favourites,
-// the slideshow's own list and the picker's last chip live in
+// Wallpaper selection and slideshow, which goes through every image in
+// order. The folder is watched by FolderListModel, so no polling is needed.
+// Per-monitor choices, favourites and the picker's last chip live in
 // ~/.config/buchhwin-shell/wallpapers.json.
 Singleton {
     id: root
@@ -27,20 +27,9 @@ Singleton {
     readonly property string configuredPath: SettingsService.expandHome(SettingsService.value("wallpaper.path"))
     readonly property bool slideshow: SettingsService.value("wallpaper.slideshow")
     readonly property int intervalMinutes: Math.max(1, SettingsService.value("wallpaper.intervalMinutes"))
-    readonly property string order: SettingsService.value("wallpaper.order")
-    readonly property string slideshowSource: SettingsService.value("wallpaper.slideshowSource")
-    // How many of the chosen images are still in the folder, and whether the
-    // rotation had to fall back to everything because the choice is empty.
-    readonly property int slideshowCount: Logic.slideshowCount(images, state)
-    // Which subfolder the rotation stays inside, when it is set to one. A
-    // plain string, because SettingsService cannot store a list.
-    readonly property string slideshowFolder: SettingsService.value("wallpaper.slideshowFolder")
-    readonly property bool poolIsFallback: Logic.poolIsFallback(images, state, slideshowSource, folder, slideshowFolder)
-    readonly property var groups: Logic.groups(images, folder)
     property var state: Logic.emptyState()
     property bool stateLoaded: false
     property var images: []
-    readonly property var pool: Logic.pool(images, state, slideshowSource, folder, slideshowFolder)
     readonly property var favourites: state.favourites
     // The picker's last chip ("" everything, Logic.FAVOURITES or a subfolder's
     // name), kept here with the favourites so it is the same in every profile
@@ -137,8 +126,6 @@ Singleton {
     function resetScreen(screen) { saveState(Logic.withScreen(state, screen, "")) }
     function isFavourite(path) { return state.favourites.indexOf(path) >= 0 }
     function toggleFavourite(path) { saveState(Logic.toggleFavourite(state, path)) }
-    function isInSlideshow(path) { return state.slideshow.indexOf(path) >= 0 }
-    function toggleSlideshow(path) { saveState(Logic.toggleSlideshow(state, path)) }
     // Written only when it changes: a click on the chip already shown is no
     // reason to rewrite the file.
     function setPickerFilter(key) {
@@ -154,7 +141,7 @@ Singleton {
 
     // wallpapers.json as last read or written. The watch reads back every
     // write of our own (docs/testing.md, pitfall 77), and that text is what
-    // `state` already holds: parsed again, a new `state` re-ran the pool, the
+    // `state` already holds: parsed again, a new `state` re-ran the
     // favourites, every tile's marks and every screen's currentFor() once
     // more per click. Another program's write is a different text and loads.
     property string fileText: ""
@@ -180,8 +167,7 @@ Singleton {
     }
 
     // Another folder, from the KDE folder dialog or from the recent list.
-    // The subfolder the slideshow was narrowed to belongs to the old folder,
-    // so it is let go; the FolderListModels follow `folder` on their own.
+    // The FolderListModels follow `folder` on their own.
     function chooseFolder() {
         if (!chooseProc.running) chooseProc.running = true
     }
@@ -190,23 +176,17 @@ Singleton {
         if (!value.length || value === "~") return false
         const recent = Logic.addRecentFolder(SettingsService.value("wallpaper.recentFolders"),
                                              Logic.contractHome(folder, Paths.home))
-        return SettingsService.setAll({ "wallpaper.folder": value, "wallpaper.slideshowFolder": "",
-                                        "wallpaper.recentFolders": Logic.addRecentFolder(recent, value) })
+        return SettingsService.setAll({ "wallpaper.folder": value, "wallpaper.recentFolders": Logic.addRecentFolder(recent, value) })
     }
     function useDefaultFolder() {
-        SettingsService.setAll({ "wallpaper.folder": "", "wallpaper.slideshowFolder": "" })
+        SettingsService.set("wallpaper.folder", "")
     }
 
     function next(step) {
-        const list = pool
+        const list = images
         if (!list.length) return
         const base = current.length ? list.indexOf(current) : -1
-        let index
-        if (order === "random" && list.length > 1) {
-            do { index = Math.floor(Math.random() * list.length) } while (index === base)
-        } else {
-            index = (base + (step || 1) + list.length) % list.length
-        }
+        const index = (base + (step || 1) + list.length) % list.length
         if (slideshow) slideshowPath = list[index]
         else setWallpaper(list[index], "")
     }
@@ -358,9 +338,9 @@ Singleton {
     onSubfolderImagesChanged: refresh()
 
     // `images` is the union of everything scanned, and it has to stay that
-    // way: `pathFor` and `pool` both filter against it, so an image the picker
-    // offers but this list does not know would be chosen and then silently
-    // fall back to something else.
+    // way: `pathFor` filters against it, so an image the picker offers but
+    // this list does not know would be chosen and then silently fall back to
+    // something else.
     function refresh() {
         const result = []
         // Not the working directory's images (rebuildSubfolders).
@@ -371,7 +351,7 @@ Singleton {
             for (const path of subfolderImages[name] || []) result.push(path)
         // Only when it changed, like the subfolders above: a folder is read
         // in steps and each one calls this, and a new list - the same paths
-        // or not - recomputes the pool and the groups, rebuilds the picker's
+        // or not - recomputes the screens' wallpapers, rebuilds the picker's
         // grid and restarts the thumbnail run's wait.
         if (result.length !== images.length || result.some((path, i) => path !== images[i]))
             images = result
@@ -507,7 +487,7 @@ Singleton {
 
     Timer {
         interval: root.intervalMinutes * 60000
-        running: root.slideshow && root.pool.length > 1
+        running: root.slideshow && root.images.length > 1
         repeat: true
         onTriggered: root.next(1)
     }

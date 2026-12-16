@@ -40,38 +40,29 @@ Singleton {
             // The battery in the bar and the notch: its symbol with the
             // number beside it, or the symbol alone (round 20).
             "batteryNumber": true,
-            // Blur shows the windows behind a translucent one (Hyprland's
-            // decoration:blur:xray off). On by default (the user, round 20);
-            // off is the wallpaper alone, measured smoother.
-            "blurWindowsBehind": true,
-            // What a good state wears - a battery charging, a tunnel up:
-            // "status" the green, "accent" the accent (Colors.positive,
-            // Settings > Power). A low battery and every warning keep red
-            // and amber either way. Per profile, like the accent itself.
-            "statusColors": "status",
-            "panelOpacity": 0.74,
+            "panelOpacity": 1,
             // Whether the rest of the screen dims while a panel is open. One
             // scrim for all of them (shell/components/ScrimLayer.qml), so this
             // is one switch rather than one per surface.
             "panelScrim": true,
-            "panelColor": "auto",
+            "panelColor": "#000000", // style: the default the user can change, not a look
             "blurStrength": 0.5,
             // The character of the motion (AnimationLogic.PRESETS: balanced
             // is the session as tuned, snappy, bouncy, smooth), how a window
             // comes and goes and how workspaces change - Hyprland's style
             // names (AnimationLogic.WINDOW_STYLES, WORKSPACE_STYLES).
             "animationPreset": "balanced",
-            "windowAnimation": "popin",
+            "windowAnimation": "gnomed",
             "workspaceAnimation": "slide",
             "windowRadius": 16,
             "shellRadius": 20,
             // Rounds the screen's own corners, like a laptop bezel. The radius
             // is the window rounding, so the display and the windows match.
             "screenCorners": true,
-            "borderEnabled": true,
+            "borderEnabled": false,
             "borderSize": 1,
-            "gapsIn": 6,
-            "gapsOut": 12,
+            "gapsIn": 4,
+            "gapsOut": 8,
             "locale": "en_GB",
             // "locale" follows the language above; "24" and "12" override it.
             // The shell could only ever show 24 hours before this, whatever
@@ -87,19 +78,14 @@ Singleton {
             // control center there, in one column (round 21; ScreenCorners).
             "hotCorner": true,
             "osd": true,
-            // The control center's own size. 0 means "not set": the panel's
-            // designed size. It was dragged from the panel's corner while its
-            // tiles were arranged, until round 26; a size set then stays.
-            "quickWidth": 0,
-            "quickHeight": 0,
-            // The dashboard keeps its own, the same way: 0 means "not set",
-            // and the panel then follows the width its view asks for.
-            "dashboardWidth": 0,
-            "dashboardHeight": 0,
+            // The control center's and the dashboard's width (their height
+            // follows their content); 0 would be the panel's designed size.
+            "quickWidth": 590,
+            "dashboardWidth": 890,
             // Settings' own size as the window was last closed (Hyprland sizes
             // it); 0 is the designed size (Metrics.settingsWidth/Height).
-            "settingsWidth": 0,
-            "settingsHeight": 0,
+            "settingsWidth": 1349,
+            "settingsHeight": 970,
             // The dashboard's world clock (shell/dashboard/WorldClockCard.qml):
             // its places as tz names, one comma-string ("Europe/London,
             // Asia/Tokyo") because the file cannot hold a list. The machine's
@@ -131,23 +117,23 @@ Singleton {
             // Where a panel opens in notch mode: below the notch, or out of
             // it - glued to the top edge with the notch's ears, the notch
             // gone while it is open (ShellPanel `fromNotch`).
-            "panelOrigin": "below",
+            "panelOrigin": "notch",
             // The status glyphs (network, Bluetooth, battery, volume …) in
             // the accent instead of the notch's white: nowhere, only in the
             // open notch's pages, or in the strip as well (NotchService.accentGlyphs).
             // Glyphs that show a state (charging, low, unread) keep its colour.
-            "accentGlyphs": "off",
+            "accentGlyphs": "all",
             "rightAction": "none",
             // The collapsed body: how round its bottom corners are and how
             // much air the strip keeps at both ends, at the Default step's
             // 32 px. These are the theme's tokens (Metrics.notchRadius /
-            // notchPadding, Island's 14 / 22); the notch before Island was
-            // 11 / 16. NotchLogic.bodySize clamps them.
-            "bodyRadius": 14,
+            // notchPadding): 11 / 16 again since round 26 (the user's), after
+            // Island's 14 / 22. NotchLogic.bodySize clamps them.
+            "bodyRadius": 11,
             // The body's height, a step: 28 / 32 / 38 / 46 px, the strip's
             // contents scaled with it (NotchLogic.SIZES).
             "size": "default",
-            "bodyPadding": 22,
+            "bodyPadding": 16,
             // "notch" hangs from the top edge with concave ears; "pill" lets
             // go of it and is rounded all the way round. Everything it carries
             // and everything it does stays the same.
@@ -194,25 +180,7 @@ Singleton {
             "folder": "",
             "recentFolders": "",
             "slideshow": false,
-            "intervalMinutes": 15,
-            "order": "sequential",
-            // The quick picker's look (Super+Shift+W): one line with the
-            // chosen picture in the middle, or the wall of thumbnails.
-            "pickerStyle": "strip",
-            // Which images the slideshow rotates through: every one in the
-            // folder, the favourites, or a list the user picks. It replaced a
-            // boolean that made favourites do two jobs at once.
-            "slideshowSource": "all",
-            "slideshowFolder": ""
-        },
-        "login": {
-            // Which wallpaper the greeter shows. Empty means "whatever the
-            // desktop has", which is what sddm-theme.sh already does when it
-            // is given no --wallpaper. A path pins it to one picture instead.
-            "wallpaper": "",
-            "blur": true,
-            "accent": "shell",
-            "font": "shell"
+            "intervalMinutes": 15
         },
         "notifications": {
             "popupTimeoutMs": 6000,
@@ -222,9 +190,6 @@ Singleton {
             // portal (NotificationService.screenShares): popups wait in the
             // history, an urgent one shows its title without its text.
             "suppressSharing": true,
-            // Window classes whose fullscreen window lets popups through
-            // (QuietLogic.classList): a Citrix desktop is a workplace.
-            "fullscreenExceptions": "Wfica",
             // A short sound for a popup that is shown (pw-play, the
             // freedesktop sound theme).
             "sounds": false,
@@ -253,30 +218,15 @@ Singleton {
         // Displays).
         "display": {
             "xwaylandSharp": false,
-            "x11Scale": 0,
-            // A color filter over the whole screen (Settings > Appearance,
-            // Super+Ctrl+C; ScreenEffectsService): which one, and whether it
-            // is on. A profile's since round 22 (the user), like night light;
-            // the rest of "display" is the machine's.
-            "colorFilter": "grayscale",
-            "colorFilterOn": false,
             // The external monitors' own brightness over DDC/CI (ddcutil):
             // sliders on Settings > Displays and the brightness keys on the
             // focused external screen. Asked once per hotplug, and only once
             // something wants it (BrightnessService).
-            "ddc": true,
-            // Direct scanout (round 22, an idea of the review): a fullscreen
-            // window's buffer goes to the screen as it is, without Hyprland
-            // composing it - less GPU for a fullscreen video or a Citrix
-            // desktop. Off by default: some apps flicker with it, and only the
-            // live screens can tell (a nested Hyprland has no planes to test
-            // it on). The machine's, like the X11 sizes.
-            "directScanout": false
+            "ddc": true
         },
         "launcher": {
             "fileSearch": true,
             "searchEngine": "duckduckgo",
-            "searchUrl": "",
             // The pinned apps (the start menu's Pinned grid), as a
             // comma-string of desktop entry ids (see services/launcher/Pinned.js).
             "pinned": "",
@@ -303,7 +253,7 @@ Singleton {
         "dock": {
             "enabled": false,
             // Its own transparency, or -1 for the panels' (Settings > Dock).
-            "opacity": -1,
+            "opacity": 0.6,
             "visibility": "intellihide",
             "position": "bottom",
             // "fit": as long as what is on it; "full": the whole edge, like a
@@ -317,10 +267,6 @@ Singleton {
             "margin": 8,
             "screens": "",
             "showRunning": true,
-            "magnification": false,
-            // What the start button opens: the start menu (shell/startmenu)
-            // or the launcher, as it did before there was a start menu.
-            "startOpens": "startMenu",
             // Each dock's running apps: those of every screen ("all"), or those
             // with a window on the dock's own screen ("screen": a taskbar per
             // screen). The pins are on every dock either way.
@@ -330,18 +276,12 @@ Singleton {
             // does - the Taskbar preset's (DockLogic.clickPlan). Set by the
             // presets and `dock setOption`; no row since round 23.
             "activeClick": "cycle",
-            // Off until Settings > Dock turns them on: unread counts on the
-            // icons (a web app's from its title, else its unread
-            // notifications; dock/BadgeLogic.js), an app's windows under the
-            // pointer (shell/dock/DockPreview.qml), and the wheel over an app
-            // for its volume.
-            "badges": false,
-            "previews": false,
-            "wheelVolume": false
+            // Off until Settings > Dock turns them on: an app's windows under
+            // the pointer (shell/dock/DockPreview.qml).
+            "previews": false
         },
         "autostart": {
-            "apps": "",
-            "system": true
+            "apps": ""
         },
         "lock": {
             "showStatus": false,
@@ -366,50 +306,22 @@ Singleton {
             "history": ""
         },
         "clipboard": {
-            "history": true,
-            // Both off is how the history always behaved: kept across logins,
-            // and an entry kept until the newest 200 push it out
-            // (ClipboardService.maxItems). maxAgeHours is
-            // one of ClipboardLogic.AGE_CHOICES, 0 for no limit.
-            "forgetAtLogout": false,
-            "maxAgeHours": 0
+            "history": true
         },
         "drives": {
             "notify": true,
-            "autoOpen": false,
             // Settings > Desktop extras "Warn when the system disk is almost
             // full": the root and /home every 15 minutes (DrivesService), one
             // notice per filesystem while it stays low.
             "lowSpace": true
-        },
-        // Captive portals (NetworkService, PortalLogic): one notification per
-        // network that asks to sign in first. The network popup's button is
-        // there either way.
-        "network": {
-            "portalNotify": true
         },
         // Low batteries of connected Bluetooth devices (BluetoothService,
         // DeviceBatteryLogic): a notice at 15 % and again at 5 %.
         "bluetooth": {
             "batteryWarning": true
         },
-        // Short messages on the OSD for state changes (shell/osd/Osd.qml),
-        // each off unless turned on in Settings > Desktop.
-        "toasts": {
-            "output": false,
-            "charger": false,
-            "vpn": false,
-            "capsLock": false
-        },
         "weather": {
             "enabled": true,
-            // With no place set, ask ipinfo.io once where this connection is
-            // (LocationService). A place the user chose is never replaced.
-            // Off until the user says so: ipinfo.io sees this computer's
-            // address, and the first start used to ask it unasked. The
-            // welcome tour offers "Find my place", Settings > Weather the
-            // switch. settings.json keeps every key, so a stored value stays.
-            "autoLocate": false,
             "locationName": "",
             "lat": 0,
             "lon": 0,
@@ -424,7 +336,6 @@ Singleton {
             "repeatRate": 25,
             "repeatDelay": 600,
             "sensitivity": 0,
-            "accelProfile": "adaptive",
             "mouseNaturalScroll": false,
             "touchpadNaturalScroll": true,
             "touchpadScrollFactor": 1.0,
@@ -446,8 +357,7 @@ Singleton {
             "fourUp": "none",
             "fourDown": "none",
             "pinchIn": "launcher",
-            "pinchOut": "none",
-            "naturalSwipe": true
+            "pinchOut": "none"
         },
         "nightLight": {
             "mode": "off",
@@ -490,20 +400,13 @@ Singleton {
         },
         "calendar": {
             "enabled": true,
-            // The calendar icon beside the clock this long before an event,
-            // while Settings > Desktop extras' hints next to the clock are on.
-            "hintMinutes": 15,
             "hiddenCalendars": "",
             // Collection id last used for a new event.
             "newEventCalendar": ""
         },
         "updates": {
             "checkHours": 24,
-            "notify": true,
-            // The shell's own update, installed by the automatic check when it
-            // finds the checkout behind its remote and clean. Off: an update
-            // restarts the shell, and that is not a thing to do unasked.
-            "shellAuto": false
+            "notify": true
         }
     })
 
@@ -531,12 +434,6 @@ Singleton {
     // nothing until the next shell start, which is exactly how this one
     // reached the compositor only at startup and looked like it did nothing.
     readonly property bool xwaylandSharp: value("display.xwaylandSharp") === true
-    // 0 is "follow the largest screen"; anything else is clamped to what a
-    // screen can be scaled to, so a stray value cannot make X11 unusable.
-    readonly property real x11ScaleSetting: {
-        const wanted = Number(value("display.x11Scale")) || 0
-        return wanted > 0 ? Math.max(1, Math.min(3, wanted)) : 0
-    }
     readonly property string cursorTheme: value("appearance.cursorTheme")
     readonly property int cursorSize: value("appearance.cursorSize")
     readonly property real panelOpacity: Math.max(0.4, Math.min(1, value("appearance.panelOpacity")))
@@ -564,9 +461,6 @@ Singleton {
         "appearance.clockFormat": ["locale", "24", "12"],
         "appearance.autoTheme": ["clock", "sun"],
         "appearance.animationMode": ["full", "reduced", "off"],
-        "appearance.statusColors": ["status", "accent"],
-        "wallpaper.order": ["sequential", "random"],
-        "wallpaper.pickerStyle": ["strip", "grid"],
         "notch.hoverMode": ["hover", "click", "off"],
         "appearance.look": ["default", "nothing"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
@@ -579,10 +473,8 @@ Singleton {
         "dock.shape": ["floating", "attached"],
         "dock.iconSize": [40, 48, 56, 64],
         "dock.margin": [0, 4, 8, 16],
-        "dock.startOpens": ["startMenu", "launcher"],
         "dock.runningOn": ["all", "screen"],
         "dock.activeClick": ["cycle", "minimize"],
-        "clipboard.maxAgeHours": [0, 1, 8, 24, 168],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
         "appearance.digits": ["text", "dots"],
@@ -593,7 +485,6 @@ Singleton {
                                "clipboard", "mediaPopup", "playPause", "overview"],
         "notch.rightAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",
                               "clipboard", "mediaPopup", "playPause", "overview"],
-        "wallpaper.slideshowSource": ["all", "favourites", "chosen", "folder"],
         "workspaces.mode": ["open", "gapless", "fixed"],
         "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
         "notch.fullscreen": ["hide", "show"],
@@ -609,7 +500,6 @@ Singleton {
         "power.stayAwakeLimit": ["1h", "unplug", "manual"],
         "power.lowBatteryLevel": [10, 15, 20, 25],
         "updates.checkHours": [0, 6, 12, 24],
-        "input.accelProfile": ["adaptive", "flat"],
         "gestures.threeHorizontal": ["workspace", "none"],
         "gestures.fourHorizontal": ["workspace", "none"],
         "gestures.threeUp": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
@@ -619,10 +509,9 @@ Singleton {
         "gestures.pinchIn": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "gestures.pinchOut": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "appearance.fontScale": [0.9, 1, 1.1, 1.25],
-        "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia", "custom"],
+        "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia"],
         "nightLight.mode": ["off", "manual", "schedule", "sun"],
-        "nightLight.lastMode": ["manual", "schedule", "sun"],
-        "display.colorFilter": ["grayscale", "deuteranopia", "protanopia", "tritanopia", "invert"]
+        "nightLight.lastMode": ["manual", "schedule", "sun"]
     })
 
     function expandHome(path) {

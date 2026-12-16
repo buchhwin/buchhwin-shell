@@ -24,13 +24,20 @@ ShellRoot {
         // Round 23: the rows Settings lost - a whole group (windows, audio)
         // by its name, the rest by its path, the kept keys beside them stay.
         T.eq(R.migrate({ appearance: { appsFollowTheme: true, animationSpeed: 1.5, dateOrder: "monthDay", theme: "dark" },
-                         calendar: { eventHint: false, eventColor: "calendar", hintMinutes: 30 },
+                         calendar: { eventHint: false, eventColor: "calendar", hiddenCalendars: "a" },
                          power: { battery: { effects: "light", profile: "keep" }, ac: { effects: "keep" } },
                          windows: { minimizeRequests: false }, audio: { micKeyAll: false },
                          dock: { activeClick: "minimize" }, desktop: { clockIndicators: false, mediaVisualizer: true } }),
-             { appearance: { theme: "dark" }, calendar: { hintMinutes: 30 }, power: { battery: { profile: "keep" }, ac: {} },
+             { appearance: { theme: "dark" }, calendar: { hiddenCalendars: "a" }, power: { battery: { profile: "keep" }, ac: {} },
                dock: { activeClick: "minimize" }, desktop: { clockIndicators: false } },
              "round 23's keys go; dock.activeClick (the presets') and the clock's one hint switch stay")
+        // Round 26, stage D: whole groups (login, toasts, network) and single
+        // rows go; their neighbours stay.
+        T.eq(R.migrate({ login: { blur: true }, toasts: { vpn: true }, network: { portalNotify: false },
+                         dock: { magnification: true, previews: true }, input: { accelProfile: "adaptive", repeatRate: 30 },
+                         weather: { autoLocate: false, unit: "celsius" }, wallpaper: { order: "random", folder: "a" } }),
+             { dock: { previews: true }, input: { repeatRate: 30 }, weather: { unit: "celsius" }, wallpaper: { folder: "a" } },
+             "stage D's keys go, the kept ones beside them stay")
         // A profile's stored state as layout.json is sanitized: written back
         // without them, not carried for good (test's notch.osdStyle).
         T.eq(L.sanitizeProfileState({ settings: { notch: { osdStyle: "ring", hoverMode: "click" },

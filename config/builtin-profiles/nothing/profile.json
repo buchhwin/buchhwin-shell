@@ -295,8 +295,6 @@
       "digits": "dots",
       "labelFont": "mono",
       "batteryNumber": false,
-      "blurWindowsBehind": true,
-      "statusColors": "accent",
       "panelOpacity": 0.8,
       "panelScrim": true,
       "panelColor": "#000000",
@@ -318,11 +316,7 @@
     "desktop": {
       "clockIndicators": true,
       "hotCorner": true,
-      "osd": true,
-      "quickWidth": 0,
-      "quickHeight": 0,
-      "dashboardWidth": 0,
-      "dashboardHeight": 0
+      "osd": true
     },
     "notch": {
       "reserve": true,
@@ -352,24 +346,13 @@
       "path": "",
       "folder": "",
       "slideshow": false,
-      "intervalMinutes": 15,
-      "order": "sequential",
-      "pickerStyle": "strip",
-      "slideshowSource": "all",
-      "slideshowFolder": ""
-    },
-    "login": {
-      "wallpaper": "",
-      "blur": true,
-      "accent": "shell",
-      "font": "shell"
+      "intervalMinutes": 15
     },
     "notifications": {
       "popupTimeoutMs": 6000,
       "suppressFullscreen": true,
       "suppressGames": true,
       "suppressSharing": true,
-      "fullscreenExceptions": "Wfica",
       "sounds": false
     },
     "emoji": {
@@ -378,14 +361,10 @@
     "timer": {
       "sound": true
     },
-    "display": {
-      "colorFilter": "grayscale",
-      "colorFilterOn": false
-    },
+    "display": {},
     "launcher": {
       "fileSearch": true,
       "searchEngine": "startpage",
-      "searchUrl": "",
       "pinned": "",
       "windows": true,
       "codeFolders": true,
@@ -403,29 +382,16 @@
       "iconSize": 48,
       "margin": 16,
       "showRunning": true,
-      "magnification": false,
-      "startOpens": "startMenu",
       "runningOn": "all",
       "activeClick": "cycle",
-      "badges": true,
-      "previews": true,
-      "wheelVolume": true
+      "previews": true
     },
     "lock": {
       "showStatus": false,
       "showPowerButtons": false
     },
-    "network": {
-      "portalNotify": true
-    },
     "bluetooth": {
       "batteryWarning": true
-    },
-    "toasts": {
-      "output": false,
-      "charger": false,
-      "vpn": false,
-      "capsLock": false
     },
     "weather": {
       "enabled": true,
@@ -445,8 +411,7 @@
       "fourUp": "none",
       "fourDown": "none",
       "pinchIn": "launcher",
-      "pinchOut": "none",
-      "naturalSwipe": true
+      "pinchOut": "none"
     },
     "nightLight": {
       "mode": "off",
@@ -456,8 +421,7 @@
       "end": "07:00"
     },
     "calendar": {
-      "enabled": true,
-      "hintMinutes": 15
+      "enabled": true
     }
   },
   "defaultApps": {

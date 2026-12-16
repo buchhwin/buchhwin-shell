@@ -97,7 +97,8 @@ function values(get, system) {
         repeat_rate: Math.round(clamp(number(get("input.repeatRate"), 25), 10, 80)),
         repeat_delay: Math.round(clamp(number(get("input.repeatDelay"), 600), 150, 1000)),
         sensitivity: Math.round(clamp(number(get("input.sensitivity"), 0), -1, 1) * 100) / 100,
-        accel_profile: get("input.accelProfile") === "flat" ? "flat" : "adaptive",
+        // Always flat: the pointer moves as far as the hand, at any speed.
+        accel_profile: "flat",
         natural_scroll: get("input.mouseNaturalScroll") === true,
         "touchpad:natural_scroll": get("input.touchpadNaturalScroll") !== false,
         // Touchpad scroll speed; 1 keeps libinput's own steps.

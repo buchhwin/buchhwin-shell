@@ -281,6 +281,4 @@ ColumnLayout {
     // the dashboard and the clock's hints with.
     WeatherSection { Layout.fillWidth: true }
 
-    // The online accounts the calendars come from (round 20: one page).
-    AccountsPage { Layout.fillWidth: true }
 }

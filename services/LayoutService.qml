@@ -262,7 +262,6 @@ Singleton {
         if (dropAgendaCards()) touched = true
         if (seedNotchSize()) touched = true
         if (seedScreens()) touched = true
-        if (seedColorFilter()) touched = true
         if (growLockClock()) touched = true
         if (touched) save()
     }
@@ -275,16 +274,6 @@ Singleton {
         config = Logic.sanitize(Logic.seedProfileKeys(config, { "dock.screens": SettingsService.value("dock.screens"),
                                                                 "notch.screens": SettingsService.value("notch.screens") },
                                                       "screensPerProfile"))
-        return true
-    }
-
-    // The colour filter is a profile's since round 22: each stored profile
-    // gets the one set now, once, rather than the default on its next entry.
-    function seedColorFilter() {
-        if (Logic.hasAdopted(config, "colorFilterPerProfile")) return false
-        config = Logic.sanitize(Logic.seedProfileKeys(config, { "display.colorFilter": SettingsService.value("display.colorFilter"),
-                                                                "display.colorFilterOn": SettingsService.value("display.colorFilterOn") },
-                                                      "colorFilterPerProfile"))
         return true
     }
 

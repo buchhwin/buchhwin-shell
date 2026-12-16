@@ -251,8 +251,7 @@ owner=$(bus_owner org.freedesktop.Notifications)
 section "Keyring and portals"
 # `--auto-start=no`, because this script says of itself that it changes
 # nothing: `org.freedesktop.portal.Desktop` is an activatable name, so a plain
-# introspect *starts* the portal on a session where it is down. The same guard
-# accounts-status.sh and kdeconnect-status.sh already use.
+# introspect *starts* the portal on a session where it is down.
 portal_interfaces=$(busctl --user --timeout=3 --auto-start=no introspect org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop 2>/dev/null) || portal_interfaces=""
 if [[ $portal_interfaces == *org.freedesktop.portal.Secret* ]]; then ok "Secret portal available (Brave sync through KWallet)"; else fail "Secret portal is missing or not running"; fi
 # ksecretd, started by pam_kwallet5 at login, is the secret service *and* the
@@ -369,27 +368,25 @@ section "Tools"
 if [[ $(setting '.clipboard.history') != false ]]; then
   running wl-paste "cliphist -db-path ${XDG_CACHE_HOME:-$HOME/.cache}/buchhwin-shell/cliphist.db" && ok "clipboard history is recording" || { fix_action=restartShell; fail "clipboard history is not running"; }
 fi
-if [[ $(setting '.autostart.system') != false ]]; then
-  systemctl --user is-active --quiet xdg-desktop-autostart.target && ok "standard autostart is active" || warn "xdg-desktop-autostart.target is not active"
-  # Skipped by the drop-in install/install.sh links (systemd/autostart-skip.conf)
-  # or, without it, masked for this login by session-init.sh - and an entry
-  # this system does not have needs neither.
-  source "$project_dir/scripts/lib/autostart-skip.sh"
-  mapfile -t skip_units < <(autostart_skip_units)
-  IFS=: read -r -a skip_dirs <<<"$config_home:${XDG_CONFIG_DIRS:-/etc/xdg}"
-  for index in "${!BUCHHWIN_AUTOSTART_SKIP[@]}"; do
-    unit=${skip_units[index]:-}
-    [[ -n $unit ]] || continue
-    [[ -e $config_home/systemd/user/$unit.d/buchhwin-shell.conf ]] && continue
-    entry_found=0
-    for dir in "${skip_dirs[@]}"; do
-      [[ -n $dir && -e $dir/autostart/${BUCHHWIN_AUTOSTART_SKIP[index]}.desktop ]] && { entry_found=1; break; }
-    done
-    (( entry_found )) || continue
-    [[ $(systemctl --user is-enabled "$unit" 2>/dev/null) == masked-runtime ]] \
-      || { fix_command="$project_dir/install/install.sh --apply"; warn "autostart entry not skipped: $unit (install/install.sh --apply adds the drop-in that skips it)"; }
+systemctl --user is-active --quiet xdg-desktop-autostart.target && ok "standard autostart is active" || warn "xdg-desktop-autostart.target is not active"
+# Skipped by the drop-in install/install.sh links (systemd/autostart-skip.conf)
+# or, without it, masked for this login by session-init.sh - and an entry
+# this system does not have needs neither.
+source "$project_dir/scripts/lib/autostart-skip.sh"
+mapfile -t skip_units < <(autostart_skip_units)
+IFS=: read -r -a skip_dirs <<<"$config_home:${XDG_CONFIG_DIRS:-/etc/xdg}"
+for index in "${!BUCHHWIN_AUTOSTART_SKIP[@]}"; do
+  unit=${skip_units[index]:-}
+  [[ -n $unit ]] || continue
+  [[ -e $config_home/systemd/user/$unit.d/buchhwin-shell.conf ]] && continue
+  entry_found=0
+  for dir in "${skip_dirs[@]}"; do
+    [[ -n $dir && -e $dir/autostart/${BUCHHWIN_AUTOSTART_SKIP[index]}.desktop ]] && { entry_found=1; break; }
   done
-fi
+  (( entry_found )) || continue
+  [[ $(systemctl --user is-enabled "$unit" 2>/dev/null) == masked-runtime ]] \
+    || { fix_command="$project_dir/install/install.sh --apply"; warn "autostart entry not skipped: $unit (install/install.sh --apply adds the drop-in that skips it)"; }
+done
 for tool in grim slurp wl-copy cliphist swappy gammastep curl; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     package=$tool

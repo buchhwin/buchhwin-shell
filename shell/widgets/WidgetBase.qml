@@ -61,10 +61,8 @@ GridLayout {
     // green. The widgets colour their states with these instead of the
     // theme's tokens directly.
     property bool onDark: false
-    // A good state (charging, a tunnel up) is the green or the accent,
-    // whichever Settings > Power says (Colors.positive); danger and warning
-    // never follow that choice.
-    readonly property color successInk: onDark ? Colors.positiveOnDark : Colors.positive
+    // A good state (charging, a tunnel up) is the green.
+    readonly property color successInk: onDark ? Colors.successOnDark : Colors.success
     readonly property color dangerInk: onDark ? Colors.dangerOnDark : Colors.danger
     readonly property color warningInk: onDark ? Colors.warningOnDark : Colors.warning
     readonly property color accentInk: onDark ? Colors.notchAccent : Colors.accentForeground
@@ -75,7 +73,7 @@ GridLayout {
     // (the meter below, the volume, the system stats, the lit Wi-Fi bars;
     // only the battery did once).
     readonly property color levelFill: onDark ? Colors.notchAccent : Colors.accentFill
-    readonly property color successFill: onDark ? Colors.positiveOnDark : Colors.positiveFill
+    readonly property color successFill: onDark ? Colors.successOnDark : Colors.success
     // The groove behind the meter. The theme's track is made to sit on a
     // panel; on the black notch it disappears, so the notch hands its own.
     property color trackColor: Colors.track

@@ -52,11 +52,10 @@ PopupPanel {
 
             // The battery as the control center shows it: the sliders'
             // capsule (LevelBar), red at the same level as everywhere else.
-            // Charging is the green or the accent (Settings > Power > Status colors).
             LevelBar {
                 Layout.fillWidth: true
                 level: PowerService.percent / 100
-                fillColor: PowerService.charging ? Colors.positiveFill
+                fillColor: PowerService.charging ? Colors.success
                     : PowerService.low ? Colors.danger : Colors.accentFill
             }
 

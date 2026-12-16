@@ -51,18 +51,6 @@ ColumnLayout {
                 }
             }
         }
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Not muted in fullscreen"
-            hint: "Window classes whose fullscreen window lets notifications through, separated by commas. Wfica is the Citrix desktop."
-            StoredTextField {
-                Layout.fillWidth: true
-                placeholder: "Wfica"
-                storedText: SettingsService.value("notifications.fullscreenExceptions")
-                onCommit: value => SettingsService.set("notifications.fullscreenExceptions",
-                                                       value.split(/[,\s]+/).filter(part => part.length).join(", "))
-            }
-        }
     }
 
     SettingsSection {

@@ -94,15 +94,14 @@ function uniqueName(text, taken) {
 // (the user: a profile switch kept the notch where the last one had it), as
 // the bar's screens always were. The notch's size step too since round 22
 // (the user: every profile has its own notch - height, corners, air - so the
-// step over them belongs to it as well). The colour filter too (round 22,
-// the user): a profile for reading in grey keeps its grey; the displays'
-// X11 sizes and DDC stay the machine's.
+// step over them belongs to it as well). The displays' X11 sizes and DDC
+// stay the machine's.
 var GLOBAL_SETTINGS = ["configVersion", "onboarding",
-                       "weather.locationName", "weather.lat", "weather.lon", "weather.autoLocate",
+                       "weather.locationName", "weather.lat", "weather.lon",
                        "calendar.hiddenCalendars", "calendar.newEventCalendar",
                        "colorPicker.history", "wallpaper.recentFolders",
-                       "display.xwaylandSharp", "display.x11Scale", "display.ddc", "display.directScanout", "input.kbLayout", "input.kbVariant",
-                       "input.sensitivity", "input.accelProfile", "input.mouseNaturalScroll",
+                       "display.xwaylandSharp", "display.ddc", "input.kbLayout", "input.kbVariant",
+                       "input.sensitivity", "input.mouseNaturalScroll",
                        "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
                        "input.disableWhileTyping",
                        "desktop.settingsWidth", "desktop.settingsHeight",

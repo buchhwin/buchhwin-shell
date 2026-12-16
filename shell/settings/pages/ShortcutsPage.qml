@@ -274,9 +274,8 @@ ColumnLayout {
         }
     }
 
-    // The keyboard passthrough (hypr/, services/hypr/PassthroughLogic.js) and
-    // the Citrix session over the desk's screens: what a remote desktop needs
-    // from the keys and the screens of this one.
+    // The keyboard passthrough (hypr/, services/hypr/PassthroughLogic.js):
+    // what a remote desktop needs from the keys of this one.
     SettingsSection {
         Layout.fillWidth: true
         title: "Keyboard passthrough"
@@ -297,28 +296,6 @@ ColumnLayout {
             path: "input.passthroughCitrix"
             label: "On by itself while Citrix is in full screen"
             hint: "Hand the keys over by itself while a Citrix session in full screen has the focus, and take them back when it leaves full screen or another window is in front."
-        }
-        SettingRow {
-            id: spanRow
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Spread Citrix over the screens"
-            // What the last try came to, said here as well as in the OSD.
-            property string result: ""
-            hint: (result.length ? result + ". " : "")
-                + "Hyprland's full screen covers one screen. Start the session in a window, then spread it: it becomes a floating window as large as the external screens side by side, and the session fills it."
-            Connections {
-                target: HyprlandService
-                function onSpanFinished(message, ok) { spanRow.result = message }
-            }
-            // A button that looks like one: a bare ghost word read as a
-            // label. The display switcher's "Extend" glyph.
-            ShellButton {
-                icon: "\u{f037a}"
-                text: "Spread"
-                variant: "surface"
-                onClicked: HyprlandService.spanCitrix()
-            }
         }
     }
 

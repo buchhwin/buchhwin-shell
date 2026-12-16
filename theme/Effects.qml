@@ -46,9 +46,6 @@ Singleton {
     // How much larger the wallpaper that comes in starts, and the one that
     // goes ends (WallpaperLayer).
     readonly property real wallpaperZoom: 1.05
-    // How far the wallpaper tiles that are not chosen sit back, so the one
-    // being judged is the one that reads as chosen.
-    readonly property real pickerRestScale: 0.96
     // The picker's strip: how much larger the middle picture is, and how
     // faint the ones a tile and more away from it.
     readonly property real pickerCentreScale: 1.35

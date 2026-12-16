@@ -109,15 +109,6 @@ ColumnLayout {
             }
         }
         SettingRow {
-            label: "Acceleration"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("input.accelProfile")
-                options: [{ value: "adaptive", label: "Adaptive" }, { value: "flat", label: "Flat" }]
-                onSelected: value => SettingsService.set("input.accelProfile", value)
-            }
-        }
-        SettingRow {
             Layout.fillWidth: true
             labelFills: true
             label: "Natural scrolling (mouse)"
@@ -175,7 +166,7 @@ ColumnLayout {
         hint: "Swipe with three or four fingers. Switching workspaces follows your fingers; panels open when the swipe ends."
         readonly property bool gesturesOn: SettingsService.value("gestures.enabled")
 
-        keywords: "use gestures three four fingers 3 4 left right up down pinch in out swipe switch workspace overview launcher dashboard control center notifications clipboard history close the open panel fullscreen float close window nothing natural swipe direction gesten wischen richtung"
+        keywords: "use gestures three four fingers 3 4 left right up down pinch in out swipe switch workspace overview launcher dashboard control center notifications clipboard history close the open panel fullscreen float close window nothing gesten wischen"
         lazyBody: ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true
@@ -206,15 +197,6 @@ ColumnLayout {
                         onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
                     }
                 }
-            }
-
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                visible: gestureSection.gesturesOn
-                label: "Natural swipe direction"
-                hint: "Workspaces move with your fingers, like natural scrolling"
-                ShellToggle { checked: SettingsService.value("gestures.naturalSwipe"); onToggled: value => SettingsService.set("gestures.naturalSwipe", value) }
             }
         }
     }

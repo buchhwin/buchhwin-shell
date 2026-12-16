@@ -216,13 +216,14 @@ stub busctl "case \"\$*\" in *get-property*) echo 'b true' ;; *) $owned ;; esac"
 init
 check 'grep -q "kwallet LOCKED: locked (no prompt offered)" "$timeline"' "an owner with a locked wallet is not called unlocked"
 check '[[ $(grep -c "Unlock ao" "$calls") -eq 1 ]]' "one ask, then the truth"
-# The wallet step does not depend on the autostart setting: Brave started by
-# hand needs the wallet as much as an autostarted one.
+# The session's own services always start since round 26: a file from before
+# that still says autostart.system false is not read, and the wallet is
+# checked as ever.
 printf '{ "autostart": { "system": false } }\n' > "$home/.config/buchhwin-shell/settings.json"
 stub busctl "case \"\$*\" in *get-property*) echo 'b false' ;; *) $owned ;; esac"
 init
-check 'grep -q "kwallet unlocked: open (already)" "$timeline"' "autostart off: the wallet is still checked"
-check '! grep -q "mask\|buchhwin-shell-autostart.target" "$calls"' "autostart off: no masks, no autostart target"
+check 'grep -q "kwallet unlocked: open (already)" "$timeline"' "an old autostart switch: the wallet is still checked"
+check 'grep -q "buchhwin-shell-autostart.target" "$calls"' "an old autostart switch off: the autostart target starts all the same"
 rm "$home/.config/buchhwin-shell/settings.json"
 stub busctl 'case "$*" in *" NameHasOwner s "*) echo "b false" ;; *) printf "NAME PID PROCESS\norg.freedesktop.secrets - -\n" ;; esac'
 # No ksecretd running (the host's real one must not stretch the wait).
@@ -235,10 +236,6 @@ rm -f "$bin/pgrep"
 rm -f "$runtime/kwallet5.socket"
 stub busctl 'exit 0'
 
-printf '{ "autostart": { "system": false } }\n' > "$home/.config/buchhwin-shell/settings.json"
-init
-check '! grep -q "mask\|buchhwin-shell-autostart.target" "$calls"' "autostart off: no masks, no autostart target"
-rm "$home/.config/buchhwin-shell/settings.json"
 stub systemctl 'case "$*" in *xdg-desktop-portal.service*) exit 1 ;; esac; exit 0'
 init
 check 'grep -q "start-shell.sh" "$calls" && grep -q "step failed" "$sandbox/stderr.log"' "failed portal restart still starts the shell"

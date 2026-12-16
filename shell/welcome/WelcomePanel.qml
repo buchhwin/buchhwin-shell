@@ -135,9 +135,10 @@ ShellPanel {
     }
 
     // The weather needs a place, and finding it from the connection asks a
-    // third party (ipinfo.io), which sees this computer's address. That is
-    // the user's call: the tour asks, where the shell used to ask ipinfo.io
-    // by itself at the first start. A place already set is never asked about.
+    // third party (ipinfo.io), which sees this computer's address. The shell
+    // asks it by itself while no place is set (LocationService); the tour
+    // offers it for when that has not found one yet, beside a city of the
+    // user's own. A place already set is never asked about.
     readonly property bool placeAsked: WeatherService.enabled && (!WeatherService.hasLocation || placeFound)
     readonly property bool asksPlace: current.asksPlace === true && placeAsked
     onPlaceAskedChanged: Qt.callLater(measureSteps)

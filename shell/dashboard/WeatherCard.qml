@@ -102,8 +102,8 @@ ColumnLayout {
                 : ""
 
             // The welcome tour's two ways to a place: from the connection
-            // (ipinfo.io sees this computer's address, so it is a button and
-            // never automatic), or a city chosen in Settings.
+            // (ipinfo.io sees this computer's address; asked again here when
+            // the shell's own try found nothing), or a city chosen in Settings.
             ShellButton {
                 focusOnTab: false
                 visible: root.status === "noLocation"

@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -10,7 +9,6 @@ import "../../services/origin/OriginLogic.js" as Origin
 import "../components/PanelPlaceLogic.js" as Place
 import "OsdLogic.js" as Logic
 import "../../services/audio/MicLogic.js" as MicLogic
-import "../../services/lock/LockLogic.js" as LockLogic
 
 // On-screen display for volume, microphone mute, screen brightness and the
 // keyboard backlight, and for a short message such as the new desktop mode. It
@@ -187,8 +185,8 @@ PanelWindow {
             else window.showing = false
         }
     }
-    // Under the session lock nobody sees it: a volume key, a charger or a
-    // toast shows nothing there, and one on show goes as the lock comes.
+    // Under the session lock nobody sees it: a volume key or a message shows
+    // nothing there, and one on show goes as the lock comes.
     Connections {
         target: LockStateService
         function onLockedChanged() {
@@ -219,7 +217,6 @@ PanelWindow {
             const changed = Logic.deviceChanged(lastSink, sink, sinkSeen)
             lastSink = sink
             sinkSeen = sinkSeen || sink !== null
-            if (changed && toastOutput && armed && sink !== null) outputToastTimer.restart()
             if (changed) { sinkSettling.restart(); return }
         }
         if (!sinkSettling.running) show("volume")
@@ -245,124 +242,9 @@ PanelWindow {
         if (text.length) showMessage(text, muted ? "󰍭" : "󰍬")
     }
 
-    // ---- short messages for state changes (Settings > Desktop) ---------------
-    // Each one off unless turned on (OsdLogic.outputToast and the rest): the
-    // output that plays now, the charger, a VPN, Caps Lock. Nothing is
-    // watched for one that is off, and none speaks in the first moments of a
-    // session, while the services report where they start.
-    readonly property bool toastOutput: SettingsService.value("toasts.output") === true
-    readonly property bool toastCharger: SettingsService.value("toasts.charger") === true
-    readonly property bool toastVpn: SettingsService.value("toasts.vpn") === true
-    readonly property bool toastCaps: SettingsService.value("toasts.capsLock") === true
-
-    // The output: its name once the new default has settled (a headset
-    // connecting brings its sink, then its profile).
-    property string lastOutputLabel: ""
-    Timer {
-        id: outputToastTimer
-        interval: 800
-        onTriggered: {
-            const sink = AudioService.sink
-            const label = sink ? AudioService.shortLabel(sink, AudioService.sinks) : ""
-            const text = Logic.outputToast(window.lastOutputLabel, label)
-            window.lastOutputLabel = label
-            if (text.length && window.toastOutput) window.showMessage(text, AudioService.deviceIcon(sink, false))
-        }
-    }
-
-    // The charger: what was last said against now, 1.5 s after a change -
-    // UPower reports a resume or a dock in several steps.
-    function chargerNow() {
-        return { hasBattery: PowerService.hasBattery, onBattery: PowerService.onBattery,
-                 charging: PowerService.charging, percent: PowerService.percent }
-    }
-    property var lastCharger: null
-    Timer {
-        id: chargerToastTimer
-        interval: 1500
-        onTriggered: {
-            const now = window.chargerNow()
-            const text = Logic.chargerToast(window.lastCharger, now)
-            window.lastCharger = now
-            if (text.length) window.showMessage(text, PowerService.icon)
-        }
-    }
-    Connections {
-        target: PowerService
-        enabled: window.toastCharger && window.armed
-        function onOnBatteryChanged() { chargerToastTimer.restart() }
-        function onChargingChanged() { chargerToastTimer.restart() }
-    }
-
-    // A VPN: the tunnels that are up, against the last list read - once
-    // NetworkService has read its list at all (an empty one before is not
-    // "disconnected").
-    function vpnNow() { return NetworkService.activeVpns.map(item => ({ uuid: item.uuid, name: item.name })) }
-    property var lastVpns: null
-    Timer {
-        id: vpnToastTimer
-        interval: 300
-        onTriggered: {
-            if (!NetworkService.connectionsRead) return
-            const now = window.vpnNow()
-            const text = window.lastVpns === null ? "" : Logic.vpnToast(window.lastVpns, now)
-            window.lastVpns = now
-            if (text.length) window.showMessage(text, "󰖂")
-        }
-    }
-    Connections {
-        // No target while the message is off: the OSD alone never starts
-        // the network service.
-        target: window.toastVpn ? NetworkService : null
-        enabled: window.armed
-        function onActiveVpnsChanged() { vpnToastTimer.restart() }
-        function onConnectionsReadChanged() { vpnToastTimer.restart() }
-    }
-
-    // Where each one starts: taken when it is turned on, or once the
-    // session's first moments are over.
-    function startToasts() {
-        if (!armed) return
-        if (toastCharger && lastCharger === null) lastCharger = chargerNow()
-        if (toastVpn && lastVpns === null && NetworkService.connectionsRead) lastVpns = vpnNow()
-        if (toastOutput) lastOutputLabel = AudioService.sink ? AudioService.shortLabel(AudioService.sink, AudioService.sinks) : ""
-    }
-    onArmedChanged: startToasts()
-    onToastChargerChanged: { lastCharger = null; startToasts() }
-    onToastVpnChanged: { lastVpns = null; startToasts() }
-    onToastOutputChanged: startToasts()
-
-    // Caps Lock: its key's release bind sends `osd capsLock` (it does not
-    // take the key from the window), and the state comes from the
-    // compositor, which keeps it - asked only while the message is on.
-    function capsLock() {
-        if (!toastCaps || capsRead.running) return
-        capsRead.running = true
-    }
-    Process {
-        id: capsRead
-        stderr: ErrorLog { label: "Osd.capsRead" }
-        command: ["hyprctl", "-j", "devices"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const state = LockLogic.keyboardState(text)
-                window.showMessage(Logic.capsToast(state.capsLock), "󰘲")
-            }
-        }
-    }
-
-    // A message with sample text whatever the settings say, for screenshots
-    // (IPC `osd previewToast`): output, charger, vpn, capsLock, mics.
-    function previewToast(kindName) {
-        const sample = Logic.previewToast(kindName)
-        if (!sample) return false
-        showMessage(sample.text, sample.icon)
-        return true
-    }
     // Flags only (IPC `osd get`).
     function osdState() {
-        return { showing: showing, kind: kind, inNotch: inNotch, talking: AudioService.talking,
-                 toasts: { output: toastOutput, charger: toastCharger, vpn: toastVpn, capsLock: toastCaps } }
+        return { showing: showing, kind: kind, inNotch: inNotch, talking: AudioService.talking }
     }
 
     Connections {

@@ -242,10 +242,8 @@ Singleton {
     // and the overview's search field's now.
     readonly property int launcherWidth: 880
     readonly property int launcherHeight: 600
-    // The wallpaper picker (Super+Shift+W): a grid of 16:9 thumbnails, with
-    // room around it so the wall it is choosing stays visible at the edges.
-    readonly property int wallpaperPickerWidth: 920
-    readonly property int wallpaperPickerHeight: 600
+    // The width the wallpaper picker's (Super+Shift+W) pictures are decoded
+    // at; their cached thumbnails are twice it (WallpaperService.thumbWidth).
     readonly property int wallpaperPickerTile: 260
     // A picture of the picker's strip at rest (the middle one is drawn
     // Effects.pickerCentreScale larger).
@@ -408,7 +406,7 @@ Singleton {
     // the height, and the strip keeps a clear margin at both ends. The height
     // itself is the size step's (NotchLogic.SIZES).
     readonly property int notchMinWidth: 164
-    readonly property int notchPadding: 22
+    readonly property int notchPadding: 16
     // The notch while it *is* the display: how wide a level track is, and how
     // much room a title gets before it elides. Both are what keeps the shape a
     // strip rather than letting a long notification stretch it across the
@@ -442,7 +440,7 @@ Singleton {
     // scales it on the way to the screen, so a preset keeps its number, and
     // the notch draws it at no more than half the body's height.
     readonly property int notchEar: Math.round(7 * cornerScale)
-    readonly property int notchRadius: 14
+    readonly property int notchRadius: 11
     // Workspace style "pills": narrow standing capsules, the active one
     // wider, in a slot narrower than a dot's so five of them stay a short
     // row (a pitch of slot + spaceXs). The island's strip.
@@ -576,8 +574,8 @@ Singleton {
 
     // On-screen display for volume and brightness.
     readonly property int osdWidth: 300
-    // A message (the Citrix span's, a mode's, a toast) grows with its words
-    // up to this, rather than being cut off at the levels' width.
+    // A message (the Citrix span's, a mode's, the microphones') grows with
+    // its words up to this, rather than being cut off at the levels' width.
     readonly property int osdMessageMaxWidth: 480
     readonly property int osdBottomMargin: 96
     readonly property int osdTimeout: 1400
@@ -641,10 +639,6 @@ Singleton {
     readonly property real dockWidgetFill: 0.62
     readonly property real dockWidgetScaleMax: 1.3
     readonly property int dockZoneGap: 12
-    // Magnification: the icon under the pointer this much bigger, falling off
-    // over this many icon sizes.
-    readonly property real dockMagnifyScale: 1.5
-    readonly property real dockMagnifyReach: 2.5
     // How near a window may come before it counts as touching the dock.
     readonly property int dockCoverSlack: 4
     // The app menu.

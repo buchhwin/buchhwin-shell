@@ -95,9 +95,9 @@ function plan(get, shellPath) {
         gestures: list,
         slots: slots.map(slot => ({ fingers: slot.fingers, direction: slot.direction })),
         options: {
-            // Hyprland's "invert" is the natural direction: the workspaces
-            // follow the fingers.
-            "gestures:workspace_swipe_invert": get("gestures.naturalSwipe") !== false,
+            // Hyprland's "invert" is the natural direction, always: the
+            // workspaces follow the fingers.
+            "gestures:workspace_swipe_invert": true,
             // Never a new workspace past the last one (Hyprland's default is
             // to make one; a switch for it had no taker until round 23).
             "gestures:workspace_swipe_create_new": false,

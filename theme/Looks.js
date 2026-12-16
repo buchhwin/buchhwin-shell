@@ -3,12 +3,11 @@
 // The looks (round 20: a look is a template). A look is a palette - panels,
 // inks, the danger red, the notch's ink - and a set of starting values for
 // settings every profile has anyway: how digits are drawn, the small caps'
-// font, the accent as the ink, the status colours, the corners. Choosing a
-// look card writes those settings once (Settings > Theme); after that each
-// is free to change, in any look. Outside the palette only the floating
-// pill's hairline is the look's (`pillOutline`); what used to be (capsule
-// controls, solid tiles when on, an opaque lock clock, no sheen) is the same
-// for every look.
+// font, the accent as the ink, the corners. Choosing a look card writes
+// those settings once (Settings > Theme); after that each is free to change,
+// in any look. Outside the palette only the floating pill's hairline is the
+// look's (`pillOutline`); what used to be (capsule controls, solid tiles
+// when on, an opaque lock clock, no sheen) is the same for every look.
 //   default  graphite panels, a blue accent, Inter.
 //   nothing  after Nothing OS (values only): pure black and white, the ink as
 //            the accent, Nothing's red for what needs attention, dot digits,
@@ -35,7 +34,7 @@ var TABLE = {
         // is outline enough (the user, 25.11.).
         pillOutline: false,
         // What choosing the card sets (LookTemplateLogic.settingsFor).
-        template: { digits: "text", labelFont: "interface", accentInk: false, statusColors: "status", shellRadius: 20 }
+        template: { digits: "text", labelFont: "interface", accentInk: false, shellRadius: 20 }
     },
     nothing: {
         title: "Nothing",
@@ -58,7 +57,7 @@ var TABLE = {
         // The pill keeps its hairline: on Nothing's black wallpaper it would
         // have no edge at all.
         pillOutline: true,
-        template: { digits: "dots", labelFont: "mono", accentInk: true, statusColors: "accent", shellRadius: 25 }
+        template: { digits: "dots", labelFont: "mono", accentInk: true, shellRadius: 25 }
     }
 }
 

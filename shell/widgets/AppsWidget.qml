@@ -5,22 +5,19 @@ import qs.services
 import qs.shell.dock
 import "../../services/dock/DockLogic.js" as Logic
 import "../../services/dock/PreviewLogic.js" as Preview
-import "../../services/dock/BadgeLogic.js" as Badges
 
 // The dock's apps (DockService.items): the pinned ones, then - after a line -
 // the ones that only have windows. A pill on the dock holds it like any other
 // widget (shell/dock/Dock.qml); it is offered only there (WidgetRegistry
 // `dockOnly`), because it needs the dock's service and the dock's room for
-// its labels and its magnification.
+// its labels.
 //
 // The pill sets the properties every widget has; the icon size is the
 // dock's own setting - smaller only when the dock's edge has no room for all
 // of them (Dock.qml measures the room the other pills leave, DockLogic.fit).
 //
 // With Settings > Dock's previews on, the pointer resting on a running app
-// shows its windows (shell/dock/DockPreview.qml) where its name would show;
-// with the wheel for the volume on, the wheel over an app turns its sound
-// and the name's place says how loud.
+// shows its windows (shell/dock/DockPreview.qml) where its name would show.
 Item {
     id: root
 
@@ -48,38 +45,10 @@ Item {
     readonly property bool keyboard: DockService.keyboardScreen === screenName && screenName.length > 0
 
     // ---- places along the row -------------------------------------------------
-    readonly property var rest: Logic.layout(apps.length, slot, Metrics.dockGap, null, 0,
-                                             firstRunning, Metrics.dockSeparatorRoom)
-    readonly property var centres: rest.offsets.map((offset, index) => offset + rest.sizes[index] / 2)
-    // Magnification: the pointer's place along the row, -1 away.
-    property real pointerAlong: -1
-    property real magnifyAmount: DockService.magnifies && hover.hovered && !dragging ? 1 : 0
-    Behavior on magnifyAmount { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-    readonly property var scales: Logic.magnify(pointerAlong, centres, Metrics.dockMagnifyScale, slot * Metrics.dockMagnifyReach)
-        .map(scale => 1 + (scale - 1) * magnifyAmount)
-    readonly property var placed: Logic.layout(apps.length, slot, Metrics.dockGap, scales, 0,
-                                               firstRunning, Metrics.dockSeparatorRoom)
+    readonly property var placed: Logic.layout(apps.length, slot, Metrics.dockGap, 0, firstRunning, Metrics.dockSeparatorRoom)
 
     implicitWidth: vertical ? slot : Math.max(slot, placed.length)
     implicitHeight: vertical ? Math.max(slot, placed.length) : slot
-    // Its length at rest, unmagnified: the dock's body at rest is measured
-    // with it (Dock.qml restBody).
-    readonly property real restAlong: Math.max(slot, rest.length)
-    onRestAlongChanged: if (screenName.length) DockService.reportAppsRest(screenName, restAlong)
-    onScreenNameChanged: if (screenName.length) DockService.reportAppsRest(screenName, restAlong)
-
-    // The pointer's place matters only to the magnification: without it a
-    // move along the row laid every icon out again for nothing.
-    HoverHandler {
-        id: hover
-        onPointChanged: if (DockService.magnifies) root.pointerAlong = hovered ? (root.vertical ? point.position.y : point.position.x) : -1
-        onHoveredChanged: {
-            if (!hovered) root.pointerAlong = -1
-            // The streams are bound while the pointer is here, so the wheel
-            // finds their volume (DockService.holdStreams).
-            if (root.screenName.length) DockService.holdStreams(root.screenName, hovered && DockService.wheelVolumeOn)
-        }
-    }
 
     // Between the pins and the apps that are only running.
     Rectangle {
@@ -110,24 +79,21 @@ Item {
             required property int index
             app: modelData
             edge: root.edge
-            readonly property real size: root.placed.sizes[index] !== undefined ? root.placed.sizes[index] : root.slot
             readonly property real offset: root.placed.offsets[index] !== undefined ? root.placed.offsets[index] : 0
-            iconSize: size
-            x: root.vertical ? (root.edge === "left" ? 0 : root.width - size) : offset
-            y: root.vertical ? offset : root.height - size
-            width: size
-            height: size
+            iconSize: root.slot
+            x: root.vertical ? (root.edge === "left" ? 0 : root.width - root.slot) : offset
+            y: root.vertical ? offset : root.height - root.slot
+            width: root.slot
+            height: root.slot
             keyFocus: root.keyboard && DockService.keyIndex === index
             running: DockService.runningOf(modelData)
             active: DockService.activeOf(modelData)
-            wheelTurns: DockService.wheelVolumeOn && running
             dragging: DockService.dragKey === modelData.key && root.dragging
             removing: dragging && root.dragAway
             z: dragging ? 1 : 0
             onActivated: { DockService.hidePreview(); DockService.activate(modelData.key, root.screenName) }
             onNewWindow: { DockService.hidePreview(); DockService.newWindow(modelData.key) }
             onMenuWanted: { DockService.hidePreview(); root.openMenu(index) }
-            onWheeled: steps => root.turnVolume(index, steps)
             onDragStarted: {
                 DockService.dragKey = modelData.key
                 DockService.dragScreen = root.screenName
@@ -199,22 +165,10 @@ Item {
     onLabelShownChanged: syncPreview()
     onLabelIndexChanged: if (labelShown) syncPreview()
 
-    // ---- the wheel: an app's volume --------------------------------------------
-    // Said where its name shows (DockService.stepVolume, BadgeLogic.volumeNotice).
-    function turnVolume(index, steps) {
-        const app = apps[index]
-        if (!app) return
-        DockService.hidePreview()
-        const level = DockService.stepVolume(app.key, steps, screenName)
-        labelIndex = index
-        notice = Badges.volumeNotice(level)
-        noticeTimer.restart()
-    }
     function itemRect(index) {
-        const size = placed.sizes[index] !== undefined ? placed.sizes[index] : slot
         const offset = placed.offsets[index] !== undefined ? placed.offsets[index] : 0
-        return vertical ? { x: edge === "left" ? 0 : width - size, y: offset, width: size, height: size }
-                        : { x: offset, y: height - size, width: size, height: size }
+        return vertical ? { x: edge === "left" ? 0 : width - slot, y: offset, width: slot, height: slot }
+                        : { x: offset, y: height - slot, width: slot, height: slot }
     }
     // Outside the widget, in the room the dock's surface keeps for it, and
     // kept on that surface (a taskbar's first app is at the screen's edge).
@@ -272,9 +226,8 @@ Item {
         if (!screenName.length) return
         DockService.reportRects(screenName, null)
         // Gone in the middle of a drag (the pill taken off the dock): the drag
-        // goes with it, and so do the streams it held and its windows' strip.
+        // goes with it, and so does its windows' strip.
         if (dragging) DockService.endDrag(screenName)
-        DockService.holdStreams(screenName, false)
         if (DockService.previewScreen === screenName) DockService.hidePreview()
     }
 
@@ -315,7 +268,7 @@ Item {
     function pinSlots(skip) {
         const result = []
         for (let index = 0; index < apps.length; ++index)
-            if (apps[index].pinned && index !== skip) result.push([placed.offsets[index], placed.sizes[index]])
+            if (apps[index].pinned && index !== skip) result.push([placed.offsets[index], slot])
         return result
     }
     function dragTo(index, along, acrossOut) {

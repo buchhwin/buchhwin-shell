@@ -36,7 +36,9 @@ Singleton {
     id: root
 
     readonly property bool enabled: SettingsService.value("calendar.enabled")
-    readonly property int hintMinutes: Math.max(5, Math.min(120, SettingsService.value("calendar.hintMinutes")))
+    // How long before an event's start the clock's hint shows it: a
+    // quarter of an hour, no longer a setting.
+    readonly property int hintMinutes: 15
     // One switch for the hint (round 23): Settings > Desktop extras' hints
     // next to the clock; the event's own switch on Calendar & weather only
     // worked while that one was on.

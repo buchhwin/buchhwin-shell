@@ -4,7 +4,7 @@ import "Harness.js" as T
 import "../../services/hypr/ScreenEffectsLogic.js" as E
 import "../../services/hypr/HyprCommands.js" as H
 
-// The screen zoom's steps and the color filters' shaders
+// The screen zoom's steps
 // (ScreenEffectsLogic), and what they become as compositor options.
 ShellRoot {
     Component.onCompleted: {
@@ -33,26 +33,6 @@ ShellRoot {
         T.eq([zoom.legacy, zoom.lua], ["keyword cursor:zoom_factor 2", "hl.config({ cursor = { zoom_factor = 2 } })"],
              "the option in both dialects")
 
-        // Color filters.
-        T.eq(E.FILTERS.map(item => item.id), ["grayscale", "deuteranopia", "protanopia", "tritanopia", "invert"], "the filters")
-        T.eq([E.normalizeFilter("protanopia"), E.normalizeFilter("sepia"), E.normalizeFilter(undefined)],
-             ["protanopia", "grayscale", "grayscale"], "an unknown filter is the default one")
-        T.eq(E.shaderPath(true, "grayscale", "/opt/shell/shaders/"), "/opt/shell/shaders/grayscale.frag", "the shader under the shell's folder")
-        T.eq(E.shaderPath(false, "grayscale", "/opt/shell/shaders"), "", "off is no shader")
-        T.eq(E.shaderPath(true, "../../etc/passwd", "/opt/shell/shaders"), "/opt/shell/shaders/grayscale.frag",
-             "a name from settings.json is never a path")
-        T.eq(E.shaderPath(true, "invert", ""), "", "no folder, no shader")
-        const on = H.options(E.filterOptions(true, "tritanopia", "/s"))
-        T.eq([on.legacy, on.legacyEmpty, on.lua],
-             ["keyword decoration:screen_shader /s/tritanopia.frag", [], "hl.config({ decoration = { screen_shader = \"/s/tritanopia.frag\" } })"],
-             "a filter on in both dialects")
-        const off = H.options(E.filterOptions(false, "tritanopia", "/s"))
-        T.eq([off.legacy, off.legacyEmpty, off.lua], ["", ["decoration:screen_shader"], "hl.config({ decoration = { screen_shader = \"\" } })"],
-             "off empties the option, in the legacy dialect as a call of its own")
-        T.eq([E.nextFilter("grayscale"), E.nextFilter("invert"), E.nextFilter("nothing")], ["deuteranopia", "grayscale", "deuteranopia"],
-             "the next filter wraps")
-        T.eq(E.filterLabel("deuteranopia"), "Red-green (green weak)", "a label")
-        T.eq(E.filterOptionsList().length, E.FILTERS.length, "a picker lists every filter")
         T.finish("ScreenEffectsTest")
     }
 }

@@ -1,7 +1,6 @@
 import Quickshell
 import QtQuick
 import qs.theme
-import qs.services
 import qs.shell.components
 import "Harness.js" as T
 import "../../shell/settings/pages"
@@ -48,9 +47,6 @@ ShellRoot {
                     root.stored = { value: value.trim() }
                 }
             }
-            // Settings > Launcher itself, for its custom search address: only
-            // an address the launcher can search with is stored.
-            LauncherPage { id: launcherPage; width: 600 }
             ColorSwatch {
                 id: swatch
                 fill: "#4f8ff7"
@@ -111,28 +107,6 @@ ShellRoot {
         root.stored = { value: "https://third.example/?q=%s" }
         T.eq(field.text, "https://third.example/?q=%s", "a change from elsewhere shows while nobody types in it")
         T.eq(F.holdsDraft(field), false, "the stored value in the field keeps no page")
-
-        // The custom search address on the Launcher page: one without %s,
-        // left with Tab, is not stored over the working one; it stays as a
-        // draft until fixed.
-        // Web search builds its rows once it is opened (round 22, lazy).
-        root.find(launcherPage, item => { if (item.lazyBody) item.expanded = true; return false })
-        const searchField = root.find(launcherPage, item => item.storedText !== undefined
-            && item.placeholder === "https://example.org/search?q=%s")
-        T.ok(searchField !== null, "the Launcher page has its address field")
-        SettingsService.set("launcher.searchUrl", "https://example.org/?q=%s")
-        if (searchField) {
-            T.eq(searchField.text, "https://example.org/?q=%s", "it shows the stored address")
-            searchField.text = "https://example.org/search"
-            searchField.edited = true
-            searchField.leave()
-            T.eq([SettingsService.value("launcher.searchUrl"), searchField.text, F.holdsDraft(searchField)],
-                 ["https://example.org/?q=%s", "https://example.org/search", true], "an unusable address is kept as a draft, not stored")
-            searchField.text = "https://example.org/search?q=%s"
-            searchField.settle(searchField.text)
-            T.eq([SettingsService.value("launcher.searchUrl"), F.holdsDraft(searchField)],
-                 ["https://example.org/search?q=%s", false], "a usable one is stored")
-        }
 
         // The login screen's accent: the field stores only what
         // install/sddm-theme.sh copies, ^#[0-9a-fA-F]{6}$, and refuses the rest.

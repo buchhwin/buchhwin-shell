@@ -48,7 +48,7 @@ ShellRoot {
             // (published without a level) is words with their width cap.
             NotchDisplayContent { id: osdLevel; content: ({ kind: "osd", icon: "x", level: 0.4, value: "40%" }) }
             NotchDisplayContent { id: osdMuted; content: ({ kind: "osd", icon: "x", level: 0.4, muted: true, value: "Muted" }) }
-            NotchDisplayContent { id: osdMessage; content: ({ kind: "osd", icon: "x", level: undefined, value: "Caps Lock on" }) }
+            NotchDisplayContent { id: osdMessage; content: ({ kind: "osd", icon: "x", level: undefined, value: "All microphones muted" }) }
         }
     }
 

@@ -13,11 +13,8 @@ import "../../services/wallpaper/WallpaperLogic.js" as Logic
 // own, the wallpaper folder itself and the slideshow are Settings >
 // Wallpaper's.
 //
-// Two looks (wallpaper.pickerStyle, Settings > Wallpaper):
-//   strip - one line of pictures, the chosen one in the middle and larger,
-//           the wheel and Left/Right walk it;
-//   grid  - the wall of thumbnails, the selection a ring that glides.
-// Out of the notch where the panels come out of it
+// One line of pictures, the chosen one in the middle and larger; the wheel
+// and Left/Right walk it. Out of the notch where the panels come out of it
 // (NotchService.centrePlacement), in the middle of the screen otherwise,
 // behind a scrim near enough to nothing, so the wallpaper being chosen stays
 // visible around it.
@@ -27,19 +24,18 @@ import "../../services/wallpaper/WallpaperLogic.js" as Logic
 // is one more thing happening than was asked for - and the user, asked again
 // with the strip (25.11.), decided against it once more.
 //
-// Favourites come first, then the rest of the folder. Left and Right move
-// (Up and Down too in the grid), Enter sets, Ctrl+F marks a favourite,
-// Ctrl+Up and Ctrl+Down (in the strip plain Up and Down as well) walk the
-// folders. It opens on the folder (subfolder or favourites) chosen last.
+// Favourites come first, then the rest of the folder. Left and Right move,
+// Enter sets, Ctrl+F marks a favourite, Up and Down (with Ctrl or without)
+// walk the folders. It opens on the folder (subfolder or favourites) chosen
+// last.
 ShellPanel {
     id: root
     keyForward: search
     panelId: "wallpaperPicker"
     placement: NotchService.centrePlacement(screen ? screen.name : "")
-    cardWidth: strip ? Metrics.wallpaperStripWidth : Metrics.wallpaperPickerWidth
-    readonly property bool strip: SettingsService.value("wallpaper.pickerStyle") !== "grid"
-    // The strip is as tall as what it holds; the grid has its wall's height.
-    cardHeight: strip ? keys.implicitHeight + Metrics.panelPadding * 2 : Metrics.wallpaperPickerHeight
+    cardWidth: Metrics.wallpaperStripWidth
+    // As tall as what it holds.
+    cardHeight: keys.implicitHeight + Metrics.panelPadding * 2
     // Near enough to nothing: the wallpaper behind this panel is the thing
     // being chosen, so dimming it would defeat the point. What is left is
     // enough to lift the card off a bright image.
@@ -70,7 +66,7 @@ ShellPanel {
                                                        WallpaperService.folder)
     // A folder can empty out, be renamed or stop being a folder while the
     // picker is open, and the wallpaper folder itself can change in Settings.
-    // A chip that is no longer offered would leave the grid empty with nothing
+    // A chip that is no longer offered would leave the strip empty with nothing
     // highlighted to click back out of - so the filter falls back to
     // everything rather than to a place that is not there. The remembered
     // chip stays as it is: a folder that comes back (a drive plugged in
@@ -84,10 +80,6 @@ ShellPanel {
             select(0)
         }
     }
-    // How many thumbnails fit across the card, which is also how far up and
-    // down move.
-    readonly property int columns: Math.max(1, Math.floor((cardWidth - Metrics.panelPadding * 2 + Metrics.spaceSm)
-        / (Metrics.wallpaperPickerTile + Metrics.spaceSm)))
 
     function apply(item) {
         afterGlide.stop()
@@ -116,23 +108,15 @@ ShellPanel {
     // The strip owns the index and `currentIndex` follows it. Binding the two
     // to each other instead made them fight: the view kept its old index
     // across a close, pushed it back after the reset, and the picker reopened
-    // on whatever had been chosen last.
-    //
-    // `reveal` scrolls the grid to the selection: for the keys, the open and
-    // a filter, never for the pointer. A tile under the pointer is on screen
-    // already, and pulling a half-shown one fully into view moved the grid
-    // under a resting pointer, which then rested on another tile (16.10.:
-    // scrolling "snapped back").
-    readonly property var view: body.item
-    function select(index, reveal) {
-        if (!view) return
+    // on whatever had been chosen last. The strip keeps its current picture
+    // in the middle by itself.
+    readonly property var view: line
+    function select(index) {
         view.currentIndex = Math.max(0, Math.min(index, root.items.length - 1))
-        // The strip keeps its current picture in the middle by itself.
-        if (reveal !== false && !strip) view.positionViewAtIndex(view.currentIndex, GridView.Contain)
     }
 
     function move(delta) {
-        select(Logic.moveIndex(root.currentIndex, delta, root.items.length, root.columns))
+        select(root.currentIndex + delta)
     }
 
     function currentPath() {
@@ -148,13 +132,12 @@ ShellPanel {
         const path = currentPath()
         const at = root.items.findIndex(item => item && item.path === path)
         view.currentIndex = Math.max(0, at)
-        if (strip) view.place(true)
-        else view.positionViewAtIndex(view.currentIndex, GridView.Contain)
+        view.place(true)
     }
 
     // Starring moves the image (favourites first): the selection stays on
     // it, not on its old place (PickerSelection). `reveal` for the key; the
-    // pointer's right click leaves the grid where it is.
+    // pointer's right click leaves the view where it is.
     function toggleFavourite(item, reveal) {
         if (!item) return
         // A star is the user's own step: the remembered chip is no longer
@@ -174,7 +157,7 @@ ShellPanel {
         // Remembered for the next open, "All" included.
         WallpaperService.setPickerFilter(key)
         // The index is a place in the old list; after a filter it means
-        // nothing, and leaving it behind would open the grid part-way down
+        // nothing, and leaving it behind would open the strip part-way along
         // for no reason.
         select(0)
     }
@@ -237,17 +220,13 @@ ShellPanel {
         }
     }
 
-    // One picture: its frame, the marks on it and the pointer. `picked` is
-    // the selection's (the strip's middle one, the grid's ringed one).
+    // One picture: its frame, the favourite's star and the pointer. `picked`
+    // is the selection's, the strip's middle one.
     component WallTile: Rectangle {
         id: tile
         required property var item
         required property int index
         property bool picked: false
-        // The grid's selection follows the pointer; the strip's does not -
-        // it would run away under a resting pointer.
-        property bool hoverSelects: false
-        property bool gliding: false
         // The view's one mask for its pictures (tileMask): every tile of a
         // view is the same size.
         property Item mask: null
@@ -272,24 +251,15 @@ ShellPanel {
             sharedMask: tile.mask
         }
 
-        // The whole tile, under the marks: declared before them, so the
-        // slideshow tick's own area stacks above this one.
+        // The whole tile. The selection does not follow the pointer: it would
+        // run away under a resting one.
         MouseArea {
             anchors.fill: parent
-            hoverEnabled: tile.hoverSelects
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
-            // A tile gliding under a resting pointer is "entered" too: only a
-            // still grid selects, and the next real move does once it stops.
-            function point() {
-                if (tile.hoverSelects && !tile.picked && Logic.hoverSelects(tile.gliding, false))
-                    root.select(tile.index, false)
-            }
-            onEntered: point()
-            onPositionChanged: point()
             onClicked: mouse => {
-                const away = root.strip && !tile.picked && Animations.motionEnabled
-                root.select(tile.index, false)
+                const away = !tile.picked && Animations.motionEnabled
+                root.select(tile.index)
                 if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.item, false)
                 else if (away) root.applyAfterGlide(tile.item)
                 else root.apply(tile.item)
@@ -305,31 +275,6 @@ ShellPanel {
             size: Metrics.iconSm
             color: Colors.warning
         }
-
-        // The slideshow tick, only while the slideshow runs and takes a
-        // chosen list (Settings shows its rows then).
-        Rectangle {
-            readonly property bool chosen: WallpaperService.isInSlideshow(tile.item.path)
-            visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.margins: Metrics.spaceXs
-            width: Metrics.thumbBadge
-            height: width
-            radius: Metrics.radiusInner
-            color: chosen ? Colors.accentFill : Colors.pill
-            ShellIcon {
-                anchors.centerIn: parent
-                glyph: Icons.check
-                size: Metrics.iconXs
-                color: parent.chosen ? Colors.accentFillText : Colors.mutedText
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: WallpaperService.toggleSlideshow(tile.item.path)
-            }
-        }
     }
 
     // The keys, with no field to type into: the panel hands this the focus,
@@ -341,8 +286,8 @@ ShellPanel {
         focus: true
         Keys.onLeftPressed: root.move(-1)
         Keys.onRightPressed: root.move(1)
-        Keys.onUpPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(-1) : root.move(-root.columns)
-        Keys.onDownPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(1) : root.move(root.columns)
+        Keys.onUpPressed: root.stepFilter(-1)
+        Keys.onDownPressed: root.stepFilter(1)
         Keys.onReturnPressed: root.apply(root.items[root.currentIndex])
         Keys.onEnterPressed: root.apply(root.items[root.currentIndex])
         Keys.onPressed: event => {
@@ -377,8 +322,8 @@ ShellPanel {
                     onAccepted: root.apply(root.items[root.currentIndex])
                     Keys.onLeftPressed: root.move(-1)
                     Keys.onRightPressed: root.move(1)
-                    Keys.onUpPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(-1) : root.move(-root.columns)
-                    Keys.onDownPressed: event => root.strip || (event.modifiers & Qt.ControlModifier) ? root.stepFilter(1) : root.move(root.columns)
+                    Keys.onUpPressed: root.stepFilter(-1)
+                    Keys.onDownPressed: root.stepFilter(1)
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
                             root.toggleFavourite(root.items[root.currentIndex], true)
@@ -410,167 +355,158 @@ ShellPanel {
             // In the pictures' place while there are none.
             EmptyState {
                 Layout.fillWidth: true
-                Layout.fillHeight: !root.strip
                 Layout.preferredHeight: Metrics.wallpaperStripTile
                 visible: root.items.length === 0
                 icon: "󰋩"
                 title: WallpaperService.images.length === 0 ? "No images in " + WallpaperService.folder : "Nothing in this folder"
             }
 
-            Loader {
-                id: body
+            // One line; the current picture is held in the middle and drawn
+            // larger, its neighbours smaller and fainter the further out they
+            // are. A mouse wheel walks it a picture a notch; a touchpad flicks
+            // it and it comes to rest on one.
+            ListView {
+                id: line
                 Layout.fillWidth: true
-                Layout.fillHeight: !root.strip
-                Layout.preferredHeight: root.strip && item ? item.implicitHeight : -1
+                Layout.preferredHeight: implicitHeight
                 visible: root.items.length > 0
-                sourceComponent: root.strip ? stripView : gridView
-            }
-        }
-    }
-
-    // ---- the strip -----------------------------------------------------------
-    // One line; the current picture is held in the middle (the view's
-    // highlight range) and drawn larger, its neighbours smaller and fainter
-    // the further out they are. A mouse wheel walks it a picture a notch; a
-    // touchpad flicks it and it comes to rest on one.
-    Component {
-        id: stripView
-        ListView {
-            id: line
-            readonly property real tileWidth: Metrics.wallpaperStripTile
-            readonly property real tileHeight: Math.round(tileWidth * 9 / 16)
-            implicitHeight: Math.round(tileHeight * Effects.pickerCentreScale) + Metrics.spaceSm * 2
-            orientation: ListView.Horizontal
-            clip: true
-            // Only while the panel is on screen: every thumbnail is a decoded
-            // image (see the grid).
-            model: root.shown ? root.items : []
-            boundsBehavior: Flickable.StopAtBounds
-            // The chosen picture is held in the middle only where the row
-            // reaches past both sides of it: at the row's start (and end) the
-            // row stays put against the strip's edge and the chosen picture
-            // is grown where it stands (round 24: the first picture in the
-            // middle left half the strip empty). A row that fits the strip
-            // starts at the left. `grow` is the room the grown picture takes
-            // on each side.
-            readonly property real grow: (Effects.pickerCentreScale - 1) * (tileWidth - Metrics.spaceSm) / 2
-            // Where the row would start with the chosen one in the middle,
-            // held between the row's own start and its end.
-            readonly property real rowStart: Math.min(Math.max(-grow, count * tileWidth + grow - width),
-                Math.max(-grow, currentIndex * tileWidth + tileWidth / 2 - width / 2))
-            readonly property real focusTarget: currentIndex * tileWidth + tileWidth / 2 - rowStart
-            // The grown place glides from picture to picture (the range itself
-            // must not: the view would carry the row along with it).
-            property real focusX: focusTarget
-            Behavior on focusX {
-                enabled: Animations.motionEnabled
-                NumberAnimation { duration: Animations.move(Animations.popupOpen); easing.type: Animations.easing }
-            }
-            TileMask { id: stripMask; tileWidth: line.tileWidth - Metrics.spaceSm; tileHeight: line.tileHeight }
-            // The row is placed by hand: `rowStart` is where it belongs, and
-            // it glides there from wherever it is (`glide`). The view's own
-            // highlight range did not keep up: strict, it took the index back
-            // at either end (the row ran past its last picture and came back,
-            // the user 15.12.); ApplyRange let the chosen picture leave the
-            // range in a fast swipe - the index ran to the first picture, the
-            // row stayed in the middle of the folder (nested 15.12., a
-            // touchpad-like swipe over 80 pictures). The margins let the row
-            // stand where the grown first or last picture needs room.
-            highlightRangeMode: ListView.NoHighlightRange
-            highlightFollowsCurrentItem: false
-            leftMargin: grow
-            rightMargin: grow
-            snapMode: ListView.SnapToItem
-            NumberAnimation {
-                id: glide
-                target: line
-                property: "contentX"
-                duration: Animations.move(Animations.popupOpen)
-                easing.type: Animations.easing
-            }
-            // To its place: gliding for a new picture, at once for anything
-            // else (the open, a filter, a resize). Never under a hand that
-            // drags it.
-            property int placedIndex: -1
-            function place(instant) {
-                if (moving) return
-                glide.stop()
-                const slide = instant !== true && Animations.motionEnabled
-                    && placedIndex >= 0 && placedIndex !== currentIndex
-                placedIndex = currentIndex
-                if (!slide) { contentX = rowStart; return }
-                // From at most two pictures before its place: a fast swipe
-                // ran past dozens whose thumbnails were not decoded yet, and
-                // the strip went empty on the way (nested 15.12.).
-                const reach = tileWidth * 2
-                glide.from = Math.max(rowStart - reach, Math.min(rowStart + reach, contentX))
-                glide.to = rowStart
-                glide.start()
-            }
-            onRowStartChanged: place()
-            Component.onCompleted: place(true)
-            onMovementStarted: glide.stop()
-            // A row dragged by hand takes the picture it comes to rest on.
-            onMovementEnded: {
-                const at = indexAt(contentX + focusTarget, height / 2)
-                if (at >= 0 && at !== currentIndex) root.select(at)
-                else place()
-            }
-            onCurrentIndexChanged: root.currentIndex = currentIndex
-            onCountChanged: if (count > 0) Qt.callLater(root.landOnCurrent)
-            // A notch of the wheel is a picture; what is left of a notch
-            // (a wheel with finer steps, a touchpad's stream) is kept for the
-            // next. A MouseArea under the tiles, as ScrollFeel is under a
-            // list's rows: a WheelHandler here was never asked (24.11.).
-            property real wheelRest: 0
-            MouseArea {
-                parent: line.contentItem
-                x: line.contentX
-                width: line.width
-                height: line.height
-                z: -1
-                acceptedButtons: Qt.NoButton
-                onWheel: event => {
-                    line.wheelRest += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
-                    const steps = Math.trunc(line.wheelRest / 120)
-                    if (steps !== 0) {
-                        line.wheelRest -= steps * 120
-                        // A picture a notch, however many notches one event
-                        // carries (move() reads ±2 and more as a grid row).
-                        root.select(root.currentIndex - steps)
-                    }
-                    event.accepted = true
+                readonly property real tileWidth: Metrics.wallpaperStripTile
+                readonly property real tileHeight: Math.round(tileWidth * 9 / 16)
+                implicitHeight: Math.round(tileHeight * Effects.pickerCentreScale) + Metrics.spaceSm * 2
+                orientation: ListView.Horizontal
+                clip: true
+                // Only while the panel is on screen. The panel's body exists from
+                // start and hides rather than closes, and every thumbnail is a
+                // decoded image plus two layers and a mask effect: a folder of
+                // forty wallpapers held 15-30 MB for a picker nobody had open.
+                model: root.shown ? root.items : []
+                boundsBehavior: Flickable.StopAtBounds
+                // The chosen picture is held in the middle only where the row
+                // reaches past both sides of it: at the row's start (and end) the
+                // row stays put against the strip's edge and the chosen picture
+                // is grown where it stands (round 24: the first picture in the
+                // middle left half the strip empty). A row that fits the strip
+                // starts at the left. `grow` is the room the grown picture takes
+                // on each side.
+                readonly property real grow: (Effects.pickerCentreScale - 1) * (tileWidth - Metrics.spaceSm) / 2
+                // Where the row would start with the chosen one in the middle,
+                // held between the row's own start and its end.
+                readonly property real rowStart: Math.min(Math.max(-grow, count * tileWidth + grow - width),
+                    Math.max(-grow, currentIndex * tileWidth + tileWidth / 2 - width / 2))
+                readonly property real focusTarget: currentIndex * tileWidth + tileWidth / 2 - rowStart
+                // The grown place glides from picture to picture (the range itself
+                // must not: the view would carry the row along with it).
+                property real focusX: focusTarget
+                Behavior on focusX {
+                    enabled: Animations.motionEnabled
+                    NumberAnimation { duration: Animations.move(Animations.popupOpen); easing.type: Animations.easing }
                 }
-            }
-            delegate: Item {
-                id: cell
-                required property var modelData
-                required property int index
-                width: line.tileWidth
-                height: line.height
-                // How far from the chosen place (the strip's middle, or where
-                // the chosen picture stands while all fit), and 1 there, 0 a
-                // tile's width away and beyond.
-                readonly property real offset: x + width / 2 - line.contentX - line.focusX
-                readonly property real near: Math.max(0, 1 - Math.abs(offset) / width)
-                z: near
-                // The middle picture grows by a share of its width on each
-                // side; the others make way by as much, so it never covers
-                // its neighbours and every gap stays the strip's own.
-                transform: [
-                    Entrance { item: cell; index: cell.index; since: root.openedAt; limit: 9 },
-                    Translate { x: Math.sign(cell.offset) * (Effects.pickerCentreScale - 1) * (line.tileWidth - Metrics.spaceSm) / 2 * (1 - cell.near) }
-                ]
-                WallTile {
-                    anchors.centerIn: parent
-                    width: line.tileWidth - Metrics.spaceSm
-                    height: line.tileHeight
-                    mask: stripMask
-                    item: cell.modelData
-                    index: cell.index
-                    picked: cell.index === root.currentIndex
-                    scale: 1 + (Effects.pickerCentreScale - 1) * cell.near
-                    opacity: Effects.pickerFarOpacity + (1 - Effects.pickerFarOpacity) * cell.near
+                TileMask { id: stripMask; tileWidth: line.tileWidth - Metrics.spaceSm; tileHeight: line.tileHeight }
+                // The row is placed by hand: `rowStart` is where it belongs, and
+                // it glides there from wherever it is (`glide`). The view's own
+                // highlight range did not keep up: strict, it took the index back
+                // at either end (the row ran past its last picture and came back,
+                // the user 15.12.); ApplyRange let the chosen picture leave the
+                // range in a fast swipe - the index ran to the first picture, the
+                // row stayed in the middle of the folder (nested 15.12., a
+                // touchpad-like swipe over 80 pictures). The margins let the row
+                // stand where the grown first or last picture needs room.
+                highlightRangeMode: ListView.NoHighlightRange
+                highlightFollowsCurrentItem: false
+                leftMargin: grow
+                rightMargin: grow
+                snapMode: ListView.SnapToItem
+                NumberAnimation {
+                    id: glide
+                    target: line
+                    property: "contentX"
+                    duration: Animations.move(Animations.popupOpen)
+                    easing.type: Animations.easing
+                }
+                // To its place: gliding for a new picture, at once for anything
+                // else (the open, a filter, a resize). Never under a hand that
+                // drags it.
+                property int placedIndex: -1
+                function place(instant) {
+                    if (moving) return
+                    glide.stop()
+                    const slide = instant !== true && Animations.motionEnabled
+                        && placedIndex >= 0 && placedIndex !== currentIndex
+                    placedIndex = currentIndex
+                    if (!slide) { contentX = rowStart; return }
+                    // From at most two pictures before its place: a fast swipe
+                    // ran past dozens whose thumbnails were not decoded yet, and
+                    // the strip went empty on the way (nested 15.12.).
+                    const reach = tileWidth * 2
+                    glide.from = Math.max(rowStart - reach, Math.min(rowStart + reach, contentX))
+                    glide.to = rowStart
+                    glide.start()
+                }
+                onRowStartChanged: place()
+                Component.onCompleted: place(true)
+                onMovementStarted: glide.stop()
+                // A row dragged by hand takes the picture it comes to rest on.
+                onMovementEnded: {
+                    const at = indexAt(contentX + focusTarget, height / 2)
+                    if (at >= 0 && at !== currentIndex) root.select(at)
+                    else place()
+                }
+                onCurrentIndexChanged: root.currentIndex = currentIndex
+                onCountChanged: if (count > 0) Qt.callLater(root.landOnCurrent)
+                // A notch of the wheel is a picture; what is left of a notch
+                // (a wheel with finer steps, a touchpad's stream) is kept for the
+                // next. A MouseArea under the tiles, as ScrollFeel is under a
+                // list's rows: a WheelHandler here was never asked (24.11.).
+                property real wheelRest: 0
+                MouseArea {
+                    parent: line.contentItem
+                    x: line.contentX
+                    width: line.width
+                    height: line.height
+                    z: -1
+                    acceptedButtons: Qt.NoButton
+                    onWheel: event => {
+                        line.wheelRest += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                        const steps = Math.trunc(line.wheelRest / 120)
+                        if (steps !== 0) {
+                            line.wheelRest -= steps * 120
+                            // A picture a notch, however many notches one event
+                            // carries.
+                            root.select(root.currentIndex - steps)
+                        }
+                        event.accepted = true
+                    }
+                }
+                delegate: Item {
+                    id: cell
+                    required property var modelData
+                    required property int index
+                    width: line.tileWidth
+                    height: line.height
+                    // How far from the chosen place (the strip's middle, or where
+                    // the chosen picture stands while all fit), and 1 there, 0 a
+                    // tile's width away and beyond.
+                    readonly property real offset: x + width / 2 - line.contentX - line.focusX
+                    readonly property real near: Math.max(0, 1 - Math.abs(offset) / width)
+                    z: near
+                    // The middle picture grows by a share of its width on each
+                    // side; the others make way by as much, so it never covers
+                    // its neighbours and every gap stays the strip's own.
+                    transform: [
+                        Entrance { item: cell; index: cell.index; since: root.openedAt; limit: 9 },
+                        Translate { x: Math.sign(cell.offset) * (Effects.pickerCentreScale - 1) * (line.tileWidth - Metrics.spaceSm) / 2 * (1 - cell.near) }
+                    ]
+                    WallTile {
+                        anchors.centerIn: parent
+                        width: line.tileWidth - Metrics.spaceSm
+                        height: line.tileHeight
+                        mask: stripMask
+                        item: cell.modelData
+                        index: cell.index
+                        picked: cell.index === root.currentIndex
+                        scale: 1 + (Effects.pickerCentreScale - 1) * cell.near
+                        opacity: Effects.pickerFarOpacity + (1 - Effects.pickerFarOpacity) * cell.near
+                    }
                 }
             }
         }
@@ -588,76 +524,5 @@ ShellPanel {
         visible: false
         layer.enabled: true
         layer.smooth: true
-    }
-
-    // ---- the grid ------------------------------------------------------------
-    Component {
-        id: gridView
-        GridView {
-            id: grid
-            clip: true
-            cellWidth: Math.floor(width / root.columns)
-            cellHeight: Math.round(cellWidth * 9 / 16)
-            // Only while the panel is on screen. The panel's body exists from
-            // start and hides rather than closes, and every thumbnail is a
-            // decoded image plus two layers and a mask effect: a folder of
-            // forty wallpapers held 15-30 MB for a picker nobody had open.
-            model: root.shown ? root.items : []
-            boundsBehavior: Flickable.StopAtBounds
-            // A view follows its current item by itself (probed 16.10.: a
-            // GridView without a highlight scrolled a half-shown current tile
-            // fully into view). Here the selection follows the pointer, so
-            // only `select(index)` decides when the grid moves.
-            highlightFollowsCurrentItem: false
-            // The selection: a ring around the tile, gliding to the next one
-            // (the keys and the pointer both move it); nothing runs at rest.
-            // A ring of its own rather than GlideHighlight's fill: the
-            // fill would sit over the pictures. The strip has no ring - its
-            // middle picture is the selection.
-            highlight: Rectangle {
-                readonly property Item target: grid.currentItem
-                x: target ? target.x : 0
-                y: target ? target.y : 0
-                width: grid.cellWidth
-                height: grid.cellHeight
-                z: 2
-                visible: target !== null
-                radius: Metrics.radiusInner + Metrics.spaceXs
-                color: "transparent"
-                border.width: Metrics.focusBorderWidth
-                border.color: Colors.accentLine
-                readonly property bool glides: Animations.motionEnabled && root.shown && !feel.scrolling && !grid.moving
-                Behavior on x { enabled: glides; NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
-                Behavior on y { enabled: glides; NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
-            }
-            ScrollFeel { id: feel; view: grid }
-            TileMask { id: gridMask; tileWidth: grid.cellWidth - Metrics.spaceSm * 2; tileHeight: grid.cellHeight - Metrics.spaceSm * 2 }
-            onCurrentIndexChanged: root.currentIndex = currentIndex
-            onCountChanged: { if (count > 0 && root.seekCurrent) Qt.callLater(root.landOnCurrent); else positionViewAtIndex(currentIndex, GridView.Contain) }
-
-            delegate: Item {
-                id: cell
-                required property var modelData
-                required property int index
-                width: grid.cellWidth
-                height: grid.cellHeight
-                // In one after another as the picker opens, three rows' worth.
-                transform: Entrance { item: cell; index: cell.index; since: root.openedAt; limit: root.columns * 3 }
-                WallTile {
-                    anchors.fill: parent
-                    // Room for the selection's ring around the picture.
-                    anchors.margins: Metrics.spaceSm
-                    mask: gridMask
-                    item: cell.modelData
-                    index: cell.index
-                    picked: cell.index === root.currentIndex
-                    hoverSelects: true
-                    gliding: feel.scrolling || grid.moving
-                    // The one under the hand lifts; Reduced and Off jump to it.
-                    scale: picked ? 1 : Effects.pickerRestScale
-                    Behavior on scale { NumberAnimation { duration: Animations.move(Animations.hover); easing.type: Animations.easing } }
-                }
-            }
-        }
     }
 }

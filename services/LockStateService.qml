@@ -12,8 +12,7 @@ import "lock/LockLogic.js" as LockLogic
 // announcements, the OSD, ticks that only move something on screen
 // (NotificationService, NotchTrackChange, Osd, MprisService,
 // SystemStatsService), and what must not happen behind the lock waits for its
-// end (DrivesService's "Open automatically", IdleService's screen off when
-// locked). The lock screen's own process never watches: it is the lock.
+// end (IdleService's screen off when locked). The lock screen's own process never watches: it is the lock.
 Singleton {
     id: root
 

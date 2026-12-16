@@ -24,8 +24,7 @@ ColumnLayout {
             // the page's ink, as the bar widget's is. The accent on the
             // Network and Bluetooth pages says "on", and running on battery is
             // not something switched on - in the accent it read as a setting.
-            // Charging is on: the green, or the accent when Settings > Power >
-            // Status colors asks for it.
+            // Charging is on: the green.
             RowLayout {
                 spacing: Metrics.spaceMd
                 // The Wi-Fi page's box (NetworkPage), so the figure beside

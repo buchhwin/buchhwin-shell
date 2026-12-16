@@ -13,7 +13,7 @@ Item {
     property int size: Metrics.fingerprintGlyph
     property color color: Colors.accentForeground
     property color trackColor: Colors.subtleText
-    property color successColor: Colors.positive
+    property color successColor: Colors.success
     property color errorColor: Colors.danger
     // The check or the cross on the badge, which wears the success or the
     // error colour: a mark made for that fill, not the accent's ink.

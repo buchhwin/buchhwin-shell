@@ -52,9 +52,7 @@ ShellRoot {
              "the dock is a profile's")
         T.ok(P.isProfileSetting("dock.screens") && P.isProfileSetting("notch.screens"),
              "and so are the screens the dock and the notch show on (round 21), as the bar's")
-        T.ok(P.isProfileSetting("display.colorFilter") && P.isProfileSetting("display.colorFilterOn")
-             && !P.isProfileSetting("display.ddc"),
-             "the colour filter is a profile's (round 22), the displays' DDC and X11 sizes the machine's")
+        T.ok(!P.isProfileSetting("display.ddc"), "the displays' DDC is the machine's")
         T.ok(P.isProfileSetting("notch.size") && !P.isGlobalSetting("notch.size"),
              "the notch's size step is a profile's too (round 22), like its corners")
         {
@@ -94,8 +92,8 @@ ShellRoot {
                      .wallpaperScreens, { "DP-1": "/w/a.png" }, "per-monitor wallpapers kept: connector names and image paths only")
             T.eq(L.sanitizeProfileState({ settings: {} }).wallpaperScreens, null, "a state stored before has none (restored as none)")
         }
-        T.eq(["weather.lat", "weather.lon", "weather.locationName", "weather.autoLocate", "input.kbLayout",
-              "input.kbVariant", "display.x11Scale", "display.xwaylandSharp", "onboarding.completed",
+        T.eq(["weather.lat", "weather.lon", "weather.locationName", "input.kbLayout",
+              "input.kbVariant", "display.xwaylandSharp", "onboarding.completed",
               "calendar.hiddenCalendars", "calendar.newEventCalendar", "colorPicker.history",
               "wallpaper.recentFolders", "configVersion",
               "power.lockBeforeSleep", "power.lowBatteryLevel",
@@ -104,10 +102,10 @@ ShellRoot {
         T.ok(P.isProfileSetting("weather.unit") && P.isProfileSetting("input.repeatRate")
              && P.isProfileSetting("wallpaper.path") && P.isProfileSetting("lock.showStatus"),
              "their neighbours are a profile's")
-        T.eq(["clipboard.history", "clipboard.maxAgeHours", "input.tapToClick", "input.touchpadNaturalScroll",
-              "input.mouseNaturalScroll", "input.sensitivity", "input.accelProfile", "input.touchpadScrollFactor",
-              "input.disableWhileTyping", "autostart.apps", "autostart.system", "updates.checkHours",
-              "updates.shellAuto", "drives.autoOpen", "terminal.alacrittyDaemon",
+        T.eq(["clipboard.history", "input.tapToClick", "input.touchpadNaturalScroll",
+              "input.mouseNaturalScroll", "input.sensitivity", "input.touchpadScrollFactor",
+              "input.disableWhileTyping", "autostart.apps", "updates.checkHours",
+              "drives.notify", "terminal.alacrittyDaemon",
               "desktop.worldClocks"].filter(P.isProfileSetting), [],
              "the clipboard history, the pointer, what the login starts, updates, drives, how Alacritty runs, "
              + "the world clock's places and the command widgets are the machine's")
@@ -126,38 +124,34 @@ ShellRoot {
         // decides. A profile's? Add it below. The machine's or the person's?
         // ProfileLogic.GLOBAL_SETTINGS and profile-export.py's DROP.
         const profileOwned = {
-            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "blurWindowsBehind", "digits", "labelFont",
+            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "digits", "labelFont",
                          "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "fontFamily", "fontScale", "iconTheme",
                          "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners",
-                         "statusColors", "theme",
+                         "theme",
                          // What the modes owned until round 20.
                          "blurStrength", "panelOpacity", "animationMode", "animationPreset",
                          "windowAnimation", "workspaceAnimation", "windowRadius", "shellRadius", "borderEnabled",
                          "borderSize", "gapsIn", "gapsOut"],
             bluetooth: ["batteryWarning"],
-            calendar: ["enabled", "hintMinutes"],
-            desktop: ["clockIndicators", "dashboardHeight", "dashboardWidth", "hotCorner",
-                      "osd", "quickHeight", "quickWidth"],
-            display: ["colorFilter", "colorFilterOn"],
-            dock: ["activeClick", "badges", "enabled", "iconSize", "magnification", "margin", "opacity", "position", "previews",
-                   "runningOn", "screens", "shape", "showRunning", "span", "startOpens", "visibility", "wheelVolume"],
+            calendar: ["enabled"],
+            desktop: ["clockIndicators", "dashboardWidth", "hotCorner",
+                      "osd", "quickWidth"],
+            dock: ["activeClick", "enabled", "iconSize", "margin", "opacity", "position", "previews",
+                   "runningOn", "screens", "shape", "showRunning", "span", "visibility"],
             emoji: ["tone"],
-            gestures: ["enabled", "fourDown", "fourHorizontal", "fourUp", "naturalSwipe", "pinchIn",
+            gestures: ["enabled", "fourDown", "fourHorizontal", "fourUp", "pinchIn",
                        "pinchOut", "threeDown", "threeHorizontal", "threeUp"],
             input: ["passthroughCitrix", "repeatDelay", "repeatRate"],
             launcher: ["codeFolders", "conversions", "exchangeRates", "fileSearch", "pinned",
-                       "recentFiles", "searchEngine", "searchUrl", "windows"],
+                       "recentFiles", "searchEngine", "windows"],
             lock: ["showPowerButtons", "showStatus"],
-            login: ["accent", "blur", "font", "wallpaper"],
-            network: ["portalNotify"],
             nightLight: ["end", "lastMode", "mode", "start", "temperature"],
             notch: ["accentGlyphs", "bars", "bodyPadding", "bodyRadius", "closeDelay",
                     "dockDuplicates", "fullscreen", "hiddenPages", "hoverMode", "middleAction",
                     "openDelay", "panelOrigin", "places", "reserve", "rightAction", "screens", "shape", "size", "visibility"],
-            notifications: ["fullscreenExceptions", "popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
+            notifications: ["popupTimeoutMs", "sounds", "suppressFullscreen", "suppressGames", "suppressSharing"],
             timer: ["sound"],
-            toasts: ["capsLock", "charger", "output", "vpn"],
-            wallpaper: ["folder", "intervalMinutes", "order", "path", "pickerStyle", "slideshow", "slideshowFolder", "slideshowSource"],
+            wallpaper: ["folder", "intervalMinutes", "path", "slideshow"],
             weather: ["enabled", "unit"],
             workspaces: ["count", "keepEmpty", "mode", "perMonitor", "style"]
         }
@@ -305,7 +299,7 @@ ShellRoot {
                                      "weather.lat": 23.5, "input.kbLayout": "fr",
                                      "power.ac.lidAction": "nothing", "lock.fingerprint": "on",
                                      "clipboard.history": false, "input.tapToClick": false,
-                                     "autostart.system": false })
+                                     "autostart.apps": "org.example.App" })
             root.setNotch(L.defaultNotch())
             root.setLock(L.defaultLock())
             T.eq(LayoutService.setActiveProfile("default"), true, "back to Default")
@@ -320,7 +314,7 @@ ShellRoot {
             T.eq([SettingsService.value("power.ac.lidAction"), SettingsService.value("lock.fingerprint")], ["nothing", "on"],
                  "and power and the fingerprint reader")
             T.eq([SettingsService.value("clipboard.history"), SettingsService.value("input.tapToClick"),
-                  SettingsService.value("autostart.system")], [false, false, false],
+                  SettingsService.value("autostart.apps")], [false, false, "org.example.App"],
                  "a clipboard history turned off stays off, and so do the touchpad and the login's own choices")
             T.eq(SettingsService.value("appearance.blurStrength"), 0.2, "and its blur")
             const away = L.stateOf(LayoutService.config, root.studio)

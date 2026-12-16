@@ -3,8 +3,6 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/dock/DockLogic.js" as Logic
-import "../../services/dock/BadgeLogic.js" as Badges
-import "../components/WheelLogic.js" as Wheel
 
 // One app on the dock: its icon, the dots for its windows, and the pointer.
 // The apps widget places it and sizes its slot; this draws it and says what
@@ -15,15 +13,12 @@ import "../components/WheelLogic.js" as Wheel
 // The icon fills Metrics.dockIconFill of its slot: an app icon drawn edge to
 // edge (Alacritty's is a full square) stood on the dock's rounded border.
 //
-// A minimized window's dot is hollow, and with the dock's badges on an
-// unread count stands on the icon's corner (`app.badge`, dock/BadgeLogic.js).
-// The wheel turns the app's volume only where the apps widget says so
-// (`wheelTurns`, dock.wheelVolume); otherwise it is handed on.
+// A minimized window's dot is hollow.
 Item {
     id: root
 
     required property var app
-    // The slot's size as laid out (magnified when the pointer is near).
+    // The slot's size as laid out.
     property real iconSize: Metrics.iconXl
     property string edge: "bottom"
     readonly property bool vertical: edge === "left" || edge === "right"
@@ -51,10 +46,6 @@ Item {
     // one (a pointer leave cancels the press): where it was last, and
     // whether it was still going away from the dock (DockLogic.cancelOutcome).
     signal dragCanceled(real along, real acrossOut, bool rising)
-    // The wheel over the icon, in whole steps (WheelLogic.step: a notch, or a
-    // stretch of a swipe), positive up - while `wheelTurns`.
-    property bool wheelTurns: false
-    signal wheeled(int steps)
 
     readonly property bool hovered: mouse.containsMouse
     readonly property real drawn: Math.round(iconSize * Metrics.dockIconFill)
@@ -79,11 +70,8 @@ Item {
         id: art
         width: root.drawn
         height: root.drawn
-        // In the middle of the slot, the slot on its edge side, so a
-        // magnified icon grows away from the screen edge.
-        x: root.vertical ? (root.edge === "left" ? (root.iconSize - width) / 2 : root.width - root.iconSize + (root.iconSize - width) / 2)
-                         : (root.width - width) / 2
-        y: root.vertical ? (root.height - height) / 2 : root.height - root.iconSize + (root.iconSize - height) / 2
+        // In the middle of the slot.
+        anchors.centerIn: parent
         opacity: (root.removing ? Effects.dockRemoveOpacity : root.dragging ? Effects.disabledOpacity : 1) * root.launchOpacity
         scale: root.launchScale
         transform: Translate {
@@ -115,33 +103,6 @@ Item {
                 glyph: root.app.glyph
                 size: parent.width * Metrics.dockGlyphFill
                 color: parent.settings ? Colors.accentFillText : Colors.mutedText
-            }
-        }
-
-        // The unread count, on the icon's corner and moving with it (a drag,
-        // the launch breath). A fill that carries a label: the accent fill
-        // and its text.
-        Rectangle {
-            id: badge
-            readonly property string label: Badges.badgeText(root.app.badge)
-            visible: label.length > 0
-            height: Metrics.iconSm
-            width: Math.max(height, count.implicitWidth + Metrics.spaceXs * 2)
-            x: parent.width - width + Metrics.spaceXs
-            y: -Metrics.spaceXs
-            radius: height / 2
-            color: Colors.accentFill
-            border.width: Metrics.borderWidth
-            border.color: Colors.panelFor("dock")
-            // A count, so in the look's digits like every other number on a
-            // surface (round 22: DigitText's rule).
-            DigitText {
-                id: count
-                anchors.centerIn: parent
-                text: badge.label
-                pixelSize: Typography.captionSize
-                bold: true
-                color: Colors.accentFillText
             }
         }
     }
@@ -264,17 +225,6 @@ Item {
             moved = false
             root.dragOffset = 0
             if (was) root.dragCanceled(lastAlong, lastOut, rising)
-        }
-        // A MouseArea's wheel, not a WheelHandler's: one that is not taken is
-        // handed on (testing.md pitfall 90).
-        property var wheelCarry: null
-        onWheel: wheel => {
-            if (!root.wheelTurns) {
-                wheel.accepted = false
-                return
-            }
-            wheelCarry = Wheel.step(wheelCarry, wheel.phase, wheel.angleDelta.y, wheel.pixelDelta.y)
-            if (wheelCarry.steps !== 0) root.wheeled(wheelCarry.steps)
         }
     }
 

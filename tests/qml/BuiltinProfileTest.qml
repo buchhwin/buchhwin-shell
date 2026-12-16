@@ -6,7 +6,6 @@ import qs.theme
 import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 import "../../services/profile/ProfileLogic.js" as P
-import "../../services/arrange/ArrangeLogic.js" as Arrange
 
 // The profiles the repository ships (config/builtin-profiles/<id>). First the
 // pure half: always added and only once, never over a profile of the user's
@@ -41,19 +40,6 @@ ShellRoot {
         blockLoading: true
     }
 
-    // The panel's own lines around its cards: the header (as measured, its
-    // title row), the padding above and below, the gap under the header and
-    // the space the scroll list keeps (DashboardPanel's ScrollList).
-    readonly property int dashboardChrome: 41 + Metrics.panelPadding * 2 + Metrics.panelGap + Metrics.spaceLg
-
-    // How tall a profile's dashboard grid is at the width it ships.
-    function dashboardGridHeight(mode, storedWidth) {
-        const width = (storedWidth > 0 ? storedWidth : Metrics.dashboardWidth) - Metrics.panelPadding * 2
-        const columns = Arrange.columnsFor(width, Metrics.dashboardGridCell, Metrics.dashboardGridColumns)
-        const cells = ((mode.dashboard || {}).dashboard || []).map(group => ({ id: group.id, w: group.items[0].w, h: group.items[0].h }))
-        const rows = Arrange.gridRows(cells, columns)
-        return rows > 0 ? rows * Metrics.dashboardGridUnit + (rows - 1) * Metrics.cardGridGap : 0
-    }
     FileView {
         id: fastfetchFile
         path: Paths.configDir + "/fastfetch.jsonc"
@@ -123,14 +109,6 @@ ShellRoot {
         const rawNothing = JSON.parse(shippedNothingFile.text())
         for (const profile of [raw, rawDefault, rawNothing]) {
             const settings = profile.settings.desktop
-            // A stored height is a ceiling the cards scroll under. Shipped
-            // below what its cards need, the dashboard opened scrolling, with
-            // the Today card cut through its first row; 0 lets the card
-            // measure what it carries.
-            const tallest = root.dashboardGridHeight(profile, settings.dashboardWidth)
-            T.ok(settings.dashboardHeight === 0 || settings.dashboardHeight >= tallest + root.dashboardChrome,
-                 profile.id + "'s dashboard fits its cards (stored " + settings.dashboardHeight + ", cards "
-                 + tallest + " + " + root.dashboardChrome + ")")
             T.eq(profile.settings.appearance.accentFromWallpaper, false,
                  profile.id + ": the accent as measured, not one from a wallpaper another machine does not have")
             // Round 26: no desktop widgets, no notch presets and no arranged
@@ -141,11 +119,12 @@ ShellRoot {
                      .concat(["overviewStyle", "collapsedWidth", "expandedWidth", "expandedHeight", "swipe"]
                          .filter(key => profile.settings.notch[key] !== undefined)), [],
                  profile.id + " ships no desktop widgets, no notch presets and no arranged open notch")
-            // Round 24: the quick panel and the dashboard ship at their
-            // automatic size (0, measured from their cards); the sizes the
-            // user dragged stay theirs.
-            T.eq([settings.quickWidth, settings.quickHeight, settings.dashboardWidth, settings.dashboardHeight], [0, 0, 0, 0],
-                 profile.id + "'s quick panel and dashboard size themselves")
+            // Round 26: the quick panel and the dashboard ship without a size
+            // of their own - the shell's default width (SettingsService), their
+            // height following their cards.
+            T.eq([settings.quickWidth, settings.quickHeight, settings.dashboardWidth, settings.dashboardHeight],
+                 [undefined, undefined, undefined, undefined],
+                 profile.id + "'s quick panel and dashboard take the default width")
             T.ok(!profile.dock || profile.dock.pins.every(pin => pin.charAt(0) === "@"),
                  profile.id + "'s dock pins only stand-ins, never this machine's apps")
             T.ok(profile.modes === undefined, profile.id + " has no modes")

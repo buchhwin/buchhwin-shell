@@ -21,7 +21,6 @@ Singleton {
 
     readonly property bool realSession: AppearanceService.realSession
     readonly property bool notifyEnabled: SettingsService.value("drives.notify")
-    readonly property bool autoOpen: SettingsService.value("drives.autoOpen")
 
     property var liveDrives: []
     property var previewDrives: []
@@ -99,13 +98,11 @@ Singleton {
             if (drive) driveAdded(drive)
         } else if (event.kind === "removed") {
             dismissNotifications(event.id)
-            forgetAutoOpen(event.id)
         } else if (event.kind === "phoneAdded") {
             const phone = livePhones.find(item => item.id === event.id)
             if (phone) phoneAdded(phone)
         } else if (event.kind === "phoneRemoved") {
             dismissNotifications(event.id)
-            forgetAutoOpen(event.id)
             if (waitingPhone === event.id) waitingPhone = ""
         } else if (event.kind === "error") {
             available = false
@@ -113,55 +110,11 @@ Singleton {
     }
 
     function driveAdded(drive) {
-        if (!realSession) return
-        // A locked volume needs the passphrase, so nothing is opened by itself.
-        if (autoOpen && !drive.volumes.every(Logic.locked)) queueAutoOpen(drive.id)
-        if (notifyEnabled) notifyConnected(drive)
+        if (realSession && notifyEnabled) notifyConnected(drive)
     }
 
     function phoneAdded(phone) {
-        if (!realSession) return
-        if (autoOpen) queueAutoOpen(phone.id)
-        if (notifyEnabled) notifyPhone(phone)
-    }
-
-    // ---- opening by itself, not behind the lock screen ---------------------------
-    // "Open automatically" waits while the screen is locked
-    // (DrivesLogic.autoOpenAction): LockStateService says so, and the drives
-    // waiting are opened once the lock is gone. It used to look at the lock's
-    // marker every 3 s while something waited, at the real session's path
-    // in a nested one too.
-    property var autoOpenIds: []
-
-    function queueAutoOpen(id) {
-        if (autoOpenIds.indexOf(id) < 0) autoOpenIds = autoOpenIds.concat([id])
-        Qt.callLater(root.settleAutoOpen)
-    }
-
-    function forgetAutoOpen(id) {
-        autoOpenIds = autoOpenIds.filter(item => item !== id)
-    }
-
-    function settleAutoOpen() {
-        if (!autoOpenIds.length) return
-        const screenLocked = LockStateService.locked
-        const waiting = []
-        for (const id of autoOpenIds) {
-            const drive = find(id)
-            const phone = drive ? null : findPhone(id)
-            if (!drive && !phone) continue
-            const openable = phone !== null || !drive.volumes.every(Logic.locked)
-            const action = Logic.autoOpenAction(autoOpen, openable, screenLocked)
-            if (action === "wait") waiting.push(id)
-            else if (action === "open" && drive) openDrive(drive)
-            else if (action === "open") openPhone(phone)
-        }
-        autoOpenIds = waiting
-    }
-    Connections {
-        target: LockStateService
-        enabled: root.autoOpenIds.length > 0
-        function onLockedChanged() { if (!LockStateService.locked) root.settleAutoOpen() }
+        if (realSession && notifyEnabled) notifyPhone(phone)
     }
 
     // ---- notifications (notify-send to the shell's own server) -------------

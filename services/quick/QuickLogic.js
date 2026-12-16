@@ -7,8 +7,8 @@
 // shows is its stored list (fixed since round 26; the picker and the edit
 // mode these names and glyphs were for went then).
 //
-// A tile that has nothing to show hides itself (no reader, no phone, no
-// removable drive).
+// A tile that has nothing to show hides itself (no reader, no removable
+// drive).
 
 var catalogue = [
     { type: "wifi", label: "Wi-Fi", icon: "󰤨", w: 1, h: 2 },
@@ -23,12 +23,9 @@ var catalogue = [
     { type: "media", label: "Media", icon: "󰎆", w: 2, h: 2, minH: 2 },
     { type: "audio", label: "Audio", icon: "󰕾", w: 2, h: 2, minH: 2 },
     { type: "drives", label: "Drives", icon: "󰋊", w: 2, h: 2, minW: 2 },
-    { type: "phone", label: "Phone", icon: "󰄜", w: 2, h: 2, minW: 2 },
     { type: "shortcuts", label: "Shortcuts", icon: "󰥻", w: 2, h: 2, minW: 2 },
-    // The screen zoom and the color filter (ScreenEffectsService): on no
-    // shipped panel.
-    { type: "zoom", label: "Zoom", icon: "󰍋", w: 1, h: 2 },
-    { type: "colorFilter", label: "Color filter", icon: "󰌁", w: 1, h: 2 }
+    // The screen zoom (ScreenEffectsService): on no shipped panel.
+    { type: "zoom", label: "Zoom", icon: "󰍋", w: 1, h: 2 }
 ]
 
 function entry(type) {
@@ -66,16 +63,14 @@ function isKnown(type) {
     return entry(type) !== null
 }
 
-// What the shown overview asks of the services for its tiles: the phone tile
-// has KDE Connect polled (a script every 10 s), the fingerprint tile has the
-// reader's state read (fprintd-list, which starts the root daemon). Only
-// while the overview is shown (`live`) and only for a tile that is on it
-// (`types`, LayoutService.quickTypes): both used to run on every open,
-// whatever tiles the panel had.
+// What the shown overview asks of the services for its tiles: the
+// fingerprint tile has the reader's state read (fprintd-list, which starts
+// the root daemon). Only while the overview is shown (`live`) and only for a
+// tile that is on it (`types`, LayoutService.quickTypes): it used to run on
+// every open, whatever tiles the panel had.
 function watches(types, live) {
     const list = types || []
     return {
-        phone: live === true && list.indexOf("phone") >= 0,
         fingerprint: live === true && list.indexOf("fingerprint") >= 0
     }
 }

@@ -6,7 +6,7 @@ import QtQuick
 // Apps started once per login of the buchhwin-shell session (setting
 // `autostart.apps`, desktop entry ids). They are separate from Plasma's
 // autostart; the standard XDG autostart entries are started by
-// scripts/session-init.sh when `autostart.system` is on. A marker in
+// scripts/session-init.sh. A marker in
 // XDG_RUNTIME_DIR keeps shell reloads from starting apps again. Nested test
 // sessions never launch anything.
 Singleton {

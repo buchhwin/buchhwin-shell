@@ -4,11 +4,11 @@ import QtQuick
 import qs.services
 import "Harness.js" as T
 
-// services/LoginMark.qml, the first-start mark of PowerService and
-// ClipboardService, in the runner's own runtime directory: named after the
-// compositor's instance (the pragma; the runner strips the real one), so a
-// quick log out and in - the directory kept - is a new login again; the first
-// check leaves it, the next one finds it.
+// services/LoginMark.qml, PowerService's first-start mark, in the runner's
+// own runtime directory: named after the compositor's instance (the pragma;
+// the runner strips the real one), so a quick log out and in - the directory
+// kept - is a new login again; the first check leaves it, the next one finds
+// it.
 ShellRoot {
     id: root
     property var answers: []

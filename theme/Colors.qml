@@ -387,8 +387,6 @@ Singleton {
     readonly property color success: Contrast.readable(String(successHue), String(contrastBase))
     readonly property color warning: Contrast.readable(String(warningHue), String(contrastBase))
     // Success on surfaces that stay dark in both themes (notch, lock screen).
-    // Both greens are the "status" choice; a good state asks `positive` and
-    // `positiveOnDark` below, which may be the accent instead.
     readonly property color successOnDark: "#62d394"
     // Danger on the same surfaces: a low battery in the notch's status block.
     // The dark theme's danger, 7.3:1 on black; the light theme's would be
@@ -399,34 +397,6 @@ Singleton {
     // amber, 11:1 on black; Nothing's red, 4:1, as its danger. The light
     // theme's is made for light panels and is 4:1 there.
     readonly property color warningOnDark: lookValues.warningDark
-    // What a good state wears - a battery charging, a tunnel up, the clock's
-    // charging hint (appearance.statusColors, Settings > Power). "status"
-    // keeps the green above; "accent" draws the state in the accent, so the
-    // shell's own colour says "on and fine" instead of a second colour
-    // beside it. Only the good states follow it: a low battery, a warning
-    // and a failure keep red and the look's warning (Default's amber,
-    // Nothing's red) either way, because what needs
-    // attention has to stand out from the accent, not turn into it. Every
-    // surface that colours a good state asks these three rather than
-    // `success`, so the choice is made here and nowhere else. With the
-    // notch's glyphs in the accent (notch.accentGlyphs) a charging battery
-    // and a neutral glyph are then one colour: the accent says "on", and
-    // charging is on. With the red or the orange swatch, charging comes
-    // close to the low red or a warning's amber; the glyph still tells them
-    // apart (a bolt against an empty battery), and that pairing is the
-    // user's to choose.
-    // The look may decide it too: Nothing's good state is its white.
-    readonly property bool statusInAccent: SettingsService.value("appearance.statusColors") === "accent"
-    // As a glyph or a word on panels and cards: both choices reach 4.5:1
-    // there (`success`, `accentForeground`).
-    readonly property color positive: statusInAccent ? accentForeground : success
-    // On the surfaces that stay dark in both themes (notch, lock screen):
-    // both keep at least 3:1 on black (`successOnDark`, `notchAccent`).
-    readonly property color positiveOnDark: statusInAccent ? notchAccent : successOnDark
-    // As a level on a panel (the battery's bar): the accent as the fill a
-    // level is drawn in when nothing is charging (`accentFill`), so plugging
-    // in does not switch the bar to a second shade of the same accent.
-    readonly property color positiveFill: statusInAccent ? accentFill : success
     // Background of warning badges (security updates).
     readonly property color warningSoft: Qt.rgba(warningHue.r, warningHue.g, warningHue.b, surfaceDark ? 0.18 : 0.14)
     readonly property color danger: Contrast.readable(String(dangerHue), String(contrastBase))

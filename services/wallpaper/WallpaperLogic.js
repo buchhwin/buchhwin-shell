@@ -1,29 +1,18 @@
 .pragma library
 .import "../system/UserDirsLogic.js" as UserDirs
 
-// Per-monitor wallpapers, favourites and the slideshow's own list
-// (wallpapers.json). Unit tested.
-//
-// Favourites used to do two jobs: "starred in the picker" and "what the
-// slideshow uses". They are two questions - a wallpaper can be a favourite
-// without belonging in a rotation - so the slideshow has its own list beside
-// them and `wallpaper.slideshowSource` says which of the three it takes.
+// Per-monitor wallpapers, favourites and the picker's last chip
+// (wallpapers.json). Unit tested. The slideshow rotates through every image
+// in the folder.
 //
 // The file stays at version 1. `parseState` throws away anything with another
 // version, so a bump to carry a new key would discard every existing user's
 // favourites and per-screen choices; a key that is simply absent reads as an
 // empty list, which is what a new key should do. The picker's last chip
 // (`pickerFilter`) came that way and reads as "" - everything - when absent.
-// "folder" is the fourth, and the reason subfolders exist at all: a rotation
-// that stays inside one group rather than wandering through everything.
-var SOURCES = ["all", "favourites", "chosen", "folder"]
-
-function source(value) {
-    return SOURCES.indexOf(value) >= 0 ? value : "all"
-}
 
 function emptyState() {
-    return { version: 1, screens: {}, favourites: [], slideshow: [], pickerFilter: "" }
+    return { version: 1, screens: {}, favourites: [], pickerFilter: "" }
 }
 
 function isImagePath(path) {
@@ -42,10 +31,6 @@ function parseState(text) {
         const seen = {}
         state.favourites = data.favourites.filter(path => isImagePath(path) && !seen[path] && (seen[path] = true))
     }
-    if (Array.isArray(data.slideshow)) {
-        const seen = {}
-        state.slideshow = data.slideshow.filter(path => isImagePath(path) && !seen[path] && (seen[path] = true))
-    }
     state.pickerFilter = pickerFilterKey(data.pickerFilter)
     return state
 }
@@ -63,23 +48,6 @@ function toggleFavourite(state, path) {
     if (index >= 0) next.favourites.splice(index, 1)
     else if (isImagePath(path)) next.favourites.push(path)
     return next
-}
-
-// The same for the slideshow's own list.
-function toggleSlideshow(state, path) {
-    const next = parseState(JSON.stringify(state))
-    const index = next.slideshow.indexOf(path)
-    if (index >= 0) next.slideshow.splice(index, 1)
-    else if (isImagePath(path)) next.slideshow.push(path)
-    return next
-}
-
-// How many of the chosen images are still in the folder. An image the user
-// picked and then moved away is not in the rotation and must not be counted
-// into it, or the footer says seven and the slideshow shows six.
-function slideshowCount(images, state) {
-    const list = state && Array.isArray(state.slideshow) ? state.slideshow : []
-    return (images || []).filter(path => list.indexOf(path) >= 0).length
 }
 
 // The shared wallpaper. The slideshow's image wins; then the configured one -
@@ -116,40 +84,6 @@ function pathFor(state, screen, fallback, available, settled, stateRead) {
     if (own && (!available || available.indexOf(own) >= 0)) return own
     if (own && settled === false) return ""
     return fallback
-}
-
-// Images the slideshow rotates through, for one of the three sources. In every
-// case the folder decides what exists: a path that has left it is dropped
-// rather than handed to the slideshow, which would show nothing for one turn.
-//
-// An empty result falls back to every image. That fallback is old and it
-// stays, but the UI now says so instead of leaving the user to wonder why a
-// rotation they narrowed to nothing shows everything.
-function pool(images, state, which, folder, group) {
-    const all = images || []
-    const picked = source(which)
-    if (picked === "all") return all
-    if (picked === "folder") {
-        const kept = all.filter(path => groupOf(path, folder) === String(group || ""))
-        return kept.length ? kept : all
-    }
-    const list = picked === "favourites"
-        ? (state && Array.isArray(state.favourites) ? state.favourites : [])
-        : (state && Array.isArray(state.slideshow) ? state.slideshow : [])
-    const kept = all.filter(path => list.indexOf(path) >= 0)
-    return kept.length ? kept : all
-}
-
-// Whether `pool` had to fall back, so the UI can say so.
-function poolIsFallback(images, state, which, folder, group) {
-    const picked = source(which)
-    if (picked === "all") return false
-    if (picked === "folder")
-        return (images || []).filter(p => groupOf(p, folder) === String(group || "")).length === 0
-    return pool(images, state, picked).length === (images || []).length
-        && ((picked === "favourites"
-             ? (images || []).filter(p => (state.favourites || []).indexOf(p) >= 0)
-             : (images || []).filter(p => (state.slideshow || []).indexOf(p) >= 0)).length === 0)
 }
 
 // ---- folders -------------------------------------------------------------
@@ -301,15 +235,6 @@ function moveIndex(index, delta, count, columns) {
     if (delta === -1 || delta === 1) return Math.max(0, Math.min(count - 1, current + delta))
     const target = current + (delta / Math.abs(delta)) * cols
     return target < 0 || target >= count ? current : target
-}
-
-// Whether the pointer over a tile selects it. Not while the grid is moving -
-// a wheel glide, a fling, a drag: Qt delivers hover again on every frame
-// something moves under a resting pointer, so each tile gliding past it was
-// "entered", and the selection went along with the scroll. The next real
-// move of the pointer selects once the grid is still.
-function hoverSelects(scrolling, moving) {
-    return !scrolling && !moving
 }
 
 // ---- the folder --------------------------------------------------------------

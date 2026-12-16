@@ -328,52 +328,14 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("dock.runningOn", value)
             }
         }
-        SettingRow {
-            labelFills: true
-            label: "Magnify under the pointer"
-            hint: Animations.motionEnabled ? "The icon under the pointer and its neighbours grow."
-                : "Needs full animations (Settings > Theme > Animations)."
-            ShellToggle {
-                enabledState: page.enabled && Animations.motionEnabled
-                checked: SettingsService.value("dock.magnification") === true
-                onToggled: value => SettingsService.set("dock.magnification", value)
-            }
-        }
         // A click on the app in front (dock.activeClick): its next window, as
         // the dock always did, or minimize it - the Taskbar preset's
         // (DockLogic.clickPlan). No row since round 23: the presets set it.
-        SettingToggle {
-            path: "dock.badges"
-            enabledState: page.enabled
-            label: "Unread counts"
-            hint: "On an app's icon: a web app's own count from its window title - Teams writes (3) -, else its notifications that came while the notification center was closed."
-        }
         SettingToggle {
             path: "dock.previews"
             enabledState: page.enabled
             label: "Window previews"
             hint: "The pointer resting on a running app shows its windows instead of its name"
-        }
-        SettingToggle {
-            path: "dock.wheelVolume"
-            enabledState: page.enabled
-            label: "Volume under the wheel"
-            hint: "The wheel over a running app turns its sound up or down"
-        }
-        // Only for a dock that has the button; on one without it the choice
-        // did nothing, and nothing said so. Layout's hint says how to get one.
-        SettingRow {
-            visible: LayoutService.dockHasStart
-            label: "Start button"
-            hint: "What the Saturn on the dock opens: the start menu (pinned and frequent apps, all apps, your folders, lock and power) or the launcher."
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Start button"
-                current: SettingsService.value("dock.startOpens") === "launcher" ? "launcher" : "startMenu"
-                options: [{ value: "startMenu", label: "Start menu" }, { value: "launcher", label: "Launcher" }]
-                onSelected: value => SettingsService.set("dock.startOpens", value)
-            }
         }
         SettingRow {
             label: "Pinned apps"

@@ -54,39 +54,6 @@ ShellRoot {
         state = W.toggleFavourite(W.toggleFavourite(state, "/w/b.jpg"), "/w/c.webp")
         T.eq(state.favourites, ["/w/b.jpg", "/w/c.webp"], "favourites added")
         T.eq(W.toggleFavourite(state, "/w/b.jpg").favourites, ["/w/c.webp"], "favourite removed")
-        T.eq(W.pool(images, state, "favourites"), ["/w/b.jpg", "/w/c.webp"], "the favourites source takes the favourites")
-        T.eq(W.pool(images, W.emptyState(), "favourites"), images, "with none marked it falls back to every image")
-        T.eq(W.pool(images, state, "all"), images, "and the all source is every image")
-        T.eq(W.pool(images, state, "nonsense"), images, "a source nobody knows is every image")
-        T.eq(W.source("chosen"), "chosen", "a known source is kept")
-        T.eq(W.source(true), "all", "and the old boolean is not one")
-
-        // The slideshow's own list, beside the favourites and not the same.
-        let chosen = W.toggleSlideshow(state, "/w/a.png")
-        T.eq(chosen.slideshow, ["/w/a.png"], "an image is put in the slideshow")
-        T.eq(chosen.favourites, state.favourites, "without touching the favourites")
-        T.eq(W.toggleSlideshow(chosen, "/w/a.png").slideshow, [], "and taken back out")
-        T.eq(W.toggleSlideshow(chosen, "/etc/passwd").slideshow, ["/w/a.png"], "a path that is not an image is refused")
-        chosen = W.toggleSlideshow(chosen, "/w/c.webp")
-        T.eq(W.pool(images, chosen, "chosen"), ["/w/a.png", "/w/c.webp"], "the chosen source takes exactly those")
-        T.eq(W.pool(images, W.emptyState(), "chosen"), images, "an empty choice falls back to every image")
-        T.eq(W.slideshowCount(images, chosen), 2, "and the count is what the folder still has")
-        // An image the user chose and then moved away is not in the rotation
-        // and must not be counted into it either.
-        T.eq(W.pool(["/w/c.webp"], chosen, "chosen"), ["/w/c.webp"], "one that left the folder is dropped")
-        T.eq(W.slideshowCount(["/w/c.webp"], chosen), 1, "and not counted")
-        T.eq(W.slideshowCount(images, W.emptyState()), 0, "nothing chosen is nothing counted")
-        T.eq(W.poolIsFallback(images, chosen, "chosen"), false, "a choice that has images is not a fallback")
-        T.eq(W.poolIsFallback(images, W.emptyState(), "chosen"), true, "an empty one is, and the UI says so")
-        T.eq(W.poolIsFallback(images, W.emptyState(), "all"), false, "every image is never a fallback")
-
-        // A slideshow list survives a round trip through the file, at
-        // version 1: a bump would discard everyone's favourites.
-        T.eq(W.parseState(JSON.stringify(chosen)).slideshow, ["/w/a.png", "/w/c.webp"], "the list is stored and read back")
-        T.eq(W.parseState(JSON.stringify({ version: 1, screens: {}, favourites: [] })).slideshow, [],
-             "a file written before the list existed reads as an empty one")
-        T.eq(W.parseState(JSON.stringify({ version: 1, screens: {}, favourites: [], slideshow: ["x", "/w/a.png", "/w/a.png"] })).slideshow,
-             ["/w/a.png"], "and one with rubbish in it is filtered and deduplicated")
         const folder = ["/w/alps.jpg", "/w/desert.png", "/w/night.webp", "/w/sea.jpeg"]
         const marks = ["/w/night.webp", "/w/alps.jpg"]
         T.eq(W.displayName("/w/desert color1.png"), "desert color1", "label is the basename without the extension")
@@ -102,9 +69,6 @@ ShellRoot {
         T.eq(W.pickerItems(folder, [], "zzz").length, 0, "a query that matches nothing")
         T.eq(W.pickerItems([], marks, "").length, 0, "an empty folder")
 
-        T.ok(W.hoverSelects(false, false), "a resting grid selects under the pointer")
-        T.ok(!W.hoverSelects(true, false), "a wheel glide does not select what passes the pointer")
-        T.ok(!W.hoverSelects(false, true), "a drag or fling does not either")
         T.eq(W.moveIndex(0, 1, 7, 3), 1, "right moves one on")
         T.eq(W.moveIndex(6, 1, 7, 3), 6, "right stops at the last image")
         T.eq(W.moveIndex(0, -1, 7, 3), 0, "left stops at the first image")
@@ -216,22 +180,6 @@ ShellRoot {
         T.eq(W.filterAfterChange("abstract", chips, ""), "abstract", "nothing awaited leaves the chosen chip alone")
         T.ok(W.offersFilter(chips, "") && W.offersFilter(chips, "abstract") && !W.offersFilter(chips, "gone")
              && !W.offersFilter(null, "nature"), "offersFilter: everything always, a folder only while it is a chip")
-
-        // ---- a rotation that stays inside one folder ----------------------
-
-        const anyState = { favourites: [], slideshow: [], screens: {} }
-        T.eq(W.source("folder"), "folder", "one folder is a source the slideshow knows")
-        T.eq(W.pool(shelf, anyState, "folder", home, "nature"),
-             [inNature, home + "/nature/lake.png"], "and it rotates only through that folder")
-        T.eq(W.pool(shelf, anyState, "folder", home, ""), [flat], "the wallpaper folder itself is a choice too")
-        T.eq(W.poolIsFallback(shelf, anyState, "folder", home, "nature"), false, "a folder with images does not fall back")
-
-        // A folder that has emptied out falls back to everything rather than
-        // showing nothing for a turn - the same rule the other sources have -
-        // and the page says so instead of leaving it to be wondered about.
-        T.eq(W.pool(shelf, anyState, "folder", home, "gone").length, 4, "an empty folder falls back to every image")
-        T.eq(W.poolIsFallback(shelf, anyState, "folder", home, "gone"), true, "and says that is what it did")
-        T.eq(W.poolIsFallback(shelf, anyState, "all", home, ""), false, "everything never falls back")
 
         // The folder: the pictures directory from user-dirs.dirs, so a German
         // system gets ~/Bilder/Desktop rather than a ~/Pictures that is not there.

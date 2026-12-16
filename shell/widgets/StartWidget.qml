@@ -6,10 +6,9 @@ import qs.shell.widgets
 
 // The dock's start button: the fastfetch Saturn (shell/components/
 // SaturnGlyph.qml) in the colours `ff` gives it. A click opens the start menu
-// above it (shell/startmenu), or the launcher (Settings > Dock > Start
-// button, WidgetRegistry.actionOf) - the registry's action, which the pill
-// runs with the button's place, so the panel comes out of it like any panel
-// out of its pill. `icon` stays the launcher's glyph: the registry lists the
+// above it (shell/startmenu) - the registry's action, which the pill runs
+// with the button's place, so the panel comes out of it like any panel out
+// of its pill. `icon` stays the launcher's glyph: the registry lists the
 // type by it (the layout editor's picker did too, until round 26).
 //
 // While its panel is open out of it on this screen the pill keeps the
@@ -27,7 +26,7 @@ WidgetBase {
     readonly property bool bare: PanelStyleService.opacity("dock") < PanelStyleService.minOpacity
 
     readonly property string screenName: instance ? String(instance.screen || "") : ""
-    readonly property bool panelOpen: screenName.length > 0 && PanelService.active === WidgetRegistry.actionOf("start")
+    readonly property bool panelOpen: screenName.length > 0 && PanelService.active === "startMenu"
         && PanelService.screenName === screenName && PanelService.args && PanelService.args.fromDock === true
     // The dock's service only while the dock is on (testing.md pitfall 101).
     readonly property bool keyFocus: screenName.length > 0 && SettingsService.value("dock.enabled") === true

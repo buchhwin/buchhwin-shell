@@ -14,9 +14,7 @@ WidgetBase {
     glyph: PowerService.hasBattery ? batteryGlyph : null
     icon: PowerService.icon
     // Low is PowerService's, the level set in Settings > Power, so the glyph
-    // turns red where the warning comes and nowhere else. Charging is the
-    // green or the accent (Settings > Power > Status colors); low is red in
-    // both.
+    // turns red where the warning comes and nowhere else. Charging is green.
     iconColor: PowerService.charging ? root.successInk
         : PowerService.low ? root.dangerInk : root.glyphInk
     // No battery, no figure: a desktop's power glyph read "0%" (the display

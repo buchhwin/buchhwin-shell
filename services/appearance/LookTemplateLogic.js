@@ -14,7 +14,6 @@ function settingsFor(look) {
         "appearance.digits": template.digits,
         "appearance.labelFont": template.labelFont,
         "appearance.accentInk": template.accentInk,
-        "appearance.statusColors": template.statusColors,
         "appearance.shellRadius": template.shellRadius
     }
 }
@@ -23,8 +22,8 @@ function settingsFor(look) {
 // state, a shipped profile): what the look decided then becomes the
 // settings it is now, once - only where `appearance.digits` is not stored
 // yet, so a value chosen since is never overwritten. The Nothing look's
-// corners were the slider's times 1.25; its accent and status colours the
-// ink. The default look decided nothing the defaults do not say already.
+// corners were the slider's times 1.25; its accent the ink. The default
+// look decided nothing the defaults do not say already.
 function migrate(tree) {
     if (!tree || typeof tree !== "object" || Array.isArray(tree)) return tree
     const appearance = tree.appearance
@@ -35,7 +34,6 @@ function migrate(tree) {
         digits: "dots",
         labelFont: "mono",
         accentInk: true,
-        statusColors: "accent",
         shellRadius: Math.round((isFinite(radius) ? radius : 20) * 1.25)
     })
     return Object.assign({}, tree, { appearance: next })

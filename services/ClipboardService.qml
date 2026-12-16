@@ -73,15 +73,13 @@ Singleton {
         Quickshell.execDetached(["rm", "-rf", "--", thumbDir])
         entries = []
         readyThumbs = ({})
-        // cliphist starts its ids at 1 again.
-        if (ageMarks.length) saveMarks([])
     }
 
     // ---- pinned entries (Ctrl+P in the panel; PinLogic has how) -------------
     // A copy of each pinned entry's content in the state directory, outside
-    // cliphist's rotation, "Clear history" and both ways of forgetting. The
-    // index is read the first time the panel opens (a small JSON file) and
-    // written by the shell alone, so it is not watched.
+    // cliphist's rotation and "Clear history". The index is read the first
+    // time the panel opens (a small JSON file) and written by the shell
+    // alone, so it is not watched.
     readonly property string pinsDir: Paths.stateDir + "/clipboard-pins"
     property var pins: []              // [{ id, image, format, text }], newest first
     // The pins as the panel lists them: marked, and made once per change of
@@ -222,89 +220,13 @@ Singleton {
         }
     }
 
-    // ---- forgetting (both off by default; ClipboardLogic has how) ------------
-    readonly property bool forgetAtLogout: SettingsService.value("clipboard.forgetAtLogout") === true
-    readonly property int maxAgeHours: Logic.maxAgeHours(SettingsService.value("clipboard.maxAgeHours"))
-    readonly property bool expiring: enabled && maxAgeHours > 0
-
-    // The session ends from the shell (SessionService: log out, restart, shut
-    // down). A session that ends otherwise - a crash, the power - is caught
-    // at the next login below.
-    function sessionEnding() { if (forgetAtLogout) wipe() }
-
-    // The first start of the shell in a login (LoginMark). Named after the
-    // database as well, so a nested session's history is its own.
-    property bool loginChecked: false
-    function checkLogin() {
-        if (loginChecked || !SettingsService.loaded) return
-        loginChecked = true
-        loginCheck.check()
-    }
-    LoginMark {
-        id: loginCheck
-        name: "clipboard-" + Qt.md5(root.dbPath)
-        onDecided: first => { if (first && root.forgetAtLogout) root.wipe() }
-    }
-    Connections {
-        target: SettingsService
-        function onLoadedChanged() { root.checkLogin() }
-    }
-    Component.onCompleted: {
-        checkLogin()
-        if (x11Display.length > 0) Hyprland.refreshToplevels()
-    }
-
-    // Entries older than the limit go at each read of the list, which runs
-    // every 30 minutes while the limit is set, besides the panel's own reads.
-    property var ageMarks: []
-    property bool marksRead: false
-    onExpiringChanged: if (expiring) refresh()
-    Timer { interval: 30 * 60000; repeat: true; running: root.expiring; onTriggered: root.refresh() }
-
-    function forgetOld(list) {
-        if (!expiring || !marksRead) return list
-        const ids = list.map(entry => entry.id)
-        const now = Date.now()
-        const maxAge = maxAgeHours * 3600000
-        const marks = Logic.withMark(ageMarks, now, ids.reduce((top, id) => Math.max(top, Number(id)), 0), maxAge)
-        if (JSON.stringify(marks) !== JSON.stringify(ageMarks)) saveMarks(marks)
-        const expired = Logic.expiredIds(ids, marks, now, maxAge)
-        if (!expired.length) return list
-        Quickshell.execDetached(Logic.deleteCommand(dbPath, expired))
-        return list.filter(entry => expired.indexOf(entry.id) < 0)
-    }
-
-    function saveMarks(marks) {
-        ageMarks = marks
-        marksFile.setText(JSON.stringify({ marks: marks }) + "\n")
-    }
-
-    // Ids and times only, but when something was copied is the user's too.
-    FileView {
-        id: marksFile
-        path: Paths.cacheDir + "/clipboard-ages.json"
-        atomicWrites: true
-        printErrors: false
-        onLoaded: {
-            try {
-                const data = JSON.parse(text())
-                root.ageMarks = Array.isArray(data.marks) ? data.marks : []
-            } catch (error) {
-                root.ageMarks = []
-            }
-            root.marksRead = true
-        }
-        onLoadFailed: root.marksRead = true
-        onSaved: Quickshell.execDetached(["chmod", "600", "--", marksFile.path])
-    }
-
     Process {
         id: listProc
         stderr: ErrorLog { label: "ClipboardService.listProc" }
         command: ["cliphist", "-db-path", root.dbPath, "-preview-width", "160", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const list = root.forgetOld(root.parse(text))
+                const list = root.parse(text)
                 root.entries = list.slice(0, 200)
                 root.pruneThumbnails(list)
                 root.loading = false
@@ -465,6 +387,7 @@ Singleton {
         function onRawEvent(event) { if (event.name === "openwindow") x11Look.restart() }
     }
     Timer { id: x11Look; interval: 100; onTriggered: Hyprland.refreshToplevels() }
+    Component.onCompleted: if (x11Display.length > 0) Hyprland.refreshToplevels()
 
     Process {
         stderr: ErrorLog { label: "ClipboardService.x11Bridge" }

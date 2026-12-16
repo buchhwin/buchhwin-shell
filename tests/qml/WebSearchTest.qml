@@ -8,27 +8,17 @@ import "../../services/launcher/WebSearch.js" as W
 ShellRoot {
     Component.onCompleted: {
         T.eq(W.engines.map(entry => entry.value),
-             ["duckduckgo", "google", "startpage", "wikipedia", "custom"], "the engines offered")
-        T.ok(W.engines.every(entry => entry.value === "custom" || entry.url.indexOf("%s") > 0),
-             "every engine but the custom one has a place for the query")
+             ["duckduckgo", "google", "startpage", "wikipedia"], "the engines offered")
+        T.ok(W.engines.every(entry => /^https:\/\//.test(entry.url) && entry.url.indexOf("%s") > 0),
+             "every engine is an https address with a place for the query")
 
-        T.eq(W.searchUrl("cats", "duckduckgo", ""), "https://duckduckgo.com/?q=cats", "a plain query")
-        T.eq(W.searchUrl("a b", "google", ""), "https://www.google.com/search?q=a%20b", "a space is encoded")
-        T.eq(W.searchUrl("c++ & rust", "duckduckgo", ""), "https://duckduckgo.com/?q=c%2B%2B%20%26%20rust",
+        T.eq(W.searchUrl("cats", "duckduckgo"), "https://duckduckgo.com/?q=cats", "a plain query")
+        T.eq(W.searchUrl("a b", "google"), "https://www.google.com/search?q=a%20b", "a space is encoded")
+        T.eq(W.searchUrl("c++ & rust", "duckduckgo"), "https://duckduckgo.com/?q=c%2B%2B%20%26%20rust",
              "characters that would end the query are encoded")
-        T.eq(W.searchUrl("  ", "duckduckgo", ""), "", "nothing to search for")
-        T.eq(W.searchUrl("x", "unknown", ""), "https://duckduckgo.com/?q=x", "an unknown engine falls back to the first")
-
-        T.eq(W.searchUrl("x", "custom", "https://s.example/?q=%s"), "https://s.example/?q=x", "a custom engine")
-        T.eq(W.searchUrl("x", "custom", ""), "", "a custom engine without an address searches nothing")
-        T.eq(W.searchUrl("x", "custom", "https://s.example/"), "", "…and neither does one without %s")
-        T.eq(W.searchUrl("x", "custom", "file:///etc/passwd?q=%s"), "", "only http and https are opened")
-        T.eq(W.searchUrl("x", "custom", "javascript:alert(1)%s"), "", "a script address is refused")
-
-        T.eq(W.customError(""), "", "an empty address is not an error yet")
-        T.ok(W.customError("example.org/?q=%s").length > 0, "an address without a scheme is refused")
-        T.ok(W.customError("https://example.org/").length > 0, "an address without %s is refused")
-        T.eq(W.customError("https://example.org/?q=%s"), "", "a usable address")
+        T.eq(W.searchUrl("  ", "duckduckgo"), "", "nothing to search for")
+        T.eq(W.searchUrl("x", "unknown"), "https://duckduckgo.com/?q=x", "an unknown engine falls back to the first")
+        T.eq(W.searchUrl("x", "custom"), "https://duckduckgo.com/?q=x", "…and so does the custom engine there once was")
 
         // What counts as an address
         T.eq(["example.org", "example.org/path", "sub.example.org:8080/a?b=c", "https://example.org",
@@ -53,9 +43,7 @@ ShellRoot {
 
         T.eq(W.hostOf("https://sub.example.org/a/b"), "sub.example.org", "the host of an address")
         T.eq(W.hostOf("nonsense"), "", "no host")
-        T.eq(W.engineLabel("google", ""), "Google", "the engine's name")
-        T.eq(W.engineLabel("custom", "https://s.example/?q=%s"), "s.example", "a custom engine is named by its host")
-        T.eq(W.engineLabel("custom", ""), "Custom", "…and “Custom” while it has none")
+        T.eq(W.engine("google").label, "Google", "the engine's name")
 
         T.finish("WebSearchTest")
     }

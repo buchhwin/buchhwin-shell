@@ -15,11 +15,10 @@ Item {
     visible: false
     // Seen, not only shown (round 22): Settings is a window now, and it stays
     // "visible" on another workspace or behind other windows - Bluetooth
-    // discovery, Wi-Fi scans and the accounts poll ran for as long as it was
+    // discovery and Wi-Fi scans ran for as long as it was
     // left open there. The window says whether its workspace is on a screen
     // (SettingsPanel.inSight); a window without that says nothing against it.
-    // `wanted` narrows it to a part of the page: Calendar's accounts only
-    // while their section is open.
+    // `wanted` narrows it to a part of the page.
     property bool wanted: true
     readonly property bool active: wanted && QsWindow.window !== null && QsWindow.window.visible
         && QsWindow.window.inSight !== false

@@ -38,7 +38,7 @@ root = sys.argv[1]
 # is the session's (session/bin/xdg-open, first on PATH), which ends in
 # launch-app.sh.
 GUI = ("kdialog kcmshell6 kcmshell5 systemsettings merkuro-calendar merkuro-contact dolphin okular kate kwrite "
-       "gwenview ark kdeconnect-app kdeconnect-sms kdeconnectd swappy satty spectacle pavucontrol pavucontrol-qt "
+       "gwenview ark swappy satty spectacle pavucontrol pavucontrol-qt "
        "nm-connection-editor blueman-manager plasma-discover alacritty konsole foot kitty firefox brave "
        "brave-browser google-chrome-stable chromium chromium-browser kde-open kde-open5 kioclient kioclient5 "
        "gtk-launch").split()
@@ -88,7 +88,7 @@ for path in qml_files():
 # Scripts the shell or its keys run. The launchers themselves end in
 # launch-app.sh; diagnostics, installers and the suite only look a program up.
 skip = {"doctor.sh", "session-check.sh", "test.sh", "smoke-session.sh", "nested-session.sh",
-        "reload-shell.sh", "deploy.sh", "accounts-status.sh"}
+        "reload-shell.sh", "deploy.sh"}
 scripts = os.path.join(root, "scripts")
 for name in sorted(os.listdir(scripts)):
     path = os.path.join(scripts, name)

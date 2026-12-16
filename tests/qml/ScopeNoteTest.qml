@@ -19,7 +19,7 @@ ShellRoot {
             width: parent.width
             SettingsSection { id: machine; width: 600; title: "Lid"; scope: "power" }
             SettingsSection { id: plain; width: 600; title: "Look" }
-            SettingsSection { id: profileOwned; width: 600; title: "Search"; scope: "launcher.searchUrl" }
+            SettingsSection { id: profileOwned; width: 600; title: "Search"; scope: "launcher.searchEngine" }
             SettingsSection { id: explained; width: 600; title: "Low battery"; scope: "power"; hint: "Warnings while running on battery" }
             SettingRow { id: row; width: 600; label: "Speed"; hint: "Pointer speed"; scope: "input.sensitivity" }
             SettingRow { id: blurRow; width: 600; label: "Blur"; scope: "appearance.blurStrength" }
@@ -45,8 +45,7 @@ ShellRoot {
         T.eq(S.note("dock.screens"), "", "the dock's screens are a profile's (round 21)")
         T.eq(S.note("dock.enabled"), "", "the rest of the dock is the profile's, which goes without saying")
         T.eq(S.note("notch.size"), "", "the notch's size step is a profile's (round 22)")
-        T.eq([S.note("display.colorFilterOn"), S.note("display.ddc")], ["", "The same in every profile"],
-             "the colour filter is a profile's (round 22), DDC still the machine's")
+        T.eq(S.note("display.ddc"), "The same in every profile", "DDC is the machine's")
         T.eq([S.note("input.tapToClick"), S.note("input.repeatRate"), S.note("weather.lat")],
              ["The same in every profile", "", "The same in every profile"],
              "the touchpad is the machine's, the keys' repeat a profile's; a group covers its leaves")

@@ -167,20 +167,19 @@ Singleton {
     // Only in the real session: a nested shell's notify-send reaches the
     // host's notification server.
     readonly property bool notifyAllowed: AppearanceService.realSession && Quickshell.env("BUCHHWIN_NESTED") !== "1"
-    readonly property bool portalNotify: SettingsService.value("network.portalNotify") !== false
     property var portalState: ({ notified: {} })
     // The title of the notice that is out, so it can go once the internet
     // is back.
     property string portalNoticeTitle: ""
     readonly property string portalInput: [Portal.connectionKey(current ? current.name : "", wiredConnected),
-                                           Portal.signInNeeded(connectivity, limited), connectivity, portalNotify].join("|")
+                                           Portal.signInNeeded(connectivity, limited), connectivity].join("|")
     onPortalInputChanged: portalCheck.restart()
     Timer { id: portalCheck; interval: 500; onTriggered: root.checkPortal() }
     function checkPortal() {
         const step = Portal.notifyStep(portalState, {
             key: Portal.connectionKey(current ? current.name : "", wiredConnected),
             portal: Portal.signInNeeded(connectivity, limited), full: connectivity === "full",
-            now: Date.now(), enabled: portalNotify && notifyAllowed
+            now: Date.now(), enabled: notifyAllowed
         })
         portalState = step.state
         if (step.dismiss) dismissPortalNotice()

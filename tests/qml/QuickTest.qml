@@ -48,7 +48,7 @@ ShellRoot {
         // ---- the catalogue ---------------------------------------------------
         T.eq(Q.label("wifi"), "Wi-Fi", "a tile has a name")
         T.eq(Q.label("nonsense"), "nonsense", "an unknown type is its own name")
-        T.eq(Q.isKnown("phone"), true, "the phone tile is known")
+        T.eq(Q.isKnown("drives"), true, "the drives tile is known")
         T.eq(Q.isKnown("nonsense"), false, "and nonsense is not")
         T.eq([Q.size("brightness"), Q.size("wifi")], [{ w: 2, h: 2 }, { w: 1, h: 2 }],
              "where a tile starts in the grid: the whole row or half of it")
@@ -85,12 +85,10 @@ ShellRoot {
              "a widget on the panel is kept")
 
         // ---- what the tiles ask of the services ------------------------------
-        T.eq(Q.watches(["wifi", "phone"], true), { phone: true, fingerprint: false },
-             "the phone tile has KDE Connect polled, and no reader is asked without its tile")
-        T.eq(Q.watches(["fingerprint"], true), { phone: false, fingerprint: true }, "the fingerprint tile has the reader read")
-        T.eq(Q.watches(["phone", "fingerprint"], false), { phone: false, fingerprint: false },
-             "nothing while the overview is not shown")
-        T.eq(Q.watches(undefined, true), { phone: false, fingerprint: false }, "no tiles known")
+        T.eq(Q.watches(["wifi"], true), { fingerprint: false }, "no reader is asked without its tile")
+        T.eq(Q.watches(["fingerprint"], true), { fingerprint: true }, "the fingerprint tile has the reader read")
+        T.eq(Q.watches(["fingerprint"], false), { fingerprint: false }, "nothing while the overview is not shown")
+        T.eq(Q.watches(undefined, true), { fingerprint: false }, "no tiles known")
 
         // ---- what a tile draws at its size -----------------------------------
         T.eq(Q.audioParts("small", 3), { tabs: false, device: true }, "a one-column audio tile of three rows has its device")

@@ -33,16 +33,7 @@ ColumnLayout {
     // it (QuickLogic.watches).
     readonly property bool live: visible && (panel ? panel.shown : true)
     readonly property var watched: Quick.watches(LayoutService.quickTypes, live)
-    readonly property bool tracksPhone: watched.phone
     readonly property bool readsFingerprint: watched.fingerprint
-    property bool phoneTracked: false
-    function syncPhone() {
-        if (tracksPhone === phoneTracked) return
-        phoneTracked = tracksPhone
-        if (phoneTracked) KdeConnectService.track()
-        else KdeConnectService.untrack()
-    }
-    onTracksPhoneChanged: syncPhone()
     // The reader and the lid; the service keeps its answer for five minutes.
     onReadsFingerprintChanged: if (readsFingerprint) FingerprintService.peek()
     onLiveChanged: {
@@ -77,12 +68,9 @@ ColumnLayout {
         onTriggered: root.settled = true
     }
     Component.onCompleted: {
-        syncPhone()
         if (readsFingerprint) FingerprintService.peek()
         if (live) settleTimer.restart()
     }
-
-    Component.onDestruction: if (phoneTracked) KdeConnectService.untrack()
 
     function componentFor(type) {
         switch (type) {
@@ -98,10 +86,8 @@ ColumnLayout {
         case "media": return mediaTile
         case "audio": return audioTile
         case "drives": return drivesTile
-        case "phone": return phoneTile
         case "shortcuts": return shortcutsTile
         case "zoom": return zoomTile
-        case "colorFilter": return colorFilterTile
         }
         // Not one of the panel's own tiles: a desktop widget it accepts.
         return WidgetRegistry.isAvailable(type) ? widgetTile : null
@@ -264,24 +250,6 @@ ColumnLayout {
         }
     }
 
-    // The color filter chosen in Settings > Appearance, on and off; the
-    // chevron goes there (ScreenEffectsService).
-    Component {
-        id: colorFilterTile
-        QuickTile {
-            shape: fitClass
-            readonly property bool shown: true
-            icon: "󰌁"
-            title: "Color filter"
-            subtitle: ScreenEffectsService.filterOn ? ScreenEffectsService.filterLabel : ""
-            checked: ScreenEffectsService.filterOn
-            showChevron: true
-            leavesPanel: true
-            onToggled: value => ScreenEffectsService.setFilterOn(value)
-            onDetailsRequested: PanelService.open("settings", { page: "appearance", section: "Color filter" })
-        }
-    }
-
     Component {
         id: dndTile
         QuickTile {
@@ -415,9 +383,9 @@ ColumnLayout {
             Accessible.onPressAction: root.openPage("power")
             FocusRing { active: batteryCard.activeFocus; controlRadius: batteryCard.radius }
             // The sliders' bar beside them, shown only: the level is the
-            // fill, charging its green (or the accent, Settings > Power >
-            // Status colors), low the red. The figure stays - it is what this
-            // tile is for; without a battery the plug and what powers it.
+            // fill, charging its green, low the red. The figure stays - it is
+            // what this tile is for; without a battery the plug and what
+            // powers it.
             RowLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -433,7 +401,7 @@ ColumnLayout {
                     level: PowerService.percent / 100
                     // The charge limit as a tick (round 24).
                     mark: PowerService.chargeLimit.active ? PowerService.chargeLimit.end / 100 : -1
-                    fillColor: PowerService.charging ? Colors.positiveFill
+                    fillColor: PowerService.charging ? Colors.success
                         : PowerService.low ? Colors.danger : Colors.accentFill
                 }
                 ShellIcon {
@@ -548,85 +516,6 @@ ColumnLayout {
                     visible: !drivesRow.tight
                     enabledState: drivesRow.single !== null && !DrivesService.isBusy(drivesRow.single)
                     onClicked: { DrivesService.eject(drivesRow.single); root.openPage("drives") }
-                }
-                ShellIcon { glyph: Icons.forward; size: Metrics.iconXs; color: Colors.mutedText }
-            }
-        }
-    }
-
-    Component {
-        id: phoneTile
-        ShellCard {
-            readonly property bool shown: KdeConnectService.phone !== null
-            implicitHeight: phoneRow.implicitHeight + Metrics.spaceMd * 2
-            id: phoneCard
-            interactive: true
-            hovered: phoneMouse.containsMouse
-            pressed: phoneMouse.pressed && phoneMouse.containsMouse
-            function activate() { PanelService.open("settings", { page: "kdeConnect" }) }
-            MouseArea {
-                id: phoneMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: phoneCard.activate()
-            }
-            // One stop for the keys, as on the battery tile; Ring is on the
-            // page it opens too.
-            property bool focusOnTab: false
-            activeFocusOnTab: focusOnTab
-            Keys.onReturnPressed: phoneCard.activate()
-            Keys.onEnterPressed: phoneCard.activate()
-            Keys.onSpacePressed: phoneCard.activate()
-            Accessible.role: Accessible.Button
-            Accessible.name: KdeConnectService.phone ? KdeConnectService.phone.name : "Phone"
-            Accessible.onPressAction: phoneCard.activate()
-            FocusRing { active: phoneCard.activeFocus; controlRadius: phoneCard.radius }
-            RowLayout {
-                id: phoneRow
-                // Centred in the cell, not stretched across it: a layout that
-                // fills its cell hands every spare pixel to whichever child is
-                // itself a layout, which pinned the text to the top of a tall
-                // tile and left a growing band under it. A cell too short
-                // overflows instead, and TileSlot clips it.
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Metrics.spaceMd
-                anchors.rightMargin: Metrics.spaceMd
-                spacing: Metrics.spaceMd
-                // The same rule as the drives tile above it.
-                readonly property bool tight: gridH <= 1
-                readonly property var phone: KdeConnectService.phone
-                // The switch tiles' circle, quiet: nothing here is on or off.
-                Rectangle {
-                    Layout.preferredWidth: phoneRow.tight ? Metrics.controlHeightSm - Metrics.spaceXs : Metrics.tileCircle
-                    Layout.preferredHeight: Layout.preferredWidth
-                    radius: width / 2
-                    color: Colors.surface2
-                    ShellIcon {
-                        anchors.centerIn: parent
-                        glyph: phoneRow.phone ? KdeConnectService.deviceIcon(phoneRow.phone) : "󰄜"
-                        size: Metrics.iconMd
-                        color: Colors.text
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    ShellText { Layout.fillWidth: true; text: phoneRow.phone ? phoneRow.phone.name : "Phone"; font.weight: Typography.semibold }
-                    ShellText {
-                        Layout.fillWidth: true
-                        visible: !phoneRow.tight
-                        text: phoneRow.phone ? KdeConnectService.detailText(phoneRow.phone) : ""
-                        role: "small"; muted: true
-                    }
-                }
-                ShellButton {
-                    focusOnTab: false
-                    icon: "󰂞"; text: "Ring"; compact: true; variant: "ghost"
-                    visible: !phoneRow.tight
-                    onClicked: KdeConnectService.run("ring", phoneRow.phone)
                 }
                 ShellIcon { glyph: Icons.forward; size: Metrics.iconXs; color: Colors.mutedText }
             }

@@ -34,15 +34,12 @@ ShellRoot {
         T.eq([D.optionValue("opacity", "0.5"), D.optionValue("opacity", "-1"), D.optionValue("opacity", "1.5"), D.optionValue("opacity", "")],
              [0.5, -1, null, null], "the dock's own opacity, or -1 for the panels'")
         T.eq(D.optionValue("enabled", "true"), true, "a switch on")
-        T.eq(D.optionValue("magnification", "false"), false, "and off")
+        T.eq(D.optionValue("previews", "false"), false, "and off")
         T.eq(D.optionValue("showRunning", "yes"), null, "only true and false")
         T.eq(D.optionValue("screens", "DP-8,HDMI-A-1"), "DP-8,HDMI-A-1", "screens by output name")
         T.eq(D.optionValue("screens", ""), "", "no screens named: every screen")
         T.eq(D.optionValue("screens", "a b"), null, "no spaces in output names")
         T.eq(D.optionValue("nonsense", "1"), null, "an unknown key")
-        T.eq(D.optionValue("startOpens", "launcher"), "launcher", "the start button opens the launcher")
-        T.eq(D.optionValue("startOpens", "startMenu"), "startMenu", "or the start menu")
-        T.eq(D.optionValue("startOpens", "dashboard"), null, "nothing else")
 
         // ---- which app a window belongs to -------------------------------------------
         // The match resolve() makes against a pin: the window's class against
@@ -249,14 +246,14 @@ ShellRoot {
         const portrait = D.appsRoom(1270, 6, 12, [{ apps: true, beside: 80 }, { apps: false, length: 0 }, { apps: false, length: 300 }])
         T.eq(portrait, 1270 - 12 - 80 - 300 - 12, "less the start button beside them, the right zone and one gap")
         const fitted = D.fit(24, 40, 6, portrait, 0)
-        T.ok(fitted < 40 && D.layout(24, fitted, 6, null, 0, -1, 0).length <= portrait,
+        T.ok(fitted < 40 && D.layout(24, fitted, 6, 0, -1, 0).length <= portrait,
              "24 apps fit beside the status zone (" + fitted + " px)")
         T.eq(D.appsRoom(1920, 6, 12, [{ apps: false, length: 100 }, { apps: false, length: 0 }, { apps: false, length: 0 }]), -1,
              "no apps zone: no room to fit")
         T.eq(D.appsRoom(100, 6, 12, [{ apps: true, beside: 400 }]), 0, "never below nothing")
-        const lay = D.layout(3, 48, 8, [1, 1, 1], 0, -1, 0)
+        const lay = D.layout(3, 48, 8, 0, -1, 0)
         T.eq([lay.offsets, lay.length], [[0, 56, 112], 160], "layout: offsets and length")
-        T.eq(D.layout(3, 48, 8, null, 4, 2, 10).offsets, [4, 60, 126], "a separator's room before the first running app")
+        T.eq(D.layout(3, 48, 8, 4, 2, 10).offsets, [4, 60, 126], "a separator's room before the first running app")
         T.eq(D.globalRect({ x: 10, y: 40, width: 100, height: 60 }, { x: 1920, y: 0, width: 1920, height: 1200 }, { bottom: 30 }, 108, "bottom"),
              { x: 1930, y: 1200 - 30 - 108 + 40, width: 100, height: 60 }, "bottom: lifted by a bar under it, on its screen")
         T.eq(D.globalRect({ x: 8, y: 300, width: 60, height: 100 }, { x: 0, y: 0, width: 1920, height: 1200 }, { top: 40 }, 108, "left"),
@@ -266,17 +263,6 @@ ShellRoot {
              { x: 4847, y: 1200 - 104 + 40, width: 228, height: 60 }, "a fit surface: its body moved by where the compositor centred it")
 
         // ---- a fit surface's length (round 22) -------------------------------------------
-        const peakGrowth = D.magnifyGrowth(48, 1.5, 2.5)
-        T.eq(peakGrowth, 144, "magnified: half an icon more for each of six within the reach")
-        let most = 0
-        const restCentres = [24, 80, 136, 192, 248, 304, 360, 416, 472]
-        for (let pointer = 0; pointer <= 500; pointer += 2) {
-            const grown = D.layout(9, 48, 8, D.magnify(pointer, restCentres, 1.5, 48 * 2.5), 0, -1, 0).length
-                - D.layout(9, 48, 8, null, 0, -1, 0).length
-            most = Math.max(most, grown)
-        }
-        T.ok(most > 0 && most <= peakGrowth, "never more than the bound, wherever the pointer is (" + most + " px)")
-        T.eq(D.magnifyGrowth(48, 1, 2.5), 0, "no magnification: no growth")
         T.eq(D.surfaceLength(500, 0, 1920, 256, false, 0), 512, "first: the need in whole steps")
         T.eq(D.surfaceLength(500, 512, 1920, 256, false, 256), 512, "it fits: kept")
         T.eq(D.surfaceLength(530, 512, 1920, 256, false, 0), 768, "longer at once, while hidden to the step")
@@ -289,14 +275,6 @@ ShellRoot {
         T.eq(D.surfaceLength(500, 512, 1365, 256, false, 0), 513, "a length of the wrong parity is set again")
         T.eq(D.surfaceLength(500, 1920, 1500, 256, false, 0), 512, "longer than the room (a bar on a side): set again")
         T.eq(D.surfaceLength(0, 0, 1920, 256, false, 0), 0, "nothing to show: nothing asked (the window keeps one pixel)")
-
-        // ---- magnification -------------------------------------------------------------
-        const scales = D.magnify(110, [30, 70, 110, 150, 190], 1.6, 70)
-        T.near(scales[2], 1.6, "the icon under the pointer at the peak", 0.001)
-        T.ok(scales[1] > 1 && scales[1] < 1.6 && Math.abs(scales[1] - scales[3]) < 0.001, "its neighbours less, the same each side")
-        T.near(scales[0], 1, "outside the reach: rest", 0.001)
-        T.eq(D.magnify(-1, [10, 20], 1.6, 96), [1, 1], "the pointer away: all at rest")
-        T.eq(D.magnify(10, [10], 1, 96), [1], "no magnification at 1")
 
         // ---- the key ---------------------------------------------------------------------
         T.eq(D.keyAction({ enabled: false, target: "A" }), "on", "an off dock is switched on")

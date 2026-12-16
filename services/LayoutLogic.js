@@ -1008,7 +1008,7 @@ function dockHasType(dock, type) {
 // Dock presets (config/dock-presets/*.json): its options in settings.json
 // (dock.*) and its layout here, applied together as one step.
 // The shape (floating or attached) too: a preset is how the dock looks.
-const DOCK_PRESET_OPTIONS = ["visibility", "position", "span", "shape", "iconSize", "margin", "showRunning", "magnification", "activeClick"]
+const DOCK_PRESET_OPTIONS = ["visibility", "position", "span", "shape", "iconSize", "margin", "showRunning", "activeClick"]
 
 // How long a preset's description may be. The picker wraps it under the
 // name, so this only keeps a hand-edited file from filling the card.

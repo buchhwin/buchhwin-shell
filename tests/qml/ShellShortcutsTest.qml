@@ -14,7 +14,7 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 74, "49 shell actions, 2 x 9 workspace keys and 7 swipes")
+        T.eq(S.names().length, 72, "47 shell actions, 2 x 9 workspace keys and 7 swipes")
         // The start menu's key (Super+Space) acts only with the taskbar's
         // start button; that action is the one Settings > Shortcuts offers for
         // a key of one's own, not IPC's toggle, which works without a dock.
@@ -29,9 +29,8 @@ ShellRoot {
         T.ok(S.names().indexOf("gestures.run.closePanel") >= 0, "the swipes")
         T.ok(S.names().indexOf("power.lidClosed") < 0, "the lid switches stay on exec")
         T.eq(S.names().filter((name, i, all) => all.indexOf(name) !== i), [], "no name twice")
-        T.eq([S.runsOn("audio.talk", true), S.runsOn("audio.talk", false), S.holds("audio.talk"), S.holds("audio.micMute"),
-              S.runsOn("osd.capsLock", true), S.runsOn("osd.capsLock", false)], [true, true, true, false, false, true],
-             "push to talk on both edges, Caps Lock on the release")
+        T.eq([S.runsOn("audio.talk", true), S.runsOn("audio.talk", false), S.holds("audio.talk"), S.holds("audio.micMute")],
+             [true, true, true, false], "push to talk on both edges")
         T.finish("ShellShortcutsTest")
     }
 }

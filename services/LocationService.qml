@@ -23,18 +23,16 @@ Singleton {
     property string error: ""
 
     // By IP: on request (Settings > Weather, the welcome tour's "Find my
-    // place"), and by itself when weather.autoLocate is on and no place is set
-    // yet - never over one the user chose, and never in a nested test
-    // session, which must not reach the network for this. ipinfo.io sees the
-    // address it is asked from, so asking it is the user's choice.
+    // place"), and by itself while no place is set - never over one the user
+    // chose, and never in a nested test session, which must not reach the
+    // network for this. ipinfo.io sees the address it is asked from.
     //
     // Only once the network is up: the session starts before the Wi-Fi is
     // connected, and a request at that moment failed and was never repeated.
     // A failed automatic try is repeated when the network comes back, a few
     // times at most; a successful one is the last.
-    readonly property bool autoLocate: SettingsService.value("weather.autoLocate")
     readonly property bool nested: Quickshell.env("BUCHHWIN_NESTED") === "1"
-    readonly property bool wantsAutoLocate: SettingsService.loaded && autoLocate && !nested
+    readonly property bool wantsAutoLocate: SettingsService.loaded && !nested
         && WeatherService.enabled && !WeatherService.hasLocation && NetworkService.connected
     readonly property int autoLocateLimit: 3
     property int autoLocateTries: 0

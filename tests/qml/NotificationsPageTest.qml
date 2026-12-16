@@ -54,12 +54,12 @@ ShellRoot {
         onTriggered: {
             T.ok(loader.item !== null, "the page loads")
             const words = texts()
-            for (const label of ["Mute automatically", "Not muted in fullscreen", "Play a sound",
+            for (const label of ["Mute automatically", "Play a sound",
                                  "Keep notifications across restarts"])
                 T.ok(words.indexOf(label) >= 0, "the page has \"" + label + "\"")
-            T.eq([SettingsService.value("notifications.suppressSharing"), SettingsService.value("notifications.fullscreenExceptions"),
-                  SettingsService.value("notifications.sounds"), SettingsService.value("notifications.keepHistory")],
-                 [true, "Wfica", false, false], "the fixes on, sounds and the kept history off")
+            T.eq([SettingsService.value("notifications.suppressSharing"), SettingsService.value("notifications.sounds"),
+                  SettingsService.value("notifications.keepHistory")],
+                 [true, false, false], "the fix on, sounds and the kept history off")
             // One row of chips for the three mutings (round 23), each its own key.
             const chips = walk(loader.item, item => item.toString().indexOf("ChipButton") >= 0
                                && ["Fullscreen", "Games", "Screen sharing"].indexOf(item.title) >= 0, [])
@@ -68,10 +68,8 @@ ShellRoot {
             chips[1].clicked()
             T.eq([SettingsService.value("notifications.suppressFullscreen"), SettingsService.value("notifications.suppressGames"),
                   SettingsService.value("notifications.suppressSharing")], [true, false, true], "a chip turns its own key off")
-            const fields = walk(loader.item, item => item.storedText !== undefined && item.commit !== undefined, [])
-            T.eq(fields.length, 1, "one text field: the fullscreen exceptions")
-            fields[0].commit(" Wfica ,  mpv")
-            T.eq(SettingsService.value("notifications.fullscreenExceptions"), "Wfica, mpv", "written tidied")
+            T.eq(walk(loader.item, item => item.storedText !== undefined && item.commit !== undefined, []).length, 0,
+                 "no text field: Citrix's fullscreen desktop is never muted, without a list to keep")
             T.eq(SettingsService.set("notifications.keepHistory", true), true, "the kept history is a setting")
             T.eq(SettingsService.set("notifications.sounds", true), true, "and the sounds")
             T.finish("NotificationsPageTest")

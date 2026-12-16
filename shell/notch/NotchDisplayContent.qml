@@ -54,8 +54,8 @@ Item {
 
     // A level's value with no title is a reading ("40%"), drawn in the look's
     // digits: under dots the notch went from a dot clock to an Inter figure
-    // on every volume key (round 22). Only a level's: a message ("Caps Lock
-    // on", an output's name) comes without one and stays the words below,
+    // on every volume key (round 22). Only a level's: a message ("All
+    // microphones muted", a mode's name) comes without one and stays the words below,
     // with their width cap and elide (round 23: it was a dot-font sentence
     // that widened the notch by the whole name). A level's words ("Muted", the
     // keyboard light's "Low") are the font too - DigitText decides that.

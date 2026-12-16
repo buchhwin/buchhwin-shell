@@ -182,18 +182,12 @@ Singleton {
         // Text out of a picture of it: a Citrix session, a scanned page, a
         // dialog that will not let its text be selected (tesseract).
         { title: "Copy text from the screen", keywords: "ocr text recognition copy screen region tesseract texterkennung text kopieren bildschirm bereich", icon: "󱄽", run: () => root.screenshot(["text"]) },
-        // The screen zoom and the color filters (ScreenEffectsService), keep
+        // The screen zoom (ScreenEffectsService), keep
         // on top, the drop-down terminal, the keyboard passthrough and the
         // Citrix session over the desk's screens (HyprlandService).
         { title: "Zoom in", keywords: "zoom magnifier magnify bigger larger lupe vergrößern größer", icon: "󰍋", run: () => ScreenEffectsService.zoomBy(1) },
         { title: "Zoom out", keywords: "zoom magnifier smaller lupe verkleinern kleiner", icon: "󰍊", run: () => ScreenEffectsService.zoomBy(-1) },
         { title: "Zoom: off", keywords: "zoom magnifier reset 100 lupe zurücksetzen aus", icon: "󰍊", run: () => ScreenEffectsService.resetZoom() },
-        { title: "Color filter: on", keywords: "color filter colour grayscale colorblind farbfilter graustufen farbenblind an", icon: "󰌁", run: () => ScreenEffectsService.setFilterOn(true) },
-        { title: "Color filter: off", keywords: "color filter colour grayscale colorblind farbfilter graustufen farbenblind aus", icon: "󰌁", run: () => ScreenEffectsService.setFilterOn(false) },
-        { title: "Color filter: grayscale", keywords: "color filter colour grayscale greyscale black white focus farbfilter graustufen schwarz weiß", icon: "󰌁", run: () => ScreenEffectsService.setFilter("grayscale") },
-        { title: "Color filter: red-green", keywords: "color filter colorblind deuteranopia protanopia red green farbfilter farbenblind rot grün", icon: "󰌁", run: () => ScreenEffectsService.setFilter("deuteranopia") },
-        { title: "Color filter: blue-yellow", keywords: "color filter colorblind tritanopia blue yellow farbfilter farbenblind blau gelb", icon: "󰌁", run: () => ScreenEffectsService.setFilter("tritanopia") },
-        { title: "Color filter: inverted", keywords: "color filter invert inverted negative farbfilter invertiert umkehren", icon: "󰌁", run: () => ScreenEffectsService.setFilter("invert") },
         { title: "Keep window on top", keywords: "keep on top always above pin float window immer im vordergrund anheften fenster", icon: Icons.keepOnTop, run: () => { PanelService.close(); HyprlandService.keepOnTop("") } },
         { title: "Drop-down terminal", keywords: "terminal dropdown drop down quake yakuake guake scratchpad alacritty konsole", icon: "󰆍", run: () => { PanelService.close(); HyprlandService.toggleDropdown() } },
         { title: "Keys to the window", keywords: "keyboard passthrough citrix remote desktop vm virtual machine windows key tastatur durchreichen fernzugriff", icon: "󰌌", run: () => { PanelService.close(); HyprlandService.setPassthrough(true) } },
@@ -392,8 +386,7 @@ Singleton {
     // The address goes to the session's default browser through
     // launch-default.sh, so the launcher opens what the rest of the shell does.
     readonly property string searchEngine: SettingsService.value("launcher.searchEngine")
-    readonly property string searchTemplate: SettingsService.value("launcher.searchUrl")
-    readonly property string searchLabel: Web.engineLabel(searchEngine, searchTemplate)
+    readonly property string searchLabel: Web.engine(searchEngine).label
 
     function openUrl(url) {
         if (!url.length) return
@@ -401,7 +394,7 @@ Singleton {
     }
 
     function webResult(query) {
-        const url = Web.searchUrl(query, searchEngine, searchTemplate)
+        const url = Web.searchUrl(query, searchEngine)
         if (!url.length) return null
         return { kind: "web", key: "web:search", title: "Search for “" + query.trim() + "”", subtitle: searchLabel, icon: "󰖟",
                  run: () => root.openUrl(url) }

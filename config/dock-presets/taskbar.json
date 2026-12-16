@@ -10,7 +10,6 @@
     "iconSize": 40,
     "margin": 0,
     "showRunning": true,
-    "magnification": false,
     "activeClick": "minimize"
   },
   "layout": {

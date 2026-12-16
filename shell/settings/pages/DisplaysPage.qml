@@ -481,24 +481,6 @@ ColumnLayout {
             // Xft.dpi, which only X11 applications read.
             hint: "They draw in real pixels instead. An app that ignores X11's scale comes up a third smaller and needs GDK_SCALE or QT_SCALE_FACTOR in its launcher. For apps started afterwards."
         }
-        // X11 has one DPI for all its screens, so this is one number. "Auto"
-        // is the largest screen's scale; the others are for a session that is
-        // mostly one remote desktop and reads better a step larger than the
-        // screen itself. An X11 window on a screen at 1 is that much too
-        // large either way - the trade the switch above makes.
-        SettingRow {
-            Layout.fillWidth: true
-            visible: SettingsService.xwaylandSharp
-            label: "X11 scale"
-            hint: "What X11 is told its screen runs at. Auto follows the largest screen; a step larger makes a remote desktop easier to read. Applications started afterwards pick it up, a Citrix session on its next connection."
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: String(SettingsService.x11ScaleSetting)
-                options: [{ value: "0", label: "Auto" }, { value: "1.25", label: "125%" }, { value: "1.5", label: "150%" },
-                          { value: "1.75", label: "175%" }, { value: "2", label: "200%" }]
-                onSelected: value => SettingsService.set("display.x11Scale", Number(value))
-            }
-        }
     }
 
     // The external screens' own brightness (DDC/CI, BrightnessService): on
@@ -517,21 +499,4 @@ ColumnLayout {
             hint: "Over DDC/CI, with ddcutil: a slider for each display that answers, and the brightness keys act on the display with the focus"
         }
     }
-
-    // Direct scanout (round 22): the compositor hands a fullscreen window's
-    // picture to the screen as it is. Off by default - only the real screens
-    // can show whether an app flickers with it.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Fullscreen"
-        scope: "display.directScanout"
-
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "display.directScanout"
-            label: "Direct scanout"
-            hint: "A fullscreen window goes to the screen without being composed: less graphics work for a fullscreen video or remote desktop. Turn it off again if a fullscreen app flickers or stays black"
-        }
-    }
-
 }

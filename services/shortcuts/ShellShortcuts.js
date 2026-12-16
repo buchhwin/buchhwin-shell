@@ -19,11 +19,11 @@ var ACTIONS = [
     "colorPicker pick", "switcher next", "switcher previous", "switcher confirm",
     "clipboard toggle", "emoji toggle",
     "kbdBacklight up", "kbdBacklight down", "kbdBacklight toggle", "brightness up", "brightness down",
-    "audio up", "audio down", "audio mute", "audio micMute", "audio talk", "osd capsLock",
+    "audio up", "audio down", "audio mute", "audio micMute", "audio talk",
     "dock toggle", "startMenu toggle", "startMenu key", "displays toggleSwitcher", "displays key",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
-    "zoom increase", "zoom decrease", "zoom reset", "colorFilter toggle",
+    "zoom increase", "zoom decrease", "zoom reset",
     "window keepOnTop", "window toggleFloating", "window minimize", "window restore", "dropdown toggle",
     "notch bar"
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces switchTo " + n))
@@ -46,7 +46,7 @@ var GESTURES = Gestures.actions.filter(action => Gestures.shellAction(action.val
 
 // The shortcuts that act when the key is let go (`release = true` in the
 // bind): Hyprland sends "released" for them, and "pressed" for the rest.
-var ON_RELEASE = ["switcher confirm", "osd capsLock"]
+var ON_RELEASE = ["switcher confirm"]
 
 // The shortcuts that act on both edges of their key - push to talk, on
 // while held: the press and the release each run the action, with `true` or

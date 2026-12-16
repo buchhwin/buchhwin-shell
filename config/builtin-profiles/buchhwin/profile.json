@@ -18,32 +18,6 @@
         ]
       },
       {
-        "id": "quick-2",
-        "items": [
-          {
-            "type": "bluetooth",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "quick-3",
-        "items": [
-          {
-            "type": "vpn",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
         "id": "quick-4",
         "items": [
           {
@@ -57,10 +31,10 @@
         ]
       },
       {
-        "id": "quick-7",
+        "id": "quick-2",
         "items": [
           {
-            "type": "brightness",
+            "type": "bluetooth",
             "display": "full",
             "size": "small",
             "w": 1,
@@ -83,36 +57,36 @@
         ]
       },
       {
-        "id": "quick-9",
-        "items": [
-          {
-            "type": "media",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
         "id": "quick-10",
         "items": [
           {
             "type": "audio",
             "display": "full",
             "size": "small",
-            "w": 1,
+            "w": 2,
             "h": 2,
             "options": {}
           }
         ]
       },
       {
-        "id": "quick-11",
+        "id": "quick-7",
         "items": [
           {
-            "type": "drives",
+            "type": "brightness",
+            "display": "full",
+            "size": "small",
+            "w": 2,
+            "h": 2,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "quick-9",
+        "items": [
+          {
+            "type": "media",
             "display": "full",
             "size": "small",
             "w": 2,
@@ -125,19 +99,6 @@
   },
   "dashboard": {
     "dashboard": [
-      {
-        "id": "dashboard-1",
-        "items": [
-          {
-            "type": "clock",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
       {
         "id": "dashboard-3",
         "items": [
@@ -152,14 +113,27 @@
         ]
       },
       {
-        "id": "dashboard-4",
+        "id": "dashboard-3-3",
+        "items": [
+          {
+            "type": "notes",
+            "display": "full",
+            "size": "small",
+            "w": 1,
+            "h": 3,
+            "options": {}
+          }
+        ]
+      },
+      {
+        "id": "dashboard-3-2",
         "items": [
           {
             "type": "events",
             "display": "full",
             "size": "small",
             "w": 1,
-            "h": 3,
+            "h": 2,
             "options": {}
           }
         ]
@@ -169,52 +143,13 @@
   "notch": {
     "collapsed": [
       {
-        "id": "notch-workspace-1",
-        "items": [
-          {
-            "type": "workspace",
-            "display": "full",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-clock-2",
+        "id": "notch-clock-1",
         "items": [
           {
             "type": "clock",
             "display": "full",
             "size": "small",
             "w": 2,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-network-3",
-        "items": [
-          {
-            "type": "network",
-            "display": "icon",
-            "size": "small",
-            "w": 1,
-            "h": 2,
-            "options": {}
-          }
-        ]
-      },
-      {
-        "id": "notch-battery-4",
-        "items": [
-          {
-            "type": "battery",
-            "display": "icon",
-            "size": "small",
-            "w": 1,
             "h": 2,
             "options": {}
           }
@@ -257,9 +192,9 @@
       "theme": "dark",
       "look": "default",
       "iconTheme": "",
-      "fontFamily": "Inter Variable",
+      "fontFamily": "Inter Medium",
       "monoFontFamily": "JetBrains Mono",
-      "accent": "#e25a50",
+      "accent": "#5095e2",
       "animationMode": "full",
       "fontScale": 1,
       "cursorTheme": "macOS",
@@ -268,14 +203,12 @@
       "accentInk": false,
       "digits": "text",
       "labelFont": "interface",
-      "batteryNumber": false,
-      "blurWindowsBehind": true,
-      "statusColors": "status",
-      "panelOpacity": 0.75,
+      "batteryNumber": true,
+      "panelOpacity": 1,
       "panelScrim": true,
       "panelColor": "#000000",
       "blurStrength": 0.5,
-      "animationPreset": "snappy",
+      "animationPreset": "balanced",
       "windowAnimation": "gnomed",
       "workspaceAnimation": "slide",
       "windowRadius": 16,
@@ -284,35 +217,32 @@
       "borderEnabled": false,
       "borderSize": 1,
       "gapsIn": 4,
-      "gapsOut": 12,
+      "gapsOut": 8,
       "locale": "en_GB",
-      "clockFormat": "24",
+      "clockFormat": "locale",
       "autoTheme": "clock"
     },
     "desktop": {
       "clockIndicators": true,
       "hotCorner": true,
-      "osd": true,
-      "quickWidth": 0,
-      "quickHeight": 0,
-      "dashboardWidth": 0,
-      "dashboardHeight": 0
+      "osd": true
     },
     "notch": {
       "reserve": true,
       "fullscreen": "hide",
       "visibility": "always",
       "hoverMode": "click",
-      "openDelay": 120,
-      "closeDelay": 350,
+      "openDelay": 150,
+      "closeDelay": 400,
       "middleAction": "none",
+      "hiddenPages": "",
       "panelOrigin": "notch",
       "accentGlyphs": "all",
       "rightAction": "none",
-      "bodyRadius": 12,
-      "size": "large",
-      "bodyPadding": 19,
-      "shape": "notch",
+      "bodyRadius": 11,
+      "size": "default",
+      "bodyPadding": 16,
+      "shape": "pill",
       "dockDuplicates": "keep"
     },
     "workspaces": {
@@ -320,30 +250,19 @@
       "style": "bars",
       "count": 5,
       "perMonitor": true,
-      "keepEmpty": true
+      "keepEmpty": false
     },
     "wallpaper": {
       "path": "",
       "folder": "",
       "slideshow": false,
-      "intervalMinutes": 15,
-      "order": "sequential",
-      "pickerStyle": "strip",
-      "slideshowSource": "all",
-      "slideshowFolder": ""
-    },
-    "login": {
-      "wallpaper": "",
-      "blur": true,
-      "accent": "shell",
-      "font": "shell"
+      "intervalMinutes": 15
     },
     "notifications": {
-      "popupTimeoutMs": 4000,
+      "popupTimeoutMs": 6000,
       "suppressFullscreen": true,
       "suppressGames": true,
       "suppressSharing": true,
-      "fullscreenExceptions": "Wfica",
       "sounds": false
     },
     "emoji": {
@@ -352,15 +271,10 @@
     "timer": {
       "sound": true
     },
-    "display": {
-      "colorFilter": "grayscale",
-      "colorFilterOn": false
-    },
     "launcher": {
       "fileSearch": true,
       "searchEngine": "duckduckgo",
-      "searchUrl": "",
-      "pinned": "Alacritty,org.kde.dolphin,com.microsoft.VSCode",
+      "pinned": "",
       "windows": true,
       "codeFolders": true,
       "recentFiles": true,
@@ -369,7 +283,7 @@
     },
     "dock": {
       "enabled": true,
-      "opacity": -1,
+      "opacity": 0.6,
       "visibility": "hidden",
       "position": "bottom",
       "span": "fit",
@@ -377,29 +291,16 @@
       "iconSize": 48,
       "margin": 8,
       "showRunning": true,
-      "magnification": false,
-      "startOpens": "startMenu",
       "runningOn": "all",
       "activeClick": "cycle",
-      "badges": false,
-      "previews": false,
-      "wheelVolume": true
+      "previews": true
     },
     "lock": {
       "showStatus": false,
-      "showPowerButtons": false
-    },
-    "network": {
-      "portalNotify": true
+      "showPowerButtons": true
     },
     "bluetooth": {
       "batteryWarning": true
-    },
-    "toasts": {
-      "output": false,
-      "charger": false,
-      "vpn": false,
-      "capsLock": false
     },
     "weather": {
       "enabled": true,
@@ -419,8 +320,7 @@
       "fourUp": "none",
       "fourDown": "none",
       "pinchIn": "launcher",
-      "pinchOut": "none",
-      "naturalSwipe": true
+      "pinchOut": "none"
     },
     "nightLight": {
       "mode": "off",
@@ -430,8 +330,7 @@
       "end": "07:00"
     },
     "calendar": {
-      "enabled": true,
-      "hintMinutes": 15
+      "enabled": true
     }
   },
   "defaultApps": {

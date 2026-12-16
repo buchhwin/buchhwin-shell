@@ -153,7 +153,7 @@ ColumnLayout {
             }
             function pointAt(index) {
                 // A row gliding under a resting pointer is "entered" too:
-                // only a still list selects (WallpaperLogic.hoverSelects).
+                // only a still list selects.
                 if (feel.scrolling || list.moving || simple.launcher.selectedIndex === index) return
                 pointerSelects = true
                 simple.launcher.selectedIndex = index

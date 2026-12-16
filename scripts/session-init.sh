@@ -236,43 +236,41 @@ wallet_step() {
 }
 wallet_step
 
-# Standard XDG autostart (entries matching XDG_CURRENT_DESKTOP, e.g. KDE
-# Connect, calendar reminders) unless turned off in Settings > Apps.
-if ! command -v jq >/dev/null 2>&1 || [[ ! -r $settings ]] || [[ $(jq -r '.autostart.system' "$settings" 2>/dev/null || echo true) != false ]]; then
-  # Entries that are useless here (scripts/lib/autostart-skip.sh) are kept
-  # out of this session. install/install.sh links a drop-in for each
-  # (systemd/autostart-skip.conf: a condition on XDG_CURRENT_DESKTOP, so the
-  # unit is skipped here and runs in Plasma), which needs nothing at login.
-  # Without it the units are masked for this user manager run only, and the
-  # session launcher unmasks them at logout - but a mask makes the user
-  # manager reload (306 ms on 19.10., before any autostart app could start),
-  # so only entries this system has are masked: three of the four names were
-  # masked on Arch for entries that do not exist there.
-  # shellcheck source=lib/autostart-skip.sh
-  source "$project_dir/scripts/lib/autostart-skip.sh"
-  mapfile -t listed_units < <(autostart_skip_units)
-  autostart_dirs=("${XDG_CONFIG_HOME:-$HOME/.config}")
-  IFS=: read -r -a config_dirs <<<"${XDG_CONFIG_DIRS:-/etc/xdg}"
-  autostart_dirs+=("${config_dirs[@]}")
-  skipped_units=()
-  for index in "${!BUCHHWIN_AUTOSTART_SKIP[@]}"; do
-    unit=${listed_units[index]:-}
-    [[ -n $unit ]] || continue
-    [[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$unit.d/buchhwin-shell.conf ]] && continue
-    for dir in "${autostart_dirs[@]}"; do
-      if [[ -n $dir && -e $dir/autostart/${BUCHHWIN_AUTOSTART_SKIP[index]}.desktop ]]; then
-        skipped_units+=("$unit")
-        break
-      fi
-    done
+# Standard XDG autostart (entries matching XDG_CURRENT_DESKTOP, e.g.
+# calendar reminders), always (its switch went in round 26).
+# Entries that are useless here (scripts/lib/autostart-skip.sh) are kept
+# out of this session. install/install.sh links a drop-in for each
+# (systemd/autostart-skip.conf: a condition on XDG_CURRENT_DESKTOP, so the
+# unit is skipped here and runs in Plasma), which needs nothing at login.
+# Without it the units are masked for this user manager run only, and the
+# session launcher unmasks them at logout - but a mask makes the user
+# manager reload (306 ms on 19.10., before any autostart app could start),
+# so only entries this system has are masked: three of the four names were
+# masked on Arch for entries that do not exist there.
+# shellcheck source=lib/autostart-skip.sh
+source "$project_dir/scripts/lib/autostart-skip.sh"
+mapfile -t listed_units < <(autostart_skip_units)
+autostart_dirs=("${XDG_CONFIG_HOME:-$HOME/.config}")
+IFS=: read -r -a config_dirs <<<"${XDG_CONFIG_DIRS:-/etc/xdg}"
+autostart_dirs+=("${config_dirs[@]}")
+skipped_units=()
+for index in "${!BUCHHWIN_AUTOSTART_SKIP[@]}"; do
+  unit=${listed_units[index]:-}
+  [[ -n $unit ]] || continue
+  [[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$unit.d/buchhwin-shell.conf ]] && continue
+  for dir in "${autostart_dirs[@]}"; do
+    if [[ -n $dir && -e $dir/autostart/${BUCHHWIN_AUTOSTART_SKIP[index]}.desktop ]]; then
+      skipped_units+=("$unit")
+      break
+    fi
   done
-  if (( ${#skipped_units[@]} )); then
-    step "autostart entries masked" systemctl --user mask --runtime "${skipped_units[@]}"
-    systemctl --user stop "${skipped_units[@]}" 2>/dev/null || true
-  fi
-  # xdg-desktop-autostart.target refuses manual starts; this target wants it.
-  step "XDG autostart" systemctl --user start buchhwin-shell-autostart.target
+done
+if (( ${#skipped_units[@]} )); then
+  step "autostart entries masked" systemctl --user mask --runtime "${skipped_units[@]}"
+  systemctl --user stop "${skipped_units[@]}" 2>/dev/null || true
 fi
+# xdg-desktop-autostart.target refuses manual starts; this target wants it.
+step "XDG autostart" systemctl --user start buchhwin-shell-autostart.target
 
 # A previous desktop setup installs this generic Hyprland service globally via
 # graphical-session.target. It owns the old dwl-style bar. Stop it only for this

@@ -26,8 +26,8 @@ expands. A picture chosen by name (the wallpaper, the login screen's) is
 written empty: its file name is this machine's - the shipped profiles carried
 ~/Pictures/Desktop/wallpaper_hyprland.webp, a file no other machine has (nor,
 by then, this one) - and an empty one gives way to the folder's first image.
-A custom search address is written empty too (it can be an intranet's), and
-the accent is written as it is set, never as "taken from the wallpaper": on
+A custom search engine left in an old file is dropped (round 26 took it
+out), and the accent is written as it is set, never as "taken from the wallpaper": on
 another machine that would be the colour of whatever image comes first there.
 
 The result is checked before it is written: a value that looks like a
@@ -53,11 +53,11 @@ DROP = {
     "configVersion",
     "onboarding",
     "colorPicker.history",
-    "weather.locationName", "weather.lat", "weather.lon", "weather.autoLocate",
+    "weather.locationName", "weather.lat", "weather.lon",
     "wallpaper.recentFolders",
     "calendar.hiddenCalendars", "calendar.newEventCalendar",
-    "display.xwaylandSharp", "display.x11Scale", "display.ddc", "display.directScanout", "input.kbLayout", "input.kbVariant",
-    "input.sensitivity", "input.accelProfile", "input.mouseNaturalScroll",
+    "display.xwaylandSharp", "display.ddc", "input.kbLayout", "input.kbVariant",
+    "input.sensitivity", "input.mouseNaturalScroll",
     "input.touchpadNaturalScroll", "input.touchpadScrollFactor", "input.tapToClick",
     "input.disableWhileTyping",
     "desktop.settingsWidth", "desktop.settingsHeight",
@@ -100,14 +100,9 @@ def dock_layout(dock):
 
 
 # Folders that are kept, home-relative.
-PATHS = {"wallpaper.folder", "wallpaper.slideshowFolder"}
+PATHS = {"wallpaper.folder"}
 # Pictures chosen by name: shipped empty (see above), wherever they are.
-FILES = {"wallpaper.path", "login.wallpaper"}
-# A search address of the user's own: an intranet's, or one with a token in
-# it (IpcLogic.PRIVATE_SETTINGS keeps it to itself too). Shipped empty, and
-# the custom engine it belongs to with it: an empty custom one searches
-# nothing, so the profile takes the default engine instead.
-PERSONAL = {"launcher.searchUrl"}
+FILES = {"wallpaper.path"}
 # A Citrix Workspace app's desktop id names the farm and the server it is
 # published from ("Citrix_subscribed_XenApp 7.x.RDS-<name> $S..."), which is
 # the employer's, not a look. It can sit among the launcher's pins.
@@ -183,7 +178,7 @@ def settings_of(raw, home):
             continue
         if path == "launcher.searchEngine" and value == "custom":
             continue
-        if path in FILES or path in PERSONAL:
+        if path in FILES:
             value = ""
         elif path in PATHS:
             value = contract_home(value, home)

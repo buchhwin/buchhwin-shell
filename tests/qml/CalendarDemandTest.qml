@@ -53,13 +53,15 @@ ShellRoot {
         T.eq([CalendarService.hintTrackers, CalendarService.trackers], [1, 0], "a clock's hint is counted apart from the views")
         T.eq(CalendarService.sampling, false, "and samples nothing in the sandbox")
         // It reads the copy the samples keep: the next start within the lead
-        // time, and a meeting from five minutes before its start.
+        // time (a fixed quarter of an hour), and a meeting from five minutes
+        // before its start.
         const at = (hours, minutes) => new Date(2026, 9, 19, hours, minutes || 0)
         const call = { title: "Call", description: "https://example.zoom.us/j/1", start: at(10), end: at(10, 30), allDay: false, color: "", type: "Event" }
         const later = { title: "Review", description: "", start: at(15), end: at(16), allDay: false, color: "", type: "Event" }
         CalendarService.hintEvents = [call, later]
-        T.eq(CalendarService.upcoming(new Date(at(10).getTime() - CalendarService.hintMinutes * 60000)), call,
-             "the next start within the lead time, from the copy")
+        T.eq(CalendarService.hintMinutes, 15, "the lead time is fifteen minutes")
+        T.eq(CalendarService.upcoming(at(9, 45)), call, "the next start within the lead time, from the copy")
+        T.eq(CalendarService.upcoming(at(9, 44)), null, "not before it")
         T.eq(CalendarService.upcoming(at(11)), null, "none within it")
         T.eq([CalendarService.hintJoin(at(9, 56)), CalendarService.hintJoin(at(9, 40))], [call, null], "Join from five minutes before")
         T.eq(CalendarService.hintJoin(at(15, 10)), null, "an event without a link offers none")

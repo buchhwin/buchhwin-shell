@@ -86,7 +86,6 @@ arch_provided_by=("pipewire-pulse|pulse-native-provider")
 # so Arch can show calendar events but not write them.
 extras=(
   fprintd                     # fingerprint on the lock screen
-  kdeconnect                  # the phone page
   gvfs-mtp                    # phones in the drives list (scripts/drives.py)
   hyprland-guiutils           # Hyprland's own dialogs
   sddm                        # the login screen theme (the display manager is

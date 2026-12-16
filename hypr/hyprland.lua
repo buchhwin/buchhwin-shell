@@ -123,9 +123,10 @@ hl.config({
     -- condition, not on or off for both cases.
     render = {
         new_render_scheduling = false,
-        -- Settings > Displays > Direct scanout sets this as the shell starts
-        -- (display.directScanout, off by default, round 22).
-        direct_scanout = 0,
+        -- A fullscreen window goes to the screen without being composed:
+        -- less graphics work for a video or a remote desktop. On for good
+        -- since round 26 (the user ran it on; the switch went).
+        direct_scanout = 1,
         -- Colour management is a shader pass per surface, on every output,
         -- and only HDR or wide-gamut screens need it; on SDR panels it is
         -- work for nothing. Off since 2026-10-13; takes effect at the next
@@ -166,11 +167,8 @@ hl.config({
             passes = 2,
             ignore_opacity = true,
             new_optimizations = true,
-            -- Off: blur shows the windows behind, the default of Settings >
-            -- Theme > "Blur shows the windows behind" (appearance.
-            -- blurWindowsBehind), which the shell sets as it starts. On
-            -- samples the wallpaper only - cheaper, since a moving window then
-            -- re-blurs nothing.
+            -- Off: blur shows the windows behind (its switch went in round
+            -- 26, at this, its default). On would sample the wallpaper only.
             xray = false,
         },
     },
@@ -485,9 +483,6 @@ hl.bind(keyFor("SUPER + code:49"), shellOr("dropdown toggle", hl.dsp.workspace.t
 hl.bind(keyFor("SUPER + plus"), shell("zoom increase"), { description = "Zoom in" })
 hl.bind(keyFor("SUPER + minus"), shell("zoom decrease"), { description = "Zoom out" })
 hl.bind(keyFor("SUPER + 0"), shell("zoom reset"), { description = "Reset zoom" })
--- The color filter chosen in Settings > Appearance, on and off (Windows'
--- Win+Ctrl+C).
-hl.bind(keyFor("SUPER + CTRL + C"), shell("colorFilter toggle"), { description = "Color filter on or off" })
 
 -- Keyboard passthrough: every key goes to the focused window - Alt+Tab, the
 -- Windows key and Super+L reach a Citrix session or a virtual machine instead
@@ -609,10 +604,6 @@ hl.bind(keyFor("XF86AudioMicMute"), shellOr("audio micMute", exec("wpctl set-mut
 -- shell takes both edges of the global shortcut (ShellShortcuts.HOLD); a
 -- press while held ends the hold, should a release go unheard.
 hl.bind(keyFor("SUPER + T"), shell("audio talk"), { description = "Push to talk (hold)" })
--- Caps Lock's message (Settings > Desktop > Messages on screen, off by
--- default): sent on the release, whatever the modifiers, and the key stays
--- the window's.
-hl.bind(keyFor("Caps_Lock"), shell("osd capsLock"), { release = true, non_consuming = true, ignore_mods = true, description = "Caps Lock message" })
 -- The backlight keys go through the shell, which runs the same brightnessctl
 -- step and then re-reads the backlight at once for the OSD (the udev monitor
 -- sees the change too - amdgpu sends a change uevent per write - but only

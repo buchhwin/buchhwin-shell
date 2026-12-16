@@ -94,7 +94,7 @@ def labels(path):
 
 
 # The pages that live inside another (SettingsNavLogic.ALIASES).
-ABSORBED = {"appearance", "defaultApps", "autostart", "accounts"}
+ABSORBED = {"appearance", "defaultApps", "autostart"}
 
 
 def sections(path):

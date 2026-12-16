@@ -60,35 +60,6 @@ GridLayout {
         }
     }
 
-    // A color filter over the whole screen (ScreenEffectsService): Hyprland
-    // runs one of the shaders in shaders/ over every frame while it is on.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Color filter"
-        hint: "Grayscale, colors that stay apart for color-blind eyes, or the colors inverted, over the whole screen. "
-            + ShortcutService.keyHint("SUPER + CTRL + C", true) + " turns it on and off."
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "On"
-            hint: "Every frame goes through the filter while it is on, which costs the graphics card a little."
-            ShellToggle {
-                checked: SettingsService.value("display.colorFilterOn") === true
-                onToggled: value => ScreenEffectsService.setFilterOn(value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Filter"
-            ShellSelect {
-                Layout.fillWidth: true
-                options: ScreenEffectsService.filters
-                current: ScreenEffectsService.filter
-                onSelected: value => SettingsService.set("display.colorFilter", value)
-            }
-        }
-    }
-
     // Background colour and transparency of every shell surface; the window
     // groups come from PanelStyleService and sliders preview live.
     SettingsSection {
@@ -244,12 +215,6 @@ GridLayout {
                     onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
                 }
                 ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
-            }
-            SettingToggle {
-                Layout.fillWidth: true
-                path: "appearance.blurWindowsBehind"
-                label: "Blur shows the windows behind"
-                hint: "A translucent window blurs what is under it instead of only the wallpaper; costs graphics power while things move"
             }
             // The pixel sliders below take whole steps (IntegerSlider): the
             // slider's own step is a twentieth of the range, and rounded it went

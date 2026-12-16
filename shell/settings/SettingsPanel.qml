@@ -259,9 +259,7 @@ FloatingWindow {
     // A page found by a search opens the sections that name what was
     // searched for - in their title, description, hint, keywords or the
     // rows they have built - and the first where none does. It used to open them all,
-    // which built every lazy body (Theme went back to its 1572 items) and
-    // opened Calendar's KDE PIM section, whose accounts poll then ran every
-    // 10 s for a weather search. `keepOpen`: the page shown already, whose
+    // which built every lazy body (Theme went back to its 1572 items). `keepOpen`: the page shown already, whose
     // sections the user may have opened, only opens more.
     function openFirstSection(item, keepOpen) {
         const sections = collapsibles(item, [])

@@ -56,11 +56,10 @@ for name in ("default", "buchhwin", "nothing"):
     shipped_settings = shipped.get("settings") or {}
     check((shipped_settings.get("wallpaper") or {}).get("path", "") == "",
           "the shipped %s profile names no wallpaper file" % name)
-    check((shipped_settings.get("login") or {}).get("wallpaper", "") == "",
-          "the shipped %s profile names no login picture" % name)
+    check("login" not in shipped_settings, "the shipped %s profile carries no login screen settings (round 26)" % name)
     check((shipped_settings.get("appearance") or {}).get("accentFromWallpaper") is False,
           "the shipped %s profile has its accent set, not taken from a wallpaper another machine lacks" % name)
-    check((shipped_settings.get("launcher") or {}).get("searchUrl", "") == "",
+    check("searchUrl" not in (shipped_settings.get("launcher") or {}),
           "the shipped %s profile has no search address of its own" % name)
 
 # ---- the export leaves out at least what a profile never keeps -----------------
@@ -134,7 +133,7 @@ with tempfile.TemporaryDirectory() as temp:
         "updates": {"checkHours": 6, "shellAuto": True},
         "drives": {"autoOpen": True},
         "terminal": {"alacrittyDaemon": False, "fontSize": 12, "opacity": 0.8},
-        "display": {"x11Scale": 1.5},
+        "display": {"xwaylandSharp": True},
         "notch": {"bodyHeight": 32},
         "power": {"lowBatteryLevel": 20, "ac": {"lidAction": "nothing"}},
         "lock": {"fingerprint": "on", "showStatus": True},
@@ -166,9 +165,9 @@ with tempfile.TemporaryDirectory() as temp:
           "the place and its coordinates are dropped")
     check(weather.get("unit") == "celsius", "the rest of the weather group stays")
     check(profile["settings"]["wallpaper"]["folder"] == "~/Pictures/Walls", "a folder under the home directory is contracted to ~")
-    check(profile["settings"]["wallpaper"]["path"] == "" and profile["settings"]["login"]["wallpaper"] == "",
+    check(profile["settings"]["wallpaper"]["path"] == "",
           "a picture chosen by name is this machine's file and ships empty")
-    check(profile["settings"]["login"]["blur"] is True, "the rest of the login group stays")
+    check("login" not in profile["settings"], "the login screen's settings went with their section (round 26)")
     check("recentFolders" not in profile["settings"]["wallpaper"], "recent folders are this machine's")
     check("onboarding" not in profile["settings"] and "colorPicker" not in profile["settings"],
           "onboarding and the colour history are dropped")
@@ -181,8 +180,8 @@ with tempfile.TemporaryDirectory() as temp:
     check(profile["settings"]["input"] == {"repeatRate": 30},
           "the keyboard layout and the pointer are this machine's, the repeat rate is not")
     launcher = profile["settings"]["launcher"]
-    check(launcher.get("searchUrl") == "" and "searchEngine" not in launcher,
-          "a search address of the user's own ships empty, and its custom engine gives way to the default")
+    check("searchUrl" not in launcher and "searchEngine" not in launcher,
+          "an old custom search address and its engine are not shipped (round 26 took them out)")
     check(launcher.get("pinned") == "org.kde.dolphin.desktop,firefox.desktop", "the launcher's pins are a profile's")
     check(not {"autostart", "clipboard", "updates", "drives"} & set(profile["settings"]),
           "what the login starts, the clipboard history, updates and drives are this machine's")

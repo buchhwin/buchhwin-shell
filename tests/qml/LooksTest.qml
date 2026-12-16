@@ -22,13 +22,13 @@ ShellRoot {
              "Nothing warns in its red")
         T.eq([L.of("default").warningDark, L.of("default").warningLight], ["#f2b84b", "#95600e"], "Default in amber")
         T.eq(Tpl.settingsFor("nothing"), { "appearance.look": "nothing", "appearance.digits": "dots", "appearance.labelFont": "mono",
-             "appearance.accentInk": true, "appearance.statusColors": "accent", "appearance.shellRadius": 25 }, "a Nothing card writes its template")
+             "appearance.accentInk": true, "appearance.shellRadius": 25 }, "a Nothing card writes its template")
         T.eq(Tpl.settingsFor("neon")["appearance.look"], "default", "an unknown look's card is the default's")
         // The migration: what the Nothing look decided becomes its settings, once.
         const old = { appearance: { look: "nothing", shellRadius: 16, accent: "#50e2cb" }, notch: { size: "large" } }
         const moved = Tpl.migrate(old)
-        T.eq([moved.appearance.digits, moved.appearance.labelFont, moved.appearance.accentInk, moved.appearance.statusColors, moved.appearance.shellRadius,
-              moved.appearance.accent, moved.notch.size], ["dots", "mono", true, "accent", 20, "#50e2cb", "large"], "old Nothing settings keep their face")
+        T.eq([moved.appearance.digits, moved.appearance.labelFont, moved.appearance.accentInk, moved.appearance.shellRadius,
+              moved.appearance.accent, moved.notch.size], ["dots", "mono", true, 20, "#50e2cb", "large"], "old Nothing settings keep their face")
         T.eq(old.appearance.digits, undefined, "the tree it was given is left alone")
         T.eq(Tpl.migrate(moved), moved, "once: a tree that says its digits is not moved again")
         T.eq(Tpl.migrate({ appearance: { look: "default" } }).appearance.digits, undefined, "the default look decided nothing to move")

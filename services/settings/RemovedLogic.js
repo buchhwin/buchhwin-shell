@@ -4,7 +4,7 @@
 // picker, screen recording, the session apps and the terminal page's
 // generated prompt and kitty look (round 19), the automatic mode switching
 // (round 20), the rows Settings lost in round 23, the arranged launcher
-// and the collapsed notch's swipe (round 26) - are dropped from
+// the collapsed notch's swipe and stage D's rows (round 26) - are dropped from
 // settings.json and from a profile's stored state as they are read
 // (LayoutLogic.migrateSettings; a stored state also as layout.json is
 // sanitized, LayoutLogic.sanitizeProfileState, so it is written back without
@@ -61,7 +61,31 @@ var REMOVED = ["lock.showAvatar", "notch.clickAction", "notch.displayOsd", "notc
                "notch.overviewStyle", "notch.collapsedWidth", "notch.expandedWidth", "notch.expandedHeight",
                // Round 26: the collapsed notch's swipe pages are gone - the
                // open notch is paged instead, one way of paging.
-               "notch.swipe"]
+               "notch.swipe",
+               // Round 26, stage D: whole areas out - the phone (KDE
+               // Connect), the PIM accounts, the login screen's section and
+               // the colour filter.
+               "login", "display.colorFilter", "display.colorFilterOn",
+               // Round 26, stage D: rows out, one way for good - blur behind
+               // windows on, direct scanout on, the X11 scale automatic, the
+               // session's own services always started, the event hint 15
+               // minutes before, no toasts, a clipboard kept as it was, no
+               // drive opened on its own, the dock without magnification,
+               // badges or the wheel's volume and its start button on the
+               // start menu, flat pointer acceleration, natural swipes, the
+               // built-in search engines alone, captive portals always
+               // announced, Citrix's full screen always let through, the
+               // weather finding its place, the status colours, no automatic
+               // shell update, the wallpaper strip, in order, over the folder.
+               "appearance.blurWindowsBehind", "display.directScanout", "display.x11Scale", "autostart.system",
+               "calendar.hintMinutes", "toasts", "clipboard.forgetAtLogout", "clipboard.maxAgeHours",
+               "drives.autoOpen", "dock.magnification", "dock.badges", "dock.wheelVolume", "dock.startOpens",
+               "input.accelProfile", "gestures.naturalSwipe", "launcher.searchUrl", "network",
+               "notifications.fullscreenExceptions", "weather.autoLocate", "appearance.statusColors",
+               "updates.shellAuto", "wallpaper.pickerStyle", "wallpaper.order", "wallpaper.slideshowSource",
+               "wallpaper.slideshowFolder",
+               // The panels' heights follow their content since round 26.
+               "desktop.quickHeight", "desktop.dashboardHeight"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

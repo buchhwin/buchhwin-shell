@@ -223,12 +223,6 @@ ShellRoot {
              "a filesystem's change is")
         // Five ends in a row, as the warnings say: four restarts, then none.
         T.eq([1, 2, 4, 5, 6].map(D.watcherRestartDelay), [5000, 10000, 40000, -1, -1], "watcher restarts double, five ends at most")
-
-        // "Open automatically" waits behind the lock screen.
-        T.eq(D.autoOpenAction(true, true, false), "open", "plugged in at the desktop: opened")
-        T.eq(D.autoOpenAction(true, true, true), "wait", "plugged in behind the lock: opened after the unlock")
-        T.eq(D.autoOpenAction(true, false, false), "none", "only locked volumes: the passphrase comes first")
-        T.eq(D.autoOpenAction(false, true, true), "none", "the setting off (or turned off meanwhile)")
         T.finish("DrivesTest")
     }
 }

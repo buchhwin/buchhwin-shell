@@ -20,9 +20,8 @@ Singleton {
     readonly property var types: ({
         // The dock's own (shell/dock/Dock.qml): the pinned and running apps,
         // and a start button with the fastfetch Saturn that opens the start
-        // menu (shell/startmenu), or the launcher (`dock.startOpens`, see
-        // actionOf). Only the dock carries them - the apps need the dock's
-        // surface around them.
+        // menu (shell/startmenu). Only the dock carries them - the apps need
+        // the dock's surface around them.
         // The apps take their size from Settings > Dock (dock.iconSize).
         "apps": { label: "Apps", icon: Icons.window, file: "AppsWidget.qml", action: "",
                   available: true },
@@ -105,15 +104,10 @@ Singleton {
         return types[name] || null
     }
 
-    // The panel a click on a widget of this type opens. The table's own
-    // `action`, but for the start button, which follows Settings > Dock >
-    // Start button: read here rather than written into `types`, which every
-    // pill reads its entry from - a change would re-evaluate them all.
+    // The panel a click on a widget of this type opens.
     function actionOf(name) {
         const entry = types[name]
-        if (!entry) return ""
-        if (name === "start") return SettingsService.value("dock.startOpens") === "launcher" ? "launcher" : "startMenu"
-        return entry.action
+        return entry ? entry.action : ""
     }
 
     function isAvailable(name) {

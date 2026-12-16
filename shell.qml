@@ -64,9 +64,6 @@ ShellRoot {
                                   InputService, ClipboardService, AdaptiveService, NightLightService, AutostartService,
                                   DrivesService, ShortcutService, GestureService, UpdatesService, SessionService,
                                   LocationService, MinimizeService, PromptService]
-    // A color filter chosen before is put back at the start; without one the
-    // zoom and filter service is not made until a key or a panel asks for it.
-    readonly property bool screenEffectsReady: SettingsService.value("display.colorFilterOn") !== true || ScreenEffectsService.ready
     WallpaperLayer {}
     ScreenCorners {}
     Notch {}
@@ -166,14 +163,12 @@ ShellRoot {
         function close(): void { PanelService.close("startMenu") }
         // The start menu's key (Super+Space, Settings > Shortcuts): a press
         // of the start button. Only while the dock is on and has one - the
-        // taskbar -, and it opens what the button opens (the start menu, or
-        // the launcher: Settings > Dock > Start button), out of the button;
-        // pressed again, it closes it. Anywhere else it does nothing (false).
+        // taskbar -, and it opens the start menu out of the button; pressed
+        // again, it closes it. Anywhere else it does nothing (false).
         function key(): bool {
             if (SettingsService.value("dock.enabled") !== true || !LayoutService.dockHasStart) return false
-            const panel = WidgetRegistry.actionOf("start")
-            if (PanelService.isOpen(panel)) PanelService.close(panel)
-            else root.openFromStart(panel, "home")
+            if (PanelService.isOpen("startMenu")) PanelService.close("startMenu")
+            else root.openStartMenu("home")
             return true
         }
         function get(): string {
@@ -507,34 +502,9 @@ ShellRoot {
     }
 
     IpcHandler {
-        id: osdIpc
         target: "osd"
-        // Caps Lock's key sends this on its release (hypr: a bind that leaves
-        // the key to the window): "Caps Lock on" or "off" with Settings >
-        // Desktop > Caps Lock on, nothing otherwise.
-        function capsLock(): void { osd.capsLock() }
-        // The OSD's messages with sample text, whatever the settings say, for
-        // screenshots: output, charger, vpn, capsLock, mics.
-        function previewToast(kind: string): bool { return osd.previewToast(kind) }
-        // Flags only: shown, the kind, push to talk, which messages are on.
+        // Flags only: shown, the kind, push to talk.
         function get(): string { return JSON.stringify(osd.osdState()) }
-    }
-
-    IpcHandler {
-        target: "kdeConnect"
-        function refresh(): void { KdeConnectService.refresh() }
-        // Synthetic devices for screenshots; actions stay disabled.
-        function preview(): void { KdeConnectService.previewDevices() }
-        // Counts only: no device names, no media titles, no notification texts.
-        function get(): string {
-            return JSON.stringify({ known: KdeConnectService.known, running: KdeConnectService.running,
-                                    devices: KdeConnectService.status.devices.length, paired: KdeConnectService.paired.length,
-                                    connected: KdeConnectService.connected.length,
-                                    requests: KdeConnectService.requests.length, realSession: KdeConnectService.realSession,
-                                    preview: KdeConnectService.preview, trackers: KdeConnectService.trackers,
-                                    notifications: KdeConnectService.notifications.length,
-                                    notificationsOpen: KdeConnectService.notificationsId.length > 0 })
-        }
     }
 
     IpcHandler {
@@ -601,32 +571,7 @@ ShellRoot {
                                     mtp: DrivesService.mtpAvailable,
                                     busy: Object.keys(DrivesService.busy).length, pending: DrivesService.pending.length,
                                     realSession: DrivesService.realSession, preview: DrivesService.preview,
-                                    notify: DrivesService.notifyEnabled, autoOpen: DrivesService.autoOpen,
-                                    lowSpace: DrivesService.lowSpaceEnabled })
-        }
-    }
-
-    IpcHandler {
-        target: "accounts"
-        // Read-only snapshot of Akonadi's agent instances; no account is ever
-        // synchronized, configured or removed over IPC.
-        function refresh(): void { AccountsService.refresh() }
-        // Synthetic accounts for screenshots; actions stay disabled.
-        function preview(): void { AccountsService.showPreview() }
-        function stopPreview(): void { AccountsService.stopPreview() }
-        // Counts, states and instance ids only, never account names.
-        function get(): string {
-            return JSON.stringify({ known: AccountsService.known, server: AccountsService.serverRunning,
-                                    accounts: AccountsService.accounts.length, groups: AccountsService.groups.length,
-                                    syncing: AccountsService.syncingCount, broken: AccountsService.brokenCount,
-                                    offline: AccountsService.offlineCount,
-                                    ids: AccountsService.accounts.map(item => item.id),
-                                    wizards: AccountsService.addOptions.map(item => item.tool),
-                                    realSession: AccountsService.realSession, preview: AccountsService.preview,
-                                    actionsAllowed: AccountsService.actionsAllowed, busy: AccountsService.busyId.length > 0,
-                                    confirming: AccountsService.confirmRemoveId.length > 0,
-                                    command: AccountsService.previewCommand, message: AccountsService.message,
-                                    trackers: AccountsService.trackers })
+                                    notify: DrivesService.notifyEnabled, lowSpace: DrivesService.lowSpaceEnabled })
         }
     }
 
@@ -645,7 +590,7 @@ ShellRoot {
             UpdatesService.shellExpanded = expanded
         }
         // The shell's own check, offline (local git only, no network).
-        function checkShell(): void { UpdatesService.checkShell(true, false) }
+        function checkShell(): void { UpdatesService.checkShell(true) }
         // Counts only, no package names.
         function get(): string {
             return JSON.stringify({ checking: UpdatesService.checking, packagesKnown: UpdatesService.result.packagesKnown,
@@ -660,7 +605,7 @@ ShellRoot {
                                     shell: { known: UpdatesService.shell.known, repo: UpdatesService.shell.repo,
                                              behind: UpdatesService.shell.behind, ahead: UpdatesService.shell.ahead,
                                              dirty: UpdatesService.shell.dirty, updatable: UpdatesService.shellUpdatable,
-                                             checking: UpdatesService.shellChecking, auto: UpdatesService.shellAuto } })
+                                             checking: UpdatesService.shellChecking } })
         }
     }
 
@@ -957,28 +902,6 @@ ShellRoot {
     // the answer to the keys; the control center's tile says the factor.
     function zoomOsd() {
         if (!ScreenEffectsService.zoomed) osd.showMessage("Zoom off", "󰍊")
-    }
-
-    // The color filters (Super+Ctrl+C, Settings > Appearance;
-    // ScreenEffectsService): the chosen one on and off, one by its name
-    // (grayscale, deuteranopia, protanopia, tritanopia, invert), the next one.
-    IpcHandler {
-        id: colorFilterIpc
-        target: "colorFilter"
-        function toggle(): void { ScreenEffectsService.toggleFilter(); root.filterOsd() }
-        function enable(name: string): bool {
-            const done = ScreenEffectsService.setFilter(name)
-            if (done) root.filterOsd()
-            return done
-        }
-        function off(): void { ScreenEffectsService.setFilterOn(false); root.filterOsd() }
-        function cycle(): void { ScreenEffectsService.cycleFilter(); root.filterOsd() }
-        function get(): string {
-            return JSON.stringify({ on: ScreenEffectsService.filterOn, filter: ScreenEffectsService.filter })
-        }
-    }
-    function filterOsd() {
-        osd.showMessage(ScreenEffectsService.filterOn ? ScreenEffectsService.filterLabel : "Color filter off", "󰌁")
     }
 
     // A window kept on top (Super+Ctrl+T, the dock's menu): floated if it is
@@ -1392,13 +1315,12 @@ ShellRoot {
         source: feature && PanelService.demanded.dockMenu === true ? "shell/dock/DockMenu.qml" : ""
         active: source.length > 0
     }
-    // The start menu: opened by a dock's start button (Settings > Dock >
-    // Start button) or by IPC, which works without a dock too (centred then).
-    // The dock's start button going away lets it go.
+    // The start menu: opened by a dock's start button or by IPC, which works
+    // without a dock too (centred then). The dock's start button going away
+    // lets it go.
     LazyLoader {
         id: startMenuLoader
         readonly property bool feature: SettingsService.value("dock.enabled") === true && LayoutService.dockHasStart
-            && SettingsService.value("dock.startOpens") !== "launcher"
         onFeatureChanged: if (!feature) PanelService.release("startMenu")
         source: PanelService.demanded.startMenu === true ? "shell/startmenu/StartMenu.qml" : ""
         active: source.length > 0
@@ -1408,11 +1330,7 @@ ShellRoot {
     // the screen otherwise. PanelService builds it first if it is not.
     // DockService only with a dock that is on (testing.md pitfall 101: the
     // service is not made for one that is off), whose button it is.
-    function openStartMenu(view) { openFromStart("startMenu", view) }
-    // A panel out of the dock's start button on the focused screen, when
-    // there is one there - the start menu, or the launcher the button may
-    // open instead -, else where the panel opens on its own.
-    function openFromStart(panel, view) {
+    function openStartMenu(view) {
         const screen = PanelService.focusedScreen()
         const name = screen ? screen.name : ""
         const button = SettingsService.value("dock.enabled") === true ? LayoutService.dockItemRect(name, "start") : null
@@ -1420,7 +1338,7 @@ ShellRoot {
         if (button) Object.assign(args, DockLogic.panelAnchor(SettingsService.value("dock.position"), button,
                                                               Metrics.dockPanelGap, DockService.placeOf(name)),
                                   { originX: button.x, originY: button.y, originWidth: button.width, originHeight: button.height })
-        PanelService.open(panel, args)
+        PanelService.open("startMenu", args)
     }
     ColorPickerPopup {}
     ColorPickerOverlay {}
@@ -1438,9 +1356,9 @@ ShellRoot {
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
-        workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc, osd: osdIpc,
+        workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc,
         gestures: gesturesIpc, dock: dockIpc, startMenu: startMenuIpc, displays: displaysIpc,
-        zoom: zoomIpc, colorFilter: colorFilterIpc, window: windowIpc, dropdown: dropdownIpc,
+        zoom: zoomIpc, window: windowIpc, dropdown: dropdownIpc,
         notch: notchIpc
     })
     function runShortcut(name, pressed) {

@@ -38,10 +38,7 @@ PanelWindow {
     readonly property var size: Preview.surfaceSize(edge, card, Metrics.spaceSm, Metrics.spaceSm, Metrics.dockMenuWindows,
                                                     room, Metrics.dockLabelGap)
     readonly property var strip: Preview.stripSize(windows.length, card, Metrics.spaceSm, Metrics.spaceSm, Metrics.dockMenuWindows)
-    // A magnifying dock's icons grow past its body (Dock.qml's mask, the same
-    // sum): the strip stands off them.
-    readonly property real grow: DockService.magnifies ? Math.ceil(DockService.iconSize * (Metrics.dockMagnifyScale - 1)) : 0
-    readonly property var place: Preview.place(edge, DockService.previewIcon, Preview.grown(edge, DockService.placeOf(screenName), grow),
+    readonly property var place: Preview.place(edge, DockService.previewIcon, DockService.placeOf(screenName),
                                                size, strip, room, Metrics.dockLabelGap)
     // Faded in once it is there, out before it goes (DockService.previewShown).
     property bool ready: false

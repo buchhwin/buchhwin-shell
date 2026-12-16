@@ -12,7 +12,6 @@ ColumnLayout {
     id: root
     spacing: Metrics.pageGap
     readonly property string engine: SettingsService.value("launcher.searchEngine")
-    readonly property string template: SettingsService.value("launcher.searchUrl")
 
     // Whether the file index holds anything from home is asked each time the
     // page shows (a few ms), so the hint under Files goes once it is fixed.
@@ -174,7 +173,7 @@ ColumnLayout {
         title: "Web search"
         hint: "Type ? followed by what you are looking for. An address you type is offered as “Open” without a prefix."
 
-        keywords: "search with engine duckduckgo google startpage wikipedia custom address url %s example suchmaschine adresse suche"
+        keywords: "search with engine duckduckgo google startpage wikipedia address url example suchmaschine adresse suche"
         lazyBody: ColumnLayout {
             SettingRow {
                 Layout.fillWidth: true
@@ -187,41 +186,9 @@ ColumnLayout {
                 }
             }
 
-            SettingRow {
-                Layout.fillWidth: true
-                visible: root.engine === "custom"
-                label: "Address"
-                hint: "Put %s where the search term belongs"
-                // Stored on Return or on leaving the field, and Escape never
-                // empties the setting (StoredTextField). An address the launcher
-                // cannot search with is not stored: it stays in the field as a
-                // draft with its error under it, where before it replaced a
-                // working one and "?query" quietly offered nothing.
-                StoredTextField {
-                    id: urlField
-                    Layout.fillWidth: true
-                    storedText: root.template
-                    placeholder: "https://example.org/search?q=%s"
-                    error: Web.customError(text).length > 0
-                    onCommit: value => {
-                        if (!Web.customError(value).length) SettingsService.set("launcher.searchUrl", value)
-                    }
-                }
-            }
-
             ShellText {
                 Layout.fillWidth: true
-                visible: root.engine === "custom" && Web.customError(urlField.text).length > 0
-                text: Web.customError(urlField.text)
-                role: "small"
-                color: Colors.danger
-                wrapMode: Text.Wrap
-            }
-
-            ShellText {
-                Layout.fillWidth: true
-                visible: Web.searchUrl("example", root.engine, root.template).length > 0
-                text: "Example: ?example opens " + Web.searchUrl("example", root.engine, root.template)
+                text: "Example: ?example opens " + Web.searchUrl("example", root.engine)
                 role: "small"
                 muted: true
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere

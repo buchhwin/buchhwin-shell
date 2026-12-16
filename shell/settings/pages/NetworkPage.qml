@@ -57,12 +57,6 @@ ColumnLayout {
             text: NetworkService.helperError
             role: "small"; color: Colors.warning; wrapMode: Text.Wrap
         }
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "network.portalNotify"
-            label: "Sign-in notice"
-            hint: "A notification when a network asks you to sign in first, as hotel, train and guest Wi-Fi do"
-        }
         EmptyState {
             Layout.fillWidth: true
             visible: NetworkService.searching

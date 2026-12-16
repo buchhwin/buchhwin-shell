@@ -5,7 +5,7 @@ import "Harness.js" as T
 import "../../services/shortcuts/ShortcutLogic.js" as S
 import "../../services/shortcuts/ShellShortcuts.js" as Shell
 
-// The keys of the neighbouring workspace, the zoom, the color filter, keep on
+// The keys of the neighbouring workspace, the zoom, keep on
 // top, the drop-down terminal and the keyboard passthrough: in the
 // configuration, as the shell registers them, and as Settings > Shortcuts
 // and the sheet read them.
@@ -22,7 +22,7 @@ ShellRoot {
             "SUPER + mouse_down": "Next workspace", "SUPER + mouse_up": "Previous workspace",
             "SUPER + CTRL + T": "Keep window on top", "SUPER + code:49": "Drop-down terminal",
             "SUPER + plus": "Zoom in", "SUPER + minus": "Zoom out", "SUPER + 0": "Reset zoom",
-            "SUPER + CTRL + C": "Color filter on or off", "SUPER + Escape": "Pass the keys to the window"
+            "SUPER + Escape": "Pass the keys to the window"
         }
         for (const combo of Object.keys(wanted)) {
             const found = defaults.find(item => item.combo === combo)
@@ -43,7 +43,7 @@ ShellRoot {
         // The shell's side: registered, parsed, offered.
         for (const action of ["workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
                               "workspaces scroll down", "workspaces scroll up", "zoom increase", "zoom decrease", "zoom reset",
-                              "colorFilter toggle", "window keepOnTop", "dropdown toggle"])
+                              "window keepOnTop", "dropdown toggle"])
             T.ok(Shell.names().indexOf(Shell.nameOf(action)) >= 0, action + " is a registered shortcut")
         T.eq(Shell.parse("workspaces.scroll.down"), { target: "workspaces", fn: "scroll", args: ["down"] }, "the wheel's direction is a word")
         T.eq(Shell.names().filter((name, index, all) => all.indexOf(name) !== index), [], "no name twice")
@@ -59,7 +59,7 @@ ShellRoot {
             [ipc + "workspaces movePrevious || hyprctl dispatch movetoworkspace m-1", "Move window to the previous workspace"],
             [ipc + "workspaces scroll up || hyprctl dispatch workspace m-1", "Previous workspace"],
             [ipc + "zoom increase", "Zoom in"], [ipc + "zoom reset", "Reset zoom"],
-            [ipc + "colorFilter toggle", "Color filter on or off"], [ipc + "window keepOnTop", "Keep window on top"],
+            [ipc + "window keepOnTop", "Keep window on top"],
             [ipc + "dropdown toggle || hyprctl dispatch togglespecialworkspace buchhwin-dropdown", "Drop-down terminal"],
             [ipc + "citrix span", "Spread Citrix over the screens"]
         ]

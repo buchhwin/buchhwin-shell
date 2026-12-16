@@ -17,9 +17,9 @@ import "updates/UpdatesLogic.js" as Logic
 //
 // And the shell itself, through scripts/shell-update.sh: the checkout the
 // session runs from against the git remote it follows. A clone from GitHub
-// follows origin/main and is fast-forwarded from here, on request or by the
-// automatic check when `updates.shellAuto` says so; the development machine's
-// stable worktree follows nothing and the page says so. The look at start and
+// follows origin/main and is fast-forwarded from here on request; the
+// development machine's stable worktree follows nothing and the page says
+// so. The look at start and
 // in nested sessions is offline - local git only.
 Singleton {
     id: root
@@ -79,16 +79,14 @@ Singleton {
     property var shell: Logic.emptyShell()
     readonly property bool shellChecking: shellProc.running
     readonly property bool shellUpdating: shellUpdateProc.running
-    readonly property bool shellAuto: SettingsService.value("updates.shellAuto") === true
     readonly property string shellSummary: Logic.shellSummary(shell)
     readonly property string shellSubtitle: Logic.shellSubtitle(shell)
     readonly property bool shellUpdatable: Logic.shellUpdatable(shell)
 
     // offline: local git only, no fetch - what the start and a nested session
-    // may do. automatic: the timer's check, which may install (shellAuto).
-    function checkShell(offline, automatic) {
+    // may do.
+    function checkShell(offline) {
         if (shellProc.running || preview) return
-        shellProc.automatic = !!automatic
         shellProc.command = Logic.shellCheckCommand(Paths.script("shell-update.sh"), offline || !realSession)
         shellProc.running = true
     }
@@ -96,8 +94,6 @@ Singleton {
     function finishShell(text) {
         shell = Logic.parseShellReport(text)
         saveState(Object.assign({}, state, { shell: shell }))
-        if (shellProc.automatic && shellAuto && realSession && shellUpdatable
-            && Logic.shellUpdateAllowed(upgrading, flatpakUpdating)) updateShell()
     }
 
     // An upgrade or Flatpak update in its terminal (below) holds the shell's
@@ -121,7 +117,6 @@ Singleton {
 
     Process {
         id: shellProc
-        property bool automatic: false
         stderr: ErrorLog { label: "UpdatesService.shellProc" }
         stdout: StdioCollector { onStreamFinished: root.finishShell(text) }
     }
@@ -156,7 +151,7 @@ Singleton {
         checking = true
         if (!automatic) say(cacheOnly ? "Checking with cached package data (test session) …" : "Checking for updates …", false)
         checkProc.running = true
-        checkShell(false, automatic)
+        checkShell(false)
     }
 
     function finish(text) {
@@ -357,9 +352,9 @@ Singleton {
             // What the last check said may be a shell restart old - the one an
             // update ends in. Local git answers in a moment and without the
             // network, so the page opens on the truth.
-            root.checkShell(true, false)
+            root.checkShell(true)
         }
-        onLoadFailed: { root.stateLoaded = true; root.checkShell(true, false) }
+        onLoadFailed: { root.stateLoaded = true; root.checkShell(true) }
     }
 
     function tick() {

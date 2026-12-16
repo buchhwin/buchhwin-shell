@@ -237,7 +237,7 @@ Rectangle {
     // cost the pips themselves gave their spring up for (WorkspaceWidget,
     // testing.md pitfall 40). And on the dock the apps' pill is the length
     // the dock's body and its centring follow: the icons are placed at once,
-    // so a springing pill let a new or magnified icon stand outside the
+    // so a springing pill let a new icon stand outside the
     // body, and the whole row slid back while the body caught up.
     readonly property bool snapsLength: (surface === "dock" && holdsApps)
         || pill.items.some(item => item.type === "activeWindow" || item.type === "workspace")

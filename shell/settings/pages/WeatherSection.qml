@@ -15,7 +15,7 @@ ColumnLayout {
         title: "Weather"
         scope: "weather.locationName"
         hint: "Only the location, rounded to about 1 km, is sent to Open-Meteo, and it is stored only locally. "
-            + "Detecting it automatically asks ipinfo.io once, which sees this connection's IP address."
+            + "Without one it is detected automatically: ipinfo.io is asked once and sees this connection's IP address."
 
         ListRow {
             focusOnTab: false
@@ -83,14 +83,6 @@ ColumnLayout {
                 color: Colors.warning
                 wrapMode: Text.Wrap
             }
-        }
-
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Detect when no location is set"
-            hint: "Asks ipinfo.io once at startup; a place you chose is never replaced"
-            ShellToggle { checked: SettingsService.value("weather.autoLocate"); onToggled: value => SettingsService.set("weather.autoLocate", value) }
         }
 
         Repeater {

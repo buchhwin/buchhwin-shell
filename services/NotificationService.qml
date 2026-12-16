@@ -125,9 +125,8 @@ Singleton {
             name: screen.name, fullscreen: screen.name === name || HyprlandService.fullscreenOn(screen) })), true)
     }
     // Why the popups keep quiet by themselves: "sharing", "game",
-    // "fullscreen" or "" (Quiet.reason). A fullscreen window of one of
-    // `notifications.fullscreenExceptions` (Citrix's Wfica by default: a
-    // remote desktop is a workplace) holds nothing back.
+    // "fullscreen" or "" (Quiet.reason). Citrix's fullscreen desktop (Wfica)
+    // holds nothing back: a remote desktop is a workplace.
     readonly property string quietReason: Quiet.reason({
         suppressSharing: sharingWatched, shares: screenShares,
         suppressGames: SettingsService.value("notifications.suppressGames") === true,
@@ -135,7 +134,7 @@ Singleton {
         suppressFullscreen: SettingsService.value("notifications.suppressFullscreen") === true,
         fullscreenActive: HyprlandService.fullscreenActive,
         appId: HyprlandService.activeAppId,
-        exceptions: SettingsService.value("notifications.fullscreenExceptions"),
+        exceptions: "Wfica",
         elsewhere: popupScreenName.length > 0
     })
     readonly property bool autoSuppressed: quietReason.length > 0

@@ -17,11 +17,11 @@ ShellRoot {
 
         const settings = {
             "input.kbLayout": "de", "input.kbVariant": "", "input.repeatRate": 200, "input.repeatDelay": 10,
-            "input.sensitivity": 0.333, "input.accelProfile": "weird", "input.mouseNaturalScroll": false,
+            "input.sensitivity": 0.333, "input.mouseNaturalScroll": false,
             "input.touchpadNaturalScroll": true, "input.tapToClick": false, "input.disableWhileTyping": true
         }
         const values = I.values(path => settings[path])
-        T.eq([values.repeat_rate, values.repeat_delay, values.sensitivity, values.accel_profile], [80, 150, 0.33, "adaptive"], "values clamped")
+        T.eq([values.repeat_rate, values.repeat_delay, values.sensitivity, values.accel_profile], [80, 150, 0.33, "flat"], "values clamped, the acceleration always flat")
         T.eq(values["touchpad:scroll_factor"], 1, "missing scroll factor keeps the default")
         const scrolled = path => path === "input.touchpadScrollFactor" ? 1.35 : settings[path]
         T.eq(I.values(scrolled)["touchpad:scroll_factor"], 1.35, "scroll factor kept")

@@ -43,12 +43,6 @@ Singleton {
     // (Colors.accent - the look's ink under Nothing, the wallpaper's when it
     // picks one), not the stored setting. The window borders were the stored
     // cyan under the Nothing look while every panel showed white (round 20).
-    // Settings > Theme > Blur shows the windows behind (decoration:blur:xray).
-    readonly property bool blurBehind: SettingsService.value("appearance.blurWindowsBehind") === true
-    onBlurBehindChanged: debounce.restart()
-    // Settings > Displays > Direct scanout (display.directScanout, round 22).
-    readonly property bool directScanout: SettingsService.value("display.directScanout") === true
-    onDirectScanoutChanged: debounce.restart()
     readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
     onAccentHexChanged: debounce.restart()
 
@@ -59,10 +53,6 @@ Singleton {
         HyprCompat.setOptions({
             "decoration:blur:enabled": blur > 0,
             "decoration:blur:size": blurSize,
-            // Settings > Theme > Windows & effects (round 20): the windows
-            // behind a translucent one blurred, at a GPU cost, or the
-            // wallpaper alone (the files' xray, measured smoother).
-            "decoration:blur:xray": !root.blurBehind,
             "decoration:rounding": SettingsService.windowRadius,
             "general:border_size": SettingsService.borderEnabled ? SettingsService.borderSize : 0,
             // The focused window's border in the accent, at the alpha the
@@ -81,10 +71,7 @@ Singleton {
             // something with fractional scaling, and there it is a trade
             // rather than a fix. The files ship `false` so a fresh install
             // behaves as it always did.
-            "xwayland:force_zero_scaling": SettingsService.xwaylandSharp,
-            // A fullscreen window straight to the screen (display.directScanout);
-            // the files ship 0, the setting's default.
-            "render:direct_scanout": root.directScanout ? 1 : 0
+            "xwayland:force_zero_scaling": SettingsService.xwaylandSharp
         })
         applyAnimations()
     }
@@ -113,13 +100,9 @@ Singleton {
     // Off, the key goes and X11 is back at 96 with XWayland stretching it, as
     // before. A dock or undock can change the largest scale, which is why this
     // follows the monitors and not only the switch. Like the compositor
-    // option, only applications started afterwards read it.
-    // The user may name the scale instead (Settings > Displays > X11 scale):
-    // a remote desktop at the screen's own 1.5 can still be a little small
-    // to read, and a session that is mostly one may well want 1.75 on a
-    // 4K screen. 0 is "the largest screen".
+    // option, only applications started afterwards read it. (A scale of the
+    // user's own went in round 26: the largest screen's it is.)
     readonly property real x11Scale: lockProcess || !SettingsService.xwaylandSharp ? 1
-        : SettingsService.x11ScaleSetting > 0 ? SettingsService.x11ScaleSetting
         : DisplayLogic.x11Scale(DisplayService.monitors)
 
     function applyX11Scale() {
@@ -127,7 +110,7 @@ Singleton {
         // Before the monitors are known the largest scale reads as 1, and a
         // reset written then is a wrong answer for a moment - and a moment is
         // enough for an application starting at login to read it.
-        if (SettingsService.xwaylandSharp && SettingsService.x11ScaleSetting === 0 && !DisplayService.monitors.length) return
+        if (SettingsService.xwaylandSharp && !DisplayService.monitors.length) return
         const dpi = x11Scale > 1 ? String(Math.round(96 * x11Scale)) : "reset"
         Quickshell.execDetached([Paths.script("apply-x11-dpi.sh"), dpi])
     }

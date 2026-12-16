@@ -529,8 +529,7 @@ function unitWatchCommand(unit) {
 }
 
 // The shell's own update ends in a restart and re-runs the installer: not
-// while one of the terminals above is still at work (asked by hand, it says
-// so; the automatic one tries again at its next check).
+// while one of the terminals above is still at work (it says so).
 function shellUpdateAllowed(upgrading, flatpakUpdating) {
     return !upgrading && !flatpakUpdating
 }

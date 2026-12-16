@@ -77,8 +77,8 @@ GridLayout {
         Accessible.checked: chosen
         Accessible.onPressAction: choose()
         // A look is a template (round 20): its palette and, once, its
-        // starting values - digits, small caps, the accent, status colours,
-        // corners - as ordinary settings, free to change afterwards.
+        // starting values - digits, small caps, the accent, corners - as
+        // ordinary settings, free to change afterwards.
         function choose() { SettingsService.setAll(LookTemplate.settingsFor(lookId)) }
         FocusRing { active: card.activeFocus; controlRadius: card.radius }
 
@@ -185,7 +185,7 @@ GridLayout {
         Layout.columnSpan: root.columns
         Layout.alignment: Qt.AlignTop
         title: "Look"
-        hint: "A starting point: the colors, and once the digits, accent, status colors and corners below. Change any of them after."
+        hint: "A starting point: the colors, and once the digits, accent and corners below. Change any of them after."
 
         RowLayout {
             Layout.fillWidth: true
@@ -276,21 +276,6 @@ GridLayout {
                 onClicked: SessionService.setKdeIconTheme(SessionService.iconThemeSetting)
             }
         }
-        // scripts/start-shell.sh picks it by the panels' brightness: after a
-        // switch some app icons keep the old theme's ink (light grey on
-        // light cards) until a restart (SessionService.iconThemeStale).
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: SessionService.iconThemeStale
-            label: "App icons need a restart"
-            hint: "Some app icons keep the previous theme's color until the shell restarts."
-            ShellButton {
-                compact: true
-                text: "Restart shell"
-                onClicked: { PanelService.close(); SessionService.restartShell() }
-            }
-        }
 
         SettingRow {
             Layout.fillWidth: true
@@ -325,18 +310,6 @@ GridLayout {
                     onActivated: SettingsService.setAll({ "appearance.accentInk": false, "appearance.accentFromWallpaper": false,
                                                          "appearance.accent": modelData })
                 }
-            }
-        }
-        // What a good state wears (moved here from Power): a battery
-        // charging, a tunnel up. The bad states keep red and amber.
-        SettingRow {
-            label: "Status colors"
-            hint: "Charging and a connected VPN in green or in the accent; a low battery stays red"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("appearance.statusColors")
-                options: [{ value: "status", label: "Green" }, { value: "accent", label: "Accent" }]
-                onSelected: value => SettingsService.set("appearance.statusColors", value)
             }
         }
     }

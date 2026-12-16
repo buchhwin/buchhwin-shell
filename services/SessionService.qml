@@ -12,21 +12,9 @@ Singleton {
 
     function run(actionId) {
         if (allowed.indexOf(actionId) < 0) return false
-        // The clipboard history goes first when the user asked for that
-        // (clipboard.forgetAtLogout); the wipe is detached and takes
-        // milliseconds.
-        const ending = ["logout", "reboot", "poweroff"].indexOf(actionId) >= 0
-        if (ending) ClipboardService.sessionEnding()
         Quickshell.execDetached([Paths.script("session-action.sh"), actionId])
         return true
     }
-
-    // The icon theme the shell started with no longer fits its panels: the
-    // panels chose it at the start (scripts/start-shell.sh) and have changed
-    // brightness since, and Qt cannot change it in a running process
-    // (session/IconThemeLogic.js). Settings offers the restart that fixes it.
-    readonly property bool iconThemeStale: IconTheme.stale(Quickshell.env("QS_ICON_THEME"),
-        Quickshell.env("BUCHHWIN_ICON_THEME_AUTO"), Colors.surfaceDark)
 
     // The icon themes (round 20): the shell has its own (appearance.iconTheme)
     // and KDE has its own ([Icons] Theme in kdeglobals, watched - inotify, no

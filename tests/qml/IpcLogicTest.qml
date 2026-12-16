@@ -28,21 +28,21 @@ ShellRoot {
     Component.onCompleted: {
         // ---- settings get ------------------------------------------------------------
         T.eq(["weather.locationName", "weather.lat", "weather.lon", "colorPicker.history", "wallpaper.recentFolders",
-              "calendar.hiddenCalendars", "wallpaper.path", "wallpaper.folder", "launcher.searchUrl"]
+              "calendar.hiddenCalendars", "wallpaper.path", "wallpaper.folder"]
              .filter(path => !I.privateSetting(path)), [], "the place, the histories, the calendars, the paths")
         T.ok(I.privateSetting("weather") && I.privateSetting("calendar") && I.privateSetting("wallpaper"),
              "a group that holds one: its whole object would carry it")
         T.ok(I.privateSetting("") && I.privateSetting(undefined) && I.privateSetting("  "), "and the whole file")
-        T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("display.x11Scale"), "a key inside a private group")
+        T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("display.ddc"), "a key inside a private group")
         T.ok(P.GLOBAL_SETTINGS.every(path => I.privateSetting(path)), "everything a profile leaves out as this machine's or this person's")
         T.eq(["appearance.theme", "appearance", "dock.position", "weather.enabled", "weatherly", "launcher.searchEngine"]
              .filter(path => I.privateSetting(path)), [], "the look is not private, nor a name that only starts alike")
         T.eq(I.withheldAnswer("Invented Town", ""), { withheld: true, set: true }, "only whether it is set") // private-data: invented
         T.eq(I.withheldAnswer({ lat: 0, lon: 0 }, { lat: 0, lon: 0 }), { withheld: true, set: false }, "a default is not set")
         T.ok(JSON.stringify(I.withheldAnswer("Invented Town", "")).indexOf("Invented") < 0, "the value never in the answer")
-        T.ok(I.privateSetting("login.wallpaper") && I.privateSetting("login"),
-             "the login screen's picture, a path like wallpaper.path, and the group that holds it")
-        T.ok(!I.privateSetting("login.blur") && !I.privateSetting("loginx"), "but not its other keys")
+        T.ok(I.privateSetting("wallpaper.path") && I.privateSetting("wallpaper"),
+             "a picture's path, and the group that holds it")
+        T.ok(!I.privateSetting("wallpaper.intervalMinutes") && !I.privateSetting("wallpaperx"), "but not its other keys")
 
         // ---- audio get -----------------------------------------------------------------
         const sinks = [{ id: 51, name: "alsa_output.pci-0000_00_1f.3.analog-stereo" },

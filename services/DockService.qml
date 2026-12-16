@@ -6,7 +6,6 @@ import QtQuick
 import qs.theme
 import "dock/DockLogic.js" as Logic
 import "dock/MinimizeLogic.js" as Minimize
-import "dock/BadgeLogic.js" as Badges
 import "dock/PreviewLogic.js" as Preview
 import "model/KeyedLogic.js" as Keyed
 import "overview/OverviewLogic.js" as Overview
@@ -31,9 +30,8 @@ import "overview/OverviewLogic.js" as Overview
 // their app, a hollow dot each; a click or the menu brings one back, and the
 // Taskbar preset's click on the app in front minimizes it (`activeClick`). A
 // Citrix session belongs to the subscribed desktop its title names
-// (DockLogic.citrixEntryFor). Off until Settings > Dock turns them on: unread
-// counts on the icons, previews of an app's windows under the pointer
-// (shell/dock/DockPreview.qml) and the wheel for an app's volume.
+// (DockLogic.citrixEntryFor). Off until Settings > Dock turns them on:
+// previews of an app's windows under the pointer (shell/dock/DockPreview.qml).
 //
 // The lock face never reaches this (testing.md pitfall 86): nothing under
 // shell/lock/ or theme/ may name it.
@@ -49,20 +47,15 @@ Singleton {
     readonly property bool attached: SettingsService.value("dock.shape") === "attached"
     readonly property int margin: attached ? 0 : SettingsService.value("dock.margin")
     readonly property bool showRunning: SettingsService.value("dock.showRunning") !== false
-    // Magnification is movement: Reduced and Off have none.
-    readonly property bool magnifies: SettingsService.value("dock.magnification") === true && Animations.motionEnabled
     // Each dock's running apps are its own screen's (DockLogic.RUNNING_ON),
     // or those of every screen.
     readonly property bool perScreen: SettingsService.value("dock.runningOn") === "screen"
     // A click on the app in front: its next window, or minimize it (the
     // Taskbar preset's; DockLogic.clickPlan).
     readonly property string activeClick: SettingsService.value("dock.activeClick") === "minimize" ? "minimize" : "cycle"
-    // Off until Settings > Dock turns them on: unread counts on the icons
-    // (dock/BadgeLogic.js), the windows' previews under the pointer
-    // (dock/PreviewLogic.js) and the wheel for an app's volume.
-    readonly property bool badgesOn: enabled && SettingsService.value("dock.badges") === true
+    // Off until Settings > Dock turns them on: the windows' previews under
+    // the pointer (dock/PreviewLogic.js).
     readonly property bool previewsOn: enabled && SettingsService.value("dock.previews") === true
-    readonly property bool wheelVolumeOn: enabled && SettingsService.value("dock.wheelVolume") === true
     readonly property bool reserves: visibility === "always"
     readonly property bool intellihide: enabled && visibility === "intellihide"
     readonly property var screenNames: Logic.screensFor(SettingsService.value("dock.screens"),
@@ -115,8 +108,7 @@ Singleton {
     // moves rebuilds nothing - and no focus, which each icon reads for itself
     // (activeOf), so a focus change rebuilds nothing either. No title either,
     // but where one says something the class does not: a Citrix session's
-    // names its desktop (`entryHint`, DockLogic.citrixEntryFor), and with the
-    // badges on a web app's carries its unread count (`badge`). Only those
+    // names its desktop (`entryHint`, DockLogic.citrixEntryFor). Only those
     // windows' titles are read, so another window's new title rebuilds nothing.
     // The shell's own windows (Settings, round 20) are not apps of the dock:
     // the @settings pin shows Settings running, and the window drew a second,
@@ -131,8 +123,7 @@ Singleton {
             monitor: toplevel.monitor ? toplevel.monitor.name : "",
             urgent: toplevel.urgent === true,
             seq: seen[addressOf(toplevel)] || 0,
-            entryHint: Logic.isCitrixSession(cls) ? Logic.citrixEntryFor(toplevel.title, citrixEntries) : "",
-            badge: badgesOn && Badges.isWebApp(cls) ? Badges.titleBadge(toplevel.title) : 0
+            entryHint: Logic.isCitrixSession(cls) ? Logic.citrixEntryFor(toplevel.title, citrixEntries) : ""
         }
     }).filter(window => window.address.length && window.appClass !== "org.quickshell") : []
     // The window with the focus, from Hyprland's own record: the toplevels'
@@ -253,16 +244,8 @@ Singleton {
     function decorated(list) {
         return list.map(item => Object.assign(item, {
             pinnable: item.pinned || pinnable(item.pin),
-            launching: launching[item.key] !== undefined,
-            badge: badgesOn ? Badges.itemBadge(item, notificationCounts) : 0 }))
+            launching: launching[item.key] !== undefined }))
     }
-    // The unread notifications per app (BadgeLogic.unseenByApp), while the
-    // badges are on: an app whose title says nothing has these.
-    readonly property var notificationCounts: badgesOn
-        ? Badges.unseenByApp(NotificationService.history.map(notification => ({
-              id: notification.id, desktopEntry: notification.desktopEntry, appName: notification.appName })),
-              NotificationService.unseen)
-        : ({})
     readonly property var items: enabled && entriesRevision >= 0
         ? kept(decorated(Logic.build(pins, windows, lookup, { showRunning: showRunning, resolve: resolverFor(pins) })))
         : []
@@ -501,11 +484,9 @@ Singleton {
         reportPlace(name, null)
         reportOrigin(name, null)
         reportAppsRoom(name, null)
-        reportAppsRest(name, null)
         edgePointer(name, false)
         endKeyboard(name)
         endDrag(name)
-        holdStreams(name, false)
         if (previewScreen === name) dropPreview()
     }
 
@@ -546,17 +527,6 @@ Singleton {
         if (room === null) delete next[name]
         else next[name] = room
         appsRoomOn = next
-    }
-    // How long the apps are at rest, unmagnified: the dock reports its body
-    // at rest for intellihide and the panels, and only its input mask follows
-    // the magnified icons.
-    property var appsRestOn: ({})
-    function reportAppsRest(name, length) {
-        if (appsRestOn[name] === length || (length === null && !(name in appsRestOn))) return
-        const next = Object.assign({}, appsRestOn)
-        if (length === null) delete next[name]
-        else next[name] = length
-        appsRestOn = next
     }
     // The pointer at the outer edge of a bar that shares the dock's edge: the
     // dock stands beyond that bar, so its own strip is the bar's inner line,
@@ -632,9 +602,9 @@ Singleton {
     function focusedName() {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     }
-    // An item's panel - the start button's start menu (or the launcher), the
-    // status' popups, the clock's dashboard -, opened out of the item the
-    // way its click opens it (Pill.qml).
+    // An item's panel - the start button's start menu, the status' popups,
+    // the clock's dashboard -, opened out of the item the way its click
+    // opens it (Pill.qml).
     function openItem(name, type) {
         const rect = LayoutService.dockItemRect(name, type)
         const panel = WidgetRegistry.actionOf(type)
@@ -786,51 +756,6 @@ Singleton {
         target: PanelService
         enabled: root.previewShown
         function onActiveChanged() { if (PanelService.active.length) root.hidePreview() }
-    }
-
-    // ---- the wheel over an icon: its app's volume -----------------------------------
-    // A playback stream's own names are there before PipeWire's node is bound,
-    // its application's names and its volume only once it is: the streams are
-    // bound (AudioService.trackNodes) while the pointer is on a dock and the
-    // wheel turns volumes, never otherwise.
-    property var streamHolds: ({})
-    function holdStreams(name, on) {
-        if (!name) return
-        const held = streamHolds[name] === true
-        if (on === held || (on && !wheelVolumeOn)) return
-        const next = Object.assign({}, streamHolds)
-        if (on) next[name] = true
-        else delete next[name]
-        streamHolds = next
-        if (on) AudioService.trackNodes()
-        else AudioService.untrackNodes()
-    }
-    onWheelVolumeOnChanged: if (!wheelVolumeOn) for (const name of Object.keys(streamHolds)) holdStreams(name, false)
-    function streamInfo(node) {
-        const props = node && node.properties ? node.properties : {}
-        return { appName: props["application.name"] || "", binary: props["application.process.binary"] || "",
-                 icon: props["application.icon-name"] || "", name: node ? node.name || "" : "",
-                 description: node ? node.description || "" : "" }
-    }
-    // An app's playback streams (BadgeLogic.streamMatches).
-    function streamsOf(item) {
-        if (!item) return []
-        const entry = entryOf(item)
-        const program = entry ? Logic.program(entry.command) : ""
-        return AudioService.playbackStreams.filter(node => Badges.streamMatches(item, program, streamInfo(node)))
-    }
-    // The wheel turned `steps` notches over an app (positive up): each of its
-    // streams by a volume key's step. The first one's level after, -1 when
-    // nothing of it plays.
-    function stepVolume(key, steps, name) {
-        const item = itemFor(key, name)
-        if (!wheelVolumeOn || !item || !steps) return -1
-        // Bound ones only (`ready`): an unbound node has its `audio`, but no
-        // volume in it yet to step from (Quickshell's PwNode).
-        const streams = streamsOf(item).filter(node => node.ready && node.audio)
-        if (!streams.length) return -1
-        for (const node of streams) AudioService.stepVolume(node, steps * Badges.VOLUME_STEP)
-        return streams[0].audio.volume
     }
 
     // ---- drag and menu --------------------------------------------------------------
@@ -1080,8 +1005,7 @@ Singleton {
             menuOpen: PanelService.active === "dockMenu", dragging: dragKey.length > 0,
             perScreen: perScreen, keyOnItem: keyItemType.length > 0,
             minimized: windows.filter(window => Minimize.isParked(window.workspaceName)).length,
-            activeClick: activeClick, badges: badgesOn, badged: items.filter(item => item.badge > 0).length,
-            previews: previewsOn, previewOpen: previewShown, wheelVolume: wheelVolumeOn
+            activeClick: activeClick, previews: previewsOn, previewOpen: previewShown
         })
     }
     // The apps' places on the screens, for tests: by index, screen-local,

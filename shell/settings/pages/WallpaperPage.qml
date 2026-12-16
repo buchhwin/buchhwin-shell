@@ -90,18 +90,6 @@ ColumnLayout {
                     onClicked: { Quickshell.execDetached(["xdg-open", WallpaperService.folder]); PanelService.close("settings") }
                 }
             }
-            // The quick picker's look (Super+Shift+W, wallpaper.pickerStyle).
-            SettingRow {
-                Layout.fillWidth: true
-                label: "Quick picker"
-                hint: "Super+Shift+W: one line with the chosen picture in the middle, or a wall of thumbnails."
-                SegmentedControl {
-                    Layout.fillWidth: true
-                    current: SettingsService.value("wallpaper.pickerStyle")
-                    options: [{ value: "strip", label: "Strip" }, { value: "grid", label: "Grid" }]
-                    onSelected: value => SettingsService.set("wallpaper.pickerStyle", value)
-                }
-            }
         }
 
         SettingsSection {
@@ -110,7 +98,7 @@ ColumnLayout {
             title: "Slideshow"
             hint: "Changes the wallpaper automatically."
 
-            keywords: "slideshow interval 5 15 30 60 min minutes order in order random uses all images favorites favourites chosen one folder subfolders pick a folder choose folder default folder rotation diashow intervall reihenfolge zufällig bilder favoriten ordner"
+            keywords: "slideshow interval 5 15 30 60 min minutes images choose folder default folder subfolders recent rotation diashow intervall bilder ordner"
             lazyBody: ColumnLayout {
                 SettingRow {
                     Layout.fillWidth: true
@@ -129,68 +117,6 @@ ColumnLayout {
                         options: [{ value: "5", label: "5 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "60 min" }]
                         onSelected: value => SettingsService.set("wallpaper.intervalMinutes", parseInt(value))
                     }
-                }
-                SettingRow {
-                    visible: WallpaperService.slideshow
-                    label: "Order"
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        current: WallpaperService.order
-                        options: [{ value: "sequential", label: "In order" }, { value: "random", label: "Random" }]
-                        onSelected: value => SettingsService.set("wallpaper.order", value)
-                    }
-                }
-                SettingRow {
-                    visible: WallpaperService.slideshow
-                    label: "Uses"
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        current: WallpaperService.slideshowSource
-                        options: [{ value: "all", label: "All images" },
-                                  { value: "favourites", label: "Favorites" },
-                                  { value: "chosen", label: "Chosen" }]
-                            // Only offered where there is a folder to stay inside.
-                            .concat(WallpaperService.groups.length ? [{ value: "folder", label: "One folder" }] : [])
-                        onSelected: value => SettingsService.set("wallpaper.slideshowSource", value)
-                    }
-                }
-                SettingRow {
-                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "folder"
-                    label: "Folder"
-                    hint: "The subfolders of the wallpaper folder. Make a folder, put wallpapers in it, and the rotation can stay inside it."
-                    ShellSelect {
-                        Layout.fillWidth: true
-                        options: WallpaperService.groups.map(name => ({ value: name, label: name }))
-                        current: WallpaperService.slideshowFolder
-                        placeholder: "Pick a folder"
-                        onSelected: value => SettingsService.set("wallpaper.slideshowFolder", value)
-                    }
-                }
-                ShellText {
-                    Layout.fillWidth: true
-                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "folder"
-                    text: WallpaperService.poolIsFallback
-                        ? "That folder has no images, so the slideshow uses every one."
-                        : WallpaperService.pool.length + " images in " + (WallpaperService.slideshowFolder.length
-                            ? WallpaperService.slideshowFolder : "the wallpaper folder itself")
-                    role: "small"; muted: true; wrapMode: Text.Wrap
-                }
-                // The fallback has always been there; it used to be silent, which
-                // is why a rotation narrowed to nothing looked broken rather than
-                // empty.
-                ShellText {
-                    Layout.fillWidth: true
-                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
-                    text: WallpaperService.poolIsFallback
-                        ? "Nothing chosen yet, so the slideshow uses every image. Tick images below."
-                        : WallpaperService.slideshowCount + " of " + WallpaperService.images.length + " images in the slideshow"
-                    role: "small"; muted: true; wrapMode: Text.Wrap
-                }
-                ShellText {
-                    Layout.fillWidth: true
-                    visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "favourites" && WallpaperService.poolIsFallback
-                    text: "No favorites yet, so the slideshow uses every image."
-                    role: "small"; muted: true; wrapMode: Text.Wrap
                 }
                 ShellText {
                     Layout.fillWidth: true
@@ -243,7 +169,6 @@ ColumnLayout {
         // marks work is the hint's.
         description: root.target.length ? "Selection applies to " + root.target : ""
         hint: "All images in the folder. The star marks a favorite; Ctrl+F stars the selected one."
-            + (WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen" ? " The tick picks an image for the slideshow." : "")
 
         RowLayout {
             ShellButton { icon: Icons.add; text: "Add images …"; compact: true; onClicked: { PanelService.close("settings"); WallpaperService.importImages() } }
@@ -481,33 +406,6 @@ ColumnLayout {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: WallpaperService.toggleFavourite(thumb.modelData)
-                        }
-                    }
-                    // The slideshow tick, only while the slideshow runs and
-                    // takes a chosen list (the rows above that say so are
-                    // hidden otherwise): a control for a question nobody is
-                    // asking is a control in the way.
-                    Rectangle {
-                        readonly property bool picked: WallpaperService.isInSlideshow(thumb.modelData)
-                        visible: WallpaperService.slideshow && WallpaperService.slideshowSource === "chosen"
-                        anchors.bottom: parent.bottom
-                        anchors.left: parent.left
-                        anchors.margins: Metrics.spaceSm
-                        width: Metrics.thumbBadge
-                        height: width
-                        radius: Metrics.radiusInner
-                        color: picked ? Colors.accentFill : Colors.pill
-                        ShellIcon {
-                            anchors.centerIn: parent
-                            glyph: Icons.check
-                            size: Metrics.iconXs
-                            color: parent.picked ? Colors.accentFillText : Colors.mutedText
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: WallpaperService.toggleSlideshow(thumb.modelData)
                         }
                     }
                 }

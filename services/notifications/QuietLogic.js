@@ -64,9 +64,10 @@ function popupScreen(focused, screens, elsewhere) {
 // "fullscreen", or "" for not at all. `state` carries the three settings
 // (suppressSharing, suppressGames, suppressFullscreen) beside what is the
 // case: `shares` (shareCount), `gameActive`, `fullscreenActive` with the
-// window's `appId` and the `exceptions` setting, and `elsewhere` - true when
-// the popups go to another screen instead, where a fullscreen window holds
-// nothing back. A game in front keeps them back on every screen. Unit tested.
+// window's `appId` and the window classes it lets through (`exceptions`),
+// and `elsewhere` - true when the popups go to another screen instead, where
+// a fullscreen window holds nothing back. A game in front keeps them back on
+// every screen. Unit tested.
 function reason(state) {
     const it = state || {}
     if (it.suppressSharing === true && Number(it.shares) > 0) return "sharing"

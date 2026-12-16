@@ -454,19 +454,6 @@ function watcherRestartDelay(failures) {
     return 5000 * Math.pow(2, failures - 1)
 }
 
-// ---- opening by itself -------------------------------------------------------------
-// What a drive or phone that has just appeared does with Settings > Drives
-// "open automatically": "open"; "wait" while the screen is locked - mounting
-// it then has the kernel read a stick nobody at the screen chose, and the
-// file manager's thumbnailers read its files, behind the lock (GNOME does not
-// automount while locked either) - and it opens once the lock is gone; or
-// "none". `openable`: not every volume of it is locked (a passphrase is
-// needed first, so nothing is opened by itself). The notice shows either way.
-function autoOpenAction(autoOpen, openable, screenLocked) {
-    if (!autoOpen || !openable) return "none"
-    return screenLocked ? "wait" : "open"
-}
-
 // ---- the system disk filling up ------------------------------------------------------
 // Snapshots, caches and recordings fill a disk without a word, and btrfs (the
 // root and /home here) misbehaves near full. DrivesService asks `df` for the

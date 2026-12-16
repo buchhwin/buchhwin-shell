@@ -407,7 +407,7 @@ ColumnLayout {
                             anchors.bottom: parent.bottom
                             radius: height / 2
                             width: parent.width * (root.enrollment ? FingerprintService.progress() : 0)
-                            color: root.enrollment && root.enrollment.success ? Colors.positiveFill : Colors.accentFill
+                            color: root.enrollment && root.enrollment.success ? Colors.success : Colors.accentFill
                             Behavior on width { NumberAnimation { duration: Animations.move(Animations.fingerprintFill); easing.type: Animations.easing } }
                         }
                     }
@@ -563,7 +563,4 @@ ColumnLayout {
         }
     }
 
-    // The login screen (SDDM) in the lock screen's style, and the command
-    // that installs what is set here.
-    LoginSection { Layout.fillWidth: true }
 }

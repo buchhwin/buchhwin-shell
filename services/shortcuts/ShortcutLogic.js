@@ -56,9 +56,9 @@ var titleGroups = {
     "Keep window on top": "windows", "Minimize window": "windows", "Restore minimized window": "windows",
     "Pass the keys to the window": "windows", "Give the keys back": "windows",
     "Drop-down terminal": "apps",
-    "Zoom in": "system", "Zoom out": "system", "Reset zoom": "system", "Color filter on or off": "system",
+    "Zoom in": "system", "Zoom out": "system", "Reset zoom": "system",
     "Spread Citrix over the screens": "windows",
-    "Push to talk (hold)": "system", "Caps Lock message": "system"
+    "Push to talk (hold)": "system"
 }
 
 // The shell actions that are no panel, by what they do: a custom shortcut's
@@ -70,10 +70,10 @@ var actionTitles = {
     "workspaces movePrevious": "Move window to the previous workspace",
     "workspaces scroll down": "Next workspace", "workspaces scroll up": "Previous workspace",
     "zoom increase": "Zoom in", "zoom decrease": "Zoom out", "zoom reset": "Reset zoom",
-    "colorFilter toggle": "Color filter on or off", "window keepOnTop": "Keep window on top",
+    "window keepOnTop": "Keep window on top",
     "window minimize": "Minimize window", "window restore": "Restore minimized window",
     "dropdown toggle": "Drop-down terminal", "citrix span": "Spread Citrix over the screens",
-    "audio micMute": "Mute microphone", "audio talk": "Push to talk (hold)", "osd capsLock": "Caps Lock message"
+    "audio micMute": "Mute microphone", "audio talk": "Push to talk (hold)"
 }
 
 var panelTitles = {
@@ -191,7 +191,7 @@ function describeExec(arg) {
         if (match[1] === "profile" && match[2] === "cycle") return titleOf("Next profile")
         if (panelTitles[match[1]]) return titleOf(panelTitles[match[1]])
     }
-    match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|colorFilter toggle|window keepOnTop|window minimize|window restore|dropdown toggle|citrix span|audio micMute)\b/)
+    match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|window keepOnTop|window minimize|window restore|dropdown toggle|citrix span|audio micMute)\b/)
     if (match && actionTitles[match[1]]) return titleOf(actionTitles[match[1]])
     // The workspace binds carry their number and a `||` fallback to Hyprland's
     // own dispatcher, so they need the number out of the text rather than a
@@ -257,7 +257,7 @@ function describe(bind) {
     case "submap": return titleOf(arg === "reset" ? "Give the keys back" : "Pass the keys to the window")
     case "mouse": return titleOf(arg === "movewindow" ? "Move window" : arg === "resizewindow" ? "Resize window" : arg, "windows")
     // The conf dialect's binds on the shell's own global shortcuts (push to
-    // talk, Caps Lock's message): `buchhwin:audio.talk` is "audio talk".
+    // talk): `buchhwin:audio.talk` is "audio talk".
     case "global": {
         const action = arg.indexOf(Shell.APPID + ":") === 0 ? arg.slice(Shell.APPID.length + 1).split(".").join(" ") : ""
         return actionTitles[action] ? titleOf(actionTitles[action]) : titleOf(("global " + arg).trim(), "other", { raw: true })

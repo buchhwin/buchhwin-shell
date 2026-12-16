@@ -15,10 +15,10 @@ Item {
     // The ink with no state to show, and the case's.
     property color color: Colors.text
     property color outlineColor: Colors.mutedText
-    // Charging green (or the accent) and low red, as everywhere; off where
+    // Charging green and low red, as everywhere; off where
     // the battery sits on a tile that already says its state.
     property bool stateColors: true
-    property color chargingColor: Colors.positive
+    property color chargingColor: Colors.success
     property color lowColor: Colors.danger
     // The charge limit as a tick in the case (BatteryCapsule.mark), on the
     // power pages; the bar's and the notch's small capsule stay plain.
