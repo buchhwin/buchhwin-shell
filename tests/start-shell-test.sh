@@ -25,8 +25,11 @@ touch "$SB/cfg/shell.qml"
 # --reap asks, from a launcher without a display) finds it from anywhere and
 # names its configuration by path: $LIST_PATH, the test's own unless a
 # scenario says otherwise.
+# Each stand-in answers the version start-shell.sh asks for once (0.3
+# unless a case says otherwise) without counting a run of the shell.
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 if [[ ${1:-} == list ]]; then
   if [[ " $* " != *" --all "* && ${WAYLAND_DISPLAY:-} != wayland-test ]]; then echo '[]'; exit 0; fi
   l=$(cat "$LINGER" 2>/dev/null || echo 0)
@@ -374,6 +377,12 @@ own_pattern="^(MALLOC|mesa|GALLIUM|QT_WAYLAND_DISABLE|QSG_|QS_|BUCHHWIN_ICON)"
 envcase -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORMTHEME=kde
 check 'has shell MALLOC_ARENA_MAX=2 && has shell mesa_glthread=false && has shell GALLIUM_THREAD=0 && lacks shell QT_QPA_PLATFORMTHEME' \
   "the shell runs with its own settings and without the platform theme"
+# A Quickshell before 0.3 does not read QS_ICON_THEME and finds no icon
+# without the KDE platform theme (Fedora 45's 0.2.1): it keeps it.
+envcase -u QT_QPA_PLATFORMTHEME QS_STUB_VERSION=0.2.1
+check 'has shell QT_QPA_PLATFORMTHEME=kde && has shell MALLOC_ARENA_MAX=2' \
+  "a Quickshell older than 0.3 keeps the KDE platform theme, for its icons"
+envcase -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORMTHEME=kde
 # jemalloc's knob next to glibc's (Arch's quickshell links jemalloc), no
 # decorations for windows that never have any, greyscale text.
 check 'has shell MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:1000 && has shell QT_WAYLAND_DISABLE_WINDOWDECORATION=1 && has shell QSG_DISTANCEFIELD_ANTIALIASING=gray' \
@@ -487,6 +496,7 @@ check '[[ $(cat "$COUNT") == 1 ]]' "a clean exit stops (got $(cat "$COUNT"))"
 # SIGTERM is a request, not a fault
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 [[ ${1:-} == list ]] && exit 1
 n=$(cat "$COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$COUNT"
 kill -TERM $$
@@ -498,6 +508,7 @@ check '[[ $(cat "$COUNT") == 1 ]]' "SIGTERM is not restarted (got $(cat "$COUNT"
 # the brake holds
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 [[ ${1:-} == list ]] && exit 1
 n=$(cat "$COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$COUNT"
 exit 139
@@ -510,6 +521,7 @@ check 'grep -q "not restarting it again" "$SB/state/buchhwin-shell/quickshell.lo
 # no socket for it, the shell stays down
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 [[ ${1:-} == list ]] && exit 1
 n=$(cat "$COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$COUNT"
 exit 139
@@ -522,6 +534,7 @@ check 'grep -q "the compositor is gone" "$SB/state/buchhwin-shell/quickshell.log
 # with the compositor's socket present the same crash is restarted
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 [[ ${1:-} == list ]] && exit 1
 n=$(cat "$COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$COUNT"
 if (( n <= 1 )); then exit 139; fi
@@ -535,6 +548,7 @@ check '[[ $(cat "$COUNT") == 2 ]]' "compositor alive, the crash is restarted (go
 # when the shell then dies on a fault signal, as Quickshell does on the way out
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 [[ ${1:-} == list ]] && exit 1
 n=$(cat "$COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$COUNT"
 trap 'exit 139' TERM
@@ -561,6 +575,7 @@ check 'grep -q "asked to stop" "$SB/state/buchhwin-shell/quickshell.log"' 'and t
 # run would loop until killed, so a supervisor that restarts never ends.
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
+[[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
 if [[ ${1:-} == list ]]; then
   l=$(cat "$LINGER" 2>/dev/null || echo 0)
   (( l > 0 )) || exit 1

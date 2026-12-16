@@ -666,12 +666,25 @@ release_tray() {
   note "ended kded6 (pid $pid): it held the tray's StatusNotifierWatcher name"
 }
 
+# Quickshell before 0.3 does not read QS_ICON_THEME: without the KDE platform
+# theme it finds no icon theme at all, and every app icon on the dock and in
+# the launcher was missing (16.12., the user's Fedora 45 PC, whose own
+# Quickshell is 0.2.1 - its iconPath(name, true) answered "" for every name,
+# and with QT_QPA_PLATFORMTHEME=kde the same names were found). There the
+# plugin stays, at its ~35 MB; 0.3 and later go without it as above. A version
+# that cannot be read is taken for a current one.
+qpa_env=(-u QT_QPA_PLATFORMTHEME)
+quickshell_version=$(quickshell --version 2>/dev/null | head -n1) || quickshell_version=""
+if [[ $quickshell_version =~ ([0-9]+)\.([0-9]+)\.[0-9]+ ]] && (( BASH_REMATCH[1] == 0 && BASH_REMATCH[2] < 3 )); then
+  qpa_env=(QT_QPA_PLATFORMTHEME=kde)
+fi
+
 end_fallback
 first_start=1
 while true; do
   status=0
   release_tray
-  env -u QT_QPA_PLATFORMTHEME QS_ICON_THEME="$icon_theme" \
+  env "${qpa_env[@]}" QS_ICON_THEME="$icon_theme" \
     MALLOC_ARENA_MAX="$malloc_arenas" MALLOC_CONF="$malloc_conf" \
     mesa_glthread="$mesa_glthread_value" GALLIUM_THREAD="$gallium_thread" \
     QT_WAYLAND_DISABLE_WINDOWDECORATION="$disable_decorations" QSG_DISTANCEFIELD_ANTIALIASING="$text_antialiasing" \
