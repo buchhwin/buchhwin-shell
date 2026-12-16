@@ -35,15 +35,14 @@ ShellRoot {
         T.eq(U.packageSubtitle(built.packages[0]), "0.56.2-4.1 → 0.56.2-5 · extra · replaces your own build", "its row says so")
         T.eq(U.packageSubtitle(built.packages[1]), "1:26.2.5-1 → 1:26.2.6-1 · extra", "the others do not")
         T.eq(U.localBuildNote(built), "hyprland is your own build, not the repository's. The upgrade replaces it with the repository's build, "
-             + "and anything your build changed (a patch, for example) is lost. To keep the shell's cursor patch, build the new hyprland "
-             + "again with the patches in install/patches/Hyprland (in the shell's folder) after the upgrade and before you log out.",
-             "the note before the upgrade, with where the patch is")
+             + "and anything your build changed (a patch, for example) is lost.",
+             "the note before the upgrade")
         T.eq(U.notifyBody(built), "2 system packages · replaces your own build of hyprland", "and so does the notice")
         const two = U.parseReport(report.replace("@local-builds 0\nhyprland", "@local-builds 0\nhyprland\nmesa"))
         T.eq(U.localBuildNote(two).indexOf("hyprland and mesa are your own builds, not the repository's. The upgrade replaces them"), 0, "two of them")
         const mesa = U.parseReport(report.replace("@local-builds 0\nhyprland", "@local-builds 0\nmesa"))
         T.eq(U.localBuildNote(mesa), "mesa is your own build, not the repository's. The upgrade replaces it with the repository's build, "
-             + "and anything your build changed (a patch, for example) is lost.", "the cursor patch only for hyprland")
+             + "and anything your build changed (a patch, for example) is lost.", "any package the same way")
         T.eq(U.localBuildNote(U.parseReport(report.replace(/@local-builds 0\n[^@]*/, ""))), "", "no note without the section (other distributions)")
         T.eq(U.localBuildNote(U.parseReport(report.replace("@local-builds 0", "@local-builds 1"))), "", "nor from a failed one")
         T.eq(U.parseState(U.serializeState(Object.assign(U.parseState(""), { result: built }))).result.packages[0].localBuild, true,

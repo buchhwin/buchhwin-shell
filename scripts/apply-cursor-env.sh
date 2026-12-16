@@ -48,8 +48,8 @@ fi
 
 # X11 applications take XCURSOR_SIZE before Xcursor.size, so while X11 is
 # sharp the session's size beat the X11 one below, and since Hyprland no
-# longer enlarges an XWayland pointer (the cursor patch in
-# install/patches/Hyprland) theirs came out a third small - OnlyOffice on
+# longer enlarges an XWayland pointer (the xcursor-scale plugin,
+# hypr/plugins/xcursor-scale) theirs came out a third small - OnlyOffice on
 # 27.10. scripts/launch-app.sh hands the X11 size to what the shell starts,
 # from this file; most Wayland clients have the compositor draw their pointer
 # and never read the variable. Before the check below: it costs no process.

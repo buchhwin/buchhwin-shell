@@ -574,7 +574,7 @@ function coreNote(result) {
 // ---- Arch: packages built on this machine ----------------------------------------
 // updates-check.sh's @local-builds names the upgrades from the repositories
 // whose installed package was built here (makepkg: unsigned, "Unknown
-// Packager") - hyprland rebuilt with the shell's cursor patch, say. The
+// Packager") - a hyprland rebuilt with a patch, say. The
 // upgrade replaces it with the repository's build and drops what it was built
 // with. Said before the upgrade; nothing holds the package back (an IgnorePkg
 // on hyprland would keep it against the new libraries of the next -Syu, and
@@ -589,22 +589,14 @@ function listText(names) {
     return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names.join("")
 }
 
-// Where the shell keeps the patch a self-built Hyprland carries (its README
-// says what it fixes).
-var HYPRLAND_PATCHES = "install/patches/Hyprland"
-
 // The note above the package list when the upgrade replaces such a build.
 function localBuildNote(result) {
     const names = localBuilds(result).map(item => item.name)
     if (!names.length) return ""
     const one = names.length === 1
-    const note = listText(names) + (one ? " is your own build" : " are your own builds")
+    return listText(names) + (one ? " is your own build" : " are your own builds")
         + ", not the repository's. The upgrade replaces " + (one ? "it" : "them")
         + " with the repository's build, and anything your build changed (a patch, for example) is lost."
-    return names.indexOf("hyprland") >= 0
-        ? note + " To keep the shell's cursor patch, build the new hyprland again with the patches in "
-          + HYPRLAND_PATCHES + " (in the shell's folder) after the upgrade and before you log out."
-        : note
 }
 
 // ---- Arch: news before the upgrade, configuration files after it ---------------

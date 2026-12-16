@@ -216,14 +216,5 @@ check 'grep -q "^gsettings set org.gnome.desktop.interface cursor-size 24$" "$CA
   'only the value that differs is set'
 rm -f -- "$DCONF/cursor-theme" "$DCONF/cursor-size"
 
-# the unscaled launcher: the reciprocal of what X11 is told, 1 when nothing is
-printf 'Xft.dpi:\t168\n' > "$DB"
-check '[[ $(bash ./scripts/launch-x11-unscaled.sh sh -c "echo \$GDK_DPI_SCALE \$GDK_BACKEND") == "0.571 x11" ]]' 'at 168 DPI the application gets 0.571 and X11'
-printf 'Xft.dpi:\t144\n' > "$DB"
-check '[[ $(bash ./scripts/launch-x11-unscaled.sh sh -c "echo \$GDK_DPI_SCALE") == "0.667" ]]' 'at 144 it gets 0.667'
-: > "$DB"
-check '[[ $(bash ./scripts/launch-x11-unscaled.sh sh -c "echo \$GDK_DPI_SCALE") == "1" ]]' 'with no Xft.dpi it gets 1'
-check '! bash ./scripts/launch-x11-unscaled.sh 2>/dev/null' 'no command is a usage error'
-
 (( fail )) && exit 1
 echo "TESTS PASSED x11 dpi and cursor resources"

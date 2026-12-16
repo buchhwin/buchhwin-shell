@@ -9,8 +9,7 @@
 // takes the scale from the surface alone (PointerManager.cpp: logicalSize() is
 // size / scale), and no option changes that.
 //
-// This used to be a patch on a home-built Hyprland
-// (install/patches/Hyprland/0001-xwayland-cursor-monitor-scale.patch), which
+// This used to be a patch on a home-built Hyprland (until 03.11.), which
 // every upgrade of the package dropped. As a plugin it is rebuilt in seconds
 // against the installed headers whenever Hyprland changes
 // (scripts/hypr-plugin.sh, from scripts/session-init.sh), and a build for
