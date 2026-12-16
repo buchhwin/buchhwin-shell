@@ -171,6 +171,11 @@ check 'and is told no dnf or pacman' '! grep -qE "dnf|pacman" <<<"$out" && has "
 doctor arch BUS="$bus_off"
 check 'a stopped NetworkManager is said' 'has "missing  NetworkManager is not running" && has "sudo systemctl enable --now NetworkManager"'
 check 'a stopped BlueZ is said' 'has "missing  BlueZ is not running" && has "sudo systemctl enable --now bluetooth"'
+# Its line to copy joins the two steps with && (bash 5.2 read an unquoted
+# & in the replacement as the match: "bluez , then , then  sudo systemctl").
+json_out=$(env -i PATH="$bin" HOME="$home" XDG_CONFIG_HOME="$home/.config" BUCHHWIN_QT6_DIR="$qt6" \
+             BUCHHWIN_SHARE_DIR="$share" BUCHHWIN_OS_RELEASE="$os/arch" BUS="$bus_off" bash "$project_dir/scripts/doctor.sh" --json 2>&1) || true
+check 'BlueZ'"'"'s command joins its steps with &&' 'grep -qF "\"command\":\"sudo pacman -S bluez && sudo systemctl enable --now bluetooth\"" <<<"$json_out"'
 check 'an activatable power profiles daemon counts' 'has "ok       power profiles D-Bus service"'
 check 'and none of it fails the run' '[[ $rc -eq 0 ]]'
 doctor arch BUS=

@@ -27,7 +27,10 @@ step_of() {
   if [[ $text =~ (sudo [^\)\;]*[^\)\;[:space:]]) ]]; then
     # "sudo pacman -S bluez, then sudo systemctl enable --now bluetooth"
     step=${BASH_REMATCH[1]}
-    printf '%s' "${step//, then / && }"
+    # Quoted: since bash 5.2 an unquoted & in the replacement is the match
+    # (patsub_replacement), and " && " came out as ", then , then ".
+    local joiner=' && '
+    printf '%s' "${step//, then /"$joiner"}"
   elif [[ $text =~ (paru -S [^[:space:]\)]+) ]]; then printf '%s' "${BASH_REMATCH[1]}"
   elif [[ $text =~ (install/[a-z-]+\.sh --apply) ]]; then printf '%s/%s' "$project_dir" "${BASH_REMATCH[1]}"
   fi
