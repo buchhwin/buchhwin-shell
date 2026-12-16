@@ -1,14 +1,12 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
 
 // The open notch's media page (round 26; its second look, 16.12. - the
-// user: large and visual): the cover large, its own colours glowing softly
-// round it (the cover blurred once, behind it - drawn again only when the
-// cover changes), what plays in large type and by whom, where in the track
+// user: large and visual): the cover large, on its own (its glow went,
+// the user 16.12.), what plays in large type and by whom, where in the track
 // it is (a bar to seek along), and back, play or pause, on. In the notch's inks on its black - the media card (MediaCard)
 // is the panels' card in their theme. Left out of the paging without a
 // player (Notch.qml `pageList`).
@@ -50,20 +48,6 @@ Item {
             // Paused, the cover dims, as on Start.
             opacity: root.preview || MprisService.playing ? 1 : Effects.mutedOpacity
             Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-            // The glow: the cover itself, blurred, a little larger, behind.
-            MultiEffect {
-                anchors.centerIn: parent
-                width: parent.width
-                height: parent.height
-                scale: 1.12
-                visible: cover.visible
-                source: cover
-                blurEnabled: true
-                blur: 1
-                blurMax: Metrics.notchPageCoverGlow
-                autoPaddingEnabled: true
-                opacity: Effects.mutedOpacity
-            }
             Rectangle {
                 anchors.fill: parent
                 radius: Metrics.radiusCard

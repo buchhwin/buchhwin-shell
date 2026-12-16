@@ -500,7 +500,6 @@ Singleton {
     readonly property int notchPageDay: 26
     readonly property int notchPageMeter: 8
     readonly property int notchPageCover: 168
-    readonly property int notchPageCoverGlow: 48
     readonly property int notchRing: 112
     readonly property int notchRingLarge: 156
     readonly property int notchRingThickness: 10
