@@ -87,7 +87,7 @@ ShellRoot {
         T.eq(fourDefault.widgets.map(widget => [widget.x, widget.y, widget.style]), work.widgets.map(widget => [widget.x, widget.y, widget.style]),
              "where they were, as they were")
         T.eq(four.config.profiles.studio.desktopMode, "notch", "a profile without that mode keeps its minimal one")
-        T.eq(four.config.profiles.nothing.desktopMode, "notch", "and one with it keeps it, whatever else it had")
+        T.eq(four.config.profiles.buchhwin.desktopMode, "notch", "and one with it keeps it, whatever else it had")
         T.eq(four.config.profiles.fresh.desktopMode, "notch", "a profile never entered gets the template: the notch")
         // The mode's appearance is the profile's own setting now.
         T.eq(four.config.profiles.default.state.settings.appearance,
@@ -100,8 +100,8 @@ ShellRoot {
         T.eq(four.config.profiles.default.state.settings.bar, before.profiles.default.state.settings.bar, "every setting of it")
         T.ok(four.config.profiles.default.dnd === undefined && kept.dnd === undefined && kept.appearance === undefined,
              "the mode's Do Not Disturb and appearance are not desktop fields")
-        T.eq([migrated.profiles.default.builtin, migrated.profiles.nothing.builtin, migrated.profiles.studio.label],
-             ["default", "nothing", "Studio"], "labels and built-in ids stay")
+        T.eq([migrated.profiles.default.builtin, migrated.profiles.buchhwin.builtin, migrated.profiles.studio.label],
+             ["default", "buchhwin", "Studio"], "labels and built-in ids stay")
         T.eq([migrated.notch, migrated.dock.pins, migrated.lock], [Logic.sanitizeNotch(before.notch), ["@files"], Logic.sanitizeLock(before.lock)],
              "the notch, the dock and the lock screen are not the migration's business")
         T.eq(migrated.adopted, ["dashboardAgenda", "profileState"], "the marker of the mode appearance one-shot goes, the rest stay")

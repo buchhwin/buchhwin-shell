@@ -85,8 +85,7 @@ ShellRoot {
         T.eq([taskbar.options.span, taskbar.options.visibility, taskbar.options.margin], ["full", "always", 0], "taskbar: the whole edge, always there")
         T.eq([dockPreset.options.span, dockPreset.options.visibility], ["fit", "intellihide"], "dock: fit, hiding for windows")
         T.eq(types(dockPreset.layout.center), ["apps"], "dock: the apps in the middle")
-        // Round 20: the dock's presets are Taskbar and Dock; a Nothing one was
-        // the Nothing profile's look, which the profile carries itself.
+        // Round 20: the dock's presets are Taskbar and Dock.
         T.ok(LayoutService.builtinDockPresetNames.indexOf("nothing") < 0, "no dock preset named after a look")
         T.ok(L.DOCK_PRESET_OPTIONS.indexOf("shape") >= 0, "a preset carries the dock's shape")
         for (const preset of [taskbar, dockPreset])

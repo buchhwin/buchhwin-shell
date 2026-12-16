@@ -1375,8 +1375,8 @@ def controls_imports(source):
 
 # ---- digits ---------------------------------------------------------------------
 # One rule for numbers since round 22 (shell/components/DigitText.qml): the
-# reading of a place is a DigitText, so it follows the look's digits (dots
-# under Nothing); a number inside words, in a list row or beside its own
+# reading of a place is a DigitText, so it follows the digits as set (dots
+# or the font, appearance.digits); a number inside words, in a list row or beside its own
 # level stays in the font, and says so on its line (`// digits: font - why`).
 # The scan looks for what a number on screen is made of - a "%" put after a
 # value, a rounded or fixed value with a unit - in the `text:` of any element

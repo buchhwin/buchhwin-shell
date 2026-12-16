@@ -8,12 +8,12 @@ import "../../services/profile/ProfileLogic.js" as P
 // and nothing else switches a profile, so there is nothing automatic for it
 // to settle.
 ShellRoot {
-    readonly property var all: ["default", "buchhwin", "nothing", "studio"]
+    readonly property var all: ["default", "buchhwin", "work", "studio"]
 
     Component.onCompleted: {
         // ---- the order ------------------------------------------------------
         T.eq(all.map(name => P.nextProfile(name, all)),
-             ["buchhwin", "nothing", "studio", "default"], "each profile leads to the next, and the last wraps")
+             ["buchhwin", "work", "studio", "default"], "each profile leads to the next, and the last wraps")
         T.eq(P.nextProfile("nonsense", all), "default", "an unknown profile starts at the beginning")
         T.eq(P.nextProfile("default", []), "", "and with nothing to cycle through there is no next")
         T.eq(P.nextProfile("default", null), "", "nor with no list at all")

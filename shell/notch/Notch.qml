@@ -958,8 +958,6 @@ Variants {
             height: Math.max(0, window.bodyShape.bottom)
             radius: Logic.pillRadius(height, NotchService.drawnBodyRadius, Metrics.notchExpandedRadius, window.expanded)
             color: Colors.notch
-            border.width: Metrics.borderWidth
-            border.color: Colors.notchPillOutline
         }
 
         // The outline is built again each time the window is shown. A Shape

@@ -49,9 +49,9 @@ ShellRoot {
         T.ok(progress.lit >= 1 && progress.lit <= 24, "lit up to the hour that runs")
 
         SettingsService.set("appearance.digits", "text")
-        T.eq([dateSmall.cardFace, dateCard.cardFace], [false, false], "Default: the date as text")
+        T.eq([dateSmall.cardFace, dateCard.cardFace], [false, false], "in the font: the date as text")
         SettingsService.set("appearance.digits", "dots")
-        T.eq([dateSmall.cardFace, dateCard.cardFace], [false, true], "Nothing: a card in a medium cell, text in a small one")
+        T.eq([dateSmall.cardFace, dateCard.cardFace], [false, true], "in dots: a card in a medium cell, text in a small one")
         T.ok(dateCard.implicitHeight > dateSmall.implicitHeight, "the card stands taller than the line")
         SettingsService.set("appearance.digits", "text")
         T.finish("DayProgressTest")

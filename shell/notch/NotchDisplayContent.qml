@@ -44,7 +44,7 @@ Item {
     property bool open: false
     readonly property string kind: shown && shown.kind ? shown.kind : ""
     // A critical title in the warning ink lifted to small text's 4.5:1 on the
-    // notch's black: Nothing's red reaches only 4:1, which a glyph may have.
+    // notch's black, should the ink ever reach only a glyph's 3:1 there.
     readonly property color criticalTitleInk: Contrast.readable(String(Colors.warningOnDark), String(Colors.notch))
     readonly property bool levelled: kind === "osd" && shown.level !== undefined
     // A plain level as a ring beside its figure; a stepped one keeps its

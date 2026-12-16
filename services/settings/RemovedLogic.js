@@ -4,7 +4,7 @@
 // picker, screen recording, the session apps and the terminal page's
 // generated prompt and kitty look (round 19), the automatic mode switching
 // (round 20), the rows Settings lost in round 23, the arranged launcher
-// the collapsed notch's swipe and stage D's rows (round 26) - are dropped from
+// the collapsed notch's swipe and stage D's rows (round 26), the looks - are dropped from
 // settings.json and from a profile's stored state as they are read
 // (LayoutLogic.migrateSettings; a stored state also as layout.json is
 // sanitized, LayoutLogic.sanitizeProfileState, so it is written back without
@@ -85,7 +85,10 @@ var REMOVED = ["lock.showAvatar", "notch.clickAction", "notch.displayOsd", "notc
                "updates.shellAuto", "wallpaper.pickerStyle", "wallpaper.order", "wallpaper.slideshowSource",
                "wallpaper.slideshowFolder",
                // The panels' heights follow their content since round 26.
-               "desktop.quickHeight", "desktop.dashboardHeight"]
+               "desktop.quickHeight", "desktop.dashboardHeight",
+               // The Nothing look is gone (16.12.): one palette, and the
+               // small caps always in the interface font.
+               "appearance.look", "appearance.labelFont"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

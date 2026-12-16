@@ -56,9 +56,9 @@
       "state": { "settings": { "appearance": { "accent": "#abcdef", "blurStrength": 0.1 } } }
     },
     "fresh": { "label": "Fresh", "modes": {} },
-    "nothing": {
-      "label": "Nothing",
-      "builtin": "nothing",
+    "buchhwin": {
+      "label": "buchhwin",
+      "builtin": "buchhwin",
       "modes": {
         "work": { "widgets": [], "groups": [], "screens": [], "desktopMode": "notch", "appearance": { "panelOpacity": 1 } },
         "gaming": { "widgets": [], "groups": [], "screens": [], "desktopMode": "pills" }

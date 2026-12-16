@@ -97,7 +97,7 @@ Variants {
             // the shown one goes - faded out where it fades - instead of
             // staying until a picture comes. An empty image never reaches
             // Ready, which is what shows one, so the picture of the profile
-            // left stayed on (round 24: Nothing's dots over Default).
+            // left stayed on (round 24: one profile's picture over Default's).
             if (!path.length) {
                 load(target, "")
                 show(target)

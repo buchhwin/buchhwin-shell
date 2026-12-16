@@ -8,7 +8,7 @@ Text {
     property bool muted: false
 
     color: muted || role === "caption" || role === "label" ? Colors.mutedText : Colors.text
-    font.family: role === "label" ? Typography.labelFamily : Typography.family
+    font.family: Typography.family
     font.pixelSize: role === "caption" || role === "label" ? Typography.captionSize
         : role === "small" ? Typography.smallSize
         : role === "bodyLarge" ? Typography.bodyLargeSize
@@ -26,15 +26,6 @@ Text {
         : Typography.regular
     font.letterSpacing: role === "label" ? Typography.captionTracking : 0
     font.capitalization: role === "label" ? Font.AllUppercase : Font.MixedCase
-    // Space Mono's line box is 1.48 em against the interface font's 1.21:
-    // its small caps stood a fifth taller and spaced headings and section
-    // rows differently between looks. Under the monospace labels the box is
-    // the interface font's, and the capitals are lifted to where that font
-    // sets them in it (Typography.labelLift, labelTrim). By padding: a fixed
-    // line height does not reach a single line's own height.
-    readonly property bool monoLabel: role === "label" && Typography.captionMono
-    topPadding: monoLabel ? -Typography.labelLift(font.pixelSize) : 0
-    bottomPadding: monoLabel ? -Typography.labelTrim(font.pixelSize) : 0
     elide: Text.ElideRight
     textFormat: Text.PlainText
     renderType: Typography.renderType

@@ -194,32 +194,7 @@ with tempfile.TemporaryDirectory() as temp:
     check((config / "fastfetch.jsonc").is_file() and (config / "saturn.txt").is_file(), "fastfetch's files are in place")
     check(not (base / "xdg-config").exists(), "nothing outside the directories it was given")
 
-    check(answer.get("wallpaper") == "" and answer.get("wallpaperError") == "", "a profile that draws no wallpaper names none")
-
-    # ---- a profile that has its wallpaper drawn ------------------------------------
-    drawn = base / "drawn"
-    drawn.mkdir()
-    (drawn / "profile.json").write_text(json.dumps(dict(profile, fastfetch=None,
-                                                        wallpaper={"generate": "nothing", "size": [160, 90]})), encoding="utf-8")
-    status, answer = run("--from", str(drawn), "--config-dir", str(config), "--backup-dir", str(state))
-    picture = state / "wallpapers" / "nothing-160x90.png"
-    try:
-        import PIL  # noqa: F401
-        has_pillow = True
-    except ImportError:
-        has_pillow = False
-    if has_pillow:
-        check(status == 0 and answer.get("wallpaper") == str(picture) and picture.is_file(),
-              "the wallpaper is drawn into the state directory and named: %r" % answer)
-        stamp = picture.stat().st_mtime_ns
-        status, answer = run("--from", str(drawn), "--config-dir", str(config), "--backup-dir", str(state))
-        check(answer.get("wallpaper") == str(picture) and picture.stat().st_mtime_ns == stamp, "drawn once, then used as it is")
-    else:
-        check(status == 0 and answer.get("wallpaper") == "" and "Pillow" in answer.get("wallpaperError", ""),
-              "without Pillow the run goes on and says why there is none")
-    (drawn / "profile.json").write_text(json.dumps(dict(profile, fastfetch=None, wallpaper={"generate": "../../x"})), encoding="utf-8")
-    status, answer = run("--from", str(drawn), "--config-dir", str(config), "--backup-dir", str(state))
-    check(status == 0 and answer.get("wallpaper") == "", "a wallpaper name it does not know draws nothing")
+    check("wallpaper" not in answer, "and names no wallpaper: a profile ships none it would draw")
 
     status, answer = run("--from", str(source), "--config-dir", str(config))
     check(status == 1 and "backup" in answer.get("error", ""), "without a backup directory nothing is overwritten")

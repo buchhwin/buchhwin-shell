@@ -118,29 +118,17 @@ read_as_user() {
 staged_files=()
 trap 'rm -f -- "${staged_files[@]}"' EXIT
 
+# The shell's ink on dark panels (Colors.inkDark in theme/Colors.qml, where
+# the palette is written down once).
+ink_dark() {
+  sed -n 's/^ *readonly property color inkDark: "\(#[0-9a-fA-F]\{6\}\)".*/\1/p' \
+    "$project_dir/theme/Colors.qml" 2>/dev/null | head -n 1
+}
+
 # What a file is by its first bytes - png, jpg, webp, avif, jxl, bmp or svg -
 # or nothing. A path the user can read can still name their own secrets (a
 # key, a password store) under an image's name; only an image goes into a
 # world-readable theme.
-# The look's ink on dark (`textDark`) in theme/Looks.js, where every look's
-# palette is written down once: the entry indented as a look of TABLE is, so
-# a name further in (its `template`) is none.
-look_ink_of() {
-  awk -v look="$1" '
-    $0 ~ "^    \"?" look "\"?:[[:space:]]*[{]" { inside = 1 }
-    inside && match($0, /textDark: "#[0-9a-fA-F]{6}"/) { print substr($0, RSTART + 11, 7); exit }
-  ' "$project_dir/theme/Looks.js" 2>/dev/null || true
-}
-
-# That ink for the look named, the default look's for a name it does not
-# know, as Looks.of answers.
-look_ink() {
-  local ink=""
-  [[ $1 =~ ^[a-z]+$ ]] && ink=$(look_ink_of "$1")
-  [[ -n $ink ]] || ink=$(look_ink_of default)
-  printf '%s\n' "$ink"
-}
-
 image_kind() {
   local magic text
   magic=$(head -c 16 -- "$1" | od -An -v -tx1 | tr -d ' \n') || magic=""
@@ -263,12 +251,11 @@ install_theme() {
     shell_accent=$(jq -r '.appearance.accent // empty' "$settings" 2>/dev/null || true)
     shell_font=$(jq -r '.appearance.fontFamily // empty' "$settings" 2>/dev/null || true)
     # The shell's accent as its lock screen draws it (Colors.lockAccent):
-    # with the look's ink as the accent (appearance.accentInk, the Nothing
-    # look) that is the look's ink, not the stored swatch, which nothing draws
-    # then. "From wallpaper" needs nothing here: the shell stores the
+    # with the ink as the accent (appearance.accentInk, the Ink swatch) that
+    # is the ink on dark, not the stored swatch, which nothing draws then. "From wallpaper" needs nothing here: the shell stores the
     # wallpaper's accent as appearance.accent itself (AdaptiveService).
     if [[ $accent == "shell" && $(jq -r '.appearance.accentInk == true' "$settings" 2>/dev/null || true) == true ]]; then
-      shell_accent=$(look_ink "$(jq -r '.appearance.look // "default"' "$settings" 2>/dev/null || true)")
+      shell_accent=$(ink_dark)
     fi
     [[ $accent == "shell" ]] && accent=$shell_accent
     [[ $font == "shell" ]] && font=$shell_font

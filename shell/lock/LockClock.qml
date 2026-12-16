@@ -7,7 +7,8 @@ import qs.shell.components
 import "../../services/appearance/TimeFormat.js" as TimeFormat
 
 // Large lock screen clock: rolling digits of frosted glass over the capture,
-// or the look's dot matrix with a soft glow behind and a deep shadow.
+// or the dot matrix (appearance.digits) with a soft glow behind and a deep
+// shadow.
 Item {
     id: root
     required property date time
@@ -26,7 +27,7 @@ Item {
     readonly property string suffix: TimeFormat.suffix(time, twelve)
     // The font clock is Nunito at its heaviest (SIL Open Font License,
     // theme/fonts/OFL-Nunito.txt): round, fat digits of glass (below).
-    // Shipped with the shell, loaded only here and only for a look that draws the font;
+    // Shipped with the shell, loaded only here and only while digits are drawn in the font;
     // the interface font stands in until it is there. One file for every
     // weight, so the weight is its axis, not `weight`. In a LazyLoader: a
     // FontLoader with an empty source (the dot matrix) logs "Cannot load font".
@@ -54,7 +55,7 @@ Item {
     readonly property real tracking: -Math.round(pixelSize * 0.012)
     FontMetrics { id: suffixMetrics; font: root.suffixFont }
 
-    // The digits as the look draws them (Typography.digitStyle): rolling
+    // The digits as they are set to be drawn (Typography.digitStyle): rolling
     // digits in the interface font, or the dot-matrix font switching on the
     // minute (DigitText, heavy - as Nothing's own large clocks are). One of
     // the two exists at a time.

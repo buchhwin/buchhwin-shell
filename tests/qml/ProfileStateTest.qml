@@ -124,9 +124,9 @@ ShellRoot {
         // decides. A profile's? Add it below. The machine's or the person's?
         // ProfileLogic.GLOBAL_SETTINGS and profile-export.py's DROP.
         const profileOwned = {
-            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "digits", "labelFont",
+            appearance: ["accent", "accentFromWallpaper", "accentInk", "batteryNumber", "digits",
                          "autoTheme", "clockFormat", "cursorSize", "cursorTheme", "fontFamily", "fontScale", "iconTheme",
-                         "locale", "look", "monoFontFamily", "panelColor", "panelScrim", "screenCorners",
+                         "locale", "monoFontFamily", "panelColor", "panelScrim", "screenCorners",
                          "theme",
                          // What the modes owned until round 20.
                          "blurStrength", "panelOpacity", "animationMode", "animationPreset",

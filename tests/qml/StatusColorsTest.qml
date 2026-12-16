@@ -15,8 +15,7 @@ import "../../services/appearance/ContrastLogic.js" as C
 // black notch), and what a widget wears from it: on the notch with the
 // glyphs in the accent a charging battery is still green, a low one red;
 // a finished fingerprint enrollment (Settings > Lock screen) is a good state
-// too. Under the Nothing look a warning is the look's red (round 23), and a
-// critical title in the notch is lifted from it to text's 4.5:1. Only
+// too. A critical title in the notch reads at text's 4.5:1. Only
 // Settings and the panel style are touched, and the widgets are plain
 // WidgetBase: no service with a side effect (pitfall 82).
 ShellRoot {
@@ -149,27 +148,16 @@ ShellRoot {
             panelBattery.low = false
         }
 
-        // The Nothing look's green reads wherever Default's does; red stays
-        // for what is bad.
-        put("appearance.look", "nothing")
+        // A critical notification in the notch: the glyph in the warning ink,
+        // its title (small text) at 4.5:1 on the black.
         for (const theme of ["dark", "light"])
             for (const panel of ["auto", "#000000", "#ffffff"]) {
                 look(theme, panel, "#4f8ff7")
-                reads("nothing " + theme + " " + panel)
-                T.ok(hex(Colors.success) !== hex(Colors.danger), "nothing " + theme + " " + panel + ": good is not red")
-                // Its warning is its red (round 23, #58), and reads where the red does.
-                T.eq([hex(Colors.warning), hex(Colors.warningOnDark)], [hex(Colors.danger), hex(Colors.dangerOnDark)],
-                     "nothing " + theme + " " + panel + ": a warning in the look's red")
-                T.ok(contrast(Colors.warning, Colors.contrastBase) >= 4.5 && contrast(Colors.warningOnDark, root.black) >= 3,
-                     "nothing " + theme + " " + panel + ": as a word on a card and a glyph on the notch")
-                // A critical notification in the notch: the glyph in the red,
-                // its title (small text) lifted to 4.5:1 on the black.
                 const glyph = find(criticalNote, item => item instanceof ShellIcon, [])[0]
                 const title = find(criticalNote, item => item.text === "Battery low", [])[0]
                 T.ok(glyph && Qt.colorEqual(glyph.color, Colors.warningOnDark) && title && contrast(title.color, root.black) >= 4.5,
-                     "nothing " + theme + " " + panel + ": a critical title in the notch reads, its glyph stays red")
+                     theme + " " + panel + ": a critical title in the notch reads, its glyph in the warning ink")
             }
-        put("appearance.look", "default")
 
         look("dark", "auto", "#4f8ff7")
         T.finish("StatusColorsTest")

@@ -49,7 +49,7 @@ Item {
     // Whether the fill has reached the figure's middle, by the geometry, as
     // the glyph at the foot is inked: a fixed 85% put the figure in the
     // text ink on the fill from about 79% (standing) or 82% (lying) - white
-    // on white under Nothing - and in the fill's ink on the track past it.
+    // on white under the Ink accent - and in the fill's ink on the track past it.
     readonly property bool figureCovered: standing
         ? Math.max(track.width, track.height * shown) >= track.height - figure.y - figure.height / 2
         : Math.max(track.height, track.width * shown) >= figure.x + figure.width / 2

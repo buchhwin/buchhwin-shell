@@ -212,10 +212,8 @@ ShellPanel {
                                     text: groupItem.group.name
                                 }
                                 // The count reads as part of its label: the
-                                // label's family and tracking (round 23: Space
-                                // Mono small caps and an Inter number in one
-                                // heading under Nothing).
-                                ShellText { text: String(groupItem.group.items.length); role: "caption"; font.family: Typography.labelFamily; font.letterSpacing: Typography.captionTracking }
+                                // label's tracking.
+                                ShellText { text: String(groupItem.group.items.length); role: "caption"; font.letterSpacing: Typography.captionTracking }
                                 Item { Layout.fillWidth: true }
                                 ShellButton {
                                     focusOnTab: false
@@ -277,8 +275,8 @@ ShellPanel {
                         visible: root.earlierIds.length > 0
                         spacing: Metrics.spaceSm
                         SectionLabel { text: "Earlier" }
-                        // In the label's family, as the groups' counts.
-                        ShellText { text: String(root.earlierIds.length); role: "caption"; font.family: Typography.labelFamily; font.letterSpacing: Typography.captionTracking }
+                        // In the label's tracking, as the groups' counts.
+                        ShellText { text: String(root.earlierIds.length); role: "caption"; font.letterSpacing: Typography.captionTracking }
                         Item { Layout.fillWidth: true }
                     }
                     Repeater {

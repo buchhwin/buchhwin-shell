@@ -751,7 +751,7 @@ Singleton {
     // "buchhwin" the user's own setup; both are written by
     // scripts/profile-export.py. A missing file is a profile that is not built
     // in yet, and everything about it stays as it was.
-    readonly property var builtinProfileNames: ["default", "buchhwin", "nothing"]
+    readonly property var builtinProfileNames: ["default", "buchhwin"]
     // id -> the shipped profile, sanitized (LayoutLogic.sanitizeBuiltinProfile).
     property var builtinProfiles: ({})
     // The id being applied right now, "" when none is; and why the last
@@ -884,10 +884,6 @@ Singleton {
         const cursor = result.cursor && typeof result.cursor === "object" ? result.cursor : {}
         if (cursor.installed !== true || cursor.theme !== values["appearance.cursorTheme"])
             delete values["appearance.cursorTheme"]
-        // A wallpaper the profile has drawn (profile-apply.py, once, into the
-        // state directory): its own, where the shipped file names none.
-        if (typeof result.wallpaper === "string" && result.wallpaper.length && !String(values["wallpaper.path"] || "").length)
-            values["wallpaper.path"] = result.wallpaper
         if (Object.keys(values).length) SettingsService.setAll(values)
         config = Logic.applyBuiltinLayout(config, data)
         // A shipped profile names no wallpaper of a monitor's own, and one

@@ -7,13 +7,11 @@ import qs.services
 import qs.shell.components
 import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
 import "../../../services/settings/SwatchLogic.js" as Swatch
-import "../../../services/appearance/LookTemplateLogic.js" as LookTemplate
 import "../../../services/settings/IconThemeCache.js" as IconThemeCache
 
-// Settings > Theme: the look (theme/Looks.js - the shell's whole character,
-// a setting of the profile), then what works inside any look: dark or
-// light, the accent, the fonts and the motion. These lived on Appearance,
-// which keeps the panels, Night Light, the window effects and the cursor.
+// Settings > Theme: dark or light, the accent, the fonts and the motion.
+// These lived on Appearance, which keeps the panels, Night Light, the window
+// effects and the cursor.
 GridLayout {
     id: root
     // One column, as every page (round 20): sections of different heights,
@@ -24,8 +22,8 @@ GridLayout {
     rowSpacing: Metrics.pageGap
 
     // The choices, and the accent in use after them when it is none of them
-    // (Colors.accentSwatches), so there is always a chosen swatch. A look that
-    // makes the ink its accent offers the choices alone: its white is no swatch.
+    // (Colors.accentSwatches), so there is always a chosen swatch. The ink
+    // as the accent has its own swatch, never one of these.
     readonly property var accents: Colors.accentSwatches
     // The installed icon themes, as KDE's settings find them (icon-themes.py),
     // read once a session and again when the Icons select opens
@@ -51,150 +49,6 @@ GridLayout {
         const seen = {}
         return Qt.fontFamilies().filter(name => !name.startsWith(".") && !seen[name] && (seen[name] = true))
             .map(name => ({ value: name, label: name }))
-    }
-
-    // One look, as a card with a sketch of itself in its own colours: a panel
-    // under a notch pill with the time in the look's digits, two lines of
-    // text and a control in the accent. Choosing it is one setting.
-    component LookCard: ShellCard {
-        id: card
-        required property string lookId
-        readonly property var look: Colors.lookPreview(lookId)
-        readonly property bool chosen: Colors.look === lookId
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        interactive: true
-        highlighted: chosen
-        hovered: cardMouse.containsMouse
-        pressed: cardMouse.pressed && cardMouse.containsMouse
-        implicitHeight: cardBody.implicitHeight + Metrics.spaceSm * 2
-        activeFocusOnTab: true
-        Keys.onReturnPressed: choose()
-        Keys.onSpacePressed: choose()
-        Accessible.role: Accessible.RadioButton
-        Accessible.name: look.title
-        Accessible.checkable: true
-        Accessible.checked: chosen
-        Accessible.onPressAction: choose()
-        // A look is a template (round 20): its palette and, once, its
-        // starting values - digits, small caps, the accent, corners - as
-        // ordinary settings, free to change afterwards.
-        function choose() { SettingsService.setAll(LookTemplate.settingsFor(lookId)) }
-        FocusRing { active: card.activeFocus; controlRadius: card.radius }
-
-        MouseArea {
-            id: cardMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: card.choose()
-        }
-
-        ColumnLayout {
-            id: cardBody
-            anchors.fill: parent
-            anchors.margins: Metrics.spaceSm
-            spacing: Metrics.spaceSm
-
-            Rectangle {
-                id: sketch
-                Layout.fillWidth: true
-                implicitHeight: Metrics.lookPreviewHeight
-                radius: Math.round(Metrics.radiusMd / Metrics.cornerScale * card.look.radiusScale)
-                color: card.look.panel
-                border.width: Metrics.borderWidth
-                border.color: Colors.border
-
-                // The notch pill, black in every look, with the time.
-                Rectangle {
-                    id: pill
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: Metrics.spaceSm
-                    width: Math.max(clockText.implicitWidth, clockDots.implicitWidth) + Metrics.spaceLg * 2
-                    height: Metrics.lookPreviewNotch
-                    radius: height / 2
-                    color: Colors.notch
-                    // A hairline, so the pill shows on a black panel too.
-                    border.width: Metrics.borderWidth
-                    border.color: Colors.notchFieldBorder
-                    ShellText {
-                        id: clockText
-                        anchors.centerIn: parent
-                        visible: card.look.digits !== "dots"
-                        text: "12:34"
-                        role: "caption"
-                        color: card.look.notchText
-                    }
-                    // Made only for a look with dots (round 22): a hidden dot
-                    // matrix was some hundred items on the default card.
-                    Loader {
-                        id: clockDots
-                        anchors.centerIn: parent
-                        active: card.look.digits === "dots"
-                        sourceComponent: DigitText {
-                            text: "12:34"
-                            digitStyle: "dots"
-                            pixelSize: Metrics.lookPreviewClock
-                            bold: true
-                            color: card.look.notchText
-                        }
-                    }
-                }
-                Column {
-                    anchors.left: parent.left
-                    anchors.bottom: parent.bottom
-                    anchors.margins: Metrics.spaceMd
-                    spacing: Metrics.spaceXs
-                    Rectangle { width: sketch.width * 0.45; height: Metrics.lookPreviewLine; radius: height / 2; color: card.look.text }
-                    Rectangle { width: sketch.width * 0.3; height: Metrics.lookPreviewLine; radius: height / 2; color: card.look.muted }
-                }
-                // A switch that is on, in the look's accent.
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: Metrics.spaceMd
-                    width: Metrics.lookPreviewNotch * 2
-                    height: Metrics.lookPreviewNotch
-                    radius: height / 2
-                    color: card.look.accent
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.rightMargin: Metrics.spaceXxs
-                        width: parent.height - Metrics.spaceXxs * 2
-                        height: width
-                        radius: width / 2
-                        // The real switch's knob (ShellToggle, Colors.knobOn):
-                        // white on the accent, or the ink's opposite where the
-                        // accent is the ink (round 23: it was the panel's colour).
-                        color: card.look.accentInk ? Colors.labelOn(card.look.accent) : Colors.knob
-                    }
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceXs
-                ShellText { Layout.fillWidth: true; text: card.look.title; elide: Text.ElideRight }
-                ShellIcon { visible: card.chosen; glyph: Icons.check; size: Metrics.iconSm; color: Colors.accentForeground }
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        Layout.columnSpan: root.columns
-        Layout.alignment: Qt.AlignTop
-        title: "Look"
-        hint: "A starting point: the colors, and once the digits, accent and corners below. Change any of them after."
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: Colors.looks
-                LookCard { required property string modelData; lookId: modelData }
-            }
-        }
     }
 
     SettingsSection {
@@ -293,7 +147,7 @@ GridLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
             // The ink itself as the accent: white on dark panels, black on
-            // light ones (Nothing's starting value, any look's choice).
+            // light ones.
             ColorSwatch {
                 fill: Colors.text
                 label: "Ink"

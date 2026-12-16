@@ -30,11 +30,6 @@ ShellRoot {
         blockLoading: true
     }
     FileView {
-        id: shippedNothingFile
-        path: Qt.resolvedUrl("../../config/builtin-profiles/nothing/profile.json").toString().replace("file://", "")
-        blockLoading: true
-    }
-    FileView {
         id: shippedDefaultFile
         path: Qt.resolvedUrl("../../config/builtin-profiles/default/profile.json").toString().replace("file://", "")
         blockLoading: true
@@ -106,8 +101,7 @@ ShellRoot {
 
         // ---- every shipped profile --------------------------------------------
         const rawDefault = JSON.parse(shippedDefaultFile.text())
-        const rawNothing = JSON.parse(shippedNothingFile.text())
-        for (const profile of [raw, rawDefault, rawNothing]) {
+        for (const profile of [raw, rawDefault]) {
             const settings = profile.settings.desktop
             T.eq(profile.settings.appearance.accentFromWallpaper, false,
                  profile.id + ": the accent as measured, not one from a wallpaper another machine does not have")
@@ -143,23 +137,36 @@ ShellRoot {
              "a fresh dashboard is the Default profile's")
         T.eq(plainItems(L.lockItems(L.defaultLock())), plainItems(L.lockItems(L.sanitizeLock(rawDefault.lock))),
              "a fresh lock screen is the Default profile's")
-        T.eq([raw, rawDefault, rawNothing].filter(profile => profile.launcher !== undefined
+        T.eq([raw, rawDefault].filter(profile => profile.launcher !== undefined
                  || ["launcherStyle", "launcherWidth", "launcherHeight"].some(key => profile.settings.desktop[key] !== undefined)
                  || ["modeOrder", "showPinned"].some(key => profile.settings.launcher[key] !== undefined)).map(profile => profile.id), [],
              "no shipped profile carries the arranged launcher's blocks or settings")
 
-        // ---- the Nothing profile (round 19) ----------------------------------
-        const nothing = L.sanitizeBuiltinProfile(rawNothing, "nothing")
-        T.ok(nothing !== null && nothing.label === "Nothing", "Nothing reads as a built-in profile")
-        T.eq(rawNothing.settings.appearance.look, "nothing", "in the Nothing look")
-        T.eq([rawNothing.settings.notch.shape, rawNothing.settings.notch.hoverMode], ["notch", "click"], "with the notch the user set, opened by a click")
-        T.ok(rawNothing.notch.collapsed.length > 0, "and its strip")
-        T.ok(nothing.dock !== undefined && nothing.dock.pins.length > 0, "it ships its dock")
-        T.eq([rawNothing.settings.dock.enabled, rawNothing.settings.dock.visibility], [true, "hidden"], "on, hidden until the edge")
-        T.eq(rawNothing.settings.dock.screens, undefined, "never the screens it is on")
-        T.eq(rawNothing.wallpaper, { generate: "nothing" }, "its wallpaper drawn on this machine, never a file")
-        T.eq(rawNothing.settings.wallpaper.path, "", "so it names no file")
-        T.eq(rawNothing.settings.appearance.shellRadius, 25, "and the Nothing look's corners, not the mode's old ones")
+        // ---- the Nothing profile went with its look (16.12.) ----------------
+        // A layout file that still carries it drops it as it is sanitized,
+        // and where it was in use the Default profile takes over - not the
+        // first profile left, which may be any. A profile of the user's that
+        // only shares the name is theirs and stays.
+        T.eq(LayoutService.builtinProfileNames.indexOf("nothing"), -1, "the Nothing profile is no longer shipped")
+        const withNothing = L.sanitize({ activeProfile: "nothing", profiles: {
+            buchhwin: { label: "buchhwin", builtin: "buchhwin" },
+            nothing: { label: "Nothing", builtin: "nothing" },
+            default: { label: "Default", builtin: "default" } } })
+        T.eq([Object.keys(withNothing.profiles), withNothing.activeProfile], [["buchhwin", "default"], "default"],
+             "a stored Nothing profile is dropped, and Default is the one in use")
+        const nothingAside = L.sanitize({ activeProfile: "buchhwin", profiles: {
+            buchhwin: { label: "buchhwin", builtin: "buchhwin" },
+            "nothing-2": { label: "Nothing", builtin: "nothing" },
+            default: { label: "Default", builtin: "default" } } })
+        T.eq([Object.keys(nothingAside.profiles), nothingAside.activeProfile], [["buchhwin", "default"], "buchhwin"],
+             "under another name it goes too, and the profile in use stays")
+        const ownNothing = L.sanitize({ activeProfile: "nothing", profiles: {
+            default: { label: "Default", builtin: "default" }, nothing: { label: "Mine" } } })
+        T.eq([Object.keys(ownNothing.profiles), ownNothing.activeProfile], [["default", "nothing"], "nothing"],
+             "a profile of the user's called nothing stays")
+        const onlyNothing = L.sanitize({ activeProfile: "nothing", profiles: { nothing: { label: "Nothing", builtin: "nothing" } } })
+        T.eq([Object.keys(onlyNothing.profiles), onlyNothing.activeProfile], [["default"], "default"],
+             "a file with nothing else still has its Default to be in")
         T.eq(rawDefault.desktopMode, undefined, "nor in Default")
         T.eq(shipped.settings.workspaces.style, "bars", "buchhwin's workspaces are bars by its setting (round 20)")
         T.eq(L.sanitizeBuiltinProfile({ label: "x" }, "x"), null, "a file without its version is nothing to add")
@@ -167,7 +174,7 @@ ShellRoot {
         T.eq(L.sanitizeBuiltinProfile({ label: "x", modes: { minimal: {} } }, "x"), null,
              "nor is one from before v4, with modes")
         T.eq(L.sanitizeBuiltinProfile(raw, "Not A Slug"), null, "nor is one under an id that is not a profile name")
-        // A profile may ship its dock (round 19, the nothing profile): taken
+        // A profile may ship its dock (round 19): taken
         // through sanitizeDock and into the layout; one without has none and
         // gets the default dock. Since round 23 buchhwin ships its dock too
         // (the user's own, with the stand-in pins only - the apps it pins are
@@ -334,13 +341,13 @@ ShellRoot {
                  ["default", 1], "a first start shows Default's opaque panels")
             // Round 24: the user's workspace style is the default, in the code
             // and in every shipped profile.
-            T.eq([SettingsService.defaultOf("workspaces.style")].concat(["default", "buchhwin", "nothing"].map(
+            T.eq([SettingsService.defaultOf("workspaces.style")].concat(["default", "buchhwin"].map(
                      name => LayoutService.builtinProfiles[name].settings.workspaces.style)),
-                 ["bars", "bars", "bars", "bars"], "workspaces are dots with a glowing capsule by default")
+                 ["bars", "bars", "bars"], "workspaces are dots with a glowing capsule by default")
             // Every shipped setting this shell knows is one SettingsService
             // takes: the right type and an allowed value. Otherwise applying
             // the profile logs a "rejected setting" per key and skips it.
-            for (const shippedName of ["default", "buchhwin", "nothing"]) {
+            for (const shippedName of ["default", "buchhwin"]) {
                 const leaves = P.settingLeaves(LayoutService.builtinProfiles[shippedName].settings, Paths.home)
                 const refused = Object.keys(leaves).filter(path => {
                     const fallback = SettingsService.defaultOf(path)

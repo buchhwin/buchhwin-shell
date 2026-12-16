@@ -8,11 +8,11 @@ import "../../shell/lock"
 import "../../shell/widgets"
 import "../../shell/notch"
 
-// The numbers that follow the look's digits, compiled and drawn in both
-// looks: the lock's clock (rolling digits, or a dot matrix with heavier dots)
-// and a widget's numeric label (WidgetBase.digitLabel). A Loader makes the
-// lock clock's face, and a face only one look shows is a face no other test
-// would ever compile.
+// The numbers that follow the digits setting (appearance.digits), compiled
+// and drawn both ways: the lock's clock (rolling digits, or a dot matrix with
+// heavier dots) and a widget's numeric label (WidgetBase.digitLabel). A
+// Loader makes the lock clock's face, and a face only one setting shows is a
+// face no other test would ever compile.
 ShellRoot {
     id: root
     property int waits: 0
@@ -32,7 +32,7 @@ ShellRoot {
             WidgetBase { id: onNotch; label: "40%"; digitLabel: true; icon: "x"; onDark: true }
             SystemStatWidget { id: stat; sampling: false }
             // The notch says it is the notch; the ink alone no longer does
-            // (Nothing's dark theme has the notch's white as its text).
+            // (the notch's white can be the panels' ink too).
             WorkspaceWidget { id: barWorkspaces; textColor: Colors.notchText }
             WorkspaceWidget { id: notchWorkspaces; onDark: true }
             // Words handed to a DigitText stay the font: the matrix draws
@@ -88,11 +88,11 @@ ShellRoot {
         // The lock clock's dot face comes from a Loader, and every matrix is
         // an item per dot: wait until all the ones checked below are there - a fixed 200 ms was
         // too short while the whole suite ran beside it (round 23).
-        nothingTimer.start()
+        dotsTimer.start()
     }
 
     Timer {
-        id: nothingTimer
+        id: dotsTimer
         interval: 50
         repeat: true
         property int tries: 0
@@ -105,14 +105,14 @@ ShellRoot {
             if ((Typography.digitStyle !== "dots" || root.matrices(lockClock).length < 2 || root.shownDigits(level).length < 1 || root.shownDigits(onNotch).length < 1
                  || root.matrices(spaced).length < 1) && tries < 240) return
             stop()
-            root.underNothing()
+            root.underDots()
         }
     }
 
-    function underNothing() {
+    function underDots() {
         const lockDots = matrices(lockClock)
         // The glow and the clock itself: two faces, each one matrix.
-        T.eq(lockDots.length, 2, "Nothing: the lock clock is a dot matrix (and its glow)")
+        T.eq(lockDots.length, 2, "dots: the lock clock is a dot matrix (and its glow)")
         const lockFace = lockDots[0] || ({})
         T.eq(lockFace.text, "09:05", "hour and minute with the colon")
         T.eq(lockFace.heavy, true, "in heavier dots")

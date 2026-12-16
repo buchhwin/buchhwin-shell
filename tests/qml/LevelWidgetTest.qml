@@ -51,7 +51,7 @@ ShellRoot {
                  "on a panel the accent's fill (muted: the muted ink)")
             // Round 23: the figure takes the fill's ink once the fill reaches
             // its middle, by the geometry - not at a fixed 85%, which left
-            // it in the text ink on the fill (white on white under Nothing)
+            // it in the text ink on the fill (white on white under the Ink accent)
             // from about 80% on. `dragged` holds a level without a service.
             const covered = (widget, share) => { widget.dragged = share; const result = widget.figureCovered; widget.dragged = -1; return result }
             T.eq([covered(volume, 0.1), covered(volume, 1), covered(standing, 0.1), covered(standing, 1)], [false, true, false, true],

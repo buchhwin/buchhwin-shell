@@ -18,12 +18,7 @@ In this order, and nothing after a step that failed:
 2. fastfetch.jsonc and its logo into the config directory. A different file
    already there is kept as <name>.backup-<YYYY-MM-DD> (with the time when that
    name holds something else again); the same file is left alone.
-3. A wallpaper the profile draws rather than ships (`"wallpaper": {"generate":
-   "nothing"}` - scripts/nothing-wallpaper.py): drawn once into
-   BACKUP/wallpapers/<name>-<W>x<H>.png and named in the answer, for the shell
-   to set as the profile's wallpaper. One already there is used as it is; a
-   failure (no Pillow) leaves the wallpaper as it was and says so.
-4. Which of the profile's default apps are installed here, by default-apps.py's
+3. Which of the profile's default apps are installed here, by default-apps.py's
    own lookup, and whether its cursor theme is (a `cursors` folder in one of
    the icon directories Xcursor searches) - the shell sets only those, so a
    missing one is skipped rather than reported as an error.
@@ -87,36 +82,6 @@ def default_apps_module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-# The wallpapers a profile may ask to have drawn, by name, and their size.
-GENERATED_WALLPAPERS = {"nothing": "nothing-wallpaper.py"}
-WALLPAPER_SIZE = (3840, 2160)
-
-
-def generated_wallpaper(profile, backup_dir):
-    """Draws the wallpaper a profile names, once; (path, error) - both "" for none."""
-    spec = profile.get("wallpaper")
-    if not isinstance(spec, dict) or spec.get("generate") not in GENERATED_WALLPAPERS:
-        return "", ""
-    name = spec["generate"]
-    width, height = WALLPAPER_SIZE
-    size = spec.get("size")
-    if (isinstance(size, list) and len(size) == 2 and all(type(value) is int and 64 <= value <= 7680 for value in size)):
-        width, height = size
-    target = pathlib.Path(backup_dir) / "wallpapers" / ("%s-%dx%d.png" % (name, width, height))
-    if target.is_file():
-        return str(target), ""
-    path = pathlib.Path(__file__).resolve().parent / GENERATED_WALLPAPERS[name]
-    module_spec = importlib.util.spec_from_file_location("generated_wallpaper", path)
-    module = importlib.util.module_from_spec(module_spec)
-    try:
-        module_spec.loader.exec_module(module)
-        return module.write(str(target), width, height), ""
-    except ImportError:
-        return "", "Pillow is not installed"
-    except OSError as error:
-        return "", str(error)
 
 
 def free_name(base, stamp_day, stamp_time):
@@ -405,10 +370,8 @@ def main(argv=None):
         print(json.dumps({"ok": False, "error": "fastfetch not installed: %s" % error,
                           "backup": str(target) if target else ""}))
         return 1
-    wallpaper, wallpaper_error = generated_wallpaper(profile, args.backup_dir)
     print(json.dumps({"ok": True, "backup": str(target) if target else "", "backedUp": copied,
-                      "fastfetch": fastfetch, "apps": apps, "missing": missing, "cursor": cursor,
-                      "wallpaper": wallpaper, "wallpaperError": wallpaper_error}))
+                      "fastfetch": fastfetch, "apps": apps, "missing": missing, "cursor": cursor}))
     return 0
 
 

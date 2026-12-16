@@ -6,7 +6,6 @@
 .import "notch/NotchLogic.js" as NotchLogic
 .import "power/PowerSourceLogic.js" as PowerSourceLogic
 .import "settings/RemovedLogic.js" as Removed
-.import "appearance/LookTemplateLogic.js" as LookTemplate
 
 // Pure layout operations shared by LayoutService and the unit tests.
 var SIZES = ["small", "medium", "large"]
@@ -240,7 +239,7 @@ function withState(config, name, state) {
 // user's choice was gone. Every step passes a tree it has nothing to do with
 // through unchanged.
 function migrateSettings(tree) {
-    return LookTemplate.migrate(NotchLogic.migrate(PowerSourceLogic.migrate(Removed.migrate(tree))))
+    return NotchLogic.migrate(PowerSourceLogic.migrate(Removed.migrate(tree)))
 }
 
 // A state's or a shipped profile's settings as the leaves a switch writes:
@@ -361,16 +360,18 @@ function sanitize(config, previous) {
     const profiles = config.profiles && typeof config.profiles === "object" ? config.profiles : {}
     const oldProfiles = before.profiles && typeof before.profiles === "object" ? before.profiles : {}
     for (const name of Object.keys(profiles)) {
+        if (removedBuiltin(profiles[name])) continue
         const old = oldProfiles[String(name)]
         result.profiles[String(name)] = old !== undefined && profiles[name] === old ? old : sanitizeProfile(profiles[name], old)
     }
     // A file with no profile at all still has one to be in, and the active
     // profile always names a profile that exists - otherwise every read falls
-    // through to `emptyDesktop` and the user's panels are simply gone.
+    // through to `emptyDesktop` and the user's panels are simply gone. One
+    // that went (a removed built-in) hands over to the Default profile.
     if (!Object.keys(result.profiles).length)
         result.profiles[DEFAULT_PROFILE] = sanitizeProfile({ label: DEFAULT_PROFILE_LABEL })
     if (!result.profiles[result.activeProfile])
-        result.activeProfile = Object.keys(result.profiles)[0]
+        result.activeProfile = result.profiles[DEFAULT_PROFILE] ? DEFAULT_PROFILE : Object.keys(result.profiles)[0]
     if (before.profiles && sameMembers(result.profiles, oldProfiles)) result.profiles = oldProfiles
     return result
 }
@@ -496,6 +497,15 @@ function resetProfile(config, name, shipped) {
 // repository ships the flat form only. Until round 26 its `desktopMode` was
 // the mark; the flat file has none since.
 var BUILTIN_PROFILE_VERSION = 2
+
+// Built-in profiles the repository no longer ships: the Nothing profile went
+// with its look (16.12.). A profile that carries one is dropped as the file is
+// sanitized (sanitize), so it is not left waiting for a shipped setup that
+// will never come; a profile of the user's that only shares the name stays.
+var REMOVED_BUILTINS = ["nothing"]
+function removedBuiltin(profile) {
+    return !!profile && typeof profile === "object" && REMOVED_BUILTINS.indexOf(profile.builtin) >= 0
+}
 function sanitizeBuiltinProfile(data, id) {
     if (!data || typeof data !== "object") return null
     const key = String(id || "")

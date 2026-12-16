@@ -3,8 +3,8 @@ import qs.theme
 import "../../services/appearance/DotGlyphLogic.js" as Dots
 
 // A number on screen - a time, a level, a temperature - as text in the
-// interface font, or as a dot matrix when the look draws its digits that way
-// (Typography.digitStyle, theme/Looks.js). Takes what the Text took, so a
+// interface font, or as a dot matrix when Settings > Theme draws digits that
+// way (Typography.digitStyle). Takes what the Text took, so a
 // clock is one line whichever way it is drawn; a text the matrix cannot draw
 // (a word such as "Muted" or "AC power", a 12-hour "PM", a second line)
 // stays a font. The dots stand as tall as the font's capitals, so the two
@@ -40,8 +40,7 @@ Item {
     property real gapRatio: bold ? Typography.dotGapBold : heavy ? Typography.dotGapHeavy : Typography.dotGap
     // How much larger the matrix stands than the font's capitals (1 = alike).
     property real dotScale: 1
-    // The look's digits, or another look's (a look card's sketch on the
-    // Theme page shows the look it stands for).
+    // The digits as set; a place may ask for one way of its own.
     property string digitStyle: Typography.digitStyle
     // Always plain, as its Text is: markup in a string is never rendered
     // (and a check that holds every text of a widget to it can ask).

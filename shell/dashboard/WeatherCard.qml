@@ -36,14 +36,14 @@ ColumnLayout {
     property int rows: 0
     // The cell's height in pixels, 0 outside a grid. The grid rows above
     // are the first guess at what fits; the pixels decide, since the
-    // conditions beside the current weather (and a look's larger type) make
-    // the top taller than the rows assume: the Nothing dashboard's card
+    // conditions beside the current weather (and a larger type) make the
+    // top taller than the rows assume: a dashboard's card
     // showed two of the seven days and lost its bottom edge to the cell.
     property real cellHeight: 0
     // The days that fit under (or, wide, beside) the current weather, the
     // place line taken off; -1 outside a grid, all of them; 0 when not even
     // today's does. The days that fit are shown from one up: with fewer than
-    // three hidden, nothing took the room, and the Nothing dashboard's card
+    // three hidden, nothing took the room, and a dashboard's card
     // ended in a blank band two days tall under the hourly strip.
     readonly property real dailyRoom: cellHeight - (wide ? 0 : nowColumn.implicitHeight + Metrics.spaceLg)
         - (showLocation ? placeRow.implicitHeight + Metrics.spaceLg : 0) - daily.padding * 2

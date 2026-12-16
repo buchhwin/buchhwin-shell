@@ -4,15 +4,9 @@ import QtQuick
 import qs.services
 import "../services/appearance/ContrastLogic.js" as Contrast
 import "../services/appearance/AppThemeLogic.js" as AppTheme
-import "Looks.js" as Looks
 
-// Dark and light palettes, in the look the profile chose (theme/Looks.js).
-// Components only use these tokens.
+// Dark and light palettes. Components only use these tokens.
 Singleton {
-    readonly property string look: Looks.look(SettingsService.look)
-    readonly property var lookValues: Looks.of(look)
-    // Every look by id, in the order the Theme page offers them.
-    readonly property var looks: Looks.LOOKS
     // The theme: what the desktop behind everything is and what the Dark mode
     // switch says. "auto" is dark from 19:00 to 07:00, or from sunset to sunrise at
     // the weather place (SunService; the hours again while it has no answer).
@@ -31,34 +25,8 @@ Singleton {
     // The swatch (or the wallpaper's colour), or the ink itself under the
     // Ink swatch (appearance.accentInk: white on dark panels, black on light).
     readonly property bool accentInk: SettingsService.value("appearance.accentInk") === true
-    readonly property color accent: accentInk ? (surfaceDark ? lookValues.textDark : lookValues.textLight)
+    readonly property color accent: accentInk ? text
         : /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7"
-    // The name the knob and the lock read it by, from when a look fixed it.
-    readonly property bool accentFixed: accentInk
-    // A look's own colours under the theme in use, for its card on the Theme
-    // page: the panel, the inks and the accent it would draw with - shown
-    // without switching to it, and read here so no page holds a raw colour.
-    // A panel colour chosen in Settings > Appearance stays when a card is
-    // picked, so the card shows it and the inks made for it - read from the
-    // theme alone, a black panel colour in the light theme previewed white
-    // cards under a shell that stayed black (round 22).
-    function lookPreview(id) {
-        const entry = Looks.of(id)
-        const chosen = /^#[0-9a-fA-F]{6}$/.test(SettingsService.accent) ? SettingsService.accent : "#4f8ff7"
-        const darkPanel = surfaceDark
-        return {
-            id: Looks.look(id), title: entry.title,
-            panel: PanelStyleService.customColor ? PanelStyleService.color : darkPanel ? entry.panelDark : entry.panelLight,
-            text: darkPanel ? entry.textDark : entry.textLight,
-            muted: darkPanel ? entry.mutedDark : entry.mutedLight,
-            accent: entry.template.accentInk ? (darkPanel ? entry.textDark : entry.textLight) : chosen,
-            accentInk: entry.template.accentInk === true,
-            danger: darkPanel ? entry.dangerDark : entry.dangerLight,
-            notchText: entry.notchText,
-            digits: entry.template.digits,
-            radiusScale: entry.template.shellRadius / 20
-        }
-    }
     // Text and icons on the raw accent (an avatar's disc, a handle in the
     // editor). Buttons, badges and today on a panel are on accentFill and
     // take accentFillText below. The labels are body text (13-14 px), so
@@ -77,7 +45,7 @@ Singleton {
     // ---- What the inks are measured on ---------------------------------
     // The panel colour as written, without its opacity.
     readonly property string panelHex: PanelStyleService.customColor ? PanelStyleService.color
-        : surfaceDark ? lookValues.panelDark : lookValues.panelLight
+        : surfaceDark ? "#13161d" : "#f8f9fb"
     // The panel the inks are measured on. A light one at its least opacity
     // (PanelStyleLogic.LIGHT_MIN_OPACITY) over black: the darkest a light
     // panel gets, so what reads there reads over any wallpaper. A dark one as
@@ -94,7 +62,7 @@ Singleton {
     // What accent text, accent lines and event colours are made readable
     // against. Light: the card above. Dark: a card on a dark translucent
     // panel, the value the dark theme has always been tuned on.
-    readonly property color contrastBase: surfaceDark ? lookValues.contrastBaseDark : cardBase
+    readonly property color contrastBase: surfaceDark ? "#1a1d25" : cardBase
 
     // Accent as text or icon on panels and cards: the accent with its
     // lightness moved until it reaches 4.5:1 on `contrastBase`. Dark keeps
@@ -151,14 +119,14 @@ Singleton {
     // when it is none of them (one from the wallpaper, a profile's own), so
     // the colour in use is always there to be seen as the chosen one. The
     // chosen colour, not the accent in effect: under the Ink swatch that is
-    // the ink, which has its own swatch, and Nothing's row showed two whites.
+    // the ink, which has its own swatch - a row would show it twice.
     readonly property var accentSwatches: {
         const chosen = String(SettingsService.accent || "").toLowerCase()
         const current = /^#[0-9a-f]{6}$/.test(chosen) ? chosen : accentChoices[0]
         return accentChoices.indexOf(current) >= 0 ? accentChoices : accentChoices.concat([current])
     }
 
-    readonly property color background: dark ? lookValues.backgroundDark : lookValues.backgroundLight
+    readonly property color background: dark ? "#0d0f14" : "#eef0f4"
     // The desktop with no picture at all (a fresh install's empty folder, a
     // profile that names none): the background with the accent let into its
     // top, fading out towards the middle (WallpaperLayer's `drawn`).
@@ -213,7 +181,7 @@ Singleton {
     readonly property color lockShade: Qt.rgba(0, 0, 0, 0.12)
     // The scrim's text, which it always was in value (round 24: one ink).
     readonly property color lockText: scrimText
-    readonly property color lockClock: "#ffffff" // style: the lock clock is white on the capture in every look
+    readonly property color lockClock: "#ffffff" // style: the lock clock is white on the capture in both themes
     // The white over the lock clock's glass, top to bottom (LockClock): the
     // glass is lit from above - nearly white at the top, the capture's hue
     // showing more towards the bottom.
@@ -243,17 +211,17 @@ Singleton {
     readonly property color scrollHint: surfaceDark ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(0, 0, 0, 0.26)
     readonly property color knob: "#ffffff"
     // The knob of a switch that is on: white on the accent, or the ink's
-    // opposite where the accent is the ink (Nothing's white track).
-    readonly property color knobOn: accentFixed ? accentFillText : knob
-    // A tile that is on filled with the accent rather than tinted by it
-    // (Looks.solidOn), and the glyph on it.
+    // opposite where the accent is the ink (the Ink swatch's white track).
+    readonly property color knobOn: accentInk ? accentFillText : knob
+    // A tile that is on filled with the accent rather than tinted by it,
+    // and the glyph on it.
     readonly property bool solidOn: true
     // The accent on the lock screen (the avatar disc, a power button asking
     // to be pressed again): the accent, or white with dark ink where the
-    // look's accent is the ink - a light theme's ink would put a black disc
-    // on the dark capture.
-    readonly property color lockAccent: accentFixed ? lookValues.textDark : accent
-    readonly property color lockAccentText: accentFixed ? lookValues.textLight : accentText
+    // accent is the ink - a light theme's ink would put a black disc on the
+    // dark capture.
+    readonly property color lockAccent: accentInk ? inkDark : accent
+    readonly property color lockAccentText: accentInk ? inkLight : accentText
     // What an alpha mask shows through (a list's faded edges): only its
     // opacity counts, the colour is never seen.
     readonly property color maskShown: "#ffffff"
@@ -279,17 +247,20 @@ Singleton {
     readonly property color focusRing: accentLine
     readonly property color focusHalo: Qt.rgba(accentLine.r, accentLine.g, accentLine.b, surfaceDark ? 0.32 : 0.28)
 
-    readonly property color text: surfaceDark ? lookValues.textDark : lookValues.textLight
+    // The ink of dark panels and of light ones.
+    readonly property color inkDark: "#eceef2"
+    readonly property color inkLight: "#1b1e25"
+    readonly property color text: surfaceDark ? inkDark : inkLight
     // The second line: these greys, moved until they reach 4.5:1 on a card
     // and on a card inside it. Dark keeps #9ba2ae; light comes to #505662 on
     // the theme's panel (the #5b6270 it was had 3.5:1 on a card at the
     // default opacity over a dark teal wallpaper, 2.8:1 over black).
-    readonly property color mutedText: Contrast.readableOnAll(surfaceDark ? lookValues.mutedDark : lookValues.mutedLight,
+    readonly property color mutedText: Contrast.readableOnAll(surfaceDark ? "#9ba2ae" : "#5b6270",
         [String(contrastBase), String(cardBase), String(innerBase)])
     // For marks, not words: 3:1 on the same surfaces - enough for a glyph or
     // a dot, short of the 4.5:1 text needs. Text and placeholders take
     // mutedText.
-    readonly property color subtleText: Contrast.readableOnAll(surfaceDark ? lookValues.subtleDark : lookValues.subtleLight,
+    readonly property color subtleText: Contrast.readableOnAll(surfaceDark ? "#6c7380" : "#717784",
         [String(contrastBase), String(cardBase), String(innerBase)], Contrast.LARGE_RATIO)
 
     // Dark lines on light surfaces read weaker than light lines on dark ones,
@@ -382,8 +353,8 @@ Singleton {
     // icon), which keeps the dark ones as they are and darkens the light
     // ones a little on the theme's light panel.
     readonly property color successHue: surfaceDark ? "#62d394" : "#178048"
-    readonly property color warningHue: surfaceDark ? lookValues.warningDark : lookValues.warningLight
-    readonly property color dangerHue: surfaceDark ? lookValues.dangerDark : lookValues.dangerLight
+    readonly property color warningHue: surfaceDark ? warningOnDark : "#95600e"
+    readonly property color dangerHue: surfaceDark ? dangerOnDark : "#c53030"
     readonly property color success: Contrast.readable(String(successHue), String(contrastBase))
     readonly property color warning: Contrast.readable(String(warningHue), String(contrastBase))
     // Success on surfaces that stay dark in both themes (notch, lock screen).
@@ -391,12 +362,11 @@ Singleton {
     // Danger on the same surfaces: a low battery in the notch's status block.
     // The dark theme's danger, 7.3:1 on black; the light theme's would be
     // 3.8:1 there and change with the theme on a surface that does not.
-    readonly property color dangerOnDark: lookValues.dangerDark
+    readonly property color dangerOnDark: "#f07171"
     // Warning on the same surfaces: the microphone in use, a busy CPU, Do
-    // Not Disturb on the strip. The look's dark warning (Looks.js): Default's
-    // amber, 11:1 on black; Nothing's red, 4:1, as its danger. The light
-    // theme's is made for light panels and is 4:1 there.
-    readonly property color warningOnDark: lookValues.warningDark
+    // Not Disturb on the strip. The dark theme's amber, 11:1 on black; the
+    // light theme's is made for light panels and is 4:1 there.
+    readonly property color warningOnDark: "#f2b84b"
     // Background of warning badges (security updates).
     readonly property color warningSoft: Qt.rgba(warningHue.r, warningHue.g, warningHue.b, surfaceDark ? 0.18 : 0.14)
     readonly property color danger: Contrast.readable(String(dangerHue), String(contrastBase))
@@ -414,7 +384,7 @@ Singleton {
     // Notch (desktop mode "notch"): pure black like a MacBook notch in both
     // themes, so its text is always light.
     readonly property color notch: "#000000"
-    readonly property color notchText: lookValues.notchText
+    readonly property color notchText: "#f5f5f7"
     readonly property color notchMutedText: Qt.rgba(1, 1, 1, 0.58)
     // A glyph that is there but off - no connection, a muted speaker - about
     // 3.6:1 on black, the most a mark can lose and still be one. The muted ink
@@ -428,7 +398,7 @@ Singleton {
     // light theme is near-black - lifted only to a mid grey on the notch,
     // which is black in both themes; the notch's ink is then its white, as
     // the lock's is (lockAccent; round 22).
-    readonly property color notchAccent: Contrast.readable(String(accentFixed ? lookValues.textDark : accent), String(notch), 3)
+    readonly property color notchAccent: Contrast.readable(String(accentInk ? inkDark : accent), String(notch), 3)
     // What the open notch's pages fill with that accent - a level's bar, the
     // shown page's dot, the play button, today - takes this on it.
     readonly property color notchAccentText: labelOn(notchAccent)
@@ -441,11 +411,8 @@ Singleton {
     // had its own (0.10, 0.12, 0.14), three steps nobody could tell apart.
     readonly property color onDarkHover: Qt.rgba(1, 1, 1, 0.12)
     // The hairline around a raised field on the notch's black (the simple
-    // overview's workspaces, the Theme page's notch swatch).
+    // overview's workspaces) and between the timer page's columns.
     readonly property color notchFieldBorder: Qt.rgba(1, 1, 1, 0.08)
-    // The hairline around a floating notch pill, where the look draws one
-    // (Looks.pillOutline): transparent otherwise.
-    readonly property color notchPillOutline: lookValues.pillOutline === true ? notchTrack : "transparent"
     // The weather's glyphs on the open notch's weather page, by what the sky
     // does (WeatherLogic.conditionKind): the sun yellow, rain blue, snow ice,
     // a storm violet; clouds, fog and a clear night keep the notch's whites.

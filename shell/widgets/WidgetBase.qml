@@ -183,9 +183,8 @@ GridLayout {
         textFormat: Text.PlainText
         renderType: Typography.renderType
     }
-    // A label that is a number (a level, a time) in the look's digits: a
-    // dot font under Nothing, the font otherwise (DigitText falls back to
-    // the font for words).
+    // A label that is a number (a level, a time) in the digits as set: dots
+    // or the font (DigitText falls back to the font for words).
     DigitText {
         id: labelDigits
         visible: root.showsLabel && root.digitLabel && dots

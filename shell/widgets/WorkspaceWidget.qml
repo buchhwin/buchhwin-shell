@@ -33,9 +33,9 @@ Grid {
     // dark tint) left the capsules invisible. The notch says so (`onDark`,
     // as it does to every widget that has one), so the fills follow it
     // there - its own button pair, as its controls use. Guessed from the
-    // ink once, which the Nothing look's dark theme shares with the notch
-    // (#ffffff both): every bar and desktop took the notch's fills and its
-    // short active bar (round 22).
+    // ink once, it went wrong where the panels' ink was the notch's white:
+    // every bar and desktop took the notch's fills and its short active bar
+    // (round 22).
     property bool onDark: false
     readonly property bool onNotch: onDark
     property color fillColor: onNotch ? Colors.notchButton : Colors.surface2

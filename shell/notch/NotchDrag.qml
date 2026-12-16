@@ -273,8 +273,6 @@ Variants {
                 height: ghost.homeAttached ? ghost.bodyHeight + ghost.notchRadius : ghost.bodyHeight
                 radius: ghost.homeAttached ? ghost.notchRadius : ghost.pillRadius
                 color: Qt.alpha(Colors.notch, 0.35)
-                border.width: Metrics.borderWidth
-                border.color: Qt.alpha(Colors.notchPillOutline, 0.8)
                 opacity: ghost.overHome ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
@@ -309,8 +307,6 @@ Variants {
                 height: Math.max(0, ghost.h0)
                 radius: Math.min(ghost.r0, width / 2, height / 2)
                 color: Colors.notch
-                border.width: ghost.floating || (!ghost.attached && !ghost.onSide) ? Metrics.borderWidth : 0
-                border.color: Colors.notchPillOutline
             }
 
             // The ears where the attached notch meets the top edge.

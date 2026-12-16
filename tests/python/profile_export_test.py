@@ -51,7 +51,7 @@ def js_list(name, source=None):
 # ---- the shipped profiles carry no picture by file name -------------------------
 # Both shipped ~/Pictures/Desktop/wallpaper_hyprland.webp, a file of the
 # owner's old machine: every machine entering them got a dangling path.
-for name in ("default", "buchhwin", "nothing"):
+for name in ("default", "buchhwin"):
     shipped = json.loads((ROOT / "config" / "builtin-profiles" / name / "profile.json").read_text(encoding="utf-8"))
     shipped_settings = shipped.get("settings") or {}
     check((shipped_settings.get("wallpaper") or {}).get("path", "") == "",

@@ -190,7 +190,6 @@
   "settings": {
     "appearance": {
       "theme": "dark",
-      "look": "default",
       "iconTheme": "",
       "fontFamily": "Inter Medium",
       "monoFontFamily": "JetBrains Mono",
@@ -202,7 +201,6 @@
       "accentFromWallpaper": false,
       "accentInk": false,
       "digits": "text",
-      "labelFont": "interface",
       "batteryNumber": true,
       "panelOpacity": 1,
       "panelScrim": true,

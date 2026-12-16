@@ -123,8 +123,6 @@ Item {
         height: Math.max(0, root.shape.bottom)
         radius: NotchLogic.pillRadius(height, root.restRadius, Metrics.notchExpandedRadius, false)
         color: Colors.notch
-        border.width: Metrics.borderWidth
-        border.color: Colors.notchPillOutline
     }
     Loader {
         anchors.fill: parent

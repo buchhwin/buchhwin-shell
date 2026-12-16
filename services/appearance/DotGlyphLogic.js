@@ -1,7 +1,7 @@
 .pragma library
 
-// Dot-matrix glyphs for the looks that draw their digits (theme/Looks.js
-// `digits: "dots"`; shell/components/DotDigits.qml draws them): a 5 x 7 grid
+// Dot-matrix glyphs for digits drawn as dots (appearance.digits "dots";
+// shell/components/DotDigits.qml draws them): a 5 x 7 grid
 // of round dots per digit, the way Nothing OS writes a time, without a font
 // to install - Nothing's own face is not free, and a drawn grid is the same
 // shape on every machine. Narrow glyphs for the colon, the point and the

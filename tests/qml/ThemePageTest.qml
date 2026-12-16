@@ -4,13 +4,11 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "Harness.js" as T
-import "../../services/appearance/LookTemplateLogic.js" as LookTemplate
 import "../../shell/settings/pages"
 
-// Settings > Theme in the runner's sandbox: one card per look with a sketch
-// in that look's own colours, a card chooses its look, and while a look sets
-// its own accent the swatches are the plain choices (no white extra one) and
-// choose nothing. The sketches never switch the shell's look themselves.
+// Settings > Theme in the runner's sandbox: no look cards since the Nothing
+// look went (16.12.), the accent's swatches and the Ink one choose, and the
+// Font section is built only once it is opened.
 ShellRoot {
     id: root
     property int waits: 0
@@ -29,7 +27,6 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
-    function cards() { return walk(loader.item, item => item.hasOwnProperty("lookId"), []) }
     // The accent's swatches: Ink and the colours. The page holds Appearance
     // since round 20, whose panel colours are swatches too.
     function swatches() {
@@ -45,7 +42,6 @@ ShellRoot {
             root.waits += 1
             if (!SettingsService.loaded && root.waits < 100) return
             running = false
-            SettingsService.set("appearance.look", "default")
             SettingsService.set("appearance.accent", "#8b6cf6")
             loader.active = true
             Qt.callLater(root.check)
@@ -54,32 +50,13 @@ ShellRoot {
 
     function check() {
         T.ok(loader.item !== null, "the page loads")
-        const looks = cards()
-        T.eq(looks.map(card => card.lookId), Colors.looks, "a card for every look, in order")
-        T.eq(looks.map(card => card.chosen), [true, false], "the profile's look is the chosen card")
-        const nothing = looks[1].look
-        T.eq([String(nothing.panel), String(nothing.accent)], Colors.dark ? ["#000000", "#ffffff"] : ["#f5f5f5", "#111111"],
-             "the Nothing card draws in Nothing's own colours")
-        T.eq(String(looks[0].look.accent), "#8b6cf6", "the Default card in the chosen accent")
-        T.eq(Colors.look, "default", "drawing a card switches nothing")
-        // Round 23: the sketch's switch knows whether the accent is the ink.
-        T.eq([looks[0].look.accentInk, looks[1].look.accentInk], [false, true], "the cards know which accent is the ink")
+        T.eq(walk(loader.item, item => item.hasOwnProperty("lookId") || item.title === "Look", []).length, 0, "no look to choose")
         T.ok(swatches().length === Colors.accentSwatches.length + 1 && swatches().every(swatch => swatch.enabledState), "the swatches and the Ink one choose")
-
-        looks[1].choose()
-        T.eq(SettingsService.look, "nothing", "a card chooses its look")
-        Qt.callLater(root.underNothing)
-    }
-
-    function underNothing() {
-        // Round 20: the card wrote its template; every value stays free.
-        T.eq([Colors.accentInk, Typography.digitStyle, Typography.captionMono, SettingsService.value("appearance.shellRadius")],
-             [true, "dots", true, 25], "the Nothing card sets the Ink accent, dots, mono small caps and rounder corners")
         const shown = swatches()
-        T.ok(shown.every(swatch => swatch.enabledState), "every swatch still chooses")
-        shown[1].choose()
-        T.eq([Colors.accentInk, SettingsService.accent], [false, Colors.accentSwatches[0]], "a swatch under Nothing is the accent now")
-        T.eq(cards().map(card => card.chosen), [false, true], "the Nothing card is the chosen one now")
+        shown.filter(swatch => swatch.label === "Ink")[0].choose()
+        T.eq([Colors.accentInk, String(Colors.accent)], [true, String(Colors.text)], "the Ink swatch makes the ink the accent")
+        shown.filter(swatch => swatch.label !== "Ink")[0].choose()
+        T.eq([Colors.accentInk, SettingsService.accent], [false, Colors.accentSwatches[0]], "a colour swatch is the accent again")
 
         // Round 22: a folded section (Font) holds no rows until it is first
         // opened, then keeps them while folded again.
@@ -92,11 +69,8 @@ ShellRoot {
         T.ok(opened >= 4, "opened, it builds its rows (" + opened + ")")
         font.expanded = false
         T.eq(rows(), opened, "and keeps them folded again")
-        T.ok(walk(loader.item, item => item.lookId === "default", [])[0] !== undefined
-             && walk(walk(loader.item, item => item.lookId === "default", [])[0], item => item.shownText !== undefined && item.dots === true, []).length === 0,
-             "the Default look card builds no dot matrix")
 
-        SettingsService.setAll(LookTemplate.settingsFor("default"))
+        SettingsService.setAll({ "appearance.accentInk": false, "appearance.accent": "#4f8ff7" })
         loader.active = false
         Qt.callLater(root.closed)
     }

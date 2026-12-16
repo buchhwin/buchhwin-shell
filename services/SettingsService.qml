@@ -14,9 +14,6 @@ Singleton {
         "configVersion": 1,
         "appearance": {
             "theme": "dark",
-            // The look (theme/Looks.js): "default", or "nothing" - black and
-            // white, dot-matrix digits, rounder corners. A profile's.
-            "look": "default",
             // The shell's icon theme (a folder under the icon directories);
             // "" is KDE's ([Icons] Theme), else by the panels. Read once by
             // start-shell.sh: a change restarts the shell (SessionService).
@@ -30,13 +27,11 @@ Singleton {
             "cursorSize": 24,
             "accentFromWallpaper": false,
             // The accent is the text's ink (white on dark, black on light)
-            // instead of a swatch: the Ink swatch, Nothing's starting value.
+            // instead of a swatch: the Ink swatch.
             "accentInk": false,
             // How clocks and readouts draw their digits: "text" in the
             // interface font, "dots" as a dot matrix (DigitText).
             "digits": "text",
-            // The small caps over sections and cards: "interface" or "mono".
-            "labelFont": "interface",
             // The battery in the bar and the notch: its symbol with the
             // number beside it, or the symbol alone (round 20).
             "batteryNumber": true,
@@ -415,7 +410,6 @@ Singleton {
 
     readonly property string theme: value("appearance.theme")
     readonly property string accent: value("appearance.accent")
-    readonly property string look: value("appearance.look")
     readonly property string fontFamily: value("appearance.fontFamily")
     readonly property string monoFontFamily: value("appearance.monoFontFamily")
     readonly property string animationMode: value("appearance.animationMode")
@@ -462,7 +456,6 @@ Singleton {
         "appearance.autoTheme": ["clock", "sun"],
         "appearance.animationMode": ["full", "reduced", "off"],
         "notch.hoverMode": ["hover", "click", "off"],
-        "appearance.look": ["default", "nothing"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
         "appearance.windowAnimation": ["popin", "slide", "gnomed", "bouncy"],
         "appearance.workspaceAnimation": ["slide", "slidefade", "fade", "bouncy"],
@@ -478,7 +471,6 @@ Singleton {
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
         "appearance.digits": ["text", "dots"],
-        "appearance.labelFont": ["interface", "mono"],
         "notch.panelOrigin": ["below", "notch"],
         "notch.accentGlyphs": ["off", "overview", "all"],
         "notch.middleAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",

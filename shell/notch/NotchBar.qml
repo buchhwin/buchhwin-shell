@@ -22,8 +22,7 @@ import "../../services/notch/NotchLogic.js" as Logic
 // and what it carries cost ~160 ms of CPU and its first frame came ~250 ms
 // after SUPER+R (nested 4K, 15.12.). Made only once that screen's notch
 // stands at home and is drawn there - made after it, it is stacked above it,
-// and its two halves reach over the notch's ends: black over black, the
-// pill's outline running on round them. A notch that leaves home takes it
+// and its two halves reach over the notch's ends: black over black. A notch that leaves home takes it
 // with it. The input region is the two halves, so the notch keeps its own
 // clicks.
 //
@@ -63,7 +62,7 @@ Variants {
         readonly property real ear: pill ? 0 : Metrics.notchEar
         // Where the halves stop: a little past the attached notch's sides
         // (under its body, so no seam shows), and on a pill where its round
-        // ends begin, so the band's own ends and outline take their place.
+        // ends begin, so the band's own ends take their place.
         readonly property real reach: pill ? cornerRadius : 2
         readonly property real centre: known ? rect.x + rect.width / 2 : screenW / 2
         readonly property real innerLeft: known ? rect.x + reach : centre
@@ -332,51 +331,6 @@ Variants {
                     radiusX: window.pill ? rightHalf.r : 0; radiusY: radiusX
                     direction: PathArc.Clockwise
                 }
-            }
-        }
-        // A pill's outline (the look's, notchPillOutline), round the band's
-        // ends and on into the notch's own along the top and the bottom.
-        Shape {
-            anchors.fill: parent
-            visible: window.drawn && window.pill && Colors.notchPillOutline.a > 0
-            opacity: window.bandOpacity
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                id: outline
-                readonly property real h: Metrics.borderWidth / 2
-                readonly property real r: Math.max(0, window.endRadius - h)
-                fillColor: "transparent"
-                strokeWidth: Metrics.borderWidth
-                strokeColor: Colors.notchPillOutline
-                startX: window.innerLeft
-                startY: window.top + outline.h
-                PathLine { x: window.left + outline.h + outline.r; y: window.top + outline.h }
-                PathArc {
-                    x: window.left + outline.h; y: window.top + outline.h + outline.r
-                    radiusX: outline.r; radiusY: outline.r
-                    direction: PathArc.Counterclockwise
-                }
-                PathLine { x: window.left + outline.h; y: window.bottom - outline.h - outline.r }
-                PathArc {
-                    x: window.left + outline.h + outline.r; y: window.bottom - outline.h
-                    radiusX: outline.r; radiusY: outline.r
-                    direction: PathArc.Counterclockwise
-                }
-                PathLine { x: window.innerLeft; y: window.bottom - outline.h }
-                PathMove { x: window.innerRight; y: window.top + outline.h }
-                PathLine { x: window.right - outline.h - outline.r; y: window.top + outline.h }
-                PathArc {
-                    x: window.right - outline.h; y: window.top + outline.h + outline.r
-                    radiusX: outline.r; radiusY: outline.r
-                    direction: PathArc.Clockwise
-                }
-                PathLine { x: window.right - outline.h; y: window.bottom - outline.h - outline.r }
-                PathArc {
-                    x: window.right - outline.h - outline.r; y: window.bottom - outline.h
-                    radiusX: outline.r; radiusY: outline.r
-                    direction: PathArc.Clockwise
-                }
-                PathLine { x: window.innerRight; y: window.bottom - outline.h }
             }
         }
 

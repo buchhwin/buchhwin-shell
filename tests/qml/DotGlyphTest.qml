@@ -3,8 +3,7 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/appearance/DotGlyphLogic.js" as D
 
-// The dot-matrix glyphs (services/appearance/DotGlyphLogic.js); the looks
-// are LooksTest's.
+// The dot-matrix glyphs (services/appearance/DotGlyphLogic.js).
 ShellRoot {
     Component.onCompleted: {
         T.eq(Object.keys(D.GLYPHS).length, 16, "ten digits, the colon, the point, the dash, the space, the percent and the degree")

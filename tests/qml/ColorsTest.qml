@@ -225,52 +225,35 @@ ShellRoot {
                  theme + ": a caption on the worst cover keeps 4.5:1")
         }
 
-        // ---- the Nothing look (theme/Looks.js) ----------------------------
-        // Its inks hold where Default's do, on its own panels and on a black
-        // or white panel colour; the accent is the ink, so the swatch chosen
-        // underneath changes nothing; red is for danger alone; and what sits
-        // on its solid accent (a switch's knob, a tile that is on) reads.
-        // Round 20: the look card's template - the palette and the Ink accent.
-        SettingsService.setAll({ "appearance.look": "nothing", "appearance.accentInk": true })
+        // ---- the Ink accent --------------------------------------------------
+        // The inks hold on the theme's panels and on a black or white panel
+        // colour; the accent is the ink, so the swatch chosen underneath
+        // changes nothing; and what sits on its solid accent (a switch's
+        // knob, a tile that is on) reads.
+        SettingsService.set("appearance.accentInk", true)
         for (const theme of ["dark", "light"]) {
             for (const panel of ["auto", "#000000", "#ffffff"]) {
                 set(theme, panel, "#ef5f67")
-                const label = "nothing " + theme + " " + panel
+                const label = "ink " + theme + " " + panel
                 inksHold(label)
-                T.eq(hex(Colors.accent), Colors.surfaceDark ? "#ffffff" : "#111111", label + ": the accent is the ink")
+                T.eq(hex(Colors.accent), hex(Colors.text), label + ": the accent is the ink")
                 T.ok(contrast(Colors.knobOn, Colors.accentFill) >= 3, label + ": the knob of a switch that is on " + hex(Colors.knobOn) + " on " + hex(Colors.accentFill))
                 T.ok(contrast(Colors.accentFillText, Colors.accentFill) >= 4.5, label + ": a glyph on a solid tile")
             }
         }
         set("dark", "auto", "#ef5f67")
-        // Danger starts from Nothing's red and is lifted only as far as words
-        // on a card need (inksHold checks the 4.5:1).
-        T.eq([Colors.accentFixed, Colors.solidOn, Colors.lookValues.dangerDark], [true, true, "#d71921"], "Nothing: the ink as accent, solid tiles, its red for danger")
-        // And for a warning (round 23, #58): the same red, measured the same
-        // way, on cards and on the black notch alike.
-        T.eq([hex(Colors.warningHue), hex(Colors.warning), hex(Colors.warningOnDark)],
-             [hex(Colors.dangerHue), hex(Colors.danger), hex(Colors.dangerOnDark)], "Nothing: a warning is its red")
+        T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#eceef2", "the lock's disc is the light ink with dark ink on it")
         set("light", "auto", "#ef5f67")
-        T.eq([hex(Colors.warningHue), hex(Colors.warning)], [hex(Colors.dangerHue), hex(Colors.danger)], "in the light theme too")
-        set("dark", "auto", "#ef5f67")
-        T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#ffffff", "the lock's disc is white with dark ink")
-        set("light", "auto", "#ef5f67")
-        T.eq(hex(Colors.lockAccent), "#ffffff", "in the light theme too: never a black disc on the dark capture")
+        T.eq(hex(Colors.lockAccent), "#eceef2", "in the light theme too: never a black disc on the dark capture")
         // Round 22: the notch is dark in both themes too, so the Ink accent
-        // there is the white, not #111 lifted to grey.
-        T.eq(hex(Colors.notchAccent), "#ffffff", "the notch's accent stays white in the light theme")
-        // A black panel colour stays when a card is picked: the cards show it.
-        set("light", "#000000", "#ef5f67")
-        const preview = Colors.lookPreview("default")
-        T.eq([preview.panel, preview.text], ["#000000", "#eceef2"],
-             "a look card under a black panel colour in the light theme previews the black panel and its light ink")
-        set("light", "auto", "#ef5f67")
-        T.eq(Colors.lookPreview("nothing").panel, "#f5f5f5", "without one the card follows the theme")
-        SettingsService.setAll({ "appearance.look": "default", "appearance.accentInk": false })
+        // there is the light ink, not the light theme's dark one lifted to grey.
+        T.eq(hex(Colors.notchAccent), "#eceef2", "the notch's accent stays light in the light theme")
+        SettingsService.set("appearance.accentInk", false)
         set("dark", "auto", "#ef5f67")
-        T.eq([Colors.accentFixed, Colors.solidOn, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, true, "#ffffff", "#ef5f67"],
-             "Default: the swatch, solid tiles as in every look, a white knob, the accent on the lock")
-        T.eq([hex(Colors.warningHue), hex(Colors.warningOnDark)], ["#f2b84b", "#f2b84b"], "Default: the amber warning")
+        T.eq([Colors.accentInk, Colors.solidOn, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, true, "#ffffff", "#ef5f67"],
+             "a swatch: solid tiles, a white knob, the accent on the lock")
+        T.eq([hex(Colors.warningHue), hex(Colors.warningOnDark)], ["#f2b84b", "#f2b84b"], "the amber warning")
+        T.eq([hex(Colors.dangerHue), hex(Colors.dangerOnDark)], ["#f07171", "#f07171"], "and the red for danger")
 
         set("dark", "auto", "#4f8ff7")
         SettingsService.set("appearance.panelOpacity", 0.74)

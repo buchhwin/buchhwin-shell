@@ -40,9 +40,9 @@ Singleton {
     }
 
     // The accent as Hyprland's six hex digits: the one the shell draws
-    // (Colors.accent - the look's ink under Nothing, the wallpaper's when it
+    // (Colors.accent - the ink under the Ink swatch, the wallpaper's when it
     // picks one), not the stored setting. The window borders were the stored
-    // cyan under the Nothing look while every panel showed white (round 20).
+    // cyan under the ink accent while every panel showed white (round 20).
     readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
     onAccentHexChanged: debounce.restart()
 

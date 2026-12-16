@@ -5,7 +5,7 @@ import qs.services
 import "FontLogic.js" as FontLogic
 
 Singleton {
-    // How digits are drawn (appearance.digits, round 20; a look card sets it) - "text"
+    // How digits are drawn (appearance.digits, Settings > Theme) - "text"
     // in the interface font, or "dots" as a dot matrix (DigitText, DotDigits) - and
     // how far small upper-case labels are tracked.
     readonly property string digitStyle: SettingsService.value("appearance.digits") === "dots" ? "dots" : "text"
@@ -18,10 +18,10 @@ Singleton {
     readonly property real dotGap: 0.22
     readonly property real dotGapHeavy: 0.14
     // Bold dots where a dot clock is the thing to read in a small place: the
-    // notch's time was too thin under the Nothing look (round 20).
+    // notch's time was too thin in them (round 20).
     readonly property real dotGapBold: 0.1
     // A larger matrix where a dot clock is read in a small place: the notch's
-    // time was too small under the Nothing look (round 20). The scale is the
+    // time was too small in them (round 20). The scale is the
     // dots' only; a font clock keeps its size.
     readonly property real notchDotScale: 1.25
     // The pill bar's clock is the same top-of-screen time as the notch's,
@@ -37,7 +37,7 @@ Singleton {
         const value = Math.round(Number(percent) || 0)
         return digitStyle === "dots" ? String(value) : value + "%"
     }
-    // A date card's day number (DateWidget under a dot look).
+    // A date card's day number (DateWidget under dot digits).
     readonly property int dateCard: size(52)
     readonly property int dateCardLarge: size(72)
     // Font families are user settings (Settings > Appearance). The interface
@@ -112,33 +112,7 @@ Singleton {
     readonly property int clockWeight: light
 
     // Letter spacing for small upper-case section labels.
-    readonly property bool captionMono: SettingsService.value("appearance.labelFont") === "mono"
-    readonly property real captionTracking: captionMono ? 1.8 : 1.4
-    // The monospace small caps in the interface font's line box: Space Mono's
-    // is 1.48 em high against 1.21, and its taller ascent (1.12 em against
-    // 0.97) sets the capitals 0.15 em lower. `labelLift` is taken off above
-    // the line, `labelTrim` - the rest of the difference - off below it.
-    function labelLift(pixelSize) { return Math.round(pixelSize * 0.15) }
-    function labelTrim(pixelSize) {
-        return Math.max(0, Math.round(pixelSize * 1.48) - Math.round(pixelSize * 1.21) - labelLift(pixelSize))
-    }
-    // Those labels' family: the interface font, or the monospace one where
-    // appearance.labelFont "mono" sets its small caps that way.
-    // The monospace small caps are Space Mono since round 22 (SIL Open Font
-    // License, theme/fonts/OFL-SpaceMono.txt): the grotesk-like mono of the
-    // Nothing look, shipped with the shell, loaded only while labels ask for
-    // it. The account's monospace font stands in until it is there.
-    readonly property LazyLoader labelMonoLoader: LazyLoader {
-        active: captionMono
-        FontLoader { source: Qt.resolvedUrl("fonts/SpaceMono-Regular.ttf") }
-    }
-    readonly property LazyLoader labelMonoBoldLoader: LazyLoader {
-        active: captionMono
-        FontLoader { source: Qt.resolvedUrl("fonts/SpaceMono-Bold.ttf") }
-    }
-    readonly property string labelMonoFamily: labelMonoLoader.item && labelMonoLoader.item.status === FontLoader.Ready
-        ? labelMonoLoader.item.name : monoFamily
-    readonly property string labelFamily: captionMono ? labelMonoFamily : family
+    readonly property real captionTracking: 1.4
     readonly property real clockTracking: 1.0
     readonly property real pillClockTracking: 0.3
     // Notch: small semibold time in the strip.

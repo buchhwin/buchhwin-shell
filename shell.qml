@@ -276,10 +276,6 @@ ShellRoot {
             return AnimationLogic.PRESET_NAMES.indexOf(name) >= 0 && SettingsService.set("appearance.animationPreset", name)
         }
         function setTheme(theme: string): bool { return SettingsService.set("appearance.theme", theme) }
-        // The profile's look (theme/Looks.js): default or nothing.
-        function setLook(name: string): bool {
-            return Colors.looks.indexOf(name) >= 0 && SettingsService.set("appearance.look", name)
-        }
         // The theme's automatic switching and what the sun says now - no
         // times and no place (they would tell where the user is).
         function themeState(): string {

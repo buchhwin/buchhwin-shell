@@ -29,10 +29,10 @@ Item {
     // Black under it (the notch): the weekend's red takes its on-dark ink.
     property bool onDark: false
 
-    // The look's date card (Typography.digitStyle "dots", a medium or large
-    // cell lying across): the day's number large in dots, the weekday above
-    // it at the right - in the danger ink on a weekend, as a calendar marks
-    // Sundays - and the month as a small caption under it.
+    // The date card under dot digits (Typography.digitStyle "dots", a
+    // medium or large cell lying across): the day's number large in dots,
+    // the weekday above it at the right - in the danger ink on a weekend, as
+    // a calendar marks Sundays - and the month as a small caption under it.
     readonly property bool cardFace: !vertical && Typography.digitStyle === "dots" && (sizeClass === "medium" || sizeClass === "large")
     readonly property bool weekend: WallClock.minute.getDay() === 0 || WallClock.minute.getDay() === 6
     implicitWidth: vertical ? stack.implicitWidth : cardFace ? card.implicitWidth : label.implicitWidth
@@ -47,7 +47,7 @@ Item {
             anchors.right: parent.right
             text: SettingsService.locale.toString(WallClock.minute, "ddd")
             color: root.weekend ? (root.onDark ? Colors.dangerOnDark : Colors.danger) : root.mutedTextColor
-            font.family: Typography.labelFamily
+            font.family: Typography.family
             font.pixelSize: Typography.captionSize * root.scaleFactor
             font.weight: Typography.semibold
             font.capitalization: Font.AllUppercase
@@ -64,7 +64,7 @@ Item {
         Text {
             text: SettingsService.locale.toString(WallClock.minute, "MMMM")
             color: root.mutedTextColor
-            font.family: Typography.labelFamily
+            font.family: Typography.family
             font.weight: Typography.regular
             font.pixelSize: Typography.captionSize * root.scaleFactor
             font.capitalization: Font.AllUppercase
