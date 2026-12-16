@@ -4,23 +4,25 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/weather/WeatherLogic.js" as WeatherLogic
-import "../../services/appearance/TimeFormat.js" as TimeFormat
 
-// The open notch's weather page (round 26): now, the next hours and three
-// days, the glyphs coloured by what the sky does (Colors.weather*: the sun
+// The open notch's weather page (round 26; its second look, 16.12. - the
+// user: large and visual). Now at the left, large: the sky's glyph and the
+// temperature, today's highest and lowest under it. At the right the next
+// four days as a phone's forecast has them: the day, its glyph, its lowest
+// and highest, and between them its range as a bar on one scale for all
+// four - cold blue to warm yellow - with today's now as a dot on it.
+// The glyphs are coloured by what the sky does (Colors.weather*: the sun
 // yellow, rain blue, snow ice, a storm violet; clouds stay white). Only
 // what WeatherService already has - opening the page fetches nothing - and
 // left out of the paging while it has nothing (Notch.qml `pageList`).
 // Numbers and glyphs; the days' short names are the one word.
-// The dashboard's HourlyStrip and DailyForecast are the panels' cards in
-// their theme; this is the same data in the notch's inks.
 Item {
     id: root
     required property var notch
     readonly property var bodyTypes: ["weather"]
     readonly property var current: WeatherService.current
-    readonly property var hours: WeatherService.sampleHours(3, 8)
-    readonly property var days: WeatherService.daily.slice(0, 3)
+    readonly property var days: WeatherService.daily.slice(0, 4)
+    readonly property var span: WeatherLogic.tempSpan(days)
 
     function ink(code, icon) {
         const kind = WeatherLogic.conditionKind(code, icon)
@@ -28,99 +30,121 @@ Item {
             : kind === "snow" ? Colors.weatherSnow : kind === "storm" ? Colors.weatherStorm : Colors.notchText
     }
 
-    ColumnLayout {
+    RowLayout {
         anchors.fill: parent
         anchors.margins: Metrics.notchExpandedPadding
         anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
         anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
-        spacing: Metrics.spaceLg
+        spacing: Metrics.spaceXxl
 
-        // Now, large, and the three days beside it.
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceMd
+        // ---- now ---------------------------------------------------------
+        ColumnLayout {
+            Layout.preferredWidth: Metrics.notchPageWeatherNow
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Metrics.spaceXs
             ShellIcon {
-                Layout.alignment: Qt.AlignVCenter
                 glyph: root.current ? root.current.icon : ""
-                size: Metrics.iconXl
+                size: Metrics.notchPageWeatherIcon
                 color: root.current ? root.ink(root.current.code, root.current.icon) : Colors.notchText
             }
             DigitText {
-                Layout.alignment: Qt.AlignVCenter
                 text: root.current ? WeatherService.formatTemperature(root.current.temperature) : ""
                 color: Colors.notchText
-                pixelSize: Typography.headlineSize * 2
+                pixelSize: Typography.headlineSize * 2.4
                 weight: Typography.bold
                 bold: true
             }
-            Item { Layout.fillWidth: true }
+            RowLayout {
+                visible: root.current !== null && root.current.max !== null
+                spacing: Metrics.spaceSm
+                ShellIcon { glyph: "󰁝"; size: Metrics.iconSm; color: Colors.notchMutedText }
+                ShellText {
+                    text: root.current ? WeatherService.formatTemperature(root.current.max) : ""
+                    color: Colors.notchText
+                    font.features: { "tnum": 1 }
+                }
+                ShellIcon { glyph: "󰁅"; size: Metrics.iconSm; color: Colors.notchMutedText }
+                ShellText {
+                    text: root.current ? WeatherService.formatTemperature(root.current.min) : ""
+                    color: Colors.notchMutedText
+                    font.features: { "tnum": 1 }
+                }
+            }
+        }
+
+        // ---- four days ---------------------------------------------------
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
             Repeater {
                 model: root.days
-                ColumnLayout {
+                RowLayout {
                     id: day
                     required property var modelData
-                    Layout.preferredWidth: Metrics.notchPageForecastDay
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: Metrics.spaceXxs
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Metrics.spaceMd
                     ShellText {
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: Metrics.notchPageWeatherDay
                         text: SettingsService.locale.toString(day.modelData.date, "ddd")
-                        role: "caption"
-                        color: Colors.notchMutedText
+                        color: day.index === 0 ? Colors.notchText : Colors.notchMutedText
+                        font.weight: day.index === 0 ? Typography.semibold : Typography.regular
                     }
                     ShellIcon {
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: Metrics.iconLg
                         glyph: day.modelData.icon
                         size: Metrics.iconMd
                         color: root.ink(day.modelData.code, day.modelData.icon)
                     }
                     ShellText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: WeatherService.formatTemperature(day.modelData.max)
-                        role: "small"
-                        color: Colors.notchText
-                        font.features: { "tnum": 1 }
-                    }
-                    ShellText {
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: Metrics.notchPageWeatherTemp
+                        horizontalAlignment: Text.AlignRight
                         text: WeatherService.formatTemperature(day.modelData.min)
-                        role: "caption"
                         color: Colors.notchMutedText
                         font.features: { "tnum": 1 }
                     }
-                }
-            }
-        }
-
-        // The next day in three-hour steps, as the dashboard's strip.
-        RowLayout {
-            id: hourRow
-            Layout.fillWidth: true
-            spacing: 0
-            Repeater {
-                model: root.hours
-                ColumnLayout {
-                    id: hour
-                    required property var modelData
-                    Layout.preferredWidth: Math.floor((root.width - (Metrics.notchExpandedPadding + Metrics.notchSimpleSide) * 2) / Math.max(1, root.hours.length))
-                    spacing: Metrics.spaceXxs
-                    ShellText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: TimeFormat.hourLabel(hour.modelData.time, SettingsService.twelveHourClock)
-                        role: "caption"
-                        color: Colors.notchMutedText
-                        font.features: { "tnum": 1 }
+                    // The day's range on the four days' scale.
+                    Item {
+                        id: bar
+                        Layout.fillWidth: true
+                        implicitHeight: Metrics.notchPageMeter
+                        readonly property real from: WeatherLogic.spanPart(day.modelData.min, root.span)
+                        readonly property real to: WeatherLogic.spanPart(day.modelData.max, root.span)
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: height / 2
+                            color: Colors.notchTrack
+                        }
+                        Rectangle {
+                            x: bar.width * bar.from
+                            width: Math.max(height, bar.width * (bar.to - bar.from))
+                            height: parent.height
+                            radius: height / 2
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Colors.weatherRain }
+                                GradientStop { position: 1; color: Colors.weatherSun }
+                            }
+                        }
+                        // Now, on today's bar.
+                        Rectangle {
+                            visible: day.index === 0 && root.current !== null
+                            readonly property real at: root.current ? WeatherLogic.spanPart(root.current.temperature, root.span) : 0
+                            width: bar.height + Metrics.spaceXs
+                            height: width
+                            radius: width / 2
+                            x: Math.max(0, Math.min(bar.width - width, bar.width * at - width / 2))
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Colors.notchText
+                            border.width: Metrics.spaceXxs
+                            border.color: Colors.notch
+                        }
                     }
-                    ShellIcon {
-                        Layout.alignment: Qt.AlignHCenter
-                        glyph: hour.modelData.icon
-                        size: Metrics.iconMd
-                        color: root.ink(hour.modelData.code, hour.modelData.icon)
-                    }
                     ShellText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: WeatherService.formatTemperature(hour.modelData.temperature)
-                        role: "small"
+                        Layout.preferredWidth: Metrics.notchPageWeatherTemp
+                        text: WeatherService.formatTemperature(day.modelData.max)
                         color: Colors.notchText
                         font.features: { "tnum": 1 }
                     }

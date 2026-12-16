@@ -237,11 +237,16 @@ Singleton {
         SettingsService.set("notch.places", text)
     }
     // ---- dragging it ---------------------------------------------------
-    // The left button held on the notch and moved (Notch.qml's DragHandler,
-    // the press its own, so the moves and the release reach it wherever the
-    // pointer goes): it is picked up at `dragPoint`, follows it while
-    // `dragHeld`, and is dropped when that goes false. NotchDrag draws it
-    // meanwhile, on `dragScreen`. Points are the screen's own coordinates.
+    // SUPER and the left button held on the notch and moved (round 25's
+    // gesture, back in round 26 - the user: a plain drag on the open notch
+    // turns its pages, so only SUPER moves it). The layer surface hears no
+    // keys, and Hyprland's SUPER+button bind takes the press: hyprland.lua
+    // decides at the press whether it is on a notch (from `rectsPath`) and
+    // tells this through a file it watches (`dragSignalPath`). The notch is
+    // picked up at `dragPoint`, follows it while `dragHeld` (NotchDrag's
+    // overlay feeds the moves), and is dropped when that goes false.
+    // NotchDrag draws it meanwhile, on `dragScreen`. Points are the screen's
+    // own coordinates.
     property bool dragArmed: false
     property string dragScreen: ""
     property var dragPoint: null
@@ -256,15 +261,51 @@ Singleton {
     }
     function dragTo(x, y) { if (dragHeld) dragPoint = { x: x, y: y } }
     function letGo() { dragHeld = false }
-    // Whether a drag is held, for hyprland.lua's bind on the button's
-    // release (the one way the shell learns of it once the pointer has left
-    // the notch): "held" or "idle", written on each change only.
-    readonly property string dragStatePath: {
+    // Where Hyprland finds the notch: one line per screen, `name x y width
+    // height` in the layout's logical pixels, the open shape while it is
+    // open, a few pixels past the drawn edge (a side's tab is narrow). Only
+    // written when a shape changes (a tmpfs file), read only on that press.
+    // Per compositor (its signature), so a nested session's shell never
+    // writes the desktop's.
+    readonly property string rectsPath: {
         const signature = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
-        return signature.length ? Paths.runtimeDir + "/notch-drag-" + signature : ""
+        return signature.length ? Paths.runtimeDir + "/notch-rects-" + signature : ""
     }
-    onDragHeldChanged: if (dragStatePath.length) dragStateFile.setText(dragHeld ? "held\n" : "idle\n")
-    FileView { id: dragStateFile; path: root.dragStatePath; printErrors: false }
+    readonly property string rectsText: {
+        const lines = []
+        const reach = Metrics.notchGrabReach
+        for (const screen of Quickshell.screens) {
+            const rect = expandedRects[screen.name] || LayoutService.notchRect(screen.name)
+            if (!rect || !onScreen(screen.name)) continue
+            lines.push(screen.name + " " + [screen.x + rect.x - reach, screen.y + rect.y - reach,
+                rect.width + reach * 2, rect.height + reach * 2].map(n => Math.round(n)).join(" "))
+        }
+        return lines.join("\n") + "\n"
+    }
+    onRectsTextChanged: rectsWrite.restart()
+    Timer { id: rectsWrite; interval: 100; onTriggered: if (root.rectsPath.length) rectsFile.setText(root.rectsText) }
+    FileView { id: rectsFile; path: root.rectsPath; printErrors: false }
+    // And how Hyprland tells of the gesture: a line, "start SCREEN X Y N" at
+    // the press on a notch (the pointer in global logical pixels) and "end N"
+    // at the button's release, in a file this watches (inotify: nothing at
+    // rest). Made here, so that it exists to be watched; whatever an earlier
+    // session left in it is overwritten first.
+    readonly property string dragSignalPath: rectsPath.length ? rectsPath.replace("notch-rects-", "notch-drag-") : ""
+    FileView {
+        id: dragSignal
+        path: root.dragSignalPath
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const words = text().trim().split(/\s+/)
+            if (words[0] === "start" && words.length >= 4) {
+                const screen = Quickshell.screens.find(item => item.name === words[1])
+                if (screen) root.pickUp(screen.name, Number(words[2]) - screen.x, Number(words[3]) - screen.y)
+            } else if (words[0] === "end") root.letGo()
+        }
+        Component.onCompleted: if (root.dragSignalPath.length) setText("idle\n")
+    }
     function endDrag() {
         dragArmed = false
         dragHeld = false

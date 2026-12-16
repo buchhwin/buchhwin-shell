@@ -503,21 +503,86 @@ hl.define_submap("passthrough", function()
 end)
 
 -- Pointer moving and resizing.
-hl.bind(keyFor("SUPER + mouse:272"), hl.dsp.window.drag(), { mouse = true, description = "Move window" })
--- The notch is moved by the left button held on it and dragged (round 25,
--- shell/notch/NotchDrag.qml). Hyprland keeps no pointer grab for a layer
--- surface, so once the pointer has left the notch the shell never sees the
--- button let go (probed): this bind does, at every left button release, and
--- takes it from nobody. It tells the shell only while a drag runs, which the
--- shell keeps in a file (NotchService.dragStatePath, "held" while it runs).
-hl.bind("mouse:272", function()
+-- SUPER and the left button on the notch move the notch instead (round 25's
+-- gesture, back since round 26 - the user: a plain drag on the open notch
+-- turns its pages, so only SUPER moves it): it floats with the pointer and
+-- lands at the nearest edge when the button is let go (shell/notch/
+-- NotchDrag.qml). On the notch is the shell's answer: it keeps the notch's
+-- shapes in a file (NotchService.rectsPath, `screen x y w h` a line), read
+-- here only at the press. A plain bind and its release, not a mouse bind: a
+-- mouse bind's function is called at the press only, and beside it no
+-- release bind fires (probed nested, round 25) - the window drag is
+-- dispatched from the press here and ended from the release, as the mouse
+-- bind did. One gesture at a time: only the first call of a press acts (a
+-- press bind whose function dispatched runs twice, probed), the release ends
+-- it. SUPER let go first, no release comes for the combo: its key event ends
+-- a window's drag here, and the notch's goes on to the button's release. The
+-- shell hears of the notch's gesture through a file it watches
+-- (NotchService.dragSignalPath): after a press bind that dispatched a global
+-- shortcut its release bind never fired (probed nested).
+local pointerDrag = "none"
+local notchSignals = 0
+local function notchFile(kind)
     local runtime = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
-    local file = io.open(runtime .. "/buchhwin-shell/notch-drag-" .. (os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""), "r")
-    if not file then return end
-    local state = file:read("l")
+    return runtime .. "/buchhwin-shell/notch-" .. kind .. "-" .. (os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or "")
+end
+local function tellShell(words)
+    notchSignals = notchSignals + 1
+    local file = io.open(notchFile("drag"), "w")
+    if file then
+        file:write(words .. " " .. notchSignals .. "\n")
+        file:close()
+    end
+end
+-- The screen whose notch is under the pointer, and the pointer, or nil.
+local function notchUnderCursor()
+    local file = io.open(notchFile("rects"), "r")
+    if not file then return nil end
+    local cursor = hl.get_cursor_pos()
+    local hit = nil
+    if cursor then
+        for line in file:lines() do
+            local name, x, y, w, h = line:match("^(%S+) (%-?%d+) (%-?%d+) (%d+) (%d+)$")
+            if name and cursor.x >= tonumber(x) and cursor.x <= tonumber(x) + tonumber(w)
+                and cursor.y >= tonumber(y) and cursor.y <= tonumber(y) + tonumber(h) then
+                hit = name .. " " .. math.floor(cursor.x) .. " " .. math.floor(cursor.y)
+                break
+            end
+        end
+    end
     file:close()
-    if state == "held" then hl.dispatch(shell("notch dragEnd")) end
+    return hit
+end
+hl.bind(keyFor("SUPER + mouse:272"), function()
+    if pointerDrag ~= "none" then return end
+    local notch = notchUnderCursor()
+    if notch then
+        pointerDrag = "notch"
+        tellShell("start " .. notch)
+    else
+        pointerDrag = "window"
+        hl.dispatch(hl.dsp.window.drag())
+    end
+end, { description = "Move window" })
+hl.bind(keyFor("SUPER + mouse:272"), function()
+    if pointerDrag == "notch" then tellShell("end")
+    elseif pointerDrag == "window" then hl.dispatch(hl.dsp.window.drag()) end
+    pointerDrag = "none"
+end, { release = true, description = "Drop the window" })
+-- SUPER let go during the notch's drag changes nothing (hold the button and
+-- drag on); the button's release ends it whatever the keys are, from a
+-- release bind that ignores them and takes nothing from anyone else - it is
+-- asked at every left button release and does nothing but then.
+hl.bind("mouse:272", function()
+    if pointerDrag ~= "notch" then return end
+    pointerDrag = "none"
+    tellShell("end")
 end, { release = true, ignore_mods = true, non_consuming = true, description = "Drop the notch" })
+-- A window drag ends with SUPER (the combo is gone, its release never
+-- comes): left or right SUPER (evdev 125/126, +8) while one runs is that.
+hl.on("input.keyboard.key", function(code)
+    if pointerDrag == "window" and (code == 133 or code == 134) then pointerDrag = "none" end
+end)
 hl.bind(keyFor("SUPER + mouse:273"), hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 
 -- Hardware keys talk to the system backends directly; the shell follows the

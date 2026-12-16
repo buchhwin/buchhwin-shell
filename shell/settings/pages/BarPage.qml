@@ -74,8 +74,8 @@ ColumnLayout {
             label: "Pages"
             hint: "The open notch turns its pages with the wheel or two fingers. Start is always there; a page with nothing to show (no player, no forecast) is left out."
             readonly property var names: ({ start: "Start", media: "Media", weather: "Weather", calendar: "Calendar",
-                                            timer: "Timer", system: "System" })
-            // A Flow: the six do not fit beside the label, and a row of
+                                            timer: "Timer", notes: "Notes", system: "System" })
+            // A Flow: the seven do not fit beside the label, and a row of
             // them pushed the page wider than its window.
             Flow {
                 Layout.fillWidth: true

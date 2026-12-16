@@ -14,7 +14,7 @@ import "../../services/calendar/MeetingLogic.js" as Meeting
 // (Until round 26 it was one of two looks, beside a grid the user arranged.)
 //
 // Since round 26 it is also the open notch's Start page (NotchPages,
-// `showEvent`): the same line, as tall as every page, and under it the next
+// `showEvent`): the same line, at its own height, and under it the next
 // event of today - what the collapsed notch's date page said until then.
 //
 // Loaded only while the notch is expanded.
@@ -37,6 +37,7 @@ Item {
     property bool vertical: false
     readonly property real sidePadding: Metrics.notchExpandedPadding + (vertical ? 0 : Metrics.notchSimpleSide)
     implicitHeight: line.implicitHeight + Metrics.notchExpandedPadding * 2
+        + (eventLine.visible ? eventLine.implicitHeight + Metrics.spaceMd : 0)
     implicitWidth: line.implicitWidth + sidePadding * 2
 
     // ---- the day's next event (the Start page, round 26) -------------------

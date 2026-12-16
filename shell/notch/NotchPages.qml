@@ -5,8 +5,10 @@ import qs.services
 // The open notch's pages (round 26): Start - the simple notch, the time,
 // the day, what plays, the workspaces and the day's next event - and under
 // it what is playing, the weather, the month, the timer and the stopwatch,
-// the system's load. Every page is this one size (Metrics.notchPage*), so a
-// turn never moves the shape; the notch decides which page shows
+// a note and a checklist, the system's load. Start is as tall as its own line - the open notch it
+// always was - and every other page is one larger size (Metrics.notchPage*):
+// turning from Start the notch grows, back on Start it is what it was (the
+// user, 16.12.); the notch decides which page shows
 // (Notch.qml `page`, paged by the wheel, two fingers or the dots here).
 //
 // Only the page shown is built: each is a file loaded by its path when it
@@ -24,7 +26,7 @@ Item {
     signal clockClicked()
 
     implicitWidth: Metrics.notchPageWidth
-    implicitHeight: Metrics.notchPageHeight
+    implicitHeight: shownSlot.pageHeight
 
     // The page shown, and what the notch asks of it: the time for the clock
     // that travels (Start's alone), and what it draws for `notch get`.
@@ -34,7 +36,8 @@ Item {
         : shownSlot.name.length ? [shownSlot.name] : []
 
     readonly property var files: ({ start: "NotchSimple.qml", media: "NotchPageMedia.qml", weather: "NotchPageWeather.qml",
-                                    calendar: "NotchPageCalendar.qml", timer: "NotchPageTimer.qml", system: "NotchPageSystem.qml" })
+                                    calendar: "NotchPageCalendar.qml", timer: "NotchPageTimer.qml", notes: "NotchPageNotes.qml",
+                                    system: "NotchPageSystem.qml" })
     // Turned while the notch opens (its content not shown yet) or closes:
     // at once, nobody sees it.
     readonly property bool animates: Animations.enabled && notch.contentShown
@@ -56,7 +59,9 @@ Item {
         property string name: ""
         property bool current: false
         width: root.width
-        height: root.height
+        height: pageHeight
+        // Start's own height, the other pages' one.
+        readonly property real pageHeight: name === "start" ? (item ? item.implicitHeight : 0) : Metrics.notchPageHeight
         visible: name.length > 0
         // How far a page travels as it turns: a step, not the whole height.
         readonly property real travel: Animations.motionEnabled ? Metrics.spaceXxl * 2 : 0

@@ -270,7 +270,7 @@ function buttonAction(value) {
 // so a page added later is on until the user says otherwise); Start cannot.
 // A page with nothing to show (no player, no forecast) is left out of the
 // paging until it has.
-var PAGES = ["start", "media", "weather", "calendar", "timer", "system"]
+var PAGES = ["start", "media", "weather", "calendar", "timer", "notes", "system"]
 
 // The pages switched off, known names only and never Start, in PAGES' order.
 function hiddenPages(text) {
@@ -681,3 +681,9 @@ var BAR_DISPLAYS = { nowPlaying: "full", tray: "full", battery: "small", workspa
 function barDisplay(type) {
     return BAR_DISPLAYS[type] || "icon"
 }
+
+// How soon after the open notch gives up or takes the keyboard (the Notes
+// page, round 26) a cleared focus grab is that change's, not a click
+// elsewhere: Hyprland ends the grab when a surface in it changes its
+// keyboard interactivity (probed nested).
+var KEYS_REGRAB_MS = 400

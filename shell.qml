@@ -1189,8 +1189,9 @@ ShellRoot {
             if (key === "shape") return step("notch.shape", value)
             return false
         }
-        // The left button let go while the notch is dragged (hyprland.lua's
-        // bind on every release, round 25): it lands.
+        // The notch held by SUPER and the left button let go (tests; the
+        // drop itself comes from hyprland.lua through
+        // NotchService.dragSignalPath): it lands.
         function dragEnd(): void { NotchService.letGo() }
         // Where a screen's notch stands, without a pointer (tests, scripts):
         // along the top, 0-1 of the screen's width, 0.5 home.
@@ -1212,7 +1213,7 @@ ShellRoot {
             return NotchService.setBar(screen, on)
         }
         // A page of the open notch (round 26: start, media, weather,
-        // calendar, timer, system), on the focused screen's or else the one
+        // calendar, timer, notes, system), on the focused screen's or else the one
         // open: false while none is open, and for a page it does not page
         // through (switched off, or nothing to show).
         function page(name: string): bool {

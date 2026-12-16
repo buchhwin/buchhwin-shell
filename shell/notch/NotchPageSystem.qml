@@ -5,18 +5,20 @@ import qs.services
 import qs.shell.components
 import "../../services/system/SystemLogic.js" as Logic
 
-// The open notch's system page (round 26). On the left a bar each for the
-// processor (its temperature beside it), the graphics card (its own), the
-// memory (used of all) and the disk (what is free); on the right the
-// network's speed down and up, the fan, the load average and the three
-// busiest processes. Signs and figures, no words; a reading this machine
-// does not have (NaN, no file) leaves its row out rather than showing a
-// dash. Everything is read only while this page shows: it is one of
+// The open notch's system page (round 26; its second look, 16.12. - the
+// user: large and visual, rings instead of many bars). A ring each for the
+// processor, the graphics card, the memory and the disk, its share large in
+// the middle under its glyph and one figure under it - the processor's and
+// the card's temperature, the memory used of all, the disk's free space;
+// along the bottom the network's speed down and up, the fan and the busiest
+// process. Signs and figures, no words; a reading this machine does not
+// have (NaN, no file) leaves its ring or its figure out rather than showing
+// a dash. Everything is read only while this page shows: it is one of
 // SystemStatsService's trackers - the meters, the sensors, the network and
 // the processes - from its first frame to its last, and a notch that is
 // closed or on another page reads nothing. The disk's temperature is not
 // shown and not asked for (a drive command on every read, trackDisk).
-// A bar fills in the notch's accent and turns the look's warning colour
+// A ring fills in the notch's accent and turns the look's warning colour
 // past three quarters and red past nine tenths, a temperature at 80 °C and
 // 90 °C, as the system popup's do; the glyphs take the accent with
 // notch.accentGlyphs "overview" or "all".
@@ -66,176 +68,136 @@ Item {
     }
     readonly property var net: SystemStatsService.netRates
     readonly property real fan: SystemStatsService.fanRpm
-    readonly property var load: SystemStatsService.load
-    readonly property int processCount: Math.min(3, SystemStatsService.processes.length)
+    readonly property var busiest: SystemStatsService.processes.length ? SystemStatsService.processes[0] : null
 
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
         anchors.margins: Metrics.notchExpandedPadding
         anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
         anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
-        spacing: Metrics.spaceXl
+        spacing: Metrics.spaceMd
 
-        ColumnLayout {
+        // The rings, spread evenly. Delegates that stay, each reading its
+        // entry (SystemMeters' lesson: as the model, a new array every
+        // sample rebuilt them).
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
-
-            Item { Layout.fillHeight: true }
-            // Rows that stay, each reading its entry (SystemMeters' lesson: as
-            // the model, a new array every sample rebuilt them).
             Repeater {
                 model: root.meters.length
-                RowLayout {
+                Item {
                     id: meter
                     required property int index
                     readonly property var entry: root.meters[index] || ({ glyph: "", name: "", share: 0, extra: "", extraLevel: "" })
                     readonly property string level: root.shareLevel(entry.share)
-                    readonly property color ink: root.levelInk(level, Colors.notchAccent)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.maximumHeight: Metrics.iconXl + Metrics.spaceSm
-                    spacing: Metrics.spaceMd
                     Accessible.role: Accessible.ProgressBar
                     Accessible.name: entry.name
-                    ShellIcon {
-                        Layout.preferredWidth: Metrics.iconLg
-                        glyph: meter.entry.glyph
-                        size: Metrics.iconMd
-                        color: meter.level.length ? meter.ink : root.glyphInk
-                    }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: Metrics.notchPageMeter
-                        radius: Metrics.pillRadius(height)
-                        color: Colors.notchTrack
-                        Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, meter.entry.share))
-                            height: parent.height
-                            radius: parent.radius
-                            color: meter.ink
-                            Behavior on width {
-                                NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: Metrics.spaceSm
+                        NotchRing {
+                            Layout.alignment: Qt.AlignHCenter
+                            value: meter.entry.share
+                            color: root.levelInk(meter.level, Colors.notchAccent)
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: 0
+                                ShellIcon {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    glyph: meter.entry.glyph
+                                    size: Metrics.iconSm
+                                    color: meter.level.length ? root.levelInk(meter.level, root.glyphInk) : root.glyphInk
+                                }
+                                DigitText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: String(Math.round(Math.max(0, Math.min(1, meter.entry.share)) * 100))
+                                    color: Colors.notchText
+                                    pixelSize: Typography.headlineSize * 1.3
+                                    weight: Typography.bold
+                                    bold: true
+                                }
                             }
                         }
-                    }
-                    ShellText {
-                        Layout.preferredWidth: Metrics.iconXl + Metrics.spaceSm
-                        horizontalAlignment: Text.AlignRight
-                        text: SystemStatsService.percent(meter.entry.share)
-                        color: Colors.notchText
-                        font.features: { "tnum": 1 }
-                    }
-                    // The second figure: a temperature in its heat's colour,
-                    // the memory used of all, the disk's free space.
-                    ShellText {
-                        Layout.preferredWidth: Metrics.notchPageStatExtra
-                        text: meter.entry.extra
-                        role: "caption"
-                        color: root.levelInk(meter.entry.extraLevel, Colors.notchMutedText)
-                        font.features: { "tnum": 1 }
+                        // The second figure: a temperature in its heat's
+                        // colour, the memory used of all, the disk's free space.
+                        ShellText {
+                            Layout.alignment: Qt.AlignHCenter
+                            visible: meter.entry.extra.length > 0
+                            text: meter.entry.extra
+                            role: "small"
+                            color: root.levelInk(meter.entry.extraLevel, Colors.notchMutedText)
+                            font.features: { "tnum": 1 }
+                        }
                     }
                 }
             }
-            Item { Layout.fillHeight: true }
         }
 
-        Rectangle {
-            Layout.fillHeight: true
-            Layout.preferredWidth: Metrics.borderWidth
-            color: Colors.notchFieldBorder
-        }
-
-        ColumnLayout {
-            Layout.preferredWidth: Metrics.notchPageStatSide
-            Layout.maximumWidth: Metrics.notchPageStatSide
-            Layout.fillHeight: true
-            spacing: Metrics.spaceXs
-
-            Item { Layout.fillHeight: true }
-            // Down and up, from the second read on.
+        // Down and up, the fan, the busiest process - one quiet line.
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Metrics.spaceXl
             RowLayout {
-                Layout.fillWidth: true
                 visible: root.net !== null
                 spacing: Metrics.spaceXs
                 Accessible.name: "Network"
                 ShellIcon { glyph: "󰁅"; size: Metrics.iconSm; color: root.glyphInk }
                 ShellText {
-                    Layout.rightMargin: Metrics.spaceMd
                     text: root.net ? SystemStatsService.formatRate(root.net.rx) : ""
+                    role: "small"
                     color: Colors.notchText
                     font.features: { "tnum": 1 }
                 }
-                ShellIcon { glyph: "󰁝"; size: Metrics.iconSm; color: root.glyphInk }
+                ShellIcon {
+                    Layout.leftMargin: Metrics.spaceSm
+                    glyph: "󰁝"
+                    size: Metrics.iconSm
+                    color: root.glyphInk
+                }
                 ShellText {
-                    Layout.fillWidth: true
                     text: root.net ? SystemStatsService.formatRate(root.net.tx) : ""
+                    role: "small"
                     color: Colors.notchText
-                    elide: Text.ElideRight
                     font.features: { "tnum": 1 }
                 }
             }
             RowLayout {
-                Layout.fillWidth: true
                 visible: isFinite(root.fan)
                 spacing: Metrics.spaceXs
                 Accessible.name: "Fan"
-                ShellIcon {
-                    glyph: "\u{f0210}"
-                    size: Metrics.iconSm
-                    color: root.glyphInk
-                }
+                ShellIcon { glyph: "\u{f0210}"; size: Metrics.iconSm; color: root.glyphInk }
                 ShellText {
-                    Layout.fillWidth: true
                     text: isFinite(root.fan) ? root.fan + " rpm" : ""
+                    role: "small"
                     color: Colors.notchText
                     font.features: { "tnum": 1 }
                 }
             }
+            // The busiest process and its share of the whole machine, as
+            // the popup lists it.
             RowLayout {
-                Layout.fillWidth: true
-                visible: root.load.length > 0
+                visible: root.busiest !== null
                 spacing: Metrics.spaceXs
-                Accessible.name: "Load"
-                ShellIcon {
-                    glyph: "\u{f029a}"
-                    size: Metrics.iconSm
-                    color: root.glyphInk
+                Accessible.name: "Busiest process"
+                ShellIcon { glyph: "\u{f029a}"; size: Metrics.iconSm; color: root.glyphInk }
+                ShellText {
+                    Layout.maximumWidth: Metrics.notchPageStatName
+                    text: root.busiest ? root.busiest.name : ""
+                    role: "small"
+                    color: Colors.notchMutedText
+                    elide: Text.ElideRight
                 }
                 ShellText {
-                    Layout.fillWidth: true
-                    text: root.load.map(value => value.toFixed(2)).join("  ")  // digits: font - three small figures in a row
-                    color: Colors.notchText
-                    elide: Text.ElideRight
+                    text: root.busiest ? Logic.processShare(root.busiest.cpu, root.cpus).toFixed(1) + "%" : ""  // digits: font - a figure in a line
+                    role: "small"
+                    color: Colors.notchMutedText
                     font.features: { "tnum": 1 }
                 }
             }
-            // The three busiest, as the popup lists them: each one's share
-            // of the whole machine.
-            Repeater {
-                model: root.processCount
-                RowLayout {
-                    id: process
-                    required property int index
-                    readonly property var entry: SystemStatsService.processes[index] || ({ name: "", cpu: 0 })
-                    Layout.fillWidth: true
-                    spacing: Metrics.spaceSm
-                    ShellText {
-                        Layout.fillWidth: true
-                        text: process.entry.name
-                        role: "caption"
-                        color: Colors.notchMutedText
-                        elide: Text.ElideRight
-                    }
-                    ShellText {
-                        text: Logic.processShare(process.entry.cpu, root.cpus).toFixed(1) + "%"  // digits: font - a row of a list
-                        role: "caption"
-                        color: Colors.notchMutedText
-                        font.features: { "tnum": 1 }
-                    }
-                }
-            }
-            Item { Layout.fillHeight: true }
         }
     }
 }

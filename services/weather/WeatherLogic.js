@@ -339,3 +339,24 @@ function refreshWanted(reason, failed, updatedMs, nowMs) {
     if (nowMs - updatedMs > 10 * 60000) return true
     return reason === "jump" && Math.floor(nowMs / 3600000) !== Math.floor(updatedMs / 3600000)
 }
+
+// The coldest and the warmest of a few days (the notch's weather page, round
+// 26: each day's range drawn on one common scale, as a phone's forecast
+// does), or null without a figure.
+function tempSpan(days) {
+    const values = []
+    for (const day of Array.isArray(days) ? days : []) {
+        if (day && typeof day.min === "number" && isFinite(day.min)) values.push(day.min)
+        if (day && typeof day.max === "number" && isFinite(day.max)) values.push(day.max)
+    }
+    if (!values.length) return null
+    return { min: Math.min.apply(null, values), max: Math.max.apply(null, values) }
+}
+
+// Where `value` stands on `span`, 0 at the coldest and 1 at the warmest;
+// the middle for a span of one figure, 0 for no span or no figure.
+function spanPart(value, span) {
+    if (!span || typeof value !== "number" || !isFinite(value)) return 0
+    if (span.max <= span.min) return 0.5
+    return Math.max(0, Math.min(1, (value - span.min) / (span.max - span.min)))
+}

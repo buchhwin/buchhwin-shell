@@ -169,6 +169,14 @@ ShellRoot {
         T.eq([W.conditionKind(61), W.conditionKind(81), W.conditionKind(56), W.conditionKind(73), W.conditionKind(86),
               W.conditionKind(95), W.conditionKind(1234)], ["rain", "rain", "rain", "snow", "snow", "storm", "plain"],
              "rain, snow, a storm, and plain for a code nobody knows")
+        // The days' ranges on one scale (the notch's weather page, round 26).
+        const span = W.tempSpan([{ min: 2, max: 9 }, { min: -1, max: 6 }, { min: null, max: 11 }])
+        T.eq(span, { min: -1, max: 11 }, "the coldest and the warmest of them")
+        T.eq([W.tempSpan([]), W.tempSpan(null), W.tempSpan([{ min: null, max: NaN }])], [null, null, null], "no figure, no span")
+        T.eq([W.spanPart(-1, span), W.spanPart(11, span), W.spanPart(5, span), W.spanPart(40, span)], [0, 1, 0.5, 1],
+             "a figure's place on it, held to its ends")
+        T.eq([W.spanPart(3, { min: 3, max: 3 }), W.spanPart(null, span), W.spanPart(3, null)], [0.5, 0, 0],
+             "one figure stands in the middle; none at the start")
         // A sandbox cache only: the runner sets one under its own temporary
         // directory, and without it nothing here may run.
         if (cache.indexOf("buchhwin-qmltest") < 0) {

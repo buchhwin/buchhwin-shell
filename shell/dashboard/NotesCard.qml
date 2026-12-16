@@ -1,19 +1,17 @@
-import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../services/dashboard/NotesLogic.js" as Logic
 
 // The dashboard's notes: one plain text file in the state directory
-// (notes.txt, the user's alone), saved a moment after the typing stops and at
-// once when the dashboard closes. Read on the first open of a dashboard that
-// carries it - not as the card is built with the dashboard at the start - and
-// again on every open, so a note changed in an editor meanwhile is the one
-// shown (unless the card still holds typing of its own, which is newer).
-// NotesLogic has the rules.
+// (notes.txt, the user's alone - the open notch's Notes page shows the same
+// one; NotesFile reads and writes it), saved a moment after the typing stops
+// and at once when the dashboard closes. Read on the first open of a
+// dashboard that carries it - not as the card is built with the dashboard at
+// the start - and again on every open, so a note changed elsewhere meanwhile
+// is the one shown (unless the card still holds typing of its own, which is
+// newer).
 CardSection {
     id: root
     // Whether the dashboard is open.
@@ -22,61 +20,22 @@ CardSection {
     // The cell's height, from the item that fills it: the note takes what
     // the title leaves, and scrolls inside that.
     property real cellHeight: 0
-    // What the file held at the last read or write, newline and all.
-    property string savedText: ""
-    property bool read: false
-    // A file that is there and cannot be read is not written over.
-    property bool unreadable: false
+    readonly property alias read: notes.read
+    readonly property alias unreadable: notes.unreadable
 
     padding: Metrics.spaceLg
 
-    function save() {
-        saveTimer.stop()
-        if (unreadable || !Logic.needsSave(area.text, savedText, read)) return
-        savedText = Logic.toFile(area.text)
-        file.setText(savedText)
-    }
-
-    // The first open reads the file by switching `preload` on (a FileView
-    // that never read does nothing on reload(), pitfall 34); later ones read
-    // it again unless there is typing to save.
-    function load() {
-        if (unreadable) return
-        if (!read) file.preload = true
-        else if (!Logic.needsSave(area.text, savedText, read)) file.reload()
-    }
+    function save() { notes.save() }
     onActiveChanged: {
-        if (!active) save()
-        else load()
+        if (!active) notes.save()
+        else notes.load()
     }
     // Added while the dashboard is open.
-    Component.onCompleted: if (active) load()
+    Component.onCompleted: if (active) notes.load()
     // A card taken off the dashboard keeps what was typed into it.
-    Component.onDestruction: save()
+    Component.onDestruction: notes.save()
 
-    FileView {
-        id: file
-        path: Paths.stateDir + "/notes.txt"
-        preload: false
-        atomicWrites: true
-        printErrors: false
-        onLoaded: {
-            const text = file.text()
-            if (Logic.takesRead(area.text, root.savedText, root.read)) {
-                root.savedText = text
-                if (area.text !== Logic.fromFile(text)) area.text = Logic.fromFile(text)
-            }
-            root.read = true
-        }
-        // Not there yet is an empty note; anything else is a file that is
-        // there and is left alone (pitfall 132).
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) root.read = true
-            else root.unreadable = true
-        }
-        onSaved: Quickshell.execDetached(["chmod", "600", "--", file.path])
-    }
-    Timer { id: saveTimer; interval: Logic.SAVE_DELAY_MS; onTriggered: root.save() }
+    NotesFile { id: notes; editor: area }
 
     ShellText {
         id: heading
@@ -117,7 +76,6 @@ CardSection {
             renderType: Typography.renderType
             Accessible.role: Accessible.EditableText
             Accessible.name: "Notes"
-            onTextChanged: if (root.read) saveTimer.restart()
             // Tab leaves the note for the next control, as in any form;
             // a tab character is not worth a trap for the keyboard.
             Keys.onTabPressed: event => { event.accepted = false }

@@ -7,10 +7,10 @@ import qs.shell.components
 // main button, filled with the notch's accent (Colors.notchAccent) and its
 // glyph in the ink on it (play, start).
 //
-// A plain MouseArea, on purpose: a press held and moved past the notch's
-// drag threshold is the notch being moved (Notch.qml's DragHandler takes the
+// A plain MouseArea, on purpose: a press held and moved up or down past the
+// notch's swipe threshold turns the page (Notch.qml's DragHandler takes the
 // grab from it, and this one hears no click), and a click without a move is
-// this button's alone - the notch does not move.
+// this button's alone.
 Item {
     id: root
     property string glyph: ""

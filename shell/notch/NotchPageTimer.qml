@@ -5,10 +5,12 @@ import qs.services
 import qs.shell.components
 import "../../services/timer/TimerLogic.js" as TimerLogic
 
-// The open notch's timer page (round 26): the timer at the left - the time
-// left and how much of it, started with a press on 5, 10 or 25 minutes and
-// stopped with the square - and the stopwatch at the right, started, held
-// and set back to nothing. Glyphs and numbers, no words.
+// The open notch's timer page (round 26; its second look, 16.12. - the
+// user: large and visual). Two rings side by side. The timer's empties as
+// its time runs out, the time left large inside it, and beside it 5, 10
+// and 25 minutes to start one and the square to stop it. The stopwatch's
+// goes round once a minute, the time large inside it, and beside it start
+// or hold and back to nothing. Glyphs and numbers, no words.
 //
 // The timer is TimerService's (the strip's chip, its end announced); a
 // Focus session it may run beside is not this page's. The stopwatch is
@@ -37,46 +39,43 @@ Item {
 
     // The two halves, a hairline between them.
     RowLayout {
-        id: halves
-        readonly property real half: Math.floor((width - spacing * 2 - Metrics.borderWidth) / 2)
         anchors.fill: parent
         anchors.margins: Metrics.notchExpandedPadding
         anchors.leftMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
         anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
         spacing: Metrics.spaceXl
 
-        ColumnLayout {
-            Layout.preferredWidth: halves.half
-            Layout.maximumWidth: halves.half
+        // ---- the timer ---------------------------------------------------
+        RowLayout {
+            Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: Metrics.spaceMd
-            ShellIcon {
-                glyph: "󰔛"
-                size: Metrics.iconMd
-                color: root.run ? Colors.notchText : Colors.notchMutedText
-            }
-            DigitText {
-                text: TimerLogic.remainingText(root.remaining)
-                color: Colors.notchText
-                opacity: root.run ? 1 : Effects.disabledOpacity
-                pixelSize: Typography.headlineSize * 2
-                weight: Typography.bold
-                bold: true
-            }
-            // How much of it is left.
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: Metrics.progressTrack
-                radius: Metrics.pillRadius(height)
-                color: Colors.notchTrack
-                Rectangle {
-                    width: parent.width * (root.run ? TimerLogic.fraction(root.remaining, root.run.total) : 0)
-                    height: parent.height
-                    radius: parent.radius
-                    color: Colors.notchAccent
+            spacing: Metrics.spaceLg
+            Item { Layout.fillWidth: true }
+            NotchRing {
+                implicitWidth: Metrics.notchRingLarge
+                value: root.run ? TimerLogic.fraction(root.remaining, root.run.total) : 0
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: Metrics.spaceXxs
+                    ShellIcon {
+                        Layout.alignment: Qt.AlignHCenter
+                        glyph: "󰔛"
+                        size: Metrics.iconSm
+                        color: root.run ? Colors.notchAccent : Colors.notchMutedText
+                    }
+                    DigitText {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: TimerLogic.remainingText(root.remaining)
+                        color: Colors.notchText
+                        opacity: root.run ? 1 : Effects.disabledOpacity
+                        pixelSize: Typography.headlineSize * 1.4
+                        weight: Typography.bold
+                        bold: true
+                    }
                 }
             }
-            RowLayout {
+            ColumnLayout {
+                Layout.alignment: Qt.AlignVCenter
                 spacing: Metrics.spaceSm
                 Repeater {
                     model: [5, 10, 25]
@@ -88,12 +87,13 @@ Item {
                     }
                 }
                 NotchPageButton {
-                    visible: root.run !== null
                     glyph: Icons.stop
                     name: "Stop the timer"
+                    enabledState: root.run !== null
                     onClicked: TimerService.stop("timer")
                 }
             }
+            Item { Layout.fillWidth: true }
         }
 
         Rectangle {
@@ -102,42 +102,55 @@ Item {
             color: Colors.notchFieldBorder
         }
 
-        ColumnLayout {
-            Layout.preferredWidth: halves.half
-            Layout.maximumWidth: halves.half
+        // ---- the stopwatch -------------------------------------------------
+        RowLayout {
+            Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: Metrics.spaceMd
-            ShellIcon {
-                glyph: "󱎫"
-                size: Metrics.iconMd
-                color: TimerService.stopwatchRunning ? Colors.notchText : Colors.notchMutedText
+            spacing: Metrics.spaceLg
+            Item { Layout.fillWidth: true }
+            NotchRing {
+                implicitWidth: Metrics.notchRingLarge
+                glides: false
+                value: (root.watched % 60000) / 60000
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: Metrics.spaceXxs
+                    ShellIcon {
+                        Layout.alignment: Qt.AlignHCenter
+                        glyph: "󱎫"
+                        size: Metrics.iconSm
+                        color: TimerService.stopwatchRunning ? Colors.notchAccent : Colors.notchMutedText
+                    }
+                    DigitText {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: TimerLogic.stopwatchText(root.watched)
+                        color: Colors.notchText
+                        opacity: root.watched > 0 ? 1 : Effects.disabledOpacity
+                        pixelSize: Typography.headlineSize * 1.4
+                        weight: Typography.bold
+                        bold: true
+                    }
+                }
             }
-            DigitText {
-                text: TimerLogic.stopwatchText(root.watched)
-                color: Colors.notchText
-                opacity: root.watched > 0 ? 1 : Effects.disabledOpacity
-                pixelSize: Typography.headlineSize * 2
-                weight: Typography.bold
-                bold: true
-            }
-            // The timer's bar has its twin here, empty, so both halves stand
-            // alike.
-            Item { implicitHeight: Metrics.progressTrack }
-            RowLayout {
+            ColumnLayout {
+                Layout.alignment: Qt.AlignVCenter
                 spacing: Metrics.spaceSm
                 NotchPageButton {
+                    large: true
                     solid: true
                     glyph: TimerService.stopwatchRunning ? Icons.pause : Icons.play
                     name: TimerService.stopwatchRunning ? "Hold the stopwatch" : "Start the stopwatch"
                     onClicked: TimerService.toggleStopwatch()
                 }
                 NotchPageButton {
+                    Layout.alignment: Qt.AlignHCenter
                     glyph: Icons.reset
                     name: "Reset the stopwatch"
                     enabledState: root.watched > 0 || TimerService.stopwatchRunning
                     onClicked: TimerService.resetStopwatch()
                 }
             }
+            Item { Layout.fillWidth: true }
         }
     }
 }

@@ -8,10 +8,10 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// Moving the notch (round 25): the left button held on it and moved
-// (Notch.qml's DragHandler picks it up; the moves come from this overlay's
-// pointer once the pointer has left the notch, the drop from hyprland.lua's
-// bind on the button's release). This overlay maps on that screen for as
+// Moving the notch (round 25): SUPER and the left button held on it and
+// moved (hyprland.lua finds the notch under the press and tells
+// NotchService, which picks it up; the moves come from this overlay's
+// pointer, the drop from hyprland.lua's bind on the button's release). This overlay maps on that screen for as
 // long as the drag runs and not a frame longer and draws the notch while it
 // is dragged: it floats free over the
 // whole screen - the closed notch as a pill, following the pointer on a soft

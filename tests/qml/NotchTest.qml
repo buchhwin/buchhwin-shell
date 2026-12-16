@@ -179,7 +179,7 @@ ShellRoot {
              ["click", "off", "hover", "hover"], "hover mode validated")
         T.eq([N.hoverOpens("hover"), N.hoverOpens("click"), N.hoverOpens("off")], [true, false, false], "only hover opens on hover")
         // ---- the open notch's pages (round 26) ----------------------------
-        T.eq(N.PAGES, ["start", "media", "weather", "calendar", "timer", "system"], "six pages, Start first")
+        T.eq(N.PAGES, ["start", "media", "weather", "calendar", "timer", "notes", "system"], "seven pages, Start first")
         T.eq([N.hiddenPages(""), N.hiddenPages(undefined), N.hiddenPages(" system ,start,evil,media")],
              [[], [], ["media", "system"]], "the pages switched off: known names, never Start, in their order")
         T.eq([N.withPage("", "weather", false), N.withPage("system", "media", false), N.withPage("media,system", "media", true)],
@@ -187,9 +187,9 @@ ShellRoot {
         T.eq([N.withPage("media", "start", false), N.withPage("media", "evil", false), N.withPage("media", "media", false)],
              ["media", "media", "media"], "Start and an unknown page change nothing, nor does switching off twice")
         T.eq(N.shownPages("", {}), N.PAGES, "all on by default")
-        T.eq(N.shownPages("timer", { media: false, weather: true }), ["start", "weather", "calendar", "system"],
+        T.eq(N.shownPages("timer", { media: false, weather: true }), ["start", "weather", "calendar", "notes", "system"],
              "a page switched off or with nothing to show is left out")
-        T.eq(N.shownPages("media,weather,calendar,timer,system", { media: true }), ["start"], "Start stays")
+        T.eq(N.shownPages("media,weather,calendar,timer,notes,system", { media: true }), ["start"], "Start stays")
         const list = ["start", "media", "timer"]
         T.eq([N.pageAfter(list, "start", 1), N.pageAfter(list, "timer", 1), N.pageAfter(list, "start", -1),
               N.pageAfter(list, "media", -1), N.pageAfter(list, "weather", 1), N.pageAfter([], "x", 1)],

@@ -15,8 +15,8 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
 // The notch: a black notch at the top centre of every screen, like
 // a MacBook notch, showing what its strip is given (the time, by default).
-// Dragged with SUPER+ALT held (NotchDrag) it stands anywhere along the top
-// edge of its screen, a pill there; back at the top centre it is what it was
+// Dragged with SUPER and the left button held (NotchDrag) it stands anywhere
+// along the top edge of its screen, a pill there; back at the top centre it is what it was
 // (round 25, NotchService.storedPlace, NotchDrag).
 // Hovering or clicking it - as notch.hoverMode says -
 // morphs the shape into the open notch (NotchPages: Start, the simple notch,
@@ -284,6 +284,16 @@ Variants {
             target: NotchService
             function onPageRequested(name, which) { if (name === window.screenName) window.showPage(which) }
         }
+        // The keys, for the Notes page alone (round 26): while it shows, a
+        // click on it gives the notch the keyboard (OnDemand - nothing is
+        // taken before that click), and turning away or closing gives it
+        // back to the window it came from. `typing` is the page's: a field
+        // of it has the keys; the hover keeps the notch open meanwhile and a
+        // press held and moved selects text rather than turning the page.
+        readonly property bool takesKeys: expanded && !side && page === "notes"
+        WlrLayershell.keyboardFocus: takesKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        property bool typing: false
+        onTypingChanged: if (!typing && hoverExpanded && !forcedHere && !hover.hovered) leaveTimer.restart()
 
         // The content's own height, opened or not: a notification in the
         // collapsed notch has two lines, more than the body (round 23).
@@ -806,7 +816,8 @@ Variants {
         Timer {
             id: leaveTimer
             interval: NotchService.closeDelay
-            onTriggered: if (window.hoverExpanded && !window.forcedHere && !hover.hovered && !stripHover.hovered)
+            onTriggered: if (window.hoverExpanded && !window.forcedHere && !hover.hovered && !stripHover.hovered
+                             && !window.typing)
                              window.collapseOverview()
         }
         function collapseOverview() {
@@ -814,10 +825,23 @@ Variants {
             openTimer.stop()
             NotchService.collapse(screenName)
         }
+        // The notch's own change of keyboard interactivity (the Notes page
+        // left, `takesKeys`) ends the grab as well (probed nested, round 26):
+        // a clear within a moment of that change is not a click elsewhere -
+        // the grab is taken again and the notch stays open.
+        property real keysChangedAt: 0
+        onTakesKeysChanged: keysChangedAt = Date.now()
+        property bool grabPaused: false
         HyprlandFocusGrab {
             windows: [window]
-            active: window.catching
-            onCleared: if (window.catching) window.collapseOverview()
+            active: window.catching && !window.grabPaused
+            onCleared: {
+                if (!window.catching) return
+                if (Date.now() - window.keysChangedAt < Logic.KEYS_REGRAB_MS) {
+                    window.grabPaused = true
+                    Qt.callLater(() => { window.grabPaused = false })
+                } else window.collapseOverview()
+            }
         }
 
         Timer {
@@ -1137,36 +1161,27 @@ Variants {
             width: window.side ? across : along
             height: window.side ? along : across
 
-            // Moving it (round 25): the left button held on it and moved -
-            // a click stays a click. The press is the notch's own, so the
-            // moves and the release come here wherever the pointer goes;
-            // NotchDrag draws it meanwhile (NotchService.pickUp).
+            // The open notch's pages turned by the left button held and
+            // moved up or down (the user, 16.12.): up is the next page, down
+            // the one before, one page a movement however far it goes, as a
+            // wheel's notch. A click stays a click: the press is the page's
+            // until it has moved past the threshold, and then this takes it
+            // (a page's button hears no click, the media bar keeps its press).
+            // Moving the notch is SUPER's (hyprland.lua, NotchService.
+            // dragSignalPath): the plain drag that did it until round 26 is
+            // this one now.
             DragHandler {
-                id: mover
+                id: swiper
                 target: null
                 acceptedButtons: Qt.LeftButton
-                // Begun within a few pixels: the side's tab is narrow, and a
-                // pointer that leaves it before the drag has begun is gone
-                // (no grab for a layer surface). A click stays a click.
-                dragThreshold: 4
-                // Once dragging, it stays on whatever the notch turns into
-                // under it (it closes as it is picked up).
-                enabled: active || (window.active && !window.barred)
-                function screenPoint() {
-                    const point = centroid.scenePosition
-                    return { x: point.x + window.reportOrigin.x, y: point.y + window.reportOrigin.y }
-                }
-                // Only the pick-up: the pointer leaving the notch ends this
-                // handler's grab (no pointer grab for a layer surface), so
-                // the moves come from NotchDrag's overlay after that and the
-                // drop from hyprland.lua's bind on the button's release.
-                onActiveChanged: if (active) {
-                    const point = screenPoint()
-                    NotchService.pickUp(window.screenName, point.x, point.y)
-                }
-                onCentroidChanged: if (active && NotchService.dragHeld && NotchService.dragScreen === window.screenName) {
-                    const point = screenPoint()
-                    NotchService.dragTo(point.x, point.y)
+                xAxis.enabled: false
+                enabled: window.expanded && !window.side && window.pageList.length > 1
+                         && !NotchService.dragArmed && !window.typing
+                property bool turned: false
+                onActiveChanged: turned = false
+                onTranslationChanged: if (active && !turned && Math.abs(translation.y) >= Metrics.notchSwipeStep) {
+                    turned = true
+                    window.showPage(Logic.pageAfter(window.pageList, window.page, translation.y < 0 ? 1 : -1))
                 }
             }
 

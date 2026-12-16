@@ -481,25 +481,41 @@ Singleton {
     readonly property int notchSimpleRule: 240
     readonly property int notchSimpleCover: 56
     readonly property int notchSimpleSide: spaceMd
-    // The open notch's pages (round 26): one size for every page, so paging
-    // never changes the shape - as wide as the simple overview was, and as
-    // tall as the month with its six weeks needs. The dots that say which
-    // page shows (the shown one a short bar), the media page's cover, the
-    // pages' round buttons (the play button larger), a day of the month, a
-    // day of the forecast, a meter's bar, the system page's column of second
-    // figures beside its bars and its right-hand column.
+    // The open notch's pages (round 26): Start is as tall as its own line,
+    // every other page one larger size - as wide as Start, as tall as the
+    // month with its six weeks needs - so turning from Start grows the
+    // notch and back on Start it is what it was (the user, 16.12.). The dots
+    // that say which page shows (the shown one a short bar), the pages'
+    // round buttons (the play button larger), a day of the month, a bar.
+    // Their second look (16.12., the user: large and visual): the media
+    // page's cover and how far its glow reaches; a ring and its line (the
+    // system page's), the timer's larger ones; the weather page's column of
+    // now, its glyph, a day's name and a day's figure; the calendar page's
+    // column of today and an event's card; the Notes page's checklist rows,
+    // their ring and its line; the system page's process name at most.
     readonly property int notchPageWidth: notchSimpleWidth
     readonly property int notchPageHeight: 236
     readonly property int notchPageDot: 5
     readonly property int notchPageDotLong: 14
-    readonly property int notchPageCover: 112
     readonly property int notchPageButton: 34
     readonly property int notchPageButtonLarge: 46
     readonly property int notchPageDay: 26
-    readonly property int notchPageForecastDay: 78
     readonly property int notchPageMeter: 8
-    readonly property int notchPageStatExtra: 84
-    readonly property int notchPageStatSide: 184
+    readonly property int notchPageCover: 168
+    readonly property int notchPageCoverGlow: 48
+    readonly property int notchRing: 112
+    readonly property int notchRingLarge: 156
+    readonly property int notchRingThickness: 10
+    readonly property int notchPageWeatherNow: 176
+    readonly property int notchPageWeatherIcon: 56
+    readonly property int notchPageWeatherDay: 44
+    readonly property int notchPageWeatherTemp: 40
+    readonly property int notchPageCalendarDay: 150
+    readonly property int notchPageEventCard: 56
+    readonly property int notchPageCheckRow: 28
+    readonly property int notchPageCheck: 18
+    readonly property int notchPageCheckBorder: 2
+    readonly property int notchPageStatName: 120
     readonly property int notchWideWidth: 700
     // The widest the open notch may be, and therefore the width the surface
     // must be able to hold (until round 26 the widest the arranged overview
@@ -518,6 +534,11 @@ Singleton {
     // How near the top centre a dragged notch snaps home (round 25; the user
     // wants it easy to find again: a generous anchor, shown while dragging).
     readonly property int notchHomeSnap: 100
+    // How far past its drawn edge a SUPER press still takes the notch
+    // (NotchService.rectsPath): a side's tab is narrow.
+    readonly property int notchGrabReach: 8
+    // How far a press on the open notch moves up or down to turn a page.
+    readonly property int notchSwipeStep: 28
     // The notch on a side (round 25, stage 2): how near a side the pointer
     // drops it there, how far at least it keeps from the screen's ends (the
     // user: down into the corners - so only the corner rounding more), its
