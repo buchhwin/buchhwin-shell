@@ -330,7 +330,26 @@ function pageScroll(state, pixelY, angleY, begins) {
 }
 
 function pageScrollRest() {
-    return { amount: 0, used: false, step: 0 }
+    return { amount: 0, used: false, step: 0, notches: 0 }
+}
+
+// A mouse wheel's notches (the user, 16.12.: paging was slower than the
+// wallpaper strip): an event without a scroll phase whose angle is whole
+// notches (120 each) is a wheel, and every notch is a page, however fast
+// they come - as the strip takes a picture a notch. A touchpad's stream
+// comes with its phases and stays one movement, one page (pageScroll).
+function isWheelNotch(angleY, phaseNone) {
+    const angle = Number(angleY) || 0
+    return phaseNone === true && angle !== 0 && angle % 120 === 0
+}
+
+// The pages a run of wheel notches turns: `state.notches` keeps what is left
+// of a notch for the next event; down is the next page. Returns the next
+// state with `step`, the signed number of pages to turn.
+function wheelPages(state, angleY) {
+    const rest = ((state && state.notches) || 0) - (Number(angleY) || 0)
+    const steps = Math.trunc(rest / 120)
+    return { amount: 0, used: false, step: steps, notches: rest - steps * 120 }
 }
 
 // What Start's line under the day says (what the collapsed notch's date page

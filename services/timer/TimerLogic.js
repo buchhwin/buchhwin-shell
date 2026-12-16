@@ -27,6 +27,17 @@ function parseDuration(text) {
     return seconds > 0 && seconds <= MAX_SECONDS ? seconds : 0
 }
 
+// The open notch's timer page takes a time of its own in the ring (16.12.,
+// the user): minutes ("7") or minutes and seconds ("7:30"), digits and one
+// colon only - FIELD_PATTERN is the field's validator, so nothing else can
+// be typed, and every step on the way there ("", "7:") passes it. A colon
+// with nothing after it is the minutes alone. Seconds, or 0 for no timer.
+var FIELD_PATTERN = /^\d{0,4}(:\d{0,2})?$/
+function fieldSeconds(text) {
+    const value = String(text === undefined || text === null ? "" : text).trim().replace(/:$/, "")
+    return /^\d+(:\d{1,2})?$/.test(value) ? parseDuration(value) : 0
+}
+
 // The time left as the strip shows it: m:ss under an hour, h:mm:ss above.
 function remainingText(ms) {
     const total = Math.max(0, Math.ceil(Number(ms) / 1000) || 0)

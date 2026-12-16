@@ -270,10 +270,14 @@ Variants {
         // moved (NotchService.dragArmed), and the move takes no wheel.
         property var pageScroll: Logic.pageScrollRest()
         function scrollPages(event) {
-            const next = Logic.pageScroll(pageScroll, event.pixelDelta.y, event.angleDelta.y, event.phase === Qt.ScrollBegin)
+            const wheel = Logic.isWheelNotch(event.angleDelta.y, event.phase === Qt.NoScrollPhase)
+            const next = wheel ? Logic.wheelPages(pageScroll, event.angleDelta.y)
+                               : Logic.pageScroll(pageScroll, event.pixelDelta.y, event.angleDelta.y, event.phase === Qt.ScrollBegin)
             pageScroll = next
             pageScrollSettle.restart()
-            if (next.step !== 0) showPage(Logic.pageAfter(pageList, page, next.step))
+            let to = page
+            for (let turned = 0; turned < Math.abs(next.step); ++turned) to = Logic.pageAfter(pageList, to, next.step)
+            if (to !== page) showPage(to)
         }
         Timer {
             id: pageScrollSettle
@@ -284,13 +288,14 @@ Variants {
             target: NotchService
             function onPageRequested(name, which) { if (name === window.screenName) window.showPage(which) }
         }
-        // The keys, for the Notes page alone (round 26): while it shows, a
-        // click on it gives the notch the keyboard (OnDemand - nothing is
-        // taken before that click), and turning away or closing gives it
-        // back to the window it came from. `typing` is the page's: a field
-        // of it has the keys; the hover keeps the notch open meanwhile and a
-        // press held and moved selects text rather than turning the page.
-        readonly property bool takesKeys: expanded && !side && page === "notes"
+        // The keys, for the Notes and the Timer page alone (round 26; the
+        // timer's own time, 16.12.): while one shows, a click on it gives the
+        // notch the keyboard (OnDemand - nothing is taken before that click),
+        // and turning away or closing gives it back to the window it came
+        // from. `typing` is the page's: a field of it has the keys; the hover
+        // keeps the notch open meanwhile and a press held and moved selects
+        // text rather than turning the page.
+        readonly property bool takesKeys: expanded && !side && (page === "notes" || page === "timer")
         WlrLayershell.keyboardFocus: takesKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         property bool typing: false
         onTypingChanged: if (!typing && hoverExpanded && !forcedHere && !hover.hovered) leaveTimer.restart()
@@ -832,10 +837,10 @@ Variants {
             openTimer.stop()
             NotchService.collapse(screenName)
         }
-        // The notch's own change of keyboard interactivity (the Notes page
-        // left, `takesKeys`) ends the grab as well (probed nested, round 26):
-        // a clear within a moment of that change is not a click elsewhere -
-        // the grab is taken again and the notch stays open.
+        // The notch's own change of keyboard interactivity (the Notes or the
+        // Timer page left, `takesKeys`) ends the grab as well (probed nested,
+        // round 26): a clear within a moment of that change is not a click
+        // elsewhere - the grab is taken again and the notch stays open.
         property real keysChangedAt: 0
         onTakesKeysChanged: keysChangedAt = Date.now()
         property bool grabPaused: false

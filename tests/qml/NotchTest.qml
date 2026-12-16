@@ -211,6 +211,17 @@ ShellRoot {
         T.eq(N.pageScroll(N.pageScrollRest(), 2, 16).step, 0, "a brush of the fingers turns nothing")
         T.eq(N.pageScroll(N.pageScroll(N.pageScrollRest(), 8, 64), 8, 64).step, -1, "fingers the other way go back")
         T.eq(N.pageScroll(N.pageScrollRest(), 0, 0).step, 0, "an event without a vertical part does nothing")
+        // A mouse wheel's notches (no scroll phase, whole 120s): a page a
+        // notch however fast, as the wallpaper strip (the user, 16.12.).
+        T.eq([N.isWheelNotch(-120, true), N.isWheelNotch(-240, true), N.isWheelNotch(-32, true),
+              N.isWheelNotch(-120, false), N.isWheelNotch(0, true)], [true, true, false, false, false],
+             "whole notches without a phase are a wheel; a touchpad's stream and its phases are not")
+        let notches = N.wheelPages(N.pageScrollRest(), -120)
+        T.eq(notches.step, 1, "a notch down is the next page")
+        notches = N.wheelPages(notches, -120)
+        T.eq(notches.step, 1, "and the next notch at once the one after, no settle between")
+        T.eq(N.wheelPages(N.pageScrollRest(), -360).step, 3, "three notches in one event are three pages")
+        T.eq(N.wheelPages(N.pageScrollRest(), 120).step, -1, "up goes back")
         // Start's line under the day: a meeting to join, else the next timed event.
         const holiday = { title: "Holiday", allDay: true }, talk = { title: "Talk", allDay: false }, call = { title: "Call" }
         T.eq([N.dayEvent([holiday, talk], null), N.dayEvent([holiday, talk], call), N.dayEvent([holiday], null), N.dayEvent(undefined, null)],

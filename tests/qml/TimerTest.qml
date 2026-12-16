@@ -11,6 +11,16 @@ ShellRoot {
         T.eq([L.parseDuration(""), L.parseDuration("soon"), L.parseDuration("0"), L.parseDuration("1:75"),
               L.parseDuration("25h"), L.parseDuration(undefined)], [0, 0, 0, 0, 0, 0],
              "anything else is no timer, and nothing past a day")
+        // The timer page's own time (16.12.): minutes or m:ss, nothing else.
+        T.eq([L.fieldSeconds("7"), L.fieldSeconds("7:30"), L.fieldSeconds("0:45"), L.fieldSeconds(" 12: "),
+              L.fieldSeconds("1440")], [420, 450, 45, 720, 86400], "the field's minutes and m:ss")
+        T.eq([L.fieldSeconds(""), L.fieldSeconds(":30"), L.fieldSeconds("0"), L.fieldSeconds("0:00"),
+              L.fieldSeconds("7:75"), L.fieldSeconds("1441"), L.fieldSeconds("5m"), L.fieldSeconds("1:05:00"),
+              L.fieldSeconds(undefined)], [0, 0, 0, 0, 0, 0, 0, 0, 0], "anything else starts nothing")
+        T.eq(["", "7", "7:", "7:3", "7:30", "1440"].map(s => L.FIELD_PATTERN.test(s)), [true, true, true, true, true, true],
+             "every step of a time passes the field")
+        T.eq(["a", "7m", "7:300", "1:05:00", "12345", "-5", " 7"].map(s => L.FIELD_PATTERN.test(s)),
+             [false, false, false, false, false, false, false], "nothing else can be typed")
         T.eq([L.remainingText(299001), L.remainingText(59000), L.remainingText(3723000), L.remainingText(-5)],
              ["5:00", "0:59", "1:02:03", "0:00"], "the time left, rounded up to the second")
         T.eq([L.fraction(150000, 300), L.fraction(0, 300), L.fraction(400000, 300), L.fraction(10, 0)],
