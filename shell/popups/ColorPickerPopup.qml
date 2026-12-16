@@ -115,8 +115,7 @@ PopupPanel {
             text: "Clear the list"
             variant: "ghost"
             compact: true
-            confirm: true
-            confirmText: "Clear all?"
+            // At once, no question (the user, 16.12.).
             onClicked: ColorPickerService.clearHistory()
         }
     }

@@ -93,11 +93,10 @@ ShellPanel {
                 focusOnTab: false
                 icon: Icons.remove; text: "Clear"; variant: "ghost"
                 enabledState: ClipboardService.entries.length > 0
-                // The whole history and its thumbnails, for good: it asks
-                // twice, as "Clear history" in Settings does. The pins stay,
-                // which is what they are for, and the question says so.
+                // The whole history and its thumbnails, at once (the user,
+                // 16.12.: no question before a clear). The pins stay, which
+                // is what they are for, and the tooltip says so.
                 toolTip: ClipboardService.pins.length ? "Pinned entries stay" : ""
-                confirm: true; confirmText: "Clear history?"
                 onClicked: ClipboardService.wipe()
             }
         }

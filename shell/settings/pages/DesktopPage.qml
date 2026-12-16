@@ -100,9 +100,8 @@ ColumnLayout {
                 icon: Icons.remove
                 text: "Clear history"
                 variant: "ghost"
-                // Everything the clipboard remembers, at once and for good.
-                confirm: true
-                confirmText: "Clear history?"
+                // Everything the clipboard remembers, at once and for good,
+                // without a question (the user, 16.12.).
                 onClicked: ClipboardService.wipe()
             }
         }
