@@ -10,8 +10,9 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
 // Moving the notch (round 25): ALT and the left button held on it and
 // moved (hyprland.lua finds the notch under the press and tells
-// NotchService, which picks it up; the moves come from this overlay's
-// pointer, the drop from hyprland.lua's bind on the button's release). This overlay maps on that screen for as
+// NotchService, which picks it up; the moves come from Hyprland's cursor
+// position, which NotchService asks for while the drag is held, the drop
+// from hyprland.lua's bind on the button's release). This overlay maps on that screen for as
 // long as the drag runs and not a frame longer and draws the notch while it
 // is dragged: it floats free over the
 // whole screen - the closed notch as a pill, following the pointer on a soft
@@ -169,18 +170,18 @@ Variants {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        // The pointer, once it has left the notch (whose grab ends there:
-        // Hyprland keeps none for a layer surface): its moves while the drag
-        // is held, nothing else - after the drop it can never pick the
-        // notch up again here (live 02.12.: a pointer that left fast after
-        // the drop dragged it on). A press drops it, should the release
-        // ever not arrive.
+        // The pointer over the overlay: the closed hand while the drag is
+        // held, and a press drops it, should the release ever not arrive.
+        // Its moves are not the drag's (NotchService.cursorPoll): over a
+        // window Hyprland gives them to the notch that took the press, not
+        // to this surface, and after the drop nothing here can pick the
+        // notch up again (live 02.12.: a pointer that left fast after the
+        // drop dragged it on).
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.AllButtons
             cursorShape: NotchService.dragHeld ? Qt.ClosedHandCursor : Qt.ArrowCursor
-            onPositionChanged: mouse => NotchService.dragTo(mouse.x, mouse.y)
             onPressed: NotchService.letGo()
         }
 

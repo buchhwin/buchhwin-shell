@@ -619,13 +619,10 @@ Variants {
         // Everything the notch reports is offset by this.
         readonly property point reportOrigin: side ? Qt.point(Math.round(margins.left), Math.round(surfaceX))
                                                    : Qt.point(Math.round(surfaceX), 0)
-        // ALT's drag of this notch is held (NotchService.pickUp), and a point
-        // of `item` as the screen's own, where the drag follows it.
+        // ALT's drag of this notch is held (NotchService.pickUp): a press
+        // and its moves here are the drag's, not a swipe's (the drag follows
+        // Hyprland's cursor, NotchService.cursorPoll).
         readonly property bool holdsDrag: NotchService.dragHeld && NotchService.dragScreen === screenName
-        function feedDrag(item, point) {
-            const at = item.mapToItem(null, point.x, point.y)
-            NotchService.dragTo(at.x + reportOrigin.x, at.y + reportOrigin.y)
-        }
 
         // The collapsed shape is what panels and notification popups align to,
         // so they do not move while the notch expands.
@@ -1191,8 +1188,7 @@ Variants {
                 property bool turned: false
                 onActiveChanged: turned = false
                 // Held by ALT's drag (hyprland.lua): the press is this
-                // surface's, so are the moves - they go to the drag.
-                onCentroidChanged: if (active && window.holdsDrag) window.feedDrag(swiper.parent, centroid.position)
+                // surface's, and its moves turn no page.
                 onTranslationChanged: if (active && !window.holdsDrag && !turned && Math.abs(translation.y) >= Metrics.notchSwipeStep) {
                     turned = true
                     window.showPage(Logic.pageAfter(window.pageList, window.page, translation.y < 0 ? 1 : -1))
@@ -1235,10 +1231,6 @@ Variants {
                 // press reaches the notch too, and is no click on it.
                 property bool moving: false
                 onPressed: mouse => moving = (mouse.modifiers & Qt.AltModifier) !== 0 || NotchService.dragArmed
-                // The press is this surface's, so Wayland sends it the moves
-                // while the button is held, not NotchDrag's overlay: they go
-                // to the drag from here (the notch stood still, 16.12.).
-                onPositionChanged: mouse => { if (window.holdsDrag) window.feedDrag(this, Qt.point(mouse.x, mouse.y)) }
                 onClicked: mouse => {
                     if (moving || NotchService.dragArmed) return
                     if (mouse.button === Qt.LeftButton && window.showingNotification) window.toggleDisplay()

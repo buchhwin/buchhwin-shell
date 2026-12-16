@@ -620,6 +620,16 @@ function dropPlace(x, y, screenWidth, screenHeight, snap, blocked) {
     return snapHome({ edge: "top", offset: px / width }, width, snap)
 }
 
+// The pointer as Hyprland's `j/cursorpos` request answers it (`{"x": 5280,
+// "y": 12}`, global logical pixels; read up to its closing brace, which may
+// be cut off), as a point on the screen that starts at `originX`/`originY`;
+// null for anything else (an error, an empty answer).
+function cursorPoint(text, originX, originY) {
+    const match = /"x":\s*(-?\d+(?:\.\d+)?)\s*,\s*"y":\s*(-?\d+(?:\.\d+)?)/.exec(String(text || ""))
+    if (!match) return null
+    return { x: Number(match[1]) - (Number(originX) || 0), y: Number(match[2]) - (Number(originY) || 0) }
+}
+
 // The closed tab on a side: as deep as the top notch is tall, a little
 // shorter than twice that along the edge, its far side round (the user:
 // half-round at the edge, only a dot in it).

@@ -430,6 +430,13 @@ ShellRoot {
              [true, true, false], "home is the top centre")
         T.eq(N.snapHome({ edge: "top", offset: 0.51 }, 2000, 32), N.HOME, "20 px off the centre snaps home")
         T.eq(N.snapHome({ edge: "top", offset: 0.52 }, 2000, 32), { edge: "top", offset: 0.52 }, "40 px off does not")
+        // The drag follows Hyprland's cursorpos, in the screen's own pixels.
+        T.eq(N.cursorPoint('\n{\n    "x": 5280,\n    "y": 12\n', 4000, 0), { x: 1280, y: 12 },
+             "the pointer on the dragged screen, read up to the closing brace")
+        T.eq(N.cursorPoint('{"x": -20, "y": 700}', -1920, 0), { x: 1900, y: 700 }, "a screen left of the origin")
+        T.eq(N.cursorPoint('{"x": 12.5, "y": 3}', 0, 0), { x: 12.5, y: 3 }, "fractions are kept")
+        T.eq([N.cursorPoint("", 0, 0), N.cursorPoint("unknown request", 0, 0), N.cursorPoint(undefined, 0, 0),
+              N.cursorPoint("5280, 12", 0, 0)], [null, null, null, null], "no point from anything else")
         T.eq(N.dropPlace(1000, 10, 2000, 1200, 32), N.HOME, "a drop at the top middle is home")
         T.eq(N.dropPlace(-50, 10, 2000, 1200, 32), { edge: "left", offset: 10 / 1200 }, "past the left edge, at the top: the left side")
         T.eq(N.dropPlace(1500, 30, 2000, 1200, 32), { edge: "top", offset: 0.75 }, "anywhere along the top")

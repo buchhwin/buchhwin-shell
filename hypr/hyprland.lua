@@ -669,6 +669,12 @@ hl.layer_rule({ name = "buchhwin-lock-preview-noblur", match = { namespace = "^(
 -- a blur behind it would be redone at full size on every frame for nothing.
 -- Its own namespace, apart from the picker's panel, which keeps its blur.
 hl.layer_rule({ name = "buchhwin-colorPicker-frame-noblur", match = { namespace = "^(buchhwin-colorPicker-frame)$" }, blur = false })
+-- The notch's drag (shell/notch/NotchDrag.qml): a full-screen overlay that
+-- draws one opaque notch and its shadow, a new frame for every move while
+-- it is dragged. Under the catch-all it blurred the whole screen behind it
+-- on each of those frames: measured nested at 4K x 1.5, the compositor's
+-- GPU time for a 1.6 s drag 1.0-1.1 s with the blur and ~0.4 s without.
+hl.layer_rule({ name = "buchhwin-notch-drag-noblur", match = { namespace = "^(buchhwin-notch-drag)$" }, blur = false })
 -- Surfaces that animate themselves: every ShellPanel and PopupPanel (the
 -- card fades and morphs, and the surface stays mapped until that close has
 -- finished - `closeTimer` in shell/components/ShellPanel.qml), the switcher

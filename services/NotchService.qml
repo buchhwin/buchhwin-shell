@@ -243,24 +243,70 @@ Singleton {
     // ALT+button bind (which takes nothing from the press): hyprland.lua
     // decides at the press whether it is on a notch (from `rectsPath`) and
     // tells this through a file it watches (`dragSignalPath`). The notch is
-    // picked up at `dragPoint`, follows it while `dragHeld` (NotchDrag's
-    // overlay feeds the moves), and is dropped when that goes false.
-    // NotchDrag draws it meanwhile, on `dragScreen`. Points are the screen's
-    // own coordinates.
+    // picked up at `dragPoint`, follows it while `dragHeld` (`cursorPoll`
+    // below), and is dropped when that goes false. NotchDrag draws it
+    // meanwhile, on `dragScreen`. Points are the screen's own coordinates.
     property bool dragArmed: false
     property string dragScreen: ""
     property var dragPoint: null
     property bool dragHeld: false
+    // Where the dragged screen starts in the layout: cursorpos is global.
+    property point dragOrigin: Qt.point(0, 0)
     function pickUp(screenName, x, y) {
         if (dragArmed || barShownOn(screenName)) return false
+        const screen = Quickshell.screens.find(item => item.name === screenName)
+        dragOrigin = screen ? Qt.point(screen.x, screen.y) : Qt.point(0, 0)
         dragPoint = { x: x, y: y }
         dragHeld = true
         dragScreen = String(screenName || "")
         dragArmed = true
         return true
     }
-    function dragTo(x, y) { if (dragHeld) dragPoint = { x: x, y: y } }
+    function dragTo(x, y) {
+        if (!dragHeld || (dragPoint && dragPoint.x === x && dragPoint.y === y)) return
+        dragPoint = { x: x, y: y }
+    }
     function letGo() { dragHeld = false }
+    // The moves come from Hyprland, not from a surface's pointer events: a
+    // frame's worth at a time, asked while the drag is held and never
+    // otherwise. Which surface hears the pointer during the drag is
+    // Hyprland's choice and changes with what is under it (measured nested,
+    // 16.12.): over the bare wallpaper NotchDrag's overlay; over a window the
+    // notch that took the press keeps every move, and an open notch that the
+    // drag closes loses its press with it, so the notch stood still. A
+    // surface's events also come as fast as the mouse sends them (~1000 a
+    // second); this is one request a frame (a Unix socket round trip,
+    // ~0.04 ms) whatever the mouse and wherever the pointer.
+    readonly property string hyprSocketPath: {
+        const signature = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
+        return signature.length ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hypr/" + signature + "/.socket.sock" : ""
+    }
+    Timer {
+        id: cursorPoll
+        interval: 16
+        repeat: true
+        triggeredOnStart: true
+        running: root.dragHeld && root.hyprSocketPath.length > 0
+        // One request at a time, a connection each (Hyprland's way).
+        onTriggered: if (!cursorAsk.connected) cursorAsk.connected = true
+    }
+    Socket {
+        id: cursorAsk
+        path: root.hyprSocketPath
+        onConnectedChanged: if (connected) { write("j/cursorpos"); flush() }
+        // The JSON form: the plain one ends without a newline and is only
+        // whole once Hyprland closes, and its close logs a socket warning
+        // each time - this one is read at its brace and closed from here
+        // first (probed, 60 requests: 60 answers, no warning).
+        parser: SplitParser {
+            splitMarker: "}"
+            onRead: text => {
+                cursorAsk.connected = false
+                const point = NotchLogic.cursorPoint(text, root.dragOrigin.x, root.dragOrigin.y)
+                if (point) root.dragTo(point.x, point.y)
+            }
+        }
+    }
     // Where Hyprland finds the notch: one line per screen, `name x y width
     // height` in the layout's logical pixels, the open shape while it is
     // open, a few pixels past the drawn edge (a side's tab is narrow). Only
