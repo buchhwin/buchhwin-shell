@@ -3,7 +3,8 @@
 // Pure helpers for monitor configuration through Hyprland (`hyprctl -j
 // monitors all` in; rules go out through HyprCompat). Unit tested.
 
-var SCALES = [1, 1.25, 1.5, 1.75, 2]
+// 0.75 too (the user, 16.12.): 100 % can be too large on a Full HD screen.
+var SCALES = [0.75, 1, 1.25, 1.5, 1.75, 2]
 var TRANSFORMS = [
     { value: 0, label: "Normal" },
     { value: 1, label: "90°" },
