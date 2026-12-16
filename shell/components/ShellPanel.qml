@@ -671,6 +671,8 @@ PanelWindow {
         const from = takenFrom.length ? PanelService.clockPlace(takenFrom)
             : NotchService.clockPlace(screen.name, heldOrigin && !heldIsBand ? "open" : "strip")
         const fromStrip = !takenFrom.length && (!heldOrigin || heldIsBand)
+        // The notch's tab on a side shows no time: nothing to fly from.
+        if (fromStrip && notchSideHere) return
         // A clock built with the panel's first open (the dashboard's cards)
         // is not there yet: the flight starts as it arrives, from where the
         // clock stood as the panel opened.
@@ -688,6 +690,9 @@ PanelWindow {
         if (!clockTravels || !clockItem || !hasOrigin) { endClockFlight(); return }
         const name = screen.name
         const kind = heldOrigin && !heldIsBand ? "open" : "strip"
+        // Into the tab on a side there is no time to land on: the flight
+        // hung beside the closing card, a clock in the air (the user, 16.12.).
+        if (kind === "strip" && notchSideHere) { endClockFlight(); return }
         flyClock(-1, clockPlace(), () => NotchService.clockPlace(name, kind), kind === "strip")
     }
     function stepClockFlight() {
