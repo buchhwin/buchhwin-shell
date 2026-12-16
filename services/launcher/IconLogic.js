@@ -10,9 +10,13 @@
 var fallbackName = "application-x-executable"
 
 // names: one name or candidates in order; absolute paths (Icon=/…) load as files.
-// Returns "" when nothing, not even the generic icon, is available.
+// Returns "" when nothing, not even the generic icon, is available. A list
+// handed through a model is a sequence, not an Array (Quickshell 0.2.1's
+// ScriptModel): taken whole as one name, "icon,id", it found nothing and
+// every dock icon was the generic one (Fedora, 16.12.).
 function source(names, lookup) {
-    const candidates = Array.isArray(names) ? names : [names]
+    const candidates = Array.isArray(names) ? names
+        : names && typeof names === "object" && typeof names.length === "number" ? Array.prototype.slice.call(names) : [names]
     for (const raw of candidates) {
         const name = String(raw || "").trim()
         if (!name.length) continue
