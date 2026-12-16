@@ -7,8 +7,8 @@ import qs.shell.components
 // would be a second surface, and ToolTipLayer only knows above and below.
 // The look is the tooltips': solid surface, panel border, small text.
 // Kept on its parent, or - outside the apps widget that holds it - on the
-// dock's surface, so the first app's name on a taskbar does not run off the
-// screen.
+// dock's surface, so the first app's name on a side dock does not run off
+// the screen.
 Rectangle {
     id: root
 
@@ -46,7 +46,7 @@ Rectangle {
         : anchorRect.y - height - Metrics.dockLabelGap
     // Where the parent's corner is in the area it is kept in: read whenever
     // the place is, which is when the label moves to another icon. Kept in
-    // along the dock only - the first app's name at a taskbar's end -: that
+    // along the dock only - the first app's name at the dock's end -: that
     // offset does not move while the dock slides, which runs across it, and
     // across it the label stands in the room the dock keeps for it (Dock.qml
     // `headroom`), so a mapping read before the slide cannot push it there.

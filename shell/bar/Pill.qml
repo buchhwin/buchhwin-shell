@@ -56,38 +56,8 @@ Rectangle {
     // The dock on the edge (dock.shape "attached") is the notch's black in
     // both themes, so its widgets take the notch's inks as the notch's strip
     // hands them (NotchStrip): the light theme's dark text, track and state
-    // colours disappeared into it. DockZone says when.
+    // colours disappeared into it. Dock.qml says when.
     property bool darkInk: false
-
-    // Every item on the dock reports where it shows (the start menu opened
-    // by a key or IPC comes out of the start button, a panel opened by its
-    // hotkey can come out of its item) - by the pill's own condition, not
-    // `visible`: a hidden dock hides its content (pitfall 89), and the place
-    // where an item shows is what is asked for then. One place, so a delayed
-    // call can never run against a delegate that is already gone.
-    function reportRects() {
-        if (surface !== "dock") return
-        for (let index = 0; index < itemRepeater.count && index < pill.items.length; ++index) {
-            const segment = itemRepeater.itemAt(index)
-            reportDockItem(pill.items[index].type, hasContent && segment && segment.showing ? screenRect(segment) : null)
-        }
-    }
-    // A type is reported under the screen and the type alone: a pill takes
-    // back only what it reported itself, and leaves a second item of the
-    // type (another pill's) where it is. Kept out of every binding.
-    property var dockReports: ({ types: {} })
-    function reportDockItem(type, rect) {
-        const mine = dockReports.types[type]
-        if (rect) {
-            dockReports.types[type] = JSON.stringify(rect)
-            LayoutService.reportDockItemRect(screenName, type, rect)
-        } else if (mine !== undefined) {
-            delete dockReports.types[type]
-            if (JSON.stringify(LayoutService.dockItemRect(screenName, type)) === mine)
-                LayoutService.reportDockItemRect(screenName, type, null)
-        }
-    }
-    function reportSoon() { reportTimer.restart() }
 
     // Where the pill's surface sits on the screen. Mapping to `null` maps to
     // the *window*, and a window that is only as thick as the dock hangs from
@@ -99,40 +69,6 @@ Rectangle {
     // place an item has while shown is the one that is wanted.
     property Item reportFrame: null
 
-    function screenRect(item) {
-        const topLeft = item.mapToItem(reportFrame, 0, 0)
-        return { x: topLeft.x + reportOrigin.x, y: topLeft.y + reportOrigin.y,
-                 width: item.width, height: item.height }
-    }
-
-    function clearRects() {
-        for (const type of Object.keys(dockReports.types)) reportDockItem(type, null)
-    }
-
-    // Every way a pill can end up somewhere else. On a horizontal bar it moves
-    // in x and changes width; on a vertical one it moves in y and changes
-    // height, and with only the first pair a pill that shifted because the one
-    // above it grew went on reporting where it used to be.
-    // The surface itself moved (a bar's size, the dock's edge): every place
-    // the pill reported moved with it.
-    onReportOriginChanged: reportTimer.restart()
-    onHasContentChanged: reportTimer.restart()
-    onXChanged: reportTimer.restart()
-    onYChanged: reportTimer.restart()
-    onWidthChanged: reportTimer.restart()
-    onHeightChanged: reportTimer.restart()
-    onVisibleChanged: reportTimer.restart()
-    Component.onCompleted: reportTimer.restart()
-    Component.onDestruction: clearRects()
-
-    // The pill animates its width, so the rectangles are reported once it has
-    // settled rather than on every frame of the animation.
-    Timer {
-        id: reportTimer
-        interval: Animations.hover
-        onTriggered: root.reportRects()
-    }
-
     function recount() {
         let count = 0
         for (let i = 0; i < itemRepeater.count; ++i) {
@@ -140,7 +76,6 @@ Rectangle {
             if (segment && segment.showing) count += 1
         }
         showingCount = count
-        reportTimer.restart()
     }
 
     // Each item with a key that is all of it; the count after `#` keeps two
@@ -201,7 +136,7 @@ Rectangle {
     readonly property real contentLength: vertical ? content.implicitHeight : content.implicitWidth
     // On the dock: whether the apps are among the items, and the pill's
     // length without them - the room the apps are fitted into is measured
-    // from the rest (DockZone.lengthBesideApps), never from the apps.
+    // from the rest (Dock.qml's appsRoom), never from the apps.
     readonly property bool holdsApps: pill.items.some(item => item.type === "apps")
     readonly property real lengthBesideApps: {
         if (!holdsApps) return 0
@@ -324,10 +259,9 @@ Rectangle {
                 readonly property bool showing: loader.item !== null && loader.item.hasData !== false
                 readonly property bool clickable: entry !== null && entry.action.length > 0
                 readonly property bool hovered: segmentHover.hovered
-                // A widget can say its panel is open (the start button with
-                // its menu open out of it) and that the keys are on it (the
-                // dock's keyboard): the segment then keeps its backing, and
-                // the keys their ring.
+                // A widget can say its panel is open (a menu out of it) and
+                // that the keys are on it: the segment then keeps its
+                // backing, and the keys their ring.
                 readonly property bool held: loader.item !== null && loader.item.panelOpen === true
                 readonly property bool keyFocus: loader.item !== null && loader.item.keyFocus === true
                 // Its length without the apps widget in it, for the dock's

@@ -2,9 +2,7 @@
 
 // What a panel and a notification popup keep clear of: the bar and, beyond
 // it, the dock. Panels and popups are Overlay surfaces that ignore every
-// reserved zone, so the taskbar's own zone does nothing for them - the
-// notification center ran down over the taskbar and hid the bell that opens
-// it. Pure numbers, so ShellPanel and the popup stack cannot
+// reserved zone, so the dock's own zone does nothing for them. Pure numbers, so ShellPanel and the popup stack cannot
 // disagree, and "a bottom bar with the dock beyond it" is a test rather than
 // a screenshot.
 //
@@ -75,55 +73,6 @@ function clearOfDock(place, width, height, screenWidth, screenHeight, dock, barE
     if (left > 0) x = Math.max(x, left)
     if (x === Number(place.x) && y === Number(place.y)) return place
     return { x: Math.round(Math.max(0, x)), y: Math.round(Math.max(0, y)) }
-}
-
-// ---- opened by a key ------------------------------------------------------------
-// A panel opened by a key or over IPC lands where its click would have
-// opened it when the dock always shows the widget it belongs to: Super+N
-// above the taskbar's bell instead of under a desktop clock a screen away
-// The first of these the dock carries on that screen.
-var DOCK_ITEMS = {
-    notifications: ["notificationIndicator"],
-    // The control center has no widget of its own on the Taskbar preset:
-    // its status group stands for it, the volume in the middle first.
-    controlCenter: ["quickPanel", "volume", "network", "battery", "bluetooth", "vpn"],
-    dashboard: ["clock", "date"]
-}
-function dockItems(panelId) {
-    return DOCK_ITEMS[panelId] || []
-}
-
-// Whether the arguments a panel was opened with already say where it goes:
-// a pill, a widget, the notch or the dock that opened it. Those are left
-// alone.
-var PLACING_KEYS = ["anchorX", "anchorY", "anchorTop", "anchorBottom", "anchorLeft", "anchorRight", "originWidth"]
-function placed(args) {
-    if (!args) return false
-    if (args.fromDock === true || args.fromNotch === true) return true
-    return PLACING_KEYS.some(key => typeof args[key] === "number" && args[key] >= 0)
-}
-
-function validRect(rect) {
-    return !!rect && isFinite(rect.x) && isFinite(rect.y) && rect.width > 0 && rect.height > 0
-}
-
-// The first of `types` that `lookup(type)` has a rectangle for, or null.
-function firstRect(types, lookup) {
-    for (const type of types || []) {
-        const rect = lookup(type)
-        if (validRect(rect)) return rect
-    }
-    return null
-}
-
-// `args` with the dock item's anchor (DockLogic.panelAnchor's answer for
-// `rect`) and the item as the origin to grow out of, as a click passes them.
-// Arguments that already place the panel come back unchanged.
-function withDockItem(args, rect, anchor) {
-    if (placed(args) || !validRect(rect) || !anchor || anchor.fromDock !== true) return args
-    return Object.assign({}, args || {}, anchor, {
-        originX: rect.x, originY: rect.y, originWidth: rect.width, originHeight: rect.height
-    })
 }
 
 // ---- the surface -------------------------------------------------------------

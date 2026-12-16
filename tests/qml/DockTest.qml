@@ -237,19 +237,10 @@ ShellRoot {
         T.eq(D.fit(0, 48, 6, 100, 6), 48, "no apps: the setting")
         T.eq(D.fit(1000, 48, 6, 100, 6), D.MIN_ICON, "never below the smallest")
         T.eq(D.fit(3, 48, 6, 1000, 0), 48, "room enough: the setting")
-        // The room the apps have, measured without them, and the
-        // icons fitted into it - a side dock under the notch (1172 px) with
-        // 24 apps, and a portrait taskbar whose right zone holds the status.
-        T.eq(D.appsRoom(1172 - 16, 6, 12, [{ apps: false, length: 0 }, { apps: true, beside: 20 }, { apps: false, length: 0 }]),
-             1156 - 12 - 20, "the body less its padding and the apps' own padding")
-        const portrait = D.appsRoom(1270, 6, 12, [{ apps: true, beside: 80 }, { apps: false, length: 0 }, { apps: false, length: 300 }])
-        T.eq(portrait, 1270 - 12 - 80 - 300 - 12, "less the start button beside them, the right zone and one gap")
-        const fitted = D.fit(24, 40, 6, portrait, 0)
-        T.ok(fitted < 40 && D.layout(24, fitted, 6, 0, -1, 0).length <= portrait,
-             "24 apps fit beside the status zone (" + fitted + " px)")
-        T.eq(D.appsRoom(1920, 6, 12, [{ apps: false, length: 100 }, { apps: false, length: 0 }, { apps: false, length: 0 }]), -1,
-             "no apps zone: no room to fit")
-        T.eq(D.appsRoom(100, 6, 12, [{ apps: true, beside: 400 }]), 0, "never below nothing")
+        // A long row of apps on a side dock under the notch gets smaller icons.
+        const fitted = D.fit(24, 40, 6, 1000, 0)
+        T.ok(fitted < 40 && D.layout(24, fitted, 6, 0, -1, 0).length <= 1000,
+             "24 apps fit into 1000 px (" + fitted + " px)")
         const lay = D.layout(3, 48, 8, 0, -1, 0)
         T.eq([lay.offsets, lay.length], [[0, 56, 112], 160], "layout: offsets and length")
         T.eq(D.layout(3, 48, 8, 4, 2, 10).offsets, [4, 60, 126], "a separator's room before the first running app")
@@ -291,39 +282,6 @@ ShellRoot {
         T.eq(D.keysAfterPanel("launcher", true, false), { keep: false, withMenu: false }, "another panel: let go")
         T.eq(D.keysAfterPanel("launcher", false, false), { keep: false, withMenu: false }, "any panel takes the keys")
         T.eq(D.keysAfterPanel("", false, false), { keep: true, withMenu: false }, "a close of nothing: nothing")
-        // The start button in the keys' ring.
-        T.eq(D.keyRange(4, 1, 0), { low: -1, high: 3 }, "a start button before the apps")
-        T.eq(D.keyRange(4, 0, 1), { low: 0, high: 4 }, "and after them")
-        T.eq(D.keyRange(4, 0, 0), { low: 0, high: 3 }, "none")
-        T.eq(D.keyRange(0, 0, 0), { low: 0, high: 0 }, "no apps")
-        T.eq([D.keyStop(-1, 4, ["start"], []), D.keyStop(4, 4, [], ["start"]), D.keyStop(0, 4, ["start"], []), D.keyStop(-1, 4, [], [])],
-             [{ kind: "item", type: "start" }, { kind: "item", type: "start" }, { kind: "app", index: 0 }, null],
-             "where the start button is in the ring")
-        // And the taskbar's other items: its status, notifications, clock.
-        const taskbarItems = [{ type: "clock", rect: { x: 1800, y: 1150, width: 60, height: 50 } },
-                              { type: "start", rect: { x: 0, y: 1150, width: 50, height: 50 } },
-                              { type: "network", rect: { x: 1600, y: 1150, width: 40, height: 50 } },
-                              { type: "apps", rect: { x: 60, y: 1150, width: 300, height: 50 } },
-                              { type: "battery", rect: null },
-                              { type: "media", rect: { x: 1500, y: 1150, width: 40, height: 50 } }]
-        const sides = D.keySides(taskbarItems, { x: 66, y: 1155, width: 40, height: 40 }, false, type => type !== "media")
-        T.eq(sides, { before: ["start"], after: ["network", "clock"] },
-             "the items that open something, in order along the dock, minus the apps, one not shown and one that opens nothing")
-        T.eq(D.keySides(taskbarItems, null, false, null), { before: ["start", "media", "network", "clock"], after: [] },
-             "no apps on the dock: everything is before them")
-        T.eq(D.keySides([{ type: "clock", rect: { x: 0, y: 900, width: 60, height: 40 } }, { type: "start", rect: { x: 0, y: 10, width: 60, height: 40 } }],
-                        { x: 4, y: 60, width: 52, height: 52 }, true, null), { before: ["start"], after: ["clock"] },
-             "down a side dock by y")
-        T.eq(D.keyRange(4, sides.before.length, sides.after.length), { low: -1, high: 5 }, "the ring runs over them all")
-        T.eq([D.keyStop(4, 4, sides.before, sides.after), D.keyStop(5, 4, sides.before, sides.after), D.keyStop(6, 4, sides.before, sides.after)],
-             [{ kind: "item", type: "network" }, { kind: "item", type: "clock" }, null], "past the apps, the items in order")
-        T.eq(D.keyRange(0, 2, 0), { low: -2, high: -1 }, "items only: no place for an app that is not there")
-        T.eq(D.keyStop(-2, 0, ["start", "clock"], []), { kind: "item", type: "start" }, "the farthest before is the first along the dock")
-        T.eq(D.layoutTypes({ left: [{ items: [{ type: "start" }, { type: "apps" }] }], center: [],
-                             right: [{ items: [{ type: "clock" }, { type: "date" }] }, { items: [{ type: "clock" }] }] }),
-             ["start", "apps", "clock", "date"], "every type on a dock layout, once")
-        T.eq(D.layoutTypes(null), [], "no layout: none")
-
         // ---- events --------------------------------------------------------------------
         T.ok(D.COVER_EVENTS.indexOf("activewindowv2") < 0, "a focus change re-reads no window")
         T.ok(D.COVER_EVENTS.indexOf("focusedmon") < 0 && D.COVER_EVENTS.indexOf("focusedmonv2") < 0,
@@ -347,11 +305,6 @@ ShellRoot {
         T.eq([placeholderItem.key, placeholderItem.pin, placeholderItem.glyph, placeholderItem.pinned],
              ["app:default:terminal", "@terminal", "T", true], "it stays on the dock as a pin")
         T.eq(D.clickTarget(placeholderItem, "", []).action, "launch", "and can be clicked")
-
-        // ---- zones ---------------------------------------------------------------------
-        const shownPills = [{ hasContent: true, visible: false }, { hasContent: false, visible: false }, { hasContent: true, visible: false }]
-        T.eq(D.shownCount(shownPills), 2, "pills counted by their own condition, not by visible")
-        T.eq(D.shownFlags([null].concat(shownPills)), [false, true, false, true], "and flagged the same way")
 
         // ---- drag -------------------------------------------------------------------------
         const pins = ["a", "b", "c"]

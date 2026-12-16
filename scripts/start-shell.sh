@@ -596,7 +596,7 @@ gallium_thread=${GALLIUM_THREAD:-0}
 disable_decorations=${QT_WAYLAND_DISABLE_WINDOWDECORATION:-1}
 # Text drawn by Qt Quick's distance fields (Typography's QtRendering) is
 # antialiased per subpixel by default on desktop GL: blue and orange fringes
-# on the bar's and the taskbar's light text on black, an RGB order that is
+# on the notch's and the dock's light text on black, an RGB order that is
 # wrong on a rotated screen, and a subpixel blend that is wrong on
 # translucent pills anyway. Greyscale is what the shell already showed where
 # text went through a layer (the collapsed notch clock).

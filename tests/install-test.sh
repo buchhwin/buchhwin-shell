@@ -66,7 +66,7 @@ fi
 check '[[ $(readlink -f -- "$link") == "$checkout" ]]' 'the session link points at the checkout'
 
 # A machine with no dwl configuration gets the shipped one, whose logo the
-# start menu and the lock screen read; without it none of the session's
+# lock screen reads; without it none of the session's
 # Fastfetch look applies, which is what a fresh install used to get.
 fastfetch="$XDG_CONFIG_HOME/buchhwin-shell/fastfetch.jsonc"
 check '[[ -r "$fastfetch" ]]' 'a fresh install has a Fastfetch configuration'

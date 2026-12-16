@@ -5,11 +5,8 @@ import "../../shell/components/PanelPlaceLogic.js" as P
 
 // What a panel and a notification popup keep clear of (PanelPlaceLogic,
 // ShellPanel's bottom/left/right offsets and the popup stack): the bar and the
-// dock beyond it. The notification center ran down over the
-// taskbar, bar-pill panels and popups stood where the dock is beyond a
-// bottom bar, the corner popups covered a right dock, and a key
-// opened its panel under a desktop clock a screen away from the taskbar's
-// bell. Pure logic: no service, no window.
+// dock beyond it. Bar-pill panels and popups stood where the dock is beyond
+// a bottom bar, and the corner popups covered a right dock. Pure logic: no service, no window.
 ShellRoot {
     Component.onCompleted: {
         // ---- the dock's reach -----------------------------------------------
@@ -65,40 +62,6 @@ ShellRoot {
              "the bell's popups at the bar's end stay where they are beside a floating dock in the middle")
         T.eq(P.clearOfDock({ x: 760, y: 852 }, 380, 300, 1920, 1200, floating, "bottom", 40, 8), { x: 760, y: 788 },
              "popups that would come down over it stand above it")
-
-        // ---- opened by a key ----------------------------------------------------
-        T.eq(P.dockItems("notifications"), ["notificationIndicator"], "Super+N comes out of the bell")
-        T.eq(P.dockItems("controlCenter")[0], "quickPanel", "Super+O out of the control center's own widget first")
-        T.ok(P.dockItems("controlCenter").indexOf("volume") > 0, "or out of the status group")
-        T.eq(P.dockItems("dashboard"), ["clock", "date"], "Super+K out of the clock")
-        T.eq(P.dockItems("settings"), [], "a panel with no widget stays where it opens")
-
-        T.eq(P.placed({}), false, "a key says nothing about the place")
-        T.eq(P.placed({ page: "updates", onScreen: "eDP-1" }), false, "nor do a page and a screen")
-        T.eq(P.placed({ anchorX: 900 }), true, "a pill does")
-        T.eq(P.placed({ anchorBottom: 1100, fromDock: true }), true, "the dock does")
-        T.eq(P.placed({ fromNotch: true }), true, "the notch does")
-        T.eq(P.placed({ anchorX: -1 }), false, "a negative anchor is no anchor")
-        T.eq(P.placed(null), false, "no arguments at all")
-
-        const rects = { volume: { x: 1700, y: 1148, width: 40, height: 52 }, network: { x: 1650, y: 1148, width: 40, height: 52 } }
-        const lookup = type => rects[type] || null
-        T.eq(P.firstRect(P.dockItems("controlCenter"), lookup), rects.volume, "the volume stands for the control center")
-        T.eq(P.firstRect(["clock"], lookup), null, "no clock on the dock: nothing")
-        T.eq(P.firstRect(["volume"], () => ({ x: 0, y: 0, width: 0, height: 0 })), null, "an empty rect is no rect")
-
-        const bell = { x: 1760, y: 1148, width: 44, height: 52 }
-        // What DockLogic.panelAnchor answers for it (its own tests cover that).
-        const anchor = { anchorX: 1782, anchorBottom: 1140, fromDock: true }
-        const opened = P.withDockItem({ page: "x" }, bell, anchor)
-        T.eq([opened.fromDock, opened.anchorBottom, opened.anchorX, opened.page], [true, 1140, 1782, "x"],
-             "a key's panel takes the click's anchor above the bell and keeps its own arguments")
-        T.eq([opened.originX, opened.originY, opened.originWidth, opened.originHeight], [1760, 1148, 44, 52],
-             "and grows out of the bell")
-        const clicked = { anchorX: 300, originX: 280, originWidth: 40 }
-        T.eq(P.withDockItem(clicked, bell, anchor), clicked, "a panel a click placed stays where the click put it")
-        T.eq(P.withDockItem({}, null, anchor), {}, "no bell: as it was")
-        T.eq(P.withDockItem({}, bell, {}), {}, "no anchor: as it was")
 
         // ---- the surface ------------------------------------------------------
         // Settings, the one panel that can be dragged, mapped the whole screen

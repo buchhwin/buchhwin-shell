@@ -52,8 +52,7 @@ Singleton {
     // The dock (shell/dock/Dock.qml) is laid out as the pill bar was - zones
     // of pills of widgets - and lives outside the desktop like the notch: one dock in
     // use, kept in a profile's state. Its options are settings (dock.*). It
-    // holds the apps alone since the taskbar went (16.12.); the pins are the
-    // user's.
+    // holds the apps alone; the pins are the user's.
     readonly property var dockLayout: config.dock || Logic.defaultDock()
     // False, with no write, when the operation changed nothing: a pin
     // refused (the limit, an id no entry can have), a drag dropped where it
@@ -112,24 +111,6 @@ Singleton {
     readonly property var dashboard: activeDesktop().dashboard || Logic.defaultDashboard()
     readonly property var dashboardTypes: Logic.dashboardTypes(dashboard)
     readonly property var dashboardItems: Logic.dashboardItems(dashboard)
-
-    // Where a widget sits on the dock, by screen: every item on it reports
-    // (Pill.reportRects), so the start menu and a panel opened by a key can
-    // come out of the item a click would have used. A pill takes back only
-    // what it reported itself, so two items of one type no longer wipe each
-    // other's report; the last report wins.
-    property var dockItemRects: ({})
-    function reportDockItemRect(screenName, type, rect) {
-        const key = screenName + "/" + type
-        if (JSON.stringify(dockItemRects[key] || null) === JSON.stringify(rect)) return
-        const next = Object.assign({}, dockItemRects)
-        if (rect === null) delete next[key]
-        else next[key] = rect
-        dockItemRects = next
-    }
-    function dockItemRect(screenName, type) {
-        return dockItemRects[screenName + "/" + type] || null
-    }
 
     function reportNotchRect(screenName, rect) {
         const current = notchRects[screenName] || null

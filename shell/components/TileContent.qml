@@ -35,8 +35,8 @@ RowLayout {
         sourceSize.width: Metrics.iconLg * 2
         sourceSize.height: Metrics.iconLg * 2
         fillMode: Image.PreserveAspectFit
-        // Off the GUI thread, theme icons too, as the dock, the start menu's
-        // tiles and the launcher load them: "theme icons must load on the GUI
+        // Off the GUI thread, theme icons too, as the dock and the launcher
+        // load them: "theme icons must load on the GUI
         // thread" was a claim nobody had measured, and Quickshell 0.3.2 serves
         // image://icon asynchronously (probed). Loaded here, the
         // first switch to All apps decoded every new row's icon inside the

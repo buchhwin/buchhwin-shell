@@ -18,8 +18,7 @@ Item {
     // that is not a lie - so it becomes two, and the month is what goes.
     // On any day you are reading a bar you already know the month; the
     // weekday and the date are what you look at. The weekday sits above,
-    // small and muted, with the day's number under it, which is what a date
-    // on a vertical taskbar has always been.
+    // small and muted, with the day's number under it.
     property bool vertical: false
 
     // The surface decides the ink: the notch is black in both themes, so a

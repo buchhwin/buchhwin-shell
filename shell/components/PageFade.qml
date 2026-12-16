@@ -3,7 +3,7 @@ import qs.theme
 
 // Fades what a panel shows in again when its page changes while it is open:
 // the control center's overview and its network page, the session menu and
-// its question, Settings' pages, the start menu's Home and All apps, the
+// its question, Settings' pages, the
 // tour's steps. The card's height glides between the two (ShellPanel), and
 // the content used to swap inside it in a single frame. Full motion only, and
 // only once the panel is open (`live`): the first page comes in with the

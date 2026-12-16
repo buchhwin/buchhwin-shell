@@ -539,44 +539,22 @@ Singleton {
     // dock has the keyboard.
     property string hotkeyScreen: ""
     property string keyboardScreen: ""
-    // Where the keys are: an index into the apps of the dock with the
-    // keyboard, or an item beside them that opens something - the start
-    // button, a taskbar's status, notifications and clock - before the apps
-    // (-1, -2 ...) or after them (from the apps' count on): DockLogic.keyRange.
+    // Where the keys are: an index into the apps of the dock with the keyboard.
     property int keyIndex: 0
     // The menu key on the dock: the apps widget on that screen opens the menu
     // of the app the keys are on.
     signal menuWanted()
     readonly property var keyItems: itemsOn(keyboardScreen)
-    // The items beside the apps on a dock, before and after them along it,
-    // from where its pills and its apps reported they are.
-    function sidesOn(name) {
-        const items = Logic.layoutTypes(LayoutService.dockLayout).map(type => ({ type: type, rect: LayoutService.dockItemRect(name, type) }))
-        const apps = (rectsOn[name] || [])[0] || LayoutService.dockItemRect(name, "apps")
-        return Logic.keySides(items, apps, Logic.vertical(position), type => WidgetRegistry.actionOf(type).length > 0)
-    }
-    readonly property var keySides: keyboardScreen.length ? sidesOn(keyboardScreen) : ({ before: [], after: [] })
-    readonly property var keyStop: keyboardScreen.length
-        ? Logic.keyStop(keyIndex, keyItems.length, keySides.before, keySides.after) : null
-    readonly property bool keyOnStart: keyStop !== null && keyStop.kind === "item" && keyStop.type === "start"
-    // The item the keys are on beside the apps, "" for none (Dock.qml rings it).
-    readonly property string keyItemType: keyStop !== null && keyStop.kind === "item" ? keyStop.type : ""
-    function keyRangeNow() { return Logic.keyRange(keyItems.length, keySides.before.length, keySides.after.length) }
-    function moveKey(delta) {
-        const range = keyRangeNow()
-        keyIndex = Math.max(range.low, Math.min(range.high, keyIndex + delta))
-    }
-    function keyHome() { keyIndex = keyRangeNow().low }
-    function keyEnd() { keyIndex = keyRangeNow().high }
-    // An app that went (its last window closed), or an item beside them, must
-    // not leave the keys nowhere.
+    function keyLast() { return Math.max(0, keyItems.length - 1) }
+    function moveKey(delta) { keyIndex = Math.max(0, Math.min(keyLast(), keyIndex + delta)) }
+    function keyHome() { keyIndex = 0 }
+    function keyEnd() { keyIndex = keyLast() }
+    // An app that went (its last window closed) must not leave the keys
+    // nowhere.
     function clampKey() {
-        if (!keyboardScreen.length) return
-        const range = keyRangeNow()
-        if (keyIndex < range.low || keyIndex > range.high) keyIndex = Math.max(range.low, Math.min(range.high, keyIndex))
+        if (keyboardScreen.length && keyIndex > keyLast()) keyIndex = keyLast()
     }
     onKeyItemsChanged: clampKey()
-    onKeySidesChanged: clampKey()
     // A drag whose app went from its dock meanwhile never hears its end
     // (DockLogic.dragLost).
     function checkDrag() {
@@ -591,24 +569,9 @@ Singleton {
         hidePreview()
         const active = itemsOn(keyboardScreen).findIndex(item => activeOf(item))
         keyIndex = Math.max(0, active)
-        // A dock with items but no apps: on the nearest item.
-        clampKey()
     }
     function focusedName() {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-    }
-    // An item's panel - the start button's start menu, the status' popups,
-    // the clock's dashboard -, opened out of the item the way its click
-    // opens it (Pill.qml).
-    function openItem(name, type) {
-        const rect = LayoutService.dockItemRect(name, type)
-        const panel = WidgetRegistry.actionOf(type)
-        if (!rect || !panel.length) return false
-        const entry = WidgetRegistry.type(type)
-        endKeyboard()
-        return PanelService.open(panel, Object.assign({ onScreen: name,
-            originX: rect.x, originY: rect.y, originWidth: rect.width, originHeight: rect.height },
-            Logic.panelAnchor(position, rect, Metrics.dockPanelGap, placeOf(name)), entry && entry.actionArgs ? entry.actionArgs : {}))
     }
     // Super+Shift+D: an off dock is switched on and shown for a moment, a dock
     // the key showed goes again, any other is shown and takes the keyboard -
@@ -992,7 +955,7 @@ Singleton {
             covered: screens.filter(screen => covered(screen.name)).length, polling: polling,
             hotkey: hotkeyScreen.length > 0, keyboard: keyboardScreen.length > 0,
             menuOpen: PanelService.active === "dockMenu", dragging: dragKey.length > 0,
-            perScreen: perScreen, keyOnItem: keyItemType.length > 0,
+            perScreen: perScreen,
             minimized: windows.filter(window => Minimize.isParked(window.workspaceName)).length,
             previews: previewsOn, previewOpen: previewShown
         })

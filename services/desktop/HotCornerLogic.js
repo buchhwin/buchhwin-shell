@@ -55,7 +55,7 @@ function openArgs(screenName, width, height, size, margin) {
 
 // A press in the corner's square opens the panel at once (round 22): the
 // square is an Overlay input region above everything, so a click into the
-// very corner - the end of a flush taskbar, a window without gaps - landed on
+// very corner - the end of a flush dock, a window without gaps - landed on
 // nothing. Not while a panel is open, nor for the press that
 // has just closed a panel: Hyprland ends the open panel's focus grab on that
 // press and hands the press on here (`sinceClose`, ms since the last panel

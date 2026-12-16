@@ -238,7 +238,7 @@ FloatingWindow {
         revealTarget(target ? target.page : "", typeof section === "string" ? section : "")
     }
     // A filter asked for with the page (`{ page: "installed", filter: name }`
-    // from the start menu's and the dock's Uninstall …): handed to a page
+    // from the dock's Uninstall …): handed to a page
     // that has a filter (`filterBy`) once it is loaded, and then forgotten.
     property string askedFilter: ""
     function applyFilter() {

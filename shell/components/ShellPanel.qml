@@ -6,7 +6,6 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import qs.theme
 import qs.services
-import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/notch/NotchLogic.js" as NotchLogic
 import "NavLogic.js" as Nav
 import "PanelPlaceLogic.js" as Place
@@ -116,10 +115,8 @@ PanelWindow {
     readonly property real topClear: notchBottom >= 0 ? notchBottom + Metrics.spaceSm : Metrics.screenMargin
     // The dock, while it is on: how far it reaches in from each edge of this
     // screen while it is shown. Panels are Overlay surfaces that ignore every
-    // reserved zone, so the taskbar's zone kept nothing off it - the
-    // notification center ran down over the taskbar and hid the bell that
-    // opens it. Read only while the dock is on, so a panel
-    // never starts the dock's service (pitfall 101). The whole edge, not
+    // reserved zone, so the dock's zone keeps nothing off them. Read only
+    // while the dock is on, so a panel never starts the dock's service (pitfall 101). The whole edge, not
     // only where the dock's body runs (the popups ask that): where the card
     // stands along the edge follows its width, and the width of a panel with
     // `sizeBounds` follows `roomBelowTop` - a binding loop.
@@ -153,25 +150,6 @@ PanelWindow {
     function argNumber(name) {
         return openArgs && typeof openArgs[name] === "number" && isFinite(openArgs[name]) ? openArgs[name] : -1
     }
-    // Opened by a key or over IPC, a panel whose widget the dock always shows
-    // comes out of that widget, as a click on it would: Super+N above the
-    // taskbar's bell, Super+O above its status group, not under a desktop
-    // clock a screen away from them. Only while the dock is
-    // always there (a hidden one would open the panel out of nothing) and
-    // only when nothing else placed the panel. The widgets per panel are
-    // PanelPlaceLogic.DOCK_ITEMS; a panel may name its own. The anchor is the
-    // click's own (Pill.qml): the gap measured off the dock's body, not off
-    // the item inside it.
-    property var dockItems: Place.dockItems(panelId)
-    function placedArgs(args) {
-        if (!dockOn || !dockItems.length || Place.placed(args)
-            || SettingsService.value("dock.visibility") !== "always") return args
-        const name = PanelService.screen ? PanelService.screen.name : ""
-        const rect = Place.firstRect(dockItems, type => LayoutService.dockItemRect(name, type))
-        if (!rect) return args
-        return Place.withDockItem(args, rect,
-            DockLogic.panelAnchor(SettingsService.value("dock.position"), rect, Metrics.dockPanelGap, DockService.placeOf(name)))
-    }
     // A top-right panel opened by a hotkey follows the desktop clock, so it
     // lands under the thing that told you the time. In notch mode the clock
     // *is* the notch, dead centre, so the panel ends up centred - which is
@@ -188,10 +166,8 @@ PanelWindow {
     // near edge, with anchorY for its height.
     readonly property real anchorLeft: argNumber("anchorLeft")
     readonly property real anchorRight: argNumber("anchorRight")
-    // Opened from the dock (a widget on it, its start button, an app's menu):
-    // the panel comes out of that place whatever the notch or the
-    // panel's own placement say - the launcher, centred otherwise, opens
-    // above the start button.
+    // Opened from the dock (an app's menu): the panel comes out of that
+    // place whatever the notch or the panel's own placement say.
     readonly property bool fromDock: !!(openArgs && openArgs.fromDock)
     readonly property bool dockAnchored: fromDock && (argNumber("anchorX") >= 0 || anchorLeft >= 0 || anchorRight >= 0)
     readonly property real anchorX: argNumber("anchorX") >= 0 && (followClock || !notchAnchor) ? argNumber("anchorX")
@@ -603,7 +579,7 @@ PanelWindow {
         openWorstMs = 0
         progress.armed = false
         progress.value = 0
-        openArgs = placedArgs(PanelService.args)
+        openArgs = PanelService.args
         // The scrim is **not** drawn here: there is one for all panels, on
         // its own surface below them (shell/components/ScrimLayer.qml),
         // because two panels are on screen whenever one hands over to
@@ -708,7 +684,7 @@ PanelWindow {
 
     Connections {
         target: PanelService
-        function onArgsChanged() { if (window.wanted) window.openArgs = window.placedArgs(PanelService.args) }
+        function onArgsChanged() { if (window.wanted) window.openArgs = PanelService.args }
     }
 
     Timer {
@@ -964,8 +940,7 @@ PanelWindow {
             // fixed for the panel's whole life and only this margin moves, which
             // is what a mapped layer surface will accept.
             // Out of the dock it stops below the notch rather than at the
-            // screen margin (`topClear`; the notification center from the
-            // taskbar's bell started 16 px from the top).
+            // screen margin (`topClear`).
             readonly property real targetY: window.sideGlued
                     ? Math.max(window.earSize, Math.min(window.screenH - targetHeight - window.earSize,
                         window.notchOrigin.y + window.notchOrigin.height / 2 - targetHeight / 2))
@@ -986,9 +961,7 @@ PanelWindow {
                 : window.anchorY >= 0
                     ? Math.max(Metrics.screenMargin,
                                Math.min(window.screenH - targetHeight - window.bottomOffset, window.anchorY - targetHeight / 2))
-                // Standing on the taskbar, never over it
-                // (round 22: the hot corner's control center covered the
-                // taskbar's clock and bell).
+                // Standing on the dock, never over it.
                 : window.anchorBottom >= 0 ? Math.max(window.topClear,
                     Math.min(window.anchorBottom, window.screenH - window.bottomOffset) - targetHeight)
                 : window.anchorTop >= 0 ? Math.min(window.anchorTop, window.screenH - targetHeight - window.bottomOffset)

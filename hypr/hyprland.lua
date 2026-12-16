@@ -744,7 +744,7 @@ hl.window_rule({
 -- A browser's picture-in-picture video (Brave and Chromium title it "Picture
 -- in picture", Firefox "Picture-in-Picture"): floating, on every workspace,
 -- a quarter of the screen's width at 16:9 in its bottom right corner, clear of
--- a dock or a taskbar, its shape kept when it is resized, and the focus left
+-- a dock, its shape kept when it is resized, and the focus left
 -- where it was. Without this it tiled into the layout like any window and was
 -- gone with the next workspace switch. The place is worked out from the size
 -- the rule gives, not from window_w/window_h: those are the window's size

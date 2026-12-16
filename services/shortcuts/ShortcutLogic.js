@@ -464,8 +464,7 @@ function validAppId(id) {
 }
 
 // { mods, key, app } or { mods, key, command }. A shell action
-// ({ mods, key, shell }: the start menu's key, until it went with the
-// taskbar, 16.12.) is read as nothing.
+// ({ mods, key, shell }, a key of the removed start menu) is read as nothing.
 function normalizeEntry(item) {
     if (!item || typeof item !== "object" || !Array.isArray(item.mods)) return null
     const mods = modifiers.map(mod => mod.name).filter(name => item.mods.map(mod => String(mod).toUpperCase()).indexOf(name) >= 0)

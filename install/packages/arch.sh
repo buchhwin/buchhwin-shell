@@ -15,7 +15,7 @@ core=(hyprland quickshell xdg-desktop-portal-hyprland)
 
 packages=(
   # the terminal, the shell the completion is for (shell-completion/), and
-  # fastfetch, whose logo the start menu and the lock screen show
+  # fastfetch, whose logo the lock screen shows
   alacritty zsh fastfetch
   # the backends the shell drives; pw-metadata is in pipewire, pw-record (the
   # level meter in Settings > Audio) in pipewire-audio, which also carries
@@ -47,7 +47,7 @@ packages=(
   network-manager-applet plasma-nm
   # WebP wallpapers (the picker offers them; Qt reads them through this),
   # the Notification portal the session's portals.conf names (gtk), and the
-  # user directories the wallpaper folder and the start menu's places use
+  # user directories the wallpaper folder uses
   qt6-imageformats xdg-desktop-portal-gtk xdg-user-dirs
   # checkupdates: the update check (scripts/updates-check.sh); it syncs its
   # copy of the database through fakeroot and stops without it, which

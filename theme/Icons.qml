@@ -17,11 +17,11 @@ Singleton {
     readonly property string copy: "󰅌"
     readonly property string search: "󰍉"
     // Outlined, as the power glyph beside it in every footer and header is
-    // (the start menu's, the control center's): a filled cog and padlock
+    // (the control center's): a filled cog and padlock
     // next to a thin power ring were three weights in one row.
     readonly property string settings: "󰢻"
     // Settings as an app, not as a button: the filled cog on its accent tile
-    // on the dock and in the start menu, where it stands among app icons.
+    // on the dock, where it stands among app icons.
     readonly property string settingsApp: "󰒓"
     readonly property string location: "󰍎"
     readonly property string folder: "󰉋"
@@ -71,7 +71,7 @@ Singleton {
     // active-window widget's glyph is data (the window that is open) and
     // stays with the registry.
     readonly property string window: "󰖲"
-    // The launcher's own: its "All" category, and the dock's start button.
+    // The launcher's own: its "All" category.
     readonly property string apps: "󰀻"
     // A computer, as a Bluetooth device that is one.
     readonly property string computer: "\u{f07c0}"
@@ -98,8 +98,7 @@ Singleton {
     readonly property string send: "\u{f048a}"
     readonly property string stop: "\u{f04db}"
     // Joining a meeting: the event list, the clock's hint, the notch. A
-    // camera with a person - the plain camera is the videos' (Default apps,
-    // the start menu's folders).
+    // camera with a person - the plain camera is the videos' (Default apps).
     readonly property string join: "\u{f0919}"
 
     // Modes and states with a switch of their own. One meaning, one glyph -
@@ -120,8 +119,8 @@ Singleton {
     readonly property string autostart: "\u{f14de}"
 
     // Leaving the session, and what is locked: the power menu, the lock
-    // screen's buttons, the launcher's commands and the start menu drew these
-    // five each on their own. `lock` is also the padlock on a secured network
+    // screen's buttons and the launcher's commands drew these five each on
+    // their own. `lock` is also the padlock on a secured network
     // or an encrypted drive - the same thing, shut. Outlined like `settings`
     // and `poweroff`, the line glyph they sit beside; `unlock` is its open
     // twin (a phone to unlock).

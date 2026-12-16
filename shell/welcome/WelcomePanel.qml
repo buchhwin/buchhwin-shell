@@ -330,7 +330,7 @@ ShellPanel {
                 visible: !root.last
                 onClicked: root.requestClose()
             }
-            // Forward after the word, as the start menu's links have it; Done
+            // Forward after the word; Done
             // keeps its check in front.
             ShellButton {
                 id: nextButton

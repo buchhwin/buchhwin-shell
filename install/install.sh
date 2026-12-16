@@ -79,7 +79,7 @@ fastfetch_source="$config_home/buchhwin-dwl/fastfetch.jsonc"
 fastfetch_target="$config_home/buchhwin-shell/fastfetch.jsonc"
 # What a machine without a dwl configuration gets. Shipped rather than copied,
 # so a fresh install has the greeting the session was designed around instead
-# of Fastfetch's own defaults: the start menu and the lock screen read its logo.
+# of Fastfetch's own defaults: the lock screen reads its logo.
 fastfetch_default="$link_dir/config/fastfetch.jsonc"
 
 if ! $apply; then

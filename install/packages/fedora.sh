@@ -16,7 +16,7 @@ core=(hyprland quickshell)
 
 packages=(
   # the terminal, the shell the completion is for (shell-completion/), and
-  # fastfetch, whose logo the start menu and the lock screen show
+  # fastfetch, whose logo the lock screen shows
   alacritty zsh fastfetch
   # the backends the shell drives
   brightnessctl wireplumber pipewire-utils playerctl NetworkManager
@@ -35,7 +35,7 @@ packages=(
   network-manager-applet plasma-nm
   # WebP wallpapers (the picker offers them; Qt reads them through this),
   # the Notification portal the session's portals.conf names (gtk), and the
-  # user directories the wallpaper folder and the start menu's places use
+  # user directories the wallpaper folder uses
   qt6-qtimageformats xdg-desktop-portal-gtk xdg-user-dirs
   # setpriv: the shell's long-running helpers die with it (--pdeathsig).
   # util-linux requires util-linux-core, so setpriv is there whichever of the

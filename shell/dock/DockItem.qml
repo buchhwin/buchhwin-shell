@@ -195,7 +195,7 @@ Item {
             const delta = along(event) - startAlong
             // A pull away from the edge starts a drag from where it was
             // pressed, inside the icon: counted from the icon's own edge,
-            // a straight pull off a taskbar left the body (a leave, and Qt
+            // a straight pull off a dock at the edge left the body (a leave, and Qt
             // cancels) before it ever started.
             if (!moved && !Logic.dragStarts(delta, Math.max(0, away(event) - startAway), Metrics.dragThreshold)) return
             if (!moved) {

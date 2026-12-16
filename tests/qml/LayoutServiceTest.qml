@@ -25,7 +25,6 @@ ShellRoot {
     id: root
     property int waits: 0
     property int tries: 0
-    property int dockRectSignals: 0
     // What each LayoutService surface announced, by name.
     property var heard: ({})
     property var settingPaths: []
@@ -44,7 +43,6 @@ ShellRoot {
 
     Connections {
         target: LayoutService
-        function onDockItemRectsChanged() { root.dockRectSignals += 1 }
         function onNotchLayoutChanged() { root.hear("notch") }
         function onDockLayoutChanged() { root.hear("dock") }
         function onLockLayoutChanged() { root.hear("lock") }
@@ -178,19 +176,6 @@ ShellRoot {
         id: placementReports
         interval: 50
         onTriggered: {
-            // The dock's items report where they are (Pill.reportRects) for
-            // the panels a key opens out of them.
-            root.dockRectSignals = 0
-            const apps = { x: 0, y: 1040, width: 40, height: 40 }
-            LayoutService.reportDockItemRect("screen-a", "apps", apps)
-            T.eq([root.dockRectSignals, LayoutService.dockItemRect("screen-a", "apps")], [1, apps], "a dock item's place is kept")
-            LayoutService.reportDockItemRect("screen-a", "apps", { x: 0, y: 1040, width: 40, height: 40 })
-            T.eq(root.dockRectSignals, 1, "the same place again announces nothing")
-            T.eq(LayoutService.dockItemRect("screen-b", "apps"), null, "by screen")
-            LayoutService.reportDockItemRect("screen-a", "apps", null)
-            T.eq([root.dockRectSignals, LayoutService.dockItemRect("screen-a", "apps")], [2, null], "null takes it away")
-            LayoutService.reportDockItemRect("screen-a", "clock", null)
-            T.eq(root.dockRectSignals, 2, "and taking away what is not there announces nothing")
             T.eq(["org.example.App", "Citrix_subscribed_XenApp 7.x.RDS-Sample $S101-255", "@files", "bad/id", "-x", "", "@nothing"]
                      .map(id => LayoutService.dockPinnable(id)),
                  [true, true, true, false, false, false, false], "which ids the dock would take as a pin")

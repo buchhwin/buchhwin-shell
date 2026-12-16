@@ -416,9 +416,8 @@ Singleton {
         if (pending && (panelId === undefined || pending.panel === panelId)) pending = null
         if (panelId === undefined || active === panelId) {
             const returnTo = panelId !== undefined && args ? args.returnTo : null
-            // The panel underneath may have gone meanwhile (the start menu
-            // unloaded with the dock while a pairing dialog was over it):
-            // then there is nothing to hand back to.
+            // The panel underneath may have gone meanwhile: then there is
+            // nothing to hand back to.
             const back = returnTo && canOpen(returnTo.panel) ? returnTo : null
             active = ""
             args = {}

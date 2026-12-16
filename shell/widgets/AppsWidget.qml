@@ -171,7 +171,7 @@ Item {
                         : { x: offset, y: height - slot, width: slot, height: slot }
     }
     // Outside the widget, in the room the dock's surface keeps for it, and
-    // kept on that surface (a taskbar's first app is at the screen's edge).
+    // kept on that surface (a side dock's first app is at the screen's edge).
     // While a pinned app is pulled off the dock it says what letting go does.
     DockLabel {
         z: 2

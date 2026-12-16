@@ -25,8 +25,8 @@ expected_targets=(welcome emoji launcher controlCenter notifications powerMenu s
 # Qt's SVG reader cannot parse (qt.svg; btop's, once the launcher opens), and
 # Qt 6.12's text-input plugin (Arch) noting that a field gave up a focus no
 # surface had any more, or that one surface's field asked for the text input
-# while another surface still held it - the start menu's search field handing
-# over to the dock's menu and the welcome tour does that. Only
+# while another surface still held it - a search field handing over to the
+# dock's menu and the welcome tour does that. Only
 # those two messages, not the category.
 known_warnings='quickshell\.desktopentry|Could not register notification server|Registration will be attempted again|channelVolumes and channelMap are not the same size|QSettings::value: Empty key passed|playerctld|qt\.qml\.propertyCache\.append|qt\.svg: |QWaylandTextInputv3::disableSurface.*but 0x0 is focused|QWaylandTextInputv3::(enable|disable)Surface.*Trying to (enable|disable) 0x[0-9a-f]+ but 0x[0-9a-f]+ (has focus|is focused)'
 # A nested shell never asks for the notification name (BUCHHWIN_NESTED=1,
@@ -612,7 +612,7 @@ fi
 
 # The dock (nested only, IPC only). It is not built while it is off - its
 # Variants model is empty - and the sandbox has it off, so a TypeError, a
-# binding loop or an "Unable to assign" in Dock, DockZone, a dock Pill, the
+# binding loop or an "Unable to assign" in Dock, its apps Pill, the
 # apps or the dock's menu never reached the log read below, while the user
 # runs the dock. After the pointer steps, so a dock never sits under their
 # click outside. Nothing in it is clicked, and the dock is off again at the

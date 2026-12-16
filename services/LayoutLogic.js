@@ -889,10 +889,9 @@ function lockTypes(lock) { return tileTypes(LOCK, lock) }
 // ---- the dock ---------------------------------------------------------------
 // The dock (shell/dock/Dock.qml) on the bar's zone -> pill -> item shape, plus
 // its pinned apps. Outside the desktop like the notch - one dock in use - and
-// kept in a profile's state. Since the taskbar went (16.12.) it holds the
-// apps alone: one pill in the middle, whatever zones a layout stored (the
-// Taskbar preset's start button, status, notifications and clock are left
-// out as it is read).
+// kept in a profile's state. It holds the apps alone: one pill in the
+// middle, whatever zones a layout stored (anything else in them is left out
+// as it is read).
 //
 // A pin is a desktop entry id, or one of the session's defaults, which the
 // dock resolves when it draws: @files, @terminal, @browser (Settings >

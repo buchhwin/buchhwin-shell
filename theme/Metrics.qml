@@ -628,10 +628,9 @@ Singleton {
     readonly property real dockIconFill: 0.78
     readonly property real dockGlyphFill: 0.6
     // Widgets on the dock: drawn in proportion to its thickness (this much of
-    // it), never above the ceiling; the gap between two zones in fit.
+    // it), never above the ceiling.
     readonly property real dockWidgetFill: 0.62
     readonly property real dockWidgetScaleMax: 1.3
-    readonly property int dockZoneGap: 12
     // How near a window may come before it counts as touching the dock.
     // A floating dock's distance from the screen edge.
     readonly property int dockMargin: 8
@@ -639,10 +638,10 @@ Singleton {
     // The app menu.
     readonly property int dockMenuWidth: 300
     readonly property int dockMenuWindows: 6
-    // A panel out of the dock (an app's menu, a pill's popup, the start
-    // menu) stands this far off the dock's body: as far as a panel keeps
-    // from the screen's side, so a menu out of a taskbar's first button has
-    // the same gap below it as beside it (DockLogic.panelAnchor).
+    // A panel out of the dock (an app's menu, a pill's popup) stands this
+    // far off the dock's body: as far as a panel keeps from the screen's
+    // side, so a menu out of the dock's first app has the same gap below it
+    // as beside it (DockLogic.panelAnchor).
     readonly property int dockPanelGap: screenMargin
     // A pinned app pulled this many icon sizes off the dock is unpinned when
     // it is let go.

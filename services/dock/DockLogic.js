@@ -416,12 +416,10 @@ function workspaceLabel(id, name, monitor, order) {
 // ---- panels out of the dock -------------------------------------------------------
 // Where a panel opened from a place on the dock stands (`rect`, on the
 // screen): above it on a bottom dock, beside it on a side one, centred on it
-// along the edge. A pill's click, an app's menu and the start menu opened
-// without a click all come out of the dock this way. `gap` is measured from
-// the dock's `body` (its drawn base, on the screen) when it is given - an
-// item sits inside the body, and a gap measured from the item was used up
-// inside a taskbar, which left the start menu flush on it - else from the
-// item itself.
+// along the edge. A pill's click and an app's menu come out of the dock this
+// way. `gap` is measured from the dock's `body` (its drawn base, on the
+// screen) when it is given - an item sits inside the body, and a gap
+// measured from the item was used up inside it - else from the item itself.
 function panelAnchor(edge, rect, gap, body) {
     if (!validRect(rect)) return {}
     const space = Math.max(0, Number(gap) || 0)
@@ -615,55 +613,6 @@ function keysAfterPanel(active, withMenu, escaped) {
     return { keep: !panel.length, withMenu: false }
 }
 
-// Where the keys can go on the dock: its apps (0 .. count - 1) and the items
-// beside them that open something - the start button, and on a taskbar its
-// status, notifications and clock -: the ones before the apps at -1, -2 ...
-// (-1 the nearest), the ones after them at count, count + 1 ... `before` and
-// `after` are how many there are of each.
-function keyRange(count, before, after) {
-    const n = Math.max(0, Math.round(count || 0))
-    const b = Math.max(0, Math.round(before || 0))
-    const a = Math.max(0, Math.round(after || 0))
-    if (n + a > 0) return { low: -b, high: n + a - 1 }
-    return { low: -b, high: b > 0 ? -1 : 0 }
-}
-// What is at a place of the keys: { kind: "app", index }, { kind: "item",
-// type }, or null for nothing. `before` and `after` are the items' types,
-// each list in order along the dock (keySides).
-function keyStop(index, count, before, after) {
-    const n = Math.max(0, Math.round(count || 0))
-    const b = Array.prototype.slice.call(before || [])
-    const a = Array.prototype.slice.call(after || [])
-    const at = Math.round(Number(index) || 0)
-    if (at < 0) return at >= -b.length ? { kind: "item", type: b[b.length + at] } : null
-    if (at < n) return { kind: "app", index: at }
-    return at - n < a.length ? { kind: "item", type: a[at - n] } : null
-}
-// The items beside the apps that the keys reach, before and after them
-// along the dock. `items`: [{ type, rect }], where the dock's pills reported
-// them (LayoutService.dockItemRect - only a shown item has a place); `apps`:
-// the apps' place (null: no apps here, everything is before them); `opens`:
-// whether a click on a type opens something. The apps themselves are not
-// one of them.
-function keySides(items, apps, vertical, opens) {
-    const along = rect => vertical ? rect.y : rect.x
-    const list = Array.prototype.slice.call(items || [])
-        .filter(item => item && item.type !== "apps" && validRect(item.rect) && (typeof opens !== "function" || opens(item.type)))
-        .sort((a, b) => along(a.rect) - along(b.rect))
-    const split = validRect(apps) ? along(apps) : Infinity
-    return { before: list.filter(item => along(item.rect) < split).map(item => item.type),
-             after: list.filter(item => along(item.rect) >= split).map(item => item.type) }
-}
-// Every type of item on a dock layout (LayoutService.dockLayout), once each.
-function layoutTypes(layout) {
-    const types = []
-    for (const zone of ["left", "center", "right"])
-        for (const pill of (layout && layout[zone]) || [])
-            for (const item of (pill && pill.items) || [])
-                if (item && item.type && types.indexOf(item.type) < 0) types.push(item.type)
-    return types
-}
-
 // ---- geometry ------------------------------------------------------------------
 function vertical(edge) { return edge === "left" || edge === "right" }
 
@@ -671,7 +620,7 @@ function vertical(edge) { return edge === "left" || edge === "right" }
 // less the gap Hyprland puts between a window and a reserved area anyway -
 // its `gaps_out`, the mode's "Gap to screen edge" in Settings > Appearance,
 // not a fixed 12: with the laptop mode's 8 every window's bottom ran 4 px
-// under a taskbar. The windows then end the margin away from the body
+// under a dock at the edge. The windows then end the margin away from the body
 // whatever the gap; a gap wider than all of it leaves them further off,
 // as a zone cannot be less than nothing.
 function reserveZone(margin, across, gapsOut) {
@@ -702,26 +651,6 @@ function layout(count, icon, gap, pad, sep, sepRoom) {
         at += icon + (index < count - 1 ? gap : 0)
     }
     return { offsets: offsets, length: (count > 0 ? at : 0) + pad }
-}
-
-// The room the apps have along the body: the body at its longest (`room`,
-// the edge less the margins) less its padding, every other zone, the gaps
-// between the zones that hold something, and whatever else shares a zone
-// with the apps. `zones`: [{ apps, length (a zone without the apps), beside
-// (in the apps' zone: the rest of that zone) }]. -1 when no zone holds them.
-// Measured without the apps themselves, which are fitted into it.
-function appsRoom(room, pad, gap, zones) {
-    const list = Array.prototype.slice.call(zones || [])
-    const at = list.findIndex(zone => zone && zone.apps === true)
-    if (at < 0) return -1
-    let used = 0
-    let taken = 0
-    list.forEach((zone, index) => {
-        const length = index === at ? Math.max(0, Number(zone.beside) || 0) : Math.max(0, Number(zone && zone.length) || 0)
-        if (index === at || length > 0) used += 1
-        taken += length
-    })
-    return Math.max(0, room - 2 * pad - taken - Math.max(0, used - 1) * gap)
 }
 
 // ---- the surface's length --------------------------------------------------------
@@ -910,7 +839,8 @@ function dragStarts(along, out, threshold) {
 // surface (its headroom above a bottom dock, 36 px at the defaults). A pull
 // that leaves the surface is a pointer leave, and Qt cancels the drag there -
 // so the unpin distance is never more than that room, or it could not be
-// reached (16.10., nested: a straight pull off the taskbar never unpinned).
+// reached (16.10., nested: a straight pull off a dock at the edge never
+// unpinned).
 function unpinDistance(slot, reach, room) {
     const far = Math.max(0, Number(slot) || 0) * Math.max(0, Number(reach) || 0)
     const near = Number(room)
@@ -980,36 +910,4 @@ function labelInRow(state, count) {
     const s = state || {}
     const index = s.index === undefined || s.index === null ? -1 : s.index
     return index < Math.max(0, Math.round(Number(count) || 0)) ? null : { index: -1, shown: false, timer: "stop" }
-}
-
-// ---- zones --------------------------------------------------------------------
-// The pills of a zone that show something, counted by their own condition
-// (`hasContent`), never by `visible`: a hidden dock hides its content, every
-// pill under it then reads invisible (testing.md pitfall 89), and a zone that
-// counted those shrank the hidden dock's body - its reveal strip and its
-// intellihide rect - to its padding.
-function shownFlags(pills) {
-    return Array.prototype.slice.call(pills || []).map(pill => pill !== null && pill !== undefined && pill.hasContent === true)
-}
-function shownCount(pills) {
-    return shownFlags(pills).filter(Boolean).length
-}
-
-// The zones' length together, one after the other with a gap between the
-// ones that hold something.
-function zonesLength(lengths, gap) {
-    const used = Array.prototype.slice.call(lengths || []).filter(length => length > 0)
-    return used.reduce((sum, length) => sum + length, 0) + Math.max(0, used.length - 1) * gap
-}
-
-// Where each of the three zones starts along the body: one after the other
-// from the padding.
-function zoneStarts(lengths, pad, gap) {
-    const starts = []
-    let at = pad
-    for (const length of Array.prototype.slice.call(lengths || [0, 0, 0])) {
-        starts.push(at)
-        if (length > 0) at += length + gap
-    }
-    return starts
 }

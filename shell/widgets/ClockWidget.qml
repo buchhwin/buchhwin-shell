@@ -19,8 +19,7 @@ Item {
     property bool inGroup: false
     // The surface runs down the screen (a bar on the left or right edge).
     // "18:52" is wider than such a strip, so the hours go above the minutes -
-    // which is what a clock on a vertical taskbar has always done, and it
-    // needs neither a rotation nor a wider bar.
+    // which needs neither a rotation nor a wider bar.
     property bool vertical: false
     readonly property bool stacked: vertical && inGroup
     // The surface decides the ink: the notch is black in both themes, so a

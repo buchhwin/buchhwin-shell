@@ -2,8 +2,7 @@
 
 // ~/.config/user-dirs.dirs, written by xdg-user-dirs-update in shell syntax:
 //   XDG_PICTURES_DIR="$HOME/Bilder"
-// The wallpaper's default folder and the start menu's places read it. Unit
-// tested (WallpaperTest, StartMenuTest).
+// The wallpaper's default folder reads it. Unit tested (WallpaperTest).
 
 // The directory one key names (PICTURES, DOWNLOAD, DOCUMENTS …), "" when the
 // file does not say. Only the $HOME form and absolute paths are taken;

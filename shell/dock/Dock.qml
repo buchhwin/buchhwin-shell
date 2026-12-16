@@ -9,16 +9,11 @@ import qs.services
 import qs.shell.components
 import qs.shell.bar
 import "../../services/dock/DockLogic.js" as Logic
-import "../../services/bar/BarLogic.js" as BarLogic
-import "../../services/model/KeyedLogic.js" as Keyed
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
 // The dock: a second bar of its own beside the notch, off until Settings >
-// Dock or Super+Shift+D switch it on. Its zones hold pills
-// (LayoutService.dockLayout): the apps (shell/widgets/AppsWidget.qml), a
-// start button, and any widget the band can carry - the profile's stored
-// list, read and not arranged (until round 26 the layout editor arranged
-// them). Since the taskbar went (16.12.) it holds the apps alone.
+// Dock or Super+Shift+D switch it on. It holds one pill: the apps
+// (shell/widgets/AppsWidget.qml), the profile's pins and what runs.
 //
 // One surface per screen, as thick as the settings make it. A side dock
 // runs along the whole edge; a bottom dock is only as
@@ -189,8 +184,8 @@ Scope {
             // keeps it while it is up: the pointer on the strip is off the
             // dock's own surface.
             readonly property bool previewHere: DockService.previewShown && DockService.previewScreen === screenName
-            // A panel a widget on this dock opened (its clock's calendar, the
-            // start menu from the start button) keeps the dock while it is open.
+            // A panel out of this dock (an app's menu) keeps the dock while it
+            // is open.
             readonly property bool panelFromHere: PanelService.active.length > 0 && PanelService.args && PanelService.args.fromDock === true
                 && PanelService.screenName === screenName
             property bool shown: false
@@ -253,13 +248,13 @@ Scope {
             readonly property bool contentShown: active && (shown || progress > 0)
 
             // ---- the body ---------------------------------------------------------------
-            // Along the edge: as long as the zones. Across: the margin from the
-            // edge, then the body. The zones' lengths and where each starts along
-            // the body: one after the other.
-            function zoneLength(zone) { return zone.visibleCount > 0 ? (vertical ? zone.implicitHeight : zone.implicitWidth) : 0 }
-            readonly property var lengths: [zoneLength(leftZone), zoneLength(centerZone), zoneLength(rightZone)]
-            readonly property real contentLength: Logic.zonesLength(lengths, Metrics.dockZoneGap)
-            readonly property var starts: Logic.zoneStarts(lengths, Metrics.dockPadding, Metrics.dockZoneGap)
+            // Along the edge: as long as the apps' pill - by its own condition,
+            // never `visible`: under a hidden dock it reads invisible (pitfall
+            // 89), and the hidden dock's body, its reveal strip and its
+            // intellihide rect, would shrink to the padding. Across: the margin
+            // from the edge, then the body.
+            readonly property var appsPillData: ({ id: "dock-apps", items: [{ type: "apps", display: "full", options: {} }] })
+            readonly property real contentLength: !appsPill.hasContent ? 0 : vertical ? appsPill.implicitHeight : appsPill.implicitWidth
             readonly property real bodyLength: Math.min(edgeLength - DockService.margin * 2, contentLength + Metrics.dockPadding * 2)
             readonly property real bodyStart: Math.round((length - bodyLength) / 2)
             readonly property real bodyAcross: edge === "bottom" ? thickness - DockService.margin - across
@@ -301,14 +296,10 @@ Scope {
             }
 
             // The room the apps have along the body, measured without them
-            // (DockLogic.appsRoom): the apps widget fits its icons into it, so a
-            // long row of apps gets smaller icons rather than running off the
-            // body, or under the zone beside it.
-            function zoneRoom(zone) {
-                return zone.holdsApps ? { apps: true, beside: zone.lengthBesideApps } : { apps: false, length: zoneLength(zone) }
-            }
-            readonly property real appsRoom: Logic.appsRoom(Math.max(0, edgeLength - DockService.margin * 2), Metrics.dockPadding,
-                                                            Metrics.dockZoneGap, [zoneRoom(leftZone), zoneRoom(centerZone), zoneRoom(rightZone)])
+            // (the pill's own padding): the apps widget fits its icons into it,
+            // so a long row of apps gets smaller icons rather than running off
+            // the body.
+            readonly property real appsRoom: Math.max(0, edgeLength - DockService.margin * 2 - 2 * Metrics.dockPadding - appsPill.lengthBesideApps)
             onAppsRoomChanged: if (!leaving) DockService.reportAppsRoom(screenName, appsRoom)
 
             // ---- what the service hears -----------------------------------------------
@@ -518,45 +509,23 @@ Scope {
                     border.color: Colors.dockBorder
                 }
 
-                // The three zones, placed along the body (`starts`), centred across it.
-                DockZone {
-                    id: leftZone
-                    zone: "left"; dock: window; darkInk: content.atEdge
-                    x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + window.starts[0]
-                    y: window.vertical ? window.body.y + window.starts[0] : window.body.y + (window.across - height) / 2
-                }
-                DockZone {
-                    id: centerZone
-                    zone: "center"; dock: window; darkInk: content.atEdge
-                    x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + window.starts[1]
-                    y: window.vertical ? window.body.y + window.starts[1] : window.body.y + (window.across - height) / 2
-                }
-                DockZone {
-                    id: rightZone
-                    zone: "right"; dock: window; darkInk: content.atEdge
-                    x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + window.starts[2]
-                    y: window.vertical ? window.body.y + window.starts[2] : window.body.y + (window.across - height) / 2
-                }
-
-                // The keys' ring on an item beside the apps - a taskbar's status,
-                // notifications, clock -, where the item's pill reported it is
-                // (it maps to this content, without the slide). The apps and the
-                // start button draw their own.
-                Item {
-                    id: keyRing
-                    readonly property var rect: window.keyboard && DockService.keyItemType.length > 0 && DockService.keyItemType !== "start"
-                        ? LayoutService.dockItemRect(window.screenName, DockService.keyItemType) : null
-                    // Inset across the dock as a pill's highlight is.
-                    readonly property real inset: Metrics.barHighlightInset * window.widgetScale
-                    visible: rect !== null
-                    x: !rect ? 0 : rect.x - window.origin.x + (window.vertical ? inset : 0)
-                    y: !rect ? 0 : rect.y - window.origin.y + (window.vertical ? 0 : inset)
-                    width: !rect ? 0 : Math.max(0, rect.width - (window.vertical ? inset * 2 : 0))
-                    height: !rect ? 0 : Math.max(0, rect.height - (window.vertical ? 0 : inset * 2))
-                    FocusRing {
-                        active: keyRing.visible
-                        controlRadius: BarLogic.highlightRadius(0, keyRing.inset, window.vertical ? keyRing.width : keyRing.height, false)
-                    }
+                // The apps' pill, from the body's padding along it, centred across it.
+                Pill {
+                    id: appsPill
+                    pill: window.appsPillData
+                    screenName: window.screenName
+                    scaleFactor: window.widgetScale
+                    flat: true
+                    barRadius: 0
+                    vertical: window.vertical
+                    barThickness: window.across
+                    reportOrigin: ({ x: window.origin.x, y: window.origin.y })
+                    reportFrame: window.frame
+                    surface: "dock"
+                    dockEdge: window.edge
+                    darkInk: content.atEdge
+                    x: window.vertical ? window.body.x + (window.across - width) / 2 : window.body.x + Metrics.dockPadding
+                    y: window.vertical ? window.body.y + Metrics.dockPadding : window.body.y + (window.across - height) / 2
                 }
 
                 // The keys, while the key gave them to this dock.
@@ -568,22 +537,17 @@ Scope {
             }
 
             onKeyboardChanged: if (keyboard) keys.forceActiveFocus()
-            // The keys walk the apps and the items beside them that open
-            // something (DockService.keyStop): the start button, and on a taskbar
-            // its status, notifications and clock. Enter on an item opens what
-            // its click opens.
+            // The keys walk the apps.
             function key(event) {
                 const back = vertical ? Qt.Key_Up : Qt.Key_Left
                 const on = vertical ? Qt.Key_Down : Qt.Key_Right
-                const stop = DockService.keyStop
-                const app = stop !== null && stop.kind === "app" ? DockService.keyItems[stop.index] : null
+                const app = DockService.keyItems[DockService.keyIndex] || null
                 const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                 event.accepted = true
                 if (event.key === back) DockService.moveKey(-1)
                 else if (event.key === on) DockService.moveKey(1)
                 else if (event.key === Qt.Key_Home) DockService.keyHome()
                 else if (event.key === Qt.Key_End) DockService.keyEnd()
-                else if (enter && stop !== null && stop.kind === "item") DockService.openItem(screenName, stop.type)
                 else if (enter && app)
                     (event.modifiers & Qt.ShiftModifier) ? DockService.newWindow(app.key) : DockService.activate(app.key, screenName)
                 else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && app)

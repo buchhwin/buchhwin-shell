@@ -68,12 +68,6 @@ ShellRoot {
              "span, margin and the active click are no dock options")
         T.eq(D.optionValue("iconSize", "48"), 48, "the icon size still is")
 
-        // ---- zones along the dock ------------------------------------------------------------
-        T.eq(D.zonesLength([100, 0, 50], 12), 162, "the zones' length: what they hold and one gap between them")
-        T.eq(D.zonesLength([0, 0, 0], 12), 0, "nothing")
-        T.eq(D.zoneStarts([100, 0, 50], 6, 12), [6, 118, 118], "one after the other, an empty one takes no room")
-        T.eq(D.zoneStarts([0, 80, 0], 6, 12), [6, 6, 98], "the apps alone: at the padding")
-
         // ---- defaults and starting ---------------------------------------------------------------
         const categories = [{ id: "terminal", current: "Alacritty.desktop" }, { id: "browser", current: "brave-browser.desktop" }]
         T.eq([D.pinCategory("@terminal"), D.pinCategory("@files"), D.pinCategory("@settings"), D.pinCategory("kitty")],

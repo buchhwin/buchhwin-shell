@@ -84,8 +84,7 @@ Singleton {
     Timer { id: entriesSettle; interval: 50; onTriggered: root.takeEntries() }
 
     // What counts as an app: every entry that does not ask to be left out of
-    // menus. The launcher's results and categories and the start menu's lists
-    // all start here. Read it under a panel's `shown`.
+    // menus. The launcher's results and categories start here. Read it under a panel's `shown`.
     function visibleApps() {
         // `app.id` too: an entry removed by a scan is gone before the copy
         // is retaken, and what is left of it has no id.
@@ -284,8 +283,8 @@ Singleton {
     // for their own icons now (only the rows a list draws), and a while after
     // the entries have settled the names nobody asked yet are looked up one
     // per tick, never while a panel is open, so each lookup lands where
-    // nobody waits for a frame. The start menu, the dock, the switcher and
-    // Settings read the same cache.
+    // nobody waits for a frame. The dock, the switcher and Settings read
+    // the same cache.
     property var iconsAsked: ({})
     property var iconQueue: []
     function queueIcons() {
