@@ -44,9 +44,8 @@ Scope {
 
     // The arrangement above the login block, read straight from the layout
     // file. **Read, never written.** LayoutService is the shell's, and loading
-    // it here would bring its migration and its one-shot adoptions into a
-    // second process that can run at the same time as the first - two
-    // writers on one file, for a surface that only ever displays.
+    // it here would bring its writes into a second process that can run at
+    // the same time as the first - two writers on one file, for a surface that only ever displays.
     // A FileView and the pure sanitizer are the whole of what is needed.
     property var lockItems: LayoutLogic.lockItems(LayoutLogic.defaultLock())
     FileView {

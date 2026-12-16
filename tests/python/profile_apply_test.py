@@ -228,21 +228,6 @@ with tempfile.TemporaryDirectory() as temp:
     nothing = module.daily_backup({"settings.json": "  ", "layout.json": 3}, base / "daily-none", morning)
     check(nothing == (None, [], False) and not (base / "daily-none").exists(), "empty texts create nothing")
 
-    # The layout before its modes went (LayoutService.backupBeforeV4): kept once
-    # beside the day's backup, never written over, and not counted as it.
-    once = base / "daily-once"
-    target, written, kept = module.daily_backup({"layout.before-r20.json": '{"configVersion": 3}\n'}, once, morning)
-    check(target == once / "backup-2026-10-15" and written == ["layout.before-r20.json"] and not kept,
-          "the layout before round 20 is kept in the day's directory: %r %r" % (target, written))
-    check(mode(target) == 0o700 and mode(target / "layout.before-r20.json") == 0o600, "and is the user's alone")
-    target, written, kept = module.daily_backup({"settings.json": "{}\n", "layout.json": "{}\n"}, once, morning)
-    check(sorted(written) == ["layout.json", "settings.json"] and not kept,
-          "the first switch of that day still keeps its own backup beside it: %r" % written)
-    again, written, kept = module.daily_backup({"layout.before-r20.json": '{"configVersion": 4}\n'}, once, morning)
-    check(written == [] and kept, "a second copy of that name writes nothing")
-    check((once / "backup-2026-10-15" / "layout.before-r20.json").read_text(encoding="utf-8") == '{"configVersion": 3}\n',
-          "and the first stays as it was")
-
     def run_stdin(text, *argv):
         out = io.StringIO()
         previous = sys.stdin

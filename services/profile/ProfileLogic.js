@@ -9,7 +9,7 @@
 // round 20 a profile held five **modes** - minimal, work, gaming, laptop and
 // docked - each a desktop of its own with its own appearance, and the shell
 // switched between two of them by itself. The user found that more than they
-// ever used, and a profile is one desktop again (config/migrations/v3_to_v4.js).
+// ever used, and a profile is one desktop again (layout v4).
 
 // ---- cycling ---------------------------------------------------------------
 

@@ -4,7 +4,6 @@
 .import "lock/LockCatalogue.js" as LockCatalogue
 .import "profile/ProfileLogic.js" as Profile
 .import "notch/NotchLogic.js" as NotchLogic
-.import "power/PowerSourceLogic.js" as PowerSourceLogic
 .import "settings/RemovedLogic.js" as Removed
 
 // Pure layout operations shared by LayoutService and the unit tests.
@@ -77,10 +76,9 @@ function knownType(item) {
 // A **profile** holds the control center's tiles and the dashboard's cards -
 // its desktop, at the top of the profile beside its label - and everything
 // else set with it in its `state`. Until round 20 it held five modes of a
-// desktop (config/migrations/v3_to_v4.js), until round 26 it said which
-// surface it showed, kept a bar, an arranged launcher and the widgets on the
-// wallpaper (v4_to_v5.js); `ProfileLogic` says which settings a profile
-// keeps.
+// desktop, until round 26 it said which surface it showed, kept a bar, an
+// arranged launcher and the widgets on the wallpaper; `ProfileLogic` says
+// which settings a profile keeps.
 var DEFAULT_PROFILE = "default"
 var DEFAULT_PROFILE_LABEL = "Default"
 // The fields of a profile that are its desktop: what a Reset brings back.
@@ -171,7 +169,7 @@ function sanitizeProfileState(state) {
         // Without the settings the shell no longer has (RemovedLogic): a
         // state kept them for good otherwise, written back as it was read.
         // The notch's own step first: it reads bodyHeight before it goes.
-        settings: Profile.profileSettings(Removed.migrate(NotchLogic.migrate(state.settings)), ""),
+        settings: Profile.profileSettings(Removed.migrate(state.settings), ""),
         notch: state.notch && typeof state.notch === "object" ? sanitizeNotch(state.notch) : null,
         dock: state.dock && typeof state.dock === "object" ? sanitizeDock(state.dock) : null,
         lock: state.lock && typeof state.lock === "object" ? sanitizeLock(state.lock) : null,
@@ -231,15 +229,12 @@ function withState(config, name, state) {
 
 // ---- a state's settings, applied --------------------------------------------
 
-// The settings migrations settings.json goes through when it is read
-// (SettingsService.load), for a settings tree kept anywhere else: a profile's
-// stored state and a shipped profile. A state is a copy of settings.json taken
-// at a switch, and one taken before a migration still has the old form; read
-// without it, the old key was dropped, the new one got its default and the
-// user's choice was gone. Every step passes a tree it has nothing to do with
-// through unchanged.
+// What settings.json goes through when it is read (SettingsService.load), for
+// a settings tree kept anywhere else too: a profile's stored state and a
+// shipped profile - the keys of removed features dropped (RemovedLogic). A
+// tree it has nothing to do with passes through unchanged.
 function migrateSettings(tree) {
-    return NotchLogic.migrate(PowerSourceLogic.migrate(Removed.migrate(tree)))
+    return Removed.migrate(tree)
 }
 
 // A state's or a shipped profile's settings as the leaves a switch writes:
@@ -596,63 +591,6 @@ function withAdopted(config, name) {
     const list = config && Array.isArray(config.adopted) ? config.adopted.slice() : []
     if (list.indexOf(name) < 0) list.push(name)
     return list
-}
-
-// The notch's size step was the machine's until round 22, so no stored
-// profile carries one, and entering a profile fills a missing setting with
-// its default. Once, each stored profile gets the step the session shows
-// now - what every profile looked like until then - and keeps its own from
-// there. A profile that already has one is left alone; one without a stored
-// state keeps what is set when it is entered, as before.
-// The lock clock is as big as its cell since the password went into the
-// notch (LockLogic.clockSize), and its start cell is five rows where it was
-// three. Once, a clock still at the old start size - nobody dragged it - gets
-// the new one, in the lock screen in use and in every stored profile's.
-function growLockClock(config) {
-    const next = JSON.parse(JSON.stringify(config || {}))
-    const grow = surface => {
-        const tiles = surface && Array.isArray(surface.lock) ? surface.lock : []
-        for (const tile of tiles)
-            for (const item of (tile && Array.isArray(tile.items) ? tile.items : []))
-                if (item && item.type === "clock" && item.w === 2 && item.h === 3) item.h = LockCatalogue.size("clock").h
-    }
-    grow(next.lock)
-    const profiles = next.profiles && typeof next.profiles === "object" ? next.profiles : {}
-    for (const name of Object.keys(profiles)) grow(profiles[name] && profiles[name].state ? profiles[name].state.lock : null)
-    next.adopted = withAdopted(next, "lockClockCell")
-    return next
-}
-
-function seedNotchSize(config, size) {
-    return seedProfileKeys(config, { "notch.size": size }, "notchSizePerProfile")
-}
-
-// The same for any setting that moves from the machine to the profiles
-// (round 22): `values` by path, as the session has them now, written into
-// every stored state that lacks them, once (`marker`). dock.screens and
-// notch.screens became a profile's in round 21 (89a7fe7) without it, and the
-// first entry into a profile stored before filled them with "" - every
-// screen - over the user's one-display limit.
-function seedProfileKeys(config, values, marker) {
-    const next = JSON.parse(JSON.stringify(config || {}))
-    const profiles = next.profiles && typeof next.profiles === "object" ? next.profiles : {}
-    const paths = Object.keys(values || {})
-    for (const name of Object.keys(profiles)) {
-        const state = profiles[name] && profiles[name].state
-        if (!state || !state.settings || typeof state.settings !== "object") continue
-        for (const path of paths) {
-            if (values[path] === undefined) continue
-            const parts = path.split(".")
-            let node = state.settings
-            for (let i = 0; i < parts.length - 1; ++i) {
-                if (!node[parts[i]] || typeof node[parts[i]] !== "object") node[parts[i]] = {}
-                node = node[parts[i]]
-            }
-            if (node[parts[parts.length - 1]] === undefined) node[parts[parts.length - 1]] = values[path]
-        }
-    }
-    next.adopted = withAdopted(next, marker)
-    return next
 }
 
 function uniqueId(prefix, taken) {

@@ -115,9 +115,9 @@ DESKTOP = ("quick", "dashboard")
 # (round 20); 1 carried five modes of it. (LayoutLogic.BUILTIN_PROFILE_VERSION)
 PROFILE_VERSION = 2
 # The layout.json version this export reads (config/migrations/Migrations.js
-# CURRENT_VERSION): an older file still carries what the shell migrates away
-# the next time it starts - five modes per profile before v4, the desktop
-# mode, the bar and the launcher's blocks before v5.
+# CURRENT_VERSION): an older file carries five modes per profile before v4,
+# the desktop mode, the bar and the launcher's blocks before v5, and the
+# shell reads it as no layout at all.
 LAYOUT_VERSION = 5
 
 COORDINATE = re.compile(r"[-+]?\d{1,3}\.\d{3,}\s*[,;]\s*[-+]?\d{1,3}\.\d{3,}")
@@ -266,11 +266,11 @@ def main(argv=None):
     if not isinstance(source, dict):
         print(json.dumps({"ok": False, "error": "no profile %r in layout.json" % name}))
         return 1
-    # A layout from an older shell: the shell migrates it the next time it
-    # starts (config/migrations/).
+    # A layout from an older shell: refused (the shell reads it as none,
+    # config/migrations/Migrations.js).
     version = layout.get("configVersion")
     if not isinstance(version, int) or isinstance(version, bool) or version < LAYOUT_VERSION:
-        print(json.dumps({"ok": False, "error": "layout.json is from before v%d: start the shell once to migrate it"
+        print(json.dumps({"ok": False, "error": "layout.json is from before v%d: this shell does not read it"
                                                 % LAYOUT_VERSION}))
         return 1
     # The settings, notch and lock screen in use belong to the active profile;

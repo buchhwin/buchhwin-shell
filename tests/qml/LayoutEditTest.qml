@@ -88,18 +88,18 @@ ShellRoot {
              ["dashboard", "quick"], "nor does a check give it one")
 
         // ---- the settings a switch writes -----------------------------------
-        const migrated = L.migrateSettings({ notch: { expandOnHover: false }, appearance: { animationMode: "reduced" } })
-        T.eq([migrated.notch.hoverMode, migrated.notch.expandOnHover, migrated.appearance.animationMode],
-             ["click", undefined, "reduced"], "a state from before a migration is migrated like settings.json")
+        const migrated = L.migrateSettings({ notch: { hoverMode: "click", swipe: true }, appearance: { animationMode: "reduced" } })
+        T.eq([migrated.notch.hoverMode, migrated.notch.swipe, migrated.appearance.animationMode],
+             ["click", undefined, "reduced"], "a state is read like settings.json: a removed key goes")
         const defaults = { wallpaper: { path: "", folder: "", slideshowFolder: "~/Pictures/Slideshow" },
                            notch: { hoverMode: "hover", openDelay: 120 }, power: { lowBatteryLevel: 10 } }
         const leaves = L.profileLeaves(L.migrateSettings({ wallpaper: { path: "~/Pictures/a.png", slideshowFolder: "/home/u/Pictures/Slideshow" },
-                                                           notch: { expandOnHover: false } }), defaults, "/home/u")
+                                                           notch: { hoverMode: "click" } }), defaults, "/home/u")
         T.eq(leaves["wallpaper.slideshowFolder"], "~/Pictures/Slideshow",
              "a stored home path that is the default once expanded is the default")
         T.eq(leaves["wallpaper.path"], "/home/u/Pictures/a.png", "any other home path is expanded as before")
         T.eq([leaves["wallpaper.folder"], leaves["notch.openDelay"]], ["", 120], "what the state does not name is the default")
-        T.eq(leaves["notch.hoverMode"], "click", "and the migrated value is the state's")
+        T.eq(leaves["notch.hoverMode"], "click", "and the state's value is the state's")
         T.eq(Object.keys(leaves).filter(path => path.indexOf("power.") === 0), [], "a migration's machine settings stay out")
         T.eq(L.profileLeaves({}, defaults, "/home/u")["wallpaper.slideshowFolder"], "~/Pictures/Slideshow",
              "the default folder is not expanded on its way in")

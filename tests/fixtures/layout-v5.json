@@ -1,0 +1,18 @@
+{
+  "configVersion": 5,
+  "activeProfile": "default",
+  "profiles": {
+    "default": {
+      "label": "Default",
+      "quick": { "quick": [{ "id": "quick-1", "items": [{ "type": "wifi", "display": "full", "size": "small", "w": 2, "h": 1, "options": {} }] }] },
+      "dashboard": { "dashboard": [{ "id": "dashboard-1", "items": [{ "type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {} }] }] }
+    }
+  },
+  "notch": {
+    "collapsed": [{ "id": "notch-clock-1", "items": [{ "type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {} }] }],
+    "expanded": [{ "id": "notch-media-1", "items": [{ "type": "media", "display": "full", "size": "small", "w": 2, "h": 2, "options": {} }] }]
+  },
+  "dock": { "pins": ["@files", "@terminal"] },
+  "lock": { "lock": [{ "id": "lock-1", "items": [{ "type": "clock", "display": "full", "size": "small", "w": 2, "h": 2, "options": {} }] }] },
+  "adopted": ["quickSizes", "profileState"]
+}

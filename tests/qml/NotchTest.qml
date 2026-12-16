@@ -270,9 +270,6 @@ ShellRoot {
         T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name) * 32), [28, 32, 38, 46], "the strip scales with them over the Default's 32")
         T.eq([N.sizeName("huge"), N.sizeName(undefined), N.sizeHeight("x"), N.sizeScale("x")], ["default", "default", 32, 1],
              "an unknown step is Default")
-        T.eq([24, 30, 32, 34, 35, 38, 41, 42, 45.6, 60].map(height => N.nearestSize(height)),
-             ["small", "small", "default", "default", "default", "large", "large", "large", "xlarge", "xlarge"],
-             "a height takes the nearest step, the lower one between two")
         T.eq(SettingsService.defaultOf("notch.bodyHeight"), undefined, "no height of its own any more")
         // A notch without stored values draws the theme's body (Island's, a
         // preset until round 26): the settings' defaults are its tokens.
@@ -283,32 +280,6 @@ ShellRoot {
              "and inside their ranges")
         T.eq(N.collapsedRadius(Metrics.notchRadius, N.SIZES["default"]), Metrics.notchRadius,
              "its corners are drawn as they are, at the designed corner scale")
-
-        // A stored height becomes the step nearest to what it drew; radius and
-        // air are taken to the Default's 32 so they draw as before.
-        T.eq(N.migrate({ notch: { bodyHeight: 38, bodyRadius: 14, bodyPadding: 22, size: "default" } }).notch,
-             { bodyRadius: 12, bodyPadding: 19, size: "large" }, "38 is large, its corners and air as drawn")
-        T.eq(N.migrate({ notch: { bodyHeight: 38, bodyRadius: 19, bodyPadding: 18, size: "default" } }).notch,
-             { bodyRadius: 16, bodyPadding: 15, size: "large" }, "a round 38 stays round")
-        T.eq(N.migrate({ notch: { bodyHeight: 32, bodyRadius: 11, bodyPadding: 16, size: "default", shape: "pill" } }).notch,
-             { bodyRadius: 11, bodyPadding: 16, size: "default", shape: "pill" }, "32 is the Default step, nothing else moves")
-        T.eq(N.migrate({ notch: { bodyHeight: 34, size: "default" } }).notch, { size: "default" }, "34 is default")
-        T.eq(N.migrate({ notch: { bodyHeight: 34, bodyRadius: 14, bodyPadding: 22, size: "small" } }).notch,
-             { bodyRadius: 14, bodyPadding: 21, size: "small" }, "a stored step drew its factor: 34 small was 29, now small")
-        T.eq([N.migrate({ notch: { bodyHeight: 32, size: "small" } }).notch.size, N.migrate({ notch: { bodyHeight: 32, size: "large" } }).notch.size,
-              N.migrate({ notch: { bodyHeight: 32, size: "xlarge" } }).notch.size, N.migrate({ notch: { size: "large" } }).notch.size],
-             ["small", "large", "xlarge", "large"], "a stored step keeps its name")
-        T.eq(N.migrate({ notch: { bodyHeight: "x", size: "large" } }).notch, { size: "large" }, "a height that is no number just goes")
-        const migrated = { notch: { bodyHeight: 38 } }
-        N.migrate(migrated)
-        T.eq(migrated.notch.bodyHeight, 38, "the document read is left as it was")
-
-        T.eq(N.migrate({ notch: { expandOnHover: false, reserve: true } }).notch, { reserve: true, hoverMode: "click" },
-             "expandOnHover off becomes click")
-        T.eq(N.migrate({ notch: { expandOnHover: true, hoverMode: "off" } }).notch, { hoverMode: "off" },
-             "an existing hover mode wins, the old key goes")
-        const untouched = { notch: { reserve: true } }
-        T.ok(N.migrate(untouched) === untouched, "nothing to migrate, nothing copied")
 
         // Round 20: an old layout's per-item mode and style are dropped as it is
         // read - the Settings rows are the one source - and other options stay.

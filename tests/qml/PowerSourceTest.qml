@@ -8,31 +8,6 @@ ShellRoot {
         T.eq([P.source(true, true), P.source(true, false), P.source(false, true), P.source(false, false)],
              ["battery", "ac", "ac", "ac"], "battery set only on a laptop battery")
 
-        const legacy = {
-            appearance: { theme: "light" },
-            power: { screenOffMinutes: 15, lockMinutes: 5, suspendMinutes: 0, lockBeforeSleep: false,
-                     lidAction: "screenOff", dimBeforeScreenOff: false, lowBatteryWarning: true, lowBatteryLevel: 15 }
-        }
-        const migrated = P.migrate(legacy)
-        const expectedSource = { profile: "keep", screenOffMinutes: 15, lockMinutes: 5, suspendMinutes: 0,
-                                 dimBeforeScreenOff: false, lidAction: "screenOff" }
-        T.eq(migrated.power, { lockBeforeSleep: false, lowBatteryWarning: true, lowBatteryLevel: 15,
-                               battery: expectedSource, ac: expectedSource }, "old values seed both sources")
-        T.eq(migrated.appearance, { theme: "light" }, "other sections stay")
-        T.eq(legacy.power.screenOffMinutes, 15, "input is not modified")
-        T.ok(migrated.power.battery !== migrated.power.ac, "sources are separate objects")
-        T.ok(P.migrate(migrated) === migrated, "migration runs once")
-
-        const partial = P.migrate({ power: { lidAction: "lock" } })
-        T.eq(partial.power, { battery: { profile: "keep", lidAction: "lock" }, ac: { profile: "keep", lidAction: "lock" } },
-             "missing old values fall back to the defaults later")
-        const unsplit = [{ weather: {} }, { power: {} }, { power: { lowBatteryLevel: 10 } }]
-        T.ok(unsplit.every(tree => P.migrate(tree) === tree),
-             "a file without the old single values is not migrated: its sources keep their defaults, not 'keep'")
-        const already = { power: { ac: { screenOffMinutes: 20 }, screenOffMinutes: 3 } }
-        T.ok(P.migrate(already) === already, "one migrated source is enough")
-        T.eq([P.migrate(null), P.migrate("x"), P.migrate([1])], [null, "x", [1]], "non-objects stay")
-
         // The state carries the choice as well as the source, because a changed
         // choice is the second thing that has to apply a profile.
         let result = P.profileChange({ source: "" }, { ready: false, source: "ac", choice: "balanced" })

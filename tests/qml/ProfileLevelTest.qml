@@ -6,66 +6,27 @@ import "../../config/migrations/Migrations.js" as Migrations
 import "../../services/LayoutLogic.js" as L
 import "../../services/profile/ProfileLogic.js" as P
 
-// The profile level: one desktop per profile (round 20; until then a profile
-// held five modes).
-//
-// The first half of this file is the migration's acceptance test from v2,
-// which goes through v3 (five modes of one profile) and v4 to v5 in one pass:
-// **the desktop the user was in must come out unchanged** - but for its
-// desktop mode, its bar and its desktop widgets, which v5 drops (round 26:
-// the notch is every profile's, and nothing is arranged on the wallpaper).
-// Every field of the mode in use that is left has to come out the other side
-// identical - which is not something a nested session can show, because a
-// layout that is subtly wrong still draws.
-// v3 to v4 on its own is MigrationTest's.
+// The profile level: one desktop per profile, on a v5 layout
+// (tests/fixtures/layout-v5.json).
 ShellRoot {
     FileView {
-        id: v2
-        path: Qt.resolvedUrl("../fixtures/layout-v2-modes.json").toString().replace("file://", "")
+        id: v5
+        path: Qt.resolvedUrl("../fixtures/layout-v5.json").toString().replace("file://", "")
         blockLoading: true
     }
 
     Component.onCompleted: {
-        const source = JSON.parse(v2.text())
-        const result = Migrations.migrate(v2.text())
-        T.ok(result.ok && result.changed && !result.readOnly, "a v2 layout migrates and is not read-only")
-        T.eq([result.from, result.to], [2, 5], "from v2 to v5, every step in one pass")
+        const result = Migrations.migrate(v5.text())
+        T.ok(result.ok && !result.changed && !result.readOnly, "a v5 layout is read as it is")
         const config = L.sanitize(result.config)
-
-        // ---- the desktop in use comes through -------------------------------
-        T.eq(config.activeProfile, "default", "everything the user had becomes the Default profile")
-        T.ok(config.activeMode === undefined, "and there is no mode in use any more")
-        T.eq(L.profileNames(config), ["default"], "one profile, until the user makes another")
-        T.eq(L.profileLabel(config, "default"), "Default", "with a name they can read")
-        T.ok(config.profiles.default.modes === undefined, "its desktop at the top of the profile, not in modes")
-
-        // Field by field against the v2 file's entry in use (`laptop`, what
-        // activeProfile meant), because "nothing changed" is a claim about
-        // every field, not about the ones a screenshot would show.
-        const before = source.profiles.laptop
+        T.eq(L.profileNames(config), ["default"], "one profile")
         const after = L.desktopOf(config, "default")
-        T.eq(after.quick, before.quick, "the quick panel survives")
-        T.eq(after.dashboard, before.dashboard, "and the dashboard")
-        T.ok(after.desktopMode === undefined && after.bar === undefined, "the desktop mode and the bar go (v5)")
-        T.ok(after.widgets === undefined && after.groups === undefined && after.screens === undefined,
-             "and so do the widgets on the wallpaper, their groups and their screens (v5, round 26)")
-
-        // The three things that were never in a profile stay where they were.
-        // The notch keeps its strip; the arranged open notch goes (round 26).
-        T.eq(config.notch, { collapsed: source.notch.collapsed }, "the notch is global and keeps its strip")
-        T.eq(config.lock, source.lock, "nor the lock screen")
-        T.eq(config.adopted, source.adopted, "nor the markers that say a one-shot migration has run")
 
         // A profile not in the file reads as an empty desktop rather than as
         // nothing: every caller gets a whole object.
         const untouched = L.desktopOf(config, "ghost")
         T.ok(untouched.quick !== undefined && untouched.dashboard !== undefined,
              "a profile that is not there reads as a quick panel and a dashboard, not holes")
-
-        // Twice is once: migrating an already-migrated file is a no-op.
-        const again = Migrations.migrate(JSON.stringify(result.config))
-        T.ok(again.ok && !again.changed, "a v5 file does not migrate again")
-        T.eq(L.sanitize(again.config), config, "and reads back as exactly the same layout")
 
         // ---- the profile level ----------------------------------------------
         // A new profile starts from the factory desktop, not from the profile in use.

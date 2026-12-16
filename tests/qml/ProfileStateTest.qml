@@ -56,30 +56,6 @@ ShellRoot {
         T.ok(P.isProfileSetting("notch.size") && !P.isGlobalSetting("notch.size"),
              "the notch's size step is a profile's too (round 22), like its corners")
         {
-            const stored = { profiles: {
-                a: { state: { settings: { notch: { bodyRadius: 11 } } } },
-                b: { state: { settings: { notch: { size: "large" } } } },
-                c: { state: { settings: { appearance: { accent: "#123456" } } } },
-                d: {} } }
-            const seeded = L.seedNotchSize(stored, "small")
-            T.eq([seeded.profiles.a.state.settings.notch, seeded.profiles.b.state.settings.notch.size,
-                  seeded.profiles.c.state.settings.notch.size, seeded.profiles.d.state],
-                 [{ bodyRadius: 11, size: "small" }, "large", "small", undefined],
-                 "seeding: a stored profile without a step gets the one shown now, one with its own keeps it, none without a state")
-            T.ok(L.hasAdopted(seeded, "notchSizePerProfile") && !L.hasAdopted(stored, "notchSizePerProfile"),
-                 "the seed is marked once, and the input is left alone")
-            T.eq(L.withAdopted(seeded, "notchSizePerProfile").filter(n => n === "notchSizePerProfile").length, 1,
-                 "and the marker is not doubled")
-            // Round 22: the dock's and the notch's screens, seeded the same way.
-            const screens = L.seedProfileKeys({ profiles: {
-                a: { state: { settings: { dock: { screens: "DP-1" } } } },
-                b: { state: { settings: {} } },
-                d: {} } }, { "dock.screens": "eDP-1", "notch.screens": "eDP-1" }, "screensPerProfile")
-            T.eq([screens.profiles.a.state.settings.dock.screens, screens.profiles.a.state.settings.notch.screens,
-                  screens.profiles.b.state.settings.dock.screens, screens.profiles.b.state.settings.notch.screens, screens.profiles.d.state],
-                 ["DP-1", "eDP-1", "eDP-1", "eDP-1", undefined],
-                 "screens seeded into stored states that lack them, a profile's own kept, none without a state")
-            T.ok(L.hasAdopted(screens, "screensPerProfile"), "and marked once")
             // Round 22: a built-in profile never entered is duplicated with its shipped setup.
             const shipped = L.shippedState({ settings: { appearance: { accent: "#abcdef" }, weather: { lat: 1 } },
                                              notch: L.defaultNotch(), lock: null })

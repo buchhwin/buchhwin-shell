@@ -295,7 +295,7 @@ with tempfile.TemporaryDirectory() as temp:
                                            profiles={"default": {"label": "Default", "modes": {"work": {}}}}))
     status, answer = run("--out", str(base / "old"))
     check(status == 1 and "before v5" in answer.get("error", "") and not (base / "old").exists(),
-          "a layout with modes is refused until the shell has migrated it: %r" % answer)
+          "a layout with modes is refused: %r" % answer)
     write_json(shell / "layout.json", dict(layout, configVersion=4,
                                            profiles={"default": {"label": "Default", "widgets": [], "desktopMode": "pills"}}))
     status, answer = run("--out", str(base / "four"))

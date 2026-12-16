@@ -6,7 +6,6 @@ import qs.services
 import qs.shell.lock
 import "Harness.js" as T
 import "../../services/lock/LockLogic.js" as L
-import "../../services/LayoutLogic.js" as LL
 
 ShellRoot {
     id: root
@@ -359,14 +358,6 @@ ShellRoot {
              "the lock notch is attached as the desktop's is; a pill for a pill")
         T.eq([L.clockSize(696, 164), L.clockSize(696, 284), L.clockSize(696, 344), L.clockSize(340, 284), L.clockSize(0, 0)],
              [118, 204, 209, 102, 1], "the clock fills its cell by height, never wider than it; the old cell gives the old size")
-        // The clock at its old start size grows once, wherever it is stored.
-        const grown = LL.growLockClock({ lock: { lock: [{ id: "a", items: [{ type: "clock", w: 2, h: 3 }] }, { id: "b", items: [{ type: "date", w: 2, h: 3 }] }] },
-            profiles: { one: { state: { lock: { lock: [{ id: "a", items: [{ type: "clock", w: 2, h: 4 }] }] } } },
-                        two: { state: { lock: { lock: [{ id: "a", items: [{ type: "clock", w: 2, h: 3 }] }] } } }, three: {} } })
-        T.eq([grown.lock.lock[0].items[0].h, grown.lock.lock[1].items[0].h, grown.profiles.one.state.lock.lock[0].items[0].h,
-              grown.profiles.two.state.lock.lock[0].items[0].h, LL.hasAdopted(grown, "lockClockCell")], [5, 3, 4, 5, true],
-             "a clock nobody sized takes the new start cell, a dragged one and every other block stay")
-
         // The notches: nothing reported yet, nothing typed - the first screen's is the field.
         T.eq([fieldA.open, fieldB.open, words(fieldA), words(fieldB)], [false, false, null, null],
              "both notches closed at the start: a lock and nothing else")

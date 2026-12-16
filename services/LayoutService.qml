@@ -8,14 +8,10 @@ import "../config/migrations/Migrations.js" as Migrations
 
 // The layout (layout.json, schema v5). A **profile** holds its control
 // center's tiles and its dashboard's cards, and the rest of what is set with
-// it in its state. Until round 20 it held five modes of a desktop
-// (config/migrations/v3_to_v4.js), until round 26 widgets on the wallpaper
-// too; ProfileLogic says which settings a profile keeps. The notch is the
-// one surface at the top of every desktop since round 26 (v4_to_v5.js), and
-// nothing in the layout is arranged in the shell any more: each surface
-// shows the stored list.
-//
-// Migrations and read-only protection as before.
+// it in its state; ProfileLogic says which settings a profile keeps. Nothing
+// in the layout is arranged in the shell: each surface shows the stored
+// list. A file of another version is read by config/migrations/Migrations.js
+// (an older one as none, a newer one read-only).
 Singleton {
     id: root
 
@@ -149,11 +145,10 @@ Singleton {
         const text = layoutFile.text()
         // The watch reads back every write of our own, and that text is what
         // `config` already holds (the write timer keeps it as fileText).
-        // Parsed, migrated and sanitized again, it bought a new config that
-        // re-ran every binding on the layout, after every edit. Nothing waits
-        // for that read: the one-shots, the built-in profiles and the settling
-        // all ran on the config it was written from, and a file this shell
-        // wrote is never one to migrate.
+        // Parsed and sanitized again, it bought a new config that re-ran
+        // every binding on the layout, after every edit. Nothing waits for
+        // that read: the built-in profiles and the settling all ran on the
+        // config it was written from.
         if (loaded && text === fileText) { ownWrites = []; return }
         // An older write of ours read back late (see ownWrites): the newer
         // one is on its way.
@@ -162,8 +157,7 @@ Singleton {
         // or half written): keep the current layout rather than resetting to an
         // empty one that the next change would save over the user's pills and
         // widgets. Read-only too: an editor that empties the file before it
-        // writes it ended the read-only state on nothing, and the one-shots
-        // then saved over the user's fix.
+        // writes it ended the read-only state on nothing.
         if (loaded && !text.trim().length) return
         const result = Migrations.migrate(text)
         if (loaded && !readOnly && !result.ok) {
@@ -176,85 +170,22 @@ Singleton {
         readOnlyReason = unreadableReason.length ? unreadableReason : result.error || ""
         if (readOnly)
             console.warn("buchhwin-shell: layout is read-only:", readOnlyReason)
-        // Every migration keeps the file it read, named after the version it
-        // was. It used to be v1 only, which was right while v1 was the only
-        // migration there had ever been; a migration that turns out to be
-        // wrong is exactly the moment the old file is worth having, and that
-        // is not something the first one has a monopoly on.
+        // A file older than v5 is read as none, and the file it was is kept
+        // beside it (layout.v<N>.backup.json) before the defaults are
+        // written over it.
         const migrated = result.ok && result.changed && result.from >= 1
         backupVersion = migrated ? result.from : 0
         config = Logic.sanitize(result.config)
         if (!loaded) layoutWasEmpty = result.ok && result.blank === true && !unreadableReason.length
         loaded = true
         decideFresh()
-        adoptOnce()
         ensureBuiltinProfiles()
         if (migrated) {
             pendingBackup = text
             backupTimer.restart()
-            if (result.from < 4) backupBeforeV4(text)
             save()
         }
         settleActiveState()
-    }
-
-    // Every one-shot in one pass, with one write of each file at the end: two
-    // writes of the same file in the same turn of the event loop drop the
-    // first one, which Quickshell says in the log and the smoke test fails on.
-    function adoptOnce() {
-        if (readOnly || !loaded || !SettingsService.trusted || !freshDecided) return
-        let touched = false
-        if (dropAgendaCards()) touched = true
-        if (seedNotchSize()) touched = true
-        if (seedScreens()) touched = true
-        if (growLockClock()) touched = true
-        if (touched) save()
-    }
-
-    // dock.screens and notch.screens are a profile's since round 21: each
-    // stored profile gets the screens the session uses now, once (round 22),
-    // rather than "" - every screen - on its next entry.
-    function seedScreens() {
-        if (Logic.hasAdopted(config, "screensPerProfile")) return false
-        config = Logic.sanitize(Logic.seedProfileKeys(config, { "dock.screens": SettingsService.value("dock.screens"),
-                                                                "notch.screens": SettingsService.value("notch.screens") },
-                                                      "screensPerProfile"))
-        return true
-    }
-
-    // The lock clock at its old start size takes the new one, once
-    // (LayoutLogic.growLockClock).
-    function growLockClock() {
-        if (Logic.hasAdopted(config, "lockClockCell")) return false
-        config = Logic.sanitize(Logic.growLockClock(config))
-        return true
-    }
-
-    // notch.size is a profile's since round 22: each stored profile gets the
-    // step shown now, once, rather than the default on its next entry.
-    function seedNotchSize() {
-        if (Logic.hasAdopted(config, "notchSizePerProfile")) return false
-        config = Logic.sanitize(Logic.seedNotchSize(config, SettingsService.value("notch.size")))
-        return true
-    }
-
-    // The dashboard's "Week and day" card is gone - the dashboard always shows
-    // the month now, so the card could only ever draw nothing and leave a hole
-    // in the grid. A card the catalogue no longer knows is not removed on load
-    // in general (the dashboard also accepts widgets, and `sanitize`
-    // cannot ask the registry), so this one is taken out by name, once.
-    function dropAgendaCards() {
-        if (Logic.hasAdopted(config, "dashboardAgenda")) return false
-        const next = JSON.parse(JSON.stringify(config))
-        for (const profileName of Object.keys(next.profiles)) {
-            const surface = next.profiles[profileName].dashboard
-            if (!surface || !Array.isArray(surface.dashboard)) continue
-            surface.dashboard = surface.dashboard.filter(
-                pill => !(pill.items && pill.items[0] && pill.items[0].type === "agenda"))
-        }
-        next.adopted = Logic.withAdopted(next, "dashboardAgenda")
-        config = Logic.sanitize(next)
-        return true
     }
 
     Connections {
@@ -265,7 +196,6 @@ Singleton {
             if (!SettingsService.trusted) return
             root.noteSettings()
             root.ensureBuiltinProfiles()
-            root.adoptOnce()
             root.settleActiveState()
         }
     }
@@ -273,7 +203,7 @@ Singleton {
     Component.onCompleted: if (SettingsService.trusted) noteSettings()
 
     // One write per turn of the event loop, and never from inside the load
-    // that is finishing. `load()` and `adoptOnce()` run from the file's own
+    // that is finishing. `load()` runs from the file's own
     // `loaded` handler, and a `setText` from there wrote the file inside the
     // callback of the read being finished - the FileView drops that read and
     // Quickshell logs "got operation finished from dropped operation", which
@@ -306,8 +236,8 @@ Singleton {
             root.ownWrites = root.ownWrites.concat([root.pendingText]).slice(-4)
         }
     }
-    // The copy a migration keeps of the file it read, written the same way
-    // and for the same reason: it is asked for from `load()`.
+    // The copy kept of an older file it read, written the same way and for
+    // the same reason: it is asked for from `load()`.
     property string pendingBackup: ""
     Timer { id: backupTimer; interval: 0; onTriggered: backupFile.setText(root.pendingBackup) }
 
@@ -484,8 +414,7 @@ Singleton {
         const id = Logic.builtinOf(config, name)
         const action = Logic.settleAction(config, name, builtinProfiles[id] !== undefined, freshLayout)
         // Everything that asks has asked by now: the built-in profiles were
-        // added as each file was read, and the one-shots ran with the second
-        // of the two files.
+        // added as each file was read.
         freshLayout = false
         if (!action.length && Logic.hasAdopted(config, "profileState")) return
         const next = JSON.parse(JSON.stringify(config))
@@ -545,21 +474,6 @@ Singleton {
                 root.backupDay = ""
             }
         }
-    }
-
-    // The layout as it was before its modes went (v3 to v4, round 20) is kept
-    // once more, in the backup directory beside the day's backups of a
-    // profile switch: backup-<day>/layout.before-r20.json. The copy
-    // layout.v3.backup.json beside layout.json is written over by the next
-    // migration from the same version (a v3 file put back by hand); this one
-    // is never written over (profile-apply.py --backup-stdin). The text is
-    // the file as it was read, handed over before the first write.
-    function backupBeforeV4(text) {
-        if (backupProc.running || !text.trim().length) return
-        backupProc.request = JSON.stringify({ "layout.before-r20.json": text })
-        backupProc.command = ["python3", Paths.script("profile-apply.py"), "--backup-stdin",
-                              "--backup-dir", Paths.stateDir]
-        backupProc.running = true
     }
 
     // A profile's own name, for a list that is not the active one.
@@ -857,7 +771,7 @@ Singleton {
         atomicWrites: true
         watchChanges: true
         printErrors: false
-        onLoaded: { root.unreadableReason = ""; root.load(); root.adoptOnce(); root.keepPrivate(false) }
+        onLoaded: { root.unreadableReason = ""; root.load(); root.keepPrivate(false) }
         // Missing at startup means a fresh layout; later it is a replacement in
         // progress. Any other failure is a file that is there (unreadableReason).
         onLoadFailed: error => {
@@ -876,7 +790,7 @@ Singleton {
         }
     }
 
-    // The version the backup below is of. 0 while nothing has been migrated,
+    // The version the backup below is of. 0 while no older file was read,
     // so the FileView has a path but writes nothing.
     property int backupVersion: 0
 

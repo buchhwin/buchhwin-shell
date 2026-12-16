@@ -410,14 +410,6 @@ function sizeScale(value) {
     return sizeHeight(value) / SIZE_BASE
 }
 
-// The step nearest to a height; the lower one between two.
-function nearestSize(height) {
-    let best = SIZE_NAMES[0]
-    for (const name of SIZE_NAMES)
-        if (Math.abs(SIZES[name] - height) < Math.abs(SIZES[best] - height)) best = name
-    return best
-}
-
 // Like `delay`, but the fallback is the caller's: the theme's token, which
 // this file cannot see, so a value that is not a number leaves the body as
 // the theme draws it.
@@ -439,49 +431,6 @@ function collapsedRadius(radius, height) {
     const r = Math.max(0, Number(radius) || 0)
     const h = Math.max(0, Number(height) || 0)
     return Math.min(r, h / 2)
-}
-
-// settings.json from before hoverMode: expandOnHover false meant "a click
-// opens it". The old key is dropped either way; SettingsService would drop it
-// as unknown anyway, and this keeps what it meant.
-// And from before the steps were heights (round 24): notch.bodyHeight was the
-// profile's own height under factors 0.85 / 1 / 1.2 / 1.4. What it drew becomes
-// the nearest step (38 -> large, 32 and 34 -> default), and a stored radius and
-// air are taken to the Default's 32 so they draw as before at that step.
-var OLD_FACTORS = { small: 0.85, "default": 1, large: 1.2, xlarge: 1.4 }
-
-function migrateBody(notch) {
-    const stored = Number(notch.bodyHeight)
-    const next = {}
-    for (const key of Object.keys(notch))
-        if (key !== "bodyHeight") next[key] = notch[key]
-    if (!isFinite(stored)) return next
-    const old = Math.max(24, Math.min(64, stored)) * OLD_FACTORS[sizeName(notch.size)]
-    next.size = nearestSize(old)
-    const rescale = (key, range) => {
-        const value = Number(notch[key])
-        if (notch[key] === undefined || !isFinite(value)) return
-        next[key] = Math.round(Math.max(range.min, Math.min(range.max, value * old / stored * SIZE_BASE / SIZES[next.size])))
-    }
-    rescale("bodyRadius", BODY_RADIUS)
-    rescale("bodyPadding", BODY_PADDING)
-    return next
-}
-
-function migrate(document) {
-    if (!document || typeof document !== "object") return document
-    const notch = document.notch
-    if (!notch || typeof notch !== "object" || (notch.expandOnHover === undefined && notch.bodyHeight === undefined))
-        return document
-    let next = {}
-    for (const key of Object.keys(notch))
-        if (key !== "expandOnHover") next[key] = notch[key]
-    if (notch.expandOnHover !== undefined && next.hoverMode === undefined)
-        next.hoverMode = notch.expandOnHover === false ? "click" : "hover"
-    if (next.bodyHeight !== undefined) next = migrateBody(next)
-    const result = Object.assign({}, document)
-    result.notch = next
-    return result
 }
 
 // ---- where the notch stands (round 25: the movable notch) -----------------

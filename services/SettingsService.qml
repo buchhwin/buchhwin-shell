@@ -353,8 +353,7 @@ Singleton {
             // "Charge to 100% once" is under way: the limit comes back when the
             // battery is full or the charger is unplugged (PowerService).
             "chargeOnce": false,
-            // Per power source (services/power/PowerSourceLogic.js); files
-            // from before the split are migrated when they load.
+            // Per power source (services/power/PowerSourceLogic.js).
             "battery": {
                 "screenOffMinutes": 5,
                 "lockMinutes": 0,
@@ -744,8 +743,8 @@ Singleton {
         readOnly = false
         readOnlyReason = ""
         // The watch reads back every write of our own. That text is what
-        // `data` already holds (the write timer keeps it as fileText, and the
-        // migrations pass a written document through unchanged), and a fresh
+        // `data` already holds (the write timer keeps it as fileText, and
+        // migrateSettings passes a written document through unchanged), and a fresh
         // `data` would re-run every value() binding in the shell for nothing.
         // Nothing is pending from before the load either: earlyValues only
         // fill while `loaded` is still false.
@@ -754,8 +753,8 @@ Singleton {
         fileText = text
         ownWrites = []
         try {
-            // The same chain runs on a profile's stored settings and on a
-            // shipped profile's when one is entered.
+            // The same runs on a profile's stored settings and on a shipped
+            // profile's when one is entered.
             data = text.trim().length ? LayoutLogic.migrateSettings(JSON.parse(text)) : defaults
             dataSanitized = false
             defaultsOnly = false
