@@ -21,6 +21,12 @@ var REMOVED = [
                // screen's running apps, previews on.
                "dock.opacity", "dock.position", "dock.shape", "dock.iconSize", "dock.screens",
                "dock.showRunning", "dock.runningOn", "dock.previews",
+               // The notch's look and behaviour are fixed: attached at the
+               // top of every screen, 32 px, opened by a click, hidden under
+               // fullscreen, every page and its glyphs in the accent.
+               "notch.size", "notch.shape", "notch.bodyRadius", "notch.bodyPadding", "notch.hoverMode",
+               "notch.openDelay", "notch.closeDelay", "notch.middleAction", "notch.rightAction",
+               "notch.accentGlyphs", "notch.visibility", "notch.fullscreen", "notch.screens", "notch.hiddenPages",
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
                // The external monitors' brightness over DDC/CI.

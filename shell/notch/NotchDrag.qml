@@ -199,7 +199,7 @@ Variants {
             readonly property bool floating: window.grabbed && window.lifted
             readonly property bool onSide: !floating && Logic.sideEdge(place.edge)
             readonly property bool attached: !floating && !onSide
-                && Logic.placedShape(NotchService.shape, place) === "notch"
+                && Logic.placedShape(place) === "notch"
             readonly property bool leftSide: place.edge === "left"
 
             readonly property real bodyHeight: NotchService.bodyHeight
@@ -262,15 +262,14 @@ Variants {
             // while it floats near enough to land there.
             readonly property bool overHome: floating && Logic.isHome(Logic.dropPlace(window.floatX, window.floatY,
                 window.screenW, window.screenH, Metrics.notchHomeSnap))
-            readonly property bool homeAttached: Logic.placedShape(NotchService.shape, Logic.HOME) === "notch"
             Rectangle {
                 readonly property real centre: Logic.bodyCentre(window.screenW / 2,
-                    window.ghostWidth + (ghost.homeAttached ? Metrics.notchEar * 2 : 0), Metrics.notchPillMargin, window.screenW)
+                    window.ghostWidth + Metrics.notchEar * 2, Metrics.notchPillMargin, window.screenW)
                 x: centre - window.ghostWidth / 2
-                y: ghost.homeAttached ? -ghost.notchRadius : Metrics.notchPillMargin
+                y: -ghost.notchRadius
                 width: window.ghostWidth
-                height: ghost.homeAttached ? ghost.bodyHeight + ghost.notchRadius : ghost.bodyHeight
-                radius: ghost.homeAttached ? ghost.notchRadius : ghost.pillRadius
+                height: ghost.bodyHeight + ghost.notchRadius
+                radius: ghost.notchRadius
                 color: Qt.alpha(Colors.notch, 0.35)
                 opacity: ghost.overHome ? 1 : 0
                 visible: opacity > 0
@@ -404,7 +403,6 @@ Variants {
                 opacity: ghost.onSide ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                 visible: opacity > 0
-                scaleFactor: NotchService.sizeScale
                 widgetScreen: window.screenName
             }
             Rectangle {

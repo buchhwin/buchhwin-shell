@@ -66,8 +66,8 @@ ShellRoot {
                        ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
-                       ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["fullscreen", "bar"], ["fullscreen", "notifications"],
-                       ["mute", "notifications"], ["border width", "theme"], ["shape", "bar"], ["pille", "bar"]]
+                       ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["reserve space", "bar"], ["fullscreen", "notifications"],
+                       ["mute", "notifications"], ["border width", "theme"], ["panels open", "bar"]]
         const pagesFound = query => [].concat(...N.CATEGORIES.map(category => N.matchingPages(category, query)))
         T.eq(found.filter(entry => pagesFound(entry[0]).indexOf(entry[1]) < 0).map(entry => entry[0]), [],
              "each control's own words find its page")

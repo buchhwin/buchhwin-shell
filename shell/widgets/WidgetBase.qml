@@ -49,7 +49,7 @@ GridLayout {
     property color mutedTextColor: Colors.mutedText
     // The glyph's neutral ink: what `iconColor` is when there is no state to
     // show. The text's colour unless the surface says otherwise - the notch
-    // hands its accent here when asked to (notch.accentGlyphs). A widget whose
+    // hands its accent here. A widget whose
     // glyph shows a state (charging, low, unread) colours that state itself and
     // falls back to this, so a surface sets the ink and never `iconColor`:
     // setting that from outside would paint over a warning.

@@ -831,22 +831,8 @@ ShellRoot {
                 if (fallback === undefined || typeof next !== typeof fallback || (choices && choices.indexOf(next) < 0)) return false
                 return SettingsService.set(path, next)
             }
-            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "size"].indexOf(key) >= 0)
-                return step("notch." + key, value)
-            // Always on the screen, or hidden until the pointer reaches the edge.
-            if (key === "visibility") return step("notch.visibility", value)
-            // The delays (openDelay 0-1000, closeDelay 0-2000 ms) and the
-            // collapsed body (bodyRadius 0-32, bodyPadding 0-48; its height
-            // is the size step): the ranges the notch clamps to, so a value outside them
-            // is refused here rather than stored and silently clamped
-            // (NotchLogic.optionNumber).
-            if (NotchLogic.optionRange(key) !== null) {
-                const number = NotchLogic.optionNumber(key, value)
-                return number !== null && step("notch." + key, number)
-            }
+            if (key === "panelOrigin") return step("notch.panelOrigin", value)
             if (key === "reserve") return step("notch.reserve", value === "true")
-            // The form (notch or pill).
-            if (key === "shape") return step("notch.shape", value)
             return false
         }
         // The notch held by SUPER and the left button let go (tests; the

@@ -172,88 +172,19 @@ function pillRadius(height, collapsedRadius, expandedRadius, expanded) {
     return Math.max(0, Math.min(wanted, h / 2))
 }
 
-// ---- how the notch opens -----------------------------------------------------
-// hover: resting the pointer on it opens the overview, and so does a click,
-//        at once (round 23: a click opening the dashboard instead was a
-//        setting nobody wanted - a quick click opened the dashboard where the
-//        pointer meant the overview)
-// click: only a click opens the overview
-// off:   the overview never opens; a click opens the dashboard
-var HOVER_MODES = ["hover", "click", "off"]
-// notch.visibility: "always" on the screen, or "autohide" - off the top edge,
-// reserving nothing, until the pointer rests on the edge (the dock's rule,
-// services/dock/RevealLogic.js); a click on it then opens the overview.
-var VISIBILITIES = ["always", "autohide"]
-
-function visibility(value) {
-    return VISIBILITIES.indexOf(value) >= 0 ? value : "always"
-}
-var OPEN_DELAY = { min: 0, max: 1000, fallback: 150 }
-var CLOSE_DELAY = { min: 0, max: 2000, fallback: 400 }
-
-function hoverMode(value) {
-    return HOVER_MODES.indexOf(value) >= 0 ? value : "hover"
-}
-
-function hoverOpens(mode) {
-    return hoverMode(mode) === "hover"
-}
-
-// Whether the hover's delay may open the overview now: the pointer still on
-// the notch and no panel up. Unit tested.
-function hoverMayOpen(hovered, panelsOpen) {
-    return hovered === true && panelsOpen !== true
-}
-
-// What a click on the *collapsed* notch does: the overview, or the
-// dashboard where the overview never opens ("off").
-function clickResult(mode) {
-    return hoverMode(mode) === "off" ? "dashboard" : "expand"
-}
-
-// What the middle and the right button do on the collapsed notch; the left
-// one is `clickResult` and stays exactly what it was. "none" by default: a
-// click that does something new is a change nobody asked the notch for.
-var BUTTON_ACTIONS = ["none", "dashboard", "controlCenter", "notifications", "launcher",
-                      "clipboard", "mediaPopup", "playPause", "overview"]
-
-function buttonAction(value) {
-    return BUTTON_ACTIONS.indexOf(value) >= 0 ? value : "none"
-}
-
 // ---- the open notch's pages (round 26) -------------------------------------
 // The open notch is paged vertically: Start (today's overview, the simple
 // notch), what is playing, the weather, the month, the timer and the
-// stopwatch, the system's load. Opening always shows Start. A page can be
-// switched off in Settings > Bar & notch (`notch.hiddenPages`, the pages
-// switched off as one comma-string - the settings file cannot hold a list -
-// so a page added later is on until the user says otherwise); Start cannot.
-// A page with nothing to show (no player, no forecast) is left out of the
+// stopwatch, the notes, the system's load. Opening always shows Start. A
+// page with nothing to show (no player, no forecast) is left out of the
 // paging until it has.
 var PAGES = ["start", "media", "weather", "calendar", "timer", "notes", "system"]
 
-// The pages switched off, known names only and never Start, in PAGES' order.
-function hiddenPages(text) {
-    const named = String(text === undefined || text === null ? "" : text).split(",").map(part => part.trim())
-    return PAGES.filter(name => name !== "start" && named.indexOf(name) >= 0)
-}
-
-// The setting with `name` switched on or off; the same text for Start or an
-// unknown name.
-function withPage(text, name, on) {
-    const hidden = hiddenPages(text)
-    if (name === "start" || PAGES.indexOf(name) < 0) return hiddenPages(text).join(",")
-    const next = on === true ? hidden.filter(item => item !== name)
-        : hidden.indexOf(name) >= 0 ? hidden : hidden.concat([name])
-    return PAGES.filter(item => next.indexOf(item) >= 0).join(",")
-}
-
-// The pages to page through, in order: Start, then every page not switched
-// off whose `has[name]` is not false.
-function shownPages(text, has) {
-    const hidden = hiddenPages(text)
+// The pages to page through, in order: Start, then every page whose
+// `has[name]` is not false.
+function shownPages(has) {
     const data = has || {}
-    return PAGES.filter(name => name === "start" || (hidden.indexOf(name) < 0 && data[name] !== false))
+    return PAGES.filter(name => name === "start" || data[name] !== false)
 }
 
 // The page `step` pages on from `page` (1 down, -1 up), held at both ends
@@ -322,103 +253,11 @@ function dayEvent(remaining, meeting) {
     return next ? { event: next, join: false } : null
 }
 
-function delay(value, range) {
-    const number = Number(value)
-    if (!isFinite(number)) return range.fallback
-    return Math.round(Math.max(range.min, Math.min(range.max, number)))
-}
-
-// The ranges a number the IPC sets is checked against, by its key: the same
-// ones the notch clamps to when it reads them. One rule for all five - the
-// open delay used to be accepted up to 2000 ms and stored, while the notch
-// clamped it to 1000 and `notch get` said 1000.
-function optionRange(key) {
-    if (key === "openDelay") return OPEN_DELAY
-    if (key === "closeDelay") return CLOSE_DELAY
-    return Object.prototype.hasOwnProperty.call(BODY_RANGES, key) ? BODY_RANGES[key] : null
-}
-
-// The whole number to store for `key`, or null when the key takes no number
-// or the value is not one inside its range: refused, not clamped.
-function optionNumber(key, value) {
-    const range = optionRange(key)
-    if (range === null) return null
-    const text = String(value === undefined || value === null ? "" : value).trim()
-    const number = Number(text)
-    if (!text.length || !isFinite(number) || number < range.min || number > range.max) return null
-    return Math.round(number)
-}
-
-// ---- status glyphs in the accent ---------------------------------------------
-// notch.accentGlyphs: the neutral status glyphs (network, Bluetooth, battery,
-// volume, the bell, the system page's meters) in the accent instead of the
-// notch's white - nowhere, only in the open notch ("overview": its pages, since
-// round 26; until then the arranged overview), or on the collapsed strip as
-// well. Only the neutral ink: a glyph that shows a state (charging, low,
-// unread, a warning) keeps its own colour wherever this says, because that
-// colour is the message.
-var ACCENT_GLYPHS = ["off", "overview", "all"]
-
-function accentGlyphs(value) {
-    return ACCENT_GLYPHS.indexOf(value) >= 0 ? value : "off"
-}
-
-// Whether the glyphs in `where` ("overview", the open notch's pages, or
-// "strip") take the accent.
-function glyphsInAccent(setting, where) {
-    const value = accentGlyphs(setting)
-    if (where === "overview") return value === "overview" || value === "all"
-    if (where === "strip") return value === "all"
-    return false
-}
-
 // ---- the collapsed body ------------------------------------------------------
-// How round the collapsed shape's bottom corners are and how much air the
-// strip keeps at both ends (notch.bodyRadius / bodyPadding), as numbers at the
-// Default step's 32 px; the size step scales them with the height. The
-// theme's tokens are the defaults (14 / 22). `BODY_RANGES` names them by their
-// setting, for the IPC's checks.
-var BODY_RADIUS = { min: 0, max: 32 }
-var BODY_PADDING = { min: 0, max: 48 }
-var BODY_RANGES = { bodyRadius: BODY_RADIUS, bodyPadding: BODY_PADDING }
-
-// notch.size: steps like a cursor's size (round 20, the user: one too small
-// should simply be made bigger), as the body's height in pixels. The air,
-// the corners and everything in the strip scale with the height over the
-// Default's 32.
-var SIZES = { small: 28, "default": 32, large: 38, xlarge: 46 }
-var SIZE_NAMES = ["small", "default", "large", "xlarge"]
-var SIZE_BASE = 32
-
-function sizeName(value) {
-    return SIZE_NAMES.indexOf(value) >= 0 ? value : "default"
-}
-
-function sizeHeight(value) {
-    return SIZES[sizeName(value)]
-}
-
-function sizeScale(value) {
-    return sizeHeight(value) / SIZE_BASE
-}
-
-// Like `delay`, but the fallback is the caller's: the theme's token, which
-// this file cannot see, so a value that is not a number leaves the body as
-// the theme draws it.
-function bodySize(value, range, fallback) {
-    const number = Number(value)
-    if (!isFinite(number)) return fallback
-    return Math.round(Math.max(range.min, Math.min(range.max, number)))
-}
-
-// The radius the collapsed body is drawn with: the setting (already under the
-// shell corner scale), never more than half the body's height. The height is
-// a slider now and the radius a separate number, so a low body with large
-// corners is a pair anyone can set; past half the height the bottom corners
-// would run up into the ears. Clamped rather than scaled with the height: the
-// corners stay the number chosen while the height moves, and only a body too
-// low for them rounds off at its ends, as a pill's do. The stored radius is
-// untouched.
+// The radius the collapsed body is drawn with (already under the shell corner
+// scale), never more than half the body's height: past that the bottom
+// corners would run up into the ears, so a body too low for them rounds off
+// at its ends, as a pill's do.
 function collapsedRadius(radius, height) {
     const r = Math.max(0, Number(radius) || 0)
     const h = Math.max(0, Number(height) || 0)
@@ -428,7 +267,7 @@ function collapsedRadius(radius, height) {
 // ---- where the notch stands (round 25: the movable notch) -----------------
 // Dragged with SUPER+ALT held (NotchDrag), the notch stands anywhere along the
 // top edge; only the top centre is "home", where it is exactly what it was -
-// attached or a pill as `notch.shape` says, reserving its band. Off home it
+// attached, reserving its band. Off home it
 // is a pill and reserves nothing, so the windows take the top.
 //
 // One place per monitor, in the settings (`notch.places`, a JSON
@@ -495,14 +334,11 @@ function snapHome(place, screenLength, snap) {
     return value
 }
 
-// The shape it is drawn as: the user's own at home, a pill anywhere else on
-// the top edge, and on a side the half-round tab attached to it ("edge").
-// `notch.shape` itself is never written by a drag, so home gives back
-// exactly what it was.
-function placedShape(shape, place) {
-    const own = shape === "pill" ? "pill" : "notch"
+// The shape it is drawn as: attached ("notch") at home, a pill anywhere else
+// on the top edge, and on a side the half-round tab attached to it ("edge").
+function placedShape(place) {
     if (place && (place.edge === "left" || place.edge === "right")) return "edge"
-    return isHome(place) ? own : "pill"
+    return isHome(place) ? "notch" : "pill"
 }
 
 function sideEdge(edge) { return edge === "left" || edge === "right" }

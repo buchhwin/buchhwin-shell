@@ -381,11 +381,10 @@ Singleton {
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
     // on hover into a small overview. The surface is sized for the expanded
     // shape; input only reaches the shape.
-    // The Island body's corners and air, which a notch without stored values
-    // gets too (notch.bodyRadius / bodyPadding fall back to these), at the
-    // Default step's 32 px: its bottom corners round at about two fifths of
-    // the height, and the strip keeps a clear margin at both ends. The height
-    // itself is the size step's (NotchLogic.SIZES).
+    // The collapsed body: 32 px tall, its bottom corners round at about two
+    // fifths of the height (notchRadius), and the strip keeps a clear margin
+    // at both ends.
+    readonly property int notchHeight: 32
     readonly property int notchMinWidth: 164
     readonly property int notchPadding: 16
     // The stroke of the strip's countdown ring.
@@ -396,10 +395,9 @@ Singleton {
     readonly property int notchDisplayTextWidth: 260
     // The ears follow Settings > Appearance > Shell corners like every other
     // corner (7 and 14 at the designed 20): a square shell with a round notch
-    // read as two themes. The collapsed body's own radius is a setting of the
-    // notch (a preset's bodyRadius, `notchRadius` its fallback); NotchService
-    // scales it on the way to the screen, so a preset keeps its number, and
-    // the notch draws it at no more than half the body's height.
+    // read as two themes. The collapsed body's radius is scaled the same way
+    // on its way to the screen (NotchService.drawnBodyRadius), and drawn at
+    // no more than half the body's height.
     readonly property int notchEar: Math.round(7 * cornerScale)
     readonly property int notchRadius: 11
     // Workspace style "pills": narrow standing capsules, the active one

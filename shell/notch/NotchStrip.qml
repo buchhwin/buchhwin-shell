@@ -257,14 +257,11 @@ Item {
                 item.inGroup = true
                 item.textColor = Colors.notchText
                 item.mutedTextColor = Colors.notchMutedText
-                // The neutral glyph ink: the accent when the strip is asked
-                // for it (notch.accentGlyphs "all"), else the notch's white. A
-                // binding, so a new accent or a changed setting reaches a
-                // widget that is already loaded. Widgets built on WidgetBase
-                // have one (and the groove), and the weather's glyph since
-                // round 22; the workspace dots draw their own.
-                if (item.glyphInk !== undefined)
-                    item.glyphInk = Qt.binding(() => NotchService.stripGlyphsInAccent ? Colors.notchAccent : Colors.notchText)
+                // The neutral glyph ink is the accent. A binding, so a new
+                // accent reaches a widget that is already loaded. Widgets
+                // built on WidgetBase have one (and the groove), and the
+                // weather's glyph; the workspace dots draw their own.
+                if (item.glyphInk !== undefined) item.glyphInk = Qt.binding(() => Colors.notchAccent)
                 if (item.trackColor !== undefined) item.trackColor = Colors.notchTrack
                 // The strip is black in both themes, so a state colour
                 // (charging, low, a tunnel up, unread) is its on-dark variant:

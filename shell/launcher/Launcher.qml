@@ -23,8 +23,7 @@ ShellPanel {
     // Out of the notch, at the top, when panels open from it (Settings > Bar &
     // notch > Panels open: out of the notch; round 21, the user: Super+D sat
     // in the middle of the screen while every other panel came out of the
-    // notch). In the middle otherwise - and on a screen `notch.screens` leaves
-    // out (round 22: there it stuck to the top margin under nothing).
+    // notch). In the middle otherwise.
     placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.launcherSimpleWidth
     // The card follows its content (SimpleLauncher's rows).

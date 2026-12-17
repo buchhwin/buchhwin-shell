@@ -100,9 +100,7 @@ PanelWindow {
         : notchHidden ? Metrics.screenMargin : -1
     // A notch hidden under a fullscreen window reports no rect; the panel
     // still opens where it would be - centred at the top - rather than in the
-    // corner a desktop without a clock gets (round 20). A screen that
-    // `notch.screens` leaves out reports none either, and is a screen without
-    // a notch, not one with a hidden notch (round 22).
+    // corner a desktop without a clock gets (round 20).
     readonly property bool notchHidden: !clockRect && screenW > 0
         && NotchService.onScreen(placeScreen)
     readonly property real clockCentre: clockRect ? clockRect.x + clockRect.width / 2 : notchHidden ? screenW / 2 : -1

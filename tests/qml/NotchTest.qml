@@ -5,7 +5,6 @@ import qs.services
 import "Harness.js" as T
 import "../../services/notch/NotchLogic.js" as N
 import "../../services/LayoutLogic.js" as L
-import "../../services/dock/RevealLogic.js" as R
 
 ShellRoot {
     Component.onCompleted: {
@@ -132,8 +131,7 @@ ShellRoot {
         T.eq([N.collapsedRadius(14, 48), N.collapsedRadius(14, 28)], [14, 14],
              "a taller or lower body keeps the corners' number while they fit")
         T.eq(N.collapsedRadius(22, 34), 17, "large shell corners round off at half the height")
-        T.eq(N.collapsedRadius(N.BODY_RADIUS.max, N.SIZES.small), N.SIZES.small / 2,
-             "the roundest corners on the lowest body: a pill's ends")
+        T.eq(N.collapsedRadius(32, 28), 14, "the roundest corners on a low body: a pill's ends")
         T.eq([N.collapsedRadius(-3, 34), N.collapsedRadius("x", 34), N.collapsedRadius(14, undefined)], [0, 0, 0],
              "nonsense is square")
 
@@ -171,22 +169,12 @@ ShellRoot {
                                     notch: { collapsed: [{ id: "x", items: [{ type: "date" }] }] } })
         T.eq(types(stored.notch), ["date"], "a file with one keeps it")
 
-        // How the notch opens.
-        T.eq([N.hoverMode("click"), N.hoverMode("off"), N.hoverMode("sideways"), N.hoverMode(undefined)],
-             ["click", "off", "hover", "hover"], "hover mode validated")
-        T.eq([N.hoverOpens("hover"), N.hoverOpens("click"), N.hoverOpens("off")], [true, false, false], "only hover opens on hover")
         // ---- the open notch's pages (round 26) ----------------------------
         T.eq(N.PAGES, ["start", "media", "weather", "calendar", "timer", "notes", "system"], "seven pages, Start first")
-        T.eq([N.hiddenPages(""), N.hiddenPages(undefined), N.hiddenPages(" system ,start,evil,media")],
-             [[], [], ["media", "system"]], "the pages switched off: known names, never Start, in their order")
-        T.eq([N.withPage("", "weather", false), N.withPage("system", "media", false), N.withPage("media,system", "media", true)],
-             ["weather", "media,system", "system"], "a page switched off and on again")
-        T.eq([N.withPage("media", "start", false), N.withPage("media", "evil", false), N.withPage("media", "media", false)],
-             ["media", "media", "media"], "Start and an unknown page change nothing, nor does switching off twice")
-        T.eq(N.shownPages("", {}), N.PAGES, "all on by default")
-        T.eq(N.shownPages("timer", { media: false, weather: true }), ["start", "weather", "calendar", "notes", "system"],
-             "a page switched off or with nothing to show is left out")
-        T.eq(N.shownPages("media,weather,calendar,timer,notes,system", { media: true }), ["start"], "Start stays")
+        T.eq(N.shownPages({}), N.PAGES, "every page")
+        T.eq(N.shownPages({ media: false, weather: true }), ["start", "weather", "calendar", "timer", "notes", "system"],
+             "a page with nothing to show is left out")
+        T.eq(N.shownPages(undefined), N.PAGES, "nothing known: every page")
         const list = ["start", "media", "timer"]
         T.eq([N.pageAfter(list, "start", 1), N.pageAfter(list, "timer", 1), N.pageAfter(list, "start", -1),
               N.pageAfter(list, "media", -1), N.pageAfter(list, "weather", 1), N.pageAfter([], "x", 1)],
@@ -223,83 +211,11 @@ ShellRoot {
         const holiday = { title: "Holiday", allDay: true }, talk = { title: "Talk", allDay: false }, call = { title: "Call" }
         T.eq([N.dayEvent([holiday, talk], null), N.dayEvent([holiday, talk], call), N.dayEvent([holiday], null), N.dayEvent(undefined, null)],
              [{ event: talk, join: false }, { event: call, join: true }, null, null], "the meeting first, all-day events never")
-        T.eq([N.buttonAction("clipboard"), N.buttonAction("playPause"), N.buttonAction("evil"), N.buttonAction(undefined)],
-             ["clipboard", "playPause", "none", "none"], "the middle and right buttons do nothing unless set")
-        // ---- hidden until the pointer reaches the edge ----------------------
-        T.eq([N.visibility("autohide"), N.visibility("always"), N.visibility("hidden"), N.visibility(undefined)],
-             ["autohide", "always", "always", "always"], "always on the screen unless the setting says autohide")
-        // The dock's rule, as the notch asks it: "hidden" is the edge alone;
-        // what must keep the notch comes in as menuOpen.
-        const notch = (state) => R.wantRevealed(Object.assign({ enabled: true, fullscreen: false, mode: "hidden" }, state))
-        T.eq([notch({}), notch({ pointer: true }), notch({ menuOpen: true }), notch({ pointer: true, fullscreen: true })],
-             [false, true, true, false], "hidden until the pointer holds it or something keeps it, never under fullscreen")
-        T.eq([notch({ mode: "always" }), R.maskKind({ active: true, revealed: false }), R.maskKind({ active: true, revealed: true }),
-              R.maskKind({ active: false })], [true, "strip", "body", "none"], "always shows; input is the strip while hidden")
-        T.eq(N.hoverMayOpen(true, false), true, "the pointer stayed: the overview opens")
-        T.eq([N.hoverMayOpen(false, false), N.hoverMayOpen(true, true)],
-             [false, false], "nor once the pointer left, or with a panel up")
-        T.eq([N.clickResult("hover"), N.clickResult("click"), N.clickResult("off"), N.clickResult("evil")],
-             ["expand", "expand", "dashboard", "expand"], "a click opens the overview; the dashboard only where the overview never opens")
-        T.eq([N.delay(120, N.OPEN_DELAY), N.delay(-5, N.OPEN_DELAY), N.delay(99999, N.CLOSE_DELAY), N.delay("x", N.CLOSE_DELAY)],
-             [120, 0, 2000, 400], "delays clamped, nonsense falls back")
-
-        // Status glyphs in the accent: nowhere, the open notch's pages, or the strip too.
-        T.eq(N.ACCENT_GLYPHS, ["off", "overview", "all"], "the three accent-glyph settings")
-        T.eq([N.accentGlyphs("all"), N.accentGlyphs("overview"), N.accentGlyphs("evil"), N.accentGlyphs(undefined)],
-             ["all", "overview", "off", "off"], "an unknown accent-glyph setting is off")
-        T.eq([N.glyphsInAccent("off", "overview"), N.glyphsInAccent("off", "strip")], [false, false], "off: white everywhere")
-        T.eq([N.glyphsInAccent("overview", "overview"), N.glyphsInAccent("overview", "strip")], [true, false],
-             "overview: the open notch only, the strip stays white")
-        T.eq([N.glyphsInAccent("all", "overview"), N.glyphsInAccent("all", "strip")], [true, true], "all: both places")
-        T.eq([N.glyphsInAccent("evil", "overview"), N.glyphsInAccent(undefined, "strip"), N.glyphsInAccent("all", "bar")],
-             [false, false, false], "nonsense is off, and no other place takes the accent")
-
-        // The collapsed body: clamped to its ranges, rounded, and the theme's
-        // token (the caller's fallback) for anything that is not a number.
-        T.eq([N.bodySize(999, N.BODY_RADIUS, 16),
-              N.bodySize(11.4, N.BODY_RADIUS, 16), N.bodySize("x", N.BODY_PADDING, 22), N.bodySize(undefined, N.BODY_PADDING, 22)],
-             [32, 11, 22, 22], "body sizes clamped and rounded, nonsense falls back to the token")
-        T.eq(Object.keys(N.BODY_RANGES), ["bodyRadius", "bodyPadding"], "one range per body setting, under its key")
-        // Round 24: the steps are heights,
-        // and the strip scales with the height over the Default's 32.
-        T.eq(N.SIZE_NAMES.map(name => N.sizeHeight(name)), [28, 32, 38, 46], "four heights, growing")
-        T.eq(N.SIZE_NAMES.map(name => N.sizeScale(name) * 32), [28, 32, 38, 46], "the strip scales with them over the Default's 32")
-        T.eq([N.sizeName("huge"), N.sizeName(undefined), N.sizeHeight("x"), N.sizeScale("x")], ["default", "default", 32, 1],
-             "an unknown step is Default")
-        T.eq(SettingsService.defaultOf("notch.bodyHeight"), undefined, "no height of its own any more")
-        // A notch without stored values draws the theme's body (Island's, a
-        // preset until round 26): the settings' defaults are its tokens.
-        T.eq(["bodyRadius", "bodyPadding"].map(key => SettingsService.defaultOf("notch." + key)),
-             [Metrics.notchRadius, Metrics.notchPadding], "the settings' defaults are the theme's body")
-        T.ok(Object.keys(N.BODY_RANGES).every(key => N.bodySize(SettingsService.defaultOf("notch." + key), N.BODY_RANGES[key], -1)
-                                                    === SettingsService.defaultOf("notch." + key)),
-             "and inside their ranges")
-        T.eq(N.collapsedRadius(Metrics.notchRadius, N.SIZES["default"]), Metrics.notchRadius,
-             "its corners are drawn as they are, at the designed corner scale")
-
         // Round 20: an old layout's per-item mode and style are dropped as it is
         // read - the Settings rows are the one source - and other options stay.
         const healed = L.sanitizeBarItem({ type: "workspace", options: { style: "bars", mode: "fixed", plain: true } })
         T.eq(healed.options, { plain: true }, "a stored workspace style/mode is dropped, plain kept")
         T.eq(L.sanitizeBarItem({ type: "clock", options: { style: "x" } }).options, { style: "x" }, "other widgets keep their options")
-
-        // ---- numbers the IPC sets: one rule, the notch's own ranges --------
-        T.eq(N.optionRange("openDelay"), N.OPEN_DELAY, "the open delay's range is the one the notch clamps to")
-        T.eq(N.optionRange("closeDelay"), N.CLOSE_DELAY, "and the close delay's")
-        T.eq([N.optionRange("bodyRadius"), N.optionRange("bodyHeight")], [N.BODY_RADIUS, null],
-             "the body keys by their setting; the height is a step, no number")
-        T.eq([N.optionRange("reserve"), N.optionRange("toString"), N.optionRange("")], [null, null, null], "no range for anything else")
-        T.eq(N.optionNumber("openDelay", "1500"), null, "1500 ms is refused for opening, not stored and clamped to 1000")
-        T.eq(N.optionNumber("openDelay", "1000"), 1000, "the open delay's top")
-        T.eq(N.optionNumber("closeDelay", "1500"), 1500, "1500 ms is a close delay")
-        T.eq(N.optionNumber("closeDelay", "2001"), null, "above the close delay's top")
-        T.eq(N.optionNumber("openDelay", "149.6"), 150, "rounded to whole ms")
-        T.eq([N.optionNumber("openDelay", "-1"), N.optionNumber("openDelay", "soon"), N.optionNumber("openDelay", ""),
-              N.optionNumber("openDelay", " ")], [null, null, null, null], "negative, not a number or nothing")
-        T.eq(N.optionNumber("bodyPadding", "48"), 48, "a body size inside its range")
-        T.eq(N.optionNumber("bodyPadding", "49"), null, "and one outside it")
-        T.eq(N.optionNumber("reserve", "1"), null, "a key that takes no number")
-        T.eq(N.delay(N.optionNumber("openDelay", "1000"), N.OPEN_DELAY), 1000, "what is stored is what the notch uses")
 
         // ---- what the strip draws ------------------------------------------
         // A widget with nothing to say is left out, as the band leaves it
@@ -318,9 +234,7 @@ ShellRoot {
         T.ok(WidgetRegistry.type("workspace").icon !== Icons.controlCenter,
              "the workspaces have a glyph of their own, not the control center's squares")
 
-        // Round 22: a collapse tells the notches (an overview the hover
-        // opened is theirs alone), and the screens a notch stands on are one
-        // answer for the windows and the panels.
+        // Round 22: a collapse tells the notches, and every screen has one.
         const listener = collapseListener.createObject(null)
         NotchService.expand("A")
         NotchService.expand("B")
@@ -330,7 +244,6 @@ ShellRoot {
         T.eq([NotchService.forcedScreens, listener.log], [[], ["A", ""]], "collapse(): every screen, every notch")
         listener.destroy()
         const names = Quickshell.screens.map(screen => screen.name)
-        T.eq(NotchService.notchScreens, names, "no notch.screens: every screen")
         T.ok(names.every(name => NotchService.onScreen(name)) && !NotchService.onScreen("NO-SUCH-OUTPUT"),
              "onScreen knows them, and nothing else")
 
@@ -374,9 +287,8 @@ ShellRoot {
         T.eq(N.dropPlace(1000, 10, 2000, 1200, 32), N.HOME, "a drop at the top middle is home")
         T.eq(N.dropPlace(-50, 10, 2000, 1200, 32), { edge: "left", offset: 10 / 1200 }, "past the left edge, at the top: the left side")
         T.eq(N.dropPlace(1500, 30, 2000, 1200, 32), { edge: "top", offset: 0.75 }, "anywhere along the top")
-        T.eq([N.placedShape("notch", N.HOME), N.placedShape("pill", N.HOME)], ["notch", "pill"], "home: the user's own shape")
-        T.eq([N.placedShape("notch", { edge: "top", offset: 0.2 }), N.placedShape("pill", { edge: "top", offset: 0.2 })],
-             ["pill", "pill"], "off home a pill, attached or not")
+        T.eq(N.placedShape(N.HOME), "notch", "home: attached")
+        T.eq(N.placedShape({ edge: "top", offset: 0.2 }), "pill", "off home a pill")
         T.eq(N.bodyCentre(1000, 200, 6, 2000), 1000, "a body in the middle stays")
         T.eq(N.bodyCentre(20, 200, 6, 2000), 106, "a body at the left edge keeps the margin")
         T.eq(N.bodyCentre(1990, 200, 6, 2000), 1894, "and at the right edge")
@@ -392,7 +304,7 @@ ShellRoot {
         T.eq(N.dropPlace(1950, 300, 2000, 1200, 32), { edge: "right", offset: 0.25 }, "at the right side: there")
         T.eq(N.dropPlace(1000, 200, 2000, 1200, 32), N.HOME, "high up in the middle: home")
         T.eq(N.dropPlace(300, 1150, 2000, 1200, 32), { edge: "left", offset: 1150 / 1200 }, "down in a corner: that side, never the bottom")
-        T.eq(N.placedShape("notch", { edge: "left", offset: 0.4 }), "edge", "on a side: the tab")
+        T.eq(N.placedShape({ edge: "left", offset: 0.4 }), "edge", "on a side: the tab")
         T.eq([N.sideEdge("left"), N.sideEdge("right"), N.sideEdge("top")], [true, true, false], "the sides")
         T.eq(N.sideTab(32), { depth: 19, length: 48 }, "the tab: as deep as the notch is tall, two and a half times that long")
         T.eq(N.sideTab(46).depth > N.sideTab(28).depth, true, "and grows with the size step")

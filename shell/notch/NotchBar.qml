@@ -43,9 +43,7 @@ Variants {
         readonly property string screenName: modelData.name
         readonly property real screenW: modelData.width
         readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
-        readonly property bool hiddenForFullscreen: NotchService.fullscreen === "hide" && fullscreenOn
-        readonly property bool fullscreenShown: NotchService.fullscreen === "show" && fullscreenOn
-        readonly property bool active: !hiddenForFullscreen
+        readonly property bool active: !fullscreenOn
 
         // ---- the notch it grows out of --------------------------------------
         // Its closed shape as it reports it (Notch.reportPlace).
@@ -202,7 +200,7 @@ Variants {
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: -1
         WlrLayershell.namespace: "buchhwin-notch-bar"
-        WlrLayershell.layer: fullscreenShown ? WlrLayer.Overlay : WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Top
         mask: Region {
             item: window.drawn && !window.madeWay ? bandArea : null
             Region { item: notchArea; intersection: Intersection.Subtract }
@@ -370,7 +368,6 @@ Variants {
                         surface: "notchBar"
                         flat: true
                         darkInk: true
-                        scaleFactor: NotchService.sizeScale
                         barThickness: window.thickness
                         x: window.endPad + (parent.width - window.endPad - window.innerGap - width) / 2
                         y: window.top
@@ -389,7 +386,6 @@ Variants {
                         surface: "notchBar"
                         flat: true
                         darkInk: true
-                        scaleFactor: NotchService.sizeScale
                         barThickness: window.thickness
                         x: window.innerGap + (parent.width - window.endPad - window.innerGap - width) / 2
                         y: window.top

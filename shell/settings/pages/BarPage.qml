@@ -4,8 +4,6 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../../services/dock/DockLogic.js" as DockLogic
-import "../../../services/notch/NotchLogic.js" as NotchLogic
 
 // The notch and the workspaces (round 26: the desktop mode and the pill bar
 // went - the notch is the one surface at the top, SUPER+R grows it into a
@@ -18,100 +16,29 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Notch"
-        // Which of the notch's displays wins is said once, for the three
-        // switches below that put something in it: the newer one, because a
-        // key you just pressed must show what it did.
-        hint: "How the notch shows and opens."
+        // Which of the notch's displays wins is said once: the newer one,
+        // because a key you just pressed must show what it did.
+        hint: "Where panels open and the room the notch keeps."
             + "\n\nWhile the notch is open, what would show in it appears below it. When two ask at once the newer one wins."
 
-        // The shape (until round 26 under the notch presets, each of which
-        // brought one).
         SettingRow {
             Layout.fillWidth: true
-            label: "Shape"
-            hint: "A pill is the same notch, let go of the top edge - everything it carries and everything it does stays the same"
+            label: "Panels open"
+            hint: NotchService.panelsFromNotch ? "Out of the notch or the pill, which makes way for them"
+                                               : "Below the notch or the pill"
             SegmentedControl {
                 Layout.fillWidth: true
-                current: SettingsService.value("notch.shape")
-                options: [{ value: "notch", label: "Notch" }, { value: "pill", label: "Pill" }]
-                onSelected: value => SettingsService.set("notch.shape", value)
-            }
-        }
-        // notch.screens: every screen by default.
-        SettingRow {
-            id: notchScreens
-            visible: Quickshell.screens.length > 1
-            readonly property string stored: SettingsService.value("notch.screens")
-            readonly property var names: Quickshell.screens.map(screen => screen.name)
-            readonly property var shownOn: DockLogic.screensFor(stored, names)
-            label: "Show on"
-            hint: "Which displays have a notch. With all of them ticked a new display gets one too. The last one cannot be unticked."
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: Quickshell.screens
-                    ChipButton {
-                        required property var modelData
-                        compact: true
-                        focusOnTab: true
-                        title: modelData.name
-                        active: notchScreens.shownOn.indexOf(modelData.name) >= 0
-                        onClicked: {
-                            const next = DockLogic.toggleScreen(notchScreens.stored, modelData.name, notchScreens.names)
-                            if (next !== null) SettingsService.set("notch.screens", next)
-                        }
-                    }
-                }
-            }
-        }
-        NotchHoverRows { Layout.fillWidth: true }
-        // The open notch's pages (round 26, NotchLogic.PAGES): on or off,
-        // nothing to arrange. Start cannot go - it is where every open begins.
-        SettingRow {
-            id: notchPages
-            Layout.fillWidth: true
-            label: "Pages"
-            hint: "The open notch turns its pages with the wheel or two fingers. Start is always there; a page with nothing to show (no player, no forecast) is left out."
-            readonly property var names: ({ start: "Start", media: "Media", weather: "Weather", calendar: "Calendar",
-                                            timer: "Timer", notes: "Notes", system: "System" })
-            // A Flow: the seven do not fit beside the label, and a row of
-            // them pushed the page wider than its window.
-            Flow {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: NotchLogic.PAGES
-                    ChipButton {
-                        required property string modelData
-                        compact: true
-                        focusOnTab: true
-                        toggle: true
-                        title: notchPages.names[modelData] || modelData
-                        active: modelData === "start" || NotchService.hiddenPages.indexOf(modelData) < 0
-                        enabledState: modelData !== "start"
-                        onClicked: NotchService.setPageShown(modelData, !active)
-                    }
-                }
+                current: SettingsService.value("notch.panelOrigin")
+                options: [{ value: "below", label: "Below" }, { value: "notch", label: "Out of the notch" }]
+                onSelected: value => SettingsService.set("notch.panelOrigin", value)
             }
         }
         SettingRow {
             Layout.fillWidth: true
             labelFills: true
-            // Moot for a notch that hides: it reserves nothing either way.
-            visible: !NotchService.autoHide
             label: "Reserve space for windows"
             hint: "Windows start below the notch instead of behind it"
             ShellToggle { checked: SettingsService.value("notch.reserve"); onToggled: value => SettingsService.set("notch.reserve", value) }
-        }
-        SettingRow {
-            label: "In fullscreen"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("notch.fullscreen")
-                options: [{ value: "hide", label: "Hide" }, { value: "show", label: "Always show" }]
-                onSelected: value => SettingsService.set("notch.fullscreen", value)
-            }
         }
     }
 

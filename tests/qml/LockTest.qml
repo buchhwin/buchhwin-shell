@@ -116,15 +116,7 @@ ShellRoot {
             phase = 3
             return
         }
-        // The attached notch only where the desktop's notch stands (notch.screens).
-        if (!SettingsService.loaded && ticks < 400) return
         frames.stop()
-        SettingsService.set("notch.shape", "notch")
-        T.eq([fieldA.attached, fieldB.attached], [true, true], "every screen's notch is attached while notch.screens names none")
-        SettingsService.set("notch.screens", "DP-1")
-        T.eq([fieldA.onNotchScreen, fieldA.attached, fieldB.onNotchScreen, fieldB.attached], [true, true, false, false],
-             "a screen notch.screens leaves out gets the pill")
-        SettingsService.set("notch.screens", "")
         T.finish("LockTest")
     }
 
@@ -339,8 +331,6 @@ ShellRoot {
         T.eq([L.showsInput("DP-1", "DP-9", two), L.showsInput("HDMI-A-1", "DP-9", two)], [true, false], "and once the input screen is gone")
         T.eq([L.showsInput("eDP-1", "eDP-1", ["eDP-1"]), L.showsInput("eDP-1", "", []), L.showsInput("eDP-1", "eDP-1")], [true, true, true],
              "a single monitor draws it, and a lock that knows no screens draws it everywhere")
-        T.eq([L.notchAttached("notch"), L.notchAttached("pill"), L.notchAttached(undefined)], [true, false, true],
-             "the lock notch is attached as the desktop's is; a pill for a pill")
         T.eq([L.clockSize(696, 164), L.clockSize(696, 284), L.clockSize(696, 344), L.clockSize(340, 284), L.clockSize(0, 0)],
              [118, 204, 209, 102, 1], "the clock fills its cell by height, never wider than it; the old cell gives the old size")
         // The notches: nothing reported yet, nothing typed - the first screen's is the field.

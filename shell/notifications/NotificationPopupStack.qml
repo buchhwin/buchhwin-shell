@@ -20,8 +20,8 @@ PanelWindow {
         : PanelService.focusedScreen()
     readonly property string screenName: targetScreen ? targetScreen.name : ""
     // The collapsed notch on this screen, or null: a notch hidden behind a
-    // fullscreen window, or a screen notch.screens leaves out, reports none
-    // and the popups go back to the corner they have always used.
+    // fullscreen window reports none and the popups go back to the corner
+    // they have always used.
     readonly property var clockRect: LayoutService.notchRect(screenName)
     readonly property bool clockOnRight: clockRect !== null && targetScreen !== null && clockRect.x > targetScreen.width / 2
     readonly property real notchInset: LayoutService.notchInset(screenName)

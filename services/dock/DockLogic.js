@@ -31,27 +31,6 @@ var COVER_EVENTS = ["openwindow", "closewindow", "movewindow", "movewindowv2", "
 function lower(text) { return String(text || "").toLowerCase() }
 
 // ---- settings ------------------------------------------------------------------
-// The screens a dock is on, from the stored comma list: empty is every screen,
-// and a list that names none of the screens there are is every screen too -
-// a monitor that is gone must not leave the dock nowhere.
-function screensFor(stored, names) {
-    const all = Array.prototype.slice.call(names || [])
-    const wanted = String(stored || "").split(",").map(part => part.trim()).filter(part => part.length)
-    const shown = all.filter(name => wanted.indexOf(name) >= 0)
-    return shown.length ? shown : all
-}
-
-// A screen chip ticked or unticked: the new stored list, "" when that is every
-// screen, null when it would take the last one away.
-function toggleScreen(stored, name, all) {
-    const names = Array.prototype.slice.call(all || [])
-    const current = screensFor(stored, names)
-    const next = current.indexOf(name) >= 0 ? current.filter(item => item !== name)
-        : names.filter(item => item === name || current.indexOf(item) >= 0)
-    if (!next.length) return null
-    return next.length === names.length ? "" : next.join(",")
-}
-
 // A value for `dock setOption KEY VALUE`, or null when it is not one.
 function optionValue(key, value) {
     const text = String(value === undefined || value === null ? "" : value).trim()

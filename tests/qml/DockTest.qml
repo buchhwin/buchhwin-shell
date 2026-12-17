@@ -15,15 +15,6 @@ ShellRoot {
 
     Component.onCompleted: {
         // ---- settings ---------------------------------------------------------------
-        T.eq(D.screensFor("", ["A", "B"]), ["A", "B"], "nothing stored: every screen")
-        T.eq(D.screensFor("B", ["A", "B"]), ["B"], "one screen")
-        T.eq(D.screensFor("C", ["A", "B"]), ["A", "B"], "a screen that is gone: every screen, never none")
-        T.eq(D.screensFor("B, A", ["A", "B"]), ["A", "B"], "in the screens' order")
-        T.eq(D.screensFor(" ,", ["A"]), ["A"], "blank parts are no screens")
-        T.eq(D.toggleScreen("", "A", ["A", "B"]), "B", "unticking one of all")
-        T.eq(D.toggleScreen("B", "B", ["A", "B"]), null, "the last one cannot go")
-        T.eq(D.toggleScreen("B", "A", ["A", "B"]), "", "all ticked is stored as all")
-        T.eq(D.toggleScreen("B", "A", ["A", "B", "C"]), "A,B", "ticking keeps the screens' order")
         T.eq(D.optionValue("visibility", "intellihide"), "intellihide", "visibility")
         T.eq(D.optionValue("visibility", "sometimes"), null, "an unknown visibility")
         T.eq(D.optionValue("enabled", "true"), true, "a switch on")

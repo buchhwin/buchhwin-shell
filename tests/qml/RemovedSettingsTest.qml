@@ -9,16 +9,16 @@ ShellRoot {
     Component.onCompleted: {
         const document = { login: { blur: true }, toasts: { vpn: true },
                            launcher: { modeOrder: "apps", showPinned: true, fileSearch: true },
-                           notch: { swipe: true, hoverMode: "hover" } }
+                           notch: { swipe: true, reserve: true } }
         T.eq(R.migrate(document),
-             { launcher: { fileSearch: true }, notch: { hoverMode: "hover" } },
+             { launcher: { fileSearch: true }, notch: { reserve: true } },
              "a whole group by its name, a key inside a kept group by its path; the rest as it was")
         T.ok(document.login !== undefined && document.launcher.showPinned === true && document.notch.swipe === true,
              "the document read is left as it was")
-        const kept = { notch: { hoverMode: "click" }, weather: { unit: "celsius" } }
+        const kept = { notch: { panelOrigin: "notch" }, weather: { unit: "celsius" } }
         T.ok(R.migrate(kept) === kept, "nothing to drop: the same object, so nothing is announced")
         T.eq([R.migrate(null), R.migrate("x"), R.migrate(undefined)], [null, "x", undefined], "not a document: handed back")
-        T.eq(R.migrate({ assistant: { url: "x" }, notch: { hoverMode: "click" } }), { assistant: { url: "x" }, notch: { hoverMode: "click" } },
+        T.eq(R.migrate({ assistant: { url: "x" }, notch: { panelOrigin: "notch" } }), { assistant: { url: "x" }, notch: { panelOrigin: "notch" } },
              "a key removed before round 26 is no longer on the list: every file was written without it since")
         // Round 26, stage D: whole groups (login, toasts, network) and single
         // rows go; their neighbours stay.
@@ -31,9 +31,9 @@ ShellRoot {
         // its span, margin and active click, the notch leaving out what it
         // showed - and the launcher's pins, which were the start menu's.
         T.eq(R.migrate({ dock: { span: "full", margin: 0, activeClick: "minimize", enabled: true },
-                         notch: { dockDuplicates: "hide", hoverMode: "click" },
+                         notch: { dockDuplicates: "hide", panelOrigin: "notch" },
                          launcher: { pinned: "firefox,org.kde.dolphin", searchEngine: "duckduckgo" } }),
-             { dock: { enabled: true }, notch: { hoverMode: "click" }, launcher: { searchEngine: "duckduckgo" } },
+             { dock: { enabled: true }, notch: { panelOrigin: "notch" }, launcher: { searchEngine: "duckduckgo" } },
              "the taskbar's keys go, the dock's others stay")
         // Then the welcome tour, the world clock, VS Code's folders, the
         // autostart list and the drives.
@@ -46,6 +46,13 @@ ShellRoot {
         T.eq(R.migrate({ dock: { enabled: true, visibility: "hidden", opacity: 0.6, position: "bottom", shape: "floating",
                                  iconSize: 48, screens: "", showRunning: true, runningOn: "all", previews: true } }),
              { dock: { enabled: true, visibility: "hidden" } }, "the dock keeps its switch and its visibility")
+        // The notch's fixed options go; reserve, where panels open, its
+        // places and its bands stay.
+        T.eq(R.migrate({ notch: { reserve: true, panelOrigin: "notch", places: "", bars: "", size: "default", shape: "notch",
+                                  bodyRadius: 11, bodyPadding: 16, hoverMode: "click", openDelay: 150, closeDelay: 400,
+                                  middleAction: "none", rightAction: "none", accentGlyphs: "all", visibility: "always",
+                                  fullscreen: "hide", screens: "", hiddenPages: "" } }),
+             { notch: { reserve: true, panelOrigin: "notch", places: "", bars: "" } }, "the notch keeps what can still be set")
         T.finish("RemovedSettingsTest")
     }
 }

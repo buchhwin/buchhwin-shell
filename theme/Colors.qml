@@ -348,7 +348,7 @@ Singleton {
     // 3.6:1 on black, the most a mark can lose and still be one. The muted ink
     // at the disabled opacity came to 1.9:1, which read as nothing at all.
     readonly property color notchSubtleText: Qt.rgba(1, 1, 1, 0.4)
-    // The accent as a status glyph on the notch (notch.accentGlyphs): lifted
+    // The accent as a status glyph on the notch: lifted
     // until it keeps 3:1 on black, the minimum for a mark that is not text,
     // so a dark accent does not sink into the notch. Every offered swatch
     // already clears it and stays as it is.

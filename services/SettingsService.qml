@@ -72,55 +72,15 @@ Singleton {
             "settingsWidth": 1349,
             "settingsHeight": 970
         },
-        // The notch (shell/notch): exclusive zone, fullscreen and hover.
+        // The notch (shell/notch): its exclusive zone, where panels open,
+        // where it stands and its band.
         "notch": {
             // Windows keep out of the notch's band (an exclusive zone).
             "reserve": true,
-            "fullscreen": "hide",
-            // On the screen always, or "autohide": off the top edge until the
-            // pointer rests there, reserving nothing (NotchLogic.VISIBILITIES).
-            "visibility": "always",
-            // How the overview opens: on hover, only on a click, or never
-            // (services/notch/NotchLogic.js). A click on the collapsed notch
-            // opens the overview (the dashboard under "off"). The delays are milliseconds before
-            // opening and before closing again; NotchLogic.delay clamps them.
-            "hoverMode": "hover",
-            "openDelay": 150,
-            "closeDelay": 400,
-            // The middle and the right button on the collapsed notch
-            // (NotchLogic.BUTTON_ACTIONS); the left one opens the overview.
-            "middleAction": "none",
-            // The open notch's pages switched off, one comma-string of their
-            // names ("weather,system"; NotchLogic.PAGES, Start never). Empty
-            // is every page, and a page added later is on.
-            "hiddenPages": "",
-            // Where a panel opens in notch mode: below the notch, or out of
-            // it - glued to the top edge with the notch's ears, the notch
-            // gone while it is open (ShellPanel `fromNotch`).
+            // Where a panel opens: below the notch, or out of it - glued to
+            // the top edge with the notch's ears, the notch gone while it is
+            // open (ShellPanel `fromNotch`).
             "panelOrigin": "notch",
-            // The status glyphs (network, Bluetooth, battery, volume …) in
-            // the accent instead of the notch's white: nowhere, only in the
-            // open notch's pages, or in the strip as well (NotchService.accentGlyphs).
-            // Glyphs that show a state (charging, low, unread) keep its colour.
-            "accentGlyphs": "all",
-            "rightAction": "none",
-            // The collapsed body: how round its bottom corners are and how
-            // much air the strip keeps at both ends, at the Default step's
-            // 32 px. These are the theme's tokens (Metrics.notchRadius /
-            // notchPadding): 11 / 16 again since round 26 (the user's), after
-            // Island's 14 / 22. NotchLogic.bodySize clamps them.
-            "bodyRadius": 11,
-            // The body's height, a step: 28 / 32 / 38 / 46 px, the strip's
-            // contents scaled with it (NotchLogic.SIZES).
-            "size": "default",
-            "bodyPadding": 16,
-            // "notch" hangs from the top edge with concave ears; "pill" lets
-            // go of it and is rounded all the way round. Everything it carries
-            // and everything it does stays the same.
-            "shape": "notch",
-            // The screens that show the notch, a comma-string of output names
-            // like dock.screens, "" for every screen.
-            "screens": "",
             // Where the notch stands on each monitor, dragged there with
             // SUPER+ALT held: a JSON object as text, "" for the top centre
             // everywhere (NotchLogic.parsePlaces; round 25).
@@ -346,23 +306,13 @@ Singleton {
         "appearance.theme": ["dark", "light"],
         "appearance.clockFormat": ["locale", "24", "12"],
         "appearance.animationMode": ["full", "reduced", "off"],
-        "notch.hoverMode": ["hover", "click", "off"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
         "appearance.windowAnimation": ["popin", "slide", "gnomed", "bouncy"],
         "appearance.workspaceAnimation": ["slide", "slidefade", "fade", "bouncy"],
-        "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
-        "notch.shape": ["notch", "pill"],
-        "notch.size": ["small", "default", "large", "xlarge"],
         "notch.panelOrigin": ["below", "notch"],
-        "notch.accentGlyphs": ["off", "overview", "all"],
-        "notch.middleAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",
-                               "clipboard", "mediaPopup", "playPause", "overview"],
-        "notch.rightAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",
-                              "clipboard", "mediaPopup", "playPause", "overview"],
         "workspaces.mode": ["open", "gapless", "fixed"],
         "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
-        "notch.fullscreen": ["hide", "show"],
         "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "weather.unit": ["celsius", "fahrenheit"],
         "lock.fingerprint": ["auto", "on", "off"],

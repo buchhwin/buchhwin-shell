@@ -20,8 +20,7 @@ import "../../services/system/SystemLogic.js" as Logic
 // shown and not asked for (a drive command on every read, trackDisk).
 // A ring fills in the notch's accent and turns the look's warning colour
 // past three quarters and red past nine tenths, a temperature at 80 °C and
-// 90 °C, as the system popup's do; the glyphs take the accent with
-// notch.accentGlyphs "overview" or "all".
+// 90 °C, as the system popup's do; the glyphs take the accent.
 Item {
     id: root
     required property var notch
@@ -40,7 +39,7 @@ Item {
         SystemStatsService.untrackProcesses()
     }
 
-    readonly property color glyphInk: NotchService.pageGlyphsInAccent ? Colors.notchAccent : Colors.notchText
+    readonly property color glyphInk: Colors.notchAccent
     function shareLevel(share) { return share > 0.9 ? "danger" : share > 0.75 ? "warning" : "" }
     function levelInk(level, otherwise) {
         return level === "danger" ? Colors.dangerOnDark : level === "warning" ? Colors.warningOnDark : otherwise

@@ -126,9 +126,8 @@ Singleton {
 
     // Notch: content fade after the shape and the morph. Full uses a spring
     // (spring/damping, scaled by the speed setting like every spring here),
-    // Reduced a plain ease, Off jumps. How long the pointer has to rest on it
-    // is the user's (notch.openDelay/closeDelay); notchHoverDelay is only the
-    // pause before a remapped notch shows again and the pill bar's own hover.
+    // Reduced a plain ease, Off jumps. notchHoverDelay is the pause before a
+    // remapped notch shows again and the pill bar's own hover.
     // One wheel notch glides this long in a list (ScrollFeel), and a notch
     // that arrives during the glide adds to where it is going, so a quick
     // turn of the wheel is one smooth move. Not scaled by the speed setting:
