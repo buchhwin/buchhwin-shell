@@ -5,21 +5,14 @@ import qs.services
 import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 
-// LayoutService itself, against the runner's sandboxed XDG_CONFIG_HOME: a
-// missing layout.json loads as an empty, writable layout; two edits in one
-// turn of the event loop (two apps pinned to the dock - the one edit left
-// since the layout editor went in round 26) are one pending text and one
-// write; and the write lands in layout.json with both.
-// The load is asynchronous (the file is missing, and `loadFailed` is what
-// loads the empty layout), so it is polled for rather than assumed - and so
-// is the write, which is a zero-interval Timer and an asynchronous file
-// operation away. Its own write, read back by the file's watch, is not
-// loaded again. Then the places the dock's items report. Then the dock: its
-// apps alone, and a change that changes nothing is no edit. Then the cost of
-// an edit: what is written is the config as it is, an edit tells only what it
-// changed (the tiles, the notch and the lock screen hear nothing of a dock
-// edit) and an appearance setting is no layout edit at all. Last, layout.json
-// is the user's alone (0600).
+// LayoutService against the runner's sandboxed XDG_CONFIG_HOME: a missing
+// layout.json loads as an empty, writable layout; two edits in one event-loop
+// turn (two apps pinned to the dock) are one pending text and one write, which
+// lands with both. Load and write are asynchronous, so they are polled for;
+// its own write read back by the watch is not loaded again. Then the dock
+// items' places, the dock's apps (a no-op change is no edit), the cost of an
+// edit (only what changed is told; an appearance setting is no layout edit),
+// and layout.json being the user's alone (0600).
 ShellRoot {
     id: root
     property int waits: 0
@@ -179,8 +172,8 @@ ShellRoot {
         return ["left", "center", "right"].map(zone => dock[zone].map(pill => pill.items.map(item => item.type).join("+")).join(" "))
     }
 
-    // The dock is its apps alone since the Taskbar went (16.12.), and only
-    // its pins change. A pin or a move that changes nothing is no edit.
+    // The dock is its apps alone, and only its pins change. A pin or a move that
+    // changes nothing is no edit.
     Timer {
         id: dockSteps
         interval: 50
@@ -214,9 +207,7 @@ ShellRoot {
             T.eq([root.heard.quick || 0, root.heard.notch || 0, root.heard.dock || 0, root.heard.lock || 0],
                  [0, 0, 1, 0], "a dock edit tells the dock, and not the tiles, the notch or the lock screen")
 
-            // The blur, the gaps and the animations were a mode's until round
-            // 20 and every change of them an edit of the layout. They are
-            // ordinary settings now.
+            // Blur, gaps and animations are ordinary settings, not layout edits.
             root.listen()
             const blur = SettingsService.value("appearance.blurStrength") === 0.25 ? 0.35 : 0.25
             const config = LayoutService.config

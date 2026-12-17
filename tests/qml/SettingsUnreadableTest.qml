@@ -6,10 +6,9 @@ import "Harness.js" as T
 
 // A settings.json that is there but cannot be read is not a first start. Here
 // it is a directory in the file's place, which root cannot read either (a
-// mode-000 file would still be read by a test run as root). The
-// service runs on the defaults, keeps a change live, writes nothing over what
-// it could not read and says why; once the file can be read, the watch reads
-// it and the service writes again.
+// mode-000 file would be read by a test run as root). The service runs on the
+// defaults, keeps a change live, writes nothing over the file and says why;
+// once the file can be read, the watch reads it and the service writes again.
 ShellRoot {
     id: root
     property int tries: 0

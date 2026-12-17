@@ -8,14 +8,12 @@ import "Harness.js" as T
 import "../../services/appearance/ContrastLogic.js" as C
 import "../../services/appearance/PanelStyleLogic.js" as P
 
-// The palette as the panels get it, in the test's own settings sandbox: the
-// panels' inks follow the panel colour rather than the theme (a black panel
-// in the light theme was dark ink on black), the light panel's floor and the
-// inks measured on it, the accent tint a selected row can be seen by, the
-// inks on that tint, the fills of switches and sliders - and of buttons and
-// header tiles, the same fill with its own words -, the labels on accent
-// buttons, the swatches, and the media cover's strength. Only Settings and
-// the panel style are touched: no service with a side effect (pitfall 82).
+// The palette as the panels get it, in the test's own settings sandbox: inks
+// follow the panel colour rather than the theme, the light panel's floor and
+// its inks, the accent tint of a selected row and the inks on it, the fills
+// of switches, sliders, buttons and header tiles, labels on accent buttons,
+// the swatches, the media cover's strength. Only Settings and the panel style
+// are touched: no service with a side effect.
 ShellRoot {
     id: root
     property int waits: 0
@@ -23,10 +21,9 @@ ShellRoot {
     // A level widget as it is drawn on a panel (no service: WidgetBase
     // alone), for the meter's colour.
     property Item meterWidget: WidgetBase { sizeClass: "medium"; meter: 0.5 }
-    // The fills that mark a state or carry a label, as the components draw
-    // them: a popup header's tile while its thing is on and a primary
-    // button. Both wore the raw accent, 1.3:1 for the teal on a light panel
-    // beside the switch's own 3.9:1.
+    // The fills that mark a state or carry a label, as the components draw them:
+    // a popup header's tile while on, and a primary button (the raw accent would
+    // be 1.3:1 for teal on a light panel).
     property Item headerTile: PanelHeader { icon: "x"; iconTile: true; iconActive: true; title: "Wi-Fi" }
     property Item accentButton: ShellButton { variant: "accent"; text: "Connect" }
     // The gliding selection on a card, as the launcher, the clipboard and
@@ -124,8 +121,8 @@ ShellRoot {
         T.eq(hex(Colors.contrastBase), hex(Colors.cardBase), "on a card there")
         T.eq(hex(Colors.mutedText), "#505662", "the light muted grey for that card")
         inksHold("light")
-        // The light panel over a dark teal wallpaper (#036b5c). At 0.74 the
-        // muted text was 3.5:1 on a card; at the floor it reads.
+        // The light panel over a dark teal wallpaper (#036b5c): the muted text on a
+        // card must still read.
         const tealCard = C.over("#000000", 0.05, C.over("#f8f9fb", Colors.panelFor("popups").a, "#036b5c"))
         T.ok(C.contrast(hex(Colors.mutedText), tealCard) >= 4.5, "muted text on a card over a teal wallpaper: " + C.contrast(hex(Colors.mutedText), tealCard))
         T.ok(C.contrast(hex(Colors.accentForeground), tealCard) >= 4.5, "accent text there too")
@@ -136,8 +133,7 @@ ShellRoot {
                 set(theme, "auto", accent)
                 const label = theme + " " + accent
                 inksHold(label)
-                // A selected row stands off the rows beside it by brightness,
-                // not only by hue: it was 1.00:1 with the teal in light.
+                // A selected row stands off the rows beside it by brightness, not only by hue.
                 T.ok(contrast(Colors.softBase, Colors.cardBase) >= 1.25, label + ": the tint is seen " + contrast(Colors.softBase, Colors.cardBase))
                 // A switch that is on and a slider's level stand off the card.
                 T.ok(contrast(Colors.accentFill, Colors.cardBase) >= (theme === "light" ? 3 : 1.5), label + ": the accent fill on a card")
@@ -166,7 +162,7 @@ ShellRoot {
         }
         SettingsService.set("appearance.animationMode", "full")
         set("dark", "auto", "#50e2cb")
-        // A level is drawn in the accent made for a fill: the raw teal was 1.08:1 on a light track.
+        // A level is drawn in the accent made for a fill (raw teal is ~1:1 on a light track).
         T.ok(Qt.colorEqual(root.meterWidget.meterColor, Colors.accentFill), "a dark panel's meter: the accent itself")
         set("light", "auto", "#50e2cb")
         T.ok(Qt.colorEqual(root.meterWidget.meterColor, Colors.accentFill) && !Qt.colorEqual(Colors.accentFill, Colors.accent),
@@ -230,8 +226,8 @@ ShellRoot {
         T.ok(contrast(Colors.lockAccentText, Colors.lockAccent) >= 4.5 && hex(Colors.lockAccent) === "#eceef2", "the lock's disc is the light ink with dark ink on it")
         set("light", "auto", "#ef5f67")
         T.eq(hex(Colors.lockAccent), "#eceef2", "in the light theme too: never a black disc on the dark capture")
-        // Round 22: the notch is dark in both themes too, so the Ink accent
-        // there is the light ink, not the light theme's dark one lifted to grey.
+        // The notch is dark in both themes, so the Ink accent there is the light ink,
+        // not the light theme's dark one lifted to grey.
         T.eq(hex(Colors.notchAccent), "#eceef2", "the notch's accent stays light in the light theme")
         SettingsService.set("appearance.accentInk", false)
         set("dark", "auto", "#ef5f67")

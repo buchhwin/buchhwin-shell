@@ -7,7 +7,7 @@ import "Harness.js" as T
 // A card's inline reply (KDE Connect's text messages): the field is built only
 // on a card whose notification takes an answer, the answer goes to the sender
 // trimmed and the card closes, an empty one sends nothing. Under the lock
-// screen's shell id, so the service the card asks runs no server (pitfall 82).
+// screen's shell id, so the service runs no server.
 ShellRoot {
     id: root
     property var replies: []

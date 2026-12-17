@@ -7,19 +7,17 @@ import "Harness.js" as T
 import "../../services/lock/LockLogic.js" as L
 import "../../services/LayoutLogic.js" as LayoutLogic
 
-// The lock screen itself, as the lock process runs it (the shell id above),
-// offscreen and without a session lock (`surfaces: false`), on the PAM
-// fixtures in tests/fixtures/pam - never on the real services: every screen
-// here names a fixture, and nothing is submitted before the screen is seen
-// to use it. No directory, so the screens remove no files when they unlock.
+// The lock screen as the lock process runs it, offscreen without a session
+// lock (`surfaces: false`), on the PAM fixtures in tests/fixtures/pam - never
+// the real services: nothing is submitted before the screen is seen to use a
+// fixture. No directory, so unlocking removes no files.
 ShellRoot {
     id: root
 
-    // A password submitted before the reader speaks: test-fingerprint-late
-    // starts like pam_fprintd, silent for a second, and then waits 4 s for a
-    // finger. The password has to go to test-password at once when the reader
-    // speaks, not after the reader's wait. The fixtures need a nested lock
-    // directory (LockLogic.testHooksAllowed): the runner's runtime one.
+    // A password submitted before the reader speaks: test-fingerprint-late is
+    // silent for a second like pam_fprintd, then waits 4 s for a finger. The
+    // password goes to test-password at once when the reader speaks. The fixtures
+    // need a nested lock directory (LockLogic.testHooksAllowed): the runner's.
     LockScreen {
         id: early
         nested: true
@@ -100,8 +98,7 @@ ShellRoot {
         }
     }
     Timer {
-        // The reader's wait has ended by now; without the switch the password
-        // was only asked for then.
+        // The reader's wait has ended by now; the password must have been asked before.
         interval: 7000
         running: root.fixturesInUse
         onTriggered: root.earlyUnlocked()
@@ -121,8 +118,8 @@ ShellRoot {
                 T.eq([backdrop.layer.enabled, backdrop.layer.textureSize.width, backdrop.layer.textureSize.height],
                      [true, 480, 300], "the backdrop's layer is a quarter of the screen")
 
-            // Caps Lock: a burst of keys is one check now and
-            // one after it, not a hyprctl each (it finds no Hyprland here).
+            // Caps Lock: a burst of keys is one check now and one after it, not a
+            // hyprctl each (it finds no Hyprland here).
             faceState.keyActivity()
             faceState.keyActivity()
             faceState.keyActivity()

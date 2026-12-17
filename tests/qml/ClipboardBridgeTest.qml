@@ -4,15 +4,14 @@ import "Harness.js" as T
 import "../../services/clipboard/ClipboardLogic.js" as Logic
 
 // When the X11 clipboard bridge runs: from the session's first X11 window on,
-// never before one (it held 12 MB for nothing on days without any), and after
-// a crash only five more times in a row, each pause twice the last.
+// never before (it holds memory for nothing otherwise), and after a crash only
+// five more times in a row, each pause twice the last.
 ShellRoot {
     id: root
 
-    // ClipboardService's latch, in the service's shape: the runner hides the
-    // X display, so the service itself never sees a window here. Setting the
-    // latch from inside the change of the property that reads it was a
-    // binding loop (which the runner fails on) and left it reading true.
+    // ClipboardService's latch, in the service's shape: the runner hides the X
+    // display, so the service itself never sees a window here. Setting the latch
+    // from inside the change of the property that reads it would be a binding loop.
     QtObject {
         id: latch
         property var windows: []

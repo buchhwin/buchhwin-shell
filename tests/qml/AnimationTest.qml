@@ -4,16 +4,12 @@ import "Harness.js" as T
 import "../../services/appearance/AnimationLogic.js" as A
 import "../../services/hypr/HyprAnimations.js" as H
 
-// The floor that keeps a motion at ten frames however fast the speed setting
-// is turned up. This is the test that would have caught the regression it was
-// written for: the shell's durations enforced the rule themselves until the
-// speed setting arrived and divided what they had already chosen.
+// The floor that keeps a motion at ten frames however fast the speed is.
 ShellRoot {
     Component.onCompleted: {
         // ---- the pace ---------------------------------------------------
 
-        // The session's base pace (1.5x the designed durations since
-        // 2026-10-13), on both sides: the speed setting is gone (round 23).
+        // The session's base pace (1.5x the designed durations), on both sides.
         T.eq([A.BASE_PACE, H.pace()], [1.5, 1.5], "the shell and the compositor play at the base pace")
         T.eq([A.rate(3), A.rate(9), A.rate(0.1), A.rate(0)], [3, 3, 0.5, 1], "a multiplier stays inside half to double the base pace")
         T.eq(A.spring("standard", A.BASE_PACE).spring, Math.round(4.5 * 2.25 * 100) / 100, "the springs take the base pace too")
@@ -24,9 +20,7 @@ ShellRoot {
         T.eq(A.FLOOR_SPEED, 1, "the same six frames in Hyprland's deciseconds")
         T.eq(A.travel(340, 1, true), 340, "1x leaves a panel alone")
         T.eq(A.travel(340, 2, true), 680, "half speed doubles the duration")
-        // The regression the old four-fifths floor caused: from 1.25x up every
-        // travelling motion stayed where it was, so the slider's top half only
-        // reached hover tints. Now 2x is twice as fast.
+        // From 1.25x up every travelling motion must still speed up: 2x is twice as fast.
         T.eq(A.travel(340, 1 / 2, true), 170, "2x halves a panel")
         T.eq(A.travel(200, 1 / 2, true), 100, "and a workspace switch, down to the six frames")
         T.eq(A.travel(150, 1 / 2, true), 100, "which hold below that")
@@ -40,9 +34,8 @@ ShellRoot {
 
         // ---- springs -----------------------------------------------------
 
-        // The speed setting scales a spring itself: stiffness by s², damping
-        // by s, so the same motion plays s times as fast with the same
-        // overshoot.
+        // The speed scales a spring itself: stiffness by s², damping by s, so the
+        // same motion plays s times as fast with the same overshoot.
         const at1 = A.spring("standard", 1)
         const at2 = A.spring("standard", 2)
         T.eq([at1.spring, at1.damping, at1.mass], [4.5, 0.42, 1], "the standard spring at 1x")
@@ -78,8 +71,8 @@ ShellRoot {
         T.ok(A.spring("standard", 1, "bouncy").damping < at1.damping && A.spring("standard", 1, "snappy").spring > at1.spring,
              "bouncy is damped less, snappy is stiffer")
         T.eq(A.presetOf("smooth").lengths > 1 && A.presetOf("snappy").lengths < 1, true, "smooth takes longer, snappy less")
-        // Round 20: the preset is the shell's panels'; the windows' springs
-        // overshoot only under the Bouncy window style.
+        // The preset is the shell's panels'; the windows' springs overshoot only
+        // under the Bouncy window style.
         const curveOf = (list, name) => list.find(c => c.name === name)
         T.eq(H.WINDOW_CURVES.map(name => curveOf(H.curves("full", 1, "bouncy"), name)), H.WINDOW_CURVES.map(name => curveOf(H.curves("full", 1), name)),
              "the bouncy preset leaves the windows' springs as written")
@@ -87,9 +80,8 @@ ShellRoot {
         T.ok(spatial.length === 2 && spatial.every(c => ratio(c) >= 0.55 && ratio(c) < 0.85), "the Bouncy window style overshoots and still settles (ratio 0.55-0.85)")
         T.eq(curveOf(H.curves("full", 1, "balanced", { windows: "bouncy" }), "buchhwinWorkspace"), curveOf(H.curves("full", 1), "buchhwinWorkspace"),
              "and leaves the workspace springs alone")
-        // A workspace change is not the preset's (the user, 18.11.): its springs
-        // stay as written under bouncy, and only the Bouncy workspace style
-        // shapes them - under any preset.
+        // A workspace change is not the preset's: its springs stay as written under
+        // bouncy, and only the Bouncy workspace style shapes them, under any preset.
         const named = (list, name) => list.find(c => c.name === name)
         const asWritten = H.curves("full", 1, "balanced")
         T.eq(H.WORKSPACE_CURVES.map(name => named(H.curves("full", 1, "bouncy"), name)), H.WORKSPACE_CURVES.map(name => named(asWritten, name)),

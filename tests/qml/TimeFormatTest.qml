@@ -3,11 +3,9 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/appearance/TimeFormat.js" as F
 
-// The one place a time is turned into text. Nine `Qt.formatTime(date, "HH:mm")`
-// calls in six files meant the shell could only ever show 24 hours whatever
-// its locale said - the date followed the locale, the time did not. "What does
-// en_US do with 18:52" is arithmetic, which is exactly what a nested session
-// cannot answer and a test can.
+// The one place a time is turned into text, so the time follows the locale
+// like the date does ("what does en_US do with 18:52" is arithmetic a test
+// can answer and a nested session cannot).
 ShellRoot {
     function at(hour, minute) { return new Date(2026, 8, 21, hour, minute, 0) }
 

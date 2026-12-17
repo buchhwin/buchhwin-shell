@@ -6,10 +6,10 @@ import "../../services/launcher/RecentFiles.js" as R
 import "../../services/launcher/RunCommand.js" as Run
 import "../../services/launcher/ResultsLogic.js" as Results
 
-// What the launcher's plain search finds besides apps - open windows and
-// recent files - and "$ command": what each source makes
-// of its input and how its rows are started. Plain objects stand in for
-// Quickshell's windows and desktop entries; paths are under an invented home.
+// What the launcher's plain search finds besides apps (open windows, recent
+// files) and "$ command": what each source makes of its input and how its rows
+// start. Plain objects stand in for windows and desktop entries; paths are
+// under an invented home.
 ShellRoot {
     // The launcher's own scoring (LauncherService.score), copied: the
     // sources take it as an argument.

@@ -7,14 +7,12 @@ import "Harness.js" as T
 // A tile whose device is missing is dimmed, and dimmed means it does nothing:
 // no click, no key, no hover that promises a click.
 //
-// A control-center switch tile against a service that gets there in steps
-// (round 24, the user: switching Wi-Fi on, the circle "buggt rum"). The
-// stand-in plays NetworkManager's order as its log shows it on this machine:
-// the adapter counted unavailable until the radio's block is lifted, then
-// "enabled" about 190 ms after the click. The circle goes once to the asked
-// state and stays there; a request the service never meets goes back once.
-// And the two targets: the circle switches, the rest of a tile with a page
-// opens the page.
+// A control-center switch tile against a service that gets there in steps:
+// the stand-in plays NetworkManager's order (adapter unavailable until the
+// radio block is lifted, then "enabled" ~190 ms after the click). The circle
+// goes once to the asked state and stays; a request never met goes back
+// once. And the two targets: the circle switches, the rest of a tile with a
+// page opens the page.
 ShellRoot {
     id: root
     property var litSeen: []
@@ -69,10 +67,8 @@ ShellRoot {
         onToggled: value => plain.checked = value
     }
 
-    // Wi-Fi switched on, in NetworkManager's steps: the glyph was off, the
-    // empty fan while it looks, then the signal - three glyphs and two
-    // blinks. Held, it shows the plain fan from the click and changes once,
-    // when the network is there.
+    // Wi-Fi switched on, in NetworkManager's steps: held, the glyph shows the
+    // plain fan from the click and changes once, when the network is there.
     property var glyphsSeen: []
     property bool onNetwork: false
     property bool radioUp: false

@@ -55,18 +55,14 @@ ShellRoot {
         const windowsFast = fast.find(entry => entry.leaf === "windows")
         T.eq(windowsFast.speed, 2, "the default mode is the table as written")
         T.eq(A.entries("reduced").find(entry => entry.leaf === "windows").speed, 1.2, "reduced is shorter")
-        // Normal is gone: it differed from the default mode in a duration
-        // factor and nothing else, which is what the speed setting does. An
-        // unknown mode is the default one, so a session written before the
-        // change still animates rather than falling silent.
+        // An unknown mode (e.g. the former "normal") is the default one, so an old
+        // session still animates rather than falling silent.
         T.eq(A.entries("normal").find(entry => entry.leaf === "windows").speed, 2, "a mode nobody knows any more is the default one")
         T.ok(A.entries("full").every(entry => entry.speed > 0), "no mode produces a speed Hyprland would refuse")
         T.ok(!A.entries("full").find(entry => entry.leaf === "borderangle").enabled, "the hue cycle stays off in every mode")
-        // The user's speed setting divides the duration, so twice the speed is
-        // half the number - Hyprland's `speed` counts deciseconds. Up to the
-        // floor: a window may not be rushed below ten frames however far the
-        // slider is turned, which is why "twice as fast" stops at 1.67 rather
-        // than reaching 1. The floor itself is AnimationTest's subject.
+        // The speed divides the duration (Hyprland's `speed` counts deciseconds), down
+        // to the floor: a window is never rushed below ten frames, so "twice as fast"
+        // stops at 1.67 rather than 1. The floor itself is AnimationTest's subject.
         const windowsOf = speed => A.entries("full", speed).find(entry => entry.leaf === "windows").speed
         T.eq(windowsOf(undefined), 2, "no speed given is the designed pace")
         T.eq(windowsOf(2), 1, "twice as fast is half the time")

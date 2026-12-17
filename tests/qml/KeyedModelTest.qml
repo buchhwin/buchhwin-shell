@@ -5,14 +5,12 @@ import "../../services/model/KeyedLogic.js" as Keyed
 
 // What the dashboard and the launcher rely on to keep their slots across a
 // layout write: a ScriptModel over the ids themselves keeps every delegate
-// whose id is still there - taken out of the middle, put in between, moved -
-// and never hands one delegate another id.
+// whose id is still there (taken out, put in between, moved) and never hands
+// one delegate another id.
 //
-// Not `objectProp: "id"` over fresh objects: Quickshell 0.3.2 updates the
-// first entry whose key matches in place and then goes on replacing by
-// position, without comparing keys, until it meets the very same object. A
-// list built anew on every write never has one, so every row after the
-// first match was handed its neighbour's entry (DashboardPanel, Launcher).
+// Not `objectProp: "id"` over fresh objects: Quickshell 0.3.2 then replaces
+// by position after the first key match until it meets the very same object,
+// so a list rebuilt on every write hands rows their neighbours' entries.
 ShellRoot {
     id: root
     property var ids: []

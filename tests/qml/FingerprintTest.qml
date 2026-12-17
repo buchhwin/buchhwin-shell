@@ -36,10 +36,9 @@ ShellRoot {
         // Commands
         T.eq(F.listCommand("sample")[4], "sample", "user is a separate argument")
         T.eq(F.listCommand("a b"), null, "invalid user")
-        // Whether PAM offers the reader to the whole system. "Off" in the
-        // shell governs the lock screen; the login screen, sudo and polkit go
-        // through system-auth, where authselect puts it - which is why an off
-        // button that works still leaves you being asked.
+        // Whether PAM offers the reader to the whole system: "Off" in the shell
+        // governs the lock screen; login, sudo and polkit go through system-auth,
+        // where authselect puts it.
         const withFp = "Profile ID: local\nEnabled features:\n- with-silent-lastlog\n- with-fingerprint\n"
         const withoutFp = "Profile ID: local\nEnabled features:\n- with-silent-lastlog\n"
         T.eq(F.systemFingerprint(withFp, 0), true, "authselect says the reader is on system-wide")
@@ -80,9 +79,8 @@ ShellRoot {
              [true, true], "Arch, by hand in system-auth: on for the lock and for the whole system")
         T.eq(F.parseLockFingerprint("arch", read(lockOn.replace(D.FINGERPRINT_PAM_LINE, "#" + D.FINGERPRINT_PAM_LINE), archOff), 0),
              false, "Arch: a commented line does not count")
-        // A file grep cannot read is its exit 2, and the other file still
-        // answers from its own lines: before system-install.sh there is no
-        // buchhwin-lock, and system-auth was read all the same.
+        // A file grep cannot read is its exit 2, and the other file still answers
+        // from its own lines (before system-install.sh there is no buchhwin-lock).
         T.eq([F.parseLockFingerprint("arch", read(lockOff, archOff), 2), F.parseSystemFingerprint("arch", read(lockOff, archOff), 2)],
              [false, false], "Arch: grep's 2 is not a failed read, each file answers")
         T.eq([F.parseLockFingerprint("arch", read(null, archOff), 2), F.parseSystemFingerprint("arch", read(null, archOff), 2)],

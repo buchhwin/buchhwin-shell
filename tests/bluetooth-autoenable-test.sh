@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 # install/bluetooth-autoenable.sh below a scratch root: it sets AutoEnable in
-# the file bluetoothd reads, says what is there, and takes it back exactly.
-#
-# Reported as "Bluetooth was on again after the restart although I turned it
-# off before". Nothing in the shell powers an adapter on; BlueZ's own
-# [Policy] AutoEnable defaults to true, commented out in the shipped
-# main.conf. bluetoothd reads main.conf and nothing else - an earlier version
-# wrote a main.conf.d/ drop-in it never looked at, and this test only checked
-# that the drop-in was written.
+# the file bluetoothd reads (main.conf only - BlueZ's default is true, and
+# bluetoothd reads no main.conf.d drop-in), says what is there, and takes it
+# back exactly.
 set -uo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." || exit 1
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-bttest.XXXXXX")
@@ -77,7 +72,7 @@ rm -f -- "$conf" "$conf.before-buchhwin"
 status=0; "$installer" off --root "$sandbox" >/dev/null 2>&1 || status=$?
 check '[[ $status -ne 0 && ! -e $conf ]]' 'without main.conf nothing is written (BlueZ is not installed)'
 
-# The earlier version's drop-in goes; one that is not ours stays.
+# A drop-in of an older version of the script goes; one that is not ours stays.
 printf '[Policy]\n#AutoEnable=true\n' > "$conf"
 mkdir -p "$(dirname -- "$drop")"
 printf '# Managed by buchhwin-shell (install/bluetooth-autoenable.sh)\n[Policy]\nAutoEnable=false\n' > "$drop"

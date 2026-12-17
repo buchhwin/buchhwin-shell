@@ -5,14 +5,12 @@ import qs.shell.components
 import "Harness.js" as T
 import "../../services/calendar/CalendarLogic.js" as C
 
-// The calendar backend (Akonadi through Plasma's pimevents plugin, which
-// brings Qt WebEngine and some 220 libraries along) starts only for something
-// on screen that shows events - the clock widget's event hint included, as a
-// demand of its own - and no longer for the hint setting alone, which kept it
-// on from login in every mode. The runner's sandboxed configuration keeps the
-// service `sandboxed`, so the backend itself never loads here; what is tested
-// is when it would. And the status a later start of the backend shows. The
-// clock's hint is a demand of its own that only samples (round 23).
+// The calendar backend (Akonadi through Plasma's pimevents plugin, Qt
+// WebEngine and ~220 libraries) starts only for something on screen that
+// shows events, not for the hint setting alone. The runner's sandboxed
+// configuration keeps the service `sandboxed`, so the backend never loads;
+// what is tested is when it would, and the status a later start shows. The
+// clock's hint is a demand of its own that only samples.
 ShellRoot {
     id: root
     property int waits: 0
@@ -47,8 +45,8 @@ ShellRoot {
         T.ok(CalendarService.wanted, "and the backend stays for the cool-down")
         demand.destroy()
 
-        // The clock's hint (round 23): a demand of its own kind, which never
-        // holds the backend. In the sandbox it does not even sample.
+        // The clock's hint: a demand of its own kind, which never holds the backend.
+        // In the sandbox it does not even sample.
         const hint = demandComponent.createObject(root, { hint: true, active: true })
         T.eq([CalendarService.hintTrackers, CalendarService.trackers], [1, 0], "a clock's hint is counted apart from the views")
         T.eq(CalendarService.sampling, false, "and samples nothing in the sandbox")

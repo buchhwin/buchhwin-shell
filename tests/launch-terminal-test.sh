@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# scripts/launch-terminal.sh: a command in the session's terminal (Settings >
-# Default apps), with each terminal's own words for holding the window, its
-# title and the command; in the foreground, through launch-app.sh (the
-# session's environment, a scope or --unit's service), and Alacritty when
-# nothing is set or the terminal is missing. Stub terminals record what they get; the
-# default comes from scripts/lib/default-terminal.sh - the real default-apps.py
-# where bash cannot be sure - over a sandboxed XDG tree.
+# scripts/launch-terminal.sh: a command in the session's terminal, with each
+# terminal's words for hold, title and command; in the foreground through
+# launch-app.sh, Alacritty when nothing is set or the terminal is missing.
+# Stub terminals record what they get; the default comes from
+# scripts/lib/default-terminal.sh over a sandboxed XDG tree.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-terminaltest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT

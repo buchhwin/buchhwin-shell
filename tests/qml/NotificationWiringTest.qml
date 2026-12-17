@@ -5,10 +5,9 @@ import qs.services
 import "Harness.js" as T
 
 // NotificationService's own wiring around the pure rules NotificationPopupTest
-// covers: the popup the notch takes and a replaced notification queued
-// again. Under the lock screen's shell id, so the service runs no notification
-// server (LockLogic.lockProcess, pitfall 82) and its history stays empty;
-// the popups here are stand-ins put in the queue by hand.
+// covers: the popup the notch takes and a replaced notification queued again.
+// Under the lock screen's shell id, so no notification server runs and the
+// history stays empty; the popups here are stand-ins queued by hand.
 ShellRoot {
     id: root
     property int tries: 0

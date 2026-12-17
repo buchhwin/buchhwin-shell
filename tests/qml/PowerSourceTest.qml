@@ -28,9 +28,8 @@ ShellRoot {
         T.eq(result, { state: { source: "ac", choice: "performance" }, profile: "performance" },
              "plugging in applies the charger profile")
 
-        // The half that was missing: the user is already on the charger and
-        // picks a different profile for it. This used to do nothing at all
-        // until the next unplug and plug.
+        // Already on the charger and picking a different profile for it applies at
+        // once, not at the next unplug and plug.
         result = P.profileChange(result.state, { ready: true, source: "ac", choice: "balanced" })
         T.eq(result, { state: { source: "ac", choice: "balanced" }, profile: "balanced" },
              "a changed choice applies without the source changing")

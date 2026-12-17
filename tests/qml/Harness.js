@@ -56,9 +56,8 @@ function throwsError(callback, message) {
 }
 
 // Asks `pred` every 20 ms until it holds or `timeoutMs` (3000) passed, then
-// calls done(held). For a step that needs something to have loaded: a fixed
-// delay was too short while the machine was busy (a build beside the run).
-// `parent` owns the Timer it polls with.
+// calls done(held): for a step that needs something loaded, where a fixed
+// delay is too short on a busy machine. `parent` owns the Timer it polls with.
 function waitUntil(parent, pred, timeoutMs, done) {
     const timer = Qt.createQmlObject("import QtQuick; Timer { interval: 20; repeat: true }", parent)
     let left = Math.ceil((timeoutMs || 3000) / 20)

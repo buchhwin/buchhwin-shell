@@ -7,12 +7,10 @@ import "Harness.js" as T
 
 // NotificationService's Do Not Disturb against the runner's sandboxed state
 // directory. Under the lock screen's shell id, where the service runs no
-// notification server (LockLogic.lockProcess): a test that made one queued
-// for org.freedesktop.Notifications on the session's bus and would have
-// taken the user's notifications had the shell restarted meanwhile (pitfall
-// 82). The pure half is NotificationPopupTest's (dndAtBoot); this is the
-// wiring: the mode written to state.json with its boot, read back by a
-// restart of the shell, gone with a timed one that ran out.
+// notification server (LockLogic.lockProcess): one would take the session's
+// org.freedesktop.Notifications. The pure half is NotificationPopupTest's
+// (dndAtBoot); this is the wiring: the mode written to state.json with its
+// boot, read back by a restart, gone with a timed one that ran out.
 ShellRoot {
     id: root
     property int tries: 0

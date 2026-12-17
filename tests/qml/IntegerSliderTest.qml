@@ -6,9 +6,7 @@ import "../../services/settings/WholeStepLogic.js" as Step
 
 // Whole-number sliders (Border width 1-8, Gap between windows 0-30, the
 // workspace count 1-10): an arrow key or a wheel notch moves at least one,
-// evenly both ways, and a drag lands on the nearest whole number. Before,
-// the slider's own step (a twentieth of the range) was rounded back by the
-// page and Right never moved Border width at all.
+// evenly both ways, and a drag lands on the nearest whole number.
 ShellRoot {
     id: root
     property int border: 2
@@ -58,8 +56,8 @@ ShellRoot {
         T.eq(root.border, 4, "a wheel notch moves one too")
         for (let i = 0; i < 10; ++i) borderSlider.Keys.rightPressed(null)
         T.eq(root.border, 8, "and the keys stop at the end")
-        // An arrow is a hundredth of the range (round 20), which a whole-
-        // number slider takes as one unit.
+        // An arrow is a hundredth of the range, which a whole-number slider takes as
+        // one unit.
         gapSlider.Keys.rightPressed(null)
         T.eq(root.gaps, 6, "Gap between windows: Right moves one")
         gapSlider.Keys.leftPressed(null)

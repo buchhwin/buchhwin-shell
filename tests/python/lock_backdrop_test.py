@@ -100,9 +100,9 @@ with tempfile.TemporaryDirectory() as sandbox:
     check(len(starts) == 3 and len(ends) == 2, "three monitors captured (%d starts, %d ends)" % (len(starts), len(ends)))
     check(starts and ends and max(starts) < min(ends), "every capture started before the first one ended")
 
-# One budget for the whole capture (round 23): the lock before sleep passes
-# 1.5 s, and a grim that stalls is cut at it while the others are kept; a
-# stalled hyprctl counts against the same budget.
+# One budget for the whole capture: the lock before sleep passes 1.5 s, a grim
+# that stalls is cut at it while the others are kept, and a stalled hyprctl
+# counts against the same budget.
 with tempfile.TemporaryDirectory() as sandbox:
     sandbox = pathlib.Path(sandbox)
     stubs = sandbox / "bin"

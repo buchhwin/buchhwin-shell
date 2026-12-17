@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# scripts/updates-check.sh on Arch, against stub checkupdates, paru, pacman,
-# flatpak and dnf5 on a PATH that reaches nothing else: no update
-# check here may ask a real mirror, the AUR or a Flatpak remote. Covered:
-# checkupdates' exit 2 (nothing to update), a list turned into dnf5's JSON,
-# the AUR beside it and skipped with --cache-only, a missing checkupdates
-# naming itself, the cached list when the sync fails, and the choice of the package manager by os-release rather than by what
-# happens to be installed (Arch's extra packages dnf5 too).
+# scripts/updates-check.sh on Arch against stub checkupdates, paru, pacman,
+# flatpak and dnf5 (no real mirror, AUR or remote): checkupdates' exit 2, a
+# list as dnf5's JSON, the AUR beside it and skipped with --cache-only, a
+# missing checkupdates, the cached list on a failed sync, and the package
+# manager chosen by os-release, not by what is installed.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 script="$project_dir/scripts/updates-check.sh"
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-updatestest.XXXXXX")

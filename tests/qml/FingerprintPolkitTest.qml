@@ -4,14 +4,12 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/fingerprint/FingerprintLogic.js" as F
 
-// The reader for polkit's password dialogs only (FingerprintLogic, "the
-// reader for admin prompts only"): which systems get the commands, how the
-// file is read back, what the page says - and the commands run for real on
-// copies of polkit's file (tests/fixtures/pam/polkit-1, as Arch and Fedora
-// ship it), in both places it can be: in /etc (Fedora), on twice is one line
-// above the include and off the file as it was; only in the vendor directory
-// (Arch), on makes the copy in /etc with that line, the read follows the copy,
-// and off takes the copy away again.
+// The reader for polkit's password dialogs only (FingerprintLogic): which
+// systems get the commands, how the file is read back, what the page says,
+// and the commands run for real on copies of polkit's file
+// (tests/fixtures/pam/polkit-1): in /etc (Fedora), on is one line above the
+// include and off restores the file; vendor-only (Arch), on makes the /etc
+// copy with that line, the read follows it, and off removes it.
 ShellRoot {
     id: root
     FileView { id: polkit; path: Qt.resolvedUrl("../fixtures/pam/polkit-1").toString().replace("file://", ""); blockLoading: true }

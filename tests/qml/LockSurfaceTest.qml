@@ -37,7 +37,7 @@ ShellRoot {
             { type: "date", display: "full", size: "small", w: 1, h: 1, options: {} }] }] })
         T.eq(types(smuggled), ["clock"], "a second item in one pill is dropped, not shown twice")
 
-        // ---- reading a stored list (fixed since round 26) --------------------
+        // ---- reading a stored list (fixed) --------------------
         const stored = items => L.sanitizeLock({ lock: items.map((item, index) => ({ id: "lock-" + index, items: [item] })) })
         T.eq(sizes(stored([{ type: "clock", w: 99, h: 99 }])), [[4, 6]], "a cell is never past the grid")
         T.eq(sizes(stored([{ type: "clock", w: 1, h: 1 }])), [[2, 2]], "and never below its own floor")

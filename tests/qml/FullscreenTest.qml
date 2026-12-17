@@ -4,9 +4,8 @@ import "Harness.js" as T
 import "../../services/hypr/FullscreenLogic.js" as F
 
 // Is a screen really covered by a fullscreen window? The workspace flag says
-// yes too often, and the case that hurt was a client letting its own
-// fullscreen go: Hyprland drops the window to maximized and the flag stays
-// true for good, so the notch never came back after a video.
+// yes too often: when a client lets its own fullscreen go, Hyprland drops the
+// window to maximized and the flag stays true for good.
 ShellRoot {
     Component.onCompleted: {
         const on = ws => ({ workspace: ws, fullscreen: true })
@@ -14,10 +13,9 @@ ShellRoot {
 
         // ---- the case this exists for ----------------------------------
 
-        // Measured in a nested session with a real Wayland set_fullscreen, the
-        // path a video player in a browser takes. The compositor's workspace
-        // flag is true in the second and third rows alike; only the window
-        // tells them apart.
+        // As in a nested session with a real Wayland set_fullscreen (a browser's
+        // video player): the workspace flag is true in the second and third rows
+        // alike; only the window tells them apart.
         T.eq(F.hasFullscreenWindow([off(2)], 2), false, "nothing fullscreen, before")
         T.eq(F.hasFullscreenWindow([on(2)], 2), true, "the client asks, and the screen is covered")
         T.eq(F.hasFullscreenWindow([off(2)], 2), false, "the client lets go, and it is not - however stuck the flag is")
@@ -36,8 +34,7 @@ ShellRoot {
 
         // ---- nothing to go on --------------------------------------------
 
-        // An unknown state must not hide the shell. The shell coming back is
-        // the part nobody notices is missing until it is.
+        // An unknown state must not hide the shell.
         T.eq(F.hasFullscreenWindow([], 2), false, "no windows, nothing covered")
         T.eq(F.hasFullscreenWindow(null, 2), false, "no list at all is not a fullscreen")
         T.eq(F.hasFullscreenWindow(undefined, 2), false, "nor an absent one")

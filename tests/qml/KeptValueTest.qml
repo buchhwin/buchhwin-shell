@@ -4,12 +4,11 @@ import "Harness.js" as T
 import "../../services/calendar/CalendarLogic.js" as Calendar
 
 // What CalendarService.hiddenIds relies on: a `var` binding that hands back
-// the very object it returned before is not announced as a change, so its
-// dependants do not run again. It is re-read on every settings write,
-// whatever its key; an equal result keeps the previous object (held outside
-// the binding's dependencies), a different one replaces it. The service
-// itself is not made here: it pulls in AppearanceService, which talks to the
-// compositor the test runs under.
+// the very object it returned before is not announced as a change. It is
+// re-read on every settings write; an equal result keeps the previous object
+// (held outside the binding's dependencies), a different one replaces it. The
+// service itself is not made: it pulls in AppearanceService, which talks to
+// the compositor.
 ShellRoot {
     id: root
     // A stand-in for SettingsService.data: replaced whole on every write.

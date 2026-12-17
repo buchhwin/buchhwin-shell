@@ -96,7 +96,7 @@ def labels(path):
     return found
 
 
-# The pages that live inside another since round 20, placed by their host.
+# The pages that live inside another, placed by their host.
 ABSORBED = {"appearance", "defaultApps", "autostart"}
 
 
@@ -106,8 +106,8 @@ def sections(path):
     found = []
     for name in re.findall(r"^\s*([A-Z]\w*)\s*\{", path.read_text(encoding="utf-8"), re.M):
         part = PAGES / (name + ".qml")
-        # A page that lives inside another since round 20 (AppearancePage in
-        # ThemePage) is searched as part of its host, like a section file.
+        # A page that lives inside another (AppearancePage in ThemePage) is searched
+        # as part of its host, like a section file.
         embedded = name.endswith("Page") and (name[0].lower() + name[1:-4]) in ABSORBED
         if (not name.endswith("Page") or embedded) and part.exists() and part not in found:
             found.append(part)

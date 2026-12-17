@@ -1,29 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# For CI: every service and theme singleton of the shell, loaded offscreen
-# from a copy of the repository the way the shell loads them, so that an
-# import a distribution's Quickshell lacks or a type error in a service fails
-# a job - in the session such a service takes the whole shell down (the
-# calendar's once did). The QML unit tests load only what each test touches,
-# and NetworkService (Quickshell.Networking) was in none of them.
+# For CI: every service and theme singleton, loaded offscreen from a copy of
+# the repository as the shell loads them, so a missing import or a type error
+# in a service fails a job (in the session it takes the whole shell down). The
+# unit tests load only what each test touches.
 #
-# Not the components under shell/: their PanelWindows cannot be made without
-# a Wayland compositor (testing.md, pitfall 87), and one that fails makes
-# its whole module "not installed". That takes a headless compositor.
+# Not the components under shell/: their PanelWindows need a Wayland
+# compositor, and one failure makes its whole module "not installed".
 #
-# Not for a developer's machine: the services start their helpers and talk
-# to the system bus (logind inhibitors, NetworkManager) as the real
-# shell does, beside the real one. It refuses to run outside GitHub Actions
-# unless BUCHHWIN_LOAD_ISOLATED=1 says this is a sandbox of its own (no /run,
-# no home, a network of its own - a bwrap, say).
+# Not for a developer's machine: the services start helpers and talk to the
+# system bus as the real shell does. Refuses outside GitHub Actions unless
+# BUCHHWIN_LOAD_ISOLATED=1 says this is a sandbox of its own (a bwrap, say).
 #
 #   tests/ci-load-services.sh [SECONDS]     how long the services run (15)
 #
-# BUCHHWIN_LOAD_CALENDAR=1 (where the package list is installed) also
-# compiles the calendar's KDE side, services/calendar/CalendarBackend.qml:
-# the service loads it by its path on demand, never in a sandbox, so its
-# imports are checked nowhere else before a session.
+# BUCHHWIN_LOAD_CALENDAR=1 (where the package list is installed) also compiles
+# services/calendar/CalendarBackend.qml, which the service loads on demand and
+# is otherwise checked nowhere before a session.
 if [[ ${GITHUB_ACTIONS:-} != true && ${BUCHHWIN_LOAD_ISOLATED:-0} != 1 ]]; then
   printf 'ci-load-services: refusing outside CI - the services would reach this machine'"'"'s system bus.\n' >&2
   printf 'Set BUCHHWIN_LOAD_ISOLATED=1 only inside a sandbox of its own.\n' >&2
@@ -58,11 +52,10 @@ done
   printf '    }\n}\n'
 } > "$root/__load__.qml"
 
-# A private session bus; no compositor, no display, no Hyprland. The helpers
-# the services start fail here, which is not what this checks: their stderr
-# (the services log it as "... stderr:") is left out of the verdict. The
-# display goes before the bus is started: what the bus activates (the
-# portals) has the bus daemon's environment, not quickshell's.
+# A private session bus; no compositor, display or Hyprland. The helpers the
+# services start fail here, so their stderr ("... stderr:") is left out of the
+# verdict. The display goes before the bus starts: what the bus activates (the
+# portals) has the bus daemon's environment.
 output="$sandbox/output.log"
 status=0
 env -u WAYLAND_DISPLAY -u DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u BUCHHWIN_SHELL_PATH dbus-run-session -- env \

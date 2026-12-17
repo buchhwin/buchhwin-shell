@@ -5,14 +5,13 @@ import qs.services
 import "Harness.js" as T
 import "../../shell/settings"
 
-// Settings' categories (round 27): the real window, offscreen. A category
-// stacks its pages, the first built at once and each other one only once it
-// scrolls near the view - the budget SettingsPerfTest holds per page would
-// otherwise be paid for a whole category in one frame. Page ids stay what
-// `settings open` and the deep links name: one opens its category scrolled
-// to the page (and to a section), a category's id opens it at the top.
-// The window is opened at its smallest height, so the first page of a
-// category is taller than two views and the lazy building can be seen.
+// Settings' categories: the real window, offscreen. A category stacks its
+// pages, the first built at once and each other only once it scrolls near the
+// view (else SettingsPerfTest's per-page budget is paid for a whole category
+// in one frame). Page ids stay what `settings open` and the deep links name:
+// one opens its category scrolled to the page (and section), a category's id
+// opens it at the top. The window is at its smallest height, so a category's
+// first page is taller than two views and the lazy building can be seen.
 ShellRoot {
     id: root
     property int waits: 0

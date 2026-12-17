@@ -5,13 +5,11 @@ import "Harness.js" as T
 import "../../services/notch/NotchLogic.js" as N
 
 // The strip leaves out a part with nothing to say (NotchStrip.qml: the
-// delegate's `visible`, NotchLogic.stripShows). Built the strip's way - a
-// Loader per part in a Row, a widget part a Loader in that Loader, the
-// widget's own `hasData` read through both - with stand-ins for what the
-// strip loads: a privacy item while nothing listens took 146 px of the strip
-// and pushed the clock aside. The Row goes by the explicit flag, so a part
-// left out takes no room and no gap, and under a hidden parent (a fullscreen
-// window, pitfall 89) nothing moves.
+// delegate's `visible`, NotchLogic.stripShows). Built the strip's way (a
+// Loader per part in a Row, a widget part a Loader in that Loader, `hasData`
+// read through both) with stand-ins: an idle privacy item must not take room
+// and push the clock aside. The Row goes by the explicit flag, so a left-out
+// part takes no room or gap, and under a hidden parent (fullscreen) nothing moves.
 ShellRoot {
     id: root
     property bool timer: false

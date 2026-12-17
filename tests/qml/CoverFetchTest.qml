@@ -53,9 +53,8 @@ ShellRoot {
     function advance() {
         step += 1
         if (step === 1) {
-            // 205 covers from the last hour (the 30-day sweep keeps them),
-            // oldest first by mtime, in an open directory; a curl that writes
-            // what it is asked to.
+            // 205 covers from the last hour (the 30-day sweep keeps them), oldest first
+            // by mtime, in an open directory; a curl that writes what it is asked to.
             run(["sh", "-c",
                  "rm -rf \"$1\" && mkdir -p \"$2\" \"$3\" && chmod 755 \"$2\" && now=$(date +%s) && i=0; while [ $i -lt 205 ]; do "
                  + "f=$(printf '%s/old%03d.img' \"$2\" $i); printf x > \"$f\"; touch -d @$((now - 3600 + i)) \"$f\"; i=$((i+1)); done; "

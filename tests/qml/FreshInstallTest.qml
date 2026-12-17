@@ -5,13 +5,11 @@ import qs.services
 import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 
-// A fresh install as install.sh left it until round 24: no settings.json and
-// a layout.json with nothing in it but `{"configVersion": 1, "monitors": {}}`.
-// That file was taken for a layout of the user's, and the first login on a
-// fresh Fedora had no bar, no notch and none of the shipped setup (round 24's
-// VM). It is a first start: the shipped setup, exactly, as with no file at
-// all - the shipped tiles, cards, notch, dock and lock screen, and the
-// settings a first start sets (LayoutLogic.FIRST_START_SETTINGS).
+// A fresh install as an older install.sh left it: no settings.json and a
+// layout.json of only `{"configVersion": 1, "monitors": {}}`. That is a first
+// start, not the user's layout: the shipped setup exactly, as with no file -
+// tiles, cards, notch, dock, lock screen, and the first-start settings
+// (LayoutLogic.FIRST_START_SETTINGS).
 ShellRoot {
     id: root
     property int waits: 0

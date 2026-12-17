@@ -62,10 +62,8 @@ ShellRoot {
         T.eq(D.snap(moved, "DP-1", -2540, 1210, 40), { x: -2560, y: 1200 }, "snaps to the left and below")
         T.eq(D.snap(moved, "DP-1", 5000, 700, 40), { x: 5000, y: 700 }, "far away does not snap")
 
-        // Arrow-key nudging. The step is in logical pixels and the snap
-        // threshold is the step, so the last press before an edge lands on it
-        // rather than one step short - which is the misalignment the keys
-        // exist to remove.
+        // Arrow-key nudging: the step is in logical pixels and the snap threshold
+        // is the step, so the last press before an edge lands on it.
         const apart = D.update(monitors, "DP-1", { x: 2000, y: 300 })
         T.eq(D.nudge(apart, "DP-1", 1, 0, 10, 10), { x: 2010, y: 300 }, "right by one step")
         T.eq(D.nudge(apart, "DP-1", -1, 0, 10, 10), { x: 1990, y: 300 }, "left by one step")
@@ -81,9 +79,8 @@ ShellRoot {
         T.eq(D.nudge(apart, "DP-1", 1, 0, 0, 0).x, 2001, "a step of zero is still one pixel, never a freeze")
         T.ok(D.overlapping(D.update(monitors, "DP-1", { x: 100 })) && !D.overlapping(monitors), "overlap detection")
 
-        // A layout written with the old widths: positions summed from
-        // 2299-px widths, five pixels short of Hyprland's 2304 - two overlaps
-        // that the old width never showed.
+        // A layout written with 2299-px widths (Hyprland's is 2304): five pixels
+        // short, two overlaps.
         const desk = [
             uhd,
             Object.assign({}, uhd, { name: "DP-5", x: 2299 }),
@@ -126,8 +123,8 @@ ShellRoot {
         allOff.monitors["eDP-1"].lidOpen = true
         T.eq(D.enabledCount(D.applySaved(monitors, allOff)), 2, "saved settings never disable every monitor")
         T.eq(D.applySaved(monitors, { version: 9 }), monitors, "unknown file version ignored")
-        // A saved scale is taken within a range, not against a list that the
-        // value itself was appended to (which refused nothing).
+        // A saved scale is taken within a range, not against a list the value
+        // itself was appended to.
         const scaled = value => D.applySaved(monitors, D.toSaved(D.update(monitors, "DP-1", { scale: value })))[1].scale
         T.eq(scaled(1.6), 1.6, "a custom scale is kept")
         T.eq(scaled(0.5), 0.5, "down to a half")
@@ -158,10 +155,8 @@ ShellRoot {
         T.eq(D.lidPending(docked, panelOff, ""), docked, "no laptop panel, nothing to hold")
         T.eq(D.lidPending(docked, [{ name: "DP-2", disabled: false }], "eDP-1"), docked, "a panel the compositor does not list")
 
-        // What applying the saved layout does (savedTarget). Without a
-        // monitors.json the startup apply was marked done, and a lid shut
-        // at login before the first monitors were read left the panel on:
-        // no file is still a plan for a shut lid.
+        // What applying the saved layout does (savedTarget): without a
+        // monitors.json, a lid shut at login is still a plan, so the panel goes off.
         const atLogin = [{ name: "eDP-1", disabled: false }, { name: "DP-2", disabled: false }]
         const noFile = D.savedTarget(atLogin, null, "eDP-1", true, true)
         T.ok(noFile !== null, "no monitors.json and the lid shut: there is something to do")
@@ -170,13 +165,11 @@ ShellRoot {
         T.eq(D.savedTarget(atLogin, null, "eDP-1", false, true), null, "no file and the lid open: nothing")
         T.eq(D.savedTarget([], null, "eDP-1", true, true), null, "no monitors read yet: nothing")
 
-        // ---- Keep with the lid shut (16.10.) ---------------------------
-        //
-        // Docked with the lid shut, the lid has switched the panel off at
-        // runtime, and `hyprctl monitors all` reports it off at its last
-        // place - on top of the screen below it. Keep saved that "off" as
-        // the user's, and the panel went dark at every desk afterwards,
-        // lid open or not. (Invented descriptions throughout.)
+        // ---- Keep with the lid shut ---------------------------
+        // Docked with the lid shut, `hyprctl monitors all` reports the panel off
+        // at its last place, on top of the screen below. Keep must not save that
+        // "off" as the user's, or the panel goes dark at every desk.
+        // (Invented descriptions throughout.)
         const dockDesk = [
             { name: "eDP-1", description: "Sample Panel 14", width: 1920, height: 1200, refreshRate: 60, x: 0, y: 0, scale: 1,
               disabled: true, availableModes: ["1920x1200@60.00Hz"] },
@@ -194,8 +187,8 @@ ShellRoot {
              "only the panel carries the mark")
         T.ok(!D.overlapping(D.update(lidOpen, "eDP-1", { x: keptShut.monitors["eDP-1"].x, y: keptShut.monitors["eDP-1"].y })),
              "and at a place clear of the screens arranged while it was off")
-        // At the end of them: the nearest way out was above the left screen,
-        // which made the panel monitor 1 and moved every workspace block.
+        // At the end of them: placing it above the left screen would make the
+        // panel monitor 1 and move every workspace block.
         T.eq([keptShut.monitors["eDP-1"].x, keptShut.monitors["eDP-1"].y], [3840, 0], "right of them, level with the top")
         T.eq(D.placeAfter([{ name: "A", x: 0, y: 0, width: 100, height: 100, scale: 1, transform: 0 }], "A"), { x: 0, y: 0 },
              "alone, a monitor stays where it is")
@@ -239,9 +232,9 @@ ShellRoot {
         T.eq(D.kept(null, D.update(lidShut, "eDP-1", { disabled: false }), "eDP-1", true, null).monitors["eDP-1"].disabled, false,
              "lid shut but the panel on (the only screen): saved as it is")
 
-        // Files written before the mark: a panel "off" is not applied, the
-        // panel goes last so the desk's screens keep their places, and the
-        // repair clears the flag in the file.
+        // Files written before the mark: a panel "off" is not applied, the panel
+        // goes last so the desk's screens keep their places, and the repair clears
+        // the flag in the file.
         const oldFile = D.toSaved(lidShut)
         const healed = D.applySaved(lidOpen, oldFile, "eDP-1")
         T.eq(healed.find(m => m.name === "eDP-1").disabled, false, "an old file's panel off is not applied")
@@ -259,9 +252,8 @@ ShellRoot {
              .find(m => m.name === "DP-4").disabled, true, "an external screen's off is applied as before")
 
         // ---- Two desks, the same connector names -----------------------
-        //
-        // A dock names its screens in the order it finds them: DP-4 is a 4K
-        // screen at one desk and a Full HD one at the other.
+        // A dock names its screens in the order it finds them: DP-4 is a 4K screen
+        // at one desk and a Full HD one at the other.
         const deskA = D.parseMonitors(JSON.stringify([
             { name: "DP-4", description: "Sample 4K A1", width: 3840, height: 2160, refreshRate: 60, x: 0, y: 0, scale: 1.67,
               availableModes: ["3840x2160@60.00Hz", "1920x1080@60.00Hz"] },
@@ -298,11 +290,9 @@ ShellRoot {
              "Sample FHD B2", "an entry without a description under the connected name is replaced, as before")
 
         // ---- What a lid edge does -----------------------------------------
-        //
-        // At a desk the laptop stays awake and the panel goes off, whatever
-        // the action: "Sleep" suspended the whole desk two seconds after the
-        // lid went down, and "Nothing" left the panel on behind the lid with
-        // the first block of workspaces.
+        // At a desk the laptop stays awake and the panel goes off, whatever the
+        // action: "Sleep" would suspend the desk, "Nothing" would leave the panel on
+        // behind the lid with the first block of workspaces.
         const atDesk = [{ name: "eDP-1", disabled: false }, { name: "DP-8", disabled: false }]
         const alone = [{ name: "eDP-1", disabled: false }]
         const steps = (action, list, panelName) => {
@@ -322,9 +312,9 @@ ShellRoot {
         T.eq(steps("suspend", [{ name: "DP-8", disabled: false }], ""), [false, false, true], "no panel known: the action as it says")
         T.eq(steps("suspend", null), [false, false, true], "nothing known: the action as it says")
 
-        // And when it opens again. Logged in at the desk with the lid shut,
-        // the panel was remembered at Hyprland's automatic place, x 0: back
-        // there it came first in the monitor order.
+        // And when it opens again: logged in at the desk with the lid shut, the
+        // panel was remembered at Hyprland's automatic x 0 and must not come back
+        // first in the monitor order.
         const deskShut = D.parseMonitors(JSON.stringify([
             { name: "eDP-1", description: "Sample Panel 14", width: 1920, height: 1200, refreshRate: 60, x: 0, y: 0, scale: 1,
               disabled: true, availableModes: ["1920x1200@60.00Hz"] },

@@ -1,32 +1,19 @@
 #!/usr/bin/env bash
-# scripts/start-shell.sh watches the shell it starts: a crash comes back, a
-# clean exit and a SIGTERM do not, and five restarts in a minute is the end of
-# it. A stand-in `quickshell` on PATH plays each of those parts, because what
-# is being tested is the supervision and not the shell.
-#
-# It matters because quickshell really does crash: six SIGSEGVs in one day on
-# 2026-09-22, every one of them inside Qt's own HTTP/2 header parser. Before
-# this, the desktop simply had no shell afterwards.
+# scripts/start-shell.sh supervises the shell: a crash is restarted, a clean
+# exit and a SIGTERM are not, five restarts in a minute end it. A stand-in
+# `quickshell` on PATH plays each part; what is tested is the supervision.
 set -uo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." || exit 1
 # Resolved, so the helper patterns below carry one spelling of the path.
 SB=$(readlink -f -- "$(mktemp -d)"); trap 'rm -rf -- "$SB"' EXIT
 mkdir -p "$SB/bin" "$SB/cfg" "$SB/state/buchhwin-shell"
 touch "$SB/cfg/shell.qml"
-# `list` says the instance is still there for $LINGER more calls (the lag
-# after a crash before quickshell drops the dead instance), then not. It says
-# so at length - far more than a pipe holds - because the real answer is long
-# too, and a `| grep -q` on the other end quits at the first match and leaves
-# the writer with SIGPIPE, which pipefail then reads as "no instance".
-# `hold` is a shell that stays alive holding a helper (its child), for the
-# check that a living shell's helpers are left alone.
-# Like the real one, it lists by display: the instance lives on wayland-test,
-# and `list --path` from anywhere else finds nothing. `list --all` (what
-# --reap asks, from a launcher without a display) finds it from anywhere and
-# names its configuration by path: $LIST_PATH, the test's own unless a
-# scenario says otherwise.
-# Each stand-in answers the version start-shell.sh asks for once (0.3
-# unless a case says otherwise) without counting a run of the shell.
+# Stand-in quickshell. `list` reports the instance for $LINGER more calls (the
+# lag after a crash), at length on purpose: a `| grep -q` reader would SIGPIPE
+# a short writer and pipefail would read that as "no instance". `hold` stays
+# alive with a child helper. Like the real one it lists by display (`list
+# --all` finds it anywhere, named by $LIST_PATH), and answers the version
+# query (0.3 by default) without counting a run.
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
 [[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
@@ -67,12 +54,9 @@ if (( n <= ${CRASHES:-0} )); then exit 139; fi
 exit ${FINAL_EXIT:-0}
 Q
 chmod +x "$SB/bin/quickshell"
-# The supervisor ends the helpers a crashed shell left behind through pgrep
-# and pkill. Both are stand-ins for the whole run, whatever the scenario: the
-# real ones would find the real session's leftovers on the machine running
-# this test and end them. pgrep answers with the pids in $ORPHANS (none, unless
-# a scenario sets it) whatever the pattern; pkill only records its arguments
-# and the run the shell was at.
+# pgrep/pkill are stand-ins for the whole run: the real ones would end this
+# machine's real leftovers. pgrep answers $ORPHANS; pkill records its
+# arguments and the run the shell was at.
 cat > "$SB/bin/pgrep" <<'Q'
 #!/usr/bin/env bash
 [[ -s ${ORPHANS:-} ]] || exit 1
@@ -83,10 +67,8 @@ cat > "$SB/bin/pkill" <<'Q'
 printf 'run=%s %s\n' "$(cat "$COUNT" 2>/dev/null || echo 0)" "$*" >> "$PKILLS"
 Q
 chmod +x "$SB/bin/pgrep" "$SB/bin/pkill"
-# busctl too: before each start the supervisor ends a kded6 that holds the
-# tray's StatusNotifierWatcher name, and the real busctl would report - and
-# the supervisor end - the real session's kded6. The stand-in names the owner
-# from $TRAY_OWNER ("pid process"), none unless a scenario sets it.
+# busctl too, or the supervisor would end the real session's kded6 (tray name
+# owner). The stand-in names the owner from $TRAY_OWNER ("pid process").
 cat > "$SB/bin/busctl" <<'Q'
 #!/usr/bin/env bash
 printf 'NAME PID PROCESS USER CONNECTION UNIT SESSION DESCRIPTION\n'
@@ -94,9 +76,8 @@ printf 'NAME PID PROCESS USER CONNECTION UNIT SESSION DESCRIPTION\n'
 exit 0
 Q
 chmod +x "$SB/bin/busctl"
-# launch-app.sh, run by the stand-in shell, asks the user manager: a scope
-# that runs its command in place, and the session's environment from
-# $SESSION_ENV - never the host's.
+# launch-app.sh asks the user manager: a scope that runs in place, and the
+# session's environment from $SESSION_ENV, never the host's.
 cat > "$SB/bin/systemd-run" <<'Q'
 #!/usr/bin/env bash
 while (( $# )) && [[ $1 != -- ]]; do shift; done
@@ -109,19 +90,16 @@ cat > "$SB/bin/systemctl" <<'Q'
 exit 0
 Q
 chmod +x "$SB/bin/systemd-run" "$SB/bin/systemctl"
-# hyprctl lists the instances in $HYPR_INSTANCES (a file, `hyprctl instances`
-# text), none unless a scenario says so - never the host's: with the real one
-# a test run inside the session resolved the session's own signature.
+# hyprctl lists the instances in $HYPR_INSTANCES (none by default), never the
+# host's.
 cat > "$SB/bin/hyprctl" <<'Q'
 #!/usr/bin/env bash
 [[ ${1:-} == instances && -s ${HYPR_INSTANCES:-} ]] && cat "$HYPR_INSTANCES"
 exit 0
 Q
 chmod +x "$SB/bin/hyprctl"
-# A Hyprland of the test's own: its signature and socket under a runtime
-# directory of the sandbox. sig-alive has a socket, sig-gone none, and
-# sig-other is a live Hyprland on another display. The lock files are as
-# Hyprland writes them (pid, then socket).
+# The test's own Hyprland runtime: sig-alive has a socket, sig-gone none,
+# sig-other lives on another display. Lock files as Hyprland writes them.
 mkdir -p "$SB/run/hypr/sig-alive" "$SB/run/hypr/sig-gone" "$SB/run/hypr/sig-other"
 for sig in sig-alive sig-other; do
   python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])" "$SB/run/hypr/$sig/.socket.sock"
@@ -129,24 +107,19 @@ done
 printf '1\nwayland-other\n' > "$SB/run/hypr/sig-other/hyprland.lock"
 printf '1\nwayland-test\n' > "$SB/run/hypr/sig-alive/hyprland.lock"
 real_pkill=$(command -v pkill)
-# The stand-in shells run outside any session, so the test says so
-# (BUCHHWIN_START_WITHOUT_HYPRLAND); the cases of the session check below
-# take it away again. No signature of the caller's reaches the script.
+# The stand-in shells run outside any session (BUCHHWIN_START_WITHOUT_HYPRLAND);
+# the session-check cases below take it away again.
 unset HYPRLAND_INSTANCE_SIGNATURE HYPR_INSTANCES
-# The configuration is the sandbox's too: the icon theme comes from
-# kdeglobals and settings.json, and the caller's own would decide it. So is
-# the runtime directory: before it starts the shell, the script clears the
-# instance directories Quickshell left there, and a test clears none of the
-# caller's. The pause before a restart and the wait of a reap are short here:
-# the cases wait on the stand-in shells, not on the clock.
+# Configuration and runtime directory are the sandbox's, so the caller's icon
+# theme and Quickshell instance directories are never read or cleared. Pauses
+# are short: the cases wait on the stand-ins, not the clock.
 export PATH="$SB/bin:$PATH" XDG_STATE_HOME="$SB/state" XDG_CONFIG_HOME="$SB/config" XDG_RUNTIME_DIR="$SB/run" \
   COUNT="$SB/count" LINGER="$SB/linger" \
   HELD="$SB/held" PKILLS="$SB/pkills" STUB_CFG="$SB/cfg" SESSION_ENV="$SB/session-env" REPO="$PWD" \
   WAYLAND_DISPLAY=wayland-test BUCHHWIN_START_WITHOUT_HYPRLAND=1 \
   BUCHHWIN_RESTART_PAUSE=0.05 BUCHHWIN_REAP_STEPS=10
-# The shell's own settings and its record of them come from whoever runs this
-# test - a terminal or an editor the shell started has them - and would be
-# taken for the session's. So does a nested session's flag.
+# The shell's own settings and its record of them (inherited by anything it
+# started) would be taken for the session's, as would a nested session's flag.
 unset MALLOC_ARENA_MAX MALLOC_CONF mesa_glthread GALLIUM_THREAD QT_WAYLAND_DISABLE_WINDOWDECORATION \
   QSG_DISTANCEFIELD_ANTIALIASING QS_ICON_THEME QS_DISABLE_CRASH_HANDLER BUCHHWIN_APP_ENV_UNSET BUCHHWIN_APP_QPA_THEME \
   BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR BUCHHWIN_NESTED_MODE BUCHHWIN_NESTED_SCALE XDG_CACHE_HOME
@@ -160,10 +133,8 @@ echo 0 > "$COUNT"; CRASHES=2 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg
 check '[[ $(cat "$COUNT") == 3 ]]' "a crash is restarted (got $(cat "$COUNT") runs, wanted 3)"
 check 'grep -q "died on signal 11, restarting (1 of 5)" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says so'
 
-# A start sweeps the instance directories of shells that are gone from its
-# runtime directory (scripts/lib/quickshell-dirs.sh): every unlocked one but
-# the one that ended last (its log is the newest) and those made in the last
-# minute. In the sandbox's runtime directory, never the host's.
+# A start sweeps dead instance directories from its runtime directory: every
+# unlocked one but the newest-ended and those from the last minute.
 qs_dirs="$SB/run/quickshell/by-id"
 mkdir -p "$qs_dirs/deadold1" "$qs_dirs/deadlast1" "$qs_dirs/deadnew1"
 for d in deadold1 deadlast1 deadnew1; do : > "$qs_dirs/$d/instance.lock"; : > "$qs_dirs/$d/log.qslog"; done
@@ -172,10 +143,8 @@ touch -d '1 minute ago' "$qs_dirs/deadlast1/log.qslog"
 echo 0 > "$COUNT"; CRASHES=0 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ ! -e $qs_dirs/deadold1 && -d $qs_dirs/deadlast1 && -d $qs_dirs/deadnew1 ]]' \
   "a start removes a gone instance's directory, and keeps the one that ended last and a new one"
-# The shell does not wait for the sweep: the first one of a runtime directory
-# with a thousand directories took four seconds. A slow `find` stands in for
-# that; the shell starts first, and the sweep is still done when the script
-# has ended.
+# The shell does not wait for the sweep (a slow `find` stands in): it starts
+# first, and the sweep still finishes after the script has ended.
 mkdir -p "$SB/slowbin" "$qs_dirs/deadold2"
 : > "$qs_dirs/deadold2/instance.lock"; touch -d '2 hours ago' "$qs_dirs/deadold2"
 real_find=$(command -v find)
@@ -190,22 +159,18 @@ echo 0 > "$COUNT"; ORDER="$SB/order" PATH="$SB/slowbin:$PATH" CRASHES=0 FINAL_EX
 check '[[ $(head -n1 "$SB/order") == started ]]' "the shell starts before the sweep has looked ($(tr '\n' ' ' < "$SB/order"))"
 check '[[ ! -e $qs_dirs/deadold2 ]]' "and the sweep is done by the time the script ends"
 
-# after a crash the dead instance may still be listed for a moment; the
-# restart waits for it to go rather than starting a --no-duplicate shell that
-# exits 0 against it (which then reads as a clean exit and ends the watch)
+# After a crash the dead instance may still be listed; the restart waits for it
+# instead of starting a --no-duplicate shell that exits 0 (read as clean).
 echo 0 > "$COUNT"; echo 6 > "$LINGER"; CRASHES=1 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ $(cat "$COUNT") == 2 ]]' "the restart still happens (got $(cat "$COUNT") runs, wanted 2)"
 check '[[ $(cat "$LINGER") == 0 ]]' "and only after the lingering instance was gone ($(cat "$LINGER") list answers unused)"
 echo 0 > "$LINGER"
 check '[[ ! -s $PKILLS ]]' "nothing to reap, nothing killed ($(wc -l < "$PKILLS") pkill calls)"
 
-# the helpers a crashed shell left behind are ended before the replacement
-# starts: by their exact command lines, this user only, by the parent that
-# was checked - and only real orphans, adopted by PID 1 (or the user
-# manager). Never one that a living quickshell still owns, which is what a
-# nested test session's helpers are to the real session and the other way
-# round, and never one of the user's own: `nmcli monitor` in a terminal has
-# the terminal's zsh for a parent, and went on every reload (16.10.).
+# Helpers a crashed shell left behind are ended before the replacement: by
+# exact command line, this user only, only real orphans (adopted by PID 1 or
+# the user manager). Never one a living quickshell owns (nested vs real
+# session), never the user's own (`nmcli monitor` under a terminal's zsh).
 ( sleep 120 </dev/null >/dev/null 2>&1 & echo $! > "$SB/orphan.pid" )
 orphan=$(cat "$SB/orphan.pid")        # its parent is gone: adopted
 trap 'kill "$orphan" 2>/dev/null; rm -rf -- "$SB"' EXIT
@@ -241,11 +206,9 @@ fi
 check '! grep -qw -- "$held_shell" "$PKILLS"' "a helper whose parent is a living quickshell is left alone"
 check '! grep -qw -- "-P $$" "$PKILLS" && ! grep -q -- "-P [0-9]*,$$" "$PKILLS"' "a helper whose parent is the user's own process (a terminal's zsh) is left alone"
 
-# a kded6 holding the tray name is ended (SIGKILL) before the shell starts;
-# a process of another name under that name is left alone, and so is
-# everything in a nested session
-# A script, not a copy of sleep: Fedora's coreutils-single is one binary that
-# picks the tool by its own name and refuses to run as "kded6".
+# A kded6 holding the tray name is SIGKILLed before the shell starts; another
+# process name is left alone, as is everything in a nested session. A script,
+# not a copy of sleep: Fedora's coreutils-single refuses to run as "kded6".
 printf '#!/usr/bin/env bash\nprintf kded6 > /proc/$$/comm\nwhile :; do sleep 0.2; done\n' > "$SB/kded6"
 chmod +x "$SB/kded6"
 "$SB/kded6" & tray=$!
@@ -255,11 +218,9 @@ for _ in {1..20}; do [[ $(cat /proc/$tray/comm 2>/dev/null) == kded6 ]] && break
 in_session=(HYPRLAND_INSTANCE_SIGNATURE=sig-alive XDG_RUNTIME_DIR="$SB/run")
 
 # ---- no Hyprland, no shell ----------------------------------------------------
-# A deploy or a reload run from Plasma started the shell on KWin's display and
-# SIGKILLed Plasma's kded6 for holding the tray name. Without a Hyprland to
-# belong to - none listed, a signature whose socket is gone, or one instance
-# on another display - nothing starts and the tray owner is left alone; the
-# opt-in of the tests starts a shell but still never touches the tray.
+# Without a Hyprland to belong to (none listed, a dead socket, or another
+# display only) nothing starts and the tray owner is left alone; the tests'
+# opt-in starts a shell but still never touches the tray.
 shell_log="$SB/state/buchhwin-shell/quickshell.log"
 refused() {   # refused LABEL ENV...: refused with a note, nothing started, kded6 alive
   local label=$1 rc=0; shift
@@ -272,8 +233,8 @@ refused() {   # refused LABEL ENV...: refused with a note, nothing started, kded
 }
 refused "no Hyprland at all (Plasma)" WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=KDE
 refused "a signature whose socket is gone" HYPRLAND_INSTANCE_SIGNATURE=sig-gone XDG_RUNTIME_DIR="$SB/run"
-# A Hyprland still running on another VT: the user manager hands its live
-# signature to a Plasma terminal, whose WAYLAND_DISPLAY is KWin's.
+# A Hyprland on another VT: the user manager hands its signature to a Plasma
+# terminal, whose WAYLAND_DISPLAY is KWin's.
 refused "a live signature of another display" HYPRLAND_INSTANCE_SIGNATURE=sig-other XDG_RUNTIME_DIR="$SB/run"
 check 'grep -q "runs on wayland-other, this is wayland-test" "$SB/start.err"' 'and names both displays'
 printf 'instance sig-alive:\n\ttime: 1\n\tpid: 1\n\twl socket: wayland-other\n\n' > "$SB/instances"
@@ -319,8 +280,8 @@ check '! kill -0 "$tray" 2>/dev/null' 'a kded6 holding the tray name is ended be
 check 'grep -q "ended kded6 (pid $tray)" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says so'
 kill "$tray" 2>/dev/null || true
 
-# a shell that ends without a crash - SIGTERM, the compositor gone (how every
-# nested test session ends) - is not restarted, but its leftovers are ended
+# a shell that ends without a crash (SIGTERM, compositor gone) is not
+# restarted, but its leftovers are ended
 : > "$PKILLS"
 echo 0 > "$COUNT"; ORPHANS="$SB/orphans" CRASHES=0 FINAL_EXIT=143 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ $(cat "$COUNT") == 1 ]]' "a SIGTERM status is not restarted (got $(cat "$COUNT") runs)"
@@ -328,11 +289,9 @@ if (( orphans_testable )); then
   check '[[ $(grep -c "^run=1 " "$PKILLS") == 5 ]]' "but its helpers are ended on the way out ($(grep -c . "$PKILLS") pkill calls)"
 fi
 
-# the session launcher asks for the same at logout, with --reap: no shell is
-# started, the log is not rotated, and the helpers go only once the instance
-# is gone. It has no WAYLAND_DISPLAY, and `quickshell list --path` only lists
-# the instances of its own display, so the instance is looked for on all of
-# them, by its configuration's path.
+# --reap (the session launcher at logout): nothing started, log not rotated,
+# helpers go once the instance is gone. Without WAYLAND_DISPLAY the instance is
+# looked for on all displays, by its configuration's path.
 : > "$PKILLS"; echo marker-before-reap >> "$SB/state/buchhwin-shell/quickshell.log"
 echo 0 > "$COUNT"; echo 3 > "$LINGER"
 ORPHANS="$SB/orphans" env -u WAYLAND_DISPLAY bash ./scripts/start-shell.sh --reap "$SB/cfg" >/dev/null 2>&1
@@ -356,9 +315,8 @@ kill "$orphan" "$users_own" "$held_shell" 2>/dev/null; wait "$users_own" "$held_
 
 # ---- the shell's environment, and its applications' -------------------------
 # The shell runs with settings of its own (two malloc arenas, Mesa without its
-# threads, no KDE platform theme); an application it starts through
-# launch-app.sh gets the session's back. Applications from the launcher used
-# to get the shell's.
+# threads, no KDE platform theme); apps it starts through launch-app.sh get
+# the session's back.
 envcase() {
   : > "$SB/shell.env"; : > "$SB/app.env"
   echo 0 > "$COUNT"
@@ -406,15 +364,13 @@ envcase -u QT_QPA_PLATFORMTHEME QS_ICON_THEME=breeze MALLOC_ARENA_MAX=2 mesa_glt
 check 'has shell "BUCHHWIN_APP_ENV_UNSET=$own_names" && has shell BUCHHWIN_APP_QPA_THEME=kde' \
   "a caller from the shell is taken back to the session's values first"
 check 'has app QT_QPA_PLATFORMTHEME=kde && ! grep -qE "$own_pattern" "$SB/app.env"' "and so are its applications"
-# A caller from a shell older than these names (an editor opened from the
-# launcher before them): its record names the four it had, and the rest are
-# set and recorded as for any start.
+# A caller from a shell older than these names: its record names the four it
+# had, the rest are set and recorded as for any start.
 envcase -u QT_QPA_PLATFORMTHEME QS_ICON_THEME=breeze MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0 \
   "BUCHHWIN_APP_ENV_UNSET=MALLOC_ARENA_MAX mesa_glthread GALLIUM_THREAD QS_ICON_THEME" BUCHHWIN_APP_QPA_THEME=kde
 check 'has shell "BUCHHWIN_APP_ENV_UNSET=$own_names" && ! grep -qE "$own_pattern" "$SB/app.env"' \
   "a caller from a shell before the newer names gets the whole record"
-# from a shell older than the record (an editor opened from the launcher
-# before it, deploying): the user manager says what the session has
+# from a shell older than the record: the user manager says what the session has
 printf 'QT_QPA_PLATFORMTHEME=kde\nXDG_CURRENT_DESKTOP=buchhwin-shell:Hyprland\n' > "$SESSION_ENV"
 envcase -u QT_QPA_PLATFORMTHEME QS_ICON_THEME=breeze-dark MALLOC_ARENA_MAX=2 mesa_glthread=false GALLIUM_THREAD=0
 check 'has shell "BUCHHWIN_APP_ENV_UNSET=$own_names" && has shell BUCHHWIN_APP_QPA_THEME=kde' \
@@ -423,11 +379,9 @@ check 'has app QT_QPA_PLATFORMTHEME=kde && lacks app MALLOC_ARENA_MAX && lacks a
 : > "$SESSION_ENV"
 
 # ---- the icon theme ---------------------------------------------------------
-# Qt reads it once, at the start: kdeglobals' [Icons] Theme when there is
-# one, else what the panels are (theme/Colors.qml's surfaceDark) - a chosen
-# panel colour by its brightness, the theme's own panels by the theme, "auto"
-# dark from 19:00 to 07:00. `date +%H` is the test's ($HOUR); everything else
-# date says is the real one's.
+# Read once at start: kdeglobals' [Icons] Theme, else by the panels' brightness
+# (theme/Colors.qml surfaceDark; "auto" = dark 19:00-07:00). `date +%H` is
+# $HOUR, everything else the real date.
 real_date=$(command -v date)
 mkdir -p "$SB/clock" "$SB/config/buchhwin-shell"
 printf '#!/bin/sh\nif [ "$1" = "+%%H" ] && [ -n "$HOUR" ]; then echo "$HOUR"; exit 0; fi\nexec %s "$@"\n' "$real_date" > "$SB/clock/date"
@@ -452,11 +406,9 @@ check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 12) == "Papirus" ]]' 
 rm -f "$SB/config/kdeglobals" "$SB/config/buchhwin-shell/settings.json"
 
 # ---- a shell restarted into a nested session -------------------------------
-# From a terminal with the nested signature and display but neither its flag
-# nor its sandbox (the testing recipe's exports): the compositor's own
-# environment says it is nested, and the shell takes the flag and the
-# sandbox's directories from there - not the user's configuration, and the
-# live shell's log stays where it is.
+# From a terminal with the nested signature and display but not its flag or
+# sandbox: the compositor's environment says nested, and the shell takes flag
+# and directories from there; the live shell's log stays put.
 nest="$SB/nest"
 mkdir -p "$nest/config" "$nest/state" "$nest/cache" "$SB/run/hypr/sig-nest"
 python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])" "$SB/run/hypr/sig-nest/.socket.sock"
@@ -540,8 +492,8 @@ chmod +x "$SB/bin/quickshell"
 echo 0 > "$COUNT"; HYPRLAND_INSTANCE_SIGNATURE=sig-alive XDG_RUNTIME_DIR="$SB/run" timeout 30 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ $(cat "$COUNT") == 2 ]]' "compositor alive, the crash is restarted (got $(cat "$COUNT"))"
 
-# SIGTERM to the supervisor reaches the shell and ends the watching - even
-# when the shell then dies on a fault signal, as Quickshell does on the way out
+# SIGTERM to the supervisor reaches the shell and ends the watching, even when
+# the shell then dies on a fault signal (as Quickshell does on the way out)
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
 [[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }
@@ -554,8 +506,8 @@ chmod +x "$SB/bin/quickshell"
 echo 0 > "$COUNT"
 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1 &
 sup=$!
-# Until the stand-in runs, not a fixed second: on a loaded machine the TERM
-# could land before there is a shell to forward it to.
+# Wait for the stand-in, not a fixed second: on a loaded machine the TERM could
+# land before there is a shell to forward it to.
 for _ in {1..100}; do [[ $(cat "$COUNT") == 1 ]] && break; sleep 0.05; done
 sleep 0.1
 kill -TERM "$sup"
@@ -565,10 +517,8 @@ check '[[ $(cat "$COUNT") == 1 ]]' "and does not restart the shell it was told t
 check 'grep -q "asked to stop" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says it was asked'
 "$real_pkill" -f "$SB/bin/quickshell" 2>/dev/null || true
 
-# a SIGTERM while the supervisor waits to restart a crashed shell - the pause,
-# then the wait for the dead instance, with no child to forward it to - ends
-# the watching too: no fresh shell into a session that is ending. The second
-# run would loop until killed, so a supervisor that restarts never ends.
+# A SIGTERM during the restart pause/wait (no child to forward to) ends the
+# watching too. The second run loops until killed, so a restart never ends.
 cat > "$SB/bin/quickshell" <<'Q'
 #!/usr/bin/env bash
 [[ ${1:-} == --version ]] && { echo "Quickshell ${QS_STUB_VERSION:-0.3.2} (revision test)"; exit 0; }

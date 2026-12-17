@@ -129,10 +129,8 @@ ShellRoot {
         T.eq(U.checkedText(new Date(2026, 8, 12, 18, 0).getTime(), now), "Sep 12, 18:00", "older")
         T.eq(U.checkedText(new Date(2025, 11, 31, 8, 0).getTime(), now), "Dec 31 2025, 08:00", "other year")
         T.eq(U.checkedText(new Date(2026, 8, 17, 9, 5).getTime(), now, true), "Today, 9:05 AM", "on a 12-hour clock")
-        // Calendar days, not 24-hour windows. On the night the clocks go back
-        // (25 hours long where this runs with DST) "yesterday" measured as
-        // dayStart - 24h started an hour into it; on the night they go
-        // forward it reached an hour into the day before.
+        // Calendar days, not 24-hour windows: on DST nights "yesterday" as
+        // dayStart - 24h would be off by an hour.
         const afterFallBack = new Date(2026, 9, 26, 0, 30).getTime()
         T.eq(U.checkedText(new Date(2026, 9, 25, 0, 10).getTime(), afterFallBack), "Yesterday, 00:10",
              "the first minutes of yesterday are yesterday on a 25-hour day")

@@ -1,19 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Applications the shell starts get the session's environment, not the
-# shell's own (scripts/lib/app-env.sh, docs/testing.md pitfall 85): two
-# malloc arenas, Mesa without its threads, QS_ICON_THEME and no
-# QT_QPA_PLATFORMTHEME are for quickshell alone, and a Qt application started
-# without the platform theme comes up in Fusion's light palette in a dark
-# session (Kate, for one).
-#
-# 1. Where the shell starts an application: every command array in services/
-#    and shell/ that names a graphical program, every shell string that runs
-#    one, and every script line that runs one, goes through launch-app.sh (or
-#    the session's xdg-open, which ends there). A static scan, so a new
-#    `execDetached(["dolphin", …])` fails here rather than on someone's desk.
-# 2. screenshot.sh's "Edit" and "Open folder", run the way the launcher runs
-#    them: with the shell's environment.
+# Apps the shell starts get the session's environment, not the shell's own
+# (scripts/lib/app-env.sh): two malloc arenas, Mesa without threads,
+# QS_ICON_THEME and no QT_QPA_PLATFORMTHEME are for quickshell alone; a Qt app
+# without the platform theme comes up light in a dark session.
+# 1. Every command array in services/ and shell/, shell string and script line
+#    that runs a graphical program goes through launch-app.sh (or the session's
+#    xdg-open). A static scan, so a new `execDetached(["dolphin", …])` fails here.
+# 2. screenshot.sh's "Edit" and "Open folder", run as the launcher runs them.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-appenvtest.XXXXXX")
 daemons="$sandbox/daemons"

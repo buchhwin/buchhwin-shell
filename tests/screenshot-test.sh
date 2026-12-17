@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# scripts/screenshot.sh against stub tools in a sandbox: one selection at a
-# time (Super+S pressed again while slurp was up stacked another selection
-# overlay, as often as it was pressed), and the lock let go once the picture
-# is taken - also while wl-copy stays behind to serve the clipboard. The
-# windows on screen handed to slurp as boxes (a click picks one), --delay,
-# and the text mode: what tesseract reads goes to the clipboard, and without
-# its English or German data the notice names the packages instead.
+# scripts/screenshot.sh against stub tools: one selection at a time (another
+# Super+S while slurp is up must not stack overlays), and the lock let go once
+# the picture is taken, even while wl-copy serves the clipboard. Also the
+# windows on screen as slurp's boxes, --delay, and text mode: tesseract's text
+# to the clipboard, or a notice naming the missing language packages.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-screenshottest.XXXXXX")
 daemons="$sandbox/daemons"
@@ -40,8 +38,7 @@ stub grim 'for last; do :; done; : > "$last"'
 stub wl-copy "cat >/dev/null; (exec sleep 3.141) & echo \$! >> '$daemons'; exit 0"
 stub notify-send
 # The notification's waiter runs under timeout: notify-send waits until its
-# notice closes, and the shell's history keeps notices open for good. The
-# stand-in notes whether it got the lock's descriptor, then runs the command.
+# notice closes. The stand-in notes whether it got the lock's descriptor.
 stub timeout "if [ -e /proc/\$\$/fd/9 ]; then echo 'lock held by timeout' >> '$calls'; fi; shift; exec \"\$@\""
 stub xdg-user-dir "echo '$sandbox/home/Pictures'"
 stub hyprctl "echo '[{\"name\":\"eDP-1\",\"focused\":true}]'"
@@ -177,9 +174,8 @@ ocr TESS_LANGS="afr osd" BUCHHWIN_DISTRO=fedora
 check 'grep -q "sudo dnf install tesseract-langpack-eng tesseract-langpack-deu$" "$calls"' 'in the words of the distribution'
 
 # ---- nested: no notice reaches the session's notification server ----------------
-# A nested test session shares the user's session bus; its notices went to
-# the live shell. They go to stderr instead, and the screenshot is kept in
-# the nested state directory.
+# A nested session shares the user's session bus: notices go to stderr, and the
+# screenshot is kept in the nested state directory.
 : > "$calls"
 nested_err=$(shoot_args BUCHHWIN_NESTED=1 XDG_STATE_HOME="$sandbox/nested-state" bash "$project_dir/scripts/screenshot.sh" screen 2>&1 >/dev/null || true)
 sleep 0.3

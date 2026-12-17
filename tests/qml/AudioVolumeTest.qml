@@ -3,10 +3,9 @@ import QtQuick
 import qs.services
 import "Harness.js" as T
 
-// AudioService.setVolume, the one place every volume slider and the media
-// popup's stream volume write through: in whole percent, and no write when
-// that is what the node has already - a drag used to set the node on every
-// pointer event. Against stand-in nodes that count their writes.
+// AudioService.setVolume, the one place every volume slider writes through:
+// whole percent, and no write when the node has that already (not one per
+// pointer event). Against stand-in nodes that count their writes.
 ShellRoot {
     Component.onCompleted: {
         // The stand-in's setter counts its writes on the node.

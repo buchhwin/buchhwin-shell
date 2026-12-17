@@ -5,12 +5,10 @@ import "Harness.js" as T
 import "../../services/clipboard/ClipboardLogic.js" as Logic
 
 // The clipboard history's files are the user's alone: what the recorders
-// create comes out 0600 (umask 077, inherited by cliphist), a database from
-// before is set to 0600 as they start, and the previews' directory is 0700 -
-// the one from before too, with the pictures already decoded into it, as the
-// recorders start (they stayed 0755/0644 until a panel decoded a new one).
-// Run against files in the runner's sandboxed cache, never the real one; no
-// service is started (the recorder is a stand-in shell).
+// create is 0600 (umask 077, inherited by cliphist), an older database is set
+// to 0600 as they start, and the previews' directory is 0700, an older one
+// too, with the pictures already in it. Run against the runner's sandboxed
+// cache, never the real one; the recorder is a stand-in shell.
 ShellRoot {
     id: root
     readonly property string cache: Quickshell.env("XDG_CACHE_HOME") || ""
@@ -36,8 +34,8 @@ ShellRoot {
     function advance() {
         step += 1
         if (step === 1) {
-            // What was there before: the modes the defaults used to give, and
-            // a picture decoded into the previews before they were private.
+            // What an older install left: world-readable modes, and a picture decoded
+            // into the previews before they were private.
             run(["sh", "-c", "mkdir -p \"$1\" \"$3\" && chmod 755 \"$1\" \"$3\" && : > \"$2\" && chmod 644 \"$2\" && : > \"$3/7-1x1-1KiB.png\" && chmod 644 \"$3/7-1x1-1KiB.png\"",
                  "sh", dir, db, previews])
         } else if (step === 2) {

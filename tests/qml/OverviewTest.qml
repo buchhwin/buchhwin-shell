@@ -52,11 +52,7 @@ ShellRoot {
         T.eq(O.build([], screens, []).length, 0, "an empty desktop is nothing")
 
         // ---- gathered by monitor -----------------------------------------
-        //
-        // One flow of every workspace of every monitor is unreadable the
-        // moment there is more than one screen, and with blocks it can be
-        // twenty-seven cards. The rows follow the monitor order the Displays
-        // page uses, with the screen the overview opened on first.
+        // One row per monitor, in the Displays page's monitor order.
         const three = [
             { id: 0, name: "DP-3", x: 0, y: 0, width: 3840, height: 2160, scale: 1.5, transform: 0, focused: false, activeWorkspace: { id: 1 } },
             { id: 1, name: "DP-1", x: 2560, y: 0, width: 3840, height: 2160, scale: 1.5, transform: 0, focused: true, activeWorkspace: { id: 11 } },
@@ -69,11 +65,8 @@ ShellRoot {
         T.eq(spread.map(w => w.label), ["1", "2", "1", "2", "1", "2"], "labelled as each monitor's own")
 
         const rows = O.groups(spread, three)
-        // Left to right, whichever screen has the focus. Pulling the focused
-        // row to the front made the overview stand in a different order every
-        // time it was opened, which is the opposite of what a row per monitor
-        // is for; the row says which monitor it is and draws it in the accent
-        // colour when it is the focused one.
+        // Left to right, whichever screen has the focus, so the order is the same at
+        // every open; the focused row is drawn in the accent.
         T.eq(rows.map(row => row.monitor), ["DP-3", "DP-1", "DP-2"], "the rows are the monitors, left to right")
         T.eq(rows.map(row => row.number), [1, 2, 3], "numbered the way they stand")
         T.eq(rows.map(row => row.focused), [false, true, false], "and the focused one is marked, not moved")

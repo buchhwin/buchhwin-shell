@@ -6,9 +6,9 @@ import qs.shell.components
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings > Theme in the runner's sandbox: no look cards since the Nothing
-// look went (16.12.), the accent's swatches and the Ink one choose, and the
-// Font section is built only once it is opened.
+// Settings > Theme in the runner's sandbox: no look cards, the accent's
+// swatches and the Ink one choose, and the Font section is built only once
+// it is opened.
 ShellRoot {
     id: root
     property int waits: 0
@@ -27,8 +27,8 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
-    // The accent's swatches: Ink and the colours. The page holds Appearance
-    // since round 20, whose panel colours are swatches too.
+    // The accent's swatches: Ink and the colours. The page holds Appearance too,
+    // whose panel colours are swatches as well.
     function swatches() {
         return walk(loader.item, item => item.hasOwnProperty("fill") && item.hasOwnProperty("enabledState") && item.hasOwnProperty("selected"), [])
             .filter(swatch => swatch.label === "Ink" || Colors.accentSwatches.indexOf(String(swatch.fill)) >= 0)
@@ -58,8 +58,8 @@ ShellRoot {
         shown.filter(swatch => swatch.label !== "Ink")[0].choose()
         T.eq([Colors.accentInk, SettingsService.accent], [false, Colors.accentSwatches[0]], "a colour swatch is the accent again")
 
-        // Round 22: a folded section (Font) holds no rows until it is first
-        // opened, then keeps them while folded again.
+        // A folded section (Font) holds no rows until first opened, then keeps them
+        // while folded again.
         const font = walk(loader.item, item => item.title === "Font" && item.lazyBody !== undefined, [])[0]
         const rows = () => walk(font, item => item.label !== undefined && item.labelFills !== undefined, []).length
         T.ok(font && font.lazyBody !== null && !font.expanded && font.collapsible, "Font is a lazy section, folded")

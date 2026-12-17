@@ -6,12 +6,10 @@ import "../../services/timer/TimerLogic.js" as L
 import qs.services
 import qs.shell.widgets
 
-// TimerService itself, in the runner's sandboxed state directory: a timer
-// stopped and started, written to timer.json and read back by a service that
-// starts after the file was written (the shell restarted); and the bar's
-// TimerWidget over it. No run is let end - an end would announce itself
-// through NotificationService (pitfall 82); what an end does is
-// TimerRunsTest's.
+// TimerService in the runner's sandboxed state directory: a timer stopped and
+// started, written to timer.json and read back by a service started after the
+// write (a restart); and the bar's TimerWidget over it. No run is let end (it
+// would announce itself through NotificationService); that is TimerRunsTest's.
 ShellRoot {
     id: root
     property int stage: 0
@@ -24,9 +22,8 @@ ShellRoot {
         blockLoading: true
         printErrors: false
     }
-    // The file a shell before the restart left: a timer with five minutes
-    // to go. Written before the service is first
-    // asked for anything, so it reads this at its start.
+    // The file a shell before the restart left: five minutes to go. Written before
+    // the service is first asked for anything, so it reads this at its start.
     FileView {
         id: seed
         path: Paths.stateDir + "/timer.json"
@@ -34,8 +31,8 @@ ShellRoot {
         printErrors: false
         onSaved: wait.start()
     }
-    // Read back with a FileView whose path is set when it is wanted: one that
-    // has read the file before can keep its old text (pitfall 91).
+    // Read back with a FileView whose path is set when wanted: one that has read
+    // the file before can keep its old text.
     FileView {
         id: readBack
         path: ""

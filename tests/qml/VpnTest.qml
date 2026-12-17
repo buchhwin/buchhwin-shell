@@ -5,7 +5,7 @@ import "../../services/network/VpnLogic.js" as V
 
 // VPN switches (services/network/VpnLogic.js): what a row shows while nmcli
 // brings a tunnel up or down, and what nmcli's answer means. The service is
-// not built here (pitfall 82): its switches are the real tunnels.
+// not built here: its switches are the real tunnels.
 ShellRoot {
     Component.onCompleted: {
         const home = { name: "Home", uuid: "aaaa", type: "wireguard", active: false }

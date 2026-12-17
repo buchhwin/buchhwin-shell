@@ -47,11 +47,9 @@ printf '#!/bin/sh\nexit 0\n' > "$project/scripts/start-shell.sh"
 chmod +x "$project/scripts/start-shell.sh"
 touch "$project/hypr/hyprland.lua"
 
-# The sandbox has to be the whole environment, not most of it. A stray
-# XDG_STATE_HOME from whoever ran the suite sent the startup timeline somewhere
-# else and failed the check that reads it back - a test that depends on its
-# caller's environment is a test that can lie about the thing under test.
-# The runtime directory too: the logout's unmask reads the masks there.
+# The sandbox must be the whole environment: a stray XDG_STATE_HOME or runtime
+# directory from the caller would move what the test reads back (the startup
+# timeline, the logout's masks).
 runtime="$sandbox/run"
 mkdir -p "$runtime"
 launch() {
@@ -86,11 +84,9 @@ check '! grep -q "unmask" "$calls"' "nothing masked, nothing unmasked (no reload
 source "$project_dir/scripts/lib/autostart-skip.sh"
 check '[[ $(autostart_skip_units | paste -sd" ") == "app-geoclue\\x2ddemo\\x2dagent@autostart.service app-sealertauto@autostart.service app-org.freedesktop.problems.applet@autostart.service app-print\\x2dapplet@autostart.service" ]]' "generated unit names"
 
-# session-init.sh: environment and portal before the shell, masks before autostart.
-# The runtime directory is the sandbox's too: the real one has a kwallet socket
-# on a machine that ran a KDE login, and the real bus has a secret service.
-# And the autostart entries are the sandbox's: the machine running this has
-# some of the skipped ones in /etc/xdg/autostart, or none.
+# session-init.sh: environment and portal before the shell, masks before
+# autostart. Runtime directory and autostart entries are the sandbox's: the
+# host's may have a kwallet socket, a secret service or skipped entries.
 stub busctl 'exit 0'
 xdg_dirs="$sandbox/xdg"
 mkdir -p "$xdg_dirs/autostart"
@@ -117,17 +113,15 @@ plugin=$(line_of "setsid -f $project/scripts/hypr-plugin.sh load")
 check '[[ -n $plugin && $plugin -lt $shell ]]' "the Hyprland plugin is built and loaded in the background, not waited for"
 timeline="$home/.local/state/buchhwin-shell/startup.log"
 check '[[ -s $timeline ]] && grep -q "shell started" "$timeline"' "startup timeline written"
-# The cursor step has a mark of its own, ahead of the import: without it the
-# gap between "started" and "imported" is jq, hyprctl and systemctl in one
-# number, and the import gets blamed for all three.
+# The cursor step has a mark of its own ahead of the import, so the import is
+# not blamed for jq, hyprctl and systemctl too.
 check '[[ $(grep -n "cursor set" "$timeline" | cut -d: -f1) -lt $(grep -n "environment imported" "$timeline" | cut -d: -f1) ]]' "cursor step marked before the import"
 check 'grep -q "XDG_SESSION_TYPE" "$calls" && grep -q "QT_QPA_PLATFORM " "$calls"' \
   "the session type and the Qt platform reach the user manager (ksecretd reads them)"
 check '! grep -q "plasma-kwallet-pam" "$calls"' "no kwallet socket, no kwallet step"
 check 'grep -q "^hyprctl setcursor breeze_cursors 24$" "$calls"' "the cursor is still sent to Hyprland"
-# But not waited for: at login Hyprland answers it from a main loop that is
-# still modesetting, and the shell used to start behind that answer. A
-# stand-in Hyprland that takes two seconds to answer holds nothing up.
+# But not waited for: at login Hyprland answers it from a main loop still
+# modesetting. A stand-in that takes two seconds holds nothing up.
 stub hyprctl 'if [ "$1" = setcursor ] && [ -n "${STUB_SLOW_CURSOR:-}" ]; then sleep 2; fi; exit 0'
 init STUB_SLOW_CURSOR=1
 shell_ms=$(sed -n 's/^[0-9:]* +\( *\)\([0-9]*\)ms shell started$/\2/p' "$timeline")
@@ -196,9 +190,9 @@ check '[[ $(line_of "get-property org.kde.ksecretd") -gt $(line_of "systemctl --
   "the wallet is asked after the portal work, before autostart"
 check '[[ $(line_of "get-property org.kde.ksecretd") -lt $(line_of "systemctl --user start buchhwin-shell-autostart.target") ]]' \
   "nothing autostarts before the wallet step has run"
-# The owner is there but the wallet stayed shut (what session-check found on
-# 2026-10-09): the step asks the service to unlock, once, without auto-start.
-# Answered (the service held the login password): the mark says so.
+# The owner is there but the wallet stayed shut: the step asks the service to
+# unlock, once, without auto-start. Answered (it held the login password): the
+# mark says so.
 stub busctl "case \"\$*\" in *Unlock*) touch \"\$STUB_UNLOCKED\"; printf 'ao 1 \"/org/freedesktop/secrets/collection/kdewallet\" o \"/\"\n' ;; *get-property*) if [ -e \"\$STUB_UNLOCKED\" ]; then echo 'b false'; else echo 'b true'; fi ;; *) $owned ;; esac"
 rm -f "$sandbox/unlocked"
 STUB_UNLOCKED="$sandbox/unlocked" init
@@ -216,9 +210,8 @@ stub busctl "case \"\$*\" in *get-property*) echo 'b true' ;; *) $owned ;; esac"
 init
 check 'grep -q "kwallet LOCKED: locked (no prompt offered)" "$timeline"' "an owner with a locked wallet is not called unlocked"
 check '[[ $(grep -c "Unlock ao" "$calls") -eq 1 ]]' "one ask, then the truth"
-# The session's own services always start since round 26: a file from before
-# that still says autostart.system false is not read, and the wallet is
-# checked as ever.
+# The session's own services always start: an autostart.system false in an
+# old settings file is not read, and the wallet is checked as ever.
 printf '{ "autostart": { "system": false } }\n' > "$home/.config/buchhwin-shell/settings.json"
 stub busctl "case \"\$*\" in *get-property*) echo 'b false' ;; *) $owned ;; esac"
 init
@@ -262,15 +255,15 @@ arch_root="$sandbox/arch-root"
 mkdir -p "$arch_root/etc/pam.d" && : > "$arch_root/etc/pam.d/system-auth"
 BUCHHWIN_DISTRO=arch "$project_dir/install/system-install.sh" --root "$arch_root" >/dev/null
 check 'grep -q "include *system-auth" "$arch_root/etc/pam.d/buchhwin-lock"' "Arch: the lock includes system-auth"
-# The reader goes into this file, but only on the user's word (Settings >
-# Lock Screen offers the command); the shipped file has no active line.
+# The reader goes into this file only on the user's word; the shipped file has
+# no active line.
 check '! grep -v "^#" "$arch_root/etc/pam.d/buchhwin-lock" | grep -q pam_fprintd' "Arch: no reader in the shipped lock service"
 check '! grep -v "^#" "$arch_root/etc/pam.d/buchhwin-lock-password" | grep -q "include\|pam_fprintd"' \
   "Arch: password only, no password-auth and no other stack"
 check 'grep -q "pam_unix.so *try_first_pass" "$arch_root/etc/pam.d/buchhwin-lock-password"' "Arch: the password is pam_unix's"
-# And it counts wrong passwords like system-auth: the faillock bracket around
-# pam_unix, in system-auth's order. Without it the lid-shut lock (password
-# only) took guesses without limit and unlocked an account faillock had locked.
+# It counts wrong passwords like system-auth (the faillock bracket around
+# pam_unix, in system-auth's order): otherwise the password-only lid lock takes
+# guesses without limit and unlocks a faillock-locked account.
 auth_lines() {
   sed -nE 's/^auth[[:space:]]+(\[[^]]*\]|[a-z]+)[[:space:]]+([^[:space:]]+)[[:space:]]*([^[:space:]]*).*/\1 \2 \3/p' "$1" | sed 's/ *$//'
 }
@@ -292,7 +285,7 @@ if declare -F faillock_gap >/dev/null; then
     'auth [success=1 default=bad] pam_unix.so try_first_pass nullok' 'auth [default=die] pam_faillock.so authfail' \
     'auth optional pam_permit.so' 'auth required pam_env.so' 'auth required pam_faillock.so authsucc' > "$sandbox/faillock/counting"
   printf '%s\n' 'auth required pam_env.so' 'auth required pam_unix.so try_first_pass' > "$sandbox/faillock/plain"
-  # The password-only file every Arch install had before 16.10.
+  # An older password-only file, without the faillock bracket.
   printf '%s\n' '#%PAM-1.0' 'auth required pam_env.so' 'auth required pam_unix.so try_first_pass' 'account required pam_permit.so' \
     > "$sandbox/faillock/password-old"
   gap() { faillock_gap "$pam_etc/buchhwin-lock-password" "$pam_etc/buchhwin-lock" "$pam_etc" "$pam_lib"; }

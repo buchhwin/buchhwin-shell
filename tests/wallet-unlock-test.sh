@@ -26,9 +26,9 @@ export PATH="$bin:$PATH"
 tool="$project_dir/scripts/wallet-unlock.sh"
 run() { : > "$calls"; rm -f "$flag"; out=$("$tool" "$@" 2>/dev/null) && status=0 || status=$?; cat -- "$calls" >> "$all_calls"; }
 
-# The owners of the names are processes of their own, named as the real
-# ones are: the script reads the generic name's owner from /proc, and only a
-# KDE daemon there counts. A script, not a copied binary (pitfall 69).
+# The owners are processes of their own named like the real ones: the script
+# reads the generic name's owner from /proc and only a KDE daemon counts. A
+# script, not a copied binary (Fedora's multi-call coreutils).
 standin() {
   printf '#!/usr/bin/env bash\nprintf %%s %s > /proc/$$/comm\nwhile :; do sleep 0.2; done\n' "$1" > "$sandbox/standin-$1"
   chmod +x "$sandbox/standin-$1"
@@ -134,11 +134,9 @@ check 'grep -q -- "GetConnectionUnixProcessID s :1.$keyring" "$calls"' "its owne
 start=$(date +%s); run ensure --wait 1; end=$(date +%s)
 check '[[ $status -eq 2 && $(( end - start )) -ge 1 ]]' "--wait waits for ksecretd while gnome-keyring holds the generic name"
 
-# Nothing the script does may activate a service - over every run above.
-# Each busctl call carries --auto-start=no; none is `status`, and qdbus is
-# never used. The owners are asked of the bus driver: the whole list, with
-# every name's process and unit looked up, is never read any more.
-# Captured, then searched (pitfall 15).
+# Nothing the script does may activate a service, over every run above: each
+# busctl call has --auto-start=no, none is `status`, qdbus is never used, and
+# the full owner list is never read. Captured, then searched (SIGPIPE).
 busctl_calls=$(grep '^busctl ' "$all_calls" || true)
 activating=$(grep -v -- '--auto-start=no' <<<"$busctl_calls" || true)
 check '[[ $(grep -c . <<<"$busctl_calls") -gt 20 ]]' "the calls of every run were kept ($(grep -c . <<<"$busctl_calls") busctl calls)"

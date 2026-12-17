@@ -5,11 +5,10 @@ import qs.services
 import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 
-// A layout.json written while there were profiles (the live file's shape:
-// the tiles and cards only in the profile in use) read by the real
-// LayoutService: the profile in use's tiles and cards come to the top level,
-// the file is kept once as layout.v5.backup.json, and the layout is written
-// back without profiles. No first start: the settings are left alone.
+// A layout.json written with profiles (tiles and cards only in the profile in
+// use) read by the real LayoutService: that profile's tiles and cards come to
+// the top level, the file is kept once as layout.v5.backup.json, and the
+// layout is written back without profiles. No first start: settings untouched.
 ShellRoot {
     id: root
     property int waits: 0

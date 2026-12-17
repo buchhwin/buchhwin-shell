@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# session-action.sh lock, against stub commands in a sandbox. The thing under
-# test is who owns the transient unit: idle, the lid, before-sleep and the
-# hotkey can all ask to lock at once, and the old guard (`systemctl is-active`)
-# was blind to a unit that was still coming up - so the second caller's
-# systemd-run was refused the name and the fallback then stopped the lock
-# screen the first caller had just started. systemctl, systemd-run, swaylock,
-# pgrep, quickshell and python3 are stubs that only record their arguments; the
-# test refuses to run if PATH would reach the real systemctl.
+# session-action.sh lock against stubs in a sandbox: who owns the transient
+# unit when idle, lid, before-sleep and the hotkey ask to lock at once. A unit
+# still coming up must count as taken, or a second caller's fallback stops the
+# first one's lock screen. All tools are recording stubs; the test refuses to
+# run if PATH would reach the real systemctl.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-actiontest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
@@ -85,13 +82,11 @@ fi
 
 run="$sandbox/run"
 lockdir="$run/buchhwin-shell/lock"
-# The sandbox has to be the whole environment, not most of it: XDG_RUNTIME_DIR
-# is where the lock directory and its marker live, and a stray BUCHHWIN_NESTED
-# would rename the unit and take the swaylock fallback out of the script.
-# The settings the lock unit is given, and its test hooks, come from the
-# caller as well: the run starts without any of them, whoever runs the test.
-# $marker_after (seconds) has another lock screen write its marker that much
-# later; $elapsed is how long the call took, in milliseconds.
+# The sandbox must be the whole environment: XDG_RUNTIME_DIR holds the lock
+# directory and marker, a stray BUCHHWIN_NESTED would rename the unit, and the
+# lock unit's settings and test hooks start unset. $marker_after (s) has
+# another lock screen write its marker that much later; $elapsed is the call's
+# time in ms.
 caller_unset=(-u BUCHHWIN_NESTED -u QT_QPA_PLATFORMTHEME -u MALLOC_ARENA_MAX -u MALLOC_CONF -u mesa_glthread
   -u GALLIUM_THREAD -u QT_WAYLAND_DISABLE_WINDOWDECORATION -u BUCHHWIN_LOCK_PAM_SERVICE -u BUCHHWIN_LOCK_LID_CLOSED
   -u BUCHHWIN_LOCK_PREVIEW -u BUCHHWIN_LOCK_KEY_SERVICE)
@@ -123,10 +118,8 @@ action() {
 said() { grep -q "$1" "$calls"; }
 mkdir -p "$sandbox/no-nested"
 
-# A unit that is still coming up belongs to another locker. The old guard read
-# `is-active`, which is false for `activating`, and the run that followed was
-# refused the name - after which the fallback stopped a lock screen that was on
-# its way up. This is the regression.
+# A unit still coming up belongs to another locker: `is-active` is false for
+# `activating`, and the fallback must not stop that lock screen.
 lock STUB_STATES=activating
 check '! said "^systemd-run"' 'a unit that is activating is left alone'
 check '! said "stop"' 'a lock screen on its way up is never stopped, even when it is not up after the wait'
@@ -162,12 +155,11 @@ check 'said "RestartSec=100ms"' 'the restart gap is 100ms, not a second'
 check 'said "Restart=on-failure"' 'a crashed lock screen still restarts'
 check '! said "^swaylock"' 'no fallback when the lock screen came up'
 check '! said "stop"' 'a lock screen that came up is not stopped'
-# The backdrops have a budget of their own inside logind's 5 s (round 23).
+# The backdrops have a budget of their own inside logind's 5 s.
 check 'said "^python3 .*lock-backdrop.py capture .* --timeout 1.5$"' 'the backdrop capture is bounded to 1.5 s'
 
-# The name was refused and the unit is active: someone else won the race in the
-# moment between the guard and the run. Their screen writes the marker shortly
-# after ours would have - the wait has to end on theirs, and nothing may stop it.
+# The name was refused and the unit is active: another caller won the race.
+# The wait ends on their marker, and nothing may stop it.
 : > "$calls"
 : > "$count"
 rm -rf -- "$run"
@@ -227,10 +219,9 @@ lock STUB_STATES=inactive MALLOC_CONF=narenas:4
 check 'grep -q "^systemd-run .* MALLOC_CONF=narenas:4 " "$calls"' "an exported MALLOC_CONF is the lock's too"
 
 # The test hooks (a PAM fixture, the lid override) reach the lock only from a
-# nested session its files confirm. A BUCHHWIN_NESTED=1 alone can be a flag
-# that leaked into a real session, and a lock on test-permit takes any
-# password: they are taken out of the unit's environment then, the user
-# manager's included. The preview never runs as a unit.
+# nested session its files confirm: a leaked BUCHHWIN_NESTED=1 with test-permit
+# would take any password. They are taken out of the unit's environment then,
+# the user manager's included. The preview never runs as a unit.
 lock STUB_STATES=inactive BUCHHWIN_NESTED=1 BUCHHWIN_LOCK_PAM_SERVICE=test-permit BUCHHWIN_LOCK_LID_CLOSED=1 BUCHHWIN_LOCK_PREVIEW=1
 run_line=$(grep '^systemd-run' "$calls" || true)
 check '[[ $run_line != *"--setenv=BUCHHWIN_LOCK_PAM_SERVICE"* && $run_line != *"--setenv=BUCHHWIN_LOCK_LID_CLOSED"* ]]' \
@@ -247,11 +238,9 @@ lock STUB_STATES=inactive BUCHHWIN_NESTED=1 BUCHHWIN_LOCK_KEY_SERVICE=test-key
 check '! grep -q "setenv=BUCHHWIN_LOCK_KEY_SERVICE" "$calls" && grep -q " -u BUCHHWIN_LOCK_KEY_SERVICE " "$calls"' \
   'the key fixture stays out of a lock outside a nested session'
 
-# The host is never suspended, rebooted or powered off from a nested session -
-# and a nested session is recognised by its files, not only by BUCHHWIN_NESTED.
-# The testing recipe exports the nested WAYLAND_DISPLAY and signature and says
-# nothing about the flag, and with the flag as the only guard `suspend` from
-# there reached the real systemctl.
+# The host is never suspended, rebooted or powered off from a nested session,
+# recognised by its files and not only by BUCHHWIN_NESTED (the nested exports
+# need not include the flag).
 nested="$sandbox/nested"
 mkdir -p "$nested"
 printf 'wayland-9\n' > "$nested/wayland-display"
@@ -286,10 +275,9 @@ action poweroff BUCHHWIN_NESTED_DIR="$nested" WAYLAND_DISPLAY=wayland-9
 check '! said "poweroff"' 'with the pid alive the files still name a nested session'
 rm -f "$nested/hyprland.pid"
 
-# The lid's fallback for a shell that does not answer (round 22): it locks,
-# and suspends as the shell would - lid still shut, no other screen on, the
-# power source's lid setting "suspend". busctl and hyprctl are stubs here:
-# $STUB_LID and $STUB_POWER are logind's answers, $STUB_MONITORS the names on.
+# The lid's fallback for a shell that does not answer: it locks, and suspends
+# as the shell would (lid shut, no other screen, lid setting "suspend").
+# busctl/hyprctl stubs: $STUB_LID, $STUB_POWER from logind, $STUB_MONITORS on.
 cat > "$bin/busctl" <<'EOF2'
 #!/bin/sh
 printf 'busctl %s\n' "$*" >> "$CALLS"

@@ -29,9 +29,8 @@ ShellRoot {
         T.eq(C.dayKey(events.find(event => event.title === "Feiertag Beispiel").end), "2026-03-11", "single all-day event lasts one day")
         T.eq(C.fromEventData(null).length, 0, "no data")
 
-        // Two untitled events one after the other. They used to become one
-        // row: the key carried neither the end nor anything that told them
-        // apart, which is what a day of back-to-back blocks looks like.
+        // Two untitled events back to back stay two rows: the key carries the end
+        // and what tells them apart.
         const blocks = C.fromEventData([
             { startDateTime: new Date(2026, 2, 10, 9, 0, 0), endDateTime: new Date(2026, 2, 10, 9, 30, 0) },
             { startDateTime: new Date(2026, 2, 10, 9, 0, 0), endDateTime: new Date(2026, 2, 10, 10, 0, 0) }

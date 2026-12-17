@@ -5,7 +5,7 @@ import "../../services/bluetooth/BluetoothLogic.js" as B
 
 // Who keeps Bluetooth discovery running, what a typed passkey means, when the
 // pairing agent runs and what follows a pairing. The service itself is not
-// built here (pitfall 82): it would talk to the real adapter.
+// built here: it would talk to the real adapter.
 ShellRoot {
     // A run of view arrivals (true) and departures (false) against an adapter
     // that does what it is asked, and every question put to BlueZ.

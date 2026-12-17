@@ -5,9 +5,8 @@ import "../../services/calendar/EventEditLogic.js" as E
 import "../../services/calendar/RecurrenceLogic.js" as R
 import "../../services/calendar/EventDraftLogic.js" as D
 
-// The CSV fixtures are gone with konsolekalendar: an event is now resolved by
-// scripts/calendar-helper.py, which answers with one JSON object. What is
-// tested here is what the shell makes of that answer and what it sends back.
+// An event is resolved by scripts/calendar-helper.py, which answers with one
+// JSON object: what the shell makes of that answer and what it sends back.
 ShellRoot {
     function at(day, hours, minutes) { return new Date(2026, 2, day, hours, minutes || 0) }
     function timed(title, day, h1, m1, h2, m2) {

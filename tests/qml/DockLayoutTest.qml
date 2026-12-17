@@ -4,11 +4,9 @@ import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 import "../../services/dock/DockLogic.js" as D
 
-// The dock's layout in layout.json (LayoutLogic: the bar's zone -> pill ->
-// item shape, always the apps alone in the middle, the dock's own pins) and
-// where its zones go along it. (Until round 26 also
-// the layout editor's operations on it and its frames, until 16.12. the
-// Taskbar and Dock presets.)
+// The dock's layout in layout.json (LayoutLogic: the zone -> pill -> item
+// shape, always the apps alone in the middle, the dock's own pins) and where
+// its zones go along it.
 ShellRoot {
 
     function types(zone) { return zone.map(pill => pill.items.map(item => item.type).join("+")) }
@@ -20,8 +18,8 @@ ShellRoot {
         T.eq(fresh.pins, ["@files", "@terminal", "@browser"], "pinned: files, terminal, browser")
         T.eq(L.sanitizeDock(null), fresh, "nothing stored: the default")
         T.eq(L.sanitize({}).dock, fresh, "a layout file without a dock gets the default")
-        // A layout stored while the Taskbar was there: its start button and
-        // readouts go, the apps stand alone in the middle, the pins stay.
+        // An older layout with a start button and readouts: they go, the apps stand
+        // alone in the middle, the pins stay.
         const taskbar = L.sanitizeDock({ left: [{ id: "dock-start", items: [{ type: "start" }] }, { id: "dock-apps", items: [{ type: "apps" }] }],
                                         center: [{ items: [] }],
                                         right: [{ id: "dock-status", items: [{ type: "network" }, { type: "battery" }] },
@@ -56,7 +54,7 @@ ShellRoot {
         T.eq(L.dockPinAt(full, "app5", 0).pins[0], "app5", "but a pinned one still moves")
 
         // ---- options --------------------------------------------------------------------------
-        // The Taskbar's own options went with it (16.12.).
+        // Options of the former taskbar are gone.
         T.eq(["span", "margin", "activeClick"].map(key => D.optionValue(key, key === "margin" ? "8" : "full")), [null, null, null],
              "span, margin and the active click are no dock options")
 

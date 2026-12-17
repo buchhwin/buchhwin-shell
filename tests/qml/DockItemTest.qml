@@ -6,15 +6,12 @@ import qs.shell.dock
 import "Harness.js" as T
 import "../../services/dock/DockLogic.js" as D
 
-// The dock's icons as they are (shell/dock/DockItem.qml), in a Repeater over
-// a keyed ScriptModel the way the apps widget holds them, driven by real
-// pointer events (QtTest's TestEvent): the name handed from icon to icon
-// across the gap between them and kept with an icon that moves along the
-// row (DockLogic.labelAfter), a pull the system
-// takes away (DockLogic.cancelOutcome) and a drag whose app goes meanwhile
-// (DockLogic.dragLost). The apps widget and the dock's service need the live
-// session (testing.md pitfalls 82 and 87); the few lines here hand on what
-// the icons say as they do.
+// The dock's icons (shell/dock/DockItem.qml) in a Repeater over a keyed
+// ScriptModel, driven by real pointer events (QtTest's TestEvent): the name
+// handed from icon to icon across the gap and kept with an icon that moves
+// (DockLogic.labelAfter), a pull the system takes away (cancelOutcome) and a
+// drag whose app goes meanwhile (dragLost). The apps widget and the dock's
+// service need the live session; the few lines here stand in for them.
 ShellRoot {
     id: root
 

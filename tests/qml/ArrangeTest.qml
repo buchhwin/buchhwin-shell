@@ -6,13 +6,11 @@ import "../../services/LayoutLogic.js" as L
 
 // The geometry behind the grids the shell lays out itself - the control
 // center's tiles, the dashboard's cards, the lock screen's blocks - and the
-// size of the two panels. (Until round 26 also where a drag would drop.)
+// size of the two panels.
 ShellRoot {
     Component.onCompleted: {
         // ---- the control center's own arrangement -------------------------
-        // The regression guard for replacing its GridLayout: the seven default
-        // tiles, three of them wide, in
-        // the two-column panel.
+        // The seven default tiles, three of them wide, in the two-column panel.
         const quick = L.quickItems(L.defaultQuick()).map(item => ({ id: item.id, w: item.w, h: item.h }))
         const panel = A.gridLayout(quick, 2, 410, 10, 30)
         T.eq(panel.cells.length, 7, "every default tile is placed")
@@ -54,10 +52,8 @@ ShellRoot {
         T.eq(A.gridLayout([g("a", 9, 1)], 2, 210, 10, 40).cells[0].w, 2, "and that is the clamped size")
 
         // ---- how wide the panel is, in columns -------------------------------
-        // Measured against the panel's content width: the card minus its
-        // padding twice. Floored, so a column is never narrower than the metric
-        // says one is worth - and the last column is reachable, which it was
-        // not while the count was rounded.
+        // Measured against the content width (card minus padding twice). Floored, so
+        // a column is never narrower than the metric says, and the last one is reachable.
         T.eq(A.columnsFor(320, 210, 4), 1, "the narrowest panel is a single column")
         T.eq(A.columnsFor(600, 210, 4), 2, "the default panel is two")
         T.eq(A.columnsFor(860, 210, 4), 4, "and the widest reaches the last column")

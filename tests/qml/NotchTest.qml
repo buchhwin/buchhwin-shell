@@ -47,9 +47,8 @@ ShellRoot {
         T.eq(N.eventWhen({ start: at(18), end: at(18), allDay: false }, now, true), "6:00 PM", "a point in time too")
         T.eq(N.eventWhen(events[3], now, true), "In 15 min", "a countdown has no clock to follow")
 
-        // Collapsed width: the content, never below the minimum, and the
-        // surface is the ceiling. (A width dragged in the layout editor was a
-        // floor too, until round 26.)
+        // Collapsed width: the content, never below the minimum, and the surface is
+        // the ceiling.
         T.eq(N.collapsedWidth(40, 160, 400, 14), 160, "minimum width")
         T.eq(N.collapsedWidth(140, 160, 400, 14), 168, "a wide strip grows the notch")
         T.eq(N.collapsedWidth(500, 160, 400, 14), 400, "a strip never outgrows the surface")
@@ -125,8 +124,8 @@ ShellRoot {
              "outline with ears and bottom corners")
         T.eq(N.geometry(50, -4, 0, 8, 12), { ear: 0, radius: 0, left: 50, right: 50, bottom: 0 },
              "empty body collapses to a point")
-        // The collapsed corners against a body that is a slider now: clamped
-        // at half the height, not scaled with it.
+        // The collapsed corners against a slider-sized body: clamped at half the
+        // height, not scaled with it.
         T.eq(N.collapsedRadius(14, 34), 14, "Island's corners fit its body as they are")
         T.eq([N.collapsedRadius(14, 48), N.collapsedRadius(14, 28)], [14, 14],
              "a taller or lower body keeps the corners' number while they fit")
@@ -136,8 +135,7 @@ ShellRoot {
              "nonsense is square")
 
         // ---- the strip's stored list --------------------------------------
-        // One list since round 26: the open notch is no longer arranged, and
-        // a stored `expanded` list is left out as the file is read.
+        // One list: a stored `expanded` list is left out as the file is read.
         const types = notch => L.notchItems(notch, "collapsed").map(item => item.type)
         const fresh = L.defaultNotch()
         T.eq(types(fresh), ["clock"], "the strip starts with the time")
@@ -169,7 +167,7 @@ ShellRoot {
                                     notch: { collapsed: [{ id: "x", items: [{ type: "date" }] }] } })
         T.eq(types(stored.notch), ["date"], "a file with one keeps it")
 
-        // ---- the open notch's pages (round 26) ----------------------------
+        // ---- the open notch's pages ----------------------------
         T.eq(N.PAGES, ["start", "media", "weather", "calendar", "timer", "notes", "system"], "seven pages, Start first")
         T.eq(N.shownPages({}), N.PAGES, "every page")
         T.eq(N.shownPages({ media: false, weather: true }), ["start", "weather", "calendar", "timer", "notes", "system"],
@@ -196,8 +194,8 @@ ShellRoot {
         T.eq(N.pageScroll(N.pageScrollRest(), 2, 16).step, 0, "a brush of the fingers turns nothing")
         T.eq(N.pageScroll(N.pageScroll(N.pageScrollRest(), 8, 64), 8, 64).step, -1, "fingers the other way go back")
         T.eq(N.pageScroll(N.pageScrollRest(), 0, 0).step, 0, "an event without a vertical part does nothing")
-        // A mouse wheel's notches (no scroll phase, whole 120s): a page a
-        // notch however fast, as the wallpaper strip (the user, 16.12.).
+        // A mouse wheel's notches (no scroll phase, whole 120s): a page per notch
+        // however fast, as in the wallpaper strip.
         T.eq([N.isWheelNotch(-120, true), N.isWheelNotch(-240, true), N.isWheelNotch(-32, true),
               N.isWheelNotch(-120, false), N.isWheelNotch(0, true)], [true, true, false, false, false],
              "whole notches without a phase are a wheel; a touchpad's stream and its phases are not")
@@ -211,16 +209,15 @@ ShellRoot {
         const holiday = { title: "Holiday", allDay: true }, talk = { title: "Talk", allDay: false }, call = { title: "Call" }
         T.eq([N.dayEvent([holiday, talk], null), N.dayEvent([holiday, talk], call), N.dayEvent([holiday], null), N.dayEvent(undefined, null)],
              [{ event: talk, join: false }, { event: call, join: true }, null, null], "the meeting first, all-day events never")
-        // Round 20: an old layout's per-item mode and style are dropped as it is
-        // read - the Settings rows are the one source - and other options stay.
+        // A layout's per-item mode and style are dropped as it is read (the Settings
+        // rows are the one source); other options stay.
         const healed = L.sanitizeBarItem({ type: "workspace", options: { style: "bars", mode: "fixed", plain: true } })
         T.eq(healed.options, { plain: true }, "a stored workspace style/mode is dropped, plain kept")
         T.eq(L.sanitizeBarItem({ type: "clock", options: { style: "x" } }).options, { style: "x" }, "other widgets keep their options")
 
         // ---- what the strip draws ------------------------------------------
-        // A widget with nothing to say is left out, as the band leaves it
-        // out, and a placed timer item only while one runs. (While the notch
-        // was arranged, everything was drawn, until round 26.)
+        // A widget with nothing to say is left out, as the band leaves it out, and a
+        // placed timer item only while one runs.
         const shows = (type, hasData, timer) => N.stripShows(type, hasData, timer)
         T.eq([shows("privacy", false, false), shows("nowPlaying", false, false)], [false, false],
              "\"Microphone active\" while nothing listens, a pause glyph without a player: gone")
@@ -234,7 +231,7 @@ ShellRoot {
         T.ok(WidgetRegistry.type("workspace").icon !== Icons.controlCenter,
              "the workspaces have a glyph of their own, not the control center's squares")
 
-        // Round 22: a collapse tells the notches, and every screen has one.
+        // A collapse tells the notches, and every screen has one.
         const listener = collapseListener.createObject(null)
         NotchService.expand("A")
         NotchService.expand("B")
@@ -247,7 +244,7 @@ ShellRoot {
         T.ok(names.every(name => NotchService.onScreen(name)) && !NotchService.onScreen("NO-SUCH-OUTPUT"),
              "onScreen knows them, and nothing else")
 
-        // ---- where it stands (round 25: the movable notch) ----------------
+        // ---- where it stands (the movable notch) ----------------
         // Monitors here are invented: no real model or serial.
         const desk = { name: "DP-3", description: "Sample Vendor Wide 27" }
         const laptop = { name: "eDP-1", description: "Sample Panel 14" }
@@ -309,7 +306,7 @@ ShellRoot {
         T.eq(N.sideTab(32), { depth: 19, length: 48 }, "the tab: as deep as the notch is tall, two and a half times that long")
         T.eq(N.sideTab(46).depth > N.sideTab(28).depth, true, "and grows with the size step")
 
-        // ---- grown into a bar (round 26, SUPER+R) --------------------------
+        // ---- grown into a bar (SUPER+R) --------------------------
         T.eq([N.parseBars(""), N.parseBars("{broken"), N.parseBars("[1]")], [{}, {}, {}], "nothing stored or unreadable: no band anywhere")
         T.eq(N.barFor({}, desk, both), false, "a monitor without an entry shows the notch alone")
         const barText = N.withBar({}, desk, true, both)

@@ -83,7 +83,7 @@ ShellRoot {
 
         // Parsing
         // 14:45 at the place (the fixture's utc_offset_seconds, +1 h), as an
-        // instant: the machine's own zone does not matter (round 22).
+        // instant: the machine's own zone does not matter.
         const now = new Date(Date.UTC(2026, 2, 10, 13, 45))
         const model = W.parseForecast(forecast.text(), now)
         T.eq(model.current.temperature, 8.4, "current temperature")
@@ -102,8 +102,7 @@ ShellRoot {
         T.eq(model.daily[6].label, "Unknown", "unknown daily code")
         T.eq(W.sampleHours(model.hourly, 3, 8).map(hour => hour.time.getHours()), [14, 17, 20, 23, 2, 5, 8, 11], "three-hour samples")
         T.eq(W.upcomingHours(model.hourly, new Date(Date.UTC(2026, 2, 10, 19, 10)), model.utcOffset)[0].time.getHours(), 20, "cached hours age out")
-        // A place six hours behind UTC+1: its strip starts at its own hour
-        // (round 22), not at the machine's.
+        // A place six hours behind UTC+1: its strip starts at its own hour, not the machine's.
         const away = JSON.parse(forecast.text())
         away.utc_offset_seconds = -5 * 3600
         const awayModel = W.parseForecast(away, new Date(Date.UTC(2026, 2, 10, 13, 45)))
@@ -163,13 +162,13 @@ ShellRoot {
              [null, null, null], "nothing found, or nothing searched")
 
         T.eq(W.privateFileCommand("/c/weather.json").slice(-1), ["/c/weather.json"], "the cache's path is the last argument")
-        // A glyph's colour on the notch's weather page (round 26).
+        // A glyph's colour on the notch's weather page.
         T.eq([W.conditionKind(0), W.conditionKind(0, W.condition(0, false).icon), W.conditionKind(3), W.conditionKind(45)],
              ["sun", "plain", "plain", "plain"], "the sun by day, the moon and clouds plain")
         T.eq([W.conditionKind(61), W.conditionKind(81), W.conditionKind(56), W.conditionKind(73), W.conditionKind(86),
               W.conditionKind(95), W.conditionKind(1234)], ["rain", "rain", "rain", "snow", "snow", "storm", "plain"],
              "rain, snow, a storm, and plain for a code nobody knows")
-        // The days' ranges on one scale (the notch's weather page, round 26).
+        // The days' ranges on one scale (the notch's weather page).
         const span = W.tempSpan([{ min: 2, max: 9 }, { min: -1, max: 6 }, { min: null, max: 11 }])
         T.eq(span, { min: -1, max: 11 }, "the coldest and the warmest of them")
         T.eq([W.tempSpan([]), W.tempSpan(null), W.tempSpan([{ min: null, max: NaN }])], [null, null, null], "no figure, no span")

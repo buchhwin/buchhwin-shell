@@ -6,13 +6,11 @@ import qs.shell.lock
 import "Harness.js" as T
 import "../../services/lock/LockLogic.js" as L
 
-// The security key on the lock screen (LockScreen.keyStage), offscreen and on
-// the PAM fixtures: test-key stands in for pam_u2f with a key plugged in (a
-// PIN, "lock-test-pin", then a touch), test-key-absent for pam_u2f without
-// one; test-password is the usual start after it. Each screen plays one way
-// through, and none of them ever gives the key a password. The key's PIN
-// tries come from each screen's keyPinsHook (8 unless it says otherwise),
-// never from a key.
+// The security key on the lock screen (LockScreen.keyStage), offscreen on the
+// PAM fixtures: test-key stands in for pam_u2f with a key (PIN "lock-test-pin",
+// then a touch), test-key-absent without one, test-password follows. Each
+// screen plays one way through, and none ever gives the key a password. PIN
+// tries come from each screen's keyPinsHook (8 by default), never a key.
 ShellRoot {
     id: root
 

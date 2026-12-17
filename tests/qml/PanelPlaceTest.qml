@@ -4,9 +4,8 @@ import "Harness.js" as T
 import "../../shell/components/PanelPlaceLogic.js" as P
 
 // What a panel and a notification popup keep clear of (PanelPlaceLogic,
-// ShellPanel's bottom/left/right offsets and the popup stack): the bar and the
-// dock beyond it. Bar-pill panels and popups stood where the dock is beyond
-// a bottom bar, and the corner popups covered a right dock. Pure logic: no service, no window.
+// ShellPanel's offsets, the popup stack): the bar and the dock beyond it.
+// Pure logic: no service, no window.
 ShellRoot {
     Component.onCompleted: {
         // ---- the dock's reach -----------------------------------------------
@@ -64,8 +63,7 @@ ShellRoot {
              "popups that would come down over it stand above it")
 
         // ---- the surface ------------------------------------------------------
-        // Settings, the one panel that can be dragged, mapped the whole screen
-        // for its 980 x 680 card on every open; it needs it only for a drag.
+        // Settings, the one draggable panel, needs the whole screen only for a drag.
         T.eq(P.fullSurface(true), false, "a panel with a card: the card's surface")
         T.eq(P.fullSurface(false), true, "no card (the overview): the screen")
         // Settings centred on 1920 x 1200 and moved by (100, -50), the pad 56.
@@ -83,8 +81,7 @@ ShellRoot {
              { x: 5, y: 7, width: 101, height: 51 }, "whole pixels, outwards")
 
         // ---- out of a pill at the edge ----------------------------------------
-        // The bar's last pill ends 6 px from the screen edge, a panel kept
-        // 16 px: their right edges did not line up.
+        // A panel out of the bar's last pill lines up with the pill's edge.
         T.eq(P.outerClear(16, 16, 6), 6, "out of a pill nearer the edge: as far out as the pill")
         T.eq(P.outerClear(16, 16, 400), 16, "out of one further in: the screen margin, as before")
         T.eq(P.outerClear(16, 16, -1), 16, "out of nothing: as before")

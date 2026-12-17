@@ -3,11 +3,10 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/appearance/DateFormat.js" as F
 
-// A date in the locale's order of day and month. The dashboard said "Mon, Oct
-// 19" and the lock screen "Monday, 19 October" under the same en_GB locale:
-// fixed patterns, two of them. The patterns below are Qt's own long dates
-// (Qt.locale(name).dateFormat()), written out so a newer Qt's data cannot
-// move what the rules are tested on; the real locales follow at the end.
+// A date in the locale's order of day and month. The patterns below are Qt's
+// own long dates (Qt.locale(name).dateFormat()), written out so a newer Qt's
+// data cannot move what the rules are tested on; the real locales follow at
+// the end.
 ShellRoot {
     Component.onCompleted: {
         // ---- the locale's long date without its year -------------------------
@@ -53,7 +52,7 @@ ShellRoot {
         T.eq(F.date(day, Qt.locale("en_GB"), "year"), "Monday, 19 October 2026", "en_GB with the year")
         T.eq(F.date(null, Qt.locale("en_US"), "long"), "", "no date, no words")
 
-        // ---- the language decides (round 23: no order of Settings' own) --------------
+        // ---- the language decides (Settings has no order of its own) --------------
         T.eq(F.pattern("dddd, MMMM d, yyyy", "long", "dayMonth"), "dddd, MMMM d", "an order passed in is not read")
         T.eq(F.date(day, Qt.locale("de_DE"), "short"), "Mo., 19. Okt.", "de_DE short in its own words")
 

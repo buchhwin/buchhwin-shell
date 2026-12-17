@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# reload-shell.sh and stop-shell.sh against stub commands in a sandbox. What is
-# under test is which shell they act on, and with what. Both redirect to the
-# copy the session runs from when BUCHHWIN_SHELL_PATH is unset - and
-# docs/testing.md once had you export the nested WAYLAND_DISPLAY, signature
-# and XDG dirs without ever mentioning BUCHHWIN_SHELL_PATH, so a hand-run from
-# a development checkout inside a nested session used to stop the shell on the
-# user's own screen and start a replacement pointed at the nested display.
-# That happened.
+# reload-shell.sh and stop-shell.sh against stub commands in a sandbox: which
+# shell they act on, and with what. Both redirect to the session's copy when
+# BUCHHWIN_SHELL_PATH is unset, so a hand-run from a checkout inside a nested
+# session must not stop the shell on the real screen.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-controltest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
@@ -21,9 +17,9 @@ check() {
 bin="$sandbox/bin"
 calls="$sandbox/calls.log"
 mkdir -p "$bin"
-# `list` names an instance once the checkout's start-shell.sh has run, and a
-# `kill` ends it: a reload then returns after one start, and no late second
-# start lands in the next case's log.
+# `list` names an instance once the checkout's start-shell.sh has run, and
+# `kill` ends it: a reload returns after one start, and no late second start
+# lands in the next case's log.
 cat > "$bin/quickshell" <<'EOF'
 #!/bin/sh
 printf 'quickshell %s\n' "$*" >> "$CALLS"
@@ -92,9 +88,9 @@ if [[ $(command -v quickshell) != "$bin/quickshell" ]]; then
   exit 1
 fi
 
-# A development checkout and the copy the session runs from, each with the real
-# scripts. The installed copy's own reload/stop only record that they ran, so a
-# redirect is visible as itself rather than as its effects.
+# A development checkout and the session's copy, each with the real scripts.
+# The installed copy's reload/stop only record that they ran, so a redirect is
+# visible as itself.
 home="$sandbox/home"
 checkout="$sandbox/checkout"
 installed="$home/.local/share/buchhwin-shell"
@@ -104,9 +100,8 @@ for name in reload-shell.sh stop-shell.sh; do
   printf '#!/bin/sh\nprintf "redirected %s\\n" >> "$CALLS"\nexit 0\n' "$name" > "$installed/scripts/$name"
 done
 cp "$project_dir/scripts/lib/nested-guard.sh" "$checkout/scripts/lib/"
-# The checkout's start-shell.sh records how it was started: its arguments,
-# its environment and its working directory.
-# Written aside and moved, so a reader never sees half of it.
+# The checkout's start-shell.sh records its arguments, environment and working
+# directory, written aside and moved so a reader never sees half of it.
 printf '#!/bin/sh\npwd > "$CALLS.pwd"; env > "$CALLS.env.part"; mv -f "$CALLS.env.part" "$CALLS.env"\nprintf "start-shell %%s\\n" "$*" >> "$CALLS"\ntouch "$CALLS.up"\nexit 0\n' > "$checkout/scripts/start-shell.sh"
 chmod +x "$checkout/scripts/"*.sh "$installed/scripts/"*.sh
 touch "$installed/shell.qml"
@@ -118,12 +113,8 @@ echo "wayland-9" > "$nested/wayland-display"
 echo "nested-signature" > "$nested/instance"
 echo 1 > "$nested/hyprland.pid"
 
-# The sandbox has to be the whole environment, not most of it. The user's own
-# session exports BUCHHWIN_SHELL_PATH - it is how a terminal inside the session
-# knows which shell it belongs to - so a test that leaves it through is testing
-# the caller's machine and not the script. It cost an hour: the case below that
-# passes BUCHHWIN_NESTED=1 silently answered "no refusal" because the leaked
-# value had already sent the script down a different branch.
+# The sandbox must be the whole environment: the real session exports
+# BUCHHWIN_SHELL_PATH, and a leaked value sends the script down another branch.
 sandboxed() {
   env -u BUCHHWIN_SHELL_PATH -u BUCHHWIN_NESTED -u WAYLAND_DISPLAY \
     -u HYPRLAND_INSTANCE_SIGNATURE -u BUCHHWIN_START_WITHOUT_HYPRLAND -u HYPR_INSTANCES \
@@ -161,8 +152,8 @@ sandboxed "${nestedenv[@]}" BUCHHWIN_SHELL_PATH="$checkout" \
 check 'said "^quickshell kill --path '"$checkout"'$"' "with BUCHHWIN_SHELL_PATH set, the checkout's own shell is stopped"
 check '! said "redirected"' 'and the session copy is left alone'
 
-# Outside a nested session the redirect is still what it always was: deploy.sh
-# runs these from the development checkout while the session runs from stable.
+# Outside a nested session the redirect stands: deploy.sh runs these from the
+# checkout while the session runs from stable.
 run stop-shell.sh WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature
 check 'said "redirected stop-shell.sh"' 'in the real session it still redirects to the session copy'
 
@@ -193,10 +184,9 @@ check 'said "^systemd-run --user --scope --quiet --collect --unit buchhwin-shell
 check 'said "^start-shell '"$checkout"'$"' 'and that scope runs start-shell.sh for the checkout'
 
 # ---- half of a nested session's environment ----------------------------------
-# The nested signature without the nested display (the testing recipe once
-# exported just that), or the other way round: quickshell looks for the shell
-# on the display, found none on the user's screen and started a second
-# development shell there. Refused, for reload and stop alike.
+# The nested signature without the nested display, or the other way round,
+# would start a second development shell on the real screen. Refused, for
+# reload and stop alike.
 echo "wayland-9" > "$nested/wayland-display"
 echo "nested-signature" > "$nested/instance"
 for script in reload-shell.sh stop-shell.sh; do
@@ -214,10 +204,9 @@ for script in reload-shell.sh stop-shell.sh; do
 done
 
 # ---- a reload for the nested session ---------------------------------------------
-# What the recipe once had you export - the nested signature and display and
-# BUCHHWIN_SHELL_PATH, no XDG dirs and no BUCHHWIN_NESTED: the restarted shell
-# took itself for a real session and ran on the user's own configuration
-# (pitfall 121). Refused now, before anything is stopped.
+# Nested signature, display and BUCHHWIN_SHELL_PATH without XDG dirs or
+# BUCHHWIN_NESTED: the shell would run on the user's own configuration.
+# Refused, before anything is stopped.
 : > "$calls"
 status=0
 sandboxed "${nestedenv[@]}" BUCHHWIN_SHELL_PATH="$checkout" bash "$checkout/scripts/reload-shell.sh" \
@@ -236,11 +225,9 @@ for _ in {1..20}; do [[ -s $calls.env ]] && break; sleep 0.1; done
 check 'said "^start-shell '"$checkout"'$"' "a nested reload with the sandbox's XDG dirs starts the checkout's shell"
 check 'grep -qx BUCHHWIN_NESTED=1 "$calls.env" && grep -qx "XDG_CONFIG_HOME=$nested/config" "$calls.env" && grep -qx "XDG_STATE_HOME=$nested/state" "$calls.env"' \
   "and starts it as a nested shell on the sandbox"
-# The session's own copy acts on itself whatever BUCHHWIN_SHELL_PATH says.
-# Run as the deploy runs it - from the stable worktree that the session link
-# points at - with the nested exports and BUCHHWIN_SHELL_PATH at a checkout,
-# it got past the guard and started a second installed shell in the nested
-# compositor. Refused, for reload and stop alike.
+# The session's own copy acts on itself whatever BUCHHWIN_SHELL_PATH says: run
+# from the stable worktree with nested exports it must not start a second
+# installed shell in the nested compositor. Refused, for reload and stop alike.
 stable="$sandbox/stable"
 home2="$sandbox/home2"
 mkdir -p "$stable/scripts/lib" "$home2/.local/share"
@@ -262,11 +249,9 @@ done
 rm -f -- "$nested/wayland-display" "$nested/instance"
 
 # ---- no Hyprland session --------------------------------------------------------
-# Run from Plasma - no Hyprland at all, a signature the user manager kept from
-# the last Hyprland login, or the one instance on another display - a reload
-# stopped nothing and started the shell on KWin's display, after ending
-# Plasma's kded6. Refused before anything is stopped,
-# and said. The tests' opt-in goes on as before.
+# From Plasma (no Hyprland, a stale signature, or an instance on another
+# display) a reload would start the shell on KWin's display. Refused before
+# anything is stopped, and said; the tests' opt-in goes on.
 no_session() {   # no_session LABEL ENV...
   local label=$1 status=0; shift
   : > "$calls"
@@ -299,11 +284,9 @@ for _ in {1..20}; do said "^start-shell" && break; sleep 0.1; done
 check 'said "^start-shell"' "BUCHHWIN_START_WITHOUT_HYPRLAND=1 reloads without a session"
 
 # ---- what the shell is started with --------------------------------------------
-# Not the caller's own environment: a deploy from an editor by a coding agent
-# gave the live shell - and every application it started - the agent's
-# variables and session token, ELECTRON_RUN_AS_NODE and VSCODE_*. Those go;
-# everything else stays, so nothing the session set is lost. And it starts in
-# the home directory, as from Hyprland, not in the deploying checkout.
+# Not the caller's environment: an agent's or editor's variables and tokens
+# (ELECTRON_RUN_AS_NODE, VSCODE_*) go, everything else stays. It starts in the
+# home directory, not in the deploying checkout.
 mkdir -p "$home"
 reload_env() {
   : > "$calls"; rm -f "$calls.env" "$calls.pwd"
@@ -334,11 +317,10 @@ check '[[ $(cat "$calls.pwd" 2>/dev/null) == "$home" ]]' "in the home directory,
 mkdir -p "$sandbox/userzsh"
 reload_env GIT_ASKPASS=/usr/bin/ksshaskpass ZDOTDIR="$sandbox/userzsh"
 check 'started_with GIT_ASKPASS=/usr/bin/ksshaskpass && started_with "ZDOTDIR=$sandbox/userzsh"' "the session's own GIT_ASKPASS and ZDOTDIR stay"
-# An agent's shell runs git without an editor (GIT_EDITOR=true): a terminal
-# opened from the launcher then could not write a commit message. Its
-# corepack setting and the editor's GTK accessibility switch go too, and the
-# extension host's own variables; a session's own values of the same names
-# stay when no agent or editor is the caller.
+# An agent's shell runs git without an editor (GIT_EDITOR=true), so a launched
+# terminal could not write a commit message. Its corepack setting, the editor's
+# GTK accessibility switch and the extension host's variables go too; a
+# session's own values of the same names stay without such a caller.
 reload_env CLAUDECODE=1 VSCODE_PID=9 GIT_EDITOR=true COREPACK_ENABLE_AUTO_PIN=0 NO_AT_BRIDGE=1 EGL_PLATFORM=wayland FC_FONTATIONS=1 \
   COPILOT_OTEL_FILE_EXPORTER_PATH=/dev/null MCP_CONNECTION_NONBLOCKING=true APPLICATION_INSIGHTS_NO_STATSBEAT=true \
   MXC_BIN_DIR=/code/bin NoDefaultCurrentDirectoryInExePath=1
@@ -395,10 +377,9 @@ check 'said "^start-shell"' "and the new one starts once it is gone"
 kill "$reload" "$other_display" 2>/dev/null || true; wait "$reload" "$other_display" 2>/dev/null || true
 
 # ---- an upgrade in a terminal ----------------------------------------------------
-# The page's terminals are units of their own now: said, and the reload goes
-# ahead. A pacman below the shell being replaced (a shell from before that,
-# whose kitty is its own child) would be ended mid-transaction: refused, and
-# said in a notification, since Super+Ctrl+R has no terminal.
+# Updates' terminals are units of their own: said, and the reload goes ahead.
+# A pacman below the shell being replaced would be ended mid-transaction:
+# refused, and said in a notification (Super+Ctrl+R has no terminal).
 : > "$calls"
 ACTIVE_UNITS=buchhwin-upgrade sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
   BUCHHWIN_SHELL_PATH="$checkout" bash "$checkout/scripts/reload-shell.sh" >"$sandbox/out.log" 2>"$sandbox/err.log" || true

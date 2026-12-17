@@ -15,7 +15,7 @@ ShellRoot {
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
         T.eq(S.names().length, 54, "33 shell actions, 3 swipes and 2 x 9 workspace keys")
-        // The start menu went with the taskbar (16.12.): no key, no IPC.
+        // No start menu action: no key, no IPC.
         T.ok(S.names().every(name => name.indexOf("startMenu.") !== 0), "no start menu action")
         T.ok(S.names().indexOf("brightness.up") >= 0 && S.names().indexOf("brightness.down") >= 0, "the brightness keys")
         T.ok(["audio.up", "audio.down", "audio.mute", "audio.micMute"].every(name => S.names().indexOf(name) >= 0), "the volume keys")

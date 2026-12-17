@@ -3,10 +3,9 @@ import QtQuick
 import qs.shell.components
 import "Harness.js" as T
 
-// The third tooltip attempt, held to account where it can be: the walk that
-// finds the layer, which control may take the bubble away, and where the
-// bubble is put. Whether it is *seen* cannot be tested here - a hover inside a
-// panel's card does not register in a nested session (docs/testing.md).
+// The tooltips: the walk that finds the layer, which control may take the
+// bubble away, and where it is put. Whether it is *seen* cannot be tested: a
+// hover inside a panel's card does not register in a nested session.
 ShellRoot {
     id: root
 
@@ -43,8 +42,7 @@ ShellRoot {
 
     // A panel's window as ShellPanel builds it: the surface is the card and a
     // little room (300 x 200 here), the layer the whole screen, moved by the
-    // surface's offset. A bubble kept inside the screen ran past the
-    // surface's edge and was cut off.
+    // surface's offset. The bubble must stay inside the surface, not the screen.
     FloatingWindow {
         visible: true
         implicitWidth: 300
@@ -66,8 +64,7 @@ ShellRoot {
         interval: 200
         onTriggered: {
             // ---- on the way out --------------------------------------------
-            // A bubble fades where it was, saying what it said: it used to
-            // jump to the window's corner as an empty plate for the whole fade.
+            // A bubble fades where it was, saying what it said.
             T.eq(layer.bubbleOpacity, 1, "the bubble is all there")
             const before = [layer.bubbleX, layer.bubbleY, layer.bubbleWidth]
             button.hideTip()
@@ -135,9 +132,8 @@ ShellRoot {
 
         // ---- the "i" after a setting's name ------------------------------
 
-        // A name with nothing to explain gets no mark at all, which is the
-        // whole point of moving the explanation out of the label: the column
-        // says where there is something to read.
+        // A name with nothing to explain gets no mark, so the column shows where
+        // there is something to read.
         T.eq(mark.visible, true, "a hint puts a mark after the name")
         T.eq(unmarked.visible, false, "no hint, no mark")
         T.ok(mark.implicitWidth > 0 && mark.implicitHeight > 0, "and the mark takes room, so the name does not jump when it appears")

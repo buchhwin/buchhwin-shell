@@ -4,17 +4,14 @@ import QtQuick
 import qs.services
 import "Harness.js" as T
 
-// PanelService's lazy panels and hand-backs (testing.md pitfalls 101, 110):
-// a panel built on its first open (`demanded`, the open waiting in
-// `pending`), no scrim for a panel that is not there, a dialog's hand-back to
-// a panel that went meanwhile, and `onScreen` by name. A stand-in reports in
-// the way a ShellPanel does from its LazyLoader in shell.qml; PanelService
-// itself has no side effect beyond its properties
-// (pitfall 82: no command runs). And shell.qml as it is: every loader on
-// `demanded` is a lazy panel, every lazy panel has its loader, and each
-// loader builds the panel of that id - one that built another would never
-// open (its open waits for an id that never reports in). And a lazy panel
-// closed for a while is let go and built again on its next open (round 23).
+// PanelService's lazy panels and hand-backs: a panel built on its first open
+// (`demanded`, the open waiting in `pending`), no scrim for a panel that is
+// not there, a dialog's hand-back to a panel that went meanwhile, `onScreen`
+// by name. A stand-in reports in as a ShellPanel does from its LazyLoader;
+// no command runs. And shell.qml as it is: every `demanded` loader is a lazy
+// panel, every lazy panel has its loader, each builds the panel of its id
+// (or its open would wait forever), and a panel closed for a while is let go
+// and built again on its next open.
 ShellRoot {
     id: root
     // The dock menu's feature: the dock it opens from.
@@ -40,9 +37,8 @@ ShellRoot {
         }
     }
 
-    // The runner copies the whole tree beside the test. A FileView of its own
-    // per file: one whose path changes can hand back the text it read before
-    // (testing.md pitfall 91).
+    // The runner copies the whole tree beside the test. A FileView per file: one
+    // whose path changes can hand back the text it read before.
     Component { id: fileReader; FileView { blockLoading: true; printErrors: false } }
     function read(path) {
         const view = fileReader.createObject(root, { path: Quickshell.shellPath(path) })
@@ -108,8 +104,8 @@ ShellRoot {
     }
 
     // What the scrim's surface was told in the instant a handover clears
-    // `active` on its way to the next panel (round 22: it is mapped only
-    // while `scrimHeld`, and a gap there would be a remap in the middle).
+    // `active` on its way to the next panel (it is mapped only while
+    // `scrimHeld`, and a gap would be a remap in the middle).
     property var heldInGap: []
     Connections {
         target: PanelService
@@ -148,8 +144,7 @@ ShellRoot {
                 T.eq([root.state(), root.built], [["dockMenu", true], 1], "opens at once: it is still there")
 
                 // ---- the hand-back to a panel that went ---------------------------------
-                // A popup stands in for the dialog: it is built at the
-                // start, and the dialogs are not any more.
+                // A popup stands in for the dialog: it is built at the start, the dialogs are not.
                 PanelService.openOver("networkPopup", {})
                 T.eq([PanelService.active, PanelService.args.returnTo.panel], ["networkPopup", "dockMenu"], "a dialog over the dock menu")
                 // The dock switched off meanwhile (the item goes at the end
@@ -215,7 +210,7 @@ ShellRoot {
                 T.ok(PanelService.screen !== null, "a screen either way")
                 PanelService.close()
 
-                // ---- Settings, a window of its own (round 20) ----------------------------------
+                // ---- Settings, a window of its own ----------------------------------
                 T.eq([PanelService.isPresent("settings"), root.settingsBuilt], [false, 0], "Settings is not built at the start")
                 T.eq(PanelService.open("settings", { page: "about" }), true, "opening it asks for it")
                 T.eq([root.settingsBuilt, PanelService.settingsOpen, PanelService.settingsArgs.page, root.state()], [1, true, "about", ["", false]],
@@ -233,8 +228,8 @@ ShellRoot {
                 T.eq([PanelService.isOpen("settings"), PanelService.toggle("settings"), PanelService.isOpen("settings")], [true, undefined, false],
                      "toggle and isOpen know it")
                 PanelService.close()
-                // Round 21: a panel that opens Settings goes, or its scrim and
-                // its keyboard grab stayed over the new window.
+                // A panel that opens Settings goes, or its scrim and keyboard grab would
+                // stay over the new window.
                 PanelService.open("controlCenter")
                 PanelService.open("settings", { page: "about" })
                 T.eq([PanelService.active, PanelService.settingsOpen, PanelService.settingsArgs.page], ["", true, "about"],
@@ -253,23 +248,23 @@ ShellRoot {
                 PanelService.close("settings")
                 T.eq(PanelService.active, "controlCenter", "a second close of a closed Settings changes nothing")
                 PanelService.close()
-                // A dialog about to open: the panel and the Settings window both
-                // go out of its way (stepAside, round 21).
+                // A dialog about to open: the panel and the Settings window both go out of
+                // its way (stepAside).
                 PanelService.open("settings", { page: "about" })
                 PanelService.open("controlCenter")
                 PanelService.stepAside()
                 T.eq([PanelService.active, PanelService.settingsOpen], ["", false], "stepAside: the panel and Settings go")
-                // Round 22: Settings opened over a panel does not bring that
-                // panel back over the dialog it steps aside for.
+                // Settings opened over a panel does not bring that panel back over the
+                // dialog it steps aside for.
                 PanelService.open("controlCenter", { page: "audio" })
                 PanelService.openOver("settings", { page: "calendar" })
                 PanelService.stepAside()
                 T.eq([PanelService.active, PanelService.settingsOpen, PanelService.settingsReturnTo], ["", false, null],
                      "stepAside over a returnTo: nothing comes back")
 
-                // ---- out of the notch (round 22) ------------------------------------------
-                // root.reports stands in for ShellPanel: it reports from inside
-                // the open, and the first frame sets overNotchDrawn.
+                // ---- out of the notch ------------------------------------------
+                // root.reports stands in for ShellPanel: it reports from inside the open,
+                // and the first frame sets overNotchDrawn.
                 const notch = () => [PanelService.overNotch, PanelService.overNotchDrawn]
                 root.reports = { controlCenter: true, dashboard: true, launcher: false }
                 PanelService.open("controlCenter")
@@ -297,9 +292,9 @@ ShellRoot {
                 T.eq(notch(), [false, false], "closed with nothing behind: cleared")
                 root.reports = ({})
 
-                // ---- the scrim's surface, held only while a panel is up (round 22) --------
-                // In the test's settings the dimming is whatever its default is;
-                // the click beside a panel holds the surface either way.
+                // ---- the scrim's surface, held only while a panel is up --------
+                // The dimming is whatever its default is; the click beside a panel holds
+                // the surface either way.
                 T.eq(PanelService.scrimHeld, false, "nothing open: the scrim is not held")
                 PanelService.open("launcher")
                 T.eq(PanelService.scrimHeld, true, "a panel open: held")
@@ -318,7 +313,7 @@ ShellRoot {
                 PanelService.close()
                 T.eq(PanelService.scrimHeld, false, "closed again")
 
-                // ---- a long-closed panel is let go (round 23) ---------------------------
+                // ---- a long-closed panel is let go ---------------------------
                 // The stand-in reports idle as a ShellPanel does once closed.
                 root.feature = true
                 PanelService.demand("dockMenu")
@@ -363,10 +358,9 @@ ShellRoot {
                 T.eq(PanelService.active, "dockMenu", "and the dialog hands back to it")
                 PanelService.reportIdle("dockMenu", false)
                 PanelService.close()
-                // A handover out of the notch (round 24): the card left is
-                // taken by the next panel on the same screen, which says so
-                // (the old one holds it, ShellPanel.holdingCard), and lets it
-                // go once it has drawn (`cardReleased`).
+                // A handover out of the notch: the card left is taken by the next panel on
+                // the same screen (the old one holds it, ShellPanel.holdingCard) and let go
+                // once it has drawn (`cardReleased`).
                 root.cardSignals = []
                 PanelService.leaveCard("overview", "DP-1", { x: 10, y: 0, width: 800, height: 400 })
                 T.eq(PanelService.takeCard("overview", "DP-1"), null, "a panel does not take its own card")
@@ -379,11 +373,9 @@ ShellRoot {
                 PanelService.releaseCard(PanelService.lastTakenFrom)
                 T.eq(root.cardSignals, ["taken overview", "released overview"], "held, then let go")
 
-                // ---- ping-pong: each key hands over to its panel (25.11.) ----------------
-                // The card a handover held goes away (ShellPanel reports its
-                // surface hidden) and Hyprland clears the new panel's focus
-                // grab with it: the panel stays and grabs again. Super+O,
-                // Super+W, Super+O, Super+W left nothing open before.
+                // ---- ping-pong: each key hands over to its panel ----------------
+                // The card a handover held goes away and Hyprland clears the new panel's
+                // focus grab with it: the panel stays and grabs again.
                 const pingPong = (a, b, keys) => {
                     const seen = []
                     for (let i = 0; i < keys; i++) {

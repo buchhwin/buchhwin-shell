@@ -29,7 +29,7 @@ expect('ShellText {\n    text: "Battery"\n}\n', [], "words alone")
 expect('ShellText {\n    text: count + " apps"\n}\n', [], "a count inside words is not looked for")
 expect('Item {\n    DigitText {\n        text: v + "%"\n    }\n    ShellText {\n        text: v + "%"\n    }\n}\n',
        [(6, "ShellText")], "the nearest element decides")
-# Round 23: a one-line element was not looked at.
+# A one-line element is looked at too.
 expect('Row {\n    ShellText { text: Math.round(v * 100) + "%"; role: "small" }\n}\n', [(2, "ShellText")],
        "a reading in a one-line element")
 expect('DigitText {\n    ShellText { text: v + "%" }\n}\n', [(2, "ShellText")],

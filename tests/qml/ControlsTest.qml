@@ -5,19 +5,15 @@ import qs.theme
 import qs.shell.components
 import "Harness.js" as T
 
-// The shared controls' newer manners, where they can be held to account
-// without a window: the select's filter (opening clears it, a filter that
-// matches nothing says so, Enter on nothing takes nothing), the field's error
-// outline, and the disabled look of the chip, the segments, the select and
-// the field - dimmed, and then nothing answers. Then the segments that draw
-// only a glyph: their label is their name and their tooltip. Then the
-// slider's keys (a whole gesture, `moved` and `released`), its wheel (a step
-// per notch, a swipe left to the page unless Ctrl is held) and its fill from a
-// middle, Escape in a field (back to what it had, not empty), and the inks of
-// a selected row. Where the focus goes as a select opens and closes needs a
-// window, which these tests do not open; one small window lays out the
-// editor toolbar's two segment controls at their own width, which is where a
-// label used to be cut.
+// The shared controls, where testable without a window: the select's filter
+// (opening clears it, no match says so, Enter on nothing takes nothing), the
+// field's error outline, the disabled look of chip, segments, select and
+// field (dimmed, nothing answers), glyph-only segments named by their
+// tooltip, the slider's keys (`moved` and `released`), wheel (a step per
+// notch, a swipe left to the page unless Ctrl is held) and fill from a
+// middle, Escape in a field (back to what it had), and a selected row's inks.
+// Focus on open/close needs a window; one small window lays out two segment
+// controls at their own width, so no label is cut.
 ShellRoot {
     id: root
     property int chipFired: 0
@@ -105,7 +101,7 @@ ShellRoot {
         ToolTipLayer { id: layer }
     }
 
-    // The layout editor's toolbar: both controls at their own width.
+    // Two segment controls side by side, each at its own width.
     FloatingWindow {
         id: toolbarWindow
         visible: true

@@ -10,10 +10,8 @@ ShellRoot {
         return { left: describe("left"), center: describe("center"), right: describe("right") }
     }
 
-    // The pill bar went in round 26 and the layout editor's operations on
-    // its zones with it; the zones of pills stay, for the dock
-    // (LayoutLogic.sanitizeZones), and so do the pieces of its geometry the
-    // dock and the notch's band use (BarLogic).
+    // The zones of pills stay for the dock (LayoutLogic.sanitizeZones), as do the
+    // pieces of geometry the dock and the notch's band use (BarLogic).
     Component.onCompleted: {
         // Sanitizing: the three zones and nothing else
         T.eq(shape(L.sanitizeZones(undefined)), { left: [], center: [], right: [] }, "nothing stored: three empty zones")
@@ -34,7 +32,7 @@ ShellRoot {
         T.eq(L.sanitizeZones({ left: [{ id: "m", items: [{ type: "nowPlaying", display: "expanded" }] }] }).left[0].items[0].display, "expanded", "expanded display kept")
         T.eq(shape(L.sanitizeZones({ left: [], center: [], right: [] })), { left: [], center: [], right: [] }, "an emptied set stays empty")
 
-        // The layout keeps neither a desktop mode nor a bar (v5, round 26).
+        // The layout keeps neither a desktop mode nor a bar (v5).
         const read = L.sanitize({ configVersion: 5, desktopMode: "pills",
             bar: { left: [{ id: "x", items: [{ type: "battery" }] }], center: [], right: [] } })
         T.ok(read.desktopMode === undefined && read.bar === undefined, "a stored desktop mode and bar are dropped as the layout is read")

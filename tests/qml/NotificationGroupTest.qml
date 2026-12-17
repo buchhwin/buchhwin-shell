@@ -3,11 +3,10 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/notifications/NotificationLogic.js" as N
 
-// The centre's grouping, and the way its list is built from it: keyed by the
-// group keys (strings, compared by value) with the notification objects as
-// the cards' model, the same delegates are kept across arrivals and across
-// Clear all - the list as it was rebuilt every group and every card for each
-// notification that came or went (1890 cards for a Clear all of 100).
+// The centre's grouping and the list built from it: keyed by the group keys
+// (strings, compared by value) with the notification objects as the cards'
+// model, the same delegates are kept across arrivals and across Clear all,
+// instead of rebuilding every card for each notification that comes or goes.
 ShellRoot {
     id: root
     property var history: []
@@ -121,9 +120,9 @@ ShellRoot {
              "every other card is the same card")
         T.eq(wrongCards(), [], "and shows the notification it was made for")
 
-        // Dismissed one by one, newest first, as Clear all used to: each
-        // notification is given a card once at most (the one coming into
-        // view as the one above it goes), and no group is built again.
+        // Dismissed one by one, newest first: each notification is given a card once
+        // at most (the one coming into view as the one above it goes), and no group
+        // is built again.
         root.builtFor = {}
         const cardsBefore = root.cardsBuilt
         for (let left = root.history.length - 1; left >= 0; --left) root.history = root.history.slice(0, left)
@@ -134,8 +133,7 @@ ShellRoot {
         // of view, which comes back into it.
         T.eq(root.cardsBuilt - cardsBefore, 81, "only the ones that came into view")
 
-        // Clear all now: the list is emptied once and the dismissals after it
-        // build nothing at all.
+        // Clear all: the list is emptied once and the dismissals after it build nothing.
         const again = []
         for (let id = 201; id <= 300; ++id) again.push(make(id, (id - 1) % 10))
         root.history = again

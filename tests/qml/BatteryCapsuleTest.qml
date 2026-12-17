@@ -5,10 +5,9 @@ import qs.theme
 import qs.shell.components
 import "Harness.js" as T
 
-// The drawn battery (round 20, square since round 21): the fill follows the
-// level and keeps a sliver down to the lowest one, nothing at 0, never past
-// the case; the bolt sits inside only while charging and widens nothing; the
-// colours are the caller's.
+// The drawn battery: the fill follows the level and keeps a sliver down to
+// the lowest one, nothing at 0, never past the case; the bolt sits inside only
+// while charging and widens nothing; the colours are the caller's.
 ShellRoot {
     id: root
 

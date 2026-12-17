@@ -50,8 +50,7 @@ ShellRoot {
         T.eq(M.nextHiddenIndex(3, 0, -1), 0, "no active player: the first")
 
         // ---- cover art: what MprisService does with a url -----------------
-        // Schemes in any case ("HTTPS://" went past curl to Qt's own network
-        // stack); any other scheme is no cover at all.
+        // Schemes in any case (else "HTTPS://" bypasses curl); any other scheme is no cover.
         T.eq(["https://cdn.example/a.jpg", "HTTPS://cdn.example/a.jpg", "Http://cdn.example/a.jpg"].map(M.artKind),
              ["remote", "remote", "remote"], "http(s) in any case is fetched by curl")
         T.eq(["file:///tmp/a.png", "FILE:///tmp/a.png"].map(M.artKind), ["file", "file"], "a path in any case is checked")

@@ -4,10 +4,9 @@ import "Harness.js" as T
 import "../../services/dashboard/DashboardLogic.js" as D
 import "../../services/LayoutLogic.js" as L
 
-// The dashboard's cards: the catalogue, and the surface they sit on - which is
-// the control center's surface with a different catalogue, so the point of
-// most of this is that the shared reading really is shared. Which cards it
-// shows is fixed since round 26: the arrange mode is gone.
+// The dashboard's cards: the catalogue, and the surface they sit on - the
+// control center's surface with another catalogue, so most of this checks
+// that the shared reading really is shared. Which cards it shows is fixed.
 ShellRoot {
     function types(dashboard) { return L.dashboardTypes(dashboard) }
 

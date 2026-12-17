@@ -6,9 +6,8 @@ import "../../services/shortcuts/ShortcutLogic.js" as S
 import "../../services/shortcuts/ShellShortcuts.js" as Shell
 
 // The keys of the neighbouring workspace, the zoom and the keyboard
-// passthrough: in the
-// configuration, as the shell registers them, and as Settings > Shortcuts
-// and the sheet read them.
+// passthrough: in the configuration, as the shell registers them, and as
+// Settings > Shortcuts and the sheet read them.
 ShellRoot {
     FileView { id: lua; path: Qt.resolvedUrl("../../hypr/hyprland.lua").toString().replace("file://", ""); blockLoading: true }
 

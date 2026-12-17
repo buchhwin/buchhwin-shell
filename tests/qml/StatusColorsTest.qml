@@ -8,15 +8,13 @@ import qs.shell.notch
 import "Harness.js" as T
 import "../../services/appearance/ContrastLogic.js" as C
 
-// The status colours: a good state - a battery charging, a tunnel up - is
-// the green, in both themes and on dark, light, black and white panels for
-// every swatch and two accents of the user's own. It reads where it is drawn
-// (4.5:1 as words on a card, 3:1 as glyphs on any panel step and on the
-// black notch), and what a widget wears from it: on the notch with the
-// glyphs in the accent a charging battery is still green, a low one red.
-// A critical title in the notch reads at text's 4.5:1. Only
-// Settings and the panel style are touched, and the widgets are plain
-// WidgetBase: no service with a side effect (pitfall 82).
+// The status colours: a good state (charging, tunnel up) is the green, in
+// both themes, on dark, light, black and white panels, for every swatch and
+// two custom accents. It reads where drawn (4.5:1 as words on a card, 3:1 as
+// glyphs on any panel step and the black notch); on the notch a charging
+// battery stays green and a low one red, and a critical title reads at 4.5:1.
+// Only Settings and the panel style are touched; the widgets are plain
+// WidgetBase: no service with a side effect.
 ShellRoot {
     id: root
     property int waits: 0

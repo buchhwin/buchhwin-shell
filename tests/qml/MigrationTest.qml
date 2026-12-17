@@ -6,10 +6,9 @@ import "../../config/migrations/Migrations.js" as Migrations
 import "../../services/LayoutLogic.js" as Logic
 
 // Reading layout.json (config/migrations/Migrations.js): a v5 file as it is,
-// one written while there were profiles folded (LayoutLogic.foldProfiles),
-// a newer or broken one read-only, and an empty or older one (the steps from
-// v1 to v4 went in round 28) as no layout at all - the defaults, a first
-// start.
+// one written with profiles folded (LayoutLogic.foldProfiles), a newer or
+// broken one read-only, and an empty or older (v1-v4) one as no layout at
+// all: the defaults, a first start.
 ShellRoot {
     FileView { id: current; path: Qt.resolvedUrl("../fixtures/layout-v5.json").toString().replace("file://", ""); blockLoading: true }
     FileView { id: older; path: Qt.resolvedUrl("../fixtures/layout-v4-modes.json").toString().replace("file://", ""); blockLoading: true }
@@ -39,9 +38,9 @@ ShellRoot {
         T.eq(Logic.sanitize({ configVersion: 5 }).configVersion, 5, "a sanitized layout says v5")
         T.eq(Logic.hasProfiles(five.config), false, "a flat file has nothing to fold")
 
-        // ---- a v5 file written while there were profiles ----------------------------
-        // The live file's shape: the tiles and cards only in the profile in
-        // use, the notch, the dock and the lock screen at the top.
+        // ---- a v5 file written with profiles ----------------------------
+        // The tiles and cards only in the profile in use, the notch, the dock and the
+        // lock screen at the top.
         const live = JSON.parse(withProfiles.text())
         const liveRead = Migrations.migrate(withProfiles.text())
         T.eq([liveRead.ok, liveRead.readOnly, liveRead.blank, liveRead.from], [true, false, false, 5],
@@ -86,8 +85,8 @@ ShellRoot {
         T.ok(!bad.ok && bad.readOnly, "broken JSON is read-only")
         T.ok(Migrations.migrate("[1]").readOnly && Migrations.migrate("null").readOnly, "and so is a file that is no object")
 
-        // Round 21: a widget type the shell no longer has (the command widgets)
-        // leaves the layout as it is read - the dock's pills, the notch.
+        // A widget type the shell does not have (the command widgets) leaves the
+        // layout as it is read: the dock's pills, the notch.
         const zones = Logic.sanitizeZones({ left: [{ id: "p", items: [{ type: "command2" }, { type: "clock" }] },
                                                    { id: "q", items: [{ type: "command3" }] }] }, ["left"])
         T.eq(zones.left.map(pill => pill.items.map(item => item.type)), [["clock"]],

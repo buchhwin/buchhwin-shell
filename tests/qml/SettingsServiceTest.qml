@@ -4,15 +4,13 @@ import QtQuick
 import qs.services
 import "Harness.js" as T
 
-// SettingsService itself, against the runner's sandboxed XDG_CONFIG_HOME:
-// that a change asked for before settings.json has been read lands on top of
-// the user's file instead of replacing it with the defaults, what `set`
-// refuses, that two sets in one turn of the event loop are one pending text
-// and one write, that the write lands in settings.json, and that reading our
-// own write back leaves `data` alone while a change from outside still lands.
-// A value that is set already is no change at all: no new `data`, no
-// settingChanged, no write. Last, that the file is the user's alone (0600)
-// after the service's writes.
+// SettingsService against the runner's sandboxed XDG_CONFIG_HOME: a change
+// asked before settings.json is read lands on top of the user's file rather
+// than defaults, what `set` refuses, two sets in one event-loop turn are one
+// pending text and one write, the write lands, reading our own write back
+// leaves `data` alone while an outside change lands. A value already set is
+// no change (no new `data`, no settingChanged, no write). Last, the file is
+// the user's alone (0600).
 ShellRoot {
     id: root
     property int tries: 0
@@ -70,7 +68,7 @@ ShellRoot {
         T.eq([SettingsService.value("power.battery.lockedScreenOffMinutes"), SettingsService.value("power.ac.lockedScreenOffMinutes")],
              [0, 0], "and a locked screen stays on until the idle times say otherwise")
         T.eq(SettingsService.value("terminal.alacrittyDaemon"), true, "new Alacritty windows come from one Alacritty")
-        // The Taskbar's own settings went with it (16.12.).
+        // Settings of removed features are gone.
         T.eq(["notch.dockDuplicates", "dock.span", "dock.margin", "dock.activeClick", "launcher.pinned"].map(key => SettingsService.value(key)),
              [undefined, undefined, undefined, undefined, undefined], "no taskbar settings")
         const before = SettingsService.pendingText
@@ -155,8 +153,8 @@ ShellRoot {
                  "fires no dataChanged and no settingChanged")
             T.eq(SettingsService.pendingText, pending, "and queues no write")
 
-            // Round 22: a write copies only the group it changes; the old
-            // document stays as it was, the other groups are shared.
+            // A write copies only the group it changes; the old document stays as it
+            // was, the other groups are shared.
             const before = SettingsService.data
             SettingsService.set("wallpaper.intervalMinutes", 6)
             T.ok(SettingsService.data !== before && SettingsService.data.wallpaper !== before.wallpaper,
@@ -187,10 +185,8 @@ ShellRoot {
         fileMode.running = true
     }
 
-    // The seed was written 0644 like any new file; the service made it
-    // private, and its own atomic writes since kept that. The directories
-    // around it - the seed's made 0755, the other two not there before - are
-    // the user's alone as well.
+    // The seed was written 0644; the service made it private and its atomic
+    // writes keep that. The directories around it are the user's alone too.
     Process {
         id: fileMode
         command: ["stat", "-c", "%a", "--", Paths.configDir + "/settings.json", Paths.configDir, Paths.stateDir, Paths.cacheDir]

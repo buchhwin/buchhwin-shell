@@ -4,10 +4,8 @@ import "Harness.js" as T
 import "../../services/launcher/ResultsLogic.js" as R
 
 // The launcher's result rows: the order of the apps mode, and the keys the
-// rows are kept by. The list used to be a plain array for the ListView, and
-// every keystroke built every row again; keyed, a result that is still there
-// keeps its row - which only works if its key stays the same while the
-// query grows around it.
+// rows are kept by. Keyed, a result that is still there keeps its row, which
+// only works if its key stays the same while the query grows around it.
 ShellRoot {
     function app(id, title) { return { kind: "app", title: title, appId: id } }
 

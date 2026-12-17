@@ -77,10 +77,9 @@ ShellRoot {
         T.eq(Launch.actionContext(outlook, { id: "none", command: [] }, overrides, script), null, "an empty action: nothing")
         T.eq(Launch.actionContext(outlook, null, overrides, script), null, "no action")
 
-        // The file search: the home folder as a pattern of its
-        // own, so plocate's limit counts only matches under it - with the
-        // query alone /usr and the hidden folders used up 200 matches and
-        // "png" found nothing at home - and hidden folders left out after.
+        // The file search: the home folder as a pattern of its own, so plocate's
+        // limit counts only matches under it (else /usr and hidden folders use up
+        // the matches), and hidden folders left out after.
         T.eq(Files.command("/home/u", "report"), ["plocate", "-i", "-l", "5000", "--", "/home/u/", "report"],
              "the home folder first, both patterns from the index")
         T.eq(Files.paths("/home/u/a.png\n/usr/share/b.png\n/home/u/.cache/c.png\n/home/u/Pictures/.thumbs/d.png\n"

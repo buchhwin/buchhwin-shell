@@ -5,12 +5,11 @@ import Quickshell.Services.Notifications
 import qs.services
 import "Harness.js" as T
 
-// Under the session lock (LockStateService.locked, the lock screen's marker)
-// NotificationService queues no popup nobody could see: a notification still
-// counts as unread, an urgent one waits for the unlock, and the popups up as
-// the lock comes go with it - the unlock brings back no burst of stale ones.
-// Under the lock screen's shell id, so no notification server runs (pitfall
-// 82) and LockStateService watches nothing: the test stands in for the lock.
+// Under the session lock (LockStateService.locked) NotificationService queues
+// no popup nobody could see: a notification still counts as unread, an urgent
+// one waits for the unlock, and the popups up as the lock comes go with it (no
+// burst of stale ones at unlock). Under the lock screen's shell id, so no
+// notification server runs and LockStateService watches nothing.
 ShellRoot {
     id: root
     property int tries: 0

@@ -158,13 +158,9 @@ ShellRoot {
         T.eq([P.leaving(live, null), P.leaving(null, panelOff)], [[], []], "nothing known, nothing leaves")
 
         // ---- Hyprland's one pass ---------------------------------------------------
-        //
-        // Hyprland as the steps meet it: a layout in one pass, each monitor
-        // switched as it comes (in any order, so a pass that turns off every
-        // screen on now while another comes on has a moment with none), a
-        // mirror set only where its source is on and shown before the pass
-        // (a source coming on in the same pass is not there yet) and moved
-        // onto its source.
+        // A layout in one pass, each monitor switched as it comes (in any order, so
+        // there can be a moment with no screen on); a mirror is set only where its
+        // source is on before the pass, and moved onto its source.
         const hypr = (before, part) => {
             const result = before.map(monitor => {
                 const rule = part.find(entry => entry.name === monitor.name)

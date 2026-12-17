@@ -176,7 +176,6 @@ for name in ("daily", "weekly", "monthly", "yearly", "weekdays"):
     check(ical.read_rrule(rule)["repeat"] == name, "round trip %s: %r" % (name, rule))
 
 # ---- matching a shown occurrence to a stored one -------------------------
-# The two the shell's own Google events used to fall through.
 
 # A UTC value names a different day and time than the dashboard is showing.
 os.environ["TZ"] = "Europe/Berlin"

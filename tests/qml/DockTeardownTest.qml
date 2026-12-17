@@ -3,18 +3,14 @@ import Quickshell.Io
 import QtQuick
 import "Harness.js" as T
 
-// A dock surface that goes (its screen unplugged, the shell exiting) while a
-// window covers it - the pattern shell/dock/Dock.qml and services/
-// DockService.qml are built on, with stand-ins: the real ones need the
-// compositor and the layout, and those reach the session (testing.md
-// pitfall 82).
+// A dock surface that goes (screen unplugged, shell exiting) while a window
+// covers it - the pattern of shell/dock/Dock.qml and services/DockService.qml,
+// with stand-ins (the real ones reach the session).
 //
-// The dock takes its body back from the service as it goes. Without the body
-// nothing covers it any more, the dock wants to show, and showing reports the
-// body again - from inside the change of the service's coveredOn that taking
-// it away set off. That was "Binding loop detected for property coveredOn" in
-// the log of every exit with a covered dock, and the gone dock's body stayed
-// in the service. The surface reports nothing once it is leaving.
+// The dock takes its body back from the service as it goes; without it
+// nothing covers the dock, it wants to show, and showing reports the body
+// again from inside the coveredOn change - a binding loop, and a stale body
+// in the service. So the surface reports nothing once it is leaving.
 //
 // And Dock.qml as it is: the flag is set before the service forgets it, and
 // every report returns on it.

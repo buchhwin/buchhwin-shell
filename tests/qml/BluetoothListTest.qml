@@ -6,13 +6,10 @@ import "../../shell/components"
 import qs.theme
 
 // The device and stream lists of the control center, the Bluetooth popup and
-// the volume popup keep their rows when the list changes around them. The
-// services' lists are new arrays on every change (filters over BlueZ's
-// devices and PipeWire's nodes), and a Repeater over such an array - or over
-// a list of sections built as new objects - made every section and row again
-// whenever discovery found a device or any node came or went: an armed Remove
-// fell back to its first click, a slider drag ended under the hand, and the
-// Nearby list jumped back to its top.
+// the volume popup keep their rows when the list changes. The services' lists
+// are new arrays on every change, and a Repeater over them would rebuild every
+// row whenever a device or node came or went: an armed Remove resets, a slider
+// drag ends, the Nearby list jumps to its top.
 //
 // The pages' shape with the real ScrollList, ListRow, ShellButton and
 // ShellSlider: sections by name (strings, built once), rows over a ScriptModel

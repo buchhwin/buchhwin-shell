@@ -5,12 +5,11 @@ import "Harness.js" as T
 import "../../shell/settings/pages"
 import "../../services/display/DisplayLogic.js" as D
 
-// Settings pages whose lists come anew from a service keep their rows - and
-// the row the keyboard is on - when the list changes: a Repeater over the
-// list itself built every row again, and the focus went with the row.
-// Loaded for real, offscreen, one after the other: Displays (a key step on
-// Scale), Default apps (a new list after a read), Desktop (its Notch
-// section's Panels open row stores where panels open and shows it).
+// Settings pages whose lists come anew from a service keep their rows (and the
+// keyboard's row) when the list changes. Loaded for real, offscreen, one
+// after the other: Displays (a key step on Scale), Default apps (a new list
+// after a read), Desktop (its Notch section's Panels open row stores where
+// panels open and shows it).
 ShellRoot {
     id: root
     readonly property var sample: [
@@ -47,8 +46,8 @@ ShellRoot {
         loader.active = false
         loader.sourceComponent = component
         loader.active = true
-        // The sections built once opened (round 22, CardSection.lazyBody)
-        // opened, as Settings opens them for a link or a search.
+        // The sections built once opened (CardSection.lazyBody) opened, as Settings
+        // opens them for a link or a search.
         walk(loader.item, item => { if (item.lazyBody) item.expanded = true; return false }, [])
     }
 

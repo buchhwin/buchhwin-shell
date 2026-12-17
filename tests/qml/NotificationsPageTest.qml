@@ -8,7 +8,7 @@ import "../../shell/settings/pages"
 // Settings > Notifications with Do Not Disturb, muting in fullscreen and the
 // popups' duration, over the sandboxed settings: the page loads, says what
 // the defaults are, and a row writes its setting. Under the lock screen's
-// shell id, so the page's NotificationService runs no server (pitfall 82).
+// shell id, so the page's NotificationService runs no server.
 ShellRoot {
     id: root
     property int waits: 0

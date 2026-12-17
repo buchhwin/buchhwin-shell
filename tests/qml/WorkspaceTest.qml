@@ -34,9 +34,8 @@ ShellRoot {
 
         // ---- a workspace on its way out ---------------------------------
 
-        // 1 → 2 → 3 with 2 empty: the shell hears 3 come and be shown ~2 ms
-        // before it hears 2 go, and the row was "1 2 3" in between (nested
-        // trace). An empty one its screen does not show is gone.
+        // 1 → 2 → 3 with 2 empty: the shell hears 3 come and be shown ~2 ms before
+        // it hears 2 go. An empty one its screen does not show is gone.
         const passing = [{ id: 1, name: "1", windows: 1, toplevels: 1, screen: "DP-1" },
                          { id: 2, name: "2", windows: 0, toplevels: 0, screen: "DP-1" },
                          { id: 3, name: "3", windows: 0, toplevels: 0, screen: "DP-1" }]
@@ -54,8 +53,7 @@ ShellRoot {
              [false, false, true], "leaving: no workspace, an unknown active one, a count as text")
 
         // ---- a name or a bar -------------------------------------------
-        // A name somebody chose is not a number and is never thrown away: that
-        // is the only thing that made naming a workspace worth doing.
+        // A chosen name is not a number and is never thrown away.
         T.eq([W.showsLabel({ id: 2, name: "2", active: false }), W.showsLabel({ id: 2, name: "2", active: true })], [false, false],
              "a numbered workspace is a bar")
         T.eq([W.showsLabel({ id: 2, name: "web" }), W.showsLabel({ id: 2, name: "web", active: true })], [true, true],
@@ -64,9 +62,8 @@ ShellRoot {
 
         // ---- workspaces per monitor -------------------------------------
 
-        // Numbered by position, left to right then top to bottom, because the
-        // Displays page numbers them the same way - monitor 1 has to be the
-        // same monitor everywhere.
+        // Numbered by position, left to right then top to bottom, as the Displays
+        // page numbers them: monitor 1 is the same monitor everywhere.
         const screens = [{ name: "DP-2", x: 5120, y: 0 }, { name: "DP-3", x: 0, y: 240 },
                          { name: "DP-1", x: 2560, y: 240 }]
         T.eq(W.monitorOrder(screens), ["DP-3", "DP-1", "DP-2"], "left to right, whatever order they arrive in")
@@ -101,10 +98,9 @@ ShellRoot {
              [{ monitor: "DP-1", id: 12 }], "to the lowest of its own that exists")
         T.eq(homes(order, [], [{ monitor: "DP-3", id: 4 }, { monitor: "DP-1", id: 15 }, { monitor: "HDMI-1", id: 2 }]), [],
              "nothing to do when every screen shows its own, and an unknown screen is left alone")
-        // Undocked: Hyprland hands the gone monitor's block to the laptop
-        // with its ids. Those are strays to visit, not mistakes: the screen
-        // showing 12 stays there (it was sent home 400 ms after the next
-        // workspace came or went), just as `misplaced` leaves 11 and 12 alone.
+        // Undocked: Hyprland hands the gone monitor's block to the laptop with its
+        // ids. Those are strays to visit, not mistakes: the screen showing 12 stays
+        // there, just as `misplaced` leaves 11 and 12 alone.
         const undocked = [{ id: 3, monitor: "eDP-1" }, { id: 11, monitor: "eDP-1" }, { id: 12, monitor: "eDP-1" }]
         T.eq(homes(["eDP-1"], undocked, [{ monitor: "eDP-1", id: 12 }]), [], "a workspace from a gone monitor's block is stayed on")
         T.eq(W.misplaced(["eDP-1"], undocked), [], "and nothing moves it either")
@@ -167,20 +163,17 @@ ShellRoot {
         T.eq(W.entries([{ id: 11, name: "web", windows: 1, screen: "DP-1" }], "DP-1", 11, 10, 11)[0].label,
              "web", "a named one keeps its name, block or no block")
 
-        // Active is the monitor's own, focused is the one with the keyboard.
-        // Comparing against the global focus left two of three bars with no
-        // active pip at all.
+        // Active is the monitor's own, focused is the one with the keyboard; the
+        // global focus would leave the other bars with no active pip.
         const third = W.entries(perMon, "DP-2", 21, 20, 12)
         T.eq(third.filter(item => item.active).map(item => item.id), [21], "an unfocused monitor still shows where it is")
         T.eq(third.filter(item => item.focused).length, 0, "and does not claim the keyboard")
         T.eq(second.filter(item => item.focused).map(item => item.id), [12], "the focused monitor says so")
 
         // ---- a workspace from another monitor's block ---------------------
-        //
         // Unplug a screen and Hyprland moves its workspaces onto a survivor.
-        // Drawing 11 as this monitor's "1" would put two pips on the same
-        // place and make clicking either a coin toss, so a stray keeps its
-        // real number and says so.
+        // Drawing 11 as this monitor's "1" would put two pips on one place, so a
+        // stray keeps its real number and says so.
         const stray = W.entries([{ id: 1, name: "1", windows: 1, screen: "DP-3" },
                                  { id: 11, name: "11", windows: 1, screen: "DP-3" }], "DP-3", 1, 0, 1)
         T.eq(ids(stray), [1, 11], "the stray is shown, not hidden")
@@ -207,10 +200,8 @@ ShellRoot {
         T.eq(W.idleStray({ id: 11, name: "11", windows: 0 }, 10, 12), false, "on its own monitor's block it is no stray")
 
         // ---- the laptop panel at a desk -----------------------------------
-        //
-        // Hyprland's automatic layout puts the panel first; numbered by place
-        // it took 1-10 whenever the lid was open, and every block moved one
-        // screen when the lid opened or closed.
+        // Hyprland's automatic layout puts the panel first; numbered by place, every
+        // block would move one screen when the lid opens or closes.
         const desk = [{ name: "eDP-1", x: 0, y: 0 }, { name: "DP-8", x: 1920, y: 0 }, { name: "DP-10", x: 4224, y: 0 }]
         T.eq(W.monitorOrder(desk), ["DP-8", "DP-10", "eDP-1"], "the panel after the desk's screens")
         T.eq(W.monitorOrder(desk.slice(1)), ["DP-8", "DP-10"], "lid shut: the same blocks for the same screens")
@@ -220,11 +211,9 @@ ShellRoot {
         T.eq([W.offsetFor(desk, "DP-8"), W.offsetFor(desk, "eDP-1")], [0, 20], "the panel's block is the last one")
 
         // ---- what each screen shows after the moves ------------------------
-        //
-        // A login at the desk: Hyprland gave the three screens 1, 2 and 3,
-        // and 2 and 3 belong to the first. Hyprland shows a moved workspace
-        // on the screen it lands on without telling the shell, so the first
-        // screen stayed on 3 while its pips said 1.
+        // A login at the desk: Hyprland gave the three screens 1, 2 and 3, and 2 and
+        // 3 belong to the first. Hyprland shows a moved workspace on the screen it
+        // lands on without telling the shell, so the views must be set explicitly.
         const login = ["W-1", "W-2", "W-3"]
         const loginPlaced = [{ id: 1, monitor: "W-1", windows: 0 }, { id: 2, monitor: "W-2", windows: 0 }, { id: 3, monitor: "W-3", windows: 0 }]
         const loginActives = [{ monitor: "W-1", id: 1 }, { monitor: "W-2", id: 2 }, { monitor: "W-3", id: 3 }]
@@ -308,7 +297,7 @@ ShellRoot {
         T.eq(W.views(["A", "B"], offAndOn, offAndOnActives, W.misplaced(["A", "B"], offAndOn), { B: 11 }), [{ monitor: "B", id: 11 }],
              "told, the one it showed before")
 
-        // ---- the login's first look (round 23) --------------------------------
+        // ---- the login's first look --------------------------------
         T.eq([W.signatureTime("abc123_1795511849_42"), W.signatureTime("nonsense"), W.signatureTime("")], [1795511849, 0, 0],
              "the compositor's start time from its signature")
         const loginDesk = ["DP-8", "DP-10"]

@@ -6,9 +6,9 @@ import qs.shell.components
 import "Harness.js" as T
 
 // The CPU, memory and disk rows of the system popup and the dashboard's card
-// stay the rows they were when a sample comes in: they were built anew every
-// two seconds, and a bar that is built anew starts at its new width, so the
-// glide between samples never ran. SystemStatsService only reads /proc here.
+// stay the same rows when a sample comes in, so the bar glides between
+// samples (a rebuilt bar starts at its new width). SystemStatsService only
+// reads /proc here.
 ShellRoot {
     id: root
 

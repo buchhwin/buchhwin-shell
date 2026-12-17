@@ -4,12 +4,10 @@ import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 
 // How LayoutService changes the layout, pure. A check against the config it
-// started from shares every part that came out the same, and the dock
-// replaced (a pin - the one change left since the layout editor went in round
-// 26) is a new dock and nothing else - and the result must be the very one a
-// whole copy and a whole check give. Every part that did not change is the
-// object it was, so a QML binding on the notch or the quick panel is not told
-// about it.
+// started from shares every part that came out the same; a replaced dock (a
+// pin) is a new dock and nothing else, and the result equals what a whole
+// copy and check give. Unchanged parts keep their objects, so a binding on
+// the notch or the quick panel is not told about them.
 ShellRoot {
     id: root
 

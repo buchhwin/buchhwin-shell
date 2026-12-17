@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
 # tests/run-qml-test.sh itself, on throwaway tests that all print TESTS
-# PASSED: a clean one, one with a binding loop logged while it loaded, one
-# whose TypeError arrives 100 ms after PASSED, one that looks for the
-# session's Hyprland signature (it must not find it), one that runs in a
-# runtime directory of its own, and one that must not see the caller's
-# session bus. The runner used to
-# look for PASSED first, and most tests finish in Component.onCompleted, so
-# the loop sat in the same poll as PASSED and the run exited 0.
+# PASSED: a clean one, a binding loop while loading, a TypeError 100 ms after
+# PASSED, and probes that the session's Hyprland signature, the caller's
+# runtime directory and the caller's session bus stay out of reach.
 set -uo pipefail
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 command -v quickshell >/dev/null 2>&1 || { printf 'qml runner test: quickshell is not installed\n'; exit 77; }
@@ -44,14 +40,14 @@ probe Clean ''
 probe Loop '    Item { property int a: b + 1; property int b: a + 1 }'
 probe Late '    Timer { interval: 100; running: true; onTriggered: { const gone = null; console.log(gone.length) } }'
 # The session's Hyprland signature and shell path stay outside: a service a
-# test pulls in reached the live compositor through them (pitfall 82).
+# test pulls in would reach the live compositor through them.
 probe Session '' '!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") && !Quickshell.env("BUCHHWIN_SHELL_PATH")'
 # Not in the caller's runtime directory: Quickshell leaves an instance
 # directory there for every start, in the user's tmpfs until logout.
 mkdir -m 700 "$sb/caller-run"
 probe Runtime '' 'Quickshell.env("XDG_RUNTIME_DIR").length > 0 && Quickshell.env("XDG_RUNTIME_DIR") !== "'"$sb/caller-run"'"'
-# Nor the caller's session bus: a test that made NotificationService
-# queued for the notification name there (pitfall 82).
+# Nor the caller's session bus: NotificationService would queue for the
+# notification name there.
 probe Bus '' 'Quickshell.env("DBUS_SESSION_BUS_ADDRESS") !== "unix:path=/nonexistent/caller-bus"'
 
 expect Clean 0 "a clean test passes"

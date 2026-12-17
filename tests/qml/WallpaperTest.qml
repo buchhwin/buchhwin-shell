@@ -104,8 +104,7 @@ ShellRoot {
         T.eq(W.pickerFilters(shelf, [flat], home).map(f => f.key), ["", W.FAVOURITES, "abstract", "nature"],
              "with favourites it comes first, before the folders")
         T.eq(W.pickerFilters(shelf, [flat], home)[0].label, "All", "and everything is the first chip")
-        // The key keeps its old spelling, only the label is US English like the
-        // rest of the interface.
+        // The key keeps its spelling; only the label is US English.
         T.eq(W.pickerFilters(shelf, [flat], home)[1].label, "Favorites", "the starred chip reads Favorites")
         T.eq(W.pickerFilters([], [], home).length, 1, "nothing to group is one chip, which the picker then hides")
 
@@ -119,9 +118,7 @@ ShellRoot {
              "the favourites chip shows the starred ones wherever they live")
         T.eq(paths(W.pickerItems(shelf, [], "", "nothing-like-this", home)), [], "a folder that is not there shows nothing")
 
-        // The search and the chips narrow together rather than replacing one
-        // another - a filter you cannot see the effect of is a filter you
-        // fight with.
+        // The search and the chips narrow together rather than replacing each other.
         T.eq(paths(W.pickerItems(shelf, [], "lake", "nature", home)), [home + "/nature/lake.png"],
              "the search narrows inside the chosen folder")
         T.eq(paths(W.pickerItems(shelf, [], "lake", "abstract", home)), [], "and finds nothing where there is nothing")
@@ -133,13 +130,11 @@ ShellRoot {
         T.eq(W.pickerItems(shelf, [], "", "", home).map(item => item.group),
              ["", "nature", "abstract", "nature"], "every item carries its group")
 
-        // Called the old way - four arguments, no folder - it behaves exactly
-        // as it did, which is what keeps every other caller honest.
+        // Called with four arguments (no folder) it behaves as before.
         T.eq(paths(W.pickerItems(shelf, [], "")).length, 4, "no folder given is no grouping and no filtering")
 
         // ---- the picker's last chip ---------------------------------------
-        // Kept in wallpapers.json, at version 1, and read as everything when a
-        // file from before it has none.
+        // Kept in wallpapers.json, version 1; a file without it reads as everything.
         T.eq(W.emptyState().pickerFilter, "", "nothing remembered is everything")
         T.eq(W.parseState(JSON.stringify({ version: 1, screens: {}, favourites: [] })).pickerFilter, "",
              "a file written before the chip was kept reads as everything")
@@ -250,16 +245,15 @@ ShellRoot {
         T.eq([W.folderUrl("/w/wall #1.png"), W.folderUrl("/w/what?.png"), W.folderUrl("/w/50%25 off.png")],
              ["file:///w/wall%20%231.png", "file:///w/what%3F.png", "file:///w/50%2525%20off.png"],
              "a wallpaper's own name is encoded, as the picker's tiles are")
-        // "file://" and the bare path was what the desktop loaded, and such a
-        // picture showed only the background colour there.
+        // "file://" plus a bare path would show such a picture only as the
+        // background colour.
         T.ok(layerSource.text().indexOf("Logic.folderUrl(path)") >= 0 && layerSource.text().indexOf("\"file://\"") < 0,
              "the desktop loads its pictures through folderUrl")
         T.ok(overviewSource.text().indexOf("WallpaperLogic.folderUrl(WallpaperService.currentFor(") >= 0,
              "and so does an overview card without a thumbnail")
-        // Round 23: the first picture after the start and a picture decoded
-        // again for its size show at once; only a change of picture fades
-        // (both Behaviors wait for `fades`, which needs another Ready picture
-        // to fade from).
+        // The first picture after the start and a re-decode for its size show at
+        // once; only a change of picture fades (both Behaviors wait for `fades`,
+        // which needs another Ready picture to fade from).
         const layer = layerSource.text()
         T.eq(layer.split("enabled: window.fades").length - 1, 4, "both images fade - and settle from a little larger - only when the switch fades")
         T.ok(layer.indexOf("fades = other.path.length > 0 && other.path !== image.path && other.status === Image.Ready") >= 0
@@ -279,9 +273,8 @@ ShellRoot {
 
         // ---- the desktop's decode -------------------------------------------
         // Qt scales the picture to cover the screen (max of the two ratios,
-        // rounded) and keeps the centred screen-sized part of it; probed
-        // offscreen with the shipped settings: 2820x1200 decoded before,
-        // exactly 1920x1200 with this clip.
+        // rounded) and keeps the centred screen-sized part: exactly 1920x1200
+        // decoded for a 1920x1200 screen.
         const laptop = W.decodeGeometry([5640, 2400], 1920, 1200)
         T.eq([laptop.width, laptop.height, laptop.clip], [2820, 1200, { x: 450, y: 0, width: 1920, height: 1200 }],
              "a 2.35:1 picture on the 1920x1200 panel: scaled to cover, and only its centre kept")
@@ -304,9 +297,8 @@ ShellRoot {
               W.decodeGeometry("big", 1920, 1200).clip, W.decodeGeometry([5640, 2400], 0, 0).clip], [null, null, null, null],
              "a size that is no size, or no screen yet, is no clip")
         T.eq([laptop.natural, laptop.screen], [[5640, 2400], [1920, 1200]], "and it says what it was worked out from")
-        // A size that is wrong (a file replaced in place, until the next run
-        // says so) keeps the clip inside what Qt decodes: Qt scales the real
-        // picture to at least the size asked for. Past its edge it was black.
+        // A wrong size (a file replaced in place) keeps the clip inside what Qt
+        // decodes, since Qt scales to at least the size asked for; past its edge is black.
         const qtScaled = (real, asked) => {
             const ratio = Math.max(asked[0] / real[0], asked[1] / real[1])
             return [Math.round(real[0] * ratio), Math.round(real[1] * ratio)]
@@ -402,9 +394,8 @@ ShellRoot {
         }
     }
 
-    // wallpapers.json is watched, and the watch reads back every write of the
-    // service's own (pitfall 77): that text is the state it holds, and parsed
-    // again it handed out a new state that re-ran every binding on it.
+    // wallpapers.json is watched and the watch reads back the service's own
+    // writes: that text must not hand out a new state that re-runs every binding.
     Timer {
         id: ownWrite
         interval: 50
@@ -504,8 +495,8 @@ ShellRoot {
         onTriggered: {
             root.sizesPath = Paths.cacheDir + "/wallpaper-sizes.json"
             T.eq(sizesBack.text(), WallpaperService.sizesStored, "the cache holds what was written")
-            // A folder with no picture and none configured (a fresh install,
-            // round 24): known to have nothing, so the desktop draws its own.
+            // A folder with no picture and none configured (a fresh install): known to
+            // have nothing, so the desktop draws its own.
             SettingsService.setAll({ "wallpaper.folder": root.wallFolder + "/empty", "wallpaper.path": "" })
             root.waits = 0
             nothing.start()

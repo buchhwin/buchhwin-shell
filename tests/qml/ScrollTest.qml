@@ -7,13 +7,10 @@ import "Harness.js" as T
 import "../../shell/components/ScrollLogic.js" as Logic
 
 // ScrollFeel and its arithmetic: a wheel notch is 120 px and quick notches
-// add up, a touchpad's pixels count four times, a swipe that ends moving is
-// flung on and one that rested is not, nothing goes past either end of the
-// list, a list at its end hands the wheel on, and a move from anywhere else
-// wins over a glide. The events are plain objects with the fields of a
-// WheelEvent, handed to `handle()`: Quickshell has no way to turn a wheel
-// here, and Qt's own order of delivery (the rows, then this, then the
-// Flickable) was checked with qmltestrunner and real wheel events instead.
+// add up, touchpad pixels count four times, a swipe ending in motion is flung
+// on, nothing goes past either end, a list at its end hands the wheel on, and
+// a move from elsewhere wins over a glide. Events are plain WheelEvent-shaped
+// objects handed to `handle()`: Quickshell cannot turn a wheel here.
 ShellRoot {
     id: root
 
@@ -138,9 +135,8 @@ ShellRoot {
         for (let i = 0; i < 40; ++i) kept = Logic.keepSamples(kept, { t: i * 17, d: 1 })
         T.ok(kept.length <= 13, "a long swipe keeps only the samples it needs: " + kept.length)
 
-        // Where a real swipe lands: a touchpad sends an event every ~7 ms,
-        // 180-350 px in all (recorded live, 16.10.). Doubled plus the fling
-        // that is 800-1300 px, a browser's kinetic scroll, not a page.
+        // Where a real swipe lands: a touchpad sends an event every ~7 ms, 180-350 px
+        // in all. Doubled plus the fling that is 800-1300 px, a kinetic scroll, not a page.
         const steady = Logic.swipeLands(300, 40, 7, Metrics.scrollFingerFactor, Metrics.scrollFlingMax, Animations.scrollFling)
         T.ok(steady >= 1000 && steady <= 1400, "a steady 300 px swipe lands like a browser's: " + Math.round(steady))
         T.eq([Metrics.scrollNotch, Metrics.scrollFingerFactor], [120, 2], "the theme's notch and factor")
@@ -172,8 +168,8 @@ ShellRoot {
         T.eq(pageFeel.handle(root.phase(Qt.ScrollBegin)), false, "a swipe begins")
         T.eq(pageFeel.handle(root.finger(-30)), true, "a swipe near the end is used")
         T.eq(page.contentY, 1600, "and stops at the end")
-        // Handed on, the Flickable added this update to where the swipe
-        // began and the list jumped back there (pitfall 105).
+        // Handed on, the Flickable would add this update to where the swipe began
+        // and the list would jump back.
         T.eq(pageFeel.handle(root.finger(-30)), true, "the rest of a swipe this list carried stays with it at the end")
         T.eq(page.contentY, 1600, "and moves nothing")
         T.eq(pageFeel.handle(root.phase(Qt.ScrollEnd)), false, "the swipe ends")

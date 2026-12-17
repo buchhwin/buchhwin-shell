@@ -5,12 +5,10 @@ import qs.services
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings > Wallpaper's image grid over a folder of 40 pictures in the
-// sandbox (one pixel each: the grid reads them by name). The grid is one tab
-// stop, taller than the view: the tile the keyboard stands on is the one
-// scrolled into view, on arriving and on every arrow, rather than the grid's
-// end. And the tiles share their rounding mask, so each carries one layer
-// (its picture) instead of two.
+// Settings > Wallpaper's image grid over 40 one-pixel pictures in the sandbox.
+// The grid is one tab stop, taller than the view: the keyboard's tile is
+// scrolled into view on arriving and on every arrow, not the grid's end. The
+// tiles share their rounding mask, so each carries one layer (its picture).
 ShellRoot {
     id: root
     property int waits: 0
@@ -78,8 +76,8 @@ ShellRoot {
             T.eq(tiles.length, 40, "a tile per picture")
             T.ok(grid.y + grid.height > flick.height, "the grid is taller than the view")
 
-            // One layer per tile near the view, and two masks for them all
-            // (round 22: a tile far from the view carries no picture).
+            // One layer per tile near the view, and two masks for them all (a tile far
+            // from the view carries no picture).
             const layered = root.walk(grid, item => item.layer && item.layer.enabled, [])
             const near = tiles.filter(tile => tile.near)
             T.eq(layered.length, near.length + 2, "each tile near the view carries its picture's layer and no mask of its own")

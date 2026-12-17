@@ -5,16 +5,14 @@ import "Harness.js" as T
 
 // How NotificationService hears a sender replace a notification in place:
 // one watcher per notification in the history, a Variants of Connections
-// (services/NotificationService.qml, `replaced`). The service's history is
-// the server's, and a test runs no server (pitfall 82), so the pattern is
-// checked here on stand-ins, and the service's file for the same wiring.
+// (`replaced`). A test runs no server, so the pattern is checked on stand-ins,
+// and the service's file for the same wiring.
 //
-// - A watcher hears a summary or a body that changes, once per change.
-// - The watchers of the ones that stay are kept as the history grows: a
-//   Variants that made them anew would have dropped one change in between.
+// - A watcher hears a summary or body change, once per change.
+// - The watchers of the ones that stay are kept as the history grows (new
+//   ones would drop a change in between).
 // - A notification gone from the history is no longer heard: Variants lets
-//   its watcher go a turn later (deleteLater), and a closed notification is
-//   not updated any more, so that turn does no harm.
+//   its watcher go a turn later, and a closed notification is not updated.
 ShellRoot {
     id: root
 

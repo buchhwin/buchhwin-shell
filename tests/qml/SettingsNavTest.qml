@@ -17,7 +17,7 @@ ShellRoot {
         T.eq(["appearance", "defaultApps", "autostart", "bar"].map(id => N.pageById(id)), [null, null, null, null],
              "the old ids of pages placed in another went in round 28")
 
-        // Round 27: eight categories without headings, in the user's order.
+        // Eight categories without headings, in their fixed order.
         T.eq(N.CATEGORIES.map(category => category.id),
              ["appearance", "desktop", "notifications", "connections", "devices", "power", "apps", "system"], "the categories in their order")
         T.eq(N.CATEGORIES.map(category => category.title),
@@ -59,8 +59,7 @@ ShellRoot {
         T.eq(N.matchingPages(N.categoryById("power"), "lock fingerprint"), ["lockScreen"], "every word must match")
         T.eq(N.matchingPages(N.categoryById("system"), ""), ["updates", "about"], "an empty query matches every page")
         T.eq(N.matchingPages(null, "x"), [], "no category, no pages")
-        // Words of the pages' own sections and rows, and of their subtitles
-        // (the search used to read only titles and keywords).
+        // Words of the pages' own sections and rows, and of their subtitles.
         const found = [["refresh rate", "displays"], ["idle", "power"], ["vrr", "displays"],
                        ["natural scrolling", "input"],
                        ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"],
@@ -83,8 +82,8 @@ ShellRoot {
         T.eq(pagesFound("start menu"), [], "no start menu any more")
         T.eq(pagesFound("angeheftet"), ["dock"], "German too")
         T.eq(pagesFound("alacritty"), [], "no Alacritty section any more (round 23: its transparency row went)")
-        // Page titles are sentence case, like the section titles under them,
-        // and the search ignores case, so the old spelling still finds them.
+        // Page titles are sentence case like the section titles under them, and the
+        // search ignores case, so the old spelling still finds them.
         const renamed = [["lockScreen", "Lock screen", "Lock Screen"],
                          ["installed", "Apps", "APPS"]]
         T.eq(renamed.map(entry => N.pageById(entry[0]).title), renamed.map(entry => entry[1]), "page titles are sentence case")
@@ -106,9 +105,9 @@ ShellRoot {
         const wifi = N.rows("wifi")
         T.eq([N.step(wifi, "appearance", 1), N.step(wifi, "appearance", -1)], ["connections", "connections"], "a hidden current category jumps into the list")
         T.eq(N.step([], "appearance", 1), "", "no rows")
-        // Round 26: the phone and the accounts went, and their page ids with them.
+        // The phone and the accounts pages are gone, and their page ids with them.
         T.eq([N.pageById("kdeConnect"), N.pageById("accounts")], [null, null], "no page answers to their old ids")
-        // Round 26: the desktop widgets went, and their page id with them.
+        // The desktop widgets are gone, and their page id with them.
         T.eq(N.pageById("widgets"), null, "no page answers to the desktop widgets' old id")
 
         // The sidebar's Repeater runs over the ids: unique, the same for a

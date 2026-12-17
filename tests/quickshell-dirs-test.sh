@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# scripts/lib/quickshell-dirs.sh against a runtime directory of its own: the
-# directory of an instance that is gone goes, with its links; one whose lock
-# a process holds stays however old it is, and so do the gone one that ended
-# last (its log tells why) and one made in the last minute. Links a
-# stopped sweep left go later, and so do a configuration's own directories
-# once the last of its instances has gone.
+# scripts/lib/quickshell-dirs.sh against its own runtime directory: a gone
+# instance's directory goes with its links; a locked one stays however old,
+# as do the newest-ended gone one (its log tells why) and one from the last
+# minute. Stale links go later, and a configuration's own directories once its
+# last instance is gone.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-qsdirs.XXXXXX")
 holder=""
@@ -48,12 +47,10 @@ check 'and its links' '[[ ! -L $root/by-pid/102 && ! -L $root/by-shell/aaaa/gone
 check 'a running instance stays, however old' '[[ -d $root/by-id/live1nt && -L $root/by-pid/101 && -L $root/by-shell/aaaa/live1nt ]]'
 check 'the gone one that ended last stays (a crashed shell'"'"'s log, read after the restart)' '[[ -d $root/by-id/fresh1nt && -L $root/by-pid/103 ]]'
 check 'the path link to a shell stays' '[[ -L $root/by-path/bbbb ]]'
-# A shell that ran all day and has just crashed: its directory is as old as
-# its start, its log as recent as its end, and it is the one kept - not the
-# probe of five minutes ago, which goes although it is that young (round 23:
-# an hour's grace kept every probe and lost the crash log). One made under a
-# minute ago may not have taken its lock yet and stays, without taking the
-# crashed one's place as the newest.
+# A long-running shell that just crashed: directory as old as its start, log as
+# recent as its end; it is the one kept, not a younger probe. One made under a
+# minute ago may not have its lock yet and stays, without taking the crashed
+# one's place as the newest.
 instance crash1nt 107 '6 hours ago'
 touch -d '10 seconds ago' "$root/by-id/crash1nt/log.qslog"
 instance young1nt 108 'now'

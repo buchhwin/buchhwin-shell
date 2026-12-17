@@ -3,8 +3,8 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/notch/ChecklistLogic.js" as C
 
-// The open notch's checklist (round 26, the Notes page): the file read and
-// written, an item added, ticked and taken away.
+// The open notch's checklist (the Notes page): the file read and written, an
+// item added, ticked and taken away.
 ShellRoot {
     Component.onCompleted: {
         // ---- the file ---------------------------------------------------------

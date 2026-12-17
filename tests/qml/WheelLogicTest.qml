@@ -4,12 +4,11 @@ import QtQuick
 import "Harness.js" as T
 import "../../shell/components/WheelLogic.js" as W
 
-// A step is a distance, not an event: a wheel notch is one step however it
-// is sliced, and a touchpad swipe is as many steps as the fingers travel -
-// replayed from a real recording, where one step per event had taken the
-// volume from 30 to 100 % in the shortest swipe. Then a slider's share of
-// it: a swipe goes on to the page unless Ctrl is held, the wheel moves only
-// a slider that has the focus. Pure logic: no service, no window.
+// A step is a distance, not an event: a wheel notch is one step however it is
+// sliced, and a touchpad swipe is as many steps as the fingers travel
+// (replayed from a real recording). Then a slider's share of it: a swipe goes
+// on to the page unless Ctrl is held, the wheel moves only a focused slider.
+// Pure logic: no service, no window.
 ShellRoot {
     FileView { id: swipes; path: Qt.resolvedUrl("../fixtures/touchpad-swipes.txt").toString().replace("file://", ""); blockLoading: true }
 

@@ -5,17 +5,13 @@ import "Harness.js" as T
 
 // The screen corners go while a fullscreen window shows on their screen and
 // come back when it ends: any mapped Overlay surface keeps Hyprland
-// compositing the whole screen under a fullscreen window (353 against 207 ms
-// of its GPU time per second, measured nested on a 4K screen).
+// compositing the whole screen under a fullscreen window.
 //
 // ScreenCorners needs a PanelWindow backend, which offscreen has not, so its
-// file is read for the three lines that decide it, and a stand-in with those
-// lines - over the real screens, the strips as plain objects - shows what they
-// do. The compositor's answer (`coveredOn`) is given here per screen name,
-// so nothing reaches the session (testing.md pitfall 82).
-//
-// Per screen, so a fullscreen window on one screen never takes another's
-// corners; and with nothing fed back, so a strip's mapping never changes the
+// file is read for the lines that decide it, and a stand-in with those lines
+// shows what they do. `coveredOn` is given here per screen name, so nothing
+// reaches the session. Per screen, so one screen's fullscreen never takes
+// another's corners; nothing fed back, so a strip's mapping never changes the
 // answer that maps it (a binding loop fails the run).
 ShellRoot {
     id: root
@@ -69,9 +65,8 @@ ShellRoot {
                 T.eq(source.split("property bool mapped: screenScope.shown").length - 1, 1,
                      "the one strip component maps by that")
                 T.eq(source.split("visible: mapped").length - 1, 1, "and by nothing else")
-                // The bottom strip also holds the hot corner (round 21): it is
-                // there for it with the rounding off, never over a fullscreen
-                // window, and takes input only while the corner is on.
+                // The bottom strip also holds the hot corner: there for it with the rounding
+                // off, never over a fullscreen window, taking input only while it is on.
                 T.ok(source.indexOf("readonly property bool bottomShown: (radius > 0 || hot) && !corners.coveredOn(modelData)") >= 0,
                      "the bottom strip: the rounding or the hot corner, and never over a fullscreen window")
                 T.eq(source.split("mapped: screenScope.bottomShown").length - 1, 1, "the bottom strip maps by that")

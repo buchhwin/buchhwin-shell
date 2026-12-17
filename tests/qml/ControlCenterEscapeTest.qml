@@ -5,16 +5,13 @@ import qs.services
 import "Harness.js" as T
 import "../../services/quick/QuickLogic.js" as Quick
 
-// Escape in the control center: on a detail page it goes back to the
-// overview and the panel stays, after the page's own steps (the background
-// apps page's open menu); on the overview it closes the panel. The
-// page's handler used to be `onEscapePressed`, which ShellPanel runs before
-// its close and never instead of it, so the panel went with the page it had
-// just cleared. ShellPanel needs a PanelWindow backend, which offscreen has
-// not: its Escape sequence (escapeKey, requestClose) is a stand-in here with
-// a copy of ControlCenter's handler, against the real PanelService (no side
-// effect beyond its properties, pitfall 82), and the panel's file is read
-// for the handler itself.
+// Escape in the control center: on a detail page it goes back to the overview
+// and the panel stays, after the page's own steps (an open menu); on the
+// overview it closes the panel. `onEscapePressed` would run before the close,
+// never instead of it. ShellPanel needs a PanelWindow backend, so its Escape
+// sequence (escapeKey, requestClose) is a stand-in with a copy of
+// ControlCenter's handler against the real PanelService, and the panel's
+// file is read for the handler itself.
 ShellRoot {
     id: root
 

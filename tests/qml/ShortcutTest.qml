@@ -51,11 +51,8 @@ ShellRoot {
              "the dock's key in the conf dialect, which has no description")
         T.eq(S.describeExec("/opt/b/scripts/screenshot.sh text"), { title: "Copy text from the screen", group: "screenshots" },
              "the screenshots' text mode (Super+Alt+T in the conf dialect)")
-        // The legacy `.conf` dialect carries no descriptions, so every title
-        // has to be read back out of the command. Eighteen workspace binds and
-        // six more landed in Other as raw command lines until these; the
-        // titles are the ones `hyprland.lua` gives the same binds, so the two
-        // dialects say the same thing.
+        // The legacy `.conf` dialect carries no descriptions, so titles are read out
+        // of the command - the same titles `hyprland.lua` gives the same binds.
         T.eq(S.describeExec("quickshell --path /opt/b ipc call workspaces switchTo 3 || hyprctl dispatch workspace 3"),
             { title: "Go to workspace 3", group: "workspaces" }, "a workspace switch keeps its number")
         T.eq(S.describeExec("quickshell --path /opt/b ipc call workspaces move 7 || hyprctl dispatch movetoworkspacesilent 7"),
@@ -150,9 +147,8 @@ ShellRoot {
         T.eq(titles(luaGroups, "workspaces"), titles(legacyGroups, "workspaces"), "Lua and legacy workspaces match")
         T.eq(titles(luaGroups, "panels"), titles(legacyGroups, "panels"), "Lua and legacy panels match")
 
-        // Columns for the Super+F1 sheet. A grid put a three-row group beside
-        // an eleven-row one and left eight rows of nothing under the short
-        // one; these are packed by weight instead, rows plus one heading.
+        // Columns for the Super+F1 sheet, packed by weight (rows plus one heading)
+        // so a short group does not leave a gap beside a long one.
         const sheet = [
             { id: "apps", rows: [1, 2, 3] },
             { id: "panels", rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
@@ -166,9 +162,7 @@ ShellRoot {
         T.eq(two[0].map(group => group.id), ["apps", "system"], "and each one reads in the declared order")
         T.eq(two[1].map(group => group.id), ["panels", "windows"], "not in the order they were placed")
 
-        // Reading order alone would have put apps and windows together and
-        // left panels with system: 14 rows against 27, which is the gap this
-        // replaces.
+        // Reading order alone would leave the two columns far apart in length.
         T.eq(Math.abs(weigh(two[0]) - weigh(two[1])) <= 3, true, "the two are within three rows of each other")
 
         const three = S.columnise(sheet, 3)

@@ -5,13 +5,12 @@ import qs.services
 import qs.theme
 import "Harness.js" as T
 
-// The lists whose pointer moves their selection (round 23): a pointer that
-// moved selects, a row that moved under a resting pointer does not
-// (pitfall 97), and the first event after an opening only takes the place.
-// And the rows' entrance past its stagger, a glided row draws no fill of its
-// own under the pointer, a select's list brings the walk into view from the
-// keys but never from the pointer, and a toggle chip says on or off to a
-// screen reader.
+// The lists whose pointer moves their selection: a pointer that moved
+// selects, a row moving under a resting pointer does not, and the first event
+// after an opening only takes the place. Also the rows' entrance past its
+// stagger, a glided row draws no fill under the pointer, a select's list
+// scrolls the walk into view from keys but not the pointer, and a toggle chip
+// tells a screen reader on or off.
 ShellRoot {
     id: root
     FloatingWindow {
@@ -94,8 +93,8 @@ ShellRoot {
                     const row = list.itemAtIndex(8)
                     T.ok(row && row.y >= list.contentY - 0.5 && row.y + row.height <= list.contentY + list.height + 0.5,
                          "the keys walk past the fold and the row comes into view")
-                    // The pointer on a row half out of sight: it walks there, and
-                    // the view stays where it is (pitfall 97).
+                    // The pointer on a row half out of sight: it walks there, and the view stays
+                    // where it is.
                     list.contentY -= 10
                     const at = list.contentY
                     const half = list.indexAt(10, at + list.height - 4)

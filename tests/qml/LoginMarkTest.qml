@@ -5,10 +5,9 @@ import qs.services
 import "Harness.js" as T
 
 // services/LoginMark.qml, PowerService's first-start mark, in the runner's
-// own runtime directory: named after the compositor's instance (the pragma;
-// the runner strips the real one), so a quick log out and in - the directory
-// kept - is a new login again; the first check leaves it, the next one finds
-// it.
+// own runtime directory: named after the compositor's instance (the runner
+// strips the real one), so a quick log out and in is a new login again; the
+// first check leaves it, the next one finds it.
 ShellRoot {
     id: root
     property var answers: []

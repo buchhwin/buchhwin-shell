@@ -2,11 +2,9 @@
 set -euo pipefail
 
 # install/fingerprint-lid.sh below a scratch root with a stand-in authselect
-# (tests/fixtures/authselect): the custom profile adds exactly one line before
-# pam_fprintd, features are kept, refusals change nothing, remove restores the
-# generated system-auth byte for byte. Also the lid helper with test lid files.
-# The PAM control semantics are tested with the real libpam in
-# tests/python/pam_lid_test.py.
+# (tests/fixtures/authselect): one line added before pam_fprintd, features
+# kept, refusals change nothing, remove restores system-auth byte for byte.
+# Also the lid helper with test lid files. PAM semantics: tests/python/pam_lid_test.py.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-lidtest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT

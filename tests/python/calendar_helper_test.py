@@ -153,9 +153,8 @@ check(answer is not None and answer.get("ok") is True and answer.get("dryRun") i
 check("DTSTART;VALUE=DATE:20260920" in str(answer.get("ical", "")) if answer else False, "and builds the day")
 check(first.returncode == 0, "and exits 0")
 
-# A day that is not YYYY-MM-DD used to go into DTSTART as it was, or raise
-# somewhere inside the date arithmetic with the traceback on stderr and an
-# empty stdout the shell could not parse.
+# A day that is not YYYY-MM-DD is refused with a parsable answer, not put into
+# DTSTART or raised with a traceback and an empty stdout.
 for request in ({"allDay": True, "day": "20.09.2026"}, {"allDay": True, "day": "2026-09-20", "endDay": "tomorrow"},
                 {"allDay": False, "day": ["2026-09-20"], "start": "09:00"}):
     done = run("add", request)

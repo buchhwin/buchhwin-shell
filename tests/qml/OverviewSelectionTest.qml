@@ -4,10 +4,10 @@ import "Harness.js" as T
 import "../../shell/overview/SelectionLogic.js" as S
 import "../../services/overview/OverviewLogic.js" as O
 
-// The overview's keyboard selection (shell/overview/SelectionLogic.js): it
-// never goes below zero, so Down on an empty search no longer leaves -1
-// behind for the next list to keep; the keys reach the workspace cards too,
-// and Up and Down go from one monitor's row to the next.
+// The overview's keyboard selection (shell/overview/SelectionLogic.js): never
+// below zero (Down on an empty search must not leave -1 for the next list),
+// the keys reach the workspace cards too, and Up and Down go from one
+// monitor's row to the next.
 ShellRoot {
     Component.onCompleted: {
         T.eq(S.step(0, 1, 0), 0, "Down with no windows stays at 0, not -1")

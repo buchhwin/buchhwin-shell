@@ -4,12 +4,11 @@ import qs.services
 import "Harness.js" as T
 import "../../services/launcher/ConvertLogic.js" as C
 
-// LauncherService with the new sources wired in: "$ command" is a prefix of
-// its own (not one of the switch's modes), a plain query asks every source
-// without a TypeError while no compositor is there, and "= 10 km to mi"
-// reaches qalc and comes back as a row once the typing has settled - with
-// qalc's settings in the shell's cache folder (the sandbox's here), never the
-// user's own. Without qalc on this machine the last part says so and passes.
+// LauncherService with its sources wired in: "$ command" is a prefix of its
+// own (not a mode), a plain query asks every source without a TypeError while
+// no compositor is there, and "= 10 km to mi" reaches qalc and comes back as a
+// row once typing settles, with qalc's settings in the shell's cache folder
+// (the sandbox's here). Without qalc the last part says so and passes.
 ShellRoot {
     id: root
 

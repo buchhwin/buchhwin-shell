@@ -5,9 +5,8 @@ import "../../services/dashboard/EventDateLogic.js" as Dates
 import "../../services/calendar/EventDraftLogic.js" as Draft
 
 // The event editor's From and Until dates: what a typed or stepped From date
-// does to the end. The editor's own handlers are replayed here as it runs
-// them - the From field's text handler, then whatever the button sets after
-// it - because the bugs were in how the two met, not in either alone.
+// does to the end. The editor's handlers are replayed as it runs them (the
+// From field's text handler, then what the button sets), since the two meet.
 ShellRoot {
     // The editor's state: the draft and the last day the From field read as.
     function editor(date, endDate) {
@@ -53,8 +52,8 @@ ShellRoot {
         T.eq(Dates.shiftDay({ date: "2026-10-19", endDate: "x" }, 1),
              { date: "2026-10-20", endDate: "x" }, "an unreadable end stays as typed")
 
-        // As the editor runs them: before, Previous day left the end before the
-        // start (Save disabled) and Next day made a two-day event of one.
+        // As the editor runs them: Previous day must not leave the end before the
+        // start, and Next day must not make a two-day event of one.
         const back = editor("2026-10-19", "2026-10-19")
         step(back, -1)
         T.eq(shown(back), ["2026-10-18", "2026-10-18"], "Previous day: still one day")

@@ -19,25 +19,16 @@ tar -C "$project_dir" --exclude=.git -cf - . | tar -C "$root" -xf -
 sed -e 's#"\.\./\.\./#"#g' -e 's#"\.\./fixtures/#"tests/fixtures/#g' -e 's#"Harness\.js"#"tests/qml/Harness.js"#g' \
   "$test_file" > "$root/__test__.qml"
 
-# Without the session's compositor and shell: a test that pulls in a service
-# talking to Hyprland (WallpaperTest reaches DisplayService, which runs
-# `hyprctl -j monitors all`) reached the live one through the signature, and
-# DisplayService's write paths are one condition away from that read
-# (pitfall 82). hyprctl without a signature picks no
-# instance. BUCHHWIN_SHELL_PATH is the session shell's own path.
-#
-# A runtime directory of its own as well: Quickshell keeps an instance
-# directory (its log, lock and socket) for every start in
-# $XDG_RUNTIME_DIR/quickshell, and nothing removes those before logout - in
-# the user's, a tmpfs, every suite run left about a hundred, some 5 MB of
-# memory. This one goes with the sandbox, and it keeps a test off the
-# session's PipeWire socket too. The IPC socket in it must stay within the 108
-# bytes a socket path may have (by-id/<id>/ipc.sock adds about 40): under a
-# long TMPDIR it is a directory of its own in /tmp.
-# Nor the session's bus: a test that pulls in NotificationService queued for
-# org.freedesktop.Notifications on it, and would have taken the user's
-# notifications had the shell restarted meanwhile (pitfall 82); MPRIS and the
-# portal find no bus and say so. The address names a socket that never exists.
+# Without the session's compositor and shell: a service a test pulls in would
+# reach the live Hyprland through the signature (DisplayService's write paths
+# are one condition away from its read). BUCHHWIN_SHELL_PATH is the session
+# shell's own path.
+# A runtime directory of its own too: Quickshell leaves an instance directory
+# per start in $XDG_RUNTIME_DIR/quickshell until logout, and the session's
+# PipeWire socket stays out of reach. Its IPC socket must fit the 108-byte
+# limit (by-id/<id>/ipc.sock adds ~40), so a long TMPDIR gets one in /tmp.
+# Nor the session's bus: NotificationService would queue for the
+# notification name there. The address names a socket that never exists.
 if (( ${#run_dir} > 64 )); then
   run_dir=$(mktemp -d /tmp/buchhwin-qmlrun.XXXXXX)
 else
@@ -50,15 +41,10 @@ env -u WAYLAND_DISPLAY -u DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u BUCHHWIN_SHE
   quickshell -p "$root/__test__.qml" >"$output" 2>&1 &
 pid=$!
 
-# A test fails on the same Qt complaints the smoke test reads out of the
-# session log (scripts/smoke-session.sh): a binding loop or a recursive
-# rearrange in a component under test is a defect whether or not every
-# assertion passed, and the unit test is where it is cheapest to see.
-# The complaints are read first and once more after PASSED has settled: most
-# tests finish in Component.onCompleted, so a warning logged while the
-# component loaded is in the same poll as PASSED, and one from a binding that
-# re-runs right after it lands a moment later. Checking PASSED first let both
-# through.
+# A test fails on the Qt complaints the smoke test reads from the session log
+# (binding loop, recursive rearrange): a defect even if every assertion passed.
+# They are read before and again after PASSED has settled: most tests finish in
+# Component.onCompleted, so a warning can share PASSED's poll or land just after.
 failures='TESTS FAILED|TypeError|ReferenceError|SyntaxError|is not a type|failed to load|Binding loop|recursive rearrange|Unable to assign|Cannot assign'
 status=2
 for _ in {1..150}; do
@@ -74,8 +60,7 @@ kill "$pid" 2>/dev/null || true
 wait "$pid" 2>/dev/null || true
 
 # ERROR too: a test that does not load prints "ERROR: Failed to load
-# configuration" and the "caused by @__test__.qml[line:col]" line under it,
-# and without them the run said nothing but exit 1.
+# configuration" and a "caused by" line under it.
 sed -E 's/\x1b\[[0-9;]*m//g' "$output" | grep -E 'FAIL|TESTS|Error|ERROR|caused by|WARN|Binding loop|recursive rearrange|Unable to assign|Cannot assign' || true
 if [[ $status -eq 2 ]]; then
   printf 'Timed out: %s\n' "$test_file" >&2

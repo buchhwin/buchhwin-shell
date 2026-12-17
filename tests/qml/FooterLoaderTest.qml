@@ -4,12 +4,10 @@ import QtQuick.Layouts
 import "Harness.js" as T
 
 // Settings keeps a page's footer (Displays' Apply bar) in a Loader under the
-// page's Flickable (SettingsPanel.qml). A Loader keeps the implicit height of
-// the item it last held after the item is gone, so once Displays had been
-// open every other page ended 64 px short of the panel over an empty band
-// The pattern, laid out in an offscreen window (a layout
-// places its children only there): the bare Loader keeps the room, the one
-// that hides while empty gives it back.
+// page's Flickable. A Loader keeps the implicit height of the item it last
+// held, so every later page would end short over an empty band. Laid out in an
+// offscreen window: the bare Loader keeps the room, the one that hides while
+// empty gives it back.
 ShellRoot {
     id: root
 

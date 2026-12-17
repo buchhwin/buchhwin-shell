@@ -4,10 +4,9 @@ import "Harness.js" as T
 import "../../services/LayoutLogic.js" as L
 import "../../services/quick/QuickLogic.js" as Q
 
-// The control center's tiles: the model behind them and their catalogue. The
-// tiles sit on the same zone -> pill -> item shape as the dock, with one zone
-// and one tile per pill. Which tiles it shows is fixed since round 26:
-// the panel's arrange mode (moving, adding, removing, sizing) is gone.
+// The control center's tiles: the model behind them and their catalogue, on
+// the dock's zone -> pill -> item shape with one zone and one tile per pill.
+// Which tiles it shows is fixed.
 ShellRoot {
     function types(quick) { return L.quickTypes(quick) }
 

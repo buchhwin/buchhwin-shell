@@ -3,9 +3,8 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/network/ScanLogic.js" as S
 
-// Who keeps the Wi-Fi scan running, and what nmcli's answers say. The
-// service itself is not built here (pitfall 82): it would switch the real
-// adapter's scanner.
+// Who keeps the Wi-Fi scan running, and what nmcli's answers say. The service
+// itself is not built here: it would switch the real adapter's scanner.
 ShellRoot {
     // A run of view arrivals (true) and departures (false); the scan is on
     // while anyone is counted.

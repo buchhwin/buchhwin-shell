@@ -27,8 +27,8 @@ ShellRoot {
         T.eq(I.values(scrolled)["touchpad:scroll_factor"], 1.35, "scroll factor kept")
         T.eq(I.values(path => path === "input.touchpadScrollFactor" ? 9 : settings[path])["touchpad:scroll_factor"], 2, "scroll factor clamped")
         T.eq(I.values(path => path === "input.kbLayout" ? "de; exec rm" : settings[path]).kb_layout, "us", "layout injection rejected")
-        // The layout is the system's unless Settings > Input names one: a
-        // fixed "de" left a US system's lock unusable (round 24).
+        // The layout is the system's unless Settings > Input names one (a fixed "de"
+        // would make a US system's lock unusable).
         const fromSystem = path => path === "input.kbLayout" ? "" : path === "input.kbVariant" ? "" : settings[path]
         const system = { layout: "fr", variant: "azerty" }
         T.eq([I.values(fromSystem, system).kb_layout, I.values(fromSystem, system).kb_variant], ["fr", "azerty"],
@@ -43,9 +43,8 @@ ShellRoot {
              { layout: "ch", variant: "fr" }, "the X11 keyboard file where vconsole.conf names none")
         T.eq(I.systemKeyboard("", ""), { layout: "", variant: "" }, "and nothing where neither does")
         T.eq(I.systemKeyboard("XKBLAYOUT=de$(reboot)\n", ""), { layout: "", variant: "" }, "nor what is no layout")
-        // A setting that is not there is its default, not NaN: NaN is what
-        // HyprCommands.luaValue refuses, and one refused option took every
-        // input option down with it.
+        // A setting that is not there is its default, not NaN: HyprCommands.luaValue
+        // refuses NaN, and one refused option takes every input option down.
         const bare = I.values(path => undefined)
         T.eq([bare.repeat_rate, bare.repeat_delay, bare.sensitivity], [25, 600, 0], "missing numbers fall back to the defaults")
         T.eq([bare.kb_layout, bare.kb_variant], ["us", ""], "and a missing layout is not the word 'undefined'")

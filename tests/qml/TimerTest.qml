@@ -11,7 +11,7 @@ ShellRoot {
         T.eq([L.parseDuration(""), L.parseDuration("soon"), L.parseDuration("0"), L.parseDuration("1:75"),
               L.parseDuration("25h"), L.parseDuration(undefined)], [0, 0, 0, 0, 0, 0],
              "anything else is no timer, and nothing past a day")
-        // The timer page's own time (16.12.): minutes or m:ss, nothing else.
+        // The timer page's own time: minutes or m:ss, nothing else.
         T.eq([L.fieldSeconds("7"), L.fieldSeconds("7:30"), L.fieldSeconds("0:45"), L.fieldSeconds(" 12: "),
               L.fieldSeconds("1440")], [420, 450, 45, 720, 86400], "the field's minutes and m:ss")
         T.eq([L.fieldSeconds(""), L.fieldSeconds(":30"), L.fieldSeconds("0"), L.fieldSeconds("0:00"),
@@ -28,7 +28,7 @@ ShellRoot {
         T.eq([L.label(300), L.label(60), L.label(3600), L.label(7200), L.label(90)],
              ["5 minutes", "1 minute", "1 hour", "2 hours", "90 seconds"], "the duration in words")
 
-        // The stopwatch (round 26): worked out from the clock, nothing ticks.
+        // The stopwatch: worked out from the clock, nothing ticks.
         const rest = L.stopwatchRest()
         T.eq([L.stopwatchRunning(rest), L.stopwatchElapsed(rest, 5000)], [false, 0], "it stands at nothing")
         const started = L.stopwatchToggled(rest, 1000)

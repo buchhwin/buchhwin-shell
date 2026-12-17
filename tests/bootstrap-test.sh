@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# install/bootstrap.sh, against its dry run. The dry run is the whole test
-# surface here on purpose: --apply installs packages, reaches the network and
-# writes into $HOME, none of which belongs in a suite that has to be safe to
-# run on the machine it is developed on.
-#
-# What is deliberately NOT tested: that every package name exists in the
-# repositories (needs the network) and that the script refuses to run as root
-# (`EUID` is readonly in bash and cannot be stubbed). The first is a manual
-# check noted in docs/testing.md; the second is one `if` at the top of the file.
+# install/bootstrap.sh, against its dry run only: --apply installs packages,
+# reaches the network and writes into $HOME. Not tested: that every package
+# exists in the repositories (needs the network) and the root refusal (EUID is
+# readonly in bash).
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 script="$project_dir/install/bootstrap.sh"
 failures=0
@@ -18,10 +13,8 @@ check() {
   if eval "$2"; then :; else printf 'FAIL bootstrap: %s\n' "$1"; failures=$((failures + 1)); fi
 }
 
-# The machine's own packages must not decide what the dry run prints: the
-# AUR step (3b) asks pacman whether brave-bin is installed, and finds paru or
-# yay on PATH - a stand-in pacman answers as STUB_BRAVE says (installed or
-# not), and a paru is there.
+# The machine's packages must not decide the output: a stand-in pacman answers
+# whether brave-bin is installed as STUB_BRAVE says, and a paru is on PATH.
 stub_bin=$(mktemp -d)
 trap 'rm -rf -- "$stub_bin"' EXIT
 cat >"$stub_bin/pacman" <<'P'
@@ -72,9 +65,8 @@ for distro in fedora arch; do
   check "$distro: --skip-apps keeps the extras" '[[ $skipped == *fprintd* ]]'
 
   # ---- the lists ---------------------------------------------------------
-  # Through --list-packages rather than by parsing the package files: the
-  # list has one owner, and the flag is what docs/testing.md tells people to
-  # check against the repositories, so it is worth holding to account here.
+  # Through --list-packages rather than parsing the package files: the list has
+  # one owner, and the flag is what people check against the repositories.
   all_packages=$("$script" --distro "$distro" --list-packages)
   count=$(printf '%s\n' "$all_packages" | wc -l)
   unique=$(printf '%s\n' "$all_packages" | sort -u | wc -l)
@@ -89,10 +81,9 @@ for distro in fedora arch; do
 done
 
 fedora=$("$script" --distro fedora)
-# The lists are captured, then searched (pitfall 15): bootstrap.sh writes one
-# in some sixty writes, `grep -qx` quits at its match, the next write gets
-# SIGPIPE, and pipefail turned a found hyprland into a failure under load -
-# and, behind a `!`, a found name into a pass.
+# The lists are captured, then searched: `grep -qx` on the live pipe quits at
+# its match, the writer gets SIGPIPE, and pipefail turns a found name into a
+# failure (or, behind `!`, a pass).
 fedora_list=$("$script" --distro fedora --list-packages)
 check 'Fedora installs with dnf' '[[ $fedora == *"sudo dnf -y install"* && $fedora != *pacman* ]]'
 check 'Fedora enables the Hyprland Copr' '[[ $fedora == *"copr enable sachesi/hyprland"* ]]'
@@ -121,8 +112,8 @@ check 'Arch installs checkupdates for the update check, and the fakeroot it sync
 check 'Arch installs merkuro, which the calendar service cannot load without' 'grep -qx merkuro <<<"$arch_list"'
 check 'Arch installs rtkit, which PipeWire asks for realtime priority' 'grep -qx rtkit <<<"$arch_list"'
 
-# org.kde.akonadi is akonadi-server's on Fedora, and no other package listed
-# requires it: --minimal once installed a desktop without a shell.
+# org.kde.akonadi is akonadi-server's on Fedora and nothing else listed
+# requires it: without it --minimal installs a desktop without a shell.
 fedora_minimal=$("$script" --distro fedora --minimal)
 check 'Fedora --minimal installs akonadi-server, which ships the Akonadi QML module' \
   '[[ $fedora_minimal == *" akonadi-server "* ]]'
@@ -249,11 +240,10 @@ order=$(sed -n '/^app_defaults=(/,/^)/p' "$script" | grep -oP '"\K[a-z]+(?=:)' |
 check "the file manager is set before the browser ($order)" '[[ $order == "files browser"* ]]'
 
 # ---- step 7 as --apply runs it -------------------------------------------------
-# app_default, out of the script, against the real default-apps.py over an XDG
-# tree of its own: Brave is not installed (Arch's AUR step went on without a
-# helper), Dolphin and Ark are, and kitty's hidden helper comes first in the
-# system's cache. The browser first, the worst order: a refused id ended the
-# whole run there once, under set -e, before the file manager was set.
+# app_default against the real default-apps.py over its own XDG tree: Brave
+# not installed, Dolphin and Ark are, kitty's hidden helper first in the
+# system's cache. The browser first: a refused id must not end the run under
+# set -e before the file manager is set.
 xdg=$(mktemp -d)
 trap 'rm -rf -- "$os_release" "$stub_bin" "$pacman_bin" "$xdg"' EXIT
 mkdir -p "$xdg/data/applications" "$xdg/config"
@@ -292,7 +282,7 @@ check "kitty's helper as a choice is replaced ($step7_out)" \
   '[[ $step7_out == *"+ files     org.kde.dolphin.desktop"* ]] && grep -qx "inode/directory=org.kde.dolphin.desktop;" "$session_list"'
 rm -f -- "$xdg/config/mimeapps.list"
 # What the system's cache alone lists is no one's choice: on a fresh Fedora
-# Brave registers PDF documents and images and was kept for both (round 24).
+# Brave registers PDFs and images.
 desktop_entry brave-browser.desktop Brave $'Categories=Network;WebBrowser;\nMimeType=application/pdf;image/png;'
 desktop_entry org.kde.okular.desktop Okular $'Categories=Office;Viewer;\nMimeType=application/pdf;'
 printf '[MIME Cache]\ninode/directory=kitty-open.desktop;org.kde.dolphin.desktop;\napplication/pdf=brave-browser.desktop;org.kde.okular.desktop;\n' \
@@ -314,11 +304,9 @@ check "without a choice the terminal is set to Alacritty ($step7_out)" \
   '[[ $step7_out == *"+ terminal  Alacritty.desktop"* ]] && grep -qx Alacritty.desktop "$xdg/config/buchhwin-shell-xdg-terminals.list"'
 
 # ---- what a system without Plasma needs -----------------------------------
-# Each of these came only through Plasma's own packages: without them a fresh
-# install had no sound card (pipewire-audio's ALSA devices), no PulseAudio
-# clients, no WebP wallpapers, no Bluetooth daemon, no Notification portal,
-# no emoji, no user directories, no power profiles and no NetworkManager
-# secret agent.
+# Each came only through Plasma's packages: sound (pipewire-audio's ALSA
+# devices), PulseAudio clients, WebP wallpapers, Bluetooth, the Notification
+# portal, emoji, user directories, power profiles, NetworkManager's agent.
 for package in pipewire-audio pipewire-pulse qt6-imageformats bluez xdg-desktop-portal-gtk \
   noto-fonts-emoji xdg-user-dirs power-profiles-daemon network-manager-applet plasma-nm alacritty; do
   check "Arch installs $package" 'grep -qx "$package" <<<"$arch_list"'
@@ -356,10 +344,9 @@ while IFS='|' read -r _ archive _ _ sum; do
 done <<<"$font_entries"
 
 # ---- Arch: what installed packages provide already ---------------------------------
-# pacman -S --needed compares names only: a quickshell-git from the AUR made
-# pacman ask "Remove quickshell-git?", and the default answer ended the run.
-# Only the names `pacman -T` reports unsatisfied are installed; the stand-in
-# answers -T from STUB_MISSING and -Qq from STUB_OWNER (DEPENDENCY=OWNER).
+# pacman -S --needed compares names only, so an AUR quickshell-git would be
+# offered for removal. Only names `pacman -T` reports unsatisfied are
+# installed; the stand-in answers -T from STUB_MISSING and -Qq from STUB_OWNER.
 provides_bin=$(mktemp -d)
 trap 'rm -rf -- "$os_release" "$stub_bin" "$pacman_bin" "$xdg" "$fontless_bin" "$provides_bin"' EXIT
 cat > "$provides_bin/pacman" <<'P'
@@ -404,9 +391,8 @@ check "and installed where nothing provides a PulseAudio server (status $provide
 out=$(provided "" "" alacritty quickshell) && provided_status=0 || provided_status=$?
 check "a list that is all installed installs nothing (status $provided_status: $out)" \
   '[[ $provided_status -eq 0 && $out != *RUN* && $out == *"every package on the list is installed already"* ]]'
-# A dry run where there is no pacman to ask (a preview on another system):
-# a missing command exits 127 as well, the status of "some are missing", but
-# names none, and the whole list read as installed already.
+# No pacman to ask (a preview on another system): the missing command exits
+# 127 like "some are missing" but names none, which must not read as all installed.
 nopacman_bin="$provides_bin/nopacman"
 mkdir -p "$nopacman_bin"
 ln -s "$(command -v grep)" "$nopacman_bin/grep"

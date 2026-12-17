@@ -15,9 +15,8 @@ ShellRoot {
              "centred on the notch, below it")
         T.eq(O.under(notch, 202, 1920, 16, 8).x, 859, "a box as wide as the notch lines up with it")
         T.eq(O.under(null, 400, 1920, 16, 8), null, "with no notch there is nothing to sit under")
-        // The failure that put the volume bar in the top left corner: a screen
-        // whose width is not known yet answered with the left-hand margin
-        // instead of refusing, and the surface went there.
+        // A screen whose width is not known yet refuses, instead of answering with
+        // the left-hand margin.
         T.eq(O.under(notch, 400, 0, 16, 8), null, "nor before the screen's width is known")
         T.eq(O.under(notch, 0, 1920, 16, 8), null, "nor for a box with no width")
 

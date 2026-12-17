@@ -24,8 +24,7 @@ def expect(relative, source, found, message):
         failures.append(f"{message}: expected {found}, got {actual}")
 
 
-# What the rule is for: on a light panel the raw teal was 1.3:1, the switch
-# beside it 3.9:1.
+# What the rule is for: the raw accent is ~1.3:1 on a light panel.
 expect("shell/components/PanelHeader.qml", "color: root.iconActive ? Colors.accent : Colors.surface2\n", [1],
        "a header tile in the raw accent")
 expect("shell/x/Y.qml", "a: 1\ncolor: down ? Colors.accentPressed : Colors.accent\n", [2], "the line number")

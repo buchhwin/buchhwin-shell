@@ -7,10 +7,7 @@ import "../../services/calendar/CalendarLogic.js" as C
 
 // When the wall clock counts as jumped (WallClock.qml re-arms every
 // SystemClock then), at a detector's step and at the shared minute's tick,
-// and when the calendar's day has changed under it. The
-// re-arming itself was checked with a clock shim (CLOCK_REALTIME moved by
-// 9 h, the monotonic clock untouched, as a resume leaves them): both an hour
-// and a minute clock showed the new time within one detector step.
+// and when the calendar's day has changed under it.
 ShellRoot {
     property int jumps: 0
     property bool tickInToggle: false
@@ -33,8 +30,8 @@ ShellRoot {
         T.ok(!W.jumped(t, t + 5000 + 4000, 5000), "the 5-s step: 4 s late is no jump")
         T.ok(W.jumped(t, t + 5000 + 6000, 5000), "a suspend of a few seconds is one")
 
-        // The shared minute's own ticks (round 23): a minute apart at most,
-        // the first after a start or a re-arm sooner.
+        // The shared minute's own ticks: a minute apart at most, the first after a
+        // start or a re-arm sooner.
         T.ok(!W.tickJumped(t, t + minute, minute), "a tick on the minute: no jump")
         T.ok(!W.tickJumped(t, t + 7000, minute), "the first tick after a start, 7 s in: no jump")
         T.ok(!W.tickJumped(t, t + 200, minute), "nor the re-armed clock's tick right after a kick")
@@ -58,10 +55,9 @@ ShellRoot {
         LockStateService.locked = false
         T.eq(WallClock.minute.getTime(), WallClock.now.getTime(), "unlocked: the minute catches up at once")
 
-        // One kick is one jump (round 23). A minute clock re-armed on a
-        // minute it has not shown yet ticks inside the kick's toggle; the
-        // stand-in below ticks there as it would, with the last tick an hour
-        // back. That tick must not read the stale time as a jump of its own.
+        // One kick is one jump. A minute clock re-armed on a minute it has not shown
+        // yet ticks inside the kick's toggle (the stand-in does, with the last tick an
+        // hour back); that tick must not read the stale time as a jump of its own.
         jumps = 0
         WallClock.lastWall = Date.now() - 3600000
         tickInToggle = true

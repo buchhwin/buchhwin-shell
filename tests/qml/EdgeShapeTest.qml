@@ -35,9 +35,8 @@ ShellRoot {
         T.eq(E.fit(100, 300, 10, 7, 14, 1000), { ear: 5, radius: 5 }, "nor than half its depth")
         T.eq(E.fit(0, 1000, 64, 7, 14, 1000).ear, 0, "along the whole edge: no ears")
 
-        // The notch's tab on a side (round 25): `round` lets the far corners
-        // take the whole depth but the ear - a half-round tab - where the
-        // dock's stay at half the depth.
+        // The notch's tab on a side: `round` lets the far corners take the whole
+        // depth but the ear (a half-round tab), where the dock's stay at half the depth.
         T.eq([E.fit(200, 248, 19, 7, 19, 900).radius, E.fit(200, 248, 19, 7, 19, 900, true).radius], [9.5, 12],
              "round: the corners take the depth less the ear")
         T.eq(E.fit(200, 210, 19, 7, 19, 900, true).radius, 5, "and never more than half the length")

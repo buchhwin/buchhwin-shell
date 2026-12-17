@@ -4,8 +4,7 @@ import qs.services
 import "Harness.js" as T
 
 // Settings > About's reading (SystemInfoService): its lines parsed, and read
-// once per session - the page is built again on every visit, and each visit
-// used to start a shell and some fifteen processes of its own.
+// once per session, not on every visit of the page.
 ShellRoot {
     id: root
     property int waits: 0

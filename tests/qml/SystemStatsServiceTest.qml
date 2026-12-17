@@ -3,12 +3,11 @@ import QtQuick
 import qs.services
 import "Harness.js" as T
 
-// SystemStatsService itself: a sample's figures come out of the read that the
-// sample started, not the one before it. The service reads /proc/stat,
-// meminfo and loadavg once when it is created, so the CPU times are known
-// before anything tracks; one `sample()` then has to move them on. A
-// `reload()` followed by `text()` in the same tick never did - it handed
-// back the previous read, and every meter ran one tick behind.
+// SystemStatsService: a sample's figures come out of the read that sample
+// started, not the one before. The service reads /proc/stat, meminfo and
+// loadavg once when created, so CPU times are known before anything tracks;
+// one `sample()` then moves them on (a `reload()` then `text()` in the same
+// tick would hand back the previous read).
 ShellRoot {
     id: root
     property int waits: 0

@@ -7,9 +7,8 @@ import "Harness.js" as T
 
 // The Join button and CalendarService's side of it, in the runner's sandbox:
 // when the button shows and how it looks, and that a Join outside the real
-// session starts nothing (a link handed to a browser from a test would reach
-// the user's real one) but says what it would have opened. Calendars from a
-// link stay a preview here too. Invented links.
+// session starts nothing (a test must not reach the real browser) but says
+// what it would have opened. Calendars from a link stay a preview. Invented links.
 ShellRoot {
     id: root
     property int waits: 0
@@ -75,9 +74,8 @@ ShellRoot {
         T.eq(CalendarService.join(lunch), false, "no link, nothing to join")
         T.eq(CalendarService.nextJoin(at(9, 58)), null, "no events in the sandbox, none to join")
 
-        // The dashboard's list builds a Join button only in a meeting's row:
-        // a hidden one in every row was some twenty objects each at every
-        // start. Tomorrow's events, so the meeting has not ended.
+        // The dashboard's list builds a Join button only in a meeting's row, not a
+        // hidden one in every row. Tomorrow's events, so the meeting has not ended.
         const tomorrow = new Date()
         tomorrow.setDate(tomorrow.getDate() + 1)
         const on = (hours, minutes) => new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), hours, minutes || 0)

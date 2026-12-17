@@ -5,13 +5,11 @@ import qs.shell.widgets
 import "Harness.js" as T
 
 // The notch stays mapped under a fullscreen window and hides its content
-// instead (Notch.qml, `active`; the pill bar did the same until round 26): unmapping
-// destroyed the window and its GL context on every fullscreen toggle. Under
-// the hidden content every item's `visible` reads false, so nothing that
-// sizes the strip or a pill may be measured from it - the notch's collapsed
-// width and a pill's width spring would follow the hidden surface down and
-// spring back on its return. Positioners and layouts go by the explicit flag;
-// ClockWidget read its lines' `visible` and has its own conditions now.
+// instead (Notch.qml, `active`): unmapping destroys the window and its GL
+// context on every toggle. Under hidden content every item's `visible` reads
+// false, so nothing that sizes the strip or a pill may be measured from it,
+// or widths would spring down and back. Positioners and layouts go by the
+// explicit flag; ClockWidget has its own conditions.
 ShellRoot {
     id: root
     property var before: ({})

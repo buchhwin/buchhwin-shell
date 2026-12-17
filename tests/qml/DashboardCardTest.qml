@@ -6,11 +6,10 @@ import qs.shell.components
 import "Harness.js" as T
 import "../../services/dashboard/DashboardLogic.js" as D
 
-// The month card against the cell it is given. A month is six weeks, always
-// (CalendarMonth draws 42 days), and at the four rows Default ships it in the
-// sixth week was cut off below the card's edge - 30 November 2026 was not on
-// the dashboard in November. The card is built here the way DashboardPanel
-// builds it, and measured, so the minimum follows the grid if either changes.
+// The month card against the cell it is given. A month is always six weeks
+// (CalendarMonth draws 42 days), so the sixth must fit in the card. The card
+// is built as DashboardPanel builds it and measured, so the minimum follows
+// the grid if either changes.
 ShellRoot {
     id: root
 

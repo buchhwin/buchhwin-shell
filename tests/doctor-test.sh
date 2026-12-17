@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# scripts/doctor.sh on a PATH of stand-ins: which commands it looks for on
-# which distribution, which hints it gives, what fails the run and what only
-# says so - and that it never names another system's commands (an Arch
-# derivative was told to install dnf5). The system bus is a stand-in busctl;
-# the QML modules are a tree in the sandbox (BUCHHWIN_QT6_DIR).
+# scripts/doctor.sh on a PATH of stand-ins: which commands it looks for per
+# distribution, its hints, what fails the run and what only says so, and that
+# it never names another system's commands. busctl is a stand-in; the QML
+# modules are a sandbox tree (BUCHHWIN_QT6_DIR).
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-doctortest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
@@ -94,10 +93,9 @@ check 'Arch looks for checkupdates, not dnf5' 'has "ok       checkupdates" && ! 
 check 'the services on the bus are found' 'has "ok       power profiles D-Bus service" && has "ok       NetworkManager" && has "ok       BlueZ"'
 check 'Arch has no Akonadi Python bindings to miss' 'has "note     Akonadi Python bindings are not packaged for arch" && ! has "missing  Akonadi"'
 
-# Quickshell built for another Qt than the one installed (01.12.: Qt 6.12.1
-# over a 6.12.0 build): a warning with the rebuild, and the run passes. The
-# stand-in carries the version string as the binary does; the installed Qt
-# is the core library's file name.
+# Quickshell built for another Qt than the installed one: a warning with the
+# rebuild, and the run passes. The stand-in carries the version string as the
+# binary does; the installed Qt is the core library's file name.
 printf '#!/bin/sh\nexit 0\n\0006.12.0\000' > "$bin/quickshell"; chmod +x "$bin/quickshell"
 mkdir -p "$sandbox/qtlib"
 : > "$sandbox/qtlib/libQt6Core.so.6.12.1"; : > "$sandbox/qtlib/libQt6Core.so.6.12.0"
@@ -187,8 +185,8 @@ check 'a missing alacritty fails the run' '[[ $rc -ne 0 ]] && has "missing  alac
 stub alacritty
 rm -r "$qt6/qml/org/kde/akonadi"
 doctor arch
-# The calendar's modules cost the calendar alone since the backend is a
-# file loaded on demand (round 24): said, and the run passes.
+# The calendar's modules cost only the calendar (its backend loads on demand):
+# said, and the run passes.
 check 'a missing calendar QML module is said and does not fail the run' \
   '[[ $rc -eq 0 ]] && has "missing  Akonadi QML module org.kde.akonadi (no calendar events without it; sudo pacman -S merkuro)"'
 mkdir -p "$qt6/qml/org/kde/akonadi"

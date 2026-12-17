@@ -5,9 +5,9 @@ import qs.services
 import "Harness.js" as T
 
 // NotificationService's own notices (postNotice: what came while it was
-// quiet, IPC `notifications notice`), beside the server's popups. Under
-// the lock screen's shell id, so no notification server runs (pitfall 82):
-// a notice needs none, and the queue is the service's own.
+// quiet, IPC `notifications notice`), beside the server's popups. Under the
+// lock screen's shell id, so no notification server runs: a notice needs
+// none, and the queue is the service's own.
 ShellRoot {
     id: root
     property int tries: 0

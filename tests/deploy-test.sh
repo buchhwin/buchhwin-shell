@@ -2,11 +2,9 @@
 set -euo pipefail
 
 # scripts/deploy.sh against a throwaway clone and a fake HOME: --init creates
-# the stable worktree and points the session links at it, a deploy
-# fast-forwards and restarts the shell only for shell files, --rollback returns
-# to the previous commit, and dirty or diverged states are refused. systemctl,
-# hyprctl, quickshell and everything the shell's start reaches are stubs, so
-# nothing reaches the real session.
+# the stable worktree and links, a deploy fast-forwards and restarts the shell
+# only for shell files, --rollback returns to the previous commit, dirty or
+# diverged states are refused. Everything that reaches the session is stubbed.
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 # reload-shell.sh starts the (stub) shell detached; give it a moment to finish.
@@ -16,15 +14,11 @@ trap cleanup EXIT
 fail() { printf 'deploy-test: %s\n' "$*" >&2; exit 1; }
 
 mkdir -p "$work/home"
-# Every tool that would reach the host's session is a stand-in that records
-# its call. reload-shell.sh starts the clone's real start-shell.sh, and that
-# would otherwise run in a scope of the real user manager (systemd-run,
-# setsid), end a real kded6 holding the tray (busctl) and reap real helpers
-# of the user's on its way out (pgrep, pkill) - the header's promise did not
-# hold for those (16.10.). systemd-run and setsid run what they are given in
-# place; `quickshell list` names an instance once one was started and until
-# a `kill`, so a reload returns after one start; systemctl knows no unit as
-# running; pgrep finds nothing.
+# Every tool that would reach the host's session records its call instead
+# (the clone's real start-shell.sh would use the real user manager, kded6 and
+# helpers). systemd-run and setsid run in place; `quickshell list` names an
+# instance from a start until a `kill`; systemctl knows no unit as running;
+# pgrep finds nothing.
 mkdir -p "$work/bin"
 for tool in busctl pkill notify-send; do
   printf '#!/bin/sh\necho "%s $*" >> "%s/calls.log"\n' "$tool" "$work" > "$work/bin/$tool"
@@ -104,19 +98,16 @@ git clone --quiet --no-hardlinks "$project_dir" "$dev"
 git -C "$dev" checkout --quiet -B main HEAD
 git -C "$dev" config user.email test@example.invalid
 git -C "$dev" config user.name test
-# The clone's own copy of the script under test (with the working tree version)
-# and of what they source: reload-shell.sh and stop-shell.sh call guards from
-# nested-guard.sh, and with the committed one a new guard was "command not
-# found", which an `if` reads as false - the reload went ahead unguarded.
+# The clone gets the working tree's script under test and what it sources
+# (nested-guard.sh): with the committed one a new guard would be "command not
+# found", which an `if` reads as false.
 cp "$project_dir/scripts/deploy.sh" "$project_dir/scripts/reload-shell.sh" \
   "$project_dir/scripts/stop-shell.sh" "$project_dir/scripts/start-shell.sh" \
   "$project_dir/scripts/nested-session.sh" "$dev/scripts/"
 mkdir -p "$dev/scripts/lib" && cp "$project_dir/scripts/lib/reload.sh" "$project_dir/scripts/lib/app-env.sh" \
   "$project_dir/scripts/lib/nested-guard.sh" "$project_dir/scripts/lib/quickshell-dirs.sh" "$dev/scripts/lib/"
-# The suite a deploy runs first is a stand-in in the clone: it records how it
-# was called and passes or fails as $STUB_TEST_STATUS says (fails unless
-# told). Every deploy below without --no-test reaches it; the real suite never
-# runs inside its own test.
+# The suite a deploy runs first is a stand-in: it records its call and passes
+# or fails as $STUB_TEST_STATUS says. The real suite never runs inside its own test.
 cat > "$dev/scripts/test.sh" <<EOF
 #!/bin/sh
 echo "\$* FRESH=\${BUCHHWIN_NESTED_FRESH-} DIR=\${BUCHHWIN_NESTED_DIR-}" >> "$work/suite.log"
@@ -146,10 +137,8 @@ deploy --no-test >/dev/null
 grep -q 'quickshell kill' "$work/calls.log" && fail "docs deploy restarted the shell"
 grep -q 'hyprctl reload' "$work/calls.log" && fail "docs deploy reloaded Hyprland"
 
-# A deploy that changed no file at all restarts nothing. An empty diff is one
-# empty line to a here-string, and `grep -v` matched it against nothing and
-# succeeded - so this said "Restarted the shell." for a commit that touched
-# nothing, using the very predicate that keeps a docs-only deploy quiet.
+# A deploy that changed no file restarts nothing (an empty diff is one empty
+# line to a here-string, which `grep -v` matches).
 git -C "$dev" commit --quiet --allow-empty -m "chore: nothing at all"
 : > "$work/calls.log"
 deploy --no-test >/dev/null
@@ -173,8 +162,7 @@ grep -q '^busctl --user --auto-start=no list' "$work/calls.log" || fail "start-s
 deployed=$(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD)
 
 # What the running shell never reads restarts nothing: the page's files, the
-# terminals' zsh completion. A unit change reloads the user
-# manager instead (the shell never loads the units).
+# zsh completion. A unit change reloads the user manager instead.
 mkdir -p "$dev/.github" "$dev/shell-completion" "$dev/systemd"
 echo "x" >> "$dev/.github/note.txt"; echo "# x" >> "$dev/shell-completion/_buchhwin"; echo "x" >> "$dev/LICENSE"
 git -C "$dev" add -A && git -C "$dev" commit --quiet -m "chore: page and terminal files"
@@ -182,15 +170,14 @@ git -C "$dev" add -A && git -C "$dev" commit --quiet -m "chore: page and termina
 out=$(deploy --no-test)
 grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of .github/, shell-completion/ and LICENSE restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
-# Nor do the development tools under scripts/ (round 22): a deploy of only
-# smoke-session.sh restarted the shell. A helper the shell starts still does.
+# Nor do the development tools under scripts/; a helper the shell starts does.
 echo "# x" >> "$dev/scripts/smoke-session.sh"; echo "# x" >> "$dev/scripts/lib/checks.py"
 git -C "$dev" commit --quiet -am "chore: development tools"
 : > "$work/calls.log"
 out=$(deploy --no-test)
 grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of smoke-session.sh and checks.py restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
-# Nor do the session's files (round 23): they run at login or per call.
+# Nor do the session's files: they run at login or per call.
 echo "# x" >> "$dev/session/buchhwin-shell-session"; echo "# x" >> "$dev/session/bin/xdg-open"
 git -C "$dev" commit --quiet -am "chore: session files"
 : > "$work/calls.log"
@@ -243,11 +230,10 @@ rm -f "$dev/shell/NotAdded.qml"
 deploy --no-test --no-reload >/dev/null || fail "an ignored file alone does not refuse the deploy"
 rm -f "$dev/scratch.log"
 
-# The suite before the deploy, which every deploy above skipped: it runs with
-# --session from a fresh sandbox of the deploy's own (BUCHHWIN_NESTED_FRESH,
-# BUCHHWIN_NESTED_DIR), a failure keeps stable where it is, a second Hyprland
-# instance refuses before the suite starts, and so does a commit that is not
-# the checked-out one (the suite tests the working tree).
+# The suite before the deploy: it runs with --session in a fresh sandbox
+# (BUCHHWIN_NESTED_FRESH, BUCHHWIN_NESTED_DIR); a failure keeps stable where it
+# is, and a second Hyprland instance or a commit other than the checked-out one
+# is refused before the suite starts.
 echo "docs" >> "$dev/README.md"
 git -C "$dev" commit --quiet -am "docs: a change the suite passes"
 : > "$work/suite.log"
@@ -304,18 +290,16 @@ env -u HYPRLAND_INSTANCE_SIGNATURE "$BUCHHWIN_STABLE_DIR/scripts/reload-shell.sh
 grep -q 'no Hyprland session here' "$work/err.log" || fail "and say why ($(cat "$work/err.log"))"
 grep -q '^quickshell ' "$work/calls.log" && fail "reload-shell.sh without a session touched the shell"
 
-# The deploy's nested sandbox starts empty (BUCHHWIN_NESTED_FRESH, which
-# deploy.sh passes to the suite): settings.json and layout.json of the last
-# run are gone, a seeded settings.json keeps it from being a first start, and
-# without the flag the sandbox is kept (pitfall 92).
-# Driven against the stand-in compositor above - nothing nested starts.
+# The deploy's nested sandbox starts empty (BUCHHWIN_NESTED_FRESH): the last
+# run's settings.json and layout.json go, a seeded settings.json avoids a first
+# start, and without the flag the sandbox is kept. Driven against the stand-in
+# compositor - nothing nested starts.
 nested() { env BUCHHWIN_NESTED_DIR="$work/nested" WAYLAND_DISPLAY=wayland-parent-stub "$@"; }
 seeded='{ "configVersion": 1 }'
 lines=$(nested BUCHHWIN_NESTED_FRESH=1 "$dev/scripts/nested-session.sh" start) || fail "the stand-in nested session did not start"
 [[ $(cat "$work/nested/config/buchhwin-shell/settings.json" 2>/dev/null) == "$seeded" ]] || fail "a first fresh start is not seeded"
-# What it prints is what the testing recipe exports, so all of a nested
-# shell's environment is there: the flag, the sandbox and its XDG dirs, the
-# checkout (pitfall 121). Not the compositor's own marker.
+# It prints a nested shell's whole environment: the flag, the sandbox and its
+# XDG dirs, the checkout. Not the compositor's own marker.
 for line in HYPRLAND_INSTANCE_SIGNATURE=nested-stub WAYLAND_DISPLAY=wayland-nested-stub BUCHHWIN_NESTED=1 \
     "BUCHHWIN_NESTED_DIR=$work/nested" "XDG_CONFIG_HOME=$work/nested/config" "XDG_STATE_HOME=$work/nested/state" \
     "XDG_CACHE_HOME=$work/nested/cache" "BUCHHWIN_SHELL_PATH=$dev"; do
@@ -341,10 +325,9 @@ out=$(nested HYPRLAND_INSTANCE_SIGNATURE=nested-stub "$dev/scripts/deploy.sh" --
 [[ $(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD) == "$deployed" ]] || fail "a deploy from a nested terminal moved stable"
 # shellcheck disable=SC2086
 env $exports "$dev/scripts/deploy.sh" --status >/dev/null 2>&1 || fail "deploy --status with the nested exports failed"
-# A process of the sandbox leaves its Quickshell instance directory in the
-# runtime directory (tmpfs) when the compositor takes it down; the stop
-# removes it, and its link, once the process is gone. The stand-in
-# compositor plays that process here.
+# A sandbox process leaves its Quickshell instance directory in the runtime
+# directory; the stop removes it and its link once the process is gone (the
+# stand-in compositor plays that process).
 stand_in=$(cat "$work/nested/hyprland.pid")
 mkdir -p "$XDG_RUNTIME_DIR/quickshell/by-id/standin1nt" "$XDG_RUNTIME_DIR/quickshell/by-pid"
 : > "$XDG_RUNTIME_DIR/quickshell/by-id/standin1nt/instance.lock"

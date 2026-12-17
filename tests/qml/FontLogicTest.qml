@@ -5,10 +5,10 @@ import qs.theme
 import "Harness.js" as T
 import "../../theme/FontLogic.js" as F
 
-// The interface font as Typography draws it (theme/FontLogic.js, round 24):
-// a family named after a weight is its family at that base weight, so the
-// heavier weights stay real faces; a missing family falls back to Inter, then
-// Inter Variable, never to whatever fontconfig would pick.
+// The interface font as Typography draws it (theme/FontLogic.js): a family
+// named after a weight is its family at that base weight, so heavier weights
+// stay real faces; a missing family falls back to Inter, then Inter Variable,
+// never to whatever fontconfig would pick.
 ShellRoot {
     Component.onCompleted: {
         const arch = F.familySet(["Inter", "Inter Medium", "Inter Display", "Inter Variable", "JetBrains Mono"])

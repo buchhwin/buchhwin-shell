@@ -7,10 +7,9 @@ import "../../services/LayoutLogic.js" as L
 
 // A layout.json that is there but cannot be read is not a fresh layout. Here
 // it is a directory in the file's place, which root cannot read either (a
-// mode-000 file would still be read by a test run as root).
-// LayoutService comes up read-only and says why, takes no edit and writes
-// nothing over what it could not read; once the file can be read, the watch
-// reads it and the layout is the user's to change again.
+// mode-000 file would be read by a test run as root). LayoutService comes up
+// read-only and says why, takes no edit and writes nothing over it; once the
+// file can be read, the watch reads it and the layout is editable again.
 ShellRoot {
     id: root
     property int tries: 0
@@ -58,9 +57,9 @@ ShellRoot {
         }
     }
 
-    // The user puts it right: a file again, written from outside - by an
-    // editor that empties it first. That empty read is no layout to take: the
-    // service stays read-only, and the one-shots write nothing over the fix.
+    // The user puts it right: a file again, written from outside by an editor
+    // that empties it first. That empty read is no layout to take: the service
+    // stays read-only, and the one-shots write nothing over the fix.
     Process {
         id: readable
         command: ["sh", "-c", "rmdir -- \"$1\" && : > \"$1\"", "sh", Paths.configDir + "/layout.json"]

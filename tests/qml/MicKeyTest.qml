@@ -9,8 +9,8 @@ ShellRoot {
     Component.onCompleted: {
         const mic = (name, muted) => ({ name: name, muted: muted })
 
-        // A headset (the default) and the laptop's microphone, which an app
-        // opened: the key used to mute the headset alone.
+        // A headset (the default) and the laptop's microphone, which an app opened:
+        // the key mutes both, not the headset alone.
         let step = M.plan([mic("headset", false), mic("internal", false)], "headset", [])
         T.eq(step, { mute: true, changes: [{ name: "headset", muted: true }, { name: "internal", muted: true }],
                      remember: ["headset", "internal"] }, "both live: both go")

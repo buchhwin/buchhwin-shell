@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# install/install.sh --apply, in a sandbox with a fake HOME and stub commands.
-# The case that matters is the second run: the installer may be started through
-# the very link it installed, and must recognise that rather than backing the
-# link up and replacing it with a link to itself.
+# install/install.sh --apply in a sandbox with a fake HOME and stub commands.
+# The case that matters is the second run: started through the link it
+# installed, it must not back the link up and replace it with a link to itself.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-installtest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
@@ -64,8 +63,6 @@ fi
 check '[[ $(readlink -f -- "$link") == "$checkout" ]]' 'the session link points at the checkout'
 
 # ---- second run: through the link it just installed -----------------------
-# This is the path a user takes, and it used to back the good link up and
-# replace it with a link to itself, leaving no shell at the next login.
 "$link/install/install.sh" --apply > "$sandbox/second.log" 2>&1 \
   || { printf 'FAIL install: second --apply exited non-zero\n'; cat "$sandbox/second.log"; exit 1; }
 
@@ -91,10 +88,8 @@ else
 fi
 
 # ---- XDG_CONFIG_HOME and XDG_DATA_HOME elsewhere ---------------------------
-# systemd, xdg-desktop-portal, zsh and the shell itself read from the XDG
-# directories, so a user who moved them used to get links in ~/.config that
-# nothing ever read. The session link itself stays at ~/.local/share, the name
-# every script and the session entry use.
+# systemd, the portal, zsh and the shell read the XDG directories, so links go
+# there; the session link stays at ~/.local/share, the name every script uses.
 xdghome="$sandbox/xdghome"
 xdgcheckout="$xdghome/.local/share/buchhwin-shell-stable"
 mkdir -p "$xdgcheckout"
@@ -105,8 +100,8 @@ HOME="$xdghome" XDG_CONFIG_HOME="$sandbox/xdg/config" XDG_DATA_HOME="$sandbox/xd
 check '[[ -L "$sandbox/xdg/config/systemd/user/buchhwin-shell-session.target" ]]' 'the systemd target goes under XDG_CONFIG_HOME'
 check '[[ -L "$sandbox/xdg/config/xdg-desktop-portal/buchhwin-shell-portals.conf" ]]' 'the portal configuration too'
 check '[[ ! -e "$sandbox/xdg/config/buchhwin-shell/shell.zsh" ]]' 'and no zsh fragment (the terminal is the account'"'"'s own)'
-# No layout.json: the shell's first start writes the shipped Default. The
-# empty v1 file this wrote was taken for the user's own layout (round 24).
+# No layout.json: the shell's first start writes the shipped Default, and an
+# empty file would be taken for the user's own layout.
 check '[[ -d "$sandbox/xdg/config/buchhwin-shell" && ! -e "$sandbox/xdg/config/buchhwin-shell/layout.json" ]]' \
   'no layout.json is written: the shell'"'"'s first start makes the shipped Default'
 check 'grep -q "install/system-install.sh" "$sandbox/xdg.log"' 'run alone, it names the session entry'"'"'s step'
@@ -116,10 +111,8 @@ check '[[ $(readlink -f -- "$xdghome/.local/share/buchhwin-shell") == "$xdgcheck
 check '[[ -L "$xdghome/.local/bin/buchhwin" ]]' 'and the launchers at ~/.local/bin'
 
 # ---- the session stays on the stable worktree --------------------------------
-# scripts/deploy.sh keeps a worktree on branch `stable` and points the session
-# at it; edits on main reach the desktop only through a deploy. The README's
-# update line or a bootstrap re-run from the development checkout used to
-# relink the session to main's half-edited files.
+# scripts/deploy.sh points the session at a worktree on branch `stable`; an
+# install or bootstrap re-run from the checkout must not relink it to main.
 repohome="$sandbox/repohome"
 dev="$repohome/git/buchhwin-shell"
 stable="$repohome/.local/share/buchhwin-shell-stable"
@@ -169,10 +162,8 @@ unknown=0; in_repohome "$dev/install/install.sh" --aply > /dev/null 2>&1 || unkn
 check '[[ $unknown -eq 2 ]]' 'an unknown option is refused before anything happens'
 
 # ---- no user manager to reload ----------------------------------------------
-# su or sudo -iu from another login, a container: `systemctl --user` cannot
-# reach a manager. The links are all there is to do, and the run goes on - it
-# used to stop at the reload, and the bootstrap with it, before the session
-# entry.
+# su, sudo -iu or a container: `systemctl --user` reaches no manager. The links
+# are all there is to do, and the run goes on to the session entry.
 nomanager_bin="$sandbox/nomanager-bin"
 mkdir -p "$nomanager_bin"
 printf '#!/bin/sh\necho "Failed to connect to user scope bus via local transport" >&2\nexit 1\n' > "$nomanager_bin/systemctl"
@@ -190,9 +181,8 @@ check '[[ -d $nmhome/.config/buchhwin-shell ]]' \
 check 'grep -q "no user manager reachable" "$sandbox/nomanager.log"' 'and says why the targets wait for the next login'
 
 # ---- scripts/install-cursor-macos.sh ------------------------------------------
-# Settings > Appearance runs it in a held terminal, so what it prints is all the
-# user learns. A stand-in curl answers instead of GitHub - nothing reaches the
-# network - and the install stops with a reason either way, never a bare exit.
+# Run in a held terminal, so its output is all the user learns. A stand-in curl
+# answers instead of GitHub, and the install stops with a reason either way.
 cursor_bin="$sandbox/cursor-bin"
 mkdir -p "$cursor_bin"
 printf '#!/bin/sh\n[ -n "${CURL_FAIL:-}" ] && exit 22\nprintf %%s "$CURL_ANSWER"\n' > "$cursor_bin/curl"

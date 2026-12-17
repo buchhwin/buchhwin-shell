@@ -11,8 +11,8 @@ ShellRoot {
         T.eq(U.parse(JSON.stringify({ version: 1, apps: { "kitty": { count: 3, last: now }, "bad\nid": { count: 1, last: now }, "": { count: 1, last: now },
                                                          "zero": { count: 0, last: now } } })),
              { "kitty": { count: 3, last: now } }, "invalid entries dropped")
-        // The Citrix entries here have spaces and a `$` in their ids; the old
-        // letters-and-dots rule dropped their history at every start.
+        // The Citrix entries here have spaces and a `$` in their ids, and keep their
+        // history across starts.
         const citrix = "Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255"
         T.eq(Object.keys(U.parse(U.serialize(U.record({}, citrix, now)))), [citrix], "any desktop id survives a restart")
         T.eq(Object.getPrototypeOf(U.parse("{\"version\":1,\"apps\":{\"__proto__\":{\"count\":1,\"last\":1}}}")), Object.prototype,

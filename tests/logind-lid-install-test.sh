@@ -2,10 +2,8 @@
 set -euo pipefail
 
 # install/logind-lid.sh below a scratch root: it writes the drop-in, says what
-# is there, keeps a drop-in of the same name that is not this project's, and
-# puts it back on remove. The reason the script exists at all is in its own
-# header - a login with the lid shut suspended the session one second after it
-# started, because logind re-reads the lid when a session appears.
+# is there, keeps a same-named drop-in that is not this project's, and puts it
+# back on remove.
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-logindtest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
@@ -30,9 +28,8 @@ check '[[ $("$installer" status --root "$sandbox") == installed:* ]]' 'status sa
 "$installer" install --root "$sandbox" >/dev/null
 check '[[ ! -e $drop.before-buchhwin ]]' 'installing over its own file keeps no backup'
 
-# A drop-in of the same name that somebody else wrote is kept, not lost. This
-# is the case that mattered here: the machine already had one, saying
-# HandleLidSwitch=suspend, and that is what suspended the session at login.
+# A same-named drop-in somebody else wrote (here HandleLidSwitch=suspend) is
+# kept, not lost.
 printf '[Login]\nHandleLidSwitch=suspend\n' > "$drop"
 check '[[ $("$installer" status --root "$sandbox") == foreign:* ]]' 'a foreign drop-in is named as one'
 "$installer" install --root "$sandbox" >/dev/null

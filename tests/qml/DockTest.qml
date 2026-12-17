@@ -232,7 +232,7 @@ ShellRoot {
         T.eq(D.globalRect({ x: 143, y: 40, width: 228, height: 60 }, { x: 4000, y: 0, width: 1920, height: 1200 }, { left: 704 }, 104, "bottom"),
              { x: 4847, y: 1200 - 104 + 40, width: 228, height: 60 }, "a fit surface: its body moved by where the compositor centred it")
 
-        // ---- a fit surface's length (round 22) -------------------------------------------
+        // ---- a fit surface's length -------------------------------------------
         T.eq(D.surfaceLength(500, 0, 1920, 256, false, 0), 512, "first: the need in whole steps")
         T.eq(D.surfaceLength(500, 512, 1920, 256, false, 256), 512, "it fits: kept")
         T.eq(D.surfaceLength(530, 512, 1920, 256, false, 0), 768, "longer at once, while hidden to the step")
@@ -338,8 +338,7 @@ ShellRoot {
         T.eq(D.panelAnchor("bottom", null, 6), {}, "no place: nothing to anchor to")
         T.eq(D.panelAnchor("bottom", { x: 0, y: 0, width: 0, height: 40 }, 6), {}, "nor an empty one")
         T.eq(D.panelAnchor("bottom", button, -3).anchorBottom, 1032, "no negative gap")
-        // The gap off the dock's body, not off the item inside it - the
-        // start menu stood flush on the taskbar.
+        // The gap is measured off the dock's body, not off the item inside it.
         const taskbar = { x: 0, y: 1149, width: 1920, height: 51 }
         const start = { x: 8, y: 1157, width: 60, height: 35 }
         T.eq(D.panelAnchor("bottom", start, 16, taskbar), { anchorX: 38, anchorBottom: 1133, fromDock: true },
@@ -356,11 +355,9 @@ ShellRoot {
              { kind: "pin", enabled: false, reason: "full" }, "the pin row is off while the dock's pins are full")
 
         // ---- the room an "always" dock keeps ---------------------------------------------
-        // The taskbar (margin 0, 40 px icons: 52 across) and the dock (margin
-        // 8, 48 px: 60): Hyprland puts gaps_out between a window and the
-        // reserved room, so the windows end the margin off the body at every
-        // gap - with a fixed 12 they ran 4 px under the taskbar at the
-        // laptop mode's 8 and 12 px at 0.
+        // Hyprland puts gaps_out between a window and the reserved room, so the
+        // reserve ends the margin off the body at every gap (a fixed value would put
+        // windows under the bar at small gaps).
         for (const gap of [12, 8, 0]) {
             T.eq(D.reserveZone(0, 52, gap) + gap, 52, "taskbar, gap " + gap + ": the windows end at its top line")
             T.eq(D.reserveZone(8, 60, gap) + gap - (8 + 60), 8, "dock, gap " + gap + ": its margin above it")

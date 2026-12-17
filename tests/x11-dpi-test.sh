@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# scripts/apply-x11-dpi.sh and the X11 half of scripts/apply-cursor-env.sh,
-# against a stand-in `xrdb` that records what it is given. What is under test
-# is what reaches the X resource database: with "Sharp X11 applications" on,
-# X11 clients are told the screen's real scale through `Xft.dpi`, and off
-# again the key goes without taking the cursor entries with it. A nested
-# session must not touch the host's database at all.
+# scripts/apply-x11-dpi.sh and the X11 half of apply-cursor-env.sh against a
+# recording `xrdb`: with "Sharp X11 applications" on, X11 clients get the real
+# scale through `Xft.dpi`; off, the key goes without the cursor entries. A
+# nested session must not touch the host's database.
 set -uo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." || exit 1
 SB=$(mktemp -d); trap 'rm -rf -- "$SB"' EXIT
@@ -33,14 +31,10 @@ printf 'gsettings %s\n' "$*" >> "$CALLS"
 if [[ $1 == get && -r $DCONF/$3 ]]; then cat "$DCONF/$3"; fi
 Q
 chmod +x "$SB/bin/"*
-# The sandbox is the whole environment: a nested session's files in the
-# default BUCHHWIN_NESTED_DIR, or a stray BUCHHWIN_NESTED, would turn every
-# ordinary case below into the refusal and read as a pass.
-# The cursor script keeps its last run in the runtime directory, so that is
-# the sandbox's too, with a compositor signature of its own: the live
-# session's would mix the two. A terminal of the live session also carries
-# the X11 scale and pointer size the scripts export; inherited, they read as
-# the scripts' own output.
+# The sandbox is the whole environment: nested files or a stray BUCHHWIN_NESTED
+# would turn every case into the refusal and read as a pass. The cursor
+# script's last-run record and the compositor signature are the sandbox's, and
+# the X11 scale and pointer size a live terminal inherits are cleared.
 mkdir -p "$SB/no-nested" "$SB/run" "$SB/dconf"
 unset BUCHHWIN_NESTED STEAM_FORCE_DESKTOPUI_SCALING XCURSOR_SIZE
 export PATH="$SB/bin:$PATH" DB="$SB/xrdb.db" CALLS="$SB/calls" DISPLAY=:9 XDG_CONFIG_HOME="$SB/config" \
@@ -102,9 +96,8 @@ BUCHHWIN_NESTED=1 bash ./scripts/apply-x11-dpi.sh 144 2>/dev/null
 check '! grep -q "Xft" "$DB"' 'a nested session writes nothing'
 check '[[ ! -e "$XDG_RUNTIME_DIR/buchhwin-shell/steam-scale" ]]' 'not even Steam'"'"'s scale'
 
-# ... and it is recognised by its files, not only by the flag: the testing
-# recipe exports the nested WAYLAND_DISPLAY and never BUCHHWIN_NESTED, and both
-# scripts used to write the host's database and systemd environment from there
+# ... and it is recognised by its files, not only by the flag: the nested
+# exports need not include BUCHHWIN_NESTED
 mkdir -p "$SB/nested"
 printf 'wayland-9\n' > "$SB/nested/wayland-display"
 : > "$CALLS"

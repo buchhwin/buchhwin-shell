@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-# scripts/shell-update.sh against a bare "remote" and a clone that follows it,
-# in a fake HOME with stub systemctl, hyprctl, quickshell, notify-send and
-# everything the shell's start reaches (systemd-run, setsid, busctl, pgrep,
-# pkill), so nothing reaches the real session: a
-# check names the commits the remote has, an apply fast-forwards, re-links and
-# restarts the shell, and a checkout with local changes or local commits is
-# refused - nothing of the user's is ever merged over. A checkout that follows
-# no remote (the development machine) says so, and so does a directory that is
-# no checkout at all. A nested session cannot apply.
+# scripts/shell-update.sh against a bare "remote" and a following clone, in a
+# fake HOME with everything that reaches the session stubbed: a check names
+# the remote's commits, an apply fast-forwards, re-links and restarts the
+# shell, and local changes or commits are refused (nothing is merged over). A
+# checkout without a remote, a non-checkout and a nested session are refused.
 set -uo pipefail
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 work=$(mktemp -d)
@@ -17,15 +13,11 @@ fail=0
 check() { if eval "$1"; then :; else printf 'FAIL shell-update: %s\n' "$2"; fail=1; fi; }
 
 mkdir -p "$work/home"
-# Every tool that would reach the host's session is a stand-in that records
-# its call. reload-shell.sh starts the clone's real start-shell.sh, and that
-# would otherwise run in a scope of the real user manager (systemd-run,
-# setsid), end a real kded6 holding the tray (busctl) and reap real helpers
-# of the user's on its way out (pgrep, pkill) - the header's promise did not
-# hold for those (16.10.). systemd-run and setsid run what they are given in
-# place; `quickshell list` names an instance once one was started and until
-# a `kill`, so a reload returns after one start; systemctl knows no unit as
-# running; pgrep finds nothing.
+# Every tool that would reach the host's session records its call instead
+# (the clone's real start-shell.sh would use the real user manager, kded6 and
+# helpers). systemd-run and setsid run in place; `quickshell list` names an
+# instance from a start until a `kill`; systemctl knows no unit as running;
+# pgrep finds nothing.
 mkdir -p "$work/bin"
 for tool in hyprctl busctl pkill notify-send; do
   printf '#!/bin/sh\necho "%s $*" >> "%s/calls.log"\n' "$tool" "$work" > "$work/bin/$tool"
@@ -85,9 +77,8 @@ gitc() { git -c user.email=test@example.invalid -c user.name=test "$@"; }
 
 # the remote, and a clone the session runs from
 gitc clone --quiet --bare --no-hardlinks "$project_dir" "$work/remote.git"
-# The remote's main is the commit under test, whichever branch the checkout is
-# on: a worktree on another branch, with main moved on meanwhile, otherwise
-# starts the clone behind its own remote and every push below is rejected.
+# The remote's main is the commit under test whichever branch is checked out;
+# otherwise the clone starts behind its remote and every push is rejected.
 gitc -C "$work/remote.git" update-ref refs/heads/main "$(git -C "$project_dir" rev-parse HEAD)"
 gitc -C "$work/remote.git" symbolic-ref HEAD refs/heads/main
 gitc clone --quiet "$work/remote.git" "$work/home/.local/share/buchhwin-shell-src"
@@ -197,9 +188,8 @@ out=$(BUCHHWIN_DISTRO=arch update apply 2>&1)
 check '! grep -q "^pacman\|new package\|changed:" "$work/calls.log"' "a shell-only update names nothing else ($(grep -A2 "^notify-send" "$work/calls.log" | tr '\n' '|'))"
 rm -f "$work/bin/pacman"
 
-# an apply with no Hyprland session (a timer that fired while the user is in
-# Plasma, with the signature the user manager kept from the last login):
-# updated, the shell neither stopped nor started, and said
+# an apply with no Hyprland session (a timer firing while in Plasma, with a
+# stale signature): updated, the shell neither stopped nor started, and said
 echo "// later" >> "$other/shell.qml"; gitc -C "$other" commit --quiet -am "feat: a later shell change"
 gitc -C "$other" push --quiet origin HEAD:main
 : > "$work/calls.log"
