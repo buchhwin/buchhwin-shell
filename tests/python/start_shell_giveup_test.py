@@ -65,7 +65,6 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-giveup.") as base:
     write(cfg / "scripts" / "session-action.sh", "#!/bin/sh\nexit 0\n", 0o755)
     sockets = [unix_socket(run_dir / "hypr" / "sig-test" / ".socket.sock"), unix_socket(run_dir / "wayland-giveup")]
     write(run_dir / "hypr" / "sig-test" / "hyprland.lock", "1\nwayland-giveup\n")
-    write(config_home / "buchhwin-shell" / "shortcut-keys.txt", "SUPER + B = SUPER + W\nSUPER + CTRL + R = SUPER + ALT + R\n")
     settings = config_home / "buchhwin-shell" / "settings.json"
     write(settings, json.dumps({"power": {"lockBeforeSleep": True, "battery": {"lockMinutes": 5},
                                           "ac": {"lockMinutes": 0}}}))
@@ -125,8 +124,8 @@ exec -a swayidle bash -c 'sleep 30 & trap "kill $!; exit 0" TERM; wait' "$@"
         check(read(count).strip() == "6", "gives up after five restarts (got %s runs)" % read(count).strip())
         check(status == 139, "and ends with the crash's status (got %d)" % status)
         notices = [line for line in read(hyprctl_log).splitlines() if line.startswith("notify ")]
-        check(notices == ["notify 0 1800000 0 buchhwin-shell stopped after 5 crashes in a minute - Super+Alt+R starts it again"],
-              "the compositor shows the notice, with the key Settings > Shortcuts moved it to (%s)" % notices)
+        check(notices == ["notify 0 1800000 0 buchhwin-shell stopped after 5 crashes in a minute - Super+Ctrl+R starts it again"],
+              "the compositor shows the notice, with the key that starts the shell (%s)" % notices)
         lock = "'%s/scripts/session-action.sh' lock" % cfg
         check(read(swayidle_log).strip() == "-w before-sleep %s timeout 300 %s" % (lock, lock),
               "the fallback locks before sleep and after the shorter lock timeout (%s)" % read(swayidle_log).strip())
@@ -171,15 +170,6 @@ exec -a swayidle bash -c 'sleep 30 & trap "kill $!; exit 0" TERM; wait' "$@"
         swayidle_log.write_text("")
         start(CRASH="1")
         check(read(swayidle_log).strip() == "-w before-sleep %s" % lock, "lock before sleep only (%s)" % read(swayidle_log).strip())
-        pid = int(read(fallback).strip() or 0)
-        if pid:
-            started.append(pid)
-        # The default key when none was moved.
-        (config_home / "buchhwin-shell" / "shortcut-keys.txt").unlink()
-        hyprctl_log.write_text("")
-        start()
-        start(CRASH="1")
-        check("Super+Ctrl+R starts it again" in read(hyprctl_log), "the default key otherwise (%s)" % read(hyprctl_log))
         pid = int(read(fallback).strip() or 0)
         if pid:
             started.append(pid)

@@ -1,21 +1,14 @@
 .pragma library
 .import "ShellShortcuts.js" as Shell
-.import "../launcher/LaunchLogic.js" as Launch
-.import "../hypr/HyprCommands.js" as Hypr
 
-// Settings > Shortcuts: readable rows from `hyprctl -j binds` and the user's
-// own shortcuts in ~/.config/buchhwin-shell/shortcuts.json. Legacy configs
-// report the dispatcher and argument, which are turned into titles here; the
-// Lua config reports `__lua` with a reference number instead, so
-// hypr/hyprland.lua gives every bind a `description` with the same titles.
-// Custom shortcuts are bound with the description "Custom: …", which is how
-// the shell recognises its own binds. Unit tested (tests/qml/ShortcutTest.qml).
-
-var customPrefix = "Custom: "
+// Settings > Shortcuts and the Super+F1 sheet: readable rows from
+// `hyprctl -j binds`. Legacy configs report the dispatcher and argument,
+// which are turned into titles here; the Lua config reports `__lua` with a
+// reference number instead, so hypr/hyprland.lua gives every bind a
+// `description` with the same titles. Unit tested (tests/qml/ShortcutTest.qml).
 
 var groups = [
     { id: "apps", title: "Apps" },
-    { id: "custom", title: "Custom" },
     { id: "panels", title: "Shell panels" },
     { id: "windows", title: "Windows" },
     { id: "workspaces", title: "Workspaces" },
@@ -105,10 +98,6 @@ function modmask(mods) {
     return modifiers.filter(item => (mods || []).indexOf(item.name) >= 0).reduce((mask, item) => mask | item.bit, 0)
 }
 
-function modNames(mask) {
-    return modifiers.filter(item => (mask & item.bit) !== 0).map(item => item.name)
-}
-
 function keyLabel(key) {
     const text = String(key || "")
     const known = keyLabels[text.toLowerCase()]
@@ -125,15 +114,6 @@ function modLabels(mask) {
 
 function keyParts(mask, key) {
     return modLabels(mask).concat([keyLabel(key)])
-}
-
-function comboText(mask, key) {
-    return keyParts(mask, key).join("+")
-}
-
-// Same combination as Hyprland compares it (keys are case-insensitive).
-function sameCombo(bind, mask, key) {
-    return bind.modmask === mask && String(bind.key).toLowerCase() === String(key).toLowerCase()
 }
 
 function parseBinds(text) {
@@ -230,7 +210,6 @@ function describe(bind) {
     const arg = String(bind.arg || "")
     if (bind.has_description && bind.description) {
         const text = String(bind.description)
-        if (text.indexOf(customPrefix) === 0) return titleOf(text.slice(customPrefix.length), "custom")
         const workspace = /^(Go to|Move window to) workspace \d+$/.test(text)
         return titleOf(text, workspace ? "workspaces" : /^Move (focus|window) (left|right|up|down)$/.test(text) ? "windows" : undefined)
     }
@@ -275,8 +254,6 @@ function bindKey(bind) {
     return known || ""
 }
 
-// Rows for the overview; custom shortcuts from the store take their titles
-// from `labelFor(entry)` (app name or command).
 // A release bind on the combo of a press bind is the other half of one
 // gesture (the notch's drag: SUPER+ALT+left drag starts it, letting go drops
 // it, round 25): one row, the press's.
@@ -289,12 +266,11 @@ function halfOfGesture(bind, binds) {
         && !other.submap && Number(other.modmask) === Number(bind.modmask) && bindKey(other) === bindKey(bind))
 }
 
-function rows(binds, custom, labelFor) {
+function rows(binds) {
     return (binds || []).filter(bind => !bind.submap && !halfOfGesture(bind, binds)).map(bind => {
         const mask = Number(bind.modmask) || 0
         const key = bindKey(bind)
-        const entry = (custom || []).find(item => sameCombo(bind, modmask(item.mods), item.key))
-        const info = entry ? titleOf(labelFor ? labelFor(entry) : entryLabel(entry), "custom") : describe(bind)
+        const info = describe(bind)
         // Alt_L with the Alt modifier (the switcher's release bind) reads "Release Alt".
         let keys = keyParts(mask, key)
         if (keys.length > 1 && keys.indexOf(keys[keys.length - 1]) < keys.length - 1) keys = keys.slice(0, -1)
@@ -302,9 +278,8 @@ function rows(binds, custom, labelFor) {
         return {
             modmask: mask, key: key, keys: keys, combo: keys.join("+"),
             title: info.title, group: info.group, raw: info.raw === true,
-            // What the search matches besides the title: a Lua bind cannot
-            // say what it runs, so a custom one offers its app id or command.
-            command: bind.dispatcher === "exec" ? String(bind.arg || "") : entry ? entryLabel(entry) : ""
+            // What the search matches besides the title.
+            command: bind.dispatcher === "exec" ? String(bind.arg || "") : ""
         }
     })
 }
@@ -419,253 +394,8 @@ function columnise(list, count) {
         .map(entry => entry.group))
 }
 
-// Custom shortcuts ------------------------------------------------------------
-
-function validKey(key) {
-    return /^[A-Za-z0-9_]+$/.test(String(key || ""))
-}
-
-// Keys that make sense without a modifier (anything else would stop typing).
-function standaloneKey(key) {
-    return /^(F([1-9]|1\d|2[0-4])|XF86\w+|Print|Pause|Menu|Insert|Scroll_Lock)$/i.test(String(key))
-}
-
-function comboError(mods, key) {
-    if (!validKey(key)) return "Press a key combination"
-    if (!(mods || []).length && !standaloneKey(key)) return "Add Super, Ctrl or Alt to this key"
-    if ((mods || []).length === 1 && mods[0] === "SHIFT" && !standaloneKey(key)) return "Add Super, Ctrl or Alt to this key"
-    return ""
-}
-
-function commandError(command) {
-    const text = String(command || "").trim()
-    if (!text.length) return "Enter a command"
-    if (/[\x00-\x1f]/.test(text)) return "Commands must be on one line"
-    if (text.indexOf(";") >= 0) return "Use && instead of ; or put the commands in a script"
-    if (text.length > 400) return "The command is too long"
-    return ""
-}
-
-// A desktop id as a bind can carry it. The command line quotes it
-// (shellWord), so a space or a `$` is fine: the three Citrix entries here are
-// "Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255" and the like, and
-// were refused. Not a control character or `;` (a bind line holds
-// neither), not a `/` (no desktop id has one) and no `-` first
-// (launch-app.sh would take the id for one of its options).
-function validAppId(id) {
-    return typeof id === "string" && /^[^\x00-\x1f\x7f;\/-][^\x00-\x1f\x7f;\/]{0,254}$/.test(id)
-}
-
-// { mods, key, app } or { mods, key, command }. A shell action
-// ({ mods, key, shell }, a key of the removed start menu) is read as nothing.
-function normalizeEntry(item) {
-    if (!item || typeof item !== "object" || !Array.isArray(item.mods)) return null
-    const mods = modifiers.map(mod => mod.name).filter(name => item.mods.map(mod => String(mod).toUpperCase()).indexOf(name) >= 0)
-    if (item.mods.length !== mods.length || comboError(mods, item.key)) return null
-    const key = String(item.key)
-    if (typeof item.app === "string" && validAppId(item.app)) return { mods: mods, key: key, app: item.app }
-    if (typeof item.command === "string" && !commandError(item.command)) return { mods: mods, key: key, command: item.command.trim() }
-    return null
-}
-
-function parseStore(text) {
-    let data = null
-    try { data = JSON.parse(text) } catch (error) { return [] }
-    const list = data && Array.isArray(data.custom) ? data.custom : []
-    const result = []
-    for (const item of list) {
-        const entry = normalizeEntry(item)
-        if (entry && !result.some(other => sameCombo({ modmask: modmask(other.mods), key: other.key }, modmask(entry.mods), entry.key)))
-            result.push(entry)
-    }
-    return result
-}
-
-function serializeStore(list) {
-    return JSON.stringify({ configVersion: 1, custom: list }, null, 2) + "\n"
-}
-
-// Whether a read of shortcuts.json is news. Before the first read every
-// answer is; after it, not an empty read (the file caught while it is being
-// replaced) and not the text this shell wrote last, which the watch reads
-// back after every save (docs/testing.md, pitfall 77): parsed again it handed
-// out a new list, rebuilt every row and ran one more `hyprctl -j binds`.
-function storeReadIsNews(loaded, text, written) {
-    if (!loaded) return true
-    const value = String(text || "")
-    return value.trim().length > 0 && value !== written
-}
-
-function entryLabel(entry) {
-    return entry.app ? entry.app : entry.command
-}
-
-function comboOf(entry) {
-    return comboText(modmask(entry.mods), entry.key)
-}
-
-// One word of a bind's command line for sh: bare when it is plain, else in
-// single quotes. A `$` goes outside them as "$": the conf dialect writes
-// `$NAME` as `${NAME}` (HyprCommands.legacyExec), which sh reads the same only
-// outside single quotes - inside them the Citrix entry's "$S101-255" would
-// have arrived as "${S101-255}".
-function shellWord(word) {
-    const text = String(word)
-    if (/^[A-Za-z0-9_\/.,:=@%+-]+$/.test(text)) return text
-    return "'" + text.replace(/'/g, "'\\''").replace(/\$/g, "'\"$\"'") + "'"
-}
-
-// A launch context (LaunchLogic: { command, workingDirectory }) as the one
-// line a bind runs through `sh -c`.
-function commandLine(context) {
-    const line = context.command.map(shellWord).join(" ")
-    return context.workingDirectory ? "cd -- " + shellWord(context.workingDirectory) + " && " + line : line
-}
-
-// What a custom shortcut runs. An app starts the way the launcher starts it
-// (LaunchLogic.launchContext): a web app or a browser through its session
-// launcher (launch-brave.sh: the wallet and --password-store, testing.md
-// pitfalls 32 and 98), a Terminal=true entry in the session's terminal
-// (launch-terminal.sh - GLib knows no terminal installed here, so gtk-launch
-// started nothing), anything else in a unit of its own (launch-app.sh). It
-// was a bare `gtk-launch ID`, past all three. Only an id the desktop entries
-// do not know (yet) keeps gtk-launch, in launch-app.sh's unit.
-// `start`: { app (the DesktopEntry, or null), overrides (LauncherService.
-// appOverrides), script (name -> path in scripts/) }.
-function commandFor(entry, start) {
-    const how = start || {}
-    if (!entry.app) return entry.command
-    const script = typeof how.script === "function" ? how.script : name => name
-    const context = how.app ? Launch.launchContext(how.app, how.overrides || {}, script) : null
-    return commandLine(context || { command: [script("launch-app.sh"), entry.app, "gtk-launch", entry.app] })
-}
-
-// Bind description; the prefix marks the shell's own binds. Hyprlang
-// separators and variables are replaced so the legacy form stays intact.
-function descriptionFor(entry) {
-    const text = entryLabel(entry).replace(/[,;#$\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim()
-    return customPrefix + (text.length > 60 ? text.slice(0, 59) + "…" : text)
-}
-
-// Title of the bind already using this combination, or "".
-function conflictFor(binds, mods, key) {
-    const mask = modmask(mods)
-    const bind = (binds || []).find(item => !item.submap && sameCombo(item, mask, key))
-    return bind ? describe(bind).title : ""
-}
-
-function ownBind(bind) {
-    return bind.has_description === true && String(bind.description || "").indexOf(customPrefix) === 0
-}
-
-// What to change so Hyprland matches the store: remove stale own binds (never
-// a combination that another bind also uses), add missing ones, and report
-// entries whose combination is taken by a bind from the config.
-// `upToDate(entry)`: whether the bind an entry has runs what the entry would
-// run now. A bind cannot say (a Lua bind reports `__lua`), so the service
-// remembers what it bound; one made by an older shell, or before the app's
-// desktop entry was read, is bound again. Without it a bind with the right
-// description counts as current.
-function syncPlan(binds, custom, upToDate) {
-    const fresh = typeof upToDate === "function" ? upToDate : () => true
-    const active = (binds || []).filter(bind => !bind.submap)
-    const wanted = (custom || []).map(entry => ({ entry: entry, mask: modmask(entry.mods), description: descriptionFor(entry),
-                                                  fresh: fresh(entry) }))
-    const unbind = []
-    const bind = []
-    const conflicts = []
-    for (const current of active.filter(ownBind)) {
-        const keep = wanted.some(item => sameCombo(current, item.mask, item.entry.key) && item.description === current.description
-                                         && item.fresh)
-        const foreign = active.some(other => !ownBind(other) && sameCombo(other, current.modmask, current.key))
-        if (!keep && !foreign && !unbind.some(item => sameCombo({ modmask: modmask(item.mods), key: item.key }, current.modmask, current.key)))
-            unbind.push({ mods: modNames(current.modmask), key: current.key })
-    }
-    for (const item of wanted) {
-        const same = active.filter(current => sameCombo(current, item.mask, item.entry.key))
-        if (same.some(current => !ownBind(current))) conflicts.push(comboOf(item.entry))
-        else if (!item.fresh || !same.some(current => current.description === item.description)) bind.push(item.entry)
-    }
-    return { unbind: unbind, bind: bind, conflicts: conflicts }
-}
-
-// Default key combinations --------------------------------------------------
-
-// What each built-in shortcut sits on *by default*, read out of
-// `hypr/hyprland.lua`.
-//
-// It has to be read rather than asked for. With a Lua configuration every bind
-// is a closure, so `hyprctl -j binds` answers `dispatcher: "__lua"` and an
-// internal index: the *name* of a shortcut is readable from outside, the
-// *action* is not, and neither is the combination it started on once it has
-// been moved. The configuration is therefore the only place that knows, and
-// the string has to match it exactly - which is why this reads the file rather
-// than rebuilding the combination from a modmask and hoping the spelling and
-// the order of the modifiers agree.
-//
-// Descriptions are deliberately **not** the key: four bindings are called
-// "Resize window".
-// One spelling to compare two combinations by. The configuration writes
-// "SUPER + D" and "Print"; `hyprctl -j binds` answers a modmask and "D" or
-// "PRINT". Neither the case nor the order of the modifiers can be relied on,
-// so both sides are reduced to sorted modifiers plus an upper-case key.
-// Measured against the real configuration: all 56 built-in bindings match this
-// way, and none of them matched by order or by description.
+// Key combinations as hyprland.lua writes them ("SUPER + SHIFT + C").
 var MOD_NAMES = ["SUPER", "SHIFT", "CTRL", "ALT"]
-
-function canonicalCombo(text) {
-    const parts = String(text || "").split("+").map(part => part.trim().toUpperCase()).filter(part => part.length)
-    const mods = parts.filter(part => MOD_NAMES.indexOf(part) >= 0).sort()
-    const keys = parts.filter(part => MOD_NAMES.indexOf(part) < 0)
-    return mods.concat(keys).join("+")
-}
-
-// The same, from what the compositor reports.
-function canonicalBind(modmask, key) {
-    const mask = Number(modmask) || 0
-    const mods = []
-    if (mask & 64) mods.push("SUPER")
-    if (mask & 1) mods.push("SHIFT")
-    if (mask & 4) mods.push("CTRL")
-    if (mask & 8) mods.push("ALT")
-    return mods.sort().concat([String(key || "").toUpperCase()]).join("+")
-}
-
-function parseDefaults(text) {
-    const result = []
-    const pattern = /hl\.bind\(keyFor\("([^"]+)"\)[\s\S]*?description\s*=\s*"([^"]*)"/g
-    let match
-    while ((match = pattern.exec(String(text || ""))) !== null) {
-        const combo = match[1].trim()
-        if (!combo.length || result.some(item => item.combo === combo)) continue
-        // `combo` verbatim, because hyprland.lua looks the override up by the
-        // exact string it wrote; `canon` for comparing against a live bind.
-        result.push({ combo: combo, canon: canonicalCombo(combo), description: match[2] })
-    }
-    return result
-}
-
-// `default = replacement` per line, the format hyprland.lua parses by hand.
-// Comments and blank lines are ignored on both sides, so a file a person has
-// edited survives a round trip through the shell.
-function parseKeyOverrides(text) {
-    const result = {}
-    for (const line of String(text || "").split("\n")) {
-        if (/^\s*#/.test(line)) continue
-        const match = line.match(/^\s*([^=]+?)\s*=\s*(.+?)\s*$/)
-        if (!match) continue
-        const from = match[1].trim(), to = match[2].trim()
-        if (from.length && to.length) result[from] = to
-    }
-    return result
-}
-
-// Where a built-in shortcut sits now, by the combination hyprland.lua starts
-// it on: the user's move if there is one - the same lookup as keyFor() there.
-function currentCombo(overrides, combo) {
-    const wanted = (overrides || {})[combo]
-    return typeof wanted === "string" && wanted.trim().length ? wanted.trim() : String(combo || "")
-}
 
 // A combination as the configuration writes it ("SUPER + SHIFT + C"), in the
 // words hints use: ["Super", "Shift", "C"], modifiers in display order and
@@ -680,55 +410,4 @@ function comboParts(combo) {
 // The same as one hint: "Super + Shift + C", or "Super+Shift+C" compact.
 function comboLabel(combo, compact) {
     return comboParts(combo).join(compact ? "+" : " + ")
-}
-
-function serializeKeyOverrides(map) {
-    const lines = ["# buchhwin-shell: where a shortcut sits, written by Settings > Shortcuts.",
-                   "# One `default = replacement` per line. What a shortcut does stays in",
-                   "# hypr/hyprland.lua; this file only moves it."]
-    for (const from of Object.keys(map || {}).sort()) {
-        const to = String(map[from] || "").trim()
-        if (to.length && to !== from) lines.push(from + " = " + to)
-    }
-    return lines.join("\n") + "\n"
-}
-
-// Key capture ----------------------------------------------------------------
-
-// Qt key codes (Qt::Key) → keysym names Hyprland understands.
-var qtNames = {
-    0x01000001: "Tab", 0x01000002: "Tab", 0x01000003: "BackSpace", 0x01000004: "Return", 0x01000005: "Return",
-    0x01000006: "Insert", 0x01000007: "Delete", 0x01000008: "Pause", 0x01000009: "Print", 0x01000010: "Home",
-    0x01000011: "End", 0x01000012: "Left", 0x01000013: "Up", 0x01000014: "Right", 0x01000015: "Down",
-    0x01000016: "Prior", 0x01000017: "Next", 0x01000055: "Menu", 0x20: "space",
-    0x2c: "comma", 0x2d: "minus", 0x2e: "period", 0x2f: "slash", 0x3b: "semicolon", 0x3c: "less", 0x3d: "equal",
-    0x3e: "greater", 0x5b: "bracketleft", 0x5c: "backslash", 0x5d: "bracketright", 0x27: "apostrophe",
-    0x60: "grave", 0x23: "numbersign", 0x2b: "plus", 0x2a: "asterisk",
-    0xc4: "adiaeresis", 0xd6: "odiaeresis", 0xdc: "udiaeresis", 0xdf: "ssharp",
-    0x01000070: "XF86AudioLowerVolume", 0x01000071: "XF86AudioMute", 0x01000072: "XF86AudioRaiseVolume",
-    0x01000080: "XF86AudioPlay", 0x01000081: "XF86AudioStop", 0x01000082: "XF86AudioPrev", 0x01000083: "XF86AudioNext",
-    0x01000085: "XF86AudioPause", 0x01000086: "XF86AudioPlay", 0x010000b2: "XF86MonBrightnessUp",
-    0x010000b3: "XF86MonBrightnessDown"
-}
-// Shift, Control, Meta, Alt, CapsLock, NumLock, ScrollLock, Super, Hyper, AltGr.
-var qtModifierKeys = [0x01000020, 0x01000021, 0x01000022, 0x01000023, 0x01000024, 0x01000025, 0x01000026,
-                      0x01000053, 0x01000054, 0x01000056, 0x01000057, 0x01001103]
-
-// { cancel } for Escape, { waiting } while only modifiers are held,
-// { mods, key } for a combination, { unsupported } otherwise. Shifted
-// number-row symbols fall back to the digit through the xkb keycode.
-function captureKey(qtKey, qtModifiers, nativeScanCode) {
-    const mods = []
-    if (qtModifiers & 0x10000000) mods.push("SUPER")
-    if (qtModifiers & 0x04000000) mods.push("CTRL")
-    if (qtModifiers & 0x08000000) mods.push("ALT")
-    if (qtModifiers & 0x02000000) mods.push("SHIFT")
-    if (qtKey === 0x01000000 && !mods.length) return { cancel: true }
-    if (qtModifierKeys.indexOf(qtKey) >= 0) return { waiting: true, mods: mods }
-    let key = ""
-    if ((qtKey >= 0x41 && qtKey <= 0x5a) || (qtKey >= 0x30 && qtKey <= 0x39)) key = String.fromCharCode(qtKey)
-    else if (qtKey >= 0x01000030 && qtKey <= 0x01000047) key = "F" + (qtKey - 0x01000030 + 1)
-    else if (nativeScanCode >= 10 && nativeScanCode <= 19 && mods.indexOf("SHIFT") >= 0) key = String((nativeScanCode - 9) % 10)
-    else key = qtNames[qtKey] || ""
-    return key.length ? { mods: mods, key: key } : { unsupported: true, mods: mods }
 }

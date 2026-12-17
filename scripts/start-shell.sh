@@ -314,8 +314,7 @@ start_sweep() {
 # shell that could not start at all ended without even the log line. The
 # compositor draws a notice itself (`hyprctl notify`: no shell and no
 # notification server needed, the same request in both config dialects),
-# naming the key that starts the shell again - the one Settings > Shortcuts
-# moved it to, if it did (shortcut-keys.txt, as hyprland.lua reads it).
+# naming the key that starts the shell again.
 #
 # The lock before sleep and the idle lock went with the shell's own swayidle
 # (IdleService). A fallback swayidle takes both over until a shell is back,
@@ -326,28 +325,6 @@ start_sweep() {
 runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/buchhwin-shell"
 fallback_file="$runtime_dir/fallback-idle.${HYPRLAND_INSTANCE_SIGNATURE:-none}"
 gave_up_file="$runtime_dir/gave-up.${HYPRLAND_INSTANCE_SIGNATURE:-none}"
-# "SUPER + CTRL + R", or what Settings > Shortcuts put in its place, written
-# the way the shell writes keys: "Super+Ctrl+R".
-restart_key() {
-  local file="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/shortcut-keys.txt" line key="SUPER + CTRL + R" part out=""
-  local pattern='^[[:space:]]*SUPER[[:space:]]*\+[[:space:]]*CTRL[[:space:]]*\+[[:space:]]*R[[:space:]]*=[[:space:]]*([^[:space:]].*[^[:space:]]|[^[:space:]])[[:space:]]*$'
-  if [[ -r $file ]]; then
-    while IFS= read -r line || [[ -n $line ]]; do
-      if [[ $line =~ $pattern ]]; then key=${BASH_REMATCH[1]}; fi
-    done <"$file"
-  fi
-  local parts=()
-  IFS='+' read -r -a parts <<<"$key"
-  for part in "${parts[@]}"; do
-    part=${part//[[:space:]]/}
-    [[ -n $part ]] || continue
-    case ${part^^} in
-      SUPER | CTRL | ALT | SHIFT) part=${part,,}; part=${part^} ;;
-    esac
-    out+=${out:++}$part
-  done
-  printf '%s' "${out:-Super+Ctrl+R}"
-}
 fallback_idle() {
   [[ ${BUCHHWIN_NESTED:-0} == 1 ]] && return 0
   command -v swayidle >/dev/null 2>&1 || return 0
@@ -373,8 +350,7 @@ fallback_idle() {
 }
 # The notice says why: the crashes, or a shell that could not start (`failed`).
 gave_up() {
-  local key message
-  key=$(restart_key)
+  local key=Super+Ctrl+R message
   message="buchhwin-shell stopped after $restart_limit crashes in a minute - $key starts it again"
   if [[ ${1:-} == failed ]]; then
     message="buchhwin-shell could not start - see ${log_file/#"$HOME"/"~"} - $key starts it again"

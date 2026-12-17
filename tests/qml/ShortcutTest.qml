@@ -18,9 +18,8 @@ ShellRoot {
 
     Component.onCompleted: {
         // Modifiers and key names
-        T.eq(S.modNames(65), ["SUPER", "SHIFT"], "modmask bits")
         T.eq(S.modmask(["SHIFT", "SUPER"]), 65, "modmask from names")
-        T.eq(S.comboText(76, "F5"), "Super+Ctrl+Alt+F5", "combo text in display order")
+        T.eq(S.keyParts(76, "F5"), ["Super", "Ctrl", "Alt", "F5"], "keys in display order")
         T.eq(S.keyLabel("RETURN"), "Enter", "Return is Enter")
         T.eq(S.keyLabel("Caps_Lock"), "Caps Lock", "Caps Lock by its name, not its keysym")
         T.eq(S.keyLabel("XF86AudioRaiseVolume"), "Volume up", "known XF86 key")
@@ -33,7 +32,7 @@ ShellRoot {
 
         // Legacy config: titles from dispatcher and argument
         const legacyBinds = S.parseBinds(legacy.text())
-        const legacyRows = S.rows(legacyBinds, [], null)
+        const legacyRows = S.rows(legacyBinds)
         T.eq(legacyRows.length, 66, "submap binds skipped")
         T.eq(row(legacyRows, "Super+D").title, "Launcher", "ipc launcher")
         T.eq(row(legacyRows, "Super+D").group, "panels", "panel group")
@@ -90,11 +89,9 @@ ShellRoot {
         T.eq(row(legacyRows, "Super+T").title, "notify-send hello", "unknown exec shows the command")
         T.ok(row(legacyRows, "Super+T").raw, "unknown exec marked raw")
         T.eq(row(legacyRows, "Super+G").title, "togglegroup", "unknown dispatcher raw")
-        T.eq(row(legacyRows, "Super+Shift+F").group, "custom", "own bind by description")
-        T.eq(row(legacyRows, "Super+Shift+F").title, "firefox", "own bind title")
 
         const legacyGroups = S.grouped(legacyRows, "")
-        T.eq(legacyGroups.map(group => group.id), ["apps", "custom", "panels", "windows", "workspaces", "screenshots", "system", "other"], "group order")
+        T.eq(legacyGroups.map(group => group.id), ["apps", "panels", "windows", "workspaces", "screenshots", "system", "other"], "group order")
         T.eq(titles(legacyGroups, "workspaces"), ["Super+1–9 Go to workspace 1–9", "Super+Shift+1–9 Move window to workspace 1–9"], "workspace rows condensed")
         T.ok(titles(legacyGroups, "windows").indexOf("Super+Arrows Resize window") >= 0, "arrow resize condensed")
         T.ok(titles(legacyGroups, "windows").indexOf("Super+Alt+Arrows Move focus") >= 0, "arrow focus condensed")
@@ -102,11 +99,11 @@ ShellRoot {
         // Super+Ctrl+arrows arrange the windows: titled from movewindow (conf)
         // or the description (Lua), one row on the sheet either way.
         const arrange = ["LEFT", "RIGHT", "UP", "DOWN"]
-        const confMoves = S.rows(arrange.map(key => ({ modmask: 68, key: key, dispatcher: "movewindow", arg: key[0].toLowerCase() })), [], null)
+        const confMoves = S.rows(arrange.map(key => ({ modmask: 68, key: key, dispatcher: "movewindow", arg: key[0].toLowerCase() })))
         T.eq(confMoves.map(item => item.title), ["Move window left", "Move window right", "Move window up", "Move window down"], "movewindow titles")
         T.eq(titles(S.grouped(confMoves, ""), "windows"), ["Super+Ctrl+Arrows Move window"], "window moves condensed")
         const luaMoves = S.rows(arrange.map(key => ({ modmask: 68, key: key, dispatcher: "__lua", arg: "", has_description: true,
-                                                     description: "Move window " + key.toLowerCase() })), [], null)
+                                                     description: "Move window " + key.toLowerCase() })))
         T.eq(titles(S.grouped(luaMoves, ""), "windows"), ["Super+Ctrl+Arrows Move window"], "Lua window moves condensed")
         T.eq(S.grouped(legacyRows, "screenshot").map(group => group.id), ["screenshots"], "search by title")
         T.eq(titles(S.grouped(legacyRows, "super+shift+s"), "screenshots"), ["Super+Shift+S Screenshot of the screen"], "search by combo")
@@ -118,7 +115,7 @@ ShellRoot {
         // away.
         const allKeys = [].concat(...legacyGroups.map(group => S.rowKeys(group.rows)))
         T.eq(allKeys.length, new Set(allKeys).size, "every row has a key of its own")
-        T.eq(S.rowKeys(S.grouped(S.rows(legacyBinds, [], null), "").find(group => group.id === "panels").rows),
+        T.eq(S.rowKeys(S.grouped(S.rows(legacyBinds), "").find(group => group.id === "panels").rows),
              S.rowKeys(legacyGroups.find(group => group.id === "panels").rows), "a fresh read gives the same keys")
         const narrowed = S.grouped(legacyRows, "s")
         T.ok(narrowed.every(group => S.rowKeys(group.rows).every(key => allKeys.indexOf(key) >= 0)),
@@ -137,7 +134,7 @@ ShellRoot {
              "another program's global shortcut stays a raw line")
 
         // Lua config: `__lua` binds carry descriptions
-        const luaRows = S.rows(S.parseBinds(lua.text()), [], null)
+        const luaRows = S.rows(S.parseBinds(lua.text()))
         T.eq(row(luaRows, "Super+D").title, "Launcher", "Lua description")
         T.eq(row(luaRows, "Super+D").group, "panels", "Lua description group")
         T.eq(row(luaRows, "Super+Shift+3").group, "workspaces", "Lua workspace group")
@@ -146,134 +143,12 @@ ShellRoot {
         T.eq(luaRows.filter(item => item.combo === "Super+Alt+Left drag").map(item => item.title), ["Move the notch"],
              "the notch's drag is one row: its drop, a release bind on the same combo, is not a second")
         T.eq(S.rows([{ modmask: 0, key: "mouse:272", release: true, non_consuming: true, has_description: true,
-                       description: "Drop the notch", dispatcher: "__lua", arg: "" }], [], null), [],
+                       description: "Drop the notch", dispatcher: "__lua", arg: "" }]), [],
              "a release bind that only listens is no row")
         T.eq(row(luaRows, "Super+T").title, "Lua action", "Lua bind without description")
-        T.eq(row(luaRows, "Super+Shift+F").group, "custom", "Lua own bind")
         const luaGroups = S.grouped(luaRows, "")
         T.eq(titles(luaGroups, "workspaces"), titles(legacyGroups, "workspaces"), "Lua and legacy workspaces match")
         T.eq(titles(luaGroups, "panels"), titles(legacyGroups, "panels"), "Lua and legacy panels match")
-
-        // Custom shortcuts from the store
-        const store = S.parseStore(JSON.stringify({ configVersion: 1, custom: [
-            { mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" },
-            { mods: ["shift", "super"], key: "f", command: "duplicate" },
-            { mods: ["SUPER"], key: "T", command: "kitty --hold" },
-            { mods: [], key: "T", command: "no modifier" },
-            { mods: ["SHIFT"], key: "T", command: "shift only" },
-            { mods: [], key: "F9", command: "notify-send nine" },
-            { mods: ["SUPER"], key: "x", command: "a; b" },
-            { mods: ["HYPER"], key: "x", command: "bad modifier" },
-            { mods: ["SUPER"], key: "code:28", command: "keycode" },
-            { mods: ["SUPER"], key: "Y", app: "bad;id" },
-            { mods: ["SUPER"], key: "U", app: "-x" },
-            { mods: ["SUPER"], key: "R", app: "Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255" },
-            { mods: ["SUPER"], key: "S", shell: "startMenu key" },
-            { mods: ["SUPER"], key: "V", shell: "launcher toggle" }
-        ] }))
-        T.eq(store, [
-            { mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" },
-            { mods: ["SUPER"], key: "T", command: "kitty --hold" },
-            { mods: [], key: "F9", command: "notify-send nine" },
-            { mods: ["SUPER"], key: "R", app: "Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255" }
-        ], "store validated and deduplicated: a Citrix id with spaces and `$` is kept, a shell action is none")
-        T.eq([S.validAppId("org.kde.dolphin"), S.validAppId("Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255"),
-              S.validAppId("a;b"), S.validAppId("a\nb"), S.validAppId("--unit"), S.validAppId("a/b"), S.validAppId(""), S.validAppId(3)],
-             [true, true, false, false, false, false, false, false], "desktop ids a bind can carry")
-        // A key of one's own on the start menu went with it (16.12.).
-        T.eq([S.normalizeEntry({ mods: ["SUPER"], key: "S", shell: "startMenu key" }),
-              S.normalizeEntry({ mods: ["SUPER"], key: "S", shell: "startMenu toggle" })], [null, null],
-             "a shortcut stored on the start menu is none")
-        T.eq(S.parseStore("{"), [], "broken store")
-        T.eq(S.parseStore(S.serializeStore(store)), store, "store round trip")
-        // The watch reads back every save of the service's own (pitfall 77):
-        // that text is the list it holds, and parsed again it rebuilt every
-        // row and ran one more `hyprctl -j binds`.
-        const saved = S.serializeStore(store)
-        T.eq(S.storeReadIsNews(true, saved, saved), false, "the store's own write read back is no news")
-        T.eq(S.storeReadIsNews(true, S.serializeStore([]), saved), true, "another program's write is")
-        T.eq(S.storeReadIsNews(true, "  \n", saved), false, "an empty read while the file is replaced is not")
-        T.eq(S.storeReadIsNews(false, "", ""), true, "and before the first read every answer is")
-        T.eq(S.storeReadIsNews(false, saved, saved), true, "even one that matches")
-        T.eq(S.comboError(["SHIFT"], "A"), "Add Super, Ctrl or Alt to this key", "letters need a real modifier")
-        T.eq(S.comboError([], "XF86Calculator"), "", "media keys alone")
-        T.eq(S.commandError("echo a; echo b"), "Use && instead of ; or put the commands in a script", "semicolon refused")
-        T.eq(S.commandError("echo a\necho b"), "Commands must be on one line", "newline refused")
-        T.eq(S.commandError("  "), "Enter a command", "empty command")
-        // An app starts the way the launcher starts it (LaunchLogic), not by
-        // a bare gtk-launch: a web app past launch-brave.sh came up without
-        // the wallet (pitfalls 32, 98), and GLib knows no terminal installed
-        // here, so a Terminal=true entry started nothing.
-        const script = name => "/s/" + name
-        const overrides = { "kitty": "launch-kitty.sh", "brave-browser": "launch-brave.sh" }
-        const start = app => ({ app: app, overrides: overrides, script: script })
-        const outlook = { id: "brave-faolnafnngnfdaknnbpnkhgohbobgegn-Default",
-            command: ["/opt/brave-bin/brave", "--profile-directory=Default", "--app-id=faolnafnngnfdaknnbpnkhgohbobgegn"] }
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "O", app: outlook.id }, start(outlook)),
-             "/s/launch-brave.sh --profile-directory=Default --app-id=faolnafnngnfdaknnbpnkhgohbobgegn",
-             "a Brave web app through launch-brave.sh")
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "H", app: "htop" }, start({ id: "htop", command: ["htop"], runInTerminal: true })),
-             "/s/launch-terminal.sh -- htop", "a Terminal=true entry in the session's terminal")
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "T", app: "kitty" }, start({ id: "kitty", command: ["kitty"] })),
-             "/s/launch-kitty.sh", "an override's session launcher")
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "T", app: "kitty" }, { app: { id: "kitty", command: ["kitty"] }, overrides: overrides,
-                                                                       script: name => "/opt/my shell/" + name }),
-             "'/opt/my shell/launch-kitty.sh'", "a script path with a space quoted")
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "G", app: "game" }, start({ id: "game", command: ["./run", "--level=2"], workingDirectory: "/opt/my game" })),
-             "cd -- '/opt/my game' && /s/launch-app.sh game ./run --level=2", "the entry's Path= first, as the launcher passes it")
-        const citrixId = "Citrix_subscribed_XenApp 7.x.RDS-Buchhwin $S101-255"
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "R", app: citrixId },
-                          start({ id: citrixId, command: ["/opt/Citrix/ICAClient/util/storebrowse", "-L", "XenApp 7.x.RDS-Buchhwin $S101-255", "it's"] })),
-             "/s/launch-app.sh 'Citrix_subscribed_XenApp 7.x.RDS-Buchhwin '\"$\"'S101-255' /opt/Citrix/ICAClient/util/storebrowse -L "
-             + "'XenApp 7.x.RDS-Buchhwin '\"$\"'S101-255' 'it'\\''s'",
-             "spaces, quotes and `$` quoted for sh; the `$` outside the quotes, where the conf dialect's ${NAME} reads the same")
-        T.eq(S.commandFor({ mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" }, { app: null, overrides: overrides, script: script }),
-             "/s/launch-app.sh firefox gtk-launch firefox", "an id the desktop entries do not know: gtk-launch, in a unit of its own")
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "X", app: "dbus-only" }, start({ id: "dbus-only", command: [] })),
-             "/s/launch-app.sh dbus-only gtk-launch dbus-only", "an entry without a command line the same")
-        T.eq(S.commandFor({ mods: ["SUPER"], key: "T", command: "kitty --hold" }, start(null)), "kitty --hold", "a command as typed")
-        T.eq([S.shellWord("plain-word_1.2,x=y:z@%+/"), S.shellWord(""), S.shellWord("a b"), S.shellWord("~/x"), S.shellWord("#x")],
-             ["plain-word_1.2,x=y:z@%+/", "''", "'a b'", "'~/x'", "'#x'"], "only plain words stay bare")
-        T.eq(S.descriptionFor({ command: "notify-send \"a, b\" # $HOME; x" }), "Custom: notify-send \"a b\" HOME x", "description without hyprlang separators")
-        T.eq(S.conflictFor(legacyBinds, ["SUPER"], "d"), "Launcher", "conflict found case-insensitively")
-        T.eq(S.conflictFor(legacyBinds, ["SUPER", "CTRL"], "D"), "", "free combination")
-        T.eq(S.rows(legacyBinds, [{ mods: ["SUPER"], key: "T", command: "notify-send hello" }], entry => "Say hello").find(item => item.combo === "Super+T").title,
-             "Say hello", "store entries name their rows")
-
-        // Sync: bind missing entries, drop stale own binds, never touch config binds
-        const plan = S.syncPlan(legacyBinds, [
-            { mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" },
-            { mods: ["SUPER", "CTRL"], key: "F5", command: "true" },
-            { mods: ["SUPER"], key: "D", command: "taken" }
-        ])
-        T.eq(plan.bind, [{ mods: ["SUPER", "CTRL"], key: "F5", command: "true" }], "only missing entries bound")
-        T.eq(plan.unbind, [], "matching own bind kept")
-        T.eq(plan.conflicts, ["Super+D"], "config bind reported as conflict")
-        const stale = S.syncPlan(legacyBinds, [])
-        T.eq(stale.unbind, [{ mods: ["SUPER", "SHIFT"], key: "F" }], "removed entry unbound")
-        const renamed = S.syncPlan(legacyBinds, [{ mods: ["SUPER", "SHIFT"], key: "F", command: "firefox --private-window" }])
-        T.eq(renamed.unbind, [{ mods: ["SUPER", "SHIFT"], key: "F" }], "changed entry unbound")
-        T.eq(renamed.bind.length, 1, "changed entry bound again")
-        // A bind with the right name may run an older command line (an older
-        // shell's gtk-launch, or one made before the desktop entries were
-        // read): bound again, and only that one.
-        const outdated = S.syncPlan(legacyBinds, [{ mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" }], entry => false)
-        T.eq([outdated.unbind, outdated.bind], [[{ mods: ["SUPER", "SHIFT"], key: "F" }], [{ mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" }]],
-             "an outdated bind is unbound and bound again")
-        const current = S.syncPlan(legacyBinds, [{ mods: ["SUPER", "SHIFT"], key: "F", app: "firefox" }], entry => true)
-        T.eq([current.unbind, current.bind], [[], []], "a current one is left alone")
-        T.eq(S.syncPlan(legacyBinds, [{ mods: ["SUPER"], key: "D", command: "taken" }], entry => false).conflicts, ["Super+D"],
-             "and a config bind on the combination stays a conflict, never unbound")
-
-        // Key capture (Qt key codes and modifier flags)
-        T.eq(S.captureKey(0x54, 0x10000000 | 0x02000000, 36), { mods: ["SUPER", "SHIFT"], key: "T" }, "Super+Shift+T")
-        T.eq(S.captureKey(0x01000000, 0, 9), { cancel: true }, "Escape cancels")
-        T.eq(S.captureKey(0x01000022, 0x10000000, 133), { waiting: true, mods: ["SUPER"] }, "modifier alone waits")
-        T.eq(S.captureKey(0x21, 0x10000000 | 0x02000000, 10), { mods: ["SUPER", "SHIFT"], key: "1" }, "shifted number row")
-        T.eq(S.captureKey(0x01000004, 0x04000000 | 0x08000000, 36), { mods: ["CTRL", "ALT"], key: "Return" }, "named key")
-        T.eq(S.captureKey(0x01000034, 0, 71), { mods: [], key: "F5" }, "function key")
-        T.eq(S.captureKey(0x2c, 0x10000000, 59), { mods: ["SUPER"], key: "comma" }, "punctuation keysym")
-        T.eq(S.captureKey(0x20ac, 0x10000000, 26), { unsupported: true, mods: ["SUPER"] }, "unknown key")
 
         // Columns for the Super+F1 sheet. A grid put a three-row group beside
         // an eleven-row one and left eight rows of nothing under the short

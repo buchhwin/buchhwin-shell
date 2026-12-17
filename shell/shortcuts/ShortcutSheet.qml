@@ -6,7 +6,7 @@ import qs.shell.components
 
 // Super+F1: every key combination the session knows, in the groups the
 // settings page uses, with a search field. Read-only - the shortcuts
-// themselves are edited in Settings > Shortcuts.
+// themselves are set in hypr/hyprland.lua.
 ShellPanel {
     id: root
     keyForward: search
@@ -26,10 +26,12 @@ ShellPanel {
 
     // The field is cleared with the filter. The sheet is built once and
     // kept, field and all, so resetting `query` alone reopened it on the
-    // old search text over an unfiltered list.
+    // old search text over an unfiltered list. The binds are read as it
+    // opens, not at start.
     onWantedChanged: if (wanted) {
         search.text = ""
         query = ""
+        ShortcutService.refresh()
     }
 
     ColumnLayout {

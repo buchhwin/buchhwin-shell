@@ -455,17 +455,9 @@ ShellRoot {
         // Super+F1: the read-only sheet of every combination.
         function toggleSheet(): void { PanelService.toggle("shortcutSheet") }
         function openSheet(): void { PanelService.open("shortcutSheet") }
-        function refresh(): void { ShortcutService.sync() }
-        // Modifiers joined with "+" ("SUPER+SHIFT", "" for none); returns "" or the error.
-        function addCommand(mods: string, key: string, command: string): string {
-            return ShortcutService.add({ mods: mods.split("+").filter(mod => mod.length), key: key, command: command })
-        }
-        function remove(mods: string, key: string): void {
-            ShortcutService.remove({ mods: mods.split("+").filter(mod => mod.length), key: key })
-        }
+        function refresh(): void { ShortcutService.refresh() }
         function get(): string {
-            return JSON.stringify({ binds: ShortcutService.binds.length, custom: ShortcutService.custom.map(entry => ShortcutService.comboOf(entry)),
-                                    conflicts: ShortcutService.conflicts, applying: ShortcutService.applying })
+            return JSON.stringify({ binds: ShortcutService.binds.length, loading: ShortcutService.loading })
         }
     }
 

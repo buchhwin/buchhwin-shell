@@ -712,9 +712,8 @@ Singleton {
     // The shell's three directories are the user's alone too, once a start.
     // Only some files in them are made private one by one (this one,
     // layout.json, the clipboard's database, the weather's cache); the rest -
-    // launcher.json with what was started when, the covers of what was played,
-    // shortcuts.json with commands that may hold a token - was there for
-    // every account to read in a home that is not 0700. `install -d` makes a
+    // launcher.json with what was started when, the covers of what was
+    // played - was there for every account to read in a home that is not 0700. `install -d` makes a
     // missing one at 0700 and sets an existing one to it. Nobody else needs
     // them: the lock runs as the user. Not from the lock process, as above.
     Component.onCompleted: {

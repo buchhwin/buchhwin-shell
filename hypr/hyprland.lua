@@ -292,47 +292,10 @@ local function shellOr(action, fallback)
         else hl.dispatch(fallback) end
     end
 end
--- Where a shortcut sits, as opposed to what it does.
---
--- What each binding *does* stays in this file and nowhere else. A user who
--- moves one writes only the new combination into
--- `~/.config/buchhwin-shell/shortcut-keys.txt`, one `default = replacement`
--- per line, and `keyFor` looks it up. Settings > Shortcuts writes that file.
---
--- Why not read the binding back from the compositor and rebind it there: with
--- a Lua configuration every bind is a closure, so `hyprctl -j binds` reports
--- `dispatcher = "__lua"` and an internal index. The *name* of a shortcut can
--- be read from outside; the *action* cannot. So the move has to happen where
--- the action is, which is here.
---
--- Plain text rather than a Lua table, and parsed by hand: this file is the
--- session's configuration and must not execute something another program
--- wrote. The default combination is the key because descriptions are not
--- unique - four bindings are called "Resize window".
-local shortcutKeys = {}
-do
-    local configHome = os.getenv("XDG_CONFIG_HOME")
-    if not configHome or configHome == "" then
-        configHome = (os.getenv("HOME") or "") .. "/.config"
-    end
-    local file = io.open(configHome .. "/buchhwin-shell/shortcut-keys.txt", "r")
-    if file then
-        for line in file:lines() do
-            if not line:match("^%s*#") then
-                local from, to = line:match("^%s*(.-)%s*=%s*(.-)%s*$")
-                if from and to and #from > 0 and #to > 0 then shortcutKeys[from] = to end
-            end
-        end
-        file:close()
-    end
-end
-
-local function keyFor(default)
-    local wanted = shortcutKeys[default]
-    if type(wanted) == "string" and #wanted > 0 then return wanted end
-    return default
-end
-
+-- A shortcut's combination as written here: this file is the one place a
+-- shortcut is set, and Settings > Shortcuts and the Super+F1 sheet only read
+-- what the compositor reports.
+local function keyFor(combo) return combo end
 
 -- Applications and safe shell recovery.
 hl.bind(keyFor("SUPER + RETURN"), exec(terminal), { description = "Terminal" })

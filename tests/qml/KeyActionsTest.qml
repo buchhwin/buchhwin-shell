@@ -12,9 +12,24 @@ import "../../services/shortcuts/ShellShortcuts.js" as Shell
 ShellRoot {
     FileView { id: lua; path: Qt.resolvedUrl("../../hypr/hyprland.lua").toString().replace("file://", ""); blockLoading: true }
 
+    // Each bind of the configuration: its combination as written, the same
+    // one spelt with sorted modifiers, and its title.
+    function parseDefaults(text) {
+        const result = []
+        const pattern = /hl\.bind\(keyFor\("([^"]+)"\)[\s\S]*?description\s*=\s*"([^"]*)"/g
+        let match
+        while ((match = pattern.exec(text)) !== null) {
+            const parts = match[1].split("+").map(part => part.trim().toUpperCase())
+            const mods = parts.filter(part => ["SUPER", "SHIFT", "CTRL", "ALT"].indexOf(part) >= 0).sort()
+            const canon = mods.concat(parts.filter(part => mods.indexOf(part) < 0)).join("+")
+            if (!result.some(item => item.combo === match[1])) result.push({ combo: match[1], canon: canon, description: match[2] })
+        }
+        return result
+    }
+
     Component.onCompleted: {
         // Every new key starts where the configuration says, with its title.
-        const defaults = S.parseDefaults(lua.text())
+        const defaults = parseDefaults(lua.text())
         const wanted = {
             "SUPER + Next": "Next workspace", "SUPER + Prior": "Previous workspace",
             "SUPER + SHIFT + Next": "Move window to the next workspace",
@@ -71,19 +86,18 @@ ShellRoot {
         T.eq([S.describe({ dispatcher: "submap", arg: "passthrough" }).title, S.describe({ dispatcher: "submap", arg: "reset" }).title],
              ["Pass the keys to the window", "Give the keys back"], "the submap's two binds")
 
-        // A key bound by its place reads as one, and is movable by it.
+        // A key bound by its place reads as one.
         const rows = S.rows([{ modmask: 64, key: "", keycode: 49, has_description: true, description: "Drop-down terminal" },
                              { modmask: 64, key: "Escape", has_description: true, description: "Give the keys back", submap: "passthrough" },
                              { modmask: 64, key: "Next", has_description: true, description: "Next workspace" },
-                             { modmask: 64, key: "mouse_down", has_description: true, description: "Next workspace" }], [], null)
+                             { modmask: 64, key: "mouse_down", has_description: true, description: "Next workspace" }])
         T.eq(rows.map(row => row.combo), ["Super+^", "Super+Page Down", "Super+Scroll down"], "the rows, the submap's bind left out")
         T.eq(rows[0].key, "code:49", "the place's key, as the configuration writes it")
-        T.eq(S.canonicalBind(rows[0].modmask, rows[0].key), S.canonicalCombo("SUPER + code:49"), "and the same combination as its default")
         T.eq(S.rowKeys(rows).length, new Set(S.rowKeys(rows)).size, "two rows with one title still have keys of their own")
         T.eq(S.grouped(rows, "").map(group => group.id), ["apps", "workspaces"], "in the apps and workspaces groups")
         T.eq(S.comboLabel("SUPER + code:49", true), "Super+^", "a hint names it")
         // The Lua dialect reports such a bind with no key and keycode 0.
-        const luaRows = S.rows([{ modmask: 64, key: "", keycode: 0, has_description: true, description: "Drop-down terminal", dispatcher: "__lua" }], [], null)
+        const luaRows = S.rows([{ modmask: 64, key: "", keycode: 0, has_description: true, description: "Drop-down terminal", dispatcher: "__lua" }])
         T.eq([luaRows[0].key, luaRows[0].combo], ["code:49", "Super+^"], "the Lua dialect's bind by place: its key from its description")
         T.eq(S.bindKey({ modmask: 64, key: "", keycode: 0, has_description: true, description: "Something else" }), "", "an unknown one stays empty")
         T.finish("KeyActionsTest")

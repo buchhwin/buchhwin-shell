@@ -400,49 +400,14 @@ function exit() {
     return { legacy: "exit", lua: "hl.dsp.exit()" }
 }
 
-// Key bindings made at runtime (Settings > Shortcuts). Modifiers are
-// Hyprland names, the key a keysym name ("T", "F5", "comma", "XF86Mail").
-// Legacy values are hyprlang: `#` starts a comment (`##` is a literal one)
-// and `$NAME` expands variables such as `$terminal`, so commands keep `${NAME}`
-// (the shell reads it the same way). `;` would split a --batch and is refused.
-const bindModifiers = ["SUPER", "CTRL", "ALT", "SHIFT"]
-
-function bindCombo(mods, key) {
-    const list = (mods || []).map(mod => String(mod).toUpperCase())
-    for (const mod of list) if (bindModifiers.indexOf(mod) < 0) throw new Error("invalid modifier: " + mod)
-    if (!/^[A-Za-z0-9_]+$/.test(String(key))) throw new Error("invalid key: " + key)
-    return { mods: bindModifiers.filter(mod => list.indexOf(mod) >= 0), key: String(key) }
-}
-
+// A command in a legacy value is hyprlang: `#` starts a comment (`##` is a
+// literal one) and `$NAME` expands variables such as `$terminal`, so commands
+// keep `${NAME}` (the shell reads it the same way). `;` would split a --batch
+// and is refused.
 function legacyExec(command) {
     const text = String(command).trim()
     if (!text.length || /[;\x00-\x1f]/.test(text)) throw new Error("invalid command")
     return text.replace(/#/g, "##").replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, "${$1}")
-}
-
-function bindExec(mods, key, command, description) {
-    const combo = bindCombo(mods, key)
-    const text = String(command).trim()
-    const label = String(description || "")
-    if (/[,;#$\x00-\x1f]/.test(label)) throw new Error("invalid description")
-    const legacyCombo = combo.mods.join(" ") + "," + combo.key
-    const luaCombo = combo.mods.concat([combo.key]).join(" + ")
-    return {
-        legacy: label.length ? "keyword bindd " + legacyCombo + "," + label + ",exec," + legacyExec(text)
-                             : "keyword bind " + legacyCombo + ",exec," + legacyExec(text),
-        legacyEmpty: [],
-        lua: "hl.bind(" + luaString(luaCombo) + ", hl.dsp.exec_cmd(" + luaString(text) + ")"
-            + (label.length ? ", { description = " + luaString(label) + " })" : ")")
-    }
-}
-
-function unbind(mods, key) {
-    const combo = bindCombo(mods, key)
-    return {
-        legacy: "keyword unbind " + combo.mods.join(" ") + "," + combo.key,
-        legacyEmpty: [],
-        lua: "hl.unbind(" + luaString(combo.mods.concat([combo.key]).join(" + ")) + ")"
-    }
 }
 
 // Touchpad gestures (Hyprland 0.56+: `gesture = 3, horizontal, workspace`,

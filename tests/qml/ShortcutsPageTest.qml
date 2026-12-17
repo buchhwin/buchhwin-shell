@@ -30,20 +30,19 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
-    function rows() { return walk(loader.item, item => item.entry !== undefined && item.defaultCombo !== undefined, []) }
+    function rows() { return walk(loader.item, item => item.entry !== undefined && item.entry.keys !== undefined && item.entry.title !== undefined, []) }
     function byTitle(list) {
         const table = {}
         for (const row of list) table[row.entry.group + " " + row.entry.combo + " " + row.entry.title] = row
         return table
     }
 
-    // The service reads its store at the start and then the binds, which in
-    // the sandbox answer nothing; the fixture goes in once that read is over,
-    // or it would be replaced by it.
+    // The service reads the binds only when asked; the fixture goes in once
+    // no read is running, or it would be replaced by it.
     Timer {
         interval: 50; running: true; repeat: true
         onTriggered: {
-            if (!ShortcutService.storeLoaded || ShortcutService.loading) return
+            if (ShortcutService.loading) return
             stop()
             ShortcutService.binds = S.parseBinds(legacy.text())
             loader.active = true
