@@ -40,18 +40,20 @@ ShellRoot {
              ["dnd"], "a pill without a tile is dropped")
 
         // Reading never touches what it was given.
-        const stored = { quick: [{ id: "d", items: [{ type: "shortcuts", w: 1, h: 1 }] }] }
+        const stored = { quick: [{ id: "d", items: [{ type: "media", w: 1, h: 1 }] }] }
         L.sanitizeQuick(stored)
         T.eq(stored.quick[0].items[0].w, 1, "the original list is never changed")
 
         // ---- the catalogue ---------------------------------------------------
         T.eq(Q.label("wifi"), "Wi-Fi", "a tile has a name")
         T.eq(Q.label("nonsense"), "nonsense", "an unknown type is its own name")
-        T.eq(Q.isKnown("shortcuts"), true, "the shortcuts tile is known")
+        T.eq(Q.isKnown("media"), true, "the media tile is known")
+        T.eq(["zoom", "stayAwake", "microphone", "fingerprint", "shortcuts"].filter(Q.isKnown), [],
+             "the tiles nothing placed are gone")
         T.eq(Q.isKnown("nonsense"), false, "and nonsense is not")
         T.eq([Q.size("brightness"), Q.size("wifi")], [{ w: 2, h: 2 }, { w: 1, h: 2 }],
              "where a tile starts in the grid: the whole row or half of it")
-        T.eq(["fingerprint", "battery", "audio", "media"].map(type => Q.size(type).h), [2, 2, 2, 2],
+        T.eq(["dnd", "battery", "audio", "media"].map(type => Q.size(type).h), [2, 2, 2, 2],
              "every tile starts at one height")
         T.eq(Q.size("nothing"), { w: 1, h: 2 }, "an unknown type starts as a plain tile")
         // The stored tiles carry it.
@@ -59,22 +61,15 @@ ShellRoot {
         T.eq([first.w, first.h], [1, 2], "a default tile is stored with its size")
         T.eq(L.quickItems(L.sanitizeQuick({ quick: [{ id: "w", items: [{ type: "wifi", w: 99, h: 99 }] }] }))[0].h, 6,
              "a stored size is never past the grid")
-        // The catalogue's floor holds for the file: a shortcuts tile written
-        // one column wide loads at its two.
-        const flat = L.quickItems(L.sanitizeQuick({ quick: [{ id: "d", items: [{ type: "shortcuts", w: 1, h: 1 }] },
-                                                             { id: "m", items: [{ type: "media", w: 1, h: 1 }] }] }))
-        T.eq(flat.map(item => [item.w, item.h]), [[2, 1], [1, 2]], "a file below the floor is raised to it on load")
+        // The catalogue's floor holds for the file: a media tile written one
+        // row tall loads at its two.
+        const flat = L.quickItems(L.sanitizeQuick({ quick: [{ id: "m", items: [{ type: "media", w: 1, h: 1 }] }] }))
+        T.eq(flat.map(item => [item.w, item.h]), [[1, 2]], "a file below the floor is raised to it on load")
 
         // A desktop widget a stored list carries stays: the layout library
         // cannot see the registry, so it cannot tell it from a typo.
         T.eq(types(L.sanitizeQuick({ quick: [{ id: "c", items: [{ type: "cpu" }] }] })), ["cpu"],
              "a widget on the panel is kept")
-
-        // ---- what the tiles ask of the services ------------------------------
-        T.eq(Q.watches(["wifi"], true), { fingerprint: false }, "no reader is asked without its tile")
-        T.eq(Q.watches(["fingerprint"], true), { fingerprint: true }, "the fingerprint tile has the reader read")
-        T.eq(Q.watches(["fingerprint"], false), { fingerprint: false }, "nothing while the overview is not shown")
-        T.eq(Q.watches(undefined, true), { fingerprint: false }, "no tiles known")
 
         // ---- what a tile draws at its size -----------------------------------
         T.eq(Q.audioParts("small", 3), { tabs: false, device: true }, "a one-column audio tile of three rows has its device")
