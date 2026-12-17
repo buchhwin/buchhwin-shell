@@ -35,8 +35,7 @@ ColumnLayout {
         visible: root.all.length === 0
         row: true
         icon: root.status === "unavailable" ? Icons.warning : "󰃭"
-        title: root.status === "disabled" ? "Calendar is turned off"
-            : root.status === "sandbox" ? "No calendar in the test session"
+        title: root.status === "sandbox" ? "No calendar in the test session"
             : root.status === "ok" && CalendarService.visibleCalendarCount === 0 ? "All calendars are hidden"
             : root.status === "unavailable" ? "KDE calendars are unavailable"
             : root.status === "loading" ? "Loading events …"
@@ -55,8 +54,7 @@ ColumnLayout {
     // empty slot and its spacing under every "No events today".
     ShellButton {
         focusOnTab: false
-        visible: root.all.length === 0 && (root.status === "disabled"
-            || (root.status === "ok" && CalendarService.visibleCalendarCount === 0))
+        visible: root.all.length === 0 && root.status === "ok" && CalendarService.visibleCalendarCount === 0
         icon: Icons.settings
         text: "Calendar settings"
         compact: true

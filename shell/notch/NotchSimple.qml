@@ -46,7 +46,7 @@ Item {
     // (CalendarService.hintToday): asked for while the page shows, sampled
     // at most once an hour, never the backend held open for it.
     property bool showEvent: false
-    readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showEvent && CalendarService.enabled }
+    readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showEvent }
     readonly property var dayEvent: {
         if (!showEvent) return null
         const remaining = CalendarService.hintToday(root.now)

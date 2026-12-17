@@ -74,12 +74,11 @@ ShellRoot {
              "outside the real session the writer is never asked for")
 
         // Status across two starts of the backend: the first one slow.
-        T.eq(C.status(true, false, 0, false), "loading", "waiting for the first rows")
-        T.eq(C.status(true, false, 0, true), "unavailable", "15 s without rows: unavailable")
-        T.eq(C.status(true, false, 3, true), "ok", "rows after all: ok (and the service clears the wait)")
-        T.eq(C.status(true, false, 0, false), "loading", "the next start, its rows not in yet: loading again")
-        T.eq([C.status(false, false, 3, false), C.status(true, true, 0, true)], ["disabled", "sandbox"],
-             "off and sandboxed before anything else")
+        T.eq(C.status(false, 0, false), "loading", "waiting for the first rows")
+        T.eq(C.status(false, 0, true), "unavailable", "15 s without rows: unavailable")
+        T.eq(C.status(false, 3, true), "ok", "rows after all: ok (and the service clears the wait)")
+        T.eq(C.status(false, 0, false), "loading", "the next start, its rows not in yet: loading again")
+        T.eq(C.status(true, 0, true), "sandbox", "sandboxed before anything else")
         T.finish("CalendarDemandTest")
     }
 }

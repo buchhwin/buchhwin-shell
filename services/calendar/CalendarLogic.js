@@ -19,15 +19,14 @@ function dayChanged(shownKey, now) {
     return dayKey(now) !== String(shownKey || "")
 }
 
-// What the calendar shows: disabled | sandbox | loading | ok | unavailable.
+// What the calendar shows: sandbox | loading | ok | unavailable.
 // Rows mean the calendars are there; no rows after the 15 s wait mean
 // Akonadi did not answer. The wait counts for one start of the backend at a
 // time: the service clears it when rows arrive and when the backend starts
 // again. It used to be cleared only by switching the calendar off and on, so
 // once one start had taken longer, every later one (after the five-minute
 // cool-down) read "unavailable" until its rows were in.
-function status(enabled, sandboxed, rowCount, timedOut) {
-    if (!enabled) return "disabled"
+function status(sandboxed, rowCount, timedOut) {
     if (sandboxed) return "sandbox"
     if (rowCount > 0) return "ok"
     return timedOut ? "unavailable" : "loading"

@@ -32,14 +32,13 @@ import "lock/LockLogic.js" as LockLogic
 Singleton {
     id: root
 
-    readonly property bool enabled: SettingsService.value("calendar.enabled")
     // How long before an event's start the clock's hint shows it: a
     // quarter of an hour, no longer a setting.
     readonly property int hintMinutes: 15
     // One switch for the hint (round 23): Settings > Desktop extras' hints
     // next to the clock; the event's own switch on Calendar & weather only
     // worked while that one was on.
-    readonly property bool hintActive: enabled && SettingsService.value("desktop.clockIndicators") === true
+    readonly property bool hintActive: SettingsService.value("desktop.clockIndicators") === true
     // Re-read on every settings write, whatever its key (`value` depends on
     // the whole document), and each new list re-ran `applySelection` over
     // every calendar and every binding below. An equal list hands back the
@@ -82,7 +81,7 @@ Singleton {
     readonly property int visibleCalendarCount: calendarRows.filter(row => row.selectable && hiddenIds.indexOf(row.id) < 0).length
 
     // disabled | sandbox | loading | ok | unavailable
-    readonly property string status: Logic.status(enabled, sandboxed, calendarRows.length, timedOut || backendBroken)
+    readonly property string status: Logic.status(sandboxed, calendarRows.length, timedOut || backendBroken)
 
     readonly property var todayEvents: {
         const unused = revision
@@ -473,14 +472,12 @@ Singleton {
         // (the Plasma look, none of the shell's own settings) and a unit of
         // its own.
         Quickshell.execDetached([Paths.script("launch-app.sh"), "org.kde.merkuro.calendar", "merkuro-calendar"])
-        // Settings > Calendar opens it too, and Settings is a window a bare
-        // close() leaves in front of Merkuro (round 22).
+        // The panel it was opened from would stay in front of Merkuro.
         PanelService.stepAside()
     }
 
     onHiddenIdsChanged: if (backendItem) backendItem.applySelection()
     // The 15-s wait below is for one start of the backend (CalendarLogic.status).
-    onEnabledChanged: timedOut = false
     onCalendarRowsChanged: {
         if (calendarRows.length === 0) return
         timedOut = false
@@ -602,7 +599,7 @@ Singleton {
         return Logic.remainingToday(previewEvents ? Logic.eventsForDay(previewEvents, at) : hintEvents, at)
     }
     function sampleHint() {
-        if (hintTrackers === 0 || !enabled || sandboxed || backendBroken) return
+        if (hintTrackers === 0 || sandboxed || backendBroken) return
         hintNext.stop()
         if (LockStateService.locked) {
             hintAfterLock = true
@@ -665,7 +662,7 @@ Singleton {
     // the whole shell over its calendar (round 24). The path is set the first
     // time the backend is wanted and kept (LazyLoader compiles on setSource),
     // and `active` follows it, so it is never active before its component.
-    readonly property bool backendWanted: enabled && !sandboxed && wanted
+    readonly property bool backendWanted: !sandboxed && wanted
     property bool backendNamed: false
     onBackendWantedChanged: {
         if (!backendWanted) return

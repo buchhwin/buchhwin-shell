@@ -307,7 +307,6 @@ Singleton {
             }
         },
         "calendar": {
-            "enabled": true,
             "hiddenCalendars": "",
             // Collection id last used for a new event.
             "newEventCalendar": ""
