@@ -14,8 +14,8 @@ import "lock/LockLogic.js" as LockLogic
 // time the lid was shut.
 //
 // One minute clock for the whole shell (round 23): the clocks, the date and
-// day widgets, the notch's strip, overview and day page, the lock face, the
-// event lists and the night light's schedule read `minute` instead of a
+// day widgets, the notch's strip, overview and day page, the lock face and
+// the event lists read `minute` instead of a
 // SystemClock each - some dozen timers, each armed for the same boundary,
 // and a detector of its own at another phase. The SystemClocks left (an hour
 // clock, the ones that run only while their panel is shown) bind `enabled`
@@ -42,7 +42,7 @@ Singleton {
     // never holds it.
     readonly property date minute: shownMinute
     // The minute that goes on under the lock too, for what acts on the time
-    // rather than shows it (NightLightService's schedule).
+    // rather than shows it.
     readonly property date now: minuteClock.date
     property date shownMinute
     Binding {

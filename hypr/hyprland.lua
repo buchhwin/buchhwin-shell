@@ -341,10 +341,6 @@ hl.bind(keyFor("SUPER + E"), exec(fileManager), { description = "File manager" }
 hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
 -- The notch grown into a band across the top and back (round 26).
 hl.bind(keyFor("SUPER + R"), shell("notch bar"), { description = "Notch as a bar" })
--- The display switcher (laptop only, duplicate, extend, external only), and
--- the projector key, which moves on to the next choice while it is open.
-hl.bind(keyFor("SUPER + SHIFT + P"), shell("displays toggleSwitcher"), { description = "Display switcher" })
-hl.bind(keyFor("XF86Display"), shell("displays key"), { submap_universal = true, description = "Display switcher" })
 -- F1, not ?: on a German layout ? is Shift+ss and unreliable as a binding.
 hl.bind(keyFor("SUPER + F1"), shell("shortcuts toggleSheet"), { description = "All keyboard shortcuts" })
 hl.bind(keyFor("SUPER + D"), shell("launcher toggle"), { description = "Launcher" })
@@ -677,7 +673,7 @@ hl.layer_rule({ name = "buchhwin-notch-drag-noblur", match = { namespace = "^(bu
 -- round 26 the desktop widgets' own windows, which showed and hid by
 -- mapping). One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|trayMenu|notch-bar))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
 -- exactly "wfica") on a workspace of its choosing, such as 1 while the
 -- session sits on 2, which looks like a hung session. Floating, centred and

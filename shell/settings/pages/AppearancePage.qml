@@ -14,52 +14,6 @@ GridLayout {
     columnSpacing: Metrics.pageGap
     rowSpacing: Metrics.pageGap
 
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Night Light"
-        // What it is doing now stays in sight; what it is for is behind the "i".
-        hint: "Warmer colors in the evening are easier on the eyes"
-        description: NightLightService.summary
-
-        keywords: "night light nightlight blue light off always schedule sunset sunrise by the sun color colour temperature low medium strong hours weather location nachtlicht blaulicht farbtemperatur zeitplan sonnenuntergang sonnenaufgang"
-        lazyBody: ColumnLayout {
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("nightLight.mode")
-                options: [{ value: "off", label: "Off" }, { value: "manual", label: "Always" }, { value: "schedule", label: "Schedule" }, { value: "sun", label: "Sunset" }]
-                onSelected: value => SettingsService.set("nightLight.mode", value)
-            }
-            SettingRow {
-                label: "Color temperature"
-                SegmentedControl {
-                    Layout.fillWidth: true
-                    current: String(SettingsService.value("nightLight.temperature"))
-                    options: [{ value: "5000", label: "Low" }, { value: "4000", label: "Medium" }, { value: "3200", label: "Strong" }]
-                    onSelected: value => SettingsService.set("nightLight.temperature", parseInt(value))
-                }
-            }
-            SettingRow {
-                visible: SettingsService.value("nightLight.mode") === "schedule"
-                label: "Hours"
-                SegmentedControl {
-                    Layout.fillWidth: true
-                    current: SettingsService.value("nightLight.start") + "-" + SettingsService.value("nightLight.end")
-                    options: [{ value: "19:00-07:00", label: "19–7" }, { value: "20:00-07:00", label: "20–7" }, { value: "21:00-06:00", label: "21–6" }, { value: "22:00-07:00", label: "22–7" }]
-                    onSelected: value => {
-                        SettingsService.set("nightLight.start", value.split("-")[0])
-                        SettingsService.set("nightLight.end", value.split("-")[1])
-                    }
-                }
-            }
-            ShellText {
-                Layout.fillWidth: true
-                visible: NightLightService.sunNeedsLocation
-                text: "Sunset and sunrise use the weather location. Set it under Calendar & weather."
-                role: "small"; color: Colors.warning; wrapMode: Text.Wrap
-            }
-        }
-    }
-
     // Background colour and transparency of every shell surface; the window
     // groups come from PanelStyleService and sliders preview live.
     SettingsSection {

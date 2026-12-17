@@ -200,9 +200,8 @@ var perMonitorBlock = maxCount
 // a laptop panel after every other screen while one is on.
 //
 // By *position*, because that is the order the Displays page numbers its
-// rectangles in (`DisplayLogic.parseMonitors` sorts the same way) and the
-// Identify overlay shows. Monitor 1 has to be the same monitor everywhere or
-// the numbers are worse than none.
+// rectangles in (`DisplayLogic.parseMonitors` sorts the same way). Monitor 1
+// has to be the same monitor everywhere or the numbers are worse than none.
 //
 // Except for the panel at a desk. It comes and goes with the lid, and
 // Hyprland's automatic layout puts it first (x 0), so numbered by its place it
@@ -357,8 +356,7 @@ function misplaced(order, workspaces) {
 // gives such a screen the next free number, and the blocks' rules had given
 // every one up to the last block to the screens left while it mirrored - it
 // came back on 21, beyond the blocks, and keepEmpty held that for good. The
-// same for a screen back from being switched off ("Laptop only", then
-// "Extend"): its workspaces had gone to the other screen, and keepEmpty held
+// same for a screen back from being switched off: its workspaces had gone to the other screen, and keepEmpty held
 // them there, so Hyprland made it a new one - an empty 12 instead of the 11
 // it showed. It shows the one it showed before where that is one of its
 // own, else as a screen whose view went away.
@@ -443,36 +441,6 @@ function loginViews(order, placed, actives) {
         const id = Math.round(Number(active.id))
         const home = globalId(1, index)
         if (id !== home && windowsOf(id) === 0) result.push({ monitor: monitors[index], id: home })
-    }
-    return result
-}
-
-// The screens that stayed on through a choice of the display switcher and
-// were left on a new, empty workspace, with the one each showed before, as
-// `views`' `back` ({ name: id }). `stays` is { name: the workspace it
-// showed } (DisplayService.stayViews). Hyprland gives a screen coming back
-// on the workspaces last moved off it, and one of them can be the one
-// another screen shows - that screen is given a new number. Only where the
-// one it showed is of its own block and still there, and the one it shows
-// now has no window: a workspace with windows is never left for an empty
-// one.
-function stayedViews(order, placed, actives, stays) {
-    const before = stays && typeof stays === "object" ? stays : {}
-    const monitors = Array.isArray(order) ? order : []
-    const workspaces = (Array.isArray(placed) ? placed : []).filter(Boolean)
-    const find = id => workspaces.find(item => Math.round(Number(item.id)) === id) || null
-    const result = {}
-    for (const active of (Array.isArray(actives) ? actives : [])) {
-        if (!active) continue
-        const name = String(active.monitor || "")
-        if (!Object.prototype.hasOwnProperty.call(before, name)) continue
-        const was = Math.round(Number(before[name]))
-        const now = Math.round(Number(active.id))
-        const index = monitors.indexOf(name)
-        if (index < 0 || !isFinite(was) || was < 1 || was === now || monitorIndexOf(was) !== index || !find(was)) continue
-        const shown = find(now)
-        if (shown && Number(shown.windows) > 0) continue
-        result[name] = was
     }
     return result
 }

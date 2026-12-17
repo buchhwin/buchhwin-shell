@@ -30,7 +30,7 @@ packages=(
   # to enable): without it PipeWire and WirePlumber log "RTKit error:
   # org.freedesktop.DBus.Error.ServiceUnknown" and run at normal priority
   rtkit
-  plocate jq curl grim slurp swappy wl-clipboard cliphist gammastep
+  plocate jq curl grim slurp swappy wl-clipboard cliphist
   # xclip: reads what an X11 program (Citrix) copied, for the clipboard
   # bridge (scripts/x11-clipboard-bridge.py)
   xclip

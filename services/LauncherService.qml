@@ -114,8 +114,8 @@ Singleton {
     })
 
     // Sentence case, and what follows a colon is a value, so it starts small
-    // too: "Timer: stop", "Screenshot: region". Names keep their capitals: Do Not Disturb and Night Light, as every panel
-    // writes them.
+    // too: "Timer: stop", "Screenshot: region". Names keep their capitals: Do
+    // Not Disturb, as every panel writes it.
     readonly property var commands: [
         { title: "Control center", keywords: "control center audio wifi bluetooth kontrollzentrum wlan", icon: Icons.controlCenter, run: () => PanelService.open("controlCenter") },
         { title: "Notifications", keywords: "notifications history benachrichtigungen verlauf", icon: "󰂚", run: () => PanelService.open("notifications") },
@@ -133,14 +133,6 @@ Singleton {
         { title: "Do Not Disturb: off", keywords: "dnd nicht stören", icon: "󰂚", run: () => NotificationService.setDnd("off") },
         { title: "Toggle dark mode", keywords: "theme dark light dunkelmodus hell dunkel", icon: "󰔎", run: () => SettingsService.set("appearance.theme", SettingsService.theme === "dark" ? "light" : "dark") },
         { title: "Next wallpaper", keywords: "wallpaper next hintergrundbild nächstes", icon: "󰸉", run: () => WallpaperService.next(1) },
-        // The display switcher (Super+Shift+P) and its choices, for a projector
-        // or a meeting room's screen. Applied after the launcher has closed: a
-        // choice can take its screen away. One that cannot be made does nothing.
-        { title: "Display switcher", keywords: "display monitor projector beamer duplicate mirror extend presentation bildschirm spiegeln erweitern präsentation", icon: Icons.monitor, run: () => PanelService.open("displaySwitcher") },
-        { title: "Displays: duplicate", keywords: "display monitor projector beamer duplicate mirror same presentation bildschirm spiegeln duplizieren präsentation", icon: "\u{f0191}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("duplicate")) } },
-        { title: "Displays: extend", keywords: "display monitor projector beamer extend side by side bildschirm erweitern", icon: "\u{f037a}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("extend")) } },
-        { title: "Displays: laptop only", keywords: "display monitor laptop only internal screen bildschirm nur laptop", icon: "\u{f0322}", run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("internal")) } },
-        { title: "Displays: external only", keywords: "display monitor projector beamer external only second screen bildschirm nur extern", icon: Icons.monitor, run: () => { PanelService.close(); Qt.callLater(() => DisplayService.setProjection("external")) } },
         { title: "Animations: full", keywords: "animation full fast animationen voll schnell", icon: "󰓅", run: () => SettingsService.set("appearance.animationMode", "full") },
         { title: "Animations: reduced", keywords: "animation reduced motion animationen reduziert", icon: "󰾆", run: () => SettingsService.set("appearance.animationMode", "reduced") },
         // The character of the motion (AnimationLogic.PRESETS), for the mode in use.
@@ -148,7 +140,6 @@ Singleton {
         { title: "Animations: snappy", keywords: "animation style snappy quick preset animationen knackig", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "snappy") },
         { title: "Animations: bouncy", keywords: "animation style bouncy spring preset animationen federnd", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "bouncy") },
         { title: "Animations: smooth", keywords: "animation style smooth slow preset animationen sanft", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "smooth") },
-        { title: "Toggle Night Light", keywords: "night light blue light warm nachtlicht nachtmodus blaulicht", icon: Icons.nightLight, run: () => NightLightService.toggle() },
         { title: "Overview", keywords: "overview windows workspaces expose übersicht fenster", icon: Icons.arrange, run: () => PanelService.open("overview") },
         { title: "Clipboard", keywords: "clipboard history copy zwischenablage verlauf kopieren", icon: Icons.copy, run: () => PanelService.open("clipboard") },
         // A click on a window takes that window, a drag a region

@@ -403,7 +403,7 @@ function needsRedecode(shown, wanted) {
 
 // ---- the displays ------------------------------------------------------------
 // The "Set it on" choice: every display, then each one as Settings > Displays
-// and its Identify overlay number them ("1 · eDP-1"), in that order; a screen
+// numbers them ("1 · eDP-1"), in that order; a screen
 // without a number (0) keeps its bare name, last. `numberOf(name)` is
 // DisplayService.displayNumber.
 function screenChoices(names, numberOf) {

@@ -18,7 +18,6 @@ import qs.shell.osd
 import qs.shell.clipboard
 import qs.shell.wallpaper
 import qs.shell.colorpicker
-import qs.shell.displays
 import qs.shell.overview
 import qs.shell.switcher
 import qs.shell.shortcuts
@@ -50,13 +49,13 @@ ShellRoot {
     // a singleton is made when something names it, and this list names them.
     // The notification server; the look sent to Hyprland; idle handling and
     // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the wallpaper's accent; night light; the custom
-    // shortcuts and the touchpad gestures; the update check; the weather
-    // place by IP; the terminal prompt's copy in the accent.
+    // history; the wallpaper's accent; the custom shortcuts and the
+    // touchpad gestures; the update check; the weather place by IP; the
+    // terminal prompt's copy in the accent.
     // Every other service waits for the panel or the key that asks for it
     // (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
-                                  InputService, ClipboardService, AdaptiveService, NightLightService,
+                                  InputService, ClipboardService, AdaptiveService,
                                   ShortcutService, GestureService, UpdatesService, SessionService,
                                   LocationService, PromptService]
     WallpaperLayer {}
@@ -205,12 +204,8 @@ ShellRoot {
             return AnimationLogic.PRESET_NAMES.indexOf(name) >= 0 && SettingsService.set("appearance.animationPreset", name)
         }
         function setTheme(theme: string): bool { return SettingsService.set("appearance.theme", theme) }
-        // The theme's automatic switching and what the sun says now - no
-        // times and no place (they would tell where the user is).
         function themeState(): string {
-            return JSON.stringify({ theme: SettingsService.theme, autoTheme: SettingsService.value("appearance.autoTheme"),
-                                    dark: Colors.dark, sun: { known: SunService.known, ready: SunService.ready,
-                                                              night: SunService.night, polar: SunService.polar } })
+            return JSON.stringify({ theme: SettingsService.theme, dark: Colors.dark })
         }
         // Not what says where the user is or what they did (the weather place,
         // the calendars, the colours picked, the folders and files used):
@@ -508,15 +503,6 @@ ShellRoot {
         function get(): string {
             return JSON.stringify({ binds: ShortcutService.binds.length, custom: ShortcutService.custom.map(entry => ShortcutService.comboOf(entry)),
                                     conflicts: ShortcutService.conflicts, applying: ShortcutService.applying })
-        }
-    }
-
-    IpcHandler {
-        target: "nightLight"
-        function toggle(): void { NightLightService.toggle() }
-        function get(): string {
-            return JSON.stringify({ mode: NightLightService.mode, active: NightLightService.active, running: NightLightService.running,
-                                    summary: NightLightService.summary })
         }
     }
 
@@ -840,9 +826,6 @@ ShellRoot {
                                     draft: DisplayService.draft.map(m => m.name + " " + m.x + "," + m.y
                                         + " x" + m.scale + " t" + m.transform + (m.disabled ? " off" : "")
                                         + (m.mirror ? " mirror:" + m.mirror : "")),
-                                    // The display switcher: what the screens do now (internal, duplicate,
-                                    // extend, external), the choice in force ("" for none), the mirrors.
-                                    projection: DisplayService.currentProjection, projectionHeld: DisplayService.projection,
                                     mirrors: DisplayService.mirrorNames })
         }
         // A scale a saved file may ask for too (DisplayLogic.validScale,
@@ -853,22 +836,9 @@ ShellRoot {
         }
         function setPosition(name: string, x: int, y: int): void { DisplayService.setPosition(name, x, y) }
         function setTransform(name: string, transform: int): void { DisplayService.setTransform(name, transform) }
-        // Not `show()`: the client takes that word for itself.
-        function identify(): void { DisplayService.identify() }
         function apply(): bool { return DisplayService.apply() }
         function keep(): bool { return DisplayService.keep() }
         function revert(): bool { return DisplayService.revert() }
-        // The display switcher (Super+Shift+P): open, or closed again.
-        function toggleSwitcher(): void { PanelService.toggle("displaySwitcher") }
-        // The projector key (XF86Display): open, or with the switcher open the
-        // next choice - as Windows' Win+P.
-        function key(): void {
-            if (PanelService.active === "displaySwitcher") DisplayService.stepSwitcher()
-            else PanelService.open("displaySwitcher")
-        }
-        // One of the switcher's choices at once: internal, duplicate, extend or
-        // external (ProjectionLogic). False where it cannot be made.
-        function setProjection(mode: string): bool { return DisplayService.setProjection(mode) }
         // Settings > Displays' Mirror into the draft ("" for none); apply and
         // keep as for the rest of the page.
         function setMirror(name: string, source: string): bool { return DisplayService.setMirror(name, source) }
@@ -1048,9 +1018,6 @@ ShellRoot {
     EventsPopup {}
     PrivacyPopup {}
     SystemPopup {}
-    // The display switcher (Super+Shift+P, the projector key): built on its
-    // first open - most sessions never meet a projector (PanelService.lazyPanels).
-    LazyLoader { source: PanelService.demanded.displaySwitcher === true ? "shell/displays/DisplaySwitcher.qml" : ""; active: source.length > 0 }
     // A tray widget's menu, out of the icon it was opened from: built the
     // first time a menu opens (a right click on a tray widget's icon).
     LazyLoader { source: PanelService.demanded.trayMenu === true ? "shell/popups/TrayMenuPopup.qml" : ""; active: source.length > 0 }
@@ -1067,7 +1034,6 @@ ShellRoot {
     }
     ColorPickerPopup {}
     ColorPickerOverlay {}
-    IdentifyOverlay {}
 
     // ---- keyboard shortcuts straight from Hyprland --------------------------
     // Each `shell("…")` bind in hypr/hyprland.lua is a Hyprland global

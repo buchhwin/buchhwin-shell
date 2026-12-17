@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
 import "display/DisplayLogic.js" as Logic
-import "display/ProjectionLogic.js" as Projection
+import "display/MonitorLayoutLogic.js" as Layout
 import "lock/LockLogic.js" as LockLogic
 
 // Monitor configuration: edit a draft, apply it as Hyprland monitor rules
@@ -44,90 +44,30 @@ Singleton {
     readonly property var transforms: Logic.TRANSFORMS
     readonly property var vrrModes: Logic.VRR
 
-    // ---- Mirrors and the display switcher ----------------------------------
+    // ---- Mirrors ------------------------------------------------------------
     //
     // The monitors that show another one's picture now, by name. Hyprland
     // takes a mirror out of its plain monitor list (Quickshell's
     // Hyprland.monitors, which the per-monitor blocks of workspaces are made
     // from) and moves its workspaces to another screen; `mirrorNames` is what
     // the blocks and keepEmpty leave out.
-    readonly property var mirrorNames: Projection.mirrorNames(monitors)
+    readonly property var mirrorNames: Layout.mirrorNames(monitors)
     readonly property bool mirroring: mirrorNames.length > 0
-    // What the monitors are doing, as the switcher's four choices
-    // (ProjectionLogic.current), and which of them can be made now.
-    readonly property string currentProjection: Projection.current(monitors, internalName)
-    readonly property var projectionChoices: Projection.choices(monitors, internalName, lidClosed)
-    // The switcher's choice in force: laid over the saved layout whenever
-    // that is applied (a config reload, the lid), until the monitors
-    // connected change (`projectionKey`) or another choice is made. Runtime
-    // only - Settings > Displays' Keep is what is saved. "" for none.
-    property string projection: ""
-    property string projectionKey: ""
-    // The monitors the choice switched off or made a mirror: what taking it
-    // back puts back (ProjectionLogic.undo), until a layout without it has
-    // been applied.
-    property var projectionTouched: []
-    // Where those stood before the choice (ProjectionLogic.placesOf): a
-    // screen that stops mirroring goes back there.
-    property var projectionPlaces: ({})
-    // The projector key pressed again while the switcher is open: it moves
-    // to the next choice (DisplaySwitcher).
-    signal switcherStepped()
-    function stepSwitcher() { switcherStepped() }
-
-    function focusedName() { return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "" }
-
-    // The layout to apply: the saved one over the monitors as they would be
-    // without the switcher's choice, with the choice laid over it (when there
-    // is one) and the lid's adjustment after both (ProjectionLogic.plan).
-    // Null when there is nothing to apply. `mode` overrides the choice in
-    // force, for a new one; the plan's `touched` names the monitors it
-    // touches.
-    function layoutTarget(mode) {
-        return Projection.plan(monitors, saved, mode === undefined ? projection : mode,
-                               { touched: projectionTouched, places: projectionPlaces },
-                               { internalName: internalName, lidClosed: lidClosed, lidKnown: lidKnown, focused: focusedName() })
-    }
-
-    // A choice of the switcher (Super+Shift+P, the projector key, IPC
-    // `displays setProjection`), applied at once - as Windows' and KDE's
-    // are. False when it cannot be made (ProjectionLogic.available) or while
-    // Settings > Displays waits for a Keep.
-    function setProjection(mode) {
-        if (lockProcess || confirming || !monitors.length) return false
-        if (!Projection.available(mode, monitors, internalName, lidClosed)) return false
-        const plan = layoutTarget(mode)
-        if (!plan) return false
-        const stays = shownViews(Projection.staying(monitors, plan.target))
-        const changes = Logic.changed(monitors, plan.target)
-        if (changes && !send(plan.target)) return false
-        if (changes) {
-            stayViews = stays
-            stayExpiry.restart()
-        }
-        projection = mode
-        projectionKey = Projection.setKey(monitors)
-        // Kept with what an earlier choice touched until a layout without
-        // either has been applied.
-        projectionPlaces = Projection.placesOf(monitors, plan.touched, projectionPlaces)
-        projectionTouched = projectionTouched.concat(plan.touched.filter(name => projectionTouched.indexOf(name) < 0))
-        return true
-    }
 
     // A layout to Hyprland, in the steps it can take it in
-    // (ProjectionLogic.steps): the screens that come on first, the whole
+    // (MonitorLayoutLogic.steps): the screens that come on first, the whole
     // layout once they are read back on (the monitors' read below). False
     // for a layout with no screen on, which is never sent.
     property var followUp: null
     property var followNames: []
     property string followKey: ""
     function send(layout) {
-        const parts = Projection.steps(monitors, layout)
+        const parts = Layout.steps(monitors, layout)
         if (!parts.length) return false
         keepMirrorViews(layout)
         followUp = parts.length > 1 ? parts[1] : null
         followNames = parts.length > 1 ? parts[0].map(entry => entry.name) : []
-        followKey = parts.length > 1 ? Projection.setKey(monitors) : ""
+        followKey = parts.length > 1 ? Layout.setKey(monitors) : ""
         if (followUp) followWait.restart()
         else followWait.stop()
         run(parts[0])
@@ -146,11 +86,10 @@ Singleton {
     // The workspace each screen showed when a layout made it a mirror or
     // switched it off, by name ({ id, mirrored }). Hyprland hands a screen
     // that stops mirroring the next free number, which the blocks' rules had
-    // all given to the screens left - "Duplicate" then "Extend" brought the
-    // screen back on 21, a block of its own with keepEmpty holding it - and
-    // one switched on again the lowest number free and ruled to it: with
-    // keepEmpty holding its workspaces on the other screen, "Laptop only"
-    // then "Extend" brought it back on an empty 12 instead of its 11.
+    // all given to the screens left - it came back on 21, a block of its own
+    // with keepEmpty holding it - and one switched on again the lowest number
+    // free and ruled to it: with keepEmpty holding its workspaces on the
+    // other screen, it came back on an empty 12 instead of its 11.
     // HyprlandService shows it this one again (WorkspaceLogic.views) and
     // says so (`mirrorViewsShown`).
     property var mirrorViews: ({})
@@ -168,7 +107,7 @@ Singleton {
         return result
     }
     function keepMirrorViews(layout) {
-        const names = Projection.leaving(monitors, layout)
+        const names = Layout.leaving(monitors, layout)
         if (!names.length) return
         const next = Object.assign({}, mirrorViews)
         const shown = shownViews(names)
@@ -180,23 +119,6 @@ Singleton {
         for (const name of names) delete next[name]
         mirrorViews = next
     }
-    // The workspace each screen that stays on showed when a choice of the
-    // switcher was sent, by name, until the next pass of the blocks of
-    // workspaces (HyprlandService). A screen coming back on takes the
-    // workspaces Hyprland last moved off it - one another screen shows
-    // among them - and that screen is given a new number: "External only",
-    // "Laptop only", then "Extend" took the panel's 1 to the projector and
-    // back, and left the panel on a new, empty 2 that keepEmpty held. Such a
-    // screen is put back (WorkspaceLogic.stayedViews). Only for a choice
-    // that sent something, and never for longer than the layout can take:
-    // kept, a workspace switched to later was taken for one the switch had
-    // made, and the screen was sent back.
-    property var stayViews: ({})
-    function stayViewsShown() {
-        stayExpiry.stop()
-        if (Object.keys(stayViews).length) stayViews = ({})
-    }
-    Timer { id: stayExpiry; interval: 10000; onTriggered: root.stayViewsShown() }
     // { name: the workspace it shows } for the screens named that show one.
     function shownViews(names) {
         const result = {}
@@ -206,14 +128,6 @@ Singleton {
             if (id > 0) result[name] = id
         }
         return result
-    }
-
-    // The choice ends: the layout without it, at once (the projector
-    // unplugged, the lid shut on "Laptop only").
-    function dropProjection() {
-        if (!projection.length) return
-        projection = ""
-        projectionKey = ""
     }
 
     // The lock screen's process (lock.qml) can create this service too - its
@@ -269,15 +183,7 @@ Singleton {
             return
         }
         lidClosed = closed
-        // "Laptop only" behind a shut lid would leave every screen dark: the
-        // choice ends, and the layout without it comes back first.
-        if (closed && projection === "internal") {
-            dropProjection()
-            applySavedIfNeeded()
-            refreshSoon.restart()
-            return
-        }
-        // A panel the other screens mirror ("Duplicate"): switched off on
+        // A panel the other screens mirror: switched off on
         // its own, it took the copies' picture with it and left Hyprland no
         // screen to move the workspaces to. The layout with the lid goes in
         // steps instead (send): the copies become screens of their own
@@ -302,10 +208,8 @@ Singleton {
             }
         } else {
             // Back at its saved place, or after the other screens
-            // (Logic.lidOpenTarget); one kept off stays off, and so does one
-            // the switcher's "External only" keeps off - switched on here, it
-            // would light up until the saved apply below took it again.
-            const back = projection === "external" ? null : Logic.lidOpenTarget(monitors, saved, name, lidRestore)
+            // (Logic.lidOpenTarget); one kept off stays off.
+            const back = Logic.lidOpenTarget(monitors, saved, name, lidRestore)
             if (back) run([back])
             if (lidDpms) setPanelPower(true)
             lidRestore = null
@@ -415,19 +319,19 @@ Singleton {
         const wanted = String(source || "")
         if (wanted.length && Logic.mirrorChoices(draft, name).indexOf(wanted) < 0) return false
         let next = Logic.settleMirrors(Logic.update(draft, name, { mirror: wanted }))
-        if (!wanted.length) next = Projection.placeBack(next, [name])
+        if (!wanted.length) next = Layout.placeBack(next, [name])
         draft = next
         return true
     }
     function mirrorChoices(name) { return Logic.mirrorChoices(draft, name) }
     function discard() { if (!confirming) draft = monitors.slice() }
 
-    // The monitors' rules in one request (ProjectionLogic.layoutCommand: a
+    // The monitors' rules in one request (MonitorLayoutLogic.layoutCommand: a
     // mirror's rule names its source). Everything goes out through `send`,
     // which takes a layout in steps where Hyprland needs them, but for the
     // lid's one panel.
     function run(list) {
-        HyprCompat.configure(Projection.layoutCommand(list))
+        HyprCompat.configure(Layout.layoutCommand(list))
     }
 
     function apply() {
@@ -454,11 +358,6 @@ Singleton {
         repairWrite.stop()
         saved = Logic.kept(saved, draft, internalName, lidClosed, lidRestore)
         savedFile.setText(JSON.stringify(saved, null, 2) + "\n")
-        // What was kept is the layout now: a switcher's choice before it
-        // (which the page showed and the draft was made from) ends here.
-        dropProjection()
-        projectionTouched = []
-        projectionPlaces = ({})
         // The draft is still in the order it was edited in, and `dirty`
         // compares in the order the monitors are read: a mirror is read at
         // its source's place, and a screen dragged past another comes back
@@ -480,12 +379,7 @@ Singleton {
 
     function applySavedIfNeeded() {
         if (lockProcess || !savedLoaded) return
-        // The switcher's choice lasts while the same monitors are there.
-        if (projection.length && projectionKey !== Projection.setKey(monitors)) dropProjection()
-        const plan = layoutTarget()
-        // Without a choice in force, whatever an earlier one touched is
-        // back once this is sent.
-        if (!projection.length) { projectionTouched = []; projectionPlaces = ({}) }
+        const plan = Logic.savedTarget(monitors, saved, internalName, lidClosed, lidKnown)
         if (!plan) return
         const base = plan.base
         const target = plan.target
@@ -566,7 +460,7 @@ Singleton {
                 // asked again: the mirror leaves Hyprland.monitors and the
                 // per-monitor blocks with it, and a screen that stops
                 // mirroring comes back with the workspace it is given.
-                if (Projection.mirrorNames(before).join(",") !== Projection.mirrorNames(parsed).join(",")) {
+                if (Layout.mirrorNames(before).join(",") !== Layout.mirrorNames(parsed).join(",")) {
                     Hyprland.refreshWorkspaces()
                     Hyprland.refreshMonitors()
                     mirrorSettle.restart()
@@ -574,10 +468,10 @@ Singleton {
                 // The rest of a layout sent in steps (send), once the screens
                 // the first step brought up are on; with another set of
                 // monitors it is not sent at all.
-                if (root.followUp && Projection.setKey(parsed) !== root.followKey) {
+                if (root.followUp && Layout.setKey(parsed) !== root.followKey) {
                     root.followUp = null
                     followWait.stop()
-                } else if (root.followUp && Projection.cameUp(parsed, root.followNames)) {
+                } else if (root.followUp && Layout.cameUp(parsed, root.followNames)) {
                     const rest = root.followUp
                     root.followUp = null
                     followWait.stop()
@@ -597,17 +491,6 @@ Singleton {
                     const marked = Object.assign({}, root.mirrorViews)
                     for (const name of mirroredNow) marked[name] = { id: marked[name].id, mirrored: true }
                     root.mirrorViews = marked
-                }
-                // Another set of monitors ends a switcher's choice; a monitor
-                // taken away does not bring a saved apply by itself (unless
-                // the lid is shut), so the layout without the choice is asked
-                // for here - unplugging the projector under "External only"
-                // has to bring the panel back, and after an "Extend" that
-                // touched nothing a screen the saved layout keeps off goes
-                // off again.
-                if ((root.projection.length || root.projectionTouched.length) && Projection.setKey(parsed) !== root.projectionKey) {
-                    root.dropProjection()
-                    savedDelay.restart()
                 }
                 // Changes not applied yet stay while the same monitors are
                 // there (Logic.refreshedDraft): reopening the page, a config
@@ -734,30 +617,11 @@ Singleton {
         }
     }
 
-    // "Identify": every screen shows its own number for a few seconds, so the
-    // numbers on the arrangement canvas can be matched to the monitors on the
-    // desk. Drawn by shell/displays/IdentifyOverlay.qml.
-    readonly property int identifySeconds: 4
-    property bool identifying: false
-
-    function identify() {
-        identifying = true
-        identifyTimer.restart()
-    }
-
-    // The number a monitor carries on this page, by name. The overlay is built
-    // from `Quickshell.screens` and the draft is sorted by position, so the two
-    // are not in the same order - an overlay numbering by its own index would
-    // label the screens differently from the page it belongs to.
+    // The number a monitor carries on Settings > Displays, by name: its place
+    // in the draft, which is sorted by position.
     function displayNumber(name) {
         const index = draft.findIndex(item => item.name === name)
         return index < 0 ? 0 : index + 1
-    }
-
-    Timer {
-        id: identifyTimer
-        interval: root.identifySeconds * 1000
-        onTriggered: root.identifying = false
     }
 
     Component.onCompleted: refresh()

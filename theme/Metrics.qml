@@ -366,9 +366,6 @@ Singleton {
     // press catches the monitor instead of letting it stop short.
     readonly property int nudgeStep: 10
     readonly property int nudgeFineStep: 1
-    // The square the "Identify" card fills on each monitor. Big enough to read
-    // across a desk and small enough not to cover what is behind it.
-    readonly property int identifyCardSize: 220
     // Padding on each side *across* a vertical bar, beyond the pill on it. A
     // horizontal bar needs none: its widgets run along it, so their width
     // costs the bar nothing. A vertical one reads a widget's stacked value

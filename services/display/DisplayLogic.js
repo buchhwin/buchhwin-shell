@@ -200,8 +200,7 @@ function enabledCount(monitors) {
     return monitors.filter(monitor => !monitor.disabled).length
 }
 
-// A monitor that mirrors another (Settings > Displays' "Mirror", the display
-// switcher's "Duplicate").
+// A monitor that mirrors another (Settings > Displays' "Mirror").
 function isMirror(monitor) {
     return !!monitor && typeof monitor.mirror === "string" && monitor.mirror.length > 0
 }
@@ -514,22 +513,12 @@ function lidPending(target, live, internalName) {
 // (`held`, lidPending). null when there is nothing to do: no monitors yet, or
 // no saved file and an open lid. A missing monitors.json alone is no reason
 // to skip it - logged in at the dock with the lid shut, the panel still has
-// to go off.
-//
-// `options` (optional): `project`, a function that lays the display
-// switcher's choice over the base (ProjectionLogic.target) - the lid's
-// adjustment comes after it, as it comes after the file -, and `force`, a
-// plan even without a file and with the lid open (a choice to lay over the
-// monitors, or one to take back). A mirror whose source the lid took is a
-// screen of its own again (settleMirrors): Hyprland stops mirroring a
-// monitor that goes off.
-function savedTarget(monitors, saved, internalName, lidClosed, lidKnown, options) {
-    const extra = options || {}
-    const project = typeof extra.project === "function" ? extra.project : null
-    if (!monitors || !monitors.length || (!saved && !lidClosed && !project && extra.force !== true)) return null
+// to go off. A mirror whose source the lid took is a screen of its own again
+// (settleMirrors): Hyprland stops mirroring a monitor that goes off.
+function savedTarget(monitors, saved, internalName, lidClosed, lidKnown) {
+    if (!monitors || !monitors.length || (!saved && !lidClosed)) return null
     const base = saved ? applySaved(monitors, saved, internalName) : monitors
-    const projected = project ? (project(base) || base) : base
-    const adjusted = lidAdjusted(projected, internalName, lidClosed)
+    const adjusted = lidAdjusted(base, internalName, lidClosed)
     const pending = !lidKnown && !lidClosed ? lidPending(adjusted, monitors, internalName) : adjusted
     return { base: base, target: settleMirrors(pending), held: pending !== adjusted }
 }

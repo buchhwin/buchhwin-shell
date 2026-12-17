@@ -20,7 +20,7 @@ var ACTIONS = [
     "clipboard toggle", "emoji toggle",
     "brightness up", "brightness down",
     "audio up", "audio down", "audio mute", "audio micMute", "audio talk",
-    "dock toggle", "displays toggleSwitcher", "displays key",
+    "dock toggle",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
     "zoom increase", "zoom decrease", "zoom reset",

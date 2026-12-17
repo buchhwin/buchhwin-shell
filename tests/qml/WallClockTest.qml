@@ -49,7 +49,7 @@ ShellRoot {
         T.eq(WallClock.minute.getTime(), WallClock.now.getTime(), "unlocked, the shown minute is the one going on")
 
         // Under the lock the shown minute holds (nobody sees the clocks) and
-        // catches up at the unlock; `now` goes on (the night light's schedule).
+        // catches up at the unlock; `now` goes on.
         LockStateService.locked = true
         const before = new Date(WallClock.now.getTime() - 5 * minute)
         WallClock.shownMinute = before

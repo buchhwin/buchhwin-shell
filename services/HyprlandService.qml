@@ -179,12 +179,9 @@ Singleton {
             .filter(monitor => order.indexOf(monitor.name) >= 0)
             .map(monitor => ({ monitor: monitor.name, id: monitor.activeWorkspace ? monitor.activeWorkspace.id : 0 }))
         // A screen back from mirroring another or from being off goes back to
-        // the workspace it showed before (DisplayService.mirrorReturns), once;
-        // and so does one a choice of the switcher left on a new, empty
-        // workspace while it stayed on (DisplayService.stayViews).
+        // the workspace it showed before (DisplayService.mirrorReturns), once.
         const returns = DisplayService.mirrorReturns
-        const back = Object.assign(Workspaces.stayedViews(order, placed, actives, DisplayService.stayViews), returns)
-        const views = Workspaces.views(order, placed, actives, moves, back)
+        const views = Workspaces.views(order, placed, actives, moves, returns)
         // The login's first look: on the first pass, and on a pass that moved
         // workspaces between screens while the compositor is still young
         // (the displays' own settings turning the laptop screen off a moment
@@ -198,7 +195,6 @@ Singleton {
         if (actives.length) loginLookDone = true
         const returned = actives.map(active => active.monitor).filter(name => returns[name] !== undefined)
         if (returned.length) DisplayService.mirrorViewsShown(returned)
-        DisplayService.stayViewsShown()
         for (const view of views) {
             steps.push(HyprCompat.commands.focusMonitor(view.monitor))
             steps.push(HyprCompat.commands.workspace(view.id))

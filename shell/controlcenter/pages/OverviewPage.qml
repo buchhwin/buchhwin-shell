@@ -346,15 +346,6 @@ ColumnLayout {
                     value: BrightnessService.value
                     onMoved: value => BrightnessService.set(value)
                 }
-                // Night Light, lit while it is on.
-                ShellButton {
-                    focusOnTab: false
-                    icon: Icons.nightLight
-                    compact: true
-                    variant: NightLightService.mode !== "off" ? "accent" : "ghost"
-                    toolTip: "Night Light"
-                    onClicked: NightLightService.toggle()
-                }
             }
         }
     }

@@ -205,31 +205,6 @@ ColumnLayout {
         }
     }
 
-    // The display switcher's four choices (Super+Shift+P, the projector
-    // key), here for whoever looks for them in Settings: applied at once and
-    // for as long as the same displays are connected - not a draft, so not
-    // while the page holds changes that are not applied yet.
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: root.monitors.length > 1
-        title: "Display switcher"
-        // The key as it is now: Settings > Shortcuts can move it.
-        hint: "For a projector or a meeting room's screen: until a display is plugged in or out. "
-            + ShortcutService.keyHint("SUPER + SHIFT + P", true) + " or the projector key."
-
-        // Not compact, as the switcher's own card is: a full-width row has
-        // room for every label, and the inactive choices as bare glyphs
-        // left a lone mirror mark at one end that said nothing.
-        SegmentedControl {
-            Layout.fillWidth: true
-            enabledState: !DisplayService.confirming && !DisplayService.dirty
-            current: DisplayService.currentProjection
-            options: DisplayService.projectionChoices.filter(item => item.enabled)
-                .map(item => ({ value: item.value, label: item.label, icon: item.glyph }))
-            onSelected: value => DisplayService.setProjection(value)
-        }
-    }
-
     // What a section reads in the frame between a monitor going and its
     // section going with it.
     readonly property var noMonitor: ({ name: "", description: "", make: "", model: "", width: 0, height: 0, refresh: 0,
@@ -270,8 +245,7 @@ ColumnLayout {
 
             // The same picture as another screen (Hyprland's `mirror`): a
             // projector showing the laptop's screen. Part of the draft like
-            // everything here, and kept with Keep - the switcher's Duplicate
-            // above is the one for the moment.
+            // everything here, and kept with Keep.
             SettingRow {
                 Layout.fillWidth: true
                 visible: !monitorSection.monitor.disabled && (monitorSection.isMirror || monitorSection.mirrorSources.length > 0)
@@ -385,12 +359,6 @@ ColumnLayout {
                         : DisplayService.draftDropped === true ? "The displays changed, so the unsaved changes were discarded"
                         : "No changes"
                     muted: !DisplayService.confirming && !DisplayService.dirty && DisplayService.draftDropped !== true
-                }
-                ShellButton {
-                    text: "Identify"
-                    variant: "ghost"
-                    enabledState: !DisplayService.confirming
-                    onClicked: DisplayService.identify()
                 }
                 ShellButton {
                     text: DisplayService.confirming ? "Revert" : "Discard"

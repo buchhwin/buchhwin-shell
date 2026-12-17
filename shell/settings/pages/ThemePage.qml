@@ -10,8 +10,8 @@ import "../../../services/settings/SwatchLogic.js" as Swatch
 import "../../../services/settings/IconThemeCache.js" as IconThemeCache
 
 // Settings > Theme: dark or light, the accent, the fonts and the motion.
-// These lived on Appearance, which keeps the panels, Night Light, the window
-// effects and the cursor.
+// These lived on Appearance, which keeps the panels, the window effects and
+// the cursor.
 GridLayout {
     id: root
     // One column, as every page (round 20): sections of different heights,
@@ -55,39 +55,15 @@ GridLayout {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
         title: "Theme"
-        hint: "Light, dark or automatic: by the clock or from sunset to sunrise"
 
         SegmentedControl {
             Layout.fillWidth: true
             current: SettingsService.theme
             options: [
                 { value: "dark", label: "Dark", icon: "󰖔" },
-                { value: "light", label: "Light", icon: "󰖙" },
-                { value: "auto", label: "Automatic", icon: "󰔎" }
+                { value: "light", label: "Light", icon: "󰖙" }
             ]
             onSelected: value => SettingsService.set("appearance.theme", value)
-        }
-        // How Automatic decides (SunService): by the clock, or by the sun at
-        // the weather place - the one Night Light's sun mode uses.
-        SettingRow {
-            Layout.fillWidth: true
-            visible: SettingsService.theme === "auto"
-            label: "Automatic switches"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("appearance.autoTheme")
-                options: [{ value: "clock", label: "By the clock" }, { value: "sun", label: "By the sun" }]
-                onSelected: value => SettingsService.set("appearance.autoTheme", value)
-            }
-        }
-        // Today's times in sight under the choice, as Night Light's line says
-        // its state: in the info dot alone, "By the sun" gave no answer - least
-        // of all without a weather place to take the sun from.
-        ShellText {
-            Layout.fillWidth: true
-            visible: SettingsService.theme === "auto" && text.length > 0
-            text: SettingsService.value("appearance.autoTheme") === "sun" ? SunService.summary : "Dark from 19:00 to 07:00"
-            role: "small"; muted: true; wrapMode: Text.Wrap
         }
         // Qt reads the icon theme once, when the shell starts, and
         // The shell's icons and KDE's are each their own (round 20); the

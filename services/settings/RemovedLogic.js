@@ -16,6 +16,10 @@ var REMOVED = [
                "display.ddc",
                // The battery's charge limit and its "charge to 100% once".
                "power.chargeOnce",
+               // Night Light.
+               "nightLight",
+               // The theme's automatic switching by the clock or the sun.
+               "appearance.autoTheme",
                // Round 26: the arranged launcher is gone - its style, its
                // dragged size, the order of its mode switch and the switch
                // for its row of pinned apps with it.

@@ -163,8 +163,8 @@ ShellRoot {
         // ---- workspaces per monitor -------------------------------------
 
         // Numbered by position, left to right then top to bottom, because the
-        // Displays page and the Identify overlay number them the same way -
-        // monitor 1 has to be the same monitor everywhere.
+        // Displays page numbers them the same way - monitor 1 has to be the
+        // same monitor everywhere.
         const screens = [{ name: "DP-2", x: 5120, y: 0 }, { name: "DP-3", x: 0, y: 240 },
                          { name: "DP-1", x: 2560, y: 240 }]
         T.eq(W.monitorOrder(screens), ["DP-3", "DP-1", "DP-2"], "left to right, whatever order they arrive in")
@@ -410,7 +410,7 @@ ShellRoot {
         T.eq(W.views(["A", "B"], [{ id: 1, monitor: "A", windows: 0 }, { id: 21, monitor: "A", windows: 0 }, { id: 11, monitor: "B", windows: 0 }],
                      [{ monitor: "A", id: 21 }, { monitor: "B", id: 11 }], []), [],
              "with nothing coming to it, a screen on an empty one beyond the blocks is left alone (a visited stray)")
-        // "Laptop only", then "Extend": B comes back on a new 12, its 11 held
+        // B switched off and on again comes back on a new 12, its 11 held
         // on A meanwhile; told what it showed, it shows 11 again.
         const offAndOn = [{ id: 1, monitor: "A", windows: 0 }, { id: 11, monitor: "A", windows: 0 }, { id: 12, monitor: "B", windows: 0 }]
         const offAndOnActives = [{ monitor: "A", id: 1 }, { monitor: "B", id: 12 }]
@@ -418,20 +418,6 @@ ShellRoot {
              "not told, it leaves the new, empty one for its lowest")
         T.eq(W.views(["A", "B"], offAndOn, offAndOnActives, W.misplaced(["A", "B"], offAndOn), { B: 11 }), [{ monitor: "B", id: 11 }],
              "told, the one it showed before")
-        // "External only", "Laptop only", then "Extend": B coming back took
-        // A's 1 (the workspaces last moved off it) and A was given a new 2.
-        const yanked = [{ id: 1, monitor: "A", windows: 0 }, { id: 2, monitor: "A", windows: 0 }, { id: 11, monitor: "B", windows: 0 }]
-        const yankedActives = [{ monitor: "A", id: 2 }, { monitor: "B", id: 11 }]
-        T.eq(W.stayedViews(["A", "B"], yanked, yankedActives, { A: 1, B: 11 }), { A: 1 }, "the screen left on a new, empty one: back to the one it showed")
-        T.eq(W.views(["A", "B"], yanked, yankedActives, [], W.stayedViews(["A", "B"], yanked, yankedActives, { A: 1, B: 11 })),
-             [{ monitor: "A", id: 1 }], "and shown it")
-        T.eq(W.stayedViews(["A", "B"], yanked.map(item => item.id === 2 ? Object.assign({}, item, { windows: 3 }) : item), yankedActives, { A: 1 }), {},
-             "never away from one with windows")
-        T.eq([W.stayedViews(["A", "B"], yanked, yankedActives, { A: 13 }), W.stayedViews(["A", "B"], yanked, yankedActives, { A: 3 }),
-              W.stayedViews(["A", "B"], yanked, yankedActives, { C: 1 }), W.stayedViews(["A", "B"], yanked, [{ monitor: "A", id: 1 }], { A: 1 })],
-             [{}, {}, {}, {}], "not to another block's, not to one that is gone, not for a screen without a block, nothing where nothing changed")
-        T.eq([W.stayedViews(null, null, null, null), W.stayedViews(["A"], yanked, [null, { monitor: "A", id: 2 }], { A: "x" })], [{}, {}],
-             "nothing known, nothing to put back")
 
         // ---- held open: which ones count ----------------------------------
 

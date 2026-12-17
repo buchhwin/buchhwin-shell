@@ -62,10 +62,7 @@ Singleton {
             // "locale" follows the language above; "24" and "12" override it.
             // The shell could only ever show 24 hours before this, whatever
             // the locale said - the date followed it, the time did not.
-            "clockFormat": "locale",
-            // What "auto" follows: "clock" (dark from 19:00 to 07:00) or "sun"
-            // (sunset to sunrise at the weather place, SunService).
-            "autoTheme": "clock"
+            "clockFormat": "locale"
         },
         "desktop": {
             "clockIndicators": true,
@@ -303,13 +300,6 @@ Singleton {
             "pinchIn": "launcher",
             "pinchOut": "none"
         },
-        "nightLight": {
-            "mode": "off",
-            "lastMode": "schedule",
-            "temperature": 4000,
-            "start": "20:00",
-            "end": "07:00"
-        },
         "power": {
             "lockBeforeSleep": true,
             "lowBatteryWarning": true,
@@ -390,9 +380,8 @@ Singleton {
     }
 
     readonly property var allowed: ({
-        "appearance.theme": ["dark", "light", "auto"],
+        "appearance.theme": ["dark", "light"],
         "appearance.clockFormat": ["locale", "24", "12"],
-        "appearance.autoTheme": ["clock", "sun"],
         "appearance.animationMode": ["full", "reduced", "off"],
         "notch.hoverMode": ["hover", "click", "off"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
@@ -436,9 +425,7 @@ Singleton {
         "gestures.pinchIn": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "gestures.pinchOut": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "appearance.fontScale": [0.9, 1, 1.1, 1.25],
-        "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia"],
-        "nightLight.mode": ["off", "manual", "schedule", "sun"],
-        "nightLight.lastMode": ["manual", "schedule", "sun"]
+        "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia"]
     })
 
     function expandHome(path) {

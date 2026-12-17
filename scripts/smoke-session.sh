@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts nightLight overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio osd dock zoom window dropdown passthrough citrix widgets health)
+expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio osd dock zoom window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -729,12 +729,6 @@ if [[ ${1:-} == --nested ]]; then
     ipc_call "$panel" close >/dev/null
     [[ -z $(popup_is "") ]] || not_opened+=("$panel (did not close)")
   done
-  # The display switcher, built on its first open (Super+Shift+P).
-  ipc_call displays toggleSwitcher >/dev/null
-  [[ $(popup_is displaySwitcher) == displaySwitcher ]] || not_opened+=("displaySwitcher")
-  walked=$(( walked + 1 ))
-  ipc_call displays toggleSwitcher >/dev/null
-  [[ -z $(popup_is "") ]] || not_opened+=("displaySwitcher (did not close)")
   # The lazy panels the walk above does not reach. shell.qml names them by
   # file, so one is compiled on its first open and a fault in it shows only
   # then, not at the start: each opens here once, in a way that sends

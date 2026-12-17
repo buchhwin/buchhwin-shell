@@ -4,7 +4,7 @@
 The search (SettingsNavLogic.matches) looks for every word of the query in a
 page's title, subtitle, keywords and category title - it never sees the page
 itself, so a section or a row added to a page is found only once its words
-are in the page's keywords as well. Typing "night light", "refresh rate",
+are in the page's keywords as well. Typing "refresh rate",
 "natural scrolling" or "time format" said "No settings match" while each was
 a row on a page. This reads every settings page, takes each SettingsSection
 `title:` and SettingRow or SettingToggle `label:` that is a plain string, and fails when one

@@ -37,7 +37,6 @@ var titleGroups = {
     "Terminal": "apps", "Web browser": "apps", "File manager": "apps",
     "Launcher": "panels", "Control center": "panels", "Settings": "panels", "Notification center": "panels",
     "Emoji picker": "panels", "Wallpaper picker": "panels", "Dock": "panels",
-    "Display switcher": "panels",
     "All keyboard shortcuts": "panels", "Pick a color off the screen": "panels",
     "Dashboard": "panels", "Session menu": "panels", "Overview": "panels", "Clipboard history": "panels",
     "Notch as a bar": "panels",
@@ -77,7 +76,7 @@ var panelTitles = {
     launcher: "Launcher", controlCenter: "Control center", settings: "Settings", notifications: "Notification center",
     dashboard: "Dashboard", powerMenu: "Session menu", overview: "Overview", clipboard: "Clipboard history",
     emoji: "Emoji picker", wallpaperPicker: "Wallpaper picker",
-    shortcuts: "All keyboard shortcuts", dock: "Dock", displays: "Display switcher"
+    shortcuts: "All keyboard shortcuts", dock: "Dock"
 }
 
 var keyLabels = {

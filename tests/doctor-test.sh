@@ -29,7 +29,7 @@ stub() { for name in "$@"; do printf '#!/bin/sh\nexit 0\n' > "$bin/$name"; chmod
 # answer for this machine (a Fedora with them installed): none here.
 printf '#!/bin/sh\nexit 1\n' > "$bin/python3"; chmod +x "$bin/python3"
 stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl udevadm \
-  jq swaylock curl gammastep checkupdates dnf5 flatpak plasma-discover hyprland-dialog gtk-launch \
+  jq swaylock curl checkupdates dnf5 flatpak plasma-discover hyprland-dialog gtk-launch \
   cmatrix cava xclip qalc
 # tesseract with the data $TESS_LANGS names (English by default): the
 # screenshots' text mode is there.

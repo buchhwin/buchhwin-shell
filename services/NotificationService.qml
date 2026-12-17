@@ -82,8 +82,8 @@ Singleton {
     // screencast event, is QuietLogic's. Read from PipeWire's node list only
     // while the setting is on, and never in the lock screen's process.
     readonly property bool sharingWatched: popupsHere && SettingsService.value("notifications.suppressSharing") === true
-    // A screen that mirrors another (the display switcher's Duplicate, a
-    // projector) shows the room what is on it, as a share does.
+    // A screen that mirrors another (a projector) shows the room what is on
+    // it, as a share does.
     readonly property int screenShares: sharingWatched ? Quiet.shareCount(Pipewire.nodes.values) + (DisplayService.mirroring ? 1 : 0) : 0
     // A popup that gets through a share anyway (an urgent one) says what it
     // is and from whom, never what it says.

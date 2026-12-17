@@ -17,7 +17,6 @@ ShellRoot {
         T.eq(S.names().length, 63, "38 shell actions, 2 x 9 workspace keys and 7 swipes")
         // The start menu went with the taskbar (16.12.): no key, no IPC.
         T.ok(S.names().every(name => name.indexOf("startMenu.") !== 0), "no start menu action")
-        T.ok(S.names().indexOf("displays.toggleSwitcher") >= 0 && S.names().indexOf("displays.key") >= 0, "the display switcher's keys")
         T.ok(S.names().indexOf("brightness.up") >= 0 && S.names().indexOf("brightness.down") >= 0, "the brightness keys")
         T.ok(["audio.up", "audio.down", "audio.mute", "audio.micMute"].every(name => S.names().indexOf(name) >= 0), "the volume keys")
         T.ok(S.names().indexOf("gestures.run.closePanel") >= 0, "the swipes")

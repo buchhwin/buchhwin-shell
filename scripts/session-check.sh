@@ -360,8 +360,6 @@ profile=$(setting ".power.$power_source.profile // \"keep\"")
 ok "power source: $source_label (automatic profile: $profile)"
 lid_report "$lid" "$source_label" "$(systemd-inhibit --list 2>/dev/null)" /etc/systemd/logind.conf.d/50-buchhwin.conf
 running python3 'bluetooth-agent.py' && ok "Bluetooth pairing agent is running" || ok "Bluetooth pairing agent: not running (it starts while a Bluetooth view is open or a pairing is under way)"
-night=$(setting '.nightLight.mode // "off"')
-if [[ $night == manual ]]; then pgrep -u "$(id -u)" -x gammastep >/dev/null && ok "Night Light is active" || fail "Night Light is on, but gammastep is not running"; else ok "Night Light: $night"; fi
 [[ -n ${XCURSOR_THEME:-} ]] && ok "cursor $XCURSOR_THEME ${XCURSOR_SIZE:-}" || warn "XCURSOR_THEME is not set"
 
 section "Tools"
@@ -387,7 +385,7 @@ for index in "${!BUCHHWIN_AUTOSTART_SKIP[@]}"; do
   [[ $(systemctl --user is-enabled "$unit" 2>/dev/null) == masked-runtime ]] \
     || { fix_command="$project_dir/install/install.sh --apply"; warn "autostart entry not skipped: $unit (install/install.sh --apply adds the drop-in that skips it)"; }
 done
-for tool in grim slurp wl-copy cliphist swappy gammastep curl; do
+for tool in grim slurp wl-copy cliphist swappy curl; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     package=$tool
     [[ $tool == wl-copy ]] && package=wl-clipboard

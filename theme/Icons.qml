@@ -99,8 +99,6 @@ Singleton {
     // crescent beside it. The moon is
     // left to the dark theme (and to a clear night in the forecast, which is
     // the weather's own glyph and why it has no name here).
-    // A lamp with a moon: the warm screen at night.
-    readonly property string nightLight: "\u{f1a4c}"
     // Quiet until the sun is up: Do Not Disturb until tomorrow morning.
     readonly property string untilMorning: "\u{f059c}"
 

@@ -314,8 +314,7 @@ Singleton {
     // command it was started with, so a new limit has to stop them and start
     // them again - through a flag and a timer, because assigning `running`
     // would take the binding on `enabled` with it, and the old process needs
-    // a moment to be gone before the new one may start (the same shape as
-    // NightLightService's restart).
+    // a moment to be gone before the new one may start.
     property bool recordersRestarting: false
     onMaxItemsChanged: {
         recordersRestarting = true

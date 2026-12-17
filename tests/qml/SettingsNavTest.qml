@@ -62,7 +62,7 @@ ShellRoot {
         // Words of the pages' own sections and rows, and of their subtitles
         // (the search used to read only titles and keywords).
         const found = [["refresh rate", "displays"], ["idle", "power"], ["hotspot", "network"], ["vrr", "displays"],
-                       ["natural scrolling", "input"], ["night light", "theme"], ["nachtlicht", "theme"],
+                       ["natural scrolling", "input"],
                        ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"], ["dot matrix", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],

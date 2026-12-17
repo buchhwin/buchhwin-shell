@@ -204,7 +204,7 @@ for config_path in \
 done
 
 printf '\nShell backends\n'
-backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl gammastep)
+backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl)
 [[ -n $package_tool ]] && backends+=("$package_tool")
 backends+=(flatpak)
 # Discover is the Updates page's way to upgrade, except on Arch, where the
