@@ -5,16 +5,16 @@ import "../../services/settings/SettingsNavLogic.js" as N
 
 ShellRoot {
     Component.onCompleted: {
-        T.eq(N.PAGES.length, 19, "all pages listed")
+        T.eq(N.PAGES.length, 18, "all pages listed")
         T.ok(N.PAGES.every(page => typeof page.subtitle === "string" && page.subtitle.length > 0), "every page carries its own subtitle")
         T.ok(N.PAGES.every(page => !/\.$/.test(page.subtitle)), "a subtitle is a label, not a sentence")
         T.eq(N.uncategorizedPages(), [], "every page is in exactly one category")
         T.eq(new Set(N.PAGES.map(page => page.id)).size, N.PAGES.length, "page ids are unique")
         T.ok(N.CATEGORIES.every(category => category.pages.every(id => N.pageById(id) !== null)), "categories only name known pages")
-        T.ok(["theme", "wallpaper", "desktop", "bar", "notifications", "calendar", "network",
+        T.ok(["theme", "wallpaper", "desktop", "notifications", "calendar", "network",
               "bluetooth", "audio", "lockScreen", "power", "shortcuts", "input", "displays",
               "updates", "about", "installed"].every(id => N.pageById(id) !== null), "page ids used by IPC and the launcher stay")
-        T.eq(["appearance", "defaultApps", "autostart"].map(id => N.pageById(id)), [null, null, null],
+        T.eq(["appearance", "defaultApps", "autostart", "bar"].map(id => N.pageById(id)), [null, null, null, null],
              "the old ids of pages placed in another went in round 28")
 
         // Round 27: eight categories without headings, in the user's order.
@@ -23,7 +23,7 @@ ShellRoot {
         T.eq(N.CATEGORIES.map(category => category.title),
              ["Appearance", "Desktop", "Notifications", "Connections", "Devices", "Power & lock", "Apps & keys", "System"], "and their titles")
         T.eq(N.CATEGORIES.map(category => category.pages.join(" ")),
-             ["theme wallpaper", "bar dock launcher desktop", "notifications calendar", "network bluetooth",
+             ["theme wallpaper", "desktop dock launcher", "notifications calendar", "network bluetooth",
               "displays audio input", "power lockScreen", "installed shortcuts", "updates about"], "each with its pages in order")
         T.ok(N.CATEGORIES.every(category => typeof category.icon === "string" && category.icon.length > 0), "every category has a glyph")
         T.ok(N.CATEGORIES.every(category => category.pages.length > 1), "every category holds more than one page (each page block has its title)")
@@ -63,11 +63,11 @@ ShellRoot {
         // (the search used to read only titles and keywords).
         const found = [["refresh rate", "displays"], ["idle", "power"], ["vrr", "displays"],
                        ["natural scrolling", "input"],
-                       ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"], ["dot matrix", "theme"],
+                       ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
-                       ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["fullscreen", "bar"], ["fullscreen", "notifications"],
-                       ["mute", "notifications"], ["border width", "theme"], ["shape", "bar"], ["pille", "bar"]]
+                       ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["reserve space", "desktop"], ["fullscreen", "notifications"],
+                       ["mute", "notifications"], ["border width", "theme"], ["panels open", "desktop"]]
         const pagesFound = query => [].concat(...N.CATEGORIES.map(category => N.matchingPages(category, query)))
         T.eq(found.filter(entry => pagesFound(entry[0]).indexOf(entry[1]) < 0).map(entry => entry[0]), [],
              "each control's own words find its page")
@@ -78,18 +78,15 @@ ShellRoot {
         T.eq(pagesFound("taskleiste"), [], "the taskbar is gone (16.12.)")
         T.eq(pagesFound("dock"), ["dock"], "dock finds the dock")
         T.eq(pagesFound("dashboard"), ["calendar"], "the old group name still finds the calendar and weather page")
-        // The dock keeps its pins; the launcher's went with the start menu
-        // (16.12.).
-        T.eq(pagesFound("pinned"), ["dock", "desktop"], "pinned finds the two lists of pins: the dock's, the clipboard's")
+        // The dock keeps its pins, the only list of pins.
+        T.eq(pagesFound("pinned"), ["dock"], "pinned finds the dock's pins")
         T.eq(pagesFound("start menu"), [], "no start menu any more")
-        T.eq(pagesFound("angeheftet"), ["dock", "desktop"], "German too")
-        T.eq(pagesFound("anheften"), ["desktop"], "the clipboard's German word for pinning")
+        T.eq(pagesFound("angeheftet"), ["dock"], "German too")
         T.eq(pagesFound("alacritty"), [], "no Alacritty section any more (round 23: its transparency row went)")
         // Page titles are sentence case, like the section titles under them,
         // and the search ignores case, so the old spelling still finds them.
         const renamed = [["lockScreen", "Lock screen", "Lock Screen"],
-                         ["installed", "Apps", "APPS"], ["desktop", "Desktop extras", "Desktop Extras"],
-                         ["bar", "Bar & notch", "Bar & Notch"]]
+                         ["installed", "Apps", "APPS"]]
         T.eq(renamed.map(entry => N.pageById(entry[0]).title), renamed.map(entry => entry[1]), "page titles are sentence case")
         T.ok(renamed.every(entry => pagesFound(entry[2]).indexOf(entry[0]) >= 0), "the Title Case spelling still finds each page")
 

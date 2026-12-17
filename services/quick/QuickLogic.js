@@ -14,16 +14,10 @@ var catalogue = [
     { type: "bluetooth", label: "Bluetooth", icon: "󰂯", w: 1, h: 2 },
     { type: "vpn", label: "VPN", icon: "󰖂", w: 1, h: 2 },
     { type: "dnd", label: "Do Not Disturb", icon: "󰂚", w: 1, h: 2 },
-    { type: "stayAwake", label: "Stay awake", icon: "󰅶", w: 1, h: 2 },
-    { type: "microphone", label: "Microphone", icon: "󰍬", w: 1, h: 2 },
-    { type: "fingerprint", label: "Fingerprint", icon: "󰈷", w: 1, h: 2 },
     { type: "brightness", label: "Brightness", icon: "󰃟", w: 2, h: 2, minH: 2 },
     { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 2 }, // Icons.battery
     { type: "media", label: "Media", icon: "󰎆", w: 2, h: 2, minH: 2 },
-    { type: "audio", label: "Audio", icon: "󰕾", w: 2, h: 2, minH: 2 },
-    { type: "shortcuts", label: "Shortcuts", icon: "󰥻", w: 2, h: 2, minW: 2 },
-    // The screen zoom (ScreenEffectsService): on no shipped panel.
-    { type: "zoom", label: "Zoom", icon: "󰍋", w: 1, h: 2 }
+    { type: "audio", label: "Audio", icon: "󰕾", w: 2, h: 2, minH: 2 }
 ]
 
 function entry(type) {
@@ -59,18 +53,6 @@ function minSize(type) {
 
 function isKnown(type) {
     return entry(type) !== null
-}
-
-// What the shown overview asks of the services for its tiles: the
-// fingerprint tile has the reader's state read (fprintd-list, which starts
-// the root daemon). Only while the overview is shown (`live`) and only for a
-// tile that is on it (`types`, LayoutService.quickTypes): it used to run on
-// every open, whatever tiles the panel had.
-function watches(types, live) {
-    const list = types || []
-    return {
-        fingerprint: live === true && list.indexOf("fingerprint") >= 0
-    }
 }
 
 // What the audio tile draws in a cell of `shape` (FitLogic.fitClass) that is

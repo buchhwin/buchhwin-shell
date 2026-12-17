@@ -104,13 +104,6 @@ function showsInput(screenName, inputScreen, screens) {
     return !names.length || name === names[0]
 }
 
-// The lock notch's shape: attached to the top edge with its ears as the
-// desktop's notch is, the floating pill for a pill-shaped notch. Until round
-// 26 a desktop with a bar or with neither had the pill too.
-function notchAttached(shape) {
-    return String(shape || "") !== "pill"
-}
-
 // The clock's size for its cell: the digits fill the block the user gave
 // them (Settings > Lock Screen, a corner is dragged), by its height and never
 // wider than the cell. At the old default cell this is the old size.

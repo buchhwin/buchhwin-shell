@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 AREAS = ["shell/notch", "shell/bar", "shell/widgets", "shell/overview", "shell/switcher",
          "shell/notifications", "shell/osd", "shell/dock"]
 FILES = ["shell.qml", "shell/popups/MediaPopup.qml", "shell/components/MediaCard.qml",
-         "shell/components/NotchHoverRows.qml", "shell/components/ScrimLayer.qml"]
+         "shell/components/ScrimLayer.qml"]
 
 # The scanner lives with the static checks (`checks.py plaintext`, which runs
 # it over all of shell/); this test keeps it honest and the areas above plain.

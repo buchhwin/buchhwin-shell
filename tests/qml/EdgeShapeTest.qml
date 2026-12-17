@@ -4,7 +4,7 @@ import "Harness.js" as T
 import "../../services/appearance/EdgeShapeLogic.js" as E
 
 // The outline of a body hanging from a screen edge, as the notch hangs from
-// the top one (services/appearance/EdgeShapeLogic.js): the dock on the edge.
+// the top one (services/appearance/EdgeShapeLogic.js).
 ShellRoot {
     Component.onCompleted: {
         const pick = shape => [shape.start].concat(shape.segments).map(p => [p.x, p.y])

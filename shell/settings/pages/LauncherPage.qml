@@ -13,7 +13,7 @@ ColumnLayout {
     readonly property string engine: SettingsService.value("launcher.searchEngine")
 
     // Whether the file index holds anything from home is asked each time the
-    // page shows (a few ms), so the hint under Files goes once it is fixed.
+    // page shows (a few ms), so the hint under the lists goes once it is fixed.
     PageActivity {
         onOpened: {
             if (SettingsService.value("launcher.fileSearch")) LauncherService.checkFileIndex()
@@ -29,25 +29,25 @@ ColumnLayout {
         title: "Search results"
         hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
 
-        keywords: "lists open windows switch workspace recent files folders conversions conversion convert units currency exchange rates european central bank qalc fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse"
+        keywords: "lists files plocate dateien open windows switch workspace recent files folders conversions conversion convert units currency exchange rates european central bank qalc fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse"
         lazyBody: ColumnLayout {
-            // One row of chips (round 23: five switch rows), each its own
-            // key. Exchange rates only go with conversions.
+            // One row of chips, each its own key. Exchange rates only go
+            // with conversions.
             SettingRow {
                 Layout.fillWidth: true
                 label: "Lists"
-                hint: "Open windows: Enter switches to one, on whichever workspace it is. Recent files: what your applications opened lately; Ctrl+Enter opens the folder. Conversions: 10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone. Exchange rates: once a day, before a currency conversion, the European Central Bank's, over the network."
+                hint: "Files: type / and a name, with plocate; a result opens in the default app. Open windows: Enter switches to one, on whichever workspace it is. Recent files: what your applications opened lately; Ctrl+Enter opens the folder. Conversions: 10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone. Exchange rates: once a day, before a currency conversion, the European Central Bank's, over the network."
                 Flow {
                     Layout.fillWidth: true
                     spacing: Metrics.spaceSm
                     Repeater {
-                        model: [{ key: "launcher.windows", label: "Open windows" },
+                        model: [{ key: "launcher.fileSearch", label: "Files" },
+                                { key: "launcher.windows", label: "Open windows" },
                                 { key: "launcher.recentFiles", label: "Recent files" },
                                 { key: "launcher.conversions", label: "Conversions" },
                                 { key: "launcher.exchangeRates", label: "Exchange rates" }]
                         ChipButton {
-                            // A control row's height, as the Dock page's "Show on"; each chip
-                            // is a switch of its own.
+                            // A control row's height; each chip is a switch of its own.
                             compact: true
                             toggle: true
                             focusOnTab: true
@@ -60,12 +60,22 @@ ColumnLayout {
                                 const on = !active
                                 SettingsService.set(modelData.key, on)
                                 if (on && modelData.key === "launcher.conversions") LauncherService.checkQalc()
+                                if (on && modelData.key === "launcher.fileSearch") LauncherService.checkFileIndex()
                             }
                         }
                     }
                 }
             }
-            // Installing needs root, so the page only says what to run.
+            // Installing qalc and fixing the file index need root, so the
+            // page only says what to run.
+            ShellText {
+                Layout.fillWidth: true
+                visible: SettingsService.value("launcher.fileSearch") === true && LauncherService.fileIndexHint.length > 0
+                text: LauncherService.fileIndexHint
+                role: "small"
+                color: Colors.warning
+                wrapMode: Text.Wrap
+            }
             ShellText {
                 Layout.fillWidth: true
                 visible: SettingsService.value("launcher.conversions") === true && LauncherService.qalcMissing
@@ -102,35 +112,6 @@ ColumnLayout {
                 muted: true
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Files"
-
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Search files with /"
-            hint: "Uses plocate; results open in the default app"
-            ShellToggle {
-                checked: SettingsService.value("launcher.fileSearch")
-                onToggled: value => {
-                    SettingsService.set("launcher.fileSearch", value)
-                    if (value) LauncherService.checkFileIndex()
-                }
-            }
-        }
-
-        // Fixing the index needs root, so the page only says what to run.
-        ShellText {
-            Layout.fillWidth: true
-            visible: SettingsService.value("launcher.fileSearch") === true && LauncherService.fileIndexHint.length > 0
-            text: LauncherService.fileIndexHint
-            role: "small"
-            color: Colors.warning
-            wrapMode: Text.Wrap
         }
     }
 }

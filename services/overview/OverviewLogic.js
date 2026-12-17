@@ -32,59 +32,21 @@ function clamp01(value) {
 }
 
 // Workspaces (regular ids > 0) sorted by id, each with windows in stacking
-// order (least recently focused first so the latest is drawn on top).
-// `mode` and `count` are the workspace setting, and the overview obeys all of
-// it, not one value of it: `fixed` shows 1..count the way the indicator does,
-// `gapless` fills the empty ones between the occupied back in, `open` shows
-// what exists.
-//
-// The first go at this only taught it `gapless`, which is the mode nobody was
-// on. The pill and the overview showing different workspaces is worse than
-// either choice alone - it was exactly the complaint: workspace 2 dimmed in
-// the pill and simply absent from Super+W.
-function build(clients, monitors, workspaces, mode, count, perMonitor) {
+// order (least recently focused first so the latest is drawn on top): what
+// exists, as the indicator shows it.
+function build(clients, monitors, workspaces) {
     const screens = (monitors || []).map(logicalMonitor)
     const byId = {}
-    const ensure = (id, name, monitorId, filled) => {
+    const ensure = (id, name, monitorId) => {
         if (!byId[id]) {
             const screen = screens.find(item => item.id === monitorId) || screens[0] || { name: "", x: 0, y: 0, width: 1920, height: 1080, activeWorkspace: -1 }
             byId[id] = { id: id, name: String(name || id), monitor: screen.name, active: screen.activeWorkspace === id,
-                         aspect: screen.height / Math.max(1, screen.width), windows: [], screen: screen,
-                         filled: filled === true }
+                         aspect: screen.height / Math.max(1, screen.width), windows: [], screen: screen }
         }
         return byId[id]
     }
     for (const workspace of workspaces || [])
         if (Number(workspace.id) > 0) ensure(Number(workspace.id), workspace.name, workspace.monitorID)
-    // Before the windows, so a filled-in workspace is an ordinary entry that a
-    // window could still land on rather than a special case.
-    //
-    // A workspace that does not exist has no monitor to belong to, so the
-    // filled-in ones go to the focused one. There is nothing better to know:
-    // Hyprland gives a workspace its monitor when it is created, and these are
-    // the ones that have not been.
-    if (perMonitor) {
-        // Each monitor's own block gets filled in separately, on that monitor.
-        // Filling globally would put every monitor's missing numbers on the
-        // focused one and the grouping below would be a lie.
-        const order = Workspaces.monitorOrder(screens)
-        for (let index = 0; index < order.length; ++index) {
-            const screen = screens.find(item => item.name === order[index])
-            const base = index * Workspaces.perMonitorBlock
-            const mine = Object.keys(byId).map(id => byId[id])
-                .filter(entry => entry.monitor === order[index])
-                .map(entry => Workspaces.localId(entry.id))
-            for (const local of wantedIds(mine, mode, count))
-                if (!byId[base + local]) ensure(base + local, String(base + local), screen ? screen.id : undefined, true)
-        }
-    } else {
-        const wanted = wantedIds(Object.keys(byId).map(id => byId[id].id), mode, count)
-        if (wanted.length) {
-            const home = screens.find(item => item.focused) || screens[0]
-            for (const id of wanted)
-                if (!byId[id]) ensure(id, String(id), home ? home.id : undefined, true)
-        }
-    }
     for (const client of clients || []) {
         if (!client || !client.workspace || Number(client.workspace.id) <= 0 || client.mapped === false || client.hidden === true
             || Hidden.isHiddenClient(client)) continue
@@ -103,27 +65,18 @@ function build(clients, monitors, workspaces, mode, count, perMonitor) {
             focusOrder: Number(client.focusHistoryID) >= 0 ? Number(client.focusHistoryID) : 999
         })
     }
-    const order = perMonitor ? Workspaces.monitorOrder(screens) : []
-    const fixed = Workspaces.normalizeMode(mode) === "fixed"
-    const slots = Workspaces.normalizeCount(count)
+    const order = Workspaces.monitorOrder(screens)
     return Object.keys(byId).map(Number).sort((a, b) => a - b).map(id => {
         const entry = byId[id]
         entry.windows.sort((a, b) => b.focusOrder - a.focusOrder)
         delete entry.screen
-        // `filled`: made up here, Hyprland has no such workspace (a window
-        // that turned up on it says otherwise). `slot`: one of Fixed's
-        // numbers, which the overview shows whether it exists or not. Neither
-        // can be closed: there is nothing to close, or it is filled back in
-        // the moment it goes, and an × on it would only read as broken.
-        entry.filled = entry.filled && !entry.windows.length
-        entry.slot = fixed && (perMonitor ? Workspaces.localId(id) : id) <= slots
         // What the card is called. With blocks that is the monitor's own
         // number, unless the workspace has a name somebody chose, or unless it
         // is sitting on a monitor whose block it does not belong to - then the
         // real number, because two cards called "1" in one overview is worse
         // than a number that looks odd.
         const home = order.indexOf(entry.monitor)
-        const mine = perMonitor && home >= 0 && Workspaces.monitorIndexOf(id) === home
+        const mine = home >= 0 && Workspaces.monitorIndexOf(id) === home
         entry.label = Workspaces.labelOf(id, entry.name, mine)
         return entry
     })
@@ -135,15 +88,9 @@ function build(clients, monitors, workspaces, mode, count, perMonitor) {
 // is unreadable the moment there is more than one screen - and with blocks it
 // can be twenty-seven cards.
 //
-// Each row carries its "New workspace" card (`newCard`, or null). With a block
-// of numbers per monitor (`perMonitor`, the default) every row offers the next
-// free number of its own block. Without blocks the numbers are one count for
-// all monitors, and `workspace N` makes a new one on the focused monitor, so
-// only the focused row offers it, with the next number free anywhere: a row's
-// own next number was another monitor's existing workspace (the click jumped
-// to the other screen), and a block number had no block behind it.
-function groups(entries, monitors, perMonitor) {
-    const blocks = perMonitor !== false
+// Each row carries its "New workspace" card (`newCard`): the next free number
+// of its own monitor's block.
+function groups(entries, monitors) {
     const screens = (monitors || []).map(logicalMonitor)
     const order = Workspaces.monitorOrder(screens)
     const focusedName = (screens.find(item => item.focused) || {}).name || ""
@@ -159,8 +106,8 @@ function groups(entries, monitors, perMonitor) {
         const focused = order[index] === focusedName
         // Where this monitor's block of numbers starts, so the row's "New
         // workspace" card offers the next free one *of this monitor*.
-        const base = blocks ? index * Workspaces.perMonitorBlock : 0
-        const offered = blocks ? nextFreeIn(mine, base) : focused ? nextFreeWorkspace(list) : -1
+        const base = index * Workspaces.perMonitorBlock
+        const offered = nextFreeIn(mine, base)
         result.push({
             monitor: order[index],
             title: monitorTitle(screen),
@@ -178,7 +125,7 @@ function groups(entries, monitors, perMonitor) {
     const orphans = list.filter(entry => order.indexOf(entry.monitor) < 0)
     if (orphans.length)
         result.push({ monitor: "", title: "", number: 0, focused: false, base: 0, aspect: 0.5625, workspaces: orphans,
-                      newCard: blocks ? newCard(nextFreeIn(orphans, 0), "", 0.5625) : null })
+                      newCard: newCard(nextFreeIn(orphans, 0), "", 0.5625) })
     // **The rows stay in the monitors' own order**, left to right, and the
     // focused one is marked rather than moved. It used to be pulled to the
     // front, which made sense while there was a row per *workspace*; with a
@@ -197,15 +144,6 @@ function groups(entries, monitors, perMonitor) {
 function newCard(id, monitor, aspect) {
     return { id: id, label: "", name: "", windows: [], aspect: aspect, active: false, monitor: monitor,
              placeholder: true }
-}
-
-// Whether a card's × can close its workspace: a real one - not the new
-// workspace card, not one filled in or one of Fixed's numbers (`build`) - on
-// a monitor with another real workspace for its windows to go to
-// (HyprlandService.closeWorkspace moves them to the one before it).
-function closable(card, row) {
-    if (!card || card.placeholder === true || card.filled === true || card.slot === true) return false
-    return ((row && row.workspaces) || []).filter(entry => entry && entry.filled !== true).length > 1
 }
 
 // `hyprctl -j --batch "clients; monitors; workspaces"`: one process for the
@@ -230,32 +168,6 @@ function parseBatch(text, names) {
 function matches(window, query) {
     const q = String(query || "").trim().toLowerCase()
     return !q.length || window.title.toLowerCase().includes(q) || window.appClass.toLowerCase().includes(q)
-}
-
-// Which workspace numbers the overview should show, from the ids that exist
-// and the setting. The same three answers the indicator gives, so the two
-// cannot disagree - which is the only reason this is not written twice.
-function wantedIds(existing, mode, count) {
-    const have = (existing || []).filter(id => typeof id === "number" && id > 0)
-    switch (Workspaces.normalizeMode(mode)) {
-    case "fixed": {
-        const limit = Workspaces.normalizeCount(count)
-        const ids = []
-        for (let id = 1; id <= limit; ++id) ids.push(id)
-        return ids
-    }
-    case "gapless":
-        return Workspaces.spanIds(have)
-    default:
-        return []
-    }
-}
-
-function nextFreeWorkspace(workspaces) {
-    const ids = workspaces.map(workspace => workspace.id)
-    let id = 1
-    while (ids.indexOf(id) >= 0) id += 1
-    return id
 }
 
 // The next free number inside one monitor's block, for that row's "New

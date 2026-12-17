@@ -219,6 +219,13 @@ hl.config({
     -- so a window taken by its top edge jumped down and the drop landed in
     -- another slot than the one aimed at (round 20).
     binds = { drag_center_window = false },
+    -- The workspaces follow the fingers, and a swipe past the last one makes
+    -- no new one.
+    gestures = {
+        workspace_swipe_invert = true,
+        workspace_swipe_create_new = false,
+        workspace_swipe_direction_lock = true,
+    },
     input = {
         kb_layout = keyboard.layout,
         kb_variant = keyboard.variant,
@@ -413,16 +420,13 @@ hl.bind(keyFor("SUPER + SHIFT + Prior"), shellOr("workspaces movePrevious", hl.d
 hl.bind(keyFor("SUPER + mouse_down"), shellOr("workspaces scroll down", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
 hl.bind(keyFor("SUPER + mouse_up"), shellOr("workspaces scroll up", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
 
--- A window kept on top: floated if it is tiled, then pinned - on every
--- workspace of its monitor, above the rest (PowerToys' Win+Ctrl+T). Again to
--- let it go; one the shell floated for this goes back into the layout.
-hl.bind(keyFor("SUPER + CTRL + T"), shell("window keepOnTop"), { description = "Keep window on top" })
-
--- The drop-down terminal: one Alacritty window on a special workspace of its
--- own, shown over whatever is on screen and put away again (Yakuake). The key
--- left of 1 by its place - ^ on a German keyboard, ` on a US one; the first
--- press starts the window. Without a shell the key still shows or hides it.
-hl.bind(keyFor("SUPER + code:49"), shellOr("dropdown toggle", hl.dsp.workspace.toggle_special("buchhwin-dropdown")), { description = "Drop-down terminal" })
+-- Touchpad gestures: three fingers sideways switch the workspace and follow
+-- the fingers, three up open the overview, three down close the open panel,
+-- four pinched in open the launcher. Panels open when the swipe ends.
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(shell("gestures overview")) end })
+hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(shell("gestures closePanel")) end })
+hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(shell("gestures launcher")) end })
 
 -- Screen zoom around the pointer, Hyprland's cursor.zoom_factor, in the
 -- shell's steps with the OSD (services/hypr/ScreenEffectsLogic.js): Super and
@@ -728,15 +732,4 @@ hl.window_rule({
     float = true,
     center = true,
     pin = true,
-})
--- The drop-down terminal (Super+^, services/hypr/WindowToolsLogic.js): its
--- own Alacritty window on its own special workspace, floating across the top
--- of the screen; the specialWorkspace animation slides it in.
-hl.window_rule({
-    name = "buchhwin-dropdown",
-    match = { class = "^(buchhwin-dropdown)$" },
-    workspace = "special:buchhwin-dropdown",
-    float = true,
-    size = "monitor_w*0.9 monitor_h*0.45",
-    move = "monitor_w*0.05 monitor_h*0.04",
 })

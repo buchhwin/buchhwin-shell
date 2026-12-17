@@ -237,7 +237,7 @@ FloatingWindow {
     // Settings button; a search's first match): the page's block is loaded
     // at once, whatever its place in the category, and scrolled to the top
     // of the view once it is laid out - and the section, by its title, once
-    // the page has laid that out. Desktop extras has seven sections, and a
+    // the page has laid that out. The Desktop page has five sections, and a
     // link to the last one landed at the first. Tried for a moment while the
     // page loads and lays out; a title the page does not have is let go, with
     // the page itself in view.

@@ -365,11 +365,10 @@ Singleton {
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
     // on hover into a small overview. The surface is sized for the expanded
     // shape; input only reaches the shape.
-    // The Island body's corners and air, which a notch without stored values
-    // gets too (notch.bodyRadius / bodyPadding fall back to these), at the
-    // Default step's 32 px: its bottom corners round at about two fifths of
-    // the height, and the strip keeps a clear margin at both ends. The height
-    // itself is the size step's (NotchLogic.SIZES).
+    // The collapsed body: 32 px tall, its bottom corners round at about two
+    // fifths of the height (notchRadius), and the strip keeps a clear margin
+    // at both ends.
+    readonly property int notchHeight: 32
     readonly property int notchMinWidth: 164
     readonly property int notchPadding: 16
     // The stroke of the strip's countdown ring.
@@ -380,16 +379,12 @@ Singleton {
     readonly property int notchDisplayTextWidth: 260
     // The ears follow Settings > Appearance > Shell corners like every other
     // corner (7 and 14 at the designed 20): a square shell with a round notch
-    // read as two themes. The collapsed body's own radius is a setting of the
-    // notch (a preset's bodyRadius, `notchRadius` its fallback); NotchService
-    // scales it on the way to the screen, so a preset keeps its number, and
-    // the notch draws it at no more than half the body's height.
+    // read as two themes. The collapsed body's radius is scaled the same way
+    // on its way to the screen (NotchService.drawnBodyRadius), and drawn at
+    // no more than half the body's height.
     readonly property int notchEar: Math.round(7 * cornerScale)
     readonly property int notchRadius: 11
-    // Workspace style "pills": narrow standing capsules, the active one
-    // wider, in a slot narrower than a dot's so five of them stay a short
-    // row (a pitch of slot + spaceXs). The island's strip.
-    // "bars" (round 24, after the user's reference): small round dots, the
+    // The workspaces' bars (after the user's reference): small round dots, the
     // active one a lying capsule a little taller, its neighbours closer to it
     // than the dots are to each other - the capsule takes some of their air.
     readonly property int workspaceBarWidth: 9
@@ -399,10 +394,6 @@ Singleton {
     readonly property int workspaceBarActiveGap: 5
     // The active capsule's halo: how far its blur reaches.
     readonly property int workspaceGlowRadius: 10
-    readonly property int workspacePillWidth: 5
-    readonly property int workspacePillActiveWidth: 10
-    readonly property int workspacePillHeight: 14
-    readonly property int workspacePillSlot: 12
     // The island's drawn glyphs (WidgetBase.glyph): four rising signal bars,
     // and a battery lying down with its nub. Sized to the notch's clock.
     readonly property int signalBarWidth: 3
@@ -544,9 +535,9 @@ Singleton {
     // five rows and part of a sixth, so a list that scrolls looks like one.
     readonly property int selectListHeight: 220
 
-    // The dock (shell/dock/Dock.qml). The icon size and the margin from the
-    // edge are settings (dock.iconSize, dock.margin); these are the rest.
-    // Padding inside the body around the icons, and the gap between two.
+    // The dock (shell/dock/Dock.qml): its icons' size, the padding inside the
+    // body around them, and the gap between two.
+    readonly property int dockIconSize: 48
     readonly property int dockPadding: 6
     readonly property int dockGap: spaceSm
     // The room before the first running app that is not pinned, where the

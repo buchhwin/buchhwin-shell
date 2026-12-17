@@ -104,7 +104,6 @@ ShellPanel {
                     opacity: root.clockFlying ? 0 : menuClockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
                     pixelSize: Typography.headlineSize
                     weight: Typography.bold
-                    bold: true
                     letterSpacing: Typography.pillClockTracking
                     // A click on the time sends the menu back where it came
                     // from, the time flying home, as the dashboard's does

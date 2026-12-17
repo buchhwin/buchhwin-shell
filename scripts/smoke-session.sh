@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio osd dock zoom window dropdown passthrough citrix widgets health)
+expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio osd dock zoom window passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -369,9 +369,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       printf 'skip     keys (tool cannot build)\n'
       skipped=1
     fi
-    # The notch: hovering it expands it and leaving closes it again; one
-    # opened by IPC (as a click opens it) stays until a click elsewhere
-    # (round 22: hover closes on leave, a click-opened one holds a focus grab).
+    # The notch: a pointer resting on it opens nothing, a click opens it and
+    # a click elsewhere closes it again (it holds a focus grab meanwhile).
     # Until the notch on the test output says it is there: a fixed 0.6 s was
     # usually enough and sometimes not, and a pointer that arrives before the
     # surface does hovers nothing - a failure of the test, not of the notch.
@@ -388,11 +387,14 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     notch_rows() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.rows | length'; }
     pointer_at "$centre" 12 || true
     hover_readings=$pointer_readings
-    hovered=""
+    sleep 0.6
+    rested=$(notch_state)
+    "$project_dir/scripts/nested-pointer" click "$centre" 12 >/dev/null 2>&1 || true
+    opened=""
     for _ in {1..30}; do
       sleep 0.1
-      hovered=$(notch_state)
-      [[ $hovered == true ]] && break
+      opened=$(notch_state)
+      [[ $opened == true ]] && break
     done
     rows=$(notch_rows)
     if [[ ${rows:-0} -gt 0 ]]; then
@@ -401,17 +403,6 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       printf 'failed   the expanded notch is empty (rows: %s)\n' "$rows"
       status=1
     fi
-    pointer_at "$centre" "$bottom" || true
-    leave_readings=$pointer_readings
-    left=""
-    for _ in {1..30}; do
-      sleep 0.1
-      left=$(notch_state)
-      [[ $left == false ]] && break
-    done
-    quickshell ipc --path "$config_path" call notch expand >/dev/null
-    sleep 1
-    held=$(notch_state)
     "$project_dir/scripts/nested-pointer" click "$centre" "$bottom" >/dev/null 2>&1 || true
     clicked=""
     for _ in {1..30}; do
@@ -419,11 +410,11 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       clicked=$(notch_state)
       [[ $clicked == false ]] && break
     done
-    if [[ $hovered == true && $left == false && $held == true && $clicked == false ]]; then
-      printf 'ok       notch expands on hover and closes as the pointer leaves; opened by a click it closes on a click elsewhere\n'
+    if [[ $rested == false && $opened == true && $clicked == false ]]; then
+      printf 'ok       the notch opens on a click, not under a resting pointer, and closes on a click elsewhere\n'
     else
-      printf 'failed   notch hover (hovered: %s, after leaving: %s, opened: %s, after a click: %s; cursor at %s, then %s)\n' \
-        "$hovered" "$left" "$held" "$clicked" "$hover_readings" "$leave_readings"
+      printf 'failed   notch click (under the pointer: %s, after a click: %s, after a click elsewhere: %s; cursor at %s)\n' \
+        "$rested" "$opened" "$clicked" "$hover_readings"
       status=1
     fi
     # The open notch's pages (round 26): it opens on Start, `notch page`
@@ -454,41 +445,6 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     else
       printf 'failed   notch pages (first: %s, pages: %s, not shown:%s, unknown: %s, reopened on: %s)\n' \
         "$first_page" "$notch_pages" "${missed:- none}" "$unknown" "$reopened"
-      status=1
-    fi
-    # Auto-hide: the notch reserves nothing and is gone until the pointer
-    # rests on the top edge, then comes in; gone again once the pointer has
-    # left it (notch.visibility, RevealLogic). Back to "always" afterwards.
-    notch_revealed() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.revealed'; }
-    quickshell ipc --path "$config_path" call notch setOption visibility autohide >/dev/null
-    sleep 1.2
-    reserve=$(quickshell ipc --path "$config_path" call notch get | jq -r '.reserve')
-    hidden=$(notch_revealed)
-    pointer_at "$centre" 1 || true
-    came=""
-    for _ in {1..30}; do
-      sleep 0.1
-      came=$(notch_revealed)
-      [[ $came == true ]] && break
-    done
-    pointer_at "$centre" "$bottom" || true
-    # The overview the hover opened stays until a click (round 21).
-    sleep 0.5
-    "$project_dir/scripts/nested-pointer" click "$centre" "$bottom" >/dev/null 2>&1 || true
-    went=""
-    for _ in {1..40}; do
-      sleep 0.1
-      went=$(notch_revealed)
-      [[ $went == false ]] && break
-    done
-    quickshell ipc --path "$config_path" call notch setOption visibility always >/dev/null
-    sleep 0.8
-    back=$(notch_revealed)
-    if [[ $reserve == false && $hidden == false && $came == true && $went == false && $back == true ]]; then
-      printf 'ok       an auto-hidden notch reserves nothing, comes in at the edge and goes again\n'
-    else
-      printf 'failed   notch auto-hide (reserve: %s, hidden: %s, at the edge: %s, after leaving: %s, always again: %s)\n' \
-        "$reserve" "$hidden" "$came" "$went" "$back"
       status=1
     fi
     # The movable notch (round 25; ALT's since 16.12.): hyprland.lua's
@@ -801,56 +757,6 @@ if [[ ${1:-} == --nested ]]; then
     else
       printf 'failed   a configuration reload moved things:\n         before %s\n         after  %s\n' \
         "$(tr '\n' ' ' <<<"$placed_before")" "$(tr '\n' ' ' <<<"$placed_after")"
-      status=1
-    fi
-  fi
-
-  # Empty workspaces held open (workspaces.keepEmpty): the two passed
-  # through are held, nothing else is made, and switched off again they go.
-  # Its first design held a workspace that then moved, the monitor left
-  # empty got the next number, that was held in turn - 670 workspaces in
-  # seconds, nested (pitfall 117). Switched over IPC around this step alone,
-  # so no other step runs with held workspaces, and off again whatever
-  # happens. Locals 8 and 9 of the focused monitor: no step before uses them.
-  workspace_ids() { hyprctl -j workspaces 2>/dev/null | jq -c '[.[] | select(.id > 0) | .id] | sort' 2>/dev/null || true; }
-  layout=$(ipc_call workspaces get)
-  focused=$(jq -r '.focusedMonitor // ""' <<<"$layout" 2>/dev/null || true)
-  offset=$(jq -r --arg m "$focused" 'first(.offsets[] | select(startswith($m + ":")) | ltrimstr($m + ":")) // ""' \
-    <<<"$layout" 2>/dev/null || true)
-  shown=$(jq -r --arg m "$focused" 'first(.active[] | select(startswith($m + ":")) | ltrimstr($m + ":")) // ""' \
-    <<<"$layout" 2>/dev/null || true)
-  if [[ -z $focused || ! $offset =~ ^[0-9]+$ || ! $shown =~ ^[0-9]+$ ]] || (( shown <= offset || shown > offset + 7 )); then
-    printf 'failed   no keepEmpty check: workspaces get read no focused monitor, offset and shown workspace below local 8 (%s)\n' \
-      "${layout:-none}"
-    status=1
-  else
-    ids_before=$(workspace_ids)
-    passed=$(jq -c --argjson o "$offset" '. + [$o + 8, $o + 9] | unique' <<<"$ids_before" 2>/dev/null || true)
-    ipc_call workspaces setKeepEmpty true >/dev/null
-    sleep 0.6
-    for local in 8 9 $(( shown - offset )); do
-      ipc_call workspaces switchTo "$local" >/dev/null
-      sleep 0.6
-    done
-    ids_held="" held=""
-    for _ in {1..10}; do
-      ids_held=$(workspace_ids)
-      [[ $ids_held == "$passed" ]] && break
-      sleep 0.3
-    done
-    held=$(ipc_call workspaces get | jq -c '[.held[], .holdLimit]' 2>/dev/null || true)
-    ipc_call workspaces setKeepEmpty false >/dev/null
-    ids_after=""
-    for _ in {1..10}; do
-      sleep 0.3
-      ids_after=$(workspace_ids)
-      [[ $ids_after == "$ids_before" ]] && break
-    done
-    if [[ -n $ids_before && $ids_held == "$passed" && $ids_after == "$ids_before" ]]; then
-      printf 'ok       keepEmpty holds the two workspaces passed through, no more, and lets them go\n'
-    else
-      printf 'failed   keepEmpty: before %s, wanted %s while held, got %s (held, limit: %s), after %s\n' \
-        "${ids_before:-none}" "${passed:-none}" "${ids_held:-none}" "${held:-none}" "${ids_after:-none}"
       status=1
     fi
   fi

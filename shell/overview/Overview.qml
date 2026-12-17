@@ -15,7 +15,7 @@ import "SelectionLogic.js" as Selection
 
 // Super+W: workspaces with live window previews. Type to filter, arrows to
 // select a window or a workspace, Enter to focus or switch to it, Delete to
-// close it; click a workspace to switch to it, drag a window onto another
+// close a window; click a workspace to switch to it, drag a window onto another
 // workspace to move it there.
 //
 // A card as big as the workspaces it shows, out of the notch where the
@@ -44,7 +44,7 @@ ShellPanel {
     property var workspaces: []
     // The monitors as `hyprctl` last described them, for the grouping.
     property var monitors: []
-    readonly property var groups: Logic.groups(workspaces, monitors, HyprlandService.perMonitor)
+    readonly property var groups: Logic.groups(workspaces, monitors)
     // What the keys walk: the windows and, while nothing is typed, the
     // workspace cards (SelectionLogic.stops). `selected` is an index into
     // them and `selectedKey` the stop it is on, so the selection stays on a
@@ -126,36 +126,11 @@ ShellPanel {
         if (stop.kind === "window") focusWindow(stop.window)
         else afterClose(HyprCompat.commands.workspace(stop.workspace))
     }
-    // Delete: a window is closed, a workspace card does what its × does.
+    // Delete: a window is closed.
     function remove(stop) {
-        if (!stop) return
-        if (stop.kind === "window") dispatch(HyprCompat.commands.closeWindow(stop.window.address))
-        else if (stop.kind === "card" && stop.closable && HyprlandService.keepsEmpty) closeCard(stop.entry)
+        if (stop && stop.kind === "window") dispatch(HyprCompat.commands.closeWindow(stop.window.address))
     }
-    // The ×, by click or by Delete. A workspace with windows only asks the
-    // first time, as ShellButton's `confirm` does: its windows go to the one
-    // before it (HyprlandService.closeWorkspace). One card is asked about at
-    // a time, and the question goes again on its own.
-    property int armedWorkspace: -1
-    function closeCard(entry) {
-        if (!entry) return
-        if ((entry.windows || []).length > 0 && armedWorkspace !== entry.id) {
-            armedWorkspace = entry.id
-            disarm.restart()
-            return
-        }
-        disarm.stop()
-        armedWorkspace = -1
-        HyprlandService.closeWorkspace(entry.id)
-    }
-    Timer {
-        id: disarm
-        interval: Animations.confirmTimeout
-        onTriggered: window.armedWorkspace = -1
-    }
-
     onWantedChanged: {
-        armedWorkspace = -1
         if (!wanted) return
         search.text = ""
         navigated = false
@@ -200,10 +175,7 @@ ShellPanel {
                 try {
                     if (!data) data = JSON.parse(text)
                     const monitors = data.monitors || []
-                    const workspaces = Logic.build(data.clients, data.monitors, data.workspaces,
-                                                   SettingsService.value("workspaces.mode"),
-                                                   SettingsService.value("workspaces.count"),
-                                                   HyprlandService.perMonitor)
+                    const workspaces = Logic.build(data.clients, data.monitors, data.workspaces)
                     // Only when something changed: the Repeaters below hold
                     // plain arrays, and a plain array assigned again rebuilds
                     // every card and every preview in it, whether or not a
@@ -439,9 +411,6 @@ ShellPanel {
                                     && window.selectedStop.key === (placeholder ? "n:" + row.modelData.monitor : "c:" + modelData.id)
                                 width: placeholder ? window.plusWidth : window.workspaceWidth
                                 spacing: Metrics.spaceSm
-                                // The pointer anywhere on the card brings its
-                                // × up from faint.
-                                HoverHandler { id: cardHover }
 
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -454,86 +423,6 @@ ShellPanel {
                                         color: card.modelData.active ? window.accentInk : Colors.text
                                     }
                                     Item { Layout.fillWidth: true }
-                                    // Held open (Settings > Bar & notch > Keep
-                                    // empty workspaces open), a workspace is
-                                    // closed here. Its windows go to the one
-                                    // before it (HyprlandService.closeWorkspace),
-                                    // so on one with windows the first click
-                                    // only asks, as ShellButton's `confirm`
-                                    // does. Not on the new
-                                    // workspace card, nor on a monitor's only
-                                    // workspace, which has nothing to close
-                                    // into - there it keeps its place, unseen,
-                                    // or that card's frame started 14 px higher
-                                    // than its neighbours'. Nor on a workspace
-                                    // the overview filled in or one of Fixed's
-                                    // numbers: those are not there to close, or
-                                    // come back the moment they go
-                                    // (OverviewLogic.closable). Faint until the
-                                    // card is pointed at. Delete on a selected
-                                    // card does the same (`closeCard`).
-                                    Rectangle {
-                                        id: closeMark
-                                        readonly property int windowCount: (card.modelData.windows || []).length
-                                        readonly property bool closable: Logic.closable(card.modelData, row.modelData)
-                                        readonly property bool armed: !card.placeholder && window.armedWorkspace === card.modelData.id
-                                        visible: HyprlandService.keepsEmpty
-                                        implicitHeight: Metrics.controlHeightSm
-                                        implicitWidth: armed ? armedLabel.implicitWidth + Metrics.controlPaddingSm * 2 : implicitHeight
-                                        radius: height / 2
-                                        color: closeMouse.pressed ? Colors.pressed
-                                            : closeMouse.containsMouse || armed ? Colors.hover : "transparent"
-                                        opacity: !closable ? 0 : cardHover.hovered || armed ? 1 : Effects.mutedOpacity
-                                        Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                                        Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-
-                                        ShellIcon {
-                                            anchors.centerIn: parent
-                                            visible: !closeMark.armed
-                                            glyph: Icons.close
-                                            size: Metrics.iconSm
-                                            color: closeMouse.containsMouse ? Colors.text : Colors.mutedText
-                                        }
-                                        ShellText {
-                                            id: armedLabel
-                                            anchors.centerIn: parent
-                                            visible: closeMark.armed
-                                            text: closeMark.windowCount === 1 ? "Move 1 window and close"
-                                                : "Move " + closeMark.windowCount + " windows and close"
-                                            role: "small"
-                                            color: Colors.danger
-                                        }
-                                        MouseArea {
-                                            id: closeMouse
-                                            anchors.fill: parent
-                                            enabled: closeMark.closable
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onEntered: closeTip.arm()
-                                            onExited: closeTip.release()
-                                            onClicked: {
-                                                closeTip.release()
-                                                window.closeCard(card.modelData)
-                                            }
-                                        }
-                                        // The faint × says what it does; armed, its
-                                        // label says it already.
-                                        ToolTipHost {
-                                            id: closeTip
-                                            anchorItem: closeMark
-                                            text: closeMark.armed ? "" : "Close workspace " + card.modelData.label
-                                        }
-                                        // Disabled under the pointer (the row's other
-                                        // workspace closed) or asking already (Delete
-                                        // arms it too), the × takes its bubble down: a
-                                        // MouseArea that is switched off says nothing
-                                        // about the pointer leaving.
-                                        onClosableChanged: if (!closable) closeTip.release()
-                                        onArmedChanged: if (armed) closeTip.release()
-                                        Accessible.ignored: !closable
-                                        Accessible.role: Accessible.Button
-                                        Accessible.name: closeMark.armed ? armedLabel.text : "Close workspace " + card.modelData.label
-                                    }
                                 }
 
                                 // The frame and, around it, the keys' selection: the shared

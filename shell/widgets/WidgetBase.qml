@@ -49,7 +49,7 @@ GridLayout {
     property color mutedTextColor: Colors.mutedText
     // The glyph's neutral ink: what `iconColor` is when there is no state to
     // show. The text's colour unless the surface says otherwise - the notch
-    // hands its accent here when asked to (notch.accentGlyphs). A widget whose
+    // hands its accent here. A widget whose
     // glyph shows a state (charging, low, unread) colours that state itself and
     // falls back to this, so a surface sets the ink and never `iconColor`:
     // setting that from outside would paint over a warning.
@@ -85,13 +85,6 @@ GridLayout {
     // icon's place; the icon's colour is the widget's to use inside it.
     property Component glyph: null
     property string label: ""
-    // The label is a number: drawn in the look's digits (labelDigits).
-    property bool digitLabel: false
-    // Bold dots for the digit label. A label is text-sized, where thin dots
-    // read as a grey pattern (the notch's, round 20), and only the battery
-    // was bold: a thin volume, timer or temperature beside it read as a
-    // second weight in one row (round 22). So every one is, by default.
-    property bool digitBold: true
     property int maxLabelWidth: 220
     // The room the surface grants the whole row, in pixels. Below zero it
     // grants none and the caps decide alone, which is every surface that sizes
@@ -183,20 +176,9 @@ GridLayout {
         textFormat: Text.PlainText
         renderType: Typography.renderType
     }
-    // A label that is a number (a level, a time) in the digits as set: dots
-    // or the font (DigitText falls back to the font for words).
-    DigitText {
-        id: labelDigits
-        visible: root.showsLabel && root.digitLabel && dots
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
-        text: root.digitLabel ? root.label : ""
-        color: root.textColor
-        pixelSize: Typography.bodyLargeSize * root.scaleFactor
-        bold: root.digitBold
-    }
     Text {
         id: labelText
-        visible: root.showsLabel && !labelDigits.visible
+        visible: root.showsLabel
         Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         Layout.maximumWidth: Math.min(root.labelCap, root.labelRoom)
         text: root.label

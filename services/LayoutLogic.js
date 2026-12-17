@@ -80,11 +80,8 @@ function knownType(item) {
 // the shipped setup's settings that differ from SettingsService's defaults.
 var FIRST_START_SETTINGS = {
     "appearance.accent": "#5095e2", // style: the shipped setup's accent, the user's to change
-    "notch.hoverMode": "click",
-    "notch.shape": "pill",
     "dock.enabled": true,
-    "dock.visibility": "hidden",
-    "dock.previews": true
+    "dock.visibility": "hidden"
 }
 
 // ---- keeping what did not change ----------------------------------------------

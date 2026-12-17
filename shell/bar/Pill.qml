@@ -53,10 +53,9 @@ Rectangle {
     // tile and reporting their frames for it.
     property string surface: "dock"
     property string dockEdge: "bottom"
-    // The dock on the edge (dock.shape "attached") is the notch's black in
-    // both themes, so its widgets take the notch's inks as the notch's strip
-    // hands them (NotchStrip): the light theme's dark text, track and state
-    // colours disappeared into it. Dock.qml says when.
+    // The notch's band is the notch's black in both themes, so its widgets
+    // take the notch's inks as the notch's strip hands them (NotchStrip): the
+    // light theme's dark text, track and state colours disappeared into it.
     property bool darkInk: false
 
     // Where the pill's surface sits on the screen. Mapping to `null` maps to

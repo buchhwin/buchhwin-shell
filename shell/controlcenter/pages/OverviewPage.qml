@@ -27,15 +27,9 @@ ColumnLayout {
     readonly property int columns: Arrange.columnsFor(width, Metrics.quickGridCell, Metrics.quickGridColumns)
     readonly property var tiles: LayoutService.quick.quick
 
-    // The page stays built between opens (ControlCenter.keepOverview), so
-    // what it asks of the services follows the panel, not the page: `live`
-    // while the panel is shown on this page, and only for a tile that is on
-    // it (QuickLogic.watches).
+    // The page stays built between opens (ControlCenter.keepOverview):
+    // `live` while the panel is shown on this page.
     readonly property bool live: visible && (panel ? panel.shown : true)
-    readonly property var watched: Quick.watches(LayoutService.quickTypes, live)
-    readonly property bool readsFingerprint: watched.fingerprint
-    // The reader and the lid; the service keeps its answer for five minutes.
-    onReadsFingerprintChanged: if (readsFingerprint) FingerprintService.peek()
     onLiveChanged: {
         settled = false
         if (live) {
@@ -67,10 +61,7 @@ ColumnLayout {
         interval: Animations.popupOpen
         onTriggered: root.settled = true
     }
-    Component.onCompleted: {
-        if (readsFingerprint) FingerprintService.peek()
-        if (live) settleTimer.restart()
-    }
+    Component.onCompleted: if (live) settleTimer.restart()
 
     function componentFor(type) {
         switch (type) {
@@ -78,15 +69,10 @@ ColumnLayout {
         case "bluetooth": return bluetoothTile
         case "vpn": return vpnTile
         case "dnd": return dndTile
-        case "stayAwake": return stayAwakeTile
-        case "microphone": return microphoneTile
-        case "fingerprint": return fingerprintTile
         case "brightness": return brightnessTile
         case "battery": return batteryTile
         case "media": return mediaTile
         case "audio": return audioTile
-        case "shortcuts": return shortcutsTile
-        case "zoom": return zoomTile
         }
         // Not one of the panel's own tiles: a desktop widget it accepts.
         return WidgetRegistry.isAvailable(type) ? widgetTile : null
@@ -234,21 +220,6 @@ ColumnLayout {
         }
     }
 
-    // The screen zoom (Super and + / - / 0): on at 2× and off again; the
-    // keys step it finer (ScreenEffectsService).
-    Component {
-        id: zoomTile
-        QuickTile {
-            shape: fitClass
-            readonly property bool shown: true
-            icon: ScreenEffectsService.zoomed ? "󰍋" : "󰍊"
-            title: "Zoom"
-            subtitle: ScreenEffectsService.zoomed ? ScreenEffectsService.zoomLabel : ""
-            checked: ScreenEffectsService.zoomed
-            onToggled: value => ScreenEffectsService.setZoom(value ? 2 : 1)
-        }
-    }
-
     Component {
         id: dndTile
         QuickTile {
@@ -264,57 +235,6 @@ ColumnLayout {
             showChevron: true
             onToggled: value => NotificationService.setDnd(value ? "manual" : "off")
             onDetailsRequested: root.openPage("dnd")
-        }
-    }
-
-    // Stay awake (IdleService): the switch starts the hold the last choice
-    // ended with (an hour until one was made), the chevron goes to the Power
-    // page and its list of the other ways. A chip beside Power, Dark mode,
-    // Displays and Focus did not fit: five need 744 px of the 608 the row has.
-    Component {
-        id: stayAwakeTile
-        QuickTile {
-            shape: fitClass
-            readonly property bool shown: true
-            icon: IdleService.stayAwakeIcon
-            title: "Stay awake"
-            subtitle: IdleService.stayAwake ? IdleService.stayAwakeSubtitle : ""
-            checked: IdleService.stayAwake
-            showChevron: true
-            onToggled: value => { if (value !== IdleService.stayAwake) IdleService.toggleStayAwake() }
-            onDetailsRequested: root.openPage("power")
-        }
-    }
-
-    Component {
-        id: microphoneTile
-        QuickTile {
-            shape: fitClass
-            readonly property bool shown: true
-            icon: AudioService.micMuted ? "󰍭" : "󰍬"
-            title: "Microphone"
-            subtitle: !AudioService.micMuted && AudioService.micInUse ? "In use" : ""
-            checked: !AudioService.micMuted
-            available: AudioService.source !== null
-            showChevron: true
-            onToggled: AudioService.toggleMute(AudioService.source)
-            onDetailsRequested: root.openPage("audio")
-        }
-    }
-
-    Component {
-        id: fingerprintTile
-        QuickTile {
-            shape: fitClass
-            readonly property bool shown: FingerprintService.ready
-            icon: "󰈷"
-            title: "Fingerprint"
-            subtitle: FingerprintService.mode === "on" || FingerprintService.mode === "off" ? "" : FingerprintService.modeLabel
-            checked: FingerprintService.mode !== "off"
-            showChevron: true
-            leavesPanel: true
-            onToggled: value => FingerprintService.setMode(value ? "auto" : "off")
-            onDetailsRequested: PanelService.open("settings", { page: "lockScreen" })
         }
     }
 
@@ -428,116 +348,6 @@ ColumnLayout {
             shape: fitClass
             rows: gridH
             readonly property bool shown: true
-        }
-    }
-
-    // A round button of the shortcuts row (round 24): the switch tiles'
-    // circle - filled while `active` - and no card and no word: the name is
-    // its tooltip and what a screen reader says, with what a chip's second
-    // line said (the screens, Focus's end).
-    component RoundChip: Item {
-        id: chip
-        property string icon: ""
-        property string title: ""
-        property string subtitle: ""
-        property bool active: false
-        property bool compact: false
-        property bool focusOnTab: false
-        signal clicked()
-        readonly property bool down: chipMouse.pressed && chipMouse.containsMouse
-        readonly property real diameter: compact ? Math.min(Metrics.controlHeightSm, height) : Metrics.tileCircle
-        implicitWidth: diameter
-        implicitHeight: diameter
-        activeFocusOnTab: focusOnTab
-        Keys.onSpacePressed: chip.clicked()
-        Keys.onReturnPressed: chip.clicked()
-        Keys.onEnterPressed: chip.clicked()
-        Accessible.role: Accessible.Button
-        Accessible.name: chip.title
-        Accessible.description: chip.subtitle
-        Accessible.onPressAction: chip.clicked()
-        Rectangle {
-            id: circle
-            anchors.centerIn: parent
-            width: chip.diameter
-            height: chip.diameter
-            radius: width / 2
-            color: chip.active ? (chipMouse.containsMouse ? Colors.accentFillHover : Colors.accentFill)
-                : chipMouse.containsMouse ? Colors.trackHover : Colors.track
-            scale: chip.down ? Effects.pressScaleWide : 1
-            Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-            Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
-            ShellIcon {
-                anchors.centerIn: parent
-                glyph: chip.icon
-                size: Metrics.iconMd
-                color: chip.active ? Colors.accentFillText : Colors.text
-            }
-            FocusRing { active: chip.activeFocus; controlRadius: circle.radius }
-        }
-        MouseArea {
-            id: chipMouse
-            anchors.fill: circle
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onEntered: chipTip.arm()
-            onExited: chipTip.release()
-            onClicked: { chipTip.release(); chip.clicked() }
-        }
-        ToolTipHost {
-            id: chipTip
-            anchorItem: circle
-            text: chip.subtitle.length ? chip.title + " · " + chip.subtitle : chip.title
-        }
-    }
-
-    Component {
-        id: shortcutsTile
-        Item {
-            readonly property bool shown: true
-
-            // The only tile with no card of its own: three round buttons,
-            // shared evenly across the cell and centred in it.
-            RowLayout {
-                id: chipRow
-                // One grid row is 30 px: the circles alone, without names.
-                readonly property bool tight: gridH <= 1
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Metrics.spaceSm
-
-                RoundChip {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    compact: chipRow.tight
-                    icon: PowerService.profileIcon
-                    title: "Power"
-                    subtitle: PowerService.profileLabel
-                    active: PowerService.profile !== 1
-                    onClicked: root.openPage("power")
-                }
-                RoundChip {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    compact: chipRow.tight
-                    // The moon whatever the theme: the circle says whether it
-                    // is on (a sun beside "Dark mode" read as its opposite).
-                    icon: "󰖔"
-                    title: "Dark mode"
-                    active: Colors.dark
-                    onClicked: SettingsService.set("appearance.theme", Colors.dark ? "light" : "dark")
-                }
-                RoundChip {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    compact: chipRow.tight
-                    icon: Icons.monitor
-                    title: "Displays"
-                    subtitle: Quickshell.screens.length + " connected"
-                    onClicked: PanelService.open("settings", { page: "displays" })
-                }
-            }
         }
     }
 

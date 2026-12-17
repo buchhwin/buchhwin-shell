@@ -51,7 +51,6 @@ Item {
         icon: stopMouse.containsMouse ? Icons.stop : "󰔛"
         iconColor: stopMouse.containsMouse ? root.textColor : content.accentInk
         label: TimerService.remainingText
-        digitLabel: true
         maxLabelWidth: 90
         name: "Timer"
         meter: TimerService.running ? TimerService.fraction : -1

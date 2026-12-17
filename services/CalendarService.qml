@@ -35,9 +35,7 @@ Singleton {
     // How long before an event's start the clock's hint shows it: a
     // quarter of an hour, no longer a setting.
     readonly property int hintMinutes: 15
-    // One switch for the hint (round 23): Settings > Desktop extras' hints
-    // next to the clock; the event's own switch on Calendar & weather only
-    // worked while that one was on.
+    // One switch for the hint: Settings > Desktop's hints next to the clock.
     readonly property bool hintActive: SettingsService.value("desktop.clockIndicators") === true
     // Re-read on every settings write, whatever its key (`value` depends on
     // the whole document), and each new list re-ran `applySelection` over

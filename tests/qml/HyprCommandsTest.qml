@@ -36,28 +36,6 @@ ShellRoot {
         T.eq(H.dpms(false), { legacy: "dpms off", lua: "hl.dsp.dpms({ action = \"off\" })" }, "dpms")
         T.eq(H.dpms(true, "eDP-1"), { legacy: "dpms on eDP-1", lua: "hl.dsp.dpms({ action = \"on\", monitor = \"eDP-1\" })" }, "dpms for one monitor")
         T.eq(H.combine([H.env("A", "1"), H.env("B", "2")]).lua, "hl.env(\"A\", \"1\")\nhl.env(\"B\", \"2\")", "combined Lua statements")
-        T.eq(H.legacyExec("kitty --title \"a,b\" $HOME ## x"), "kitty --title \"a,b\" ${HOME} #### x", "a legacy command, hyprlang escaped")
-        T.throwsError(() => H.legacyExec("a ; keyword exit"), "semicolon in command rejected")
-        T.throwsError(() => H.legacyExec("a\nb"), "newline in command rejected")
-        const gesture = H.gestures([{ fingers: 3, direction: "horizontal", action: "workspace" }, { fingers: 4, direction: "pinchin", command: "notify-send hi" }],
-                                   [{ fingers: 3, direction: "horizontal" }, { fingers: 4, direction: "pinchin" }])
-        T.eq(gesture.legacy, "keyword gesture 3, horizontal, unset ; keyword gesture 4, pinchin, unset ; keyword gesture 3, horizontal, workspace ; keyword gesture 4, pinchin, dispatcher, exec, notify-send hi", "legacy gestures replace their slots")
-        T.eq(gesture.lua.split("\n").slice(4), ["hl.gesture({ fingers = 4, direction = \"pinchin\", action = function() hl.exec_cmd(\"notify-send hi\") end })",
-                                                "table.insert(buchhwin_gestures, { 4, \"pinchin\" })"], "Lua gesture with a command")
-        T.eq(H.gestures([{ fingers: 3, direction: "up", command: "notify-send hi", shortcut: "buchhwin:gestures.run.overview" }], []).lua.split("\n").slice(2),
-             ["hl.gesture({ fingers = 3, direction = \"up\", action = function() hl.dispatch(hl.dsp.global(\"buchhwin:gestures.run.overview\")) end })",
-              "table.insert(buchhwin_gestures, { 3, \"up\" })"], "Lua gesture with a global shortcut")
-        T.eq(H.gestures([{ fingers: 3, direction: "up", command: "notify-send hi", shortcut: "buchhwin:gestures.run.overview" }], []).legacy,
-             "keyword gesture 3, up, dispatcher, exec, notify-send hi", "legacy gesture keeps the command")
-        T.throwsError(() => H.gestures([{ fingers: 3, direction: "up", command: "a", shortcut: "buchhwin:x\") end" }], []), "shortcut validated")
-        T.eq(H.gestures([], []).lua, "for _, slot in ipairs(buchhwin_gestures or {}) do hl.gesture({ fingers = slot[1], direction = slot[2], action = \"unset\" }) end\nbuchhwin_gestures = {}", "Lua removal only")
-        T.eq(H.gestures([{ fingers: 3, direction: "up", command: "echo $HOME # x" }], []).legacy, "keyword gesture 3, up, dispatcher, exec, echo ${HOME} ## x", "legacy command escaped")
-        T.throwsError(() => H.gestures([{ fingers: 3, direction: "diagonal", action: "workspace" }], []), "invalid direction")
-        T.throwsError(() => H.gestures([{ fingers: 2, direction: "up", action: "workspace" }], []), "invalid finger count")
-        T.throwsError(() => H.gestures([{ fingers: 3, direction: "up", action: "exec" }], []), "invalid action")
-        T.throwsError(() => H.gestures([{ fingers: 3, direction: "up", command: "a ; keyword exit" }], []), "semicolon rejected")
-        T.throwsError(() => H.gestures([{ fingers: 3, direction: "up", command: "a, b" }], []), "comma rejected")
-        T.throwsError(() => H.gestures([], [{ fingers: "3; x", direction: "up" }]), "slot validated")
         // ---- animations ---------------------------------------------------
         const one = H.animation({ leaf: "windows", enabled: true, speed: 2.5, bezier: "buchhwinSpring", style: "popin 96%" })
         T.eq(one.legacy, "keyword animation windows,1,2.5,buchhwinSpring,popin 96%", "legacy animation line keeps the style's space")
@@ -135,50 +113,6 @@ ShellRoot {
         // Not persistent: that would call thirty workspaces into existence for
         // three monitors, whether or not anything is in them.
         T.ok(H.workspaceRule(11, "DP-2").legacy.indexOf("persistent") < 0, "and it creates nothing")
-        // Turning "Workspaces per monitor" off takes the sent rules back
-        // (Lua config): each rule is looked up by its workspace and disabled.
-        const released = H.combine([1, 12].map(H.releaseWorkspaceRule))
-        T.eq(released.lua, "hl.workspace_rule({ workspace = \"1\" }):set_enabled(false)\nhl.workspace_rule({ workspace = \"12\" }):set_enabled(false)",
-             "release workspace rules, Lua")
-        T.eq([released.legacy, released.legacyEmpty], ["", []], "the legacy dialect has nothing to send")
-        T.eq([0, -3, "x", null].map(id => H.releaseWorkspaceRule(id).lua), ["", "", "", ""], "nonsense ids are not sent")
-        // Empty workspaces held open: `persistent`, merged into the rule the
-        // workspace has, always naming the monitor it is on (a rule naming
-        // none moved it to the focused one, and the emptied monitor's new
-        // workspace was held and moved in turn), and let go the same way - in
-        // both dialects, unlike the release above.
-        T.eq([H.keepWorkspaceRule(3, true, "DP-1").legacy, H.keepWorkspaceRule(3, false).legacy],
-             ["keyword workspace 3,monitor:DP-1,persistent:true", "keyword workspace 3,persistent:false"], "keep and let go, legacy")
-        T.eq([H.keepWorkspaceRule("12", true, "eDP-1").lua, H.keepWorkspaceRule(12, false, "eDP-1").lua],
-             ["hl.workspace_rule({ workspace = \"12\", monitor = \"eDP-1\", persistent = true })",
-              "hl.workspace_rule({ workspace = \"12\", persistent = false })"], "keep and let go, Lua; letting go names no monitor")
-        T.eq([0, -1, "x"].map(id => [H.keepWorkspaceRule(id, true, "DP-1").legacy, H.keepWorkspaceRule(id, true, "DP-1").lua]),
-             [["", ""], ["", ""], ["", ""]], "no workspace number, nothing kept")
-        T.eq([H.keepWorkspaceRule(3, true).legacy, H.keepWorkspaceRule(3, true, "").lua], ["", ""],
-             "never held open without a monitor")
-        let refused = false
-        try { H.keepWorkspaceRule(3, true, "DP-1 ; exit") } catch (error) { refused = true }
-        T.ok(refused, "a monitor name that is not one word is refused")
-        // Held open first, then shown, in one request.
-        const keptThenShown = H.withDispatch(H.keepWorkspaceRule(4, true, "DP-1"), H.workspace(4))
-        T.eq(keptThenShown.legacy, "keyword workspace 4,monitor:DP-1,persistent:true ; dispatch workspace 4", "kept, then shown, legacy batch")
-        T.eq(keptThenShown.lua, "hl.workspace_rule({ workspace = \"4\", monitor = \"DP-1\", persistent = true })\nhl.exec_scheduled_prop_refresh_immediately()\nhl.dispatch(hl.dsp.focus({ workspace = 4 }))",
-             "kept, then shown, one Lua eval")
-        T.eq(H.withDispatch(H.keepWorkspaceRule(0, true, "DP-1"), H.workspace(4)).legacy, "dispatch workspace 4",
-             "without a rule only the dispatch is sent")
-        T.eq(H.withDispatch(H.keepWorkspaceRule(0, true, "DP-1"), H.workspace(4)).lua, "hl.dispatch(hl.dsp.focus({ workspace = 4 }))",
-             "and in Lua as well")
-        // Turning the blocks off with workspaces held open (Lua): the release
-        // takes the merged `persistent` along, so they are held again in the
-        // same request.
-        const releasedHeld = H.releaseRules([1, 2], { 12: "DP-1", 2: "eDP-1" })
-        T.eq(releasedHeld.lua.split("\n"), [
-            "hl.workspace_rule({ workspace = \"1\" }):set_enabled(false)",
-            "hl.workspace_rule({ workspace = \"2\" }):set_enabled(false)",
-            "hl.workspace_rule({ workspace = \"2\", monitor = \"eDP-1\", persistent = true })",
-            "hl.workspace_rule({ workspace = \"12\", monitor = \"DP-1\", persistent = true })"], "released, then held again")
-        T.eq([releasedHeld.legacy, H.releaseRules([1], {}).lua, H.releaseRules(null, null).lua],
-             ["", "hl.workspace_rule({ workspace = \"1\" }):set_enabled(false)", ""], "nothing held, only the release; Lua only")
         // Dispatchers in one request instead of a process each.
         const batch = H.dispatchBatch([H.moveWorkspaceToMonitor(2, "DP-1"), H.focusMonitor("DP-1"), H.workspace(1)])
         T.eq(batch.legacy, "dispatch moveworkspacetomonitor 2 DP-1 ; dispatch focusmonitor DP-1 ; dispatch workspace 1",
@@ -186,27 +120,22 @@ ShellRoot {
         T.eq(batch.lua, "hl.dispatch(hl.dsp.workspace.move({ workspace = 2, monitor = \"DP-1\" }))\n"
              + "hl.dispatch(hl.dsp.focus({ monitor = \"DP-1\" }))\nhl.dispatch(hl.dsp.focus({ workspace = 1 }))", "one eval, in order, Lua")
         T.eq(H.dispatchBatch([]), { legacy: "", lua: "" }, "nothing to send")
-        // Held open where they go, then moved and shown, in one request.
-        const heldThenMoved = H.withDispatches(H.combine([H.keepWorkspaceRule(13, true, "DP-2")]),
-                                               [H.moveWorkspaceToMonitor(13, "DP-2"), H.focusMonitor("DP-2"), H.workspace(13)])
-        T.eq(heldThenMoved.legacy, "keyword workspace 13,monitor:DP-2,persistent:true ; dispatch moveworkspacetomonitor 13 DP-2"
-             + " ; dispatch focusmonitor DP-2 ; dispatch workspace 13", "held, then moved and shown, one legacy batch")
-        T.eq(heldThenMoved.lua.split("\n"), [
-            "hl.workspace_rule({ workspace = \"13\", monitor = \"DP-2\", persistent = true })",
+        // The blocks' rules, then moved and shown, in one request.
+        const ruledThenMoved = H.withDispatches(H.combine([H.workspaceRule(13, "DP-2")]),
+                                                [H.moveWorkspaceToMonitor(13, "DP-2"), H.focusMonitor("DP-2"), H.workspace(13)])
+        T.eq(ruledThenMoved.legacy, "keyword workspace 13,monitor:DP-2 ; dispatch moveworkspacetomonitor 13 DP-2"
+             + " ; dispatch focusmonitor DP-2 ; dispatch workspace 13", "ruled, then moved and shown, one legacy batch")
+        T.eq(ruledThenMoved.lua.split("\n"), [
+            "hl.workspace_rule({ workspace = \"13\", monitor = \"DP-2\" })",
             "hl.exec_scheduled_prop_refresh_immediately()",
             "hl.dispatch(hl.dsp.workspace.move({ workspace = 13, monitor = \"DP-2\" }))",
             "hl.dispatch(hl.dsp.focus({ monitor = \"DP-2\" }))",
             "hl.dispatch(hl.dsp.focus({ workspace = 13 }))"], "the rule applied at once, then the dispatchers, one Lua eval")
-        T.eq(heldThenMoved.legacyEmpty, [], "nothing to send empty")
-        const blocksFirst = H.withDispatches(H.combine([H.workspaceRule(1, "DP-1"), H.workspaceRule(11, "DP-2"), H.keepWorkspaceRule(13, true, "DP-2")]),
-                                             [H.focusMonitor("DP-1"), H.workspace(1)])
-        T.eq(blocksFirst.legacy.split(" ; "), ["keyword workspace 1,monitor:DP-1", "keyword workspace 11,monitor:DP-2",
-             "keyword workspace 13,monitor:DP-2,persistent:true", "dispatch focusmonitor DP-1", "dispatch workspace 1"],
-             "the blocks' rules and the holds before a workspace is shown, so it is made where its new rule says")
+        T.eq(ruledThenMoved.legacyEmpty, [], "nothing to send empty")
         T.eq([H.withDispatches(H.combine([]), [H.workspace(2)]).legacy, H.withDispatches(H.combine([]), [H.workspace(2)]).lua],
              ["dispatch workspace 2", "hl.dispatch(hl.dsp.focus({ workspace = 2 }))"], "without a rule only the dispatchers")
-        T.eq([H.withDispatches(H.keepWorkspaceRule(3, true, "DP-1"), []).legacy, H.withDispatches(H.keepWorkspaceRule(3, true, "DP-1"), null).lua],
-             ["keyword workspace 3,monitor:DP-1,persistent:true", "hl.workspace_rule({ workspace = \"3\", monitor = \"DP-1\", persistent = true })"],
+        T.eq([H.withDispatches(H.workspaceRule(3, "DP-1"), []).legacy, H.withDispatches(H.workspaceRule(3, "DP-1"), null).lua],
+             ["keyword workspace 3,monitor:DP-1", "hl.workspace_rule({ workspace = \"3\", monitor = \"DP-1\" })"],
              "without a dispatcher only the rule")
         T.throwsError(() => H.withDispatches(H.combine([]), [{ legacy: "workspace 1 ; exit", lua: "" }]), "nor here")
         T.throwsError(() => H.dispatchBatch([{ legacy: "workspace 1 ; exit", lua: "" }]), "a separator cannot split the batch")

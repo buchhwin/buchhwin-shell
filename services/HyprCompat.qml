@@ -40,14 +40,12 @@ Singleton {
         options: Commands.options, monitor: Commands.monitor, env: Commands.env, combine: Commands.combine,
         workspace: Commands.workspace, focusMonitor: Commands.focusMonitor, focusWindow: Commands.focusWindow, moveWindowSilent: Commands.moveWindowSilent,
         moveActiveSilent: Commands.moveActiveSilent, workspaceRule: Commands.workspaceRule,
-        releaseWorkspaceRule: Commands.releaseWorkspaceRule, keepWorkspaceRule: Commands.keepWorkspaceRule,
-        withDispatch: Commands.withDispatch, withDispatches: Commands.withDispatches, releaseRules: Commands.releaseRules,
+        withDispatches: Commands.withDispatches,
         moveWorkspaceToMonitor: Commands.moveWorkspaceToMonitor,
-        moveActive: Commands.moveActive, toggleFloating: Commands.toggleFloating, togglePin: Commands.togglePin,
-        resizeExact: Commands.resizeExact, moveExact: Commands.moveExact, toggleSpecial: Commands.toggleSpecial,
+        moveActive: Commands.moveActive, toggleFloating: Commands.toggleFloating,
+        resizeExact: Commands.resizeExact, moveExact: Commands.moveExact,
         submap: Commands.submap,
-        closeWindow: Commands.closeWindow, dpms: Commands.dpms, exit: Commands.exit,
-        gestures: Commands.gestures
+        closeWindow: Commands.closeWindow, dpms: Commands.dpms, exit: Commands.exit
     })
 
     function run(kind, command) {

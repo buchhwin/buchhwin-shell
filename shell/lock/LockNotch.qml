@@ -5,12 +5,9 @@ import qs.services
 import qs.shell.components
 import "../notch" as NotchParts
 import "../../services/notch/NotchLogic.js" as NotchLogic
-import "../../services/lock/LockLogic.js" as LockLogic
-import "../../services/dock/DockLogic.js" as DockLogic
 
 // The lock screen's notch: where the desktop's notch is, in its size and its
-// shape (attached with its ears, or the floating pill - which is also what a
-// screen notch.screens leaves out gets), and where the password goes.
+// shape (attached with its ears), and where the password goes.
 //
 // It says everything in signs and nothing in words. Closed it is the notch
 // with one glyph in it: a lock, the fingerprint while the reader waits, the
@@ -36,17 +33,9 @@ Item {
     // 0 → 1 as the lock screen comes in (LockFace.topIn).
     property real entrance: 1
 
-    // Attached only on a screen the desktop's notch stands on (notch.screens,
-    // as NotchService.notchScreens); a pill on the others.
-    readonly property bool onNotchScreen: !screenName.length
-        || DockLogic.screensFor(SettingsService.value("notch.screens"), lockState.screenNames).indexOf(screenName) >= 0
-    readonly property bool attached: onNotchScreen && LockLogic.notchAttached(SettingsService.value("notch.shape"))
-    readonly property real sizeScale: NotchLogic.sizeScale(SettingsService.value("notch.size"))
-    readonly property int restHeight: NotchLogic.sizeHeight(SettingsService.value("notch.size"))
-    readonly property real restRadius: NotchLogic.collapsedRadius(
-        Math.round(NotchLogic.bodySize(SettingsService.value("notch.bodyRadius"), NotchLogic.BODY_RADIUS, Metrics.notchRadius)
-                   * Metrics.cornerScale * sizeScale), restHeight)
-    readonly property int shapeTop: NotchLogic.pillTop(attached ? "notch" : "pill", Metrics.notchPillMargin)
+    // The desktop notch's height and corners (NotchService.drawnBodyRadius).
+    readonly property int restHeight: Metrics.notchHeight
+    readonly property real restRadius: NotchLogic.collapsedRadius(Math.round(Metrics.notchRadius * Metrics.cornerScale), restHeight)
     readonly property int sidePadding: Metrics.spaceLg
 
     // What is typed, on the screen that draws it. A wrong password is
@@ -112,53 +101,41 @@ Item {
     readonly property var shape: NotchLogic.geometry(width / 2, bodyWidth.value, restHeight, Metrics.notchEar, restRadius)
 
     opacity: entrance
-    transform: Translate { y: Animations.motionEnabled ? -(1 - root.entrance) * (root.restHeight + root.shapeTop) : 0 }
+    transform: Translate { y: Animations.motionEnabled ? -(1 - root.entrance) * root.restHeight : 0 }
 
-    Rectangle {
-        visible: !root.attached
-        x: root.shape.left
-        y: root.shapeTop
-        width: Math.max(0, root.shape.right - root.shape.left)
-        height: Math.max(0, root.shape.bottom)
-        radius: NotchLogic.pillRadius(height, root.restRadius, Metrics.notchExpandedRadius, false)
-        color: Colors.notch
-    }
-    Loader {
+    Shape {
         anchors.fill: parent
-        active: root.attached
-        sourceComponent: Shape {
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                id: outline
-                readonly property var shape: root.shape
-                fillColor: Colors.notch
-                strokeWidth: -1
-                strokeColor: "transparent"
-                startX: outline.shape.left - outline.shape.ear
-                startY: 0
-                PathArc {
-                    x: outline.shape.left; y: outline.shape.ear
-                    radiusX: outline.shape.ear; radiusY: outline.shape.ear
-                    direction: PathArc.Clockwise
-                }
-                PathLine { x: outline.shape.left; y: outline.shape.bottom - outline.shape.radius }
-                PathArc {
-                    x: outline.shape.left + outline.shape.radius; y: outline.shape.bottom
-                    radiusX: outline.shape.radius; radiusY: outline.shape.radius
-                    direction: PathArc.Counterclockwise
-                }
-                PathLine { x: outline.shape.right - outline.shape.radius; y: outline.shape.bottom }
-                PathArc {
-                    x: outline.shape.right; y: outline.shape.bottom - outline.shape.radius
-                    radiusX: outline.shape.radius; radiusY: outline.shape.radius
-                    direction: PathArc.Counterclockwise
-                }
-                PathLine { x: outline.shape.right; y: outline.shape.ear }
-                PathArc {
-                    x: outline.shape.right + outline.shape.ear; y: 0
-                    radiusX: outline.shape.ear; radiusY: outline.shape.ear
-                    direction: PathArc.Clockwise
-                }
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            id: outline
+            readonly property var shape: root.shape
+            fillColor: Colors.notch
+            strokeWidth: -1
+            strokeColor: "transparent"
+            startX: outline.shape.left - outline.shape.ear
+            startY: 0
+            PathArc {
+                x: outline.shape.left; y: outline.shape.ear
+                radiusX: outline.shape.ear; radiusY: outline.shape.ear
+                direction: PathArc.Clockwise
+            }
+            PathLine { x: outline.shape.left; y: outline.shape.bottom - outline.shape.radius }
+            PathArc {
+                x: outline.shape.left + outline.shape.radius; y: outline.shape.bottom
+                radiusX: outline.shape.radius; radiusY: outline.shape.radius
+                direction: PathArc.Counterclockwise
+            }
+            PathLine { x: outline.shape.right - outline.shape.radius; y: outline.shape.bottom }
+            PathArc {
+                x: outline.shape.right; y: outline.shape.bottom - outline.shape.radius
+                radiusX: outline.shape.radius; radiusY: outline.shape.radius
+                direction: PathArc.Counterclockwise
+            }
+            PathLine { x: outline.shape.right; y: outline.shape.ear }
+            PathArc {
+                x: outline.shape.right + outline.shape.ear; y: 0
+                radiusX: outline.shape.ear; radiusY: outline.shape.ear
+                direction: PathArc.Clockwise
             }
         }
     }
@@ -167,7 +144,6 @@ Item {
     Item {
         id: body
         x: root.shape.left
-        y: root.shapeTop
         width: Math.max(0, root.shape.right - root.shape.left)
         height: Math.max(0, root.shape.bottom)
         clip: true

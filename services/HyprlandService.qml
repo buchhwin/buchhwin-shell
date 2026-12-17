@@ -59,8 +59,8 @@ Singleton {
     // plain `workspace 3` means "go to whichever screen is holding 3". With
     // three monitors that makes a workspace *be* a monitor. The shell is the
     // only part of the session that knows which monitor has the focus, so the
-    // keys come here and the arithmetic is in WorkspaceLogic.
-    readonly property bool perMonitor: SettingsService.value("workspaces.perMonitor") === true
+    // keys come here and the arithmetic is in WorkspaceLogic. Every monitor
+    // has its own 1-N, always.
     // Name, x and y are all `monitorOrder` needs, and taking only those keeps
     // the value from changing every time a window moves.
     //
@@ -87,14 +87,14 @@ Singleton {
         // (testing.md pitfall 117).
         // Nor Hyprland's FALLBACK, the stand-in while no output is there
         // (an undock with the lid shut, a slow resume): workspaces bound and
-        // moved to it were kept on it (keptOn).
+        // moved to it were kept on it.
         .filter(screen => !!screen && screen.name !== "FALLBACK" && DisplayService.mirrorNames.indexOf(screen.name) < 0)
         .map(screen => ({ name: screen.name, x: screen.x, y: screen.y }))
     readonly property string focusedMonitorName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-    // The monitors in the order their blocks go, empty without blocks: what
-    // a window's row in the dock's menu, the launcher and Alt+Tab need to
-    // call its workspace what its pip calls it (WorkspaceLogic.title).
-    readonly property var blockOrder: perMonitor ? Workspaces.monitorOrder(monitorList) : []
+    // The monitors in the order their blocks go: what a window's row in the
+    // dock's menu, the launcher and Alt+Tab need to call its workspace what
+    // its pip calls it (WorkspaceLogic.title).
+    readonly property var blockOrder: Workspaces.monitorOrder(monitorList)
     // { workspace id: the name of the monitor it is on }, asked for once per
     // Alt+Tab (whose list comes from `hyprctl -j clients`, with monitor ids).
     function workspaceMonitors() {
@@ -112,16 +112,15 @@ Singleton {
         return monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
     }
 
-    // Where this screen's block of numbers starts. Zero when the setting is
-    // off, which is also what a single monitor gets - so one screen behaves
-    // exactly as it always did, down to the ids in `hyprctl`.
+    // Where this screen's block of numbers starts. Zero for the first
+    // monitor - so one screen behaves exactly as it always did, down to the
+    // ids in `hyprctl`.
     function offsetFor(screenName) {
-        return perMonitor ? Workspaces.offsetFor(monitorList, screenName) : 0
+        return Workspaces.offsetFor(monitorList, screenName)
     }
 
     // What `Super+N` means: the Nth workspace *of the monitor under the focus*.
     function localToGlobal(localId) {
-        if (!perMonitor) return Math.round(Number(localId))
         return Workspaces.globalId(localId, Workspaces.monitorIndex(monitorList, focusedMonitorName))
     }
 
@@ -136,11 +135,8 @@ Singleton {
     // restarted later in the session leaves every screen where it is.
     property bool loginLookDone: false
     readonly property real compositorStarted: Workspaces.signatureTime(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
-    // The highest workspace id a rule was sent for since the last config
-    // reload, for taking them back (releaseWorkspaceRules).
-    property int ruledUpTo: 0
     function applyWorkspaceRules() {
-        if (!perMonitor || !HyprCompat.detected) return
+        if (!HyprCompat.detected) return
         const order = Workspaces.monitorOrder(monitorList)
         if (!order.length) return
         // The rules only when they say something new: this runs on every
@@ -155,7 +151,6 @@ Singleton {
                 for (let local = 1; local <= Workspaces.perMonitorBlock; ++local)
                     rules.push(HyprCompat.commands.workspaceRule(Workspaces.globalId(local, index), order[index]))
             appliedRules = ruleKey
-            ruledUpTo = Math.max(ruledUpTo, order.length * Workspaces.perMonitorBlock)
         }
         // A rule binds a workspace when it is *created*, and the compositor
         // creates one per monitor before the shell is up - so after every
@@ -198,19 +193,6 @@ Singleton {
             steps.push(HyprCompat.commands.workspace(view.id))
         }
         if (views.length && focusedMonitorName.length) steps.push(HyprCompat.commands.focusMonitor(focusedMonitorName))
-        // A held workspace that is moved is held on the monitor it goes to.
-        // Its rule still named the screen it had waited on (keepAll moves a
-        // held one's rule with it), and every workspace rule Hyprland takes
-        // puts each persistent workspace on its rule's monitor (conf: any
-        // `keyword workspace`): after "Duplicate" then "Extend", 13 went back
-        // to the screen it had waited on and left the returning screen on 11.
-        const rehomed = keepsEmpty ? moves.filter(move => keptOn[move.id] !== undefined
-                                                          && keptOn[move.id] !== move.monitor && closing.indexOf(move.id) < 0) : []
-        if (rehomed.length) {
-            const next = Object.assign({}, keptOn)
-            for (const move of rehomed) next[move.id] = move.monitor
-            keptOn = next
-        }
         // The rules first and the moves and views after them, in one
         // request: two requests are not promised to arrive in order (conf:
         // the rules went through `sh`, the dispatchers did not, and came
@@ -218,50 +200,20 @@ Singleton {
         // made on the monitor the old rule names - a screen back from
         // mirroring was shown 1, which was made on the other screen, and
         // that screen lost the 13 it showed.
-        const config = rules.concat(rehomed.map(move => HyprCompat.commands.keepWorkspaceRule(move.id, true, move.monitor)))
-        if (config.length) HyprCompat.configure(HyprCompat.commands.withDispatches(HyprCompat.commands.combine(config), steps))
+        if (rules.length) HyprCompat.configure(HyprCompat.commands.withDispatches(HyprCompat.commands.combine(rules), steps))
         else HyprCompat.dispatchInOrder(steps)
-        // And keepAll only once what was sent here has been heard back:
-        // between this pass and Hyprland's workspace events it would hold a
-        // workspace a screen is only passing through.
-        if (steps.length && keepsEmpty) keepSoon.restart()
     }
-    onMonitorListChanged: {
-        keepMonitors = Math.max(keepMonitors, monitorList.length)
-        ruleTimer.restart()
-    }
+    onMonitorListChanged: ruleTimer.restart()
     // A workspace appearing or going is where the strays come from (see
     // `Workspaces.views`), so the check runs then too. Idempotent: with every
     // block in place it sends nothing.
     Connections {
         target: Hyprland.workspaces
-        function onValuesChanged() {
-            if (root.perMonitor) ruleTimer.restart()
-            if (root.closing.length) root.closing = root.closing.filter(id => root.workspaces.some(item => item.id === id))
-        }
-    }
-    // Turned off, the rules that were sent are taken back (Lua config; see
-    // HyprCommands.releaseWorkspaceRule), or a workspace created later still opens
-    // on the monitor its old block named. Turned on again, they are sent
-    // anew: `appliedRules` is cleared either way.
-    onPerMonitorChanged: {
-        if (!perMonitor) releaseWorkspaceRules()
-        ruleTimer.restart()
-    }
-    // A held workspace's `persistent` lives in the same merged rule as its
-    // block's monitor, so the release took it along (Lua): the empty held
-    // ones went at once and keepEmpty stopped holding them, since keptOn
-    // still named them. They are held again in the same request.
-    function releaseWorkspaceRules() {
-        const ids = Workspaces.ruledIds(ruledUpTo)
-        appliedRules = ""
-        ruledUpTo = 0
-        if (ids.length && HyprCompat.detected && HyprCompat.lua)
-            HyprCompat.configure(HyprCompat.commands.releaseRules(ids, keepsEmpty ? keptOn : ({})))
+        function onValuesChanged() { ruleTimer.restart() }
     }
     Connections {
         target: root
-        function onConfigReloaded() { root.appliedRules = ""; root.ruledUpTo = 0; ruleTimer.restart() }
+        function onConfigReloaded() { root.appliedRules = ""; ruleTimer.restart() }
     }
     // The rules wait for the dialect, and at login the monitors and the
     // first workspaces have usually settled before the probe answers -
@@ -306,15 +258,14 @@ Singleton {
 
     // The neighbouring workspace of the monitor under the focus (Super+Page
     // Up/Down, Super and the wheel): the pip beside the lit one in the row
-    // that monitor's bar or notch draws - the same entries in the session's
-    // mode - or one new workspace past the last (Workspaces.step). Worked out
+    // that monitor's bar or notch draws - the same entries - or one new
+    // workspace past the last (Workspaces.step). Worked out
     // when the key is pressed, so it costs nothing in between.
     function stepTarget(direction) {
         const screen = focusedMonitorName
         const active = activeWorkspaceOn(screen)
         const offset = offsetFor(screen)
-        const pips = Workspaces.entries(SettingsService.value("workspaces.mode"), SettingsService.value("workspaces.count"),
-            workspaces.map(workspace => ({
+        const pips = Workspaces.entries(workspaces.map(workspace => ({
                 id: workspace.id,
                 name: workspace.name,
                 windows: Hidden.visibleCount(workspace.toplevels.values.map(toplevel => ({
@@ -325,7 +276,7 @@ Singleton {
                 kept: keeps(workspace),
                 screen: workspace.monitor ? workspace.monitor.name : ""
             })),
-            screen, active, offset, focusedWorkspace !== null ? focusedWorkspace.id : -1, perMonitor)
+            screen, active, offset, focusedWorkspace !== null ? focusedWorkspace.id : -1)
         return Workspaces.step(pips, active, direction, offset)
     }
     function stepWorkspace(direction) {
@@ -334,10 +285,9 @@ Singleton {
     }
     // With the window, the view going along. Only with a window in front:
     // from an empty workspace there is nothing to take, and the step would
-    // be a plain switch the user did not ask for. The drop-down terminal
-    // stays on the workspace of its own.
+    // be a plain switch the user did not ask for.
     function stepWindow(direction) {
-        if (activeToplevel === null || activeHidden || activeAppId === Tools.DROPDOWN_CLASS) return
+        if (activeToplevel === null || activeHidden) return
         const id = stepTarget(direction)
         if (id > 0) HyprCompat.dispatch(HyprCompat.commands.moveActive(id))
     }
@@ -396,167 +346,14 @@ Singleton {
         }
     }
 
-    // ---- Empty workspaces held open (workspaces.keepEmpty) ----------------
-    //
-    // Off, Hyprland forgets an empty workspace the moment no monitor shows it,
-    // as it always did. On, the shell holds every workspace open with a
-    // `persistent` rule naming the monitor it is on (Workspaces.keepPlan says
-    // why it must) until the overview's × closes it (closeWorkspace).
-    readonly property bool keepsEmpty: SettingsService.value("workspaces.keepEmpty") === true
-    // { id: monitor } the shell sent a rule for since the last config reload.
-    // Only these are let go again: a persistent workspace of the user's own
-    // config is never touched.
-    property var keptOn: ({})
-    // Ids the × is closing, held back from keepAll until they are gone.
-    property var closing: []
-    property bool keepCapped: false
-    // The most monitors this session has had: the limit of held workspaces
-    // (Workspaces.keepLimit) goes by it. Counted from the monitors of the
-    // moment, an undock from the desk with 25 held put the limit at 20 -
-    // the runaway warning fired for nothing, and every new workspace on the
-    // laptop went again when it was left, the setting on or not.
-    property int keepMonitors: 1
-    // The monitors of the moment count as well: a change handler does not
-    // run for a binding's first value, so monitors already known when this
-    // service was made would never have reached keepMonitors.
-    function holdLimit() { return Workspaces.keepLimit(Math.max(keepMonitors, monitorList.length)) }
-    // Where every workspace is: a new one, one gone or one moved to another
-    // monitor is looked at again (a moved one gets its rule anew).
-    //
-    // Not at once: while monitors come, go or are rearranged, Hyprland makes
-    // workspaces in passing (an emptied monitor gets the next free number,
-    // a new one its first), and holding those kept them for good - three
-    // empty ones on the first screen of the desk before anything was opened,
-    // three more after each config reload, one beyond every block. Once the
-    // blocks have settled (ruleTimer), the passing ones are gone. A
-    // workspace switched to is still held first (focusWorkspace).
-    readonly property string keptPlacement: keepsEmpty
-        ? workspaces.map(item => item.id + "@" + (item.monitor ? item.monitor.name : "")).join(",") : ""
-    onKeptPlacementChanged: if (keepsEmpty) keepSoon.restart()
-    Timer {
-        id: keepSoon
-        interval: 500
-        onTriggered: {
-            if (ruleTimer.running) restart()
-            else root.keepAll()
-        }
-    }
-    // Whether a workspace stays when it is empty and not shown: one the
-    // shell holds with the setting on (Workspaces.isKept), else one a
-    // persistent rule holds (Hyprland's `ispersistent`, as last read).
+    // Whether a workspace stays when it is empty and not shown: one a
+    // persistent rule of the user's config holds (Hyprland's `ispersistent`,
+    // as last read).
     function keeps(workspace) {
-        if (!workspace) return false
-        const ipc = workspace.lastIpcObject
-        return Workspaces.isKept(workspace.id, keepsEmpty, keptOn, closing, !!(ipc && ipc.ispersistent === true))
+        const ipc = workspace ? workspace.lastIpcObject : null
+        return !!(ipc && ipc.ispersistent === true)
     }
-    function keepAll() {
-        if (!keepsEmpty || !HyprCompat.detected) return
-        const existing = workspaces.map(item => ({ id: item.id, monitor: item.monitor ? item.monitor.name : "" }))
-        const limit = holdLimit()
-        const plan = Workspaces.keepPlan(existing, keptOn, closing, perMonitor ? Workspaces.monitorOrder(monitorList) : [], limit)
-        const ids = Object.keys(plan).map(Number)
-        const held = Object.keys(keptOn).length
-        const wanted = held + ids.filter(id => keptOn[id] === undefined).length
-        // Warned once per time the limit is reached: below it again (the ×
-        // closed some), a second runaway is news again.
-        if (keepCapped && wanted < limit) keepCapped = false
-        if (!keepCapped && wanted >= limit) {
-            keepCapped = true
-            console.warn("buchhwin-shell: " + limit + " workspaces held open, holding no more")
-        }
-        if (!ids.length) return
-        keptOn = Object.assign({}, keptOn, plan)
-        HyprCompat.configure(HyprCompat.commands.combine(ids.map(id => HyprCompat.commands.keepWorkspaceRule(id, true, plan[id]))))
-    }
-    function releaseAll() {
-        const ids = Object.keys(keptOn).map(Number)
-        keptOn = ({})
-        closing = []
-        keepCapped = false
-        if (ids.length && HyprCompat.detected)
-            HyprCompat.configure(HyprCompat.commands.combine(ids.map(id => HyprCompat.commands.keepWorkspaceRule(id, false))))
-    }
-    onKeepsEmptyChanged: keepsEmpty ? keepAll() : releaseAll()
-    // A reload forgets the rules, and the empty workspaces they held go with
-    // them; sent again, each rule brings its workspace back on its monitor.
-    // At once: each names the monitor it was held on, and a reload renames
-    // no monitor, so nothing has to wait for the block rules - sent 600 ms
-    // later, the held pips went away for that long and the notch's width
-    // jumped twice. Sent again after that, in case the first came too early.
-    function rehold() {
-        const ids = Object.keys(keptOn).map(Number)
-        if (!keepsEmpty || !ids.length || !HyprCompat.detected) return
-        HyprCompat.configure(HyprCompat.commands.combine(ids.map(id =>
-            HyprCompat.commands.keepWorkspaceRule(id, true, keptOn[id]))))
-    }
-    Connections {
-        target: root
-        function onConfigReloaded() {
-            if (!root.keepsEmpty) return
-            root.rehold()
-            keepTimer.restart()
-        }
-    }
-    Timer { id: keepTimer; interval: 600; onTriggered: root.rehold() }
-    Connections {
-        target: HyprCompat
-        function onDetectedChanged() { if (HyprCompat.detected && root.keepsEmpty) keepSoon.restart() }
-    }
-
-    // The overview's ×: its windows to the workspace before it on its monitor
-    // (else the one after), the view too when it is the one shown, and the
-    // workspace let go - never a window closed. False for the monitor's only
-    // workspace, which has nothing to close into.
-    function closeWorkspace(id) {
-        const workspace = Hyprland.workspaces.values.find(item => item.id === id)
-        if (!workspace || id <= 0) return false
-        const monitor = workspace.monitor ? workspace.monitor.name : ""
-        const target = Workspaces.closeTarget(workspaces
-            .filter(item => (item.monitor ? item.monitor.name : "") === monitor).map(item => item.id), id)
-        if (target < 0) return false
-        closing = closing.concat([id])
-        const left = Object.assign({}, keptOn)
-        delete left[id]
-        keptOn = left
-        const steps = []
-        for (const toplevel of workspace.toplevels.values) {
-            const address = "0x" + Overview.normalizeAddress(toplevel.address)
-            if (/^0x[0-9a-f]+$/.test(address)) steps.push(HyprCompat.commands.moveWindowSilent(target, address))
-        }
-        if (activeWorkspaceOn(monitor) === id) steps.push(HyprCompat.commands.workspace(target))
-        HyprCompat.dispatchInOrder(steps)
-        HyprCompat.configure(HyprCompat.commands.keepWorkspaceRule(id, false))
-        return true
-    }
-
-    // Shown, and held open first when the setting is on: a workspace kept a
-    // moment after it was switched to could already be gone again. Held on
-    // the monitor it is on, or - a new one - the one its block belongs to,
-    // else the focused one; one the blocks are about to move is not held.
-    function keepMonitorFor(id) {
-        const workspace = workspaces.find(item => item.id === id)
-        const order = perMonitor ? Workspaces.monitorOrder(monitorList) : []
-        if (workspace) {
-            const placed = [{ id: id, monitor: workspace.monitor ? workspace.monitor.name : "" }]
-            return Workspaces.misplaced(order, placed).length ? "" : placed[0].monitor
-        }
-        const index = Workspaces.monitorIndexOf(id)
-        return perMonitor && index < order.length ? order[index] : focusedMonitorName
-    }
-    function focusWorkspace(id) {
-        const monitor = keepsEmpty && HyprCompat.detected && id > 0 && keptOn[id] === undefined
-            && closing.indexOf(id) < 0 && Object.keys(keptOn).length < holdLimit()
-            ? keepMonitorFor(id) : ""
-        if (monitor.length) {
-            const next = Object.assign({}, keptOn)
-            next[id] = monitor
-            keptOn = next
-            HyprCompat.configure(HyprCompat.commands.withDispatch(HyprCompat.commands.keepWorkspaceRule(id, true, monitor),
-                                                                  HyprCompat.commands.workspace(id)))
-            return
-        }
-        HyprCompat.dispatch(HyprCompat.commands.workspace(id))
-    }
+    function focusWorkspace(id) { HyprCompat.dispatch(HyprCompat.commands.workspace(id)) }
 
     // ---- a window's toplevel and its capture --------------------------------
     // The toplevel at a Hyprland address (with or without 0x), null for none.
@@ -592,58 +389,6 @@ Singleton {
             return []
         }
     }
-
-    // Keep a window on top (Super+Ctrl+T, the dock's menu): the active one,
-    // or the one at `address`. `floatedForTop` remembers the windows the
-    // shell floated for this, which go back into the layout when let go.
-    property var floatedForTop: ({})
-    function keepOnTop(address) {
-        if (clientsForTop.running) return
-        clientsForTop.address = String(address || "")
-        clientsForTop.running = true
-    }
-    function keepOnTopFrom(clients, address) {
-        const client = Tools.clientAt(clients, address)
-        const known = String(client ? client.address : "")
-        const plan = Tools.keepOnTop(client, floatedForTop[known] === true)
-        // Windows that have closed since are forgotten here, not tracked.
-        const kept = {}
-        for (const item of clients)
-            if (item && floatedForTop[item.address] === true && item.address !== known) kept[item.address] = true
-        if (plan && plan.floated) kept[known] = true
-        floatedForTop = kept
-        if (!plan) return
-        HyprCompat.dispatchInOrder(plan.steps.map(step => step === "float"
-            ? HyprCompat.commands.toggleFloating(known) : HyprCompat.commands.togglePin(known)))
-    }
-    Process {
-        id: clientsForTop
-        property string address: ""
-        command: ["hyprctl", "-j", "clients"]
-        stderr: ErrorLog { label: "HyprlandService.clientsForTop" }
-        stdout: StdioCollector { onStreamFinished: root.keepOnTopFrom(root.parseClients(text), clientsForTop.address) }
-    }
-
-    // The drop-down terminal (Super+^): shown or put away while its window is
-    // there, started the first time - through launch-alacritty.sh, the
-    // Alacritty daemon's window like any other (one process for all of
-    // them), with the class hypr/'s rule knows. A second press while it is
-    // still coming is not a second window.
-    // Asked, not bound: a binding would look through every window each time
-    // one opens or closes, for a terminal that may never be started.
-    function dropdownOpen() {
-        return Tools.dropdownAction(ToplevelManager.toplevels.values.map(toplevel => toplevel.appId)) === "toggle"
-    }
-    function toggleDropdown() {
-        if (dropdownOpen()) {
-            HyprCompat.dispatch(HyprCompat.commands.toggleSpecial(Tools.DROPDOWN_WORKSPACE))
-            return
-        }
-        if (dropdownStarting.running) return
-        dropdownStarting.restart()
-        Quickshell.execDetached([Paths.script("launch-alacritty.sh"), "--class", Tools.DROPDOWN_CLASS, "-T", "Drop-down terminal"])
-    }
-    Timer { id: dropdownStarting; interval: 3000 }
 
     // Super+C: the active window floats at a size of its own, centred on its
     // screen, or goes back into the layout (Tools.floatPlan). Without a shell

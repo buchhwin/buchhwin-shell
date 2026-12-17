@@ -9,11 +9,7 @@
 // objects, so the tests can ask it everything the surface and the service
 // decide.
 
-var POSITIONS = ["bottom", "left", "right"]
-// "attached": on the edge, shaped like the notch (shell/dock/Dock.qml).
-var SHAPES = ["floating", "attached"]
 var VISIBILITY = ["always", "intellihide", "hidden"]
-var ICON_SIZES = [40, 48, 56, 64]
 // Dots under an app: one per window, up to this many.
 var MAX_DOTS = 3
 // The smallest an icon is fitted down to when the edge runs out of room.
@@ -32,50 +28,15 @@ var COVER_EVENTS = ["openwindow", "closewindow", "movewindow", "movewindowv2", "
     "fullscreen", "workspace", "workspacev2", "activespecial",
     "activespecialv2", "moveworkspace", "moveworkspacev2", "pin", "togglegroup", "moveintogroup",
     "moveoutofgroup", "monitoradded", "monitoraddedv2", "monitorremoved", "monitorremovedv2", "configreloaded"]
-// What the dock's running apps are: those of every screen on each dock, or
-// on each dock those with a window on its own screen (`dock.runningOn`). The
-// pins are on every dock either way.
-var RUNNING_ON = ["all", "screen"]
-
 function lower(text) { return String(text || "").toLowerCase() }
 
 // ---- settings ------------------------------------------------------------------
-// The screens a dock is on, from the stored comma list: empty is every screen,
-// and a list that names none of the screens there are is every screen too -
-// a monitor that is gone must not leave the dock nowhere.
-function screensFor(stored, names) {
-    const all = Array.prototype.slice.call(names || [])
-    const wanted = String(stored || "").split(",").map(part => part.trim()).filter(part => part.length)
-    const shown = all.filter(name => wanted.indexOf(name) >= 0)
-    return shown.length ? shown : all
-}
-
-// A screen chip ticked or unticked: the new stored list, "" when that is every
-// screen, null when it would take the last one away.
-function toggleScreen(stored, name, all) {
-    const names = Array.prototype.slice.call(all || [])
-    const current = screensFor(stored, names)
-    const next = current.indexOf(name) >= 0 ? current.filter(item => item !== name)
-        : names.filter(item => item === name || current.indexOf(item) >= 0)
-    if (!next.length) return null
-    return next.length === names.length ? "" : next.join(",")
-}
-
 // A value for `dock setOption KEY VALUE`, or null when it is not one.
 function optionValue(key, value) {
     const text = String(value === undefined || value === null ? "" : value).trim()
     switch (key) {
-    case "enabled": case "showRunning": case "previews":
-        return text === "true" ? true : text === "false" ? false : null
+    case "enabled": return text === "true" ? true : text === "false" ? false : null
     case "visibility": return VISIBILITY.indexOf(text) >= 0 ? text : null
-    case "position": return POSITIONS.indexOf(text) >= 0 ? text : null
-    case "shape": return SHAPES.indexOf(text) >= 0 ? text : null
-    case "runningOn": return RUNNING_ON.indexOf(text) >= 0 ? text : null
-    case "iconSize": return ICON_SIZES.indexOf(Number(text)) >= 0 && /^\d+$/.test(text) ? Number(text) : null
-    // The dock's own opacity 0-1, or -1 to follow the panels.
-    case "opacity": return text.length && (Number(text) === -1 || (Number(text) >= 0 && Number(text) <= 1)) ? Number(text) : null
-    // Output names (eDP-1, DP-8, HDMI-A-1), comma-separated; "" is every screen.
-    case "screens": return /^[\w.:-]*(,[\w.:-]+)*$/.test(text) ? text : null
     }
     return null
 }
@@ -188,8 +149,7 @@ function visibleWindows(windows) {
         && String(window.workspaceName || "") !== Hidden.workspace)
 }
 
-// The dock's apps: the pins in their order, then - with `showRunning` - the
-// apps that have windows, in the order their first window appeared (`seq`),
+// The dock's apps: the pins in their order, then the apps that have windows, in the order their first window appeared (`seq`),
 // so an app does not jump about when another one is focused or opened.
 // Each: { key, entryId, name, icons, pinned, pinIndex, windows, running,
 // urgent, count }. `windows` are ordered by `seq` as well. Which app is in
@@ -197,7 +157,6 @@ function visibleWindows(windows) {
 // anew, and every dock lay its icons out again. `options.resolve`: a
 // resolver() kept between builds, else one for this build.
 function build(pins, windows, lookup, options) {
-    const showRunning = !options || options.showRunning !== false
     const find = options && typeof options.resolve === "function" ? options.resolve : resolver(pins, lookup)
     const items = []
     const byKey = {}
@@ -215,7 +174,6 @@ function build(pins, windows, lookup, options) {
         const found = find(window.appClass, window.entryHint)
         let item = byKey[found.key]
         if (!item) {
-            if (!showRunning) continue
             const entry = found.entry
             item = { key: found.key, entryId: entry ? entry.id : "",
                      name: entry ? (entry.name || entry.id) : window.appClass,
@@ -234,13 +192,6 @@ function build(pins, windows, lookup, options) {
         item.count = item.windows.length
     }
     return items
-}
-
-// The windows a dock on `monitor` shows when its running apps are its own
-// screen's (RUNNING_ON "screen"): the pins stay, with the windows they have
-// there.
-function windowsOn(windows, monitor) {
-    return Array.prototype.slice.call(windows || []).filter(window => window && window.monitor === monitor)
 }
 
 // Whether an app is the one in front: one of its windows has the focus

@@ -5,7 +5,6 @@ import QtQuick
 import qs.theme
 import "LayoutLogic.js" as Logic
 import "notch/NotchLogic.js" as NotchLogic
-import "dock/DockLogic.js" as DockLogic
 
 // Shared state of the notch (shell/notch/Notch.qml):
 // its settings, the expansion requested over IPC (tests cannot hover) and a
@@ -14,42 +13,15 @@ import "dock/DockLogic.js" as DockLogic
 Singleton {
     id: root
 
-    // Always on the screen, or hidden until the pointer reaches the top edge
-    // (NotchLogic.visibility; shell/notch/Notch.qml with RevealLogic). A
-    // hidden notch reserves nothing, whatever "Reserve space" says: the one
-    // remap a change of it costs goes through `reserve` as before.
-    readonly property string visibility: NotchLogic.visibility(SettingsService.value("notch.visibility"))
-    readonly property bool autoHide: visibility === "autohide"
-    readonly property bool reserve: !autoHide && SettingsService.value("notch.reserve")
-    readonly property string fullscreen: SettingsService.value("notch.fullscreen")
-    // How it opens (services/notch/NotchLogic.js): on hover, on a click, never.
-    readonly property string hoverMode: NotchLogic.hoverMode(SettingsService.value("notch.hoverMode"))
-    readonly property bool expandOnHover: NotchLogic.hoverOpens(hoverMode)
-    readonly property int openDelay: NotchLogic.delay(SettingsService.value("notch.openDelay"), NotchLogic.OPEN_DELAY)
-    readonly property int closeDelay: NotchLogic.delay(SettingsService.value("notch.closeDelay"), NotchLogic.CLOSE_DELAY)
-    // What a click on the collapsed notch does: "expand" or "dashboard".
-    readonly property string clickResult: NotchLogic.clickResult(hoverMode)
-    // The middle and the right button (NotchLogic.buttonAction): "none" or
-    // what they open.
-    readonly property string middleAction: NotchLogic.buttonAction(SettingsService.value("notch.middleAction"))
-    readonly property string rightAction: NotchLogic.buttonAction(SettingsService.value("notch.rightAction"))
-    // The neutral status glyphs in the accent instead of white: "off",
-    // "overview" (the open notch's pages; until round 26 the arranged
-    // overview) or "all" (the strip too). A glyph that shows a state keeps
-    // its colour either way.
-    readonly property string accentGlyphs: NotchLogic.accentGlyphs(SettingsService.value("notch.accentGlyphs"))
-    readonly property bool stripGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "strip")
-    readonly property bool pageGlyphsInAccent: NotchLogic.glyphsInAccent(accentGlyphs, "overview")
+    // Always on the screen; windows keep out of its band unless "Reserve
+    // space" is off. Hidden under a fullscreen window. A click opens the
+    // overview; the middle and the right button do nothing.
+    readonly property bool reserve: SettingsService.value("notch.reserve") === true
     // ---- the open notch's pages (round 26) ------------------------------
     // Paged up and down by the wheel or two fingers (Notch.qml, NotchPages):
-    // Start and the pages not switched off in Settings > Bar & notch
-    // (`notch.hiddenPages`, NotchLogic.shownPages). Which page a notch shows
-    // is its own; `showPage` asks the notch of a screen for one (IPC).
-    readonly property string hiddenPagesText: String(SettingsService.value("notch.hiddenPages") || "")
-    readonly property var hiddenPages: NotchLogic.hiddenPages(hiddenPagesText)
-    function setPageShown(name, on) {
-        return SettingsService.set("notch.hiddenPages", NotchLogic.withPage(hiddenPagesText, name, on === true)) !== false
-    }
+    // Start and every page with something to show (NotchLogic.shownPages).
+    // Which page a notch shows is its own; `showPage` asks the notch of a
+    // screen for one (IPC).
     signal pageRequested(string screenName, string page)
     // The page on the open notch of `screenName`: false while it is closed
     // or the page is not among those it pages through.
@@ -63,33 +35,22 @@ Singleton {
     // (ShellPanel; round 21: the pill too, by the same switch).
     readonly property bool panelsFromNotch: SettingsService.value("notch.panelOrigin") === "notch"
     // Where a panel that otherwise stands in the middle of the screen opens:
-    // out of the notch at the top when panels open from it and this screen
-    // shows one, in the middle otherwise (the launcher, the session menu,
+    // out of the notch at the top when panels open from it and the panel has
+    // a screen, in the middle otherwise (the launcher, the session menu,
     // emoji and the shortcut sheet - round 23: Super+M stood in the middle
     // while every other panel came out of the notch).
     function centrePlacement(screenName) {
         return panelsFromNotch && onScreen(screenName || "") ? "top-center" : "center"
     }
     // ---- the collapsed body -----------------------------------------------
-    // How tall it is (the size step, notch.size: 28 / 32 / 38 / 46 px), how
-    // round its bottom corners are and how much air the strip keeps at both
-    // ends. Radius and air are numbers at the Default step's 32 px and grow
-    // with the step, as the strip's contents do (`sizeScale`). The expanded
-    // shape keeps the theme's own sizes.
-    readonly property string size: NotchLogic.sizeName(SettingsService.value("notch.size"))
-    readonly property real sizeScale: NotchLogic.sizeScale(size)
-    readonly property int bodyHeight: NotchLogic.sizeHeight(size)
-    readonly property int bodyRadius: NotchLogic.bodySize(SettingsService.value("notch.bodyRadius"), NotchLogic.BODY_RADIUS, Metrics.notchRadius)
-    // The radius the body is drawn with: the setting under the shell corner
-    // scale, as every other corner is (Metrics.cornerScale, 1 at the designed
-    // 20). `bodyRadius` stays the stored number.
-    readonly property int drawnBodyRadius: Math.round(bodyRadius * Metrics.cornerScale * sizeScale)
-    readonly property int bodyPadding: Math.round(NotchLogic.bodySize(SettingsService.value("notch.bodyPadding"), NotchLogic.BODY_PADDING, Metrics.notchPadding) * sizeScale)
-    // The strip is as wide as what it shows and the open notch is one look
-    // (shell/notch/NotchSimple.qml): the widths dragged in the layout editor
-    // and the arranged overview went in round 26.
-    readonly property string shape: SettingsService.value("notch.shape") === "pill" ? "pill" : "notch"
-    readonly property bool pill: shape === "pill"
+    // The theme's height, bottom corners and air at both ends of the strip;
+    // the expanded shape keeps the theme's own sizes.
+    readonly property int bodyHeight: Metrics.notchHeight
+    // The radius the body is drawn with: the theme's under the shell corner
+    // scale, as every other corner is (Metrics.cornerScale, 1 at the
+    // designed 20).
+    readonly property int drawnBodyRadius: Math.round(Metrics.notchRadius * Metrics.cornerScale)
+    readonly property int bodyPadding: Metrics.notchPadding
     // ---- where it stands (round 25: the movable notch) ---------------------
     // Per monitor (`notch.places`, NotchLogic.parsePlaces); a
     // monitor without an entry is at home, the top centre. While the notch is
@@ -109,23 +70,14 @@ Singleton {
         const dragged = dragPlaces[String(screenName || "")]
         return dragged ? dragged : storedPlace(screenName)
     }
-    // The shape a screen's notch is drawn as: the user's own at home, a pill
-    // anywhere else (NotchLogic.placedShape). `shape` and `pill` stay the
-    // setting, which is what Settings shows.
-    function shapeOn(screenName) { return NotchLogic.placedShape(shape, shownPlace(screenName)) }
+    // The shape a screen's notch is drawn as: attached at home, a pill
+    // anywhere else (NotchLogic.placedShape).
+    function shapeOn(screenName) { return NotchLogic.placedShape(shownPlace(screenName)) }
     function pillOn(screenName) { return shapeOn(screenName) === "pill" }
     // "top", "left" or "right": where a screen's notch stands. On a side it
     // is the half-round tab with a dot - no strip, nothing shown in it, open
     // only on a click (stage 2).
     function edgeOn(screenName) { return shownPlace(screenName).edge }
-    // The sides a notch may not be dropped on: the one a dock stands at on
-    // this screen (never the bottom anyway).
-    function blockedSides(screenName) {
-        const position = String(SettingsService.value("dock.position") || "")
-        if (SettingsService.value("dock.enabled") !== true || (position !== "left" && position !== "right")) return []
-        const names = DockLogic.screensFor(SettingsService.value("dock.screens"), Quickshell.screens.map(screen => screen.name))
-        return names.indexOf(String(screenName || "")) >= 0 ? [position] : []
-    }
     function sideOn(screenName) { return NotchLogic.sideEdge(edgeOn(screenName)) }
     // How far the tab keeps from a screen's ends: into the corners, but not
     // into their rounding.
@@ -373,14 +325,8 @@ Singleton {
     // What the strip shows, in its stored order (LayoutService.notchLayout).
     readonly property var collapsedItems: Logic.notchItems(LayoutService.notchLayout, "collapsed")
     readonly property var collapsedTypes: collapsedItems.map(item => item.type)
-    // The screens a notch stands on (`notch.screens`, a comma list as
-    // `dock.screens`; empty, or naming none here, is every screen). One
-    // answer for the notch's own windows and for the panels that place
-    // themselves by it (round 22: a screen left out read as a notch hidden by
-    // fullscreen, and its panels opened top-centre under nothing).
-    readonly property var notchScreens: DockLogic.screensFor(SettingsService.value("notch.screens"),
-                                                             Quickshell.screens.map(screen => screen.name))
-    function onScreen(screenName) { return notchScreens.indexOf(screenName) >= 0 }
+    // Every screen shows a notch: one that is here has it.
+    function onScreen(screenName) { return Quickshell.screens.some(screen => screen.name === screenName) }
 
     // Screens held expanded, by IPC or a click. A list, not one name: the
     // layout editor held every monitor's at once until round 26, and a
@@ -478,10 +424,7 @@ Singleton {
     function describe() {
         const covered = {}
         for (const screen of Quickshell.screens) covered[screen.name] = HyprlandService.fullscreenReport(screen)
-        return JSON.stringify({ reserve: reserve, visibility: visibility, fullscreen: fullscreen, hoverMode: hoverMode,
-                                openDelay: openDelay, closeDelay: closeDelay, accentGlyphs: accentGlyphs,
-                                hiddenPages: hiddenPages,
-                                size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
+        return JSON.stringify({ reserve: reserve, bodyHeight: bodyHeight, bodyPadding: bodyPadding,
                                 places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 screens: states, coveredBy: covered })

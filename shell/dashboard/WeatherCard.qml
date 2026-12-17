@@ -183,7 +183,6 @@ ColumnLayout {
                         color: Colors.text
                         pixelSize: Typography.displaySize
                         weight: Typography.light
-                        heavy: true
                     }
                     ShellText { text: root.current ? root.current.label : ""; role: "bodyLarge" }
                     ShellText {

@@ -21,7 +21,6 @@ Singleton {
         // The dock's own (shell/dock/Dock.qml): the pinned and running apps.
         // Only the dock carries them - they need the dock's surface around
         // them.
-        // The apps take their size from Settings > Dock (dock.iconSize).
         "apps": { label: "Apps", icon: Icons.window, file: "AppsWidget.qml", action: "",
                   available: true },
         "clock": { label: "Clock", icon: "󰥔", file: "ClockWidget.qml",

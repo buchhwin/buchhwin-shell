@@ -9,9 +9,8 @@ import "../../services/display/DisplayLogic.js" as D
 // the row the keyboard is on - when the list changes: a Repeater over the
 // list itself built every row again, and the focus went with the row.
 // Loaded for real, offscreen, one after the other: Displays (a key step on
-// Scale), Default apps (a new list after a read), Bar & notch (its Notch
-// section's Shape row stores the shape and shows it; until round 26 a pick
-// was also a layout undo step, and the pill bar's cards were checked too).
+// Scale), Default apps (a new list after a read), Desktop (its Notch
+// section's Panels open row stores where panels open and shows it).
 ShellRoot {
     id: root
     readonly property var sample: [
@@ -32,7 +31,7 @@ ShellRoot {
         visible: true
         Component { id: displaysPage; DisplaysPage {} }
         Component { id: defaultAppsPage; DefaultAppsPage {} }
-        Component { id: barPage; BarPage {} }
+        Component { id: desktopPage; DesktopPage {} }
         Loader { id: loader; width: 860; active: false }
     }
 
@@ -118,12 +117,12 @@ ShellRoot {
             T.eq([after[1].category.current, after[1].category.source], ["b.desktop", "session"], "and the changed row reads its new values")
             T.ok(select !== null && after.length === 2 && root.walk(after[1], item => item === select, []).length === 1 && focused(select),
                  "the select stays in its row and keeps the keyboard")
-            root.load(barPage)
+            root.load(desktopPage)
             barWait.start()
         }
     }
 
-    // Bar & notch: its Notch section's Shape row.
+    // Desktop: its Notch section's Panels open row.
     Timer {
         id: barWait; interval: 50; repeat: true
         onTriggered: {
@@ -137,19 +136,19 @@ ShellRoot {
     Timer {
         id: barStep; interval: 200
         onTriggered: {
-            // A pick stores the shape, and the control reads the stored one
-            // back.
-            const shapeRow = root.find(item => item.label === "Shape" && typeof item.hint === "string")
-            const shape = shapeRow ? root.walk(shapeRow, item => typeof item.choose === "function", [])[0] || null : null
-            T.ok(shape !== null, "the Notch section's Shape row and its control")
-            if (shape) {
-                const was = SettingsService.value("notch.shape")
-                const other = was === "pill" ? "notch" : "pill"
-                shape.choose(other)
-                T.eq([SettingsService.value("notch.shape"), shape.current], [other, other],
-                     "a pick stores the shape, the control shows it")
-                shape.choose(was)
-                T.eq([SettingsService.value("notch.shape"), shape.current], [was, was], "and back")
+            // A pick stores where panels open, and the control reads the
+            // stored one back.
+            const originRow = root.find(item => item.label === "Panels open" && typeof item.hint === "string")
+            const origin = originRow ? root.walk(originRow, item => typeof item.choose === "function", [])[0] || null : null
+            T.ok(origin !== null, "the Notch section's Panels open row and its control")
+            if (origin) {
+                const was = SettingsService.value("notch.panelOrigin")
+                const other = was === "below" ? "notch" : "below"
+                origin.choose(other)
+                T.eq([SettingsService.value("notch.panelOrigin"), origin.current], [other, other],
+                     "a pick stores where panels open, the control shows it")
+                origin.choose(was)
+                T.eq([SettingsService.value("notch.panelOrigin"), origin.current], [was, was], "and back")
             }
             root.done()
         }

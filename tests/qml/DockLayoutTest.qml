@@ -59,7 +59,6 @@ ShellRoot {
         // The Taskbar's own options went with it (16.12.).
         T.eq(["span", "margin", "activeClick"].map(key => D.optionValue(key, key === "margin" ? "8" : "full")), [null, null, null],
              "span, margin and the active click are no dock options")
-        T.eq(D.optionValue("iconSize", "48"), 48, "the icon size still is")
 
         // ---- defaults and starting ---------------------------------------------------------------
         const categories = [{ id: "terminal", current: "Alacritty.desktop" }, { id: "browser", current: "brave-browser.desktop" }]

@@ -127,8 +127,7 @@ Item {
         }
     }
 
-    // A DigitText, not a Text: the look may draw the time in its dots,
-    // a stacked two-line time too.
+    // A DigitText, not a Text: tabular figures, a stacked two-line time too.
     DigitText {
         id: time
         // Centred clocks shift right by half the indicator width so time and
@@ -148,11 +147,6 @@ Item {
         pixelSize: root.timeSize
         weight: root.inGroup ? Typography.semibold : Typography.clockWeight
         letterSpacing: root.inGroup ? Typography.pillClockTracking : 0
-        // A bar's clock under dots as the notch's: bold and a little larger,
-        // the same top-of-screen time (round 22). A desktop clock keeps the
-        // plain matrix, which is large enough to read.
-        bold: root.inGroup || root.onDark
-        dotScale: root.inGroup ? Typography.pillDotScale : 1
     }
 
     Text {

@@ -35,7 +35,7 @@ ShellRoot {
         T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("input.kbLayout"), "a key inside a private group")
         T.ok(["input.kbLayout", "power", "clipboard", "updates"].every(path => I.privateSetting(path)),
              "this machine's and this person's settings")
-        T.eq(["appearance.theme", "appearance", "dock.position", "weather.enabled", "weatherly", "launcher.searchEngine"]
+        T.eq(["appearance.theme", "appearance", "dock.visibility", "weather.enabled", "weatherly", "launcher.searchEngine"]
              .filter(path => I.privateSetting(path)), [], "the look is not private, nor a name that only starts alike")
         T.eq(I.withheldAnswer("Invented Town", ""), { withheld: true, set: true }, "only whether it is set") // private-data: invented
         T.eq(I.withheldAnswer({ lat: 0, lon: 0 }, { lat: 0, lon: 0 }), { withheld: true, set: false }, "a default is not set")
@@ -72,17 +72,6 @@ ShellRoot {
              "nothing else (no page at all is the overview)")
         T.ok(handler(shellEntry.text(), "controlCenter").indexOf("IpcLogic.controlCenterPage(page)") >= 0,
              "and shell.qml's openPage asks it")
-
-        // ---- workspaces setWorkspaces -----------------------------------------------------------
-        const allowed = { "workspaces.mode": ["open", "gapless", "fixed"], "workspaces.count": [1, 2, 3, 10] }
-        T.ok(I.allAllowed({ "workspaces.mode": "fixed", "workspaces.count": 3 }, allowed), "both allowed")
-        T.eq([I.allAllowed({ "workspaces.mode": "open", "workspaces.count": 99 }, allowed),
-              I.allAllowed({ "workspaces.mode": "bogus", "workspaces.count": 3 }, allowed),
-              I.allAllowed({ "workspaces.mode": "open", "nope.key": 1 }, allowed),
-              I.allAllowed({ "workspaces.count": "3" }, allowed)], [false, false, false, false],
-             "one refused is all refused: a count out of range, an unknown mode, a key with no list, a string for a number")
-        T.ok(handler(shellEntry.text(), "workspaces").indexOf("IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)") >= 0,
-             "and setWorkspaces checks both before it writes either, in one write")
 
         // ---- brightness preview ----------------------------------------------------------------
         const brightness = handler(shellEntry.text(), "brightness")

@@ -8,7 +8,6 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
-import "../../services/dock/RevealLogic.js" as Reveal
 import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/appearance/FlightLogic.js" as Flight
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
@@ -18,33 +17,22 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // Dragged with SUPER and the left button held (NotchDrag) it stands anywhere
 // along the top edge of its screen, a pill there; back at the top centre it is what it was
 // (round 25, NotchService.storedPlace, NotchDrag).
-// Hovering or clicking it - as notch.hoverMode says -
-// morphs the shape into the open notch (NotchPages: Start, the simple notch,
+// A click on it morphs the shape into the open notch (NotchPages: Start, the simple notch,
 // and the pages under it; on a side NotchSimple stacked). The surface is
 // sized for the expanded shape; input only reaches the shape, so clicks next
 // to it go to the windows below. Panels opened by hotkeys appear centred
 // below the collapsed notch (LayoutService.notchRect). It is the one surface
 // at the top of every screen since the desktop modes went (round 26).
-//
-// On every screen unless `notch.screens` names some (a machine setting, a
-// comma list like `dock.screens`; empty - the default - is every screen, and a
-// list that matches no screen here is every screen too, never none). A notch
-// left out of a screen is a window, a render thread and its buffers less;
-// that screen's panels do what they do on a screen without one.
+// On every screen.
 Variants {
-    model: {
-        if (!LayoutService.loaded) return []
-        const names = NotchService.notchScreens
-        return Quickshell.screens.filter(screen => names.indexOf(screen.name) >= 0)
-    }
+    model: LayoutService.loaded ? Quickshell.screens : []
 
     PanelWindow {
         id: window
         required property var modelData
         readonly property string screenName: modelData.name
         readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
-        readonly property bool hiddenForFullscreen: NotchService.fullscreen === "hide" && fullscreenOn
-        readonly property bool fullscreenShown: NotchService.fullscreen === "show" && fullscreenOn
+        readonly property bool hiddenForFullscreen: fullscreenOn
         // Mapped once the layout and the settings are read; drawn and taking
         // input only while no fullscreen window hides it.
         //
@@ -85,11 +73,7 @@ Variants {
         // round it. Everything else it does as ever - and while it does
         // (`busy`), the band goes back into it.
         readonly property bool barred: NotchService.barShownOn(screenName)
-        onBarredChanged: if (barred) {
-            hoverExpanded = false
-            openTimer.stop()
-            NotchService.collapse(screenName)
-        }
+        onBarredChanged: if (barred) NotchService.collapse(screenName)
         // Dragged: NotchDrag draws it, and this one is not on screen while
         // the copy covers it (NotchService.dragCovers, given back after
         // `placeSettled`). Its springs jump meanwhile: nobody sees them.
@@ -104,9 +88,9 @@ Variants {
         readonly property string edge: place.edge
         readonly property bool side: Logic.sideEdge(edge)
         onEdgeChanged: remap()
-        // The shape it is drawn as: the user's at home, a pill elsewhere on
+        // The shape it is drawn as: attached at home, a pill elsewhere on
         // the top, the half-round tab on a side.
-        readonly property string drawnShape: Logic.placedShape(NotchService.shape, place)
+        readonly property string drawnShape: Logic.placedShape(place)
         readonly property bool pill: drawnShape === "pill"
         readonly property real screenW: modelData ? modelData.width : 0
         readonly property real screenH: modelData ? modelData.height : 0
@@ -153,56 +137,6 @@ Variants {
             NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
         }
 
-        // ---- hidden until the pointer reaches the edge ----------------------
-        // notch.visibility "autohide": the notch reserves nothing and sits off
-        // the top edge, with a two-pixel strip there as its input (RevealLogic,
-        // the dock's rule and the dock's waits). The pointer resting on the
-        // strip arms it (dockRevealDelay) and it slides in; a click on it opens
-        // the overview; with the pointer gone from it and its overview it
-        // slides out again (dockHideDelay). A panel out of it and an
-        // expansion asked over IPC bring it in by themselves. Never through
-        // remap(): a remap destroys the layer window and its GL context; only
-        // the setting's own change of `reserve` does that, once.
-        readonly property bool autoHide: NotchService.autoHide
-        property bool armed: false
-        property bool revealed: !NotchService.autoHide
-        readonly property bool pointerHolds: (stripHover.hovered || hover.hovered) && armed
-        readonly property bool wantRevealed: Reveal.wantRevealed({
-            enabled: true, fullscreen: !active, mode: autoHide ? "hidden" : "always", pointer: pointerHolds,
-            menuOpen: wantExpanded || expanded || madeWay || barred })
-        onWantRevealedChanged: {
-            if (wantRevealed) {
-                hideTimer.stop()
-                revealed = true
-            } else if (revealed) {
-                hideTimer.restart()
-            }
-        }
-        Timer {
-            id: hideTimer
-            interval: Animations.dockHideDelay
-            onTriggered: if (!window.wantRevealed) { window.revealed = false; window.armed = false }
-        }
-        Timer {
-            id: revealTimer
-            interval: Animations.dockRevealDelay
-            onTriggered: if (stripHover.hovered || hover.hovered) window.armed = true
-        }
-        // 0 off the edge, 1 in place: a slide in Full, a fade in Reduced,
-        // nothing in Off. The shadow, the body and the content follow it.
-        property real revealProgress: !autoHide || revealed ? 1 : 0
-        Behavior on revealProgress {
-            NumberAnimation {
-                duration: Animations.motionEnabled ? Animations.dockSlide : Animations.hover
-                easing.type: window.revealed ? Animations.easingEnter : Animations.easingExit
-            }
-        }
-        readonly property real hiddenShift: Animations.motionEnabled && !side
-            ? -(1 - revealProgress) * (shapeTop + bodyShape.bottom + Metrics.spaceLg) : 0
-        // On a side it slides out sideways.
-        readonly property real hiddenShiftX: Animations.motionEnabled && side
-            ? (edge === "left" ? -1 : 1) * (1 - revealProgress) * (bodyHeight.value + Metrics.spaceLg) : 0
-
         // ---- the open notch's pages (round 26) ------------------------------
         // The open notch is paged up and down (NotchPages): Start, and the
         // pages Settings leaves on that have something to show
@@ -218,8 +152,7 @@ Variants {
         // Asked while its content is built, the fade out included: a page
         // left mid-fade turned to Start under it.
         readonly property var pageList: (wantExpanded || expanded || overviewLoader.active) && !side
-            ? Logic.shownPages(NotchService.hiddenPagesText,
-                               { media: MprisService.hasPlayer || NotchService.mediaPreview, weather: WeatherService.hasData })
+            ? Logic.shownPages({ media: MprisService.hasPlayer || NotchService.mediaPreview, weather: WeatherService.hasData })
             : ["start"]
         // A page that leaves while it shows (the player gone) turns to Start.
         onPageListChanged: if (wantExpanded && pageList.indexOf(page) < 0) showPage("start")
@@ -255,13 +188,11 @@ Variants {
         // timer's own time, 16.12.): while one shows, a click on it gives the
         // notch the keyboard (OnDemand - nothing is taken before that click),
         // and turning away or closing gives it back to the window it came
-        // from. `typing` is the page's: a field of it has the keys; the hover
-        // keeps the notch open meanwhile and a press held and moved selects
-        // text rather than turning the page.
+        // from. `typing` is the page's: a field of it has the keys, and a
+        // press held and moved selects text rather than turning the page.
         readonly property bool takesKeys: expanded && !side && (page === "notes" || page === "timer")
         WlrLayershell.keyboardFocus: takesKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         property bool typing: false
-        onTypingChanged: if (!typing && hoverExpanded && !forcedHere && !hover.hovered) leaveTimer.restart()
 
         // A panel that came out of the notch stands in for it (Settings:
         // "Panels open: Out of the notch"), so the notch on that screen makes
@@ -274,9 +205,9 @@ Variants {
         readonly property bool busy: wantExpanded || expanded || madeWay
             || (PanelService.overNotch && PanelService.active.length > 0 && PanelService.screen === modelData)
         property real bodyOpacity: madeWay ? 0 : 1
-        // What every drawn part is shown at: made way, slid in, and not while
+        // What every drawn part is shown at: made way, and not while
         // NotchDrag's copy stands in for it.
-        readonly property real shownOpacity: covered ? 0 : bodyOpacity * revealProgress
+        readonly property real shownOpacity: covered ? 0 : bodyOpacity
         // Made way and faded out: nothing of the notch is on screen, so what
         // it does under the panel - closing an open notch behind the card
         // that took its place, the strip's content fading back - happens at
@@ -294,9 +225,8 @@ Variants {
             }
         }
 
-        // Expansion: hover (after a short delay) or IPC; a panel opening closes it.
-        property bool hoverExpanded: false
-        readonly property bool wantExpanded: active && (hoverExpanded || NotchService.forcedScreens.indexOf(screenName) >= 0)
+        // Expansion: a click or IPC; a panel opening closes it.
+        readonly property bool wantExpanded: active && NotchService.forcedScreens.indexOf(screenName) >= 0
         // Shape target and content visibility, staged so the content fades in
         // after the shape grows and out before it shrinks.
         property bool expanded: false
@@ -393,17 +323,16 @@ Variants {
         // was overridden by the zone this binds).
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: !anchoredHome ? -1 : NotchService.reserve
-            ? Logic.reserveHeight(NotchService.shape, NotchService.bodyHeight,
+            ? Logic.reserveHeight("notch", NotchService.bodyHeight,
                                   Metrics.notchPillMargin, SettingsService.gapsOut) : 0
         WlrLayershell.namespace: "buchhwin-notch"
-        // Hyprland hides the Top layer under fullscreen windows; "Always show"
-        // moves the notch to the Overlay layer while one is fullscreen.
-        WlrLayershell.layer: fullscreenShown ? WlrLayer.Overlay : WlrLayer.Top
+        // Hyprland hides the Top layer under fullscreen windows.
+        WlrLayershell.layer: WlrLayer.Top
 
         // Nothing at all while hidden for a fullscreen window: an empty region
         // passes every click through to the window, whatever the compositor
         // does with the layer under it.
-        mask: Region { item: !window.active ? null : window.autoHide && !window.revealed ? stripArea : maskArea }
+        mask: Region { item: !window.active ? null : maskArea }
 
         onWantExpandedChanged: {
             if (wantExpanded) {
@@ -502,11 +431,7 @@ Variants {
         // over IPC goes with it (round 22), or the overview popped open again
         // by itself when the window left fullscreen.
         onActiveChanged: {
-            if (!active) {
-                hoverExpanded = false
-                openTimer.stop()
-                NotchService.collapse(screenName)
-            }
+            if (!active) NotchService.collapse(screenName)
             reportPlace()
         }
         onCollapsedWidthChanged: reportPlace()
@@ -594,7 +519,7 @@ Variants {
         // `rows` is what the open notch draws, by type: the smoke test reads
         // its length to catch one that shows nothing.
         readonly property var reportState: ({
-            shown: active, revealed: revealed, expanded: expanded, content: contentShown,
+            shown: active, expanded: expanded, content: contentShown,
             rows: overviewLoader.item ? overviewLoader.item.bodyTypes : [],
             // The open notch's page and the pages it pages through.
             page: window.page, pages: window.pageList,
@@ -634,16 +559,8 @@ Variants {
         // lets a panel that belongs in the corner (`followClock: false`, the
         // notification list) keep its corner and only grow out of the notch.
         function openPanel(panelId, args) {
-            hoverExpanded = false
-            openTimer.stop()
             NotchService.collapse(screenName)
             PanelService.open(panelId, Object.assign({}, args || {}, { anchorX: collapsedCentre, fromNotch: true }))
-        }
-
-        function buttonAction(action) {
-            if (action === "none") return
-            if (action === "playPause") { MprisService.togglePlaying(); return }
-            window.openPanel(action)
         }
 
         function remap() {
@@ -654,14 +571,6 @@ Variants {
         Connections {
             target: NotchService
             function onReserveChanged() { if (window.anchoredHome) window.remap() }
-            // The body height is part of the zone, so a preset that changes
-            // it (Classic's 32 for Island's 34) or the Height row maps the
-            // surface again too while space is reserved - and the rectangle
-            // the panels align to is reported again either way.
-            function onBodyHeightChanged() {
-                if (NotchService.reserve && window.anchoredHome) window.remap()
-                window.reportPlace()
-            }
         }
         Timer {
             id: remapTimer
@@ -682,22 +591,10 @@ Variants {
             onTriggered: if (!window.remapping) NotchService.placeSettled(window.screenName)
         }
 
-        // `notch collapse` (and every collapse of this screen) closes an
-        // overview the hover opened too (round 22): nothing else but a click
-        // does since leaving keeps it.
-        Connections {
-            target: NotchService
-            function onCollapseRequested(name) {
-                if (name.length && name !== window.screenName) return
-                window.hoverExpanded = false
-                openTimer.stop()
-            }
-        }
         Connections {
             target: PanelService
             function onActiveChanged() {
                 if (PanelService.active.length === 0) return
-                openTimer.stop()
                 // The clock goes on with the panel (the control center's
                 // own flight), not back into the strip.
                 window.clockFlight = 0
@@ -711,7 +608,6 @@ Variants {
                     handTimer.restart()
                     return
                 }
-                window.hoverExpanded = false
                 NotchService.collapse(window.screenName)
             }
         }
@@ -720,7 +616,6 @@ Variants {
             if (!handingOver) return
             handingOver = false
             handTimer.stop()
-            hoverExpanded = false
             NotchService.collapse(screenName)
         }
         onMadeWayChanged: if (madeWay) Qt.callLater(finishHandover)
@@ -740,12 +635,6 @@ Variants {
         }
         Timer { id: shapeRest; interval: Animations.popupOpen; onTriggered: NotchService.setExpandedRect(window.screenName, null) }
 
-        Timer {
-            id: openTimer
-            interval: NotchService.openDelay
-            onTriggered: if (Logic.hoverMayOpen(hover.hovered, PanelService.active.length > 0))
-                window.hoverExpanded = true
-        }
         // The click that closes the overview (round 21, the user: not leaving
         // it, a click anywhere). Not while a panel is open (that closes the
         // overview anyway and catches its own clicks).
@@ -758,27 +647,11 @@ Variants {
         // own screen, so a click on another monitor left the overview open for
         // good. Hyprland ends a grab on a press outside its windows on any
         // monitor, and the press goes on to what was clicked (pitfall 83): the
-        // click on a browser tab under an overview opened by hover now selects
-        // the tab too, where the catcher ate it. The grab holds the keyboard
-        // while it lasts, so Escape closes the overview as well (hitArea).
-        //
-        // Only for an overview opened by a click (round 22, the user): one the
-        // hover opened closes as the pointer leaves it (`leaveTimer`), as it
-        // did before round 21, and holds neither the keyboard nor the clicks.
-        readonly property bool forcedHere: NotchService.forcedScreens.indexOf(screenName) >= 0
-        readonly property bool catching: wantExpanded && forcedHere && PanelService.active.length === 0
-        Timer {
-            id: leaveTimer
-            interval: NotchService.closeDelay
-            onTriggered: if (window.hoverExpanded && !window.forcedHere && !hover.hovered && !stripHover.hovered
-                             && !window.typing)
-                             window.collapseOverview()
-        }
-        function collapseOverview() {
-            hoverExpanded = false
-            openTimer.stop()
-            NotchService.collapse(screenName)
-        }
+        // click on a browser tab under the overview selects the tab too,
+        // where the catcher ate it. The grab holds the keyboard while it
+        // lasts, so Escape closes the overview as well (hitArea).
+        readonly property bool catching: wantExpanded && PanelService.active.length === 0
+        function collapseOverview() { NotchService.collapse(screenName) }
         // The notch's own change of keyboard interactivity (the Notes or the
         // Timer page left, `takesKeys`) ends the grab as well (probed nested,
         // round 26): a clear within a moment of that change is not a click
@@ -877,8 +750,7 @@ Variants {
                     yScale: window.staticShadow
                         ? (window.bodyShape.bottom + window.shadowReach) / Math.max(1, shadowCaster.height) : 1
                 },
-                Translate { x: window.staticShadow ? window.bodyShape.left - shadowCaster.x : 0 },
-                Translate { y: window.hiddenShift }
+                Translate { x: window.staticShadow ? window.bodyShape.left - shadowCaster.x : 0 }
             ]
         }
 
@@ -895,7 +767,6 @@ Variants {
 
         Rectangle {
             opacity: window.shownOpacity * window.pillProgress
-            transform: Translate { y: window.hiddenShift }
             visible: window.pillProgress > 0 && window.active && !window.side
             x: window.bodyShape.left
             y: window.shapeTop
@@ -918,7 +789,7 @@ Variants {
         // content: a Shape is cheap, a stale outline is not.
         Loader {
             opacity: window.shownOpacity
-            transform: Translate { y: window.hiddenShift + window.shapeTop }
+            transform: Translate { y: window.shapeTop }
             active: window.pillProgress < 1 && window.visible && window.active && !window.side
             anchors.fill: parent
             sourceComponent: Shape {
@@ -1002,11 +873,9 @@ Variants {
             maskEnabled: true
             maskSource: sideShadowCaster
             maskInverted: true
-            transform: Translate { x: window.hiddenShiftX }
         }
         Loader {
             opacity: window.shownOpacity
-            transform: Translate { x: window.hiddenShiftX }
             active: window.side && window.visible && window.active
             anchors.fill: parent
             sourceComponent: Shape {
@@ -1064,39 +933,8 @@ Variants {
             width: window.side ? across : along
             height: window.side ? along : across
         }
-        // The strip at the top edge that brings a hidden notch in: as wide as
-        // the collapsed shape with its ears, two pixels tall. It is the input
-        // region while the notch is hidden, nothing more.
-        Item {
-            id: stripArea
-            x: window.side && window.edge === "right" ? window.width - width : maskArea.x
-            y: window.side ? maskArea.y : 0
-            width: window.side ? Metrics.dockEdgeStrip : maskArea.width
-            height: window.side ? maskArea.height : Metrics.dockEdgeStrip
-        }
-        // The pointer on the surface at all, wherever the mask lets it in: the
-        // strip while hidden, the body while shown. On the whole surface, as
-        // the dock's is (Dock.qml, pitfall 100): a handler on the two-pixel
-        // strip alone never saw the pointer. Resting there arms the notch
-        // after a moment; leaving lets go, unless the body itself holds it.
-        Item {
-            anchors.fill: parent
-            HoverHandler {
-                id: stripHover
-                enabled: window.autoHide
-                onHoveredChanged: {
-                    if (hovered && window.revealed) window.armed = true
-                    else if (hovered) revealTimer.restart()
-                    else if (!hover.hovered) {
-                        revealTimer.stop()
-                        window.armed = false
-                    }
-                }
-            }
-        }
-
-        // The shape including its ears: hover and clicks. The content items
-        // are children so hovering them keeps the notch open.
+        // The shape including its ears: clicks, the wheel and the pages'
+        // drag. The content items are its children.
         Item {
             id: hitArea
             // The keys while the overview's grab holds them (`catching`):
@@ -1105,7 +943,6 @@ Variants {
             Keys.onEscapePressed: if (window.expanded) window.collapseOverview()
             visible: window.active
             opacity: window.shownOpacity
-            transform: Translate { x: window.hiddenShiftX; y: window.hiddenShift }
             readonly property real along: Math.max(bodyWidth.value + bodyEar.value * 2, maskArea.along)
             readonly property real across: Math.max(1, bodyHeight.value, maskArea.across)
             x: window.side ? (window.edge === "left" ? 0 : window.width - width) : window.centreX - window.surfaceX - width / 2
@@ -1138,54 +975,22 @@ Variants {
                 }
             }
 
-            HoverHandler {
-                id: hover
-                onHoveredChanged: {
-                    if (hovered) {
-                        // On a revealed notch the pointer holds it; a hidden
-                        // one is reached through its strip alone.
-                        if (window.revealed) window.armed = true
-                        leaveTimer.stop()
-                        // On a side only a click opens it (the user: not
-                        // under a pointer that passes while working).
-                        if (NotchService.expandOnHover && !window.hoverExpanded && !window.side) openTimer.restart()
-                    } else {
-                        if (!stripHover.hovered) window.armed = false
-                        openTimer.stop()
-                        // Leaving closes an overview the hover opened (round
-                        // 22, the user); one a click opened waits for a click
-                        // elsewhere (`catching`).
-                        if (window.hoverExpanded && !window.forcedHere) leaveTimer.restart()
-                    }
-                }
-            }
-
-            // Collapsed: a click opens the overview, or the dashboard where
-            // the overview never opens (NotchLogic.clickResult).
-            // The middle and the right button do what their own settings say,
-            // nothing unless they are set.
+            // Collapsed: a click opens the overview.
             MouseArea {
                 anchors.fill: parent
                 enabled: !window.expanded
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
                 // ALT and the left button move the notch (hyprland.lua): that
                 // press reaches the notch too, and is no click on it.
                 property bool moving: false
                 onPressed: mouse => moving = (mouse.modifiers & Qt.AltModifier) !== 0 || NotchService.dragArmed
-                onClicked: mouse => {
+                onClicked: {
                     if (moving || NotchService.dragArmed) return
-                    if (mouse.button === Qt.MiddleButton) window.buttonAction(NotchService.middleAction)
-                    else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
                     // Grown into the band: its clock is the band's, and a
                     // click on it opens the time and the calendar, as a
                     // bar's clock does - out of the band (the user, 15.12.).
-                    else if (window.barred) window.openPanel(WidgetRegistry.actionOf("clock"))
-                    // A notch that came in from the edge opens on a click,
-                    // whatever the click does on one that is always there.
-                    else if (window.autoHide || window.side || NotchService.clickResult === "expand")
-                        NotchService.expand(window.screenName)
-                    else window.openPanel("dashboard")
+                    if (window.barred) window.openPanel(WidgetRegistry.actionOf("clock"))
+                    else NotchService.expand(window.screenName)
                 }
             }
 
@@ -1219,8 +1024,6 @@ Variants {
                 NotchStrip {
                     id: strip
                     anchors.centerIn: parent
-                    // The size step (Settings > Bar & notch > Size).
-                    scaleFactor: NotchService.sizeScale
                     // Its widgets' screen stays this window's, expanded or not.
                     widgetScreen: window.screenName
                     clockHidden: window.clockFlight !== 0 || NotchService.heldClocks[window.screenName] === true

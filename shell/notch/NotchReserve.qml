@@ -16,9 +16,7 @@ import "../../services/notch/NotchLogic.js" as Logic
 Variants {
     model: {
         if (!LayoutService.loaded || !NotchService.reserve) return []
-        const names = NotchService.notchScreens
-        return Quickshell.screens.filter(screen => names.indexOf(screen.name) >= 0
-                                         && NotchService.reservesOffHome(screen.name))
+        return Quickshell.screens.filter(screen => NotchService.reservesOffHome(screen.name))
     }
 
     PanelWindow {
@@ -27,7 +25,7 @@ Variants {
         // The band the notch keeps at home, to the pixel: moving it along the
         // top does not move a single window (live, the pill's own 6 px more
         // shifted every window on each move off home and back).
-        readonly property int zone: Logic.reserveHeight(NotchService.shape, NotchService.bodyHeight,
+        readonly property int zone: Logic.reserveHeight("notch", NotchService.bodyHeight,
                                                         Metrics.notchPillMargin, SettingsService.gapsOut)
         // A mapped layer surface keeps the zone it was mapped with.
         property bool remapping: false

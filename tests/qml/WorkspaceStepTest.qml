@@ -44,19 +44,14 @@ ShellRoot {
         T.eq(W.step(pips([[2, true]]), 1, 1, 0), 2, "a current one the row does not draw steps by its number")
 
         // Through the row the widgets draw: the same entries, so the step
-        // lands where the eye went. "open" without 2 here.
-        const entries = W.entries("open", 5, [
+        // lands where the eye went, without 2 here.
+        const entries = W.entries([
             { id: 1, name: "1", windows: 1, screen: "DP-8", toplevels: 1 },
             { id: 3, name: "3", windows: 2, screen: "DP-8", toplevels: 2 },
             { id: 11, name: "11", windows: 1, screen: "DP-10", toplevels: 1 }
-        ], "DP-8", 1, 0, 1, true)
+        ], "DP-8", 1, 0, 1)
         T.eq(W.step(entries, 1, 1, 0), 3, "the entries of one screen, not another's 11")
         T.eq(W.step(entries, 3, 1, 0), 4, "from 3 with windows to a new 4")
-        const gapless = W.entries("gapless", 5, [
-            { id: 1, name: "1", windows: 1, screen: "DP-8", toplevels: 1 },
-            { id: 3, name: "3", windows: 2, screen: "DP-8", toplevels: 2 }
-        ], "DP-8", 1, 0, 1, true)
-        T.eq(W.step(gapless, 1, 1, 0), 2, "gapless draws 2, and the step goes there")
         T.finish("WorkspaceStepTest")
     }
 }

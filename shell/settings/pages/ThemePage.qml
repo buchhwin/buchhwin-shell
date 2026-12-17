@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
@@ -7,7 +6,6 @@ import qs.services
 import qs.shell.components
 import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
 import "../../../services/settings/SwatchLogic.js" as Swatch
-import "../../../services/settings/IconThemeCache.js" as IconThemeCache
 
 // Settings > Theme: dark or light, the accent, the fonts and the motion.
 // These lived on Appearance, which keeps the panels, the window effects and
@@ -25,26 +23,6 @@ GridLayout {
     // (Colors.accentSwatches), so there is always a chosen swatch. The ink
     // as the accent has its own swatch, never one of these.
     readonly property var accents: Colors.accentSwatches
-    // The installed icon themes, as KDE's settings find them (icon-themes.py),
-    // read once a session and again when the Icons select opens
-    // (IconThemeCache, round 22); "Like KDE" first.
-    property var iconThemes: IconThemeCache.themes
-    readonly property var iconOptions: [{ value: "", label: "Like KDE" }].concat(iconThemes)
-    function iconLabel(name) {
-        const entry = iconThemes.find(theme => theme.value === name)
-        return entry ? entry.label : name
-    }
-    function readIconThemes() { if (!iconProc.running) iconProc.running = true }
-    Component.onCompleted: if (!IconThemeCache.text.length) readIconThemes()
-    Process {
-        id: iconProc
-        command: [Paths.script("icon-themes.py")]
-        stdout: StdioCollector {
-            // The same list as last time changes nothing: a new array would
-            // rebuild the Icons select.
-            onStreamFinished: if (IconThemeCache.take(text)) root.iconThemes = IconThemeCache.themes
-        }
-    }
     readonly property var fontFamilies: {
         const seen = {}
         return Qt.fontFamilies().filter(name => !name.startsWith(".") && !seen[name] && (seen[name] = true))
@@ -64,47 +42,6 @@ GridLayout {
                 { value: "light", label: "Light", icon: "󰖙" }
             ]
             onSelected: value => SettingsService.set("appearance.theme", value)
-        }
-        // Qt reads the icon theme once, when the shell starts, and
-        // The shell's icons and KDE's are each their own (round 20); the
-        // same list as KDE's, and either takes the other's with one click.
-        SettingRow {
-            Layout.fillWidth: true
-            label: "Icons"
-            hint: "The shell's icon pack. Changing it restarts the shell once Settings closes."
-            ShellSelect {
-                Layout.fillWidth: true
-                options: root.iconOptions
-                // A theme installed since shows once the list opens.
-                onExpandedChanged: if (expanded) root.readIconThemes()
-                current: SessionService.iconThemeSetting
-                onSelected: value => SettingsService.set("appearance.iconTheme", value)
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            visible: kdeTakes.visible || shellTakes.visible
-            ShellText {
-                Layout.fillWidth: true
-                text: "KDE uses " + (SessionService.kdeIconTheme.length ? root.iconLabel(SessionService.kdeIconTheme) : "its default")
-                role: "small"; muted: true; elide: Text.ElideRight
-            }
-            ShellButton {
-                id: shellTakes
-                visible: SessionService.kdeIconTheme.length > 0 && SessionService.iconThemeSetting.length > 0
-                    && SessionService.iconThemeSetting !== SessionService.kdeIconTheme
-                compact: true; variant: "surface"
-                text: "Use KDE's"
-                onClicked: SettingsService.set("appearance.iconTheme", SessionService.kdeIconTheme)
-            }
-            ShellButton {
-                id: kdeTakes
-                visible: SessionService.iconThemeSetting.length > 0 && SessionService.iconThemeSetting !== SessionService.kdeIconTheme
-                compact: true; variant: "surface"
-                text: "Set in KDE"
-                onClicked: SessionService.setKdeIconTheme(SessionService.iconThemeSetting)
-            }
         }
 
         SettingRow {
@@ -150,7 +87,7 @@ GridLayout {
         title: "Font"
         hint: "Interface font and monospace font of the shell"
 
-        keywords: "fonts interface monospace digits font dots dot matrix clocks readouts text size small normal large larger scales schrift schriftart textgröße schriftgröße größe ziffern punkte punktmatrix"
+        keywords: "fonts interface monospace font text size small normal large larger scales schrift schriftart textgröße schriftgröße größe"
         lazyBody: ColumnLayout {
             SettingRow {
                 label: "Interface"
@@ -170,16 +107,6 @@ GridLayout {
                     current: SettingsService.monoFontFamily
                     previewFonts: true
                     onSelected: value => SettingsService.set("appearance.monoFontFamily", value)
-                }
-            }
-            SettingRow {
-                label: "Digits"
-                hint: "Clocks and readouts in the font, or as a dot matrix"
-                SegmentedControl {
-                    Layout.fillWidth: true
-                    current: Typography.digitStyle
-                    options: [{ value: "text", label: "Font" }, { value: "dots", label: "Dots" }]
-                    onSelected: value => SettingsService.set("appearance.digits", value)
                 }
             }
             SettingRow {

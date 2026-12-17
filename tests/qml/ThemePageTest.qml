@@ -66,7 +66,7 @@ ShellRoot {
         T.eq(rows(), 0, "and holds no rows while never opened")
         font.expanded = true
         const opened = rows()
-        T.ok(opened >= 4, "opened, it builds its rows (" + opened + ")")
+        T.ok(opened >= 3, "opened, it builds its rows (" + opened + ")")
         font.expanded = false
         T.eq(rows(), opened, "and keeps them folded again")
 

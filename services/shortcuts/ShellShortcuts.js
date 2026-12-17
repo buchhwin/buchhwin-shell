@@ -1,5 +1,4 @@
 .pragma library
-.import "../input/GestureLogic.js" as Gestures
 
 // The shell's keyboard shortcuts as Hyprland global shortcuts: what
 // hypr/hyprland.lua's `shell("launcher toggle")` sends as
@@ -24,17 +23,17 @@ var ACTIONS = [
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
     "zoom increase", "zoom decrease", "zoom reset",
-    "window keepOnTop", "window toggleFloating", "dropdown toggle",
-    "notch bar"
+    "window toggleFloating",
+    "notch bar",
+    "gestures overview", "gestures launcher", "gestures closePanel"
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces switchTo " + n))
  .concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces move " + n))
 
-// The touchpad swipes that open a panel (Settings > Input): in a Lua session
-// a swipe's action sends `buchhwin:gestures.run.<name>` (GestureLogic.shortcut)
-// instead of starting the Quickshell IPC client at the end of every swipe.
-// Not bound to a key, so not in ACTIONS, which checks.py reads.
-var GESTURES = Gestures.actions.filter(action => Gestures.shellAction(action.value) !== null)
-    .map(action => "gestures run " + action.value)
+// The touchpad swipes (hypr/hyprland.lua's gestures): sent from a gesture's
+// Lua function, where no key is held down for Hyprland to report on, so one
+// dispatch sends exactly one of the two events and the swipe acts on
+// whichever arrives.
+var SWIPES = ["gestures overview", "gestures launcher", "gestures closePanel"]
 
 // The shortcuts that act when the key is let go (`release = true` in the
 // bind): Hyprland sends "released" for them, and "pressed" for the rest.
@@ -58,14 +57,12 @@ function onRelease(name) {
 }
 
 // Whether a shortcut acts on this event (`pressed` true, or false for the
-// release). A swipe's shortcut comes from a gesture's Lua function, where no
-// key is held down for Hyprland to report on, and one dispatch sends exactly
-// one of the two events: it acts on whichever arrives.
+// release); a swipe acts on either.
 function runsOn(name, pressed) {
-    if (GESTURES.map(nameOf).indexOf(String(name)) >= 0) return true
+    if (SWIPES.map(nameOf).indexOf(String(name)) >= 0) return true
     return onRelease(name) !== pressed
 }
 
 function names() {
-    return ACTIONS.concat(GESTURES).map(nameOf)
+    return ACTIONS.map(nameOf)
 }

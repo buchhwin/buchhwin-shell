@@ -1373,14 +1373,13 @@ def controls_imports(source):
 
 
 # ---- digits ---------------------------------------------------------------------
-# One rule for numbers since round 22 (shell/components/DigitText.qml): the
-# reading of a place is a DigitText, so it follows the digits as set (dots
-# or the font, appearance.digits); a number inside words, in a list row or beside its own
+# One rule for numbers (shell/components/DigitText.qml): the reading of a
+# place is a DigitText, in tabular figures; a number inside words, in a list row or beside its own
 # level stays in the font, and says so on its line (`// digits: font - why`).
 # The scan looks for what a number on screen is made of - a "%" put after a
 # value, a rounded or fixed value with a unit - in the `text:` of any element
 # that is not a DigitText, so a new figure cannot slip into the font unseen.
-DIGIT_ELEMENTS = {"DigitText", "NotchDigits", "LockDigits", "DotDigits"}
+DIGIT_ELEMENTS = {"DigitText", "NotchDigits", "LockDigits"}
 DIGIT_READING = re.compile(r'\+\s*"\s*%"|toFixed\(|Math\.round\([^\n]*\+\s*"\s*(%|°|px|ms| W)')
 DIGIT_REASON = re.compile(r"//\s*digits:\s*font\b")
 ELEMENT_OPEN = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\s*\{")

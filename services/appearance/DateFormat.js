@@ -22,9 +22,7 @@
 //   "day"     October 19 (no weekday)
 //   "year"    Monday, October 19, 2026 (the locale's long date as it is)
 //
-// The language decides the order: Settings > Desktop extras > Formats. Rows
-// for an order of its own and for short dates in numbers ("Mon 19.10.") went
-// in round 23, never changed from the language's words.
+// The language decides the order: Settings > Desktop > Formats.
 
 // A pattern as runs of one pattern letter ({ text, letter }: "dddd" is
 // { "dddd", "d" }) and of literal text between them (letter ""), quoted

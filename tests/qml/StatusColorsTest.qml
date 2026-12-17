@@ -29,8 +29,8 @@ ShellRoot {
     Item {
         // On a panel (the bar, the desktop).
         WidgetBase { id: panelWidget; icon: "x" }
-        // On the notch, with its status glyphs in the accent
-        // (notch.accentGlyphs "all"): NotchStrip hands both.
+        // On the notch, with its status glyphs in the accent: NotchStrip
+        // hands both.
         WidgetBase { id: notchWidget; icon: "x"; onDark: true; glyphInk: Colors.notchAccent }
         // A battery coloured the way BatteryWidget colours it, without
         // PowerService: charging, low or the surface's ink; the level in the

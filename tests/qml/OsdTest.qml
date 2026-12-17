@@ -16,7 +16,6 @@ ShellRoot {
         T.eq(O.suppressed("volume", "controlCenter", tiles), true, "the control center with an audio tile has the volume")
         T.eq(O.suppressed("brightness", "controlCenter", tiles), true, "and with a brightness tile the brightness")
         T.eq(O.suppressed("mic", "controlCenter", tiles), false, "no microphone tile: the mic key shows")
-        T.eq(O.suppressed("mic", "controlCenter", tiles.concat(["microphone"])), true, "with one it does not")
         T.eq(O.suppressed("volume", "controlCenter", ["wifi"]), false, "a control center without the audio tile")
         T.eq(O.suppressed("brightness", "controlCenter", ["wifi"]), false, "nor the brightness one")
         T.eq(O.suppressed("volume", "controlCenter", undefined), false, "no tiles known")

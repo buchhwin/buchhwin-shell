@@ -52,7 +52,6 @@ Item {
                 color: Colors.notchText
                 pixelSize: Typography.headlineSize * 2.4
                 weight: Typography.bold
-                bold: true
             }
             RowLayout {
                 visible: root.current !== null && root.current.max !== null

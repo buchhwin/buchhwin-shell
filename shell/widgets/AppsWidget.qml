@@ -33,9 +33,8 @@ Item {
 
     readonly property string screenName: instance ? String(instance.screen || "") : ""
     readonly property string edge: DockService.position
-    // This dock's apps: every dock's, or its own screen's running apps
-    // (DockService.itemsOn).
-    readonly property var apps: DockService.itemsOn(screenName)
+    // The dock's apps, the same on every screen.
+    readonly property var apps: DockService.items
     readonly property int firstRunning: apps.findIndex(app => !app.pinned)
     readonly property real room: screenName.length && DockService.appsRoomOn[screenName] !== undefined
         ? DockService.appsRoomOn[screenName] : -1

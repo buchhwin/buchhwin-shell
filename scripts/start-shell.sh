@@ -473,13 +473,7 @@ kdeglobals="${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals"
 # Guarded and status-caught: under `set -e` with pipefail a missing file (a
 # nested session's sandbox has none) would end this script here, before the
 # shell ever started (pitfall 15).
-# The shell's own icon theme first (Settings > Theme > Icons,
-# appearance.iconTheme, round 20); empty is "like KDE", as before.
-shell_settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
-if command -v jq >/dev/null 2>&1 && [[ -s $shell_settings ]]; then
-  icon_theme=$(jq -r '.appearance.iconTheme // empty | strings' "$shell_settings" 2>/dev/null) || icon_theme=""
-fi
-if [[ -z $icon_theme && -r $kdeglobals ]]; then
+if [[ -r $kdeglobals ]]; then
   icon_theme=$(sed -n '/^\[Icons\]/,/^\[/{s/^Theme=//p}' "$kdeglobals" 2>/dev/null | head -n1) || icon_theme=""
 fi
 # The panels decide, as theme/Colors.qml's surfaceDark does: a panel colour

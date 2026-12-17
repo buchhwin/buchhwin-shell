@@ -6,9 +6,7 @@ import qs.services
 import qs.shell.components
 import "../../services/appearance/TimeFormat.js" as TimeFormat
 
-// Large lock screen clock: rolling digits of frosted glass over the capture,
-// or the dot matrix (appearance.digits) with a soft glow behind and a deep
-// shadow.
+// Large lock screen clock: rolling digits of frosted glass over the capture.
 Item {
     id: root
     required property date time
@@ -27,18 +25,13 @@ Item {
     readonly property string suffix: TimeFormat.suffix(time, twelve)
     // The font clock is Nunito at its heaviest (SIL Open Font License,
     // theme/fonts/OFL-Nunito.txt): round, fat digits of glass (below).
-    // Shipped with the shell, loaded only here and only while digits are drawn in the font;
+    // Shipped with the shell and loaded only here;
     // the interface font stands in until it is there. One file for every
-    // weight, so the weight is its axis, not `weight`. In a LazyLoader: a
-    // FontLoader with an empty source (the dot matrix) logs "Cannot load font".
-    LazyLoader {
-        id: roundFont
-        active: Typography.digitStyle !== "dots"
-        FontLoader { source: Qt.resolvedUrl("../../theme/fonts/Nunito.ttf") }
-    }
-    readonly property bool roundReady: !!roundFont.item && roundFont.item.status === FontLoader.Ready
+    // weight, so the weight is its axis, not `weight`.
+    FontLoader { id: roundFont; source: Qt.resolvedUrl("../../theme/fonts/Nunito.ttf") }
+    readonly property bool roundReady: roundFont.status === FontLoader.Ready
     readonly property font clockFont: Qt.font({
-        family: roundReady ? roundFont.item.name : Typography.family, pixelSize: root.pixelSize, weight: Typography.bold,
+        family: roundReady ? roundFont.name : Typography.family, pixelSize: root.pixelSize, weight: Typography.bold,
         variableAxes: roundReady ? { "wght": 900 } : ({}),
         letterSpacing: -Typography.clockTracking * 2, features: { "tnum": 1 }
     })
@@ -49,77 +42,42 @@ Item {
     // The font's digits are drawn as curves: crisp at this size and grey
     // antialiased (the distance field showed facets on the curves), so the
     // mask they make has no colour at its edges.
-    readonly property bool round: Typography.digitStyle !== "dots"
     readonly property int roundRender: Text.CurveRendering
     // A little tighter than the font sets them, as large display digits are.
     readonly property real tracking: -Math.round(pixelSize * 0.012)
     FontMetrics { id: suffixMetrics; font: root.suffixFont }
 
-    // The digits as they are set to be drawn (Typography.digitStyle): rolling
-    // digits in the interface font, or the dot-matrix font switching on the
-    // minute (DigitText, heavy - as Nothing's own large clocks are). One of
-    // the two exists at a time.
-    component Digits: Item {
-        implicitWidth: face.item ? face.item.implicitWidth : 0
-        implicitHeight: face.item ? face.item.implicitHeight : 0
-        Loader {
-            id: face
-            sourceComponent: Typography.digitStyle === "dots" ? dotFace : fontFace
+    // Rolling digits in the clock's font, the hour's tens only when there
+    // are two.
+    component Digits: Row {
+        spacing: root.tracking
+        // The tens slot only exists for a two-digit hour: always on a
+        // 24-hour clock, so that one looks exactly as it did.
+        LockDigit { visible: root.hour.length > 1; value: root.hour.length > 1 ? root.hour.charAt(0) : ""; font: root.clockFont; renderType: root.roundRender }
+        LockDigit { value: root.hour.charAt(root.hour.length - 1); font: root.clockFont; renderType: root.roundRender }
+        Text {
+            text: ":"
+            font: root.clockFont
+            color: Colors.lockClock
+            textFormat: Text.PlainText
+            renderType: root.roundRender
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: -Metrics.spaceSm
         }
-        Component {
-            id: fontFace
-            Row {
-                spacing: root.tracking
-                // The tens slot only exists for a two-digit hour: always on a
-                // 24-hour clock, so that one looks exactly as it did.
-                LockDigit { visible: root.hour.length > 1; value: root.hour.length > 1 ? root.hour.charAt(0) : ""; font: root.clockFont; renderType: root.roundRender }
-                LockDigit { value: root.hour.charAt(root.hour.length - 1); font: root.clockFont; renderType: root.roundRender }
-                Text {
-                    text: ":"
-                    font: root.clockFont
-                    color: Colors.lockClock
-                    textFormat: Text.PlainText
-                    renderType: root.roundRender
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -Metrics.spaceSm
-                }
-                LockDigit { value: root.minute.charAt(0); font: root.clockFont; renderType: root.roundRender }
-                LockDigit { value: root.minute.charAt(1); font: root.clockFont; renderType: root.roundRender }
-                // AM/PM on the digits' baseline: both sit on the row's bottom,
-                // lifted by the difference of their descents.
-                Text {
-                    visible: root.suffix.length > 0
-                    leftPadding: Metrics.spaceSm
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: clockMetrics.descent - suffixMetrics.descent
-                    text: root.suffix
-                    font: root.suffixFont
-                    color: Colors.lockClock
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
-                }
-            }
-        }
-        Component {
-            id: dotFace
-            Row {
-                spacing: Metrics.spaceMd
-                DigitText {
-                    text: root.hour + ":" + root.minute
-                    pixelSize: root.pixelSize
-                    heavy: true
-                    color: Colors.lockClock
-                }
-                Text {
-                    visible: root.suffix.length > 0
-                    anchors.bottom: parent.bottom
-                    text: root.suffix
-                    font: root.suffixFont
-                    color: Colors.lockClock
-                    textFormat: Text.PlainText
-                    renderType: Typography.renderType
-                }
-            }
+        LockDigit { value: root.minute.charAt(0); font: root.clockFont; renderType: root.roundRender }
+        LockDigit { value: root.minute.charAt(1); font: root.clockFont; renderType: root.roundRender }
+        // AM/PM on the digits' baseline: both sit on the row's bottom,
+        // lifted by the difference of their descents.
+        Text {
+            visible: root.suffix.length > 0
+            leftPadding: Metrics.spaceSm
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: clockMetrics.descent - suffixMetrics.descent
+            text: root.suffix
+            font: root.suffixFont
+            color: Colors.lockClock
+            textFormat: Text.PlainText
+            renderType: Typography.renderType
         }
     }
 
@@ -136,7 +94,7 @@ Item {
     // is in the backdrop's coordinates.
     property Item frame: null
     readonly property rect window: {
-        if (!backdrop || !round) return Qt.rect(0, 0, 0, 0)
+        if (!backdrop) return Qt.rect(0, 0, 0, 0)
         const ref = frame || backdrop
         // mapToItem makes no binding: read the geometry of every item up to
         // the frame, so a cell that moves or grows maps again.
@@ -150,7 +108,6 @@ Item {
 
     Loader {
         id: glassFace
-        active: root.round
         width: digits.width
         height: digits.height
         sourceComponent: Item {
@@ -244,54 +201,14 @@ Item {
         }
     }
 
-    // Glow: a blurred copy of the dots right behind them. The layer renders
-    // at half resolution - a 24 px blur cannot show the difference.
-    Loader {
-        anchors.centerIn: digits
-        active: !root.round
-        sourceComponent: Digits {
-            id: glow
-            opacity: Effects.lockClockGlow
-            layer.enabled: true
-            layer.smooth: true
-            layer.textureSize: Qt.size(Math.max(1, glow.width * Effects.glowResolution),
-                                       Math.max(1, glow.height * Effects.glowResolution))
-            layer.effect: MultiEffect {
-                autoPaddingEnabled: true
-                blurEnabled: true
-                blur: 1
-                blurMax: Effects.shadowBlur
-                brightness: 0.4
-            }
-        }
-    }
-
-    Component {
-        id: shadowEffect
-        MultiEffect {
-            autoPaddingEnabled: true
-            shadowEnabled: true
-            shadowColor: Colors.lockBase
-            shadowOpacity: Effects.lockClockShadow
-            shadowBlur: Effects.shadowBlurSm
-            shadowVerticalOffset: Effects.shadowOffset
-        }
-    }
-
-    // The digits themselves: the dot matrix with its shadow, or the glass's
-    // mask - drawn only into `digitsMask` then.
-    Digits {
-        id: digits
-        opacity: root.round ? 1 : Effects.lockClockGlassDots
-        layer.enabled: !root.round
-        layer.effect: shadowEffect
-    }
+    // The digits themselves: drawn only into `digitsMask`, the glass's mask.
+    Digits { id: digits }
     ShaderEffectSource {
         id: digitsMask
         width: digits.width
         height: digits.height
         visible: false
-        sourceItem: root.round ? digits : null
+        sourceItem: digits
         hideSource: true
     }
 }

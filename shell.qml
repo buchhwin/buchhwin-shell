@@ -49,14 +49,14 @@ ShellRoot {
     // a singleton is made when something names it, and this list names them.
     // The notification server; the look sent to Hyprland; idle handling and
     // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the wallpaper's accent; the custom shortcuts and the
-    // touchpad gestures; the update check; the weather place by IP; the
+    // history; the wallpaper's accent; the custom shortcuts; the update
+    // check; the weather place by IP; the
     // terminal prompt's copy in the accent.
     // Every other service waits for the panel or the key that asks for it
     // (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
                                   InputService, ClipboardService, AdaptiveService,
-                                  ShortcutService, GestureService, UpdatesService, SessionService,
+                                  ShortcutService, UpdatesService,
                                   LocationService, PromptService]
     WallpaperLayer {}
     ScreenCorners {}
@@ -491,16 +491,14 @@ ShellRoot {
             return parsed !== null && SettingsService.set("dock." + key, parsed)
         }
         // By index, as `rects` lists them.
-        // An index into the focused dock's own list: the same as
-        // DockService.items unless dock.runningOn is "screen".
         function activate(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
-            const app = DockService.itemsOn(name)[index]
+            const app = DockService.items[index]
             return app ? DockService.activate(app.key, name) : false
         }
         function menu(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
-            const app = DockService.itemsOn(name)[index]
+            const app = DockService.items[index]
             const list = DockService.rectsOn[name] || []
             return app && list[index] ? DockService.openMenu(app.key, name, list[index]) : false
         }
@@ -508,7 +506,7 @@ ShellRoot {
         // them (round 22: a check that cannot hover the dock); "" ends them.
         function preview(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
-            const app = DockService.itemsOn(name)[index]
+            const app = DockService.items[index]
             const list = DockService.rectsOn[name] || []
             if (!app || !list[index]) { DockService.dropPreview(); return false }
             return DockService.showPreview(name, app.key, list[index]) === true
@@ -517,19 +515,14 @@ ShellRoot {
         function get(): string { return DockService.describe() }
     }
 
+    // The touchpad's swipes (hypr/hyprland.lua): the overview, the launcher,
+    // and the open panel closed.
     IpcHandler {
         id: gesturesIpc
         target: "gestures"
-        // Called by touchpad gestures: overview, launcher, dashboard,
-        // controlCenter, notifications, clipboard (toggle) or closePanel -
-        // over IPC in the conf dialect, as the global shortcut
-        // `buchhwin:gestures.run.<name>` in the Lua one.
-        function run(name: string): bool { return GestureService.run(name) }
-        function refresh(): void { GestureService.refreshDevices() }
-        // Show Settings > Input > Touchpad gestures without a touchpad.
-        function preview(): void { GestureService.preview = true }
-        function stopPreview(): void { GestureService.preview = false }
-        function get(): string { return GestureService.describe() }
+        function overview(): void { PanelService.toggle("overview") }
+        function launcher(): void { PanelService.toggle("launcher") }
+        function closePanel(): void { PanelService.close() }
     }
 
     IpcHandler {
@@ -584,13 +577,8 @@ ShellRoot {
         function open(): void { PanelService.open("clipboard") }
         function close(): void { PanelService.close("clipboard") }
         function get(): string {
-            return JSON.stringify({ enabled: ClipboardService.enabled, entries: ClipboardService.entries.length,
-                                    pinned: ClipboardService.pins.length, pinsRead: ClipboardService.pinsRead })
+            return JSON.stringify({ enabled: ClipboardService.enabled, entries: ClipboardService.entries.length })
         }
-        // Pin the history's N-th entry (0 the newest, as the panel lists them;
-        // the history is read when the panel opens), or unpin the N-th pin.
-        function pin(index: int): bool { return ClipboardService.pinAt(index) }
-        function unpin(index: int): bool { return ClipboardService.unpinAt(index) }
     }
 
     IpcHandler {
@@ -638,31 +626,14 @@ ShellRoot {
         function moveNext(): void { HyprlandService.stepWindow(1) }
         function movePrevious(): void { HyprlandService.stepWindow(-1) }
         function scroll(direction: string): void { HyprlandService.stepWorkspace(direction === "up" ? -1 : 1) }
-        // Workspace indicator: mode "open", "gapless" or "fixed", 1–10 slots.
-        // Both or neither: the mode used to be stored before a count out of
-        // range was refused. (On the `bar` target until the bar went, round 26.)
-        function setWorkspaces(mode: string, count: int): bool {
-            const values = { "workspaces.mode": mode, "workspaces.count": count }
-            return IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)
-        }
         function get(): string {
-            return JSON.stringify({ perMonitor: HyprlandService.perMonitor,
-                                    focusedMonitor: HyprlandService.focusedMonitorName,
+            return JSON.stringify({ focusedMonitor: HyprlandService.focusedMonitorName,
                                     order: HyprlandService.monitorList.map(m => m.name),
                                     active: HyprlandService.monitorList.map(m =>
                                         m.name + ":" + HyprlandService.activeWorkspaceOn(m.name)),
                                     offsets: HyprlandService.monitorList.map(m =>
-                                        m.name + ":" + HyprlandService.offsetFor(m.name)),
-                                    keepEmpty: HyprlandService.keepsEmpty,
-                                    held: Object.keys(HyprlandService.keptOn).map(Number).sort((a, b) => a - b),
-                                    holdLimit: HyprlandService.holdLimit() })
+                                        m.name + ":" + HyprlandService.offsetFor(m.name)) })
         }
-        // Empty workspaces held open (Settings > Bar & notch, "Keep empty
-        // workspaces open"), switched while the shell runs: the smoke test
-        // turns it on and off around a step of its own, where a seeded
-        // settings.json would hold workspaces for every other step too
-        // (testing.md pitfall 102).
-        function setKeepEmpty(on: bool): bool { return SettingsService.set("workspaces.keepEmpty", on) }
     }
 
     // The screen zoom (Super and + / - / 0; ScreenEffectsService): one step
@@ -687,26 +658,13 @@ ShellRoot {
         if (!ScreenEffectsService.zoomed) osd.showMessage("Zoom off", "󰍊")
     }
 
-    // A window kept on top (Super+Ctrl+T, the dock's menu): floated if it is
-    // tiled, then pinned; again to let it go (HyprlandService.keepOnTop). The
-    // active window, or the one at `address` (hyprctl's, with or without 0x).
+    // Window actions on the active window.
     IpcHandler {
         id: windowIpc
         target: "window"
-        function keepOnTop(): void { HyprlandService.keepOnTop("") }
-        function keepOnTopAt(address: string): void { HyprlandService.keepOnTop(address) }
         // Super+C: floating at a size of its own, centred, or back into the
         // layout (HyprlandService.toggleFloating).
         function toggleFloating(): void { HyprlandService.toggleFloating("") }
-    }
-
-    // The drop-down terminal (Super+^): started the first time, shown or put
-    // away after that (HyprlandService.toggleDropdown).
-    IpcHandler {
-        id: dropdownIpc
-        target: "dropdown"
-        function toggle(): void { HyprlandService.toggleDropdown() }
-        function get(): string { return JSON.stringify({ open: HyprlandService.dropdownOpen() }) }
     }
 
     // The keyboard passthrough (Super+Esc in and out; HyprlandService): every
@@ -821,22 +779,8 @@ ShellRoot {
                 if (fallback === undefined || typeof next !== typeof fallback || (choices && choices.indexOf(next) < 0)) return false
                 return SettingsService.set(path, next)
             }
-            if (["fullscreen", "hoverMode", "middleAction", "rightAction", "panelOrigin", "accentGlyphs", "size"].indexOf(key) >= 0)
-                return step("notch." + key, value)
-            // Always on the screen, or hidden until the pointer reaches the edge.
-            if (key === "visibility") return step("notch.visibility", value)
-            // The delays (openDelay 0-1000, closeDelay 0-2000 ms) and the
-            // collapsed body (bodyRadius 0-32, bodyPadding 0-48; its height
-            // is the size step): the ranges the notch clamps to, so a value outside them
-            // is refused here rather than stored and silently clamped
-            // (NotchLogic.optionNumber).
-            if (NotchLogic.optionRange(key) !== null) {
-                const number = NotchLogic.optionNumber(key, value)
-                return number !== null && step("notch." + key, number)
-            }
+            if (key === "panelOrigin") return step("notch.panelOrigin", value)
             if (key === "reserve") return step("notch.reserve", value === "true")
-            // The form (notch or pill).
-            if (key === "shape") return step("notch.shape", value)
             return false
         }
         // The notch held by SUPER and the left button let go (tests; the
@@ -990,8 +934,8 @@ ShellRoot {
     // Each `shell("…")` bind in hypr/hyprland.lua is a Hyprland global
     // shortcut that lands here and runs the IPC function of the same name
     // (services/shortcuts/ShellShortcuts.js): the same action, without the
-    // two processes a key press used to start. Touchpad swipes that open a
-    // panel send one too (GestureLogic, `gestures run <name>`).
+    // two processes a key press used to start. The touchpad's swipes send
+    // one too (ShellShortcuts.SWIPES).
     readonly property var shortcutTargets: ({
         shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,
@@ -1000,7 +944,7 @@ ShellRoot {
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
         workspaces: workspacesIpc, brightness: brightnessIpc, audio: audioIpc,
         gestures: gesturesIpc, dock: dockIpc, displays: displaysIpc,
-        zoom: zoomIpc, window: windowIpc, dropdown: dropdownIpc,
+        zoom: zoomIpc, window: windowIpc,
         notch: notchIpc
     })
     function runShortcut(name) {

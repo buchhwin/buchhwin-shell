@@ -7,14 +7,12 @@
 // per panel: with the volume popup open the brightness keys changed the
 // screen and nothing said by how much. The control center shows what its
 // tiles are (`quickTypes`, LayoutService.quickTypes): the volume with an
-// audio tile, the microphone with a microphone tile, the brightness with a
-// brightness tile.
+// audio tile, the brightness with a brightness tile.
 function suppressed(kind, active, quickTypes) {
     const types = quickTypes || []
     if (active === "volumePopup") return kind === "volume" || kind === "mic"
     if (active !== "controlCenter") return false
     if (kind === "volume") return types.indexOf("audio") >= 0
-    if (kind === "mic") return types.indexOf("microphone") >= 0
     if (kind === "brightness") return types.indexOf("brightness") >= 0
     return false
 }

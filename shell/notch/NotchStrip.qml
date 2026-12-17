@@ -153,7 +153,6 @@ Item {
             // A step fatter than the strip's other readings: it is the one
             // thing the closed notch is read for (the user, 25.11.).
             weight: Typography.bold
-            bold: true
             // The digits in the notch's middle, not their line: a line's
             // ascent and height are whole pixels while the glyphs are drawn
             // where they fall, and on the user's pill the digits stood most
@@ -161,20 +160,17 @@ Item {
             // measured live). Moved by exactly what the line is off - no
             // rounding: the text is not snapped to the pixel grid, and
             // rounding (tried, with the screen's whole-number
-            // devicePixelRatio of 2 at 1.5) only put the error back. The
-            // matrix is its own height.
+            // devicePixelRatio of 2 at 1.5) only put the error back.
             //
             // A digit's own box (its top is above the baseline, so negative),
             // measured ten times as large: the box comes in whole pixels.
             TextMetrics { id: digitBox; font.family: timeText.family; font.pixelSize: timeText.pixelSize * 10; font.weight: timeText.weight; text: "0" }
             readonly property real drop: {
-                if (dots) return 0
                 const box = digitBox.tightBoundingRect
                 const off = implicitHeight / 2 - (baselineOffset + (box.y + box.height / 2) / 10)
                 return isFinite(off) ? off : 0
             }
             transform: Translate { y: timeText.drop }
-            dotScale: Typography.notchDotScale
             letterSpacing: Typography.pillClockTracking
         }
     }
@@ -223,9 +219,7 @@ Item {
                     pixelSize: Typography.notchTimeSize * root.scaleFactor
                     weight: Typography.semibold
                     // As the strip's time beside it: one size and weight
-                    // for the two readouts (round 22).
-                    bold: true
-                    dotScale: Typography.notchDotScale
+                    // for the two readouts.
                 }
             }
             MouseArea {
@@ -263,14 +257,11 @@ Item {
                 item.inGroup = true
                 item.textColor = Colors.notchText
                 item.mutedTextColor = Colors.notchMutedText
-                // The neutral glyph ink: the accent when the strip is asked
-                // for it (notch.accentGlyphs "all"), else the notch's white. A
-                // binding, so a new accent or a changed setting reaches a
-                // widget that is already loaded. Widgets built on WidgetBase
-                // have one (and the groove), and the weather's glyph since
-                // round 22; the workspace dots draw their own.
-                if (item.glyphInk !== undefined)
-                    item.glyphInk = Qt.binding(() => NotchService.stripGlyphsInAccent ? Colors.notchAccent : Colors.notchText)
+                // The neutral glyph ink is the accent. A binding, so a new
+                // accent reaches a widget that is already loaded. Widgets
+                // built on WidgetBase have one (and the groove), and the
+                // weather's glyph; the workspace dots draw their own.
+                if (item.glyphInk !== undefined) item.glyphInk = Qt.binding(() => Colors.notchAccent)
                 if (item.trackColor !== undefined) item.trackColor = Colors.notchTrack
                 // The strip is black in both themes, so a state colour
                 // (charging, low, a tunnel up, unread) is its on-dark variant:

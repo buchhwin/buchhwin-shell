@@ -3,15 +3,12 @@ import Quickshell
 import QtQuick
 import "appearance/PanelStyleLogic.js" as Logic
 
-// Panel background colour and transparency (Settings > Theme; the dock's own
-// on the Dock page). Sliders preview values here while they are dragged, so
+// Panel background colour and transparency (Settings > Theme). Sliders preview values here while they are dragged, so
 // open panels follow at once; settings.json is written on release.
 Singleton {
     id: root
 
     readonly property real minOpacity: Logic.MIN_OPACITY
-    // A group's own floor (the dock goes to 0).
-    function minOpacityFor(group) { return Logic.minOpacity(Logic.groupFor(group)) }
     // The least a light surface is drawn with, whatever the slider says
     // (PanelStyleLogic.LIGHT_MIN_OPACITY says why).
     readonly property real lightMinOpacity: Logic.LIGHT_MIN_OPACITY
@@ -25,19 +22,13 @@ Singleton {
         ? Logic.clampOpacity(preview["default"]) : SettingsService.panelOpacity
 
     function groupFor(id) { return Logic.groupFor(id) }
-    // Since round 20 one transparency is every panel's; only the dock may
-    // have its own (dock.opacity, -1 follows the panels; Settings > Dock).
-    function ownPath(group) { return Logic.groupFor(group) === "dock" ? "dock.opacity" : "" }
-    function stored(group) { return ownPath(group).length ? SettingsService.value(ownPath(group)) : -1 }
-    function hasOwnOpacity(group) {
-        const key = Logic.groupFor(group)
-        return typeof preview[key] === "number" || Logic.isOverride(stored(key))
-    }
+    // One transparency is every panel's; the dock has its own
+    // (PanelStyleLogic.DOCK_OPACITY).
+    function stored(group) { return Logic.groupFor(group) === "dock" ? Logic.DOCK_OPACITY : -1 }
     // Effective opacity for a ShellPanel id or group key.
     function opacity(id) {
         const key = Logic.groupFor(id)
-        const own = typeof preview[key] === "number" ? preview[key] : stored(key)
-        return Logic.effectiveOpacity(key, own, defaultOpacity)
+        return Logic.effectiveOpacity(key, stored(key), defaultOpacity)
     }
     function rgb(hex) { return Logic.parseHex(hex) }
     function hoverRgb(hex) { return Logic.hoverRgb(hex) }
@@ -68,17 +59,6 @@ Singleton {
     function setDefaultOpacity(value) {
         SettingsService.set("appearance.panelOpacity", rounded(value))
         clearPreview("default")
-    }
-    // Starting an own value copies the current effective opacity.
-    function setOwnOpacity(group, value) {
-        const key = Logic.groupFor(group)
-        if (ownPath(key).length) SettingsService.set(ownPath(key), rounded(value === undefined ? opacity(key) : value, key))
-        clearPreview(key)
-    }
-    function useDefaultOpacity(group) {
-        const key = Logic.groupFor(group)
-        if (ownPath(key).length) SettingsService.set(ownPath(key), -1)
-        clearPreview(key)
     }
     // "auto" or any colour Logic.normalizeHex accepts; returns false when invalid.
     // The panels' ink follows the panel colour itself (Colors.surfaceDark), so

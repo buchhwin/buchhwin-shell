@@ -62,7 +62,7 @@ ShellRoot {
     Process {
         id: readable
         command: ["sh", "-c", "rmdir -- \"$1\" && printf '%s\\n' \"$2\" > \"$1\"", "sh",
-                  Paths.configDir + "/settings.json", JSON.stringify({ workspaces: { count: 3 } })]
+                  Paths.configDir + "/settings.json", JSON.stringify({ wallpaper: { intervalMinutes: 3 } })]
         onExited: { root.tries = 0; reread.start() }
     }
     Timer {
@@ -71,12 +71,12 @@ ShellRoot {
         repeat: true
         onTriggered: {
             root.tries += 1
-            if (SettingsService.value("workspaces.count") !== 3 && root.tries < 50) return
+            if (SettingsService.value("wallpaper.intervalMinutes") !== 3 && root.tries < 50) return
             stop()
-            T.eq(SettingsService.value("workspaces.count"), 3, "the watch reads the file once it can be read")
+            T.eq(SettingsService.value("wallpaper.intervalMinutes"), 3, "the watch reads the file once it can be read")
             T.eq([SettingsService.readOnly, SettingsService.trusted], [false, true], "and the service writes again")
-            T.eq(SettingsService.set("workspaces.count", 4), true, "a change after that")
-            T.ok(SettingsService.pendingText.indexOf("\"count\": 4") >= 0, "is queued for the file")
+            T.eq(SettingsService.set("wallpaper.intervalMinutes", 4), true, "a change after that")
+            T.ok(SettingsService.pendingText.indexOf("\"intervalMinutes\": 4") >= 0, "is queued for the file")
             T.finish("SettingsUnreadable")
         }
     }

@@ -48,7 +48,7 @@ function sinkIds(sinks) {
     return Array.prototype.slice.call(sinks || []).filter(sink => sink && sink.id !== undefined).map(sink => sink.id)
 }
 
-// ---- popup openAt, controlCenter openPage, workspaces setWorkspaces ---------------------
+// ---- popup openAt, controlCenter openPage ---------------------------------------------
 // The arguments of `popup openAt NAME X Y WIDTH HEIGHT`: the rect a popup grows
 // out of, and the place below it, or null for a rect that is none. The client
 // hands "nan" and "inf" on as numbers, and `width <= 0` is false for NaN: a
@@ -68,12 +68,4 @@ var CONTROL_CENTER_PAGES = ["network", "bluetooth", "audio", "dnd", "power", "tr
 function controlCenterPage(page) {
     const text = String(page === undefined || page === null ? "" : page)
     return text === "" || CONTROL_CENTER_PAGES.indexOf(text) >= 0
-}
-
-// Whether every value is one its setting allows (SettingsService.allowed), so
-// a call that sets several either sets them all or none: `workspaces setWorkspaces
-// open 99` stored the mode, then refused the count.
-function allAllowed(values, allowed) {
-    return Object.keys(values || {}).every(path =>
-        Array.prototype.indexOf.call((allowed || {})[path] || [], values[path]) >= 0)
 }

@@ -31,7 +31,6 @@ WidgetBase {
 
     icon: "\u{f050f}"
     label: isFinite(celsius) ? SystemStatsService.formatTemp(celsius) : "…"
-    digitLabel: true
     iconColor: heat === "danger" ? root.dangerInk : heat === "warning" ? root.warningInk : root.glyphInk
     name: "CPU"
     // 100 °C is the end of the bar: past it nothing reads any more.

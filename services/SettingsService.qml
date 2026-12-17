@@ -14,10 +14,6 @@ Singleton {
         "configVersion": 1,
         "appearance": {
             "theme": "dark",
-            // The shell's icon theme (a folder under the icon directories);
-            // "" is KDE's ([Icons] Theme), else by the panels. Read once by
-            // start-shell.sh: a change restarts the shell (SessionService).
-            "iconTheme": "",
             "fontFamily": "Inter Medium",
             "monoFontFamily": "JetBrains Mono",
             "accent": "#4f8ff7", // style: the default the user can change, not a look
@@ -29,9 +25,6 @@ Singleton {
             // The accent is the text's ink (white on dark, black on light)
             // instead of a swatch: the Ink swatch.
             "accentInk": false,
-            // How clocks and readouts draw their digits: "text" in the
-            // interface font, "dots" as a dot matrix (DigitText).
-            "digits": "text",
             // The battery in the bar and the notch: its symbol with the
             // number beside it, or the symbol alone (round 20).
             "batteryNumber": true,
@@ -79,55 +72,15 @@ Singleton {
             "settingsWidth": 1349,
             "settingsHeight": 970
         },
-        // The notch (shell/notch): exclusive zone, fullscreen and hover.
+        // The notch (shell/notch): its exclusive zone, where panels open,
+        // where it stands and its band.
         "notch": {
             // Windows keep out of the notch's band (an exclusive zone).
             "reserve": true,
-            "fullscreen": "hide",
-            // On the screen always, or "autohide": off the top edge until the
-            // pointer rests there, reserving nothing (NotchLogic.VISIBILITIES).
-            "visibility": "always",
-            // How the overview opens: on hover, only on a click, or never
-            // (services/notch/NotchLogic.js). A click on the collapsed notch
-            // opens the overview (the dashboard under "off"). The delays are milliseconds before
-            // opening and before closing again; NotchLogic.delay clamps them.
-            "hoverMode": "hover",
-            "openDelay": 150,
-            "closeDelay": 400,
-            // The middle and the right button on the collapsed notch
-            // (NotchLogic.BUTTON_ACTIONS); the left one opens the overview.
-            "middleAction": "none",
-            // The open notch's pages switched off, one comma-string of their
-            // names ("weather,system"; NotchLogic.PAGES, Start never). Empty
-            // is every page, and a page added later is on.
-            "hiddenPages": "",
-            // Where a panel opens in notch mode: below the notch, or out of
-            // it - glued to the top edge with the notch's ears, the notch
-            // gone while it is open (ShellPanel `fromNotch`).
+            // Where a panel opens: below the notch, or out of it - glued to
+            // the top edge with the notch's ears, the notch gone while it is
+            // open (ShellPanel `fromNotch`).
             "panelOrigin": "notch",
-            // The status glyphs (network, Bluetooth, battery, volume …) in
-            // the accent instead of the notch's white: nowhere, only in the
-            // open notch's pages, or in the strip as well (NotchService.accentGlyphs).
-            // Glyphs that show a state (charging, low, unread) keep its colour.
-            "accentGlyphs": "all",
-            "rightAction": "none",
-            // The collapsed body: how round its bottom corners are and how
-            // much air the strip keeps at both ends, at the Default step's
-            // 32 px. These are the theme's tokens (Metrics.notchRadius /
-            // notchPadding): 11 / 16 again since round 26 (the user's), after
-            // Island's 14 / 22. NotchLogic.bodySize clamps them.
-            "bodyRadius": 11,
-            // The body's height, a step: 28 / 32 / 38 / 46 px, the strip's
-            // contents scaled with it (NotchLogic.SIZES).
-            "size": "default",
-            "bodyPadding": 16,
-            // "notch" hangs from the top edge with concave ears; "pill" lets
-            // go of it and is rounded all the way round. Everything it carries
-            // and everything it does stays the same.
-            "shape": "notch",
-            // The screens that show the notch, a comma-string of output names
-            // like dock.screens, "" for every screen.
-            "screens": "",
             // Where the notch stands on each monitor, dragged there with
             // SUPER+ALT held: a JSON object as text, "" for the top centre
             // everywhere (NotchLogic.parsePlaces; round 25).
@@ -136,22 +89,6 @@ Singleton {
             // (SUPER+R, round 26): a JSON object as text, "" for none
             // (NotchLogic.parseBars).
             "bars": ""
-        },
-        "workspaces": {
-            "mode": "open",
-            // Small round dots, the one you are on a glowing capsule in the
-            // accent (round 24: the user's own style made the default).
-            "style": "bars",
-            "count": 5,
-            // Each monitor its own 1-N. On by default because with a single
-            // screen it is the behaviour that was always there - offset 0,
-            // ids 1-10, the same keys - so it only differs once there is
-            // something to differ about.
-            "perMonitor": true,
-            // Off: Hyprland forgets an empty workspace the moment no monitor
-            // shows it, as it always did. On: each one stays until the
-            // overview's x closes it (HyprlandService.keepsEmpty).
-            "keepEmpty": false
         },
         "wallpaper": {
             "path": "",
@@ -195,30 +132,12 @@ Singleton {
             // day before one. Off by default: nothing goes out on its own.
             "exchangeRates": false
         },
-        // The dock (shell/dock/Dock.qml): its own block next to the notch,
-        // the bar and the widgets, in any desktop mode, and off until it is
-        // switched on. Its pins are layout.json's `dock`, not here. `screens` is a
-        // comma-string of output names, "" for all - this file cannot store a
-        // list.
+        // The dock (shell/dock/Dock.qml), off until it is switched on (a
+        // first start does: LayoutLogic.FIRST_START_SETTINGS). Its pins are
+        // layout.json's `dock`, not here.
         "dock": {
             "enabled": false,
-            // Its own transparency, or -1 for the panels' (Settings > Dock).
-            "opacity": 0.6,
-            "visibility": "intellihide",
-            "position": "bottom",
-            // "floating": a panel at its margin from the edge; "attached": on
-            // the edge itself, shaped like the notch (black, concave ears, the
-            // notch's shadow).
-            "shape": "floating",
-            "iconSize": 48,
-            "screens": "",
-            "showRunning": true,
-            // Each dock's running apps: those of every screen ("all"), or those
-            // with a window on the dock's own screen ("screen"). The pins are on every dock either way.
-            "runningOn": "all",
-            // Off until Settings > Dock turns them on: an app's windows under
-            // the pointer (shell/dock/DockPreview.qml).
-            "previews": false
+            "visibility": "intellihide"
         },
         "lock": {
             // Fingerprint unlock: auto (not while the lid is closed) | on | off.
@@ -269,18 +188,6 @@ Singleton {
             // to the front (Settings > Shortcuts > Keyboard passthrough;
             // HyprlandService). Off: Super+Esc hands them over by hand.
             "passthroughCitrix": false
-        },
-        // Touchpad gestures (GestureService, services/input/GestureLogic.js).
-        "gestures": {
-            "enabled": true,
-            "threeHorizontal": "workspace",
-            "threeUp": "overview",
-            "threeDown": "closePanel",
-            "fourHorizontal": "none",
-            "fourUp": "none",
-            "fourDown": "none",
-            "pinchIn": "launcher",
-            "pinchOut": "none"
         },
         "power": {
             "lockBeforeSleep": true,
@@ -363,29 +270,11 @@ Singleton {
         "appearance.theme": ["dark", "light"],
         "appearance.clockFormat": ["locale", "24", "12"],
         "appearance.animationMode": ["full", "reduced", "off"],
-        "notch.hoverMode": ["hover", "click", "off"],
         "appearance.animationPreset": ["balanced", "snappy", "bouncy", "smooth"],
         "appearance.windowAnimation": ["popin", "slide", "gnomed", "bouncy"],
         "appearance.workspaceAnimation": ["slide", "slidefade", "fade", "bouncy"],
-        "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
-        "dock.position": ["bottom", "left", "right"],
-        "dock.shape": ["floating", "attached"],
-        "dock.iconSize": [40, 48, 56, 64],
-        "dock.runningOn": ["all", "screen"],
-        "notch.shape": ["notch", "pill"],
-        "notch.size": ["small", "default", "large", "xlarge"],
-        "appearance.digits": ["text", "dots"],
         "notch.panelOrigin": ["below", "notch"],
-        "notch.accentGlyphs": ["off", "overview", "all"],
-        "notch.middleAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",
-                               "clipboard", "mediaPopup", "playPause", "overview"],
-        "notch.rightAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",
-                              "clipboard", "mediaPopup", "playPause", "overview"],
-        "workspaces.mode": ["open", "gapless", "fixed"],
-        "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
-        "notch.fullscreen": ["hide", "show"],
-        "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "weather.unit": ["celsius", "fahrenheit"],
         "lock.fingerprint": ["auto", "on", "off"],
         "lock.securityKey": ["auto", "off"],
@@ -395,14 +284,6 @@ Singleton {
         "power.ac.profile": ["keep", "powerSaver", "balanced", "performance"],
         "power.stayAwakeLimit": ["1h", "unplug", "manual"],
         "power.lowBatteryLevel": [10, 15, 20, 25],
-        "gestures.threeHorizontal": ["workspace", "none"],
-        "gestures.fourHorizontal": ["workspace", "none"],
-        "gestures.threeUp": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.threeDown": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.fourUp": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.fourDown": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.pinchIn": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.pinchOut": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "appearance.fontScale": [0.9, 1, 1.1, 1.25],
         "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia"]
     })
