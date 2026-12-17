@@ -336,7 +336,8 @@ fallback_idle() {
   settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
   if command -v jq >/dev/null 2>&1 && [[ -s $settings ]]; then
     [[ $(jq -r '.power.lockBeforeSleep' "$settings" 2>/dev/null) == false ]] && before=false
-    minutes=$(jq -r '.power.battery.lockMinutes | select(type == "number" and . > 0) // 0' "$settings" 2>/dev/null) || minutes=0
+    minutes=$(jq -r '[.power.battery.lockMinutes, .power.ac.lockMinutes] | map(select(type == "number" and . > 0)) | min // 0' \
+      "$settings" 2>/dev/null) || minutes=0
   fi
   # swayidle runs its commands through sh, hence the quoted path (as IdleService does).
   quoted="'${action//\'/\'\\\'\'}' lock"

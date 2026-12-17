@@ -142,24 +142,23 @@ Singleton {
         onTriggered: root.checkBattery()
     }
 
-    // `source` is "battery" or "ac": the power profile is chosen per source
-    // (Settings > Power).
+    // Separate settings for battery and charger (Settings > Power). `source`
+    // is "battery" or "ac"; the idle times, dimming and the lid action in
+    // IdleService follow it immediately.
     readonly property string source: PowerSourceLogic.source(hasBattery, onBattery)
-    function profileFor(name) { return SettingsService.value("power." + name + ".profile") }
-    function setProfileFor(name, value) { return SettingsService.set("power." + name + ".profile", value) }
+    // Source shown in Settings > Power ("" = the active one); IPC can set it.
+    property string pageSource: ""
 
-    // The idle times, dimming and the lid action are one set, on battery and
-    // plugged in alike. Kept where the battery's set was (power.battery), so
-    // a stored set reads as it is.
-    function idleValue(key) { return SettingsService.value("power.battery." + key) }
-    function setIdleValue(key, value) { return SettingsService.set("power.battery." + key, value) }
+    function sourceValue(name, key) { return SettingsService.value("power." + name + "." + key) }
+    function setSourceValue(name, key, value) { return SettingsService.set("power." + name + "." + key, value) }
+    function current(key) { return sourceValue(source, key) }
 
     // The chosen profile of a source is applied when the source changes and
     // when the choice itself changes (real session only). The second half is
     // why `profileChoice` is in `sourceInput`: without it the timer never ran
     // for a setting the user had just changed, so choosing "Performance" for
     // the charger while on the charger did nothing until the next unplug.
-    readonly property string profileChoice: profileFor(source)
+    readonly property string profileChoice: current("profile")
     readonly property bool sourceReady: device !== null && device.ready
     property var sourceState: ({ source: "", choice: "" })
     readonly property string sourceInput: [sourceReady, source, profileChoice, login].join(",")

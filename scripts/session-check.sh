@@ -341,8 +341,8 @@ fi
 lock_restore=$(hyprctl getoption misc:allow_session_lock_restore 2>/dev/null | head -1)
 [[ $lock_restore == *1 || $lock_restore == *true ]] && ok "a crashed lock screen can be restarted" || warn "misc:allow_session_lock_restore is off"
 command -v systemd-run >/dev/null 2>&1 && ok "lock screen launcher available" || fail "systemd-run is missing (lock falls back to swaylock)"
-# The lid setting is one for both sources (power.battery.lidAction); the
-# automatic profile is per source.
+# Idle and lid settings exist per power source (power.battery / power.ac);
+# files from before the split still have the single power.lidAction.
 power_source=ac
 if command -v upower >/dev/null 2>&1; then
   upower_dump=$(upower -d 2>/dev/null) || upower_dump=""
@@ -355,7 +355,7 @@ else
   compgen -G '/sys/class/power_supply/BAT*' >/dev/null && [[ $online == 0 ]] && power_source=battery
 fi
 source_label=$([[ $power_source == battery ]] && echo "on battery" || echo "plugged in")
-lid=$(setting ".power.battery.lidAction // \"suspend\"")
+lid=$(setting ".power.$power_source.lidAction // .power.lidAction // \"suspend\"")
 profile=$(setting ".power.$power_source.profile // \"keep\"")
 ok "power source: $source_label (automatic profile: $profile)"
 lid_report "$lid" "$source_label" "$(systemd-inhibit --list 2>/dev/null)" /etc/systemd/logind.conf.d/50-buchhwin.conf

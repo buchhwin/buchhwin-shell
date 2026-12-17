@@ -13,10 +13,6 @@ var REMOVED = [
                "notifications.suppressGames", "notifications.suppressSharing", "timer",
                // The low battery notice for Bluetooth devices.
                "bluetooth",
-               // The charger's own idle and lid values: one set now, the
-               // battery's.
-               "power.ac.screenOffMinutes", "power.ac.lockMinutes", "power.ac.lockedScreenOffMinutes",
-               "power.ac.suspendMinutes", "power.ac.dimBeforeScreenOff", "power.ac.lidAction",
                // The calendar is always read, and updates are looked for
                // once a day.
                "calendar.enabled", "updates.checkHours",

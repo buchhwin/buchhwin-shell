@@ -171,8 +171,8 @@ lock_session() {
 # the bind only locked then, and a laptop packed on battery stayed awake in
 # the bag. Suspends as the shell would (IdleService, DisplayLogic.lidClose)
 # when the lid is still shut a moment later - shut and opened at once, the
-# machine slept with the lid open -, no other screen is on and the lid
-# setting (power.battery.lidAction, the one set) is "suspend" (the default). Without jq, logind's
+# machine slept with the lid open -, no other screen is on and the power
+# source's lid setting is "suspend" (the default). Without jq, logind's
 # answer or Hyprland's monitor list it only locks, as before. Never in a
 # nested session. The greeter and a TTY have no such bind: while the drop-in
 # is installed, the lid does not suspend there (install/logind-lid.sh).
@@ -180,7 +180,7 @@ lid_fallback_suspends() {
   [[ ${BUCHHWIN_NESTED:-0} == 1 ]] && return 1
   command -v jq >/dev/null 2>&1 || return 1
   local login1=(org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager)
-  local answer monitors settings action
+  local answer monitors settings source action
   answer=$(busctl --system get-property "${login1[@]}" LidClosed 2>/dev/null) || return 1
   [[ $answer == "b true" ]] || return 1
   # Captured first, then read (testing.md pitfall 15).
@@ -189,10 +189,13 @@ lid_fallback_suspends() {
   if awk '$1 == "Monitor" && $2 !~ /^(eDP|LVDS|DSI)/ { found = 1 } END { exit !found }' <<<"$monitors"; then
     return 1
   fi
+  answer=$(busctl --system get-property "${login1[@]}" OnExternalPower 2>/dev/null) || answer=""
+  source=battery
+  [[ $answer == "b true" ]] && source=ac
   settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
   action=suspend
   if [[ -s $settings ]]; then
-    action=$(jq -r '.power.battery.lidAction // "suspend"' "$settings" 2>/dev/null) || return 1
+    action=$(jq -r --arg source "$source" '.power[$source].lidAction // "suspend"' "$settings" 2>/dev/null) || return 1
   fi
   [[ $action == suspend ]]
 }

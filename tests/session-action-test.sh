@@ -288,7 +288,7 @@ rm -f "$nested/hyprland.pid"
 
 # The lid's fallback for a shell that does not answer (round 22): it locks,
 # and suspends as the shell would - lid still shut, no other screen on, the
-# lid setting "suspend" on either source. busctl and hyprctl are stubs here:
+# power source's lid setting "suspend". busctl and hyprctl are stubs here:
 # $STUB_LID and $STUB_POWER are logind's answers, $STUB_MONITORS the names on.
 cat > "$bin/busctl" <<'EOF2'
 #!/bin/sh
@@ -329,10 +329,9 @@ lid STUB_STATES=inactive STUB_MONITORS=""
 check '! said "suspend"' 'lid fallback: no monitor list, no suspend'
 printf '{"power":{"battery":{"lidAction":"suspend"},"ac":{"lidAction":"nothing"}}}\n' > "$config/buchhwin-shell/settings.json"
 lid STUB_STATES=inactive STUB_POWER=true
-check 'said "^systemctl suspend"' "lid fallback: on the charger the one lid setting \"suspend\", a stale charger's \"nothing\" ignored"
-printf '{"power":{"battery":{"lidAction":"nothing"}}}\n' > "$config/buchhwin-shell/settings.json"
+check '! said "suspend"' "lid fallback: on the charger with the charger's lid setting \"nothing\", no suspend"
 lid STUB_STATES=inactive STUB_POWER=false
-check '! said "suspend"' "lid fallback: the lid setting \"nothing\", no suspend"
+check 'said "^systemctl suspend"' "lid fallback: on battery with the battery's \"suspend\""
 lid STUB_STATES=inactive STUB_POWER=false BUCHHWIN_NESTED_DIR="$nested" WAYLAND_DISPLAY=wayland-9
 check 'said "unit=buchhwin-shell-lock-nested" && ! said "suspend"' 'lid fallback: never suspends a nested session'
 rm -f "$config/buchhwin-shell/settings.json"
