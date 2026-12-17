@@ -429,68 +429,6 @@ function unbind(mods, key) {
     }
 }
 
-// Touchpad gestures (Hyprland 0.56+: `gesture = 3, horizontal, workspace`,
-// Lua `hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })`).
-// A slot is fingers + direction; `action: "unset"` removes whatever it holds.
-// Adding to a taken slot fails ("overshadowed"), so `gestures` removes the old
-// ones first. Removing an empty slot fails too: a legacy keyword only prints
-// that, but a Lua `hl.gesture` error stays in `hyprctl configerrors`. The Lua
-// variant therefore remembers its slots in the global `buchhwin_gestures`,
-// which a config reload resets together with the gestures themselves.
-const gestureDirections = ["swipe", "horizontal", "vertical", "left", "right", "up", "down", "pinch", "pinchin", "pinchout"]
-// Hyprland's own gesture actions, which follow the fingers.
-const gestureActions = ["workspace", "fullscreen", "float", "close", "move", "resize"]
-
-function gestureSlot(fingers, direction) {
-    const count = Number(fingers)
-    if (!Number.isInteger(count) || count < 3 || count > 5) throw new Error("invalid finger count: " + fingers)
-    if (gestureDirections.indexOf(direction) < 0) throw new Error("invalid gesture direction: " + direction)
-    return { fingers: count, direction: direction }
-}
-
-// { fingers, direction, action } for a Hyprland action, or
-// { fingers, direction, command } for a shell command run when the swipe ends.
-// With a `shortcut` as well (`buchhwin:gestures.run.overview`), the Lua
-// variant sends that global shortcut instead of running the command; the
-// legacy keyword keeps the command.
-function gestureEntry(entry) {
-    const slot = gestureSlot(entry.fingers, entry.direction)
-    if (entry.command !== undefined) {
-        const text = String(entry.command).trim()
-        // Commas would split the dispatcher arguments of the legacy keyword.
-        if (/,/.test(text)) throw new Error("invalid gesture command")
-        const shortcut = entry.shortcut ? String(entry.shortcut) : ""
-        if (shortcut.length && !/^[A-Za-z0-9_-]+:[A-Za-z0-9_.-]+$/.test(shortcut)) throw new Error("invalid gesture shortcut")
-        return {
-            legacy: "keyword gesture " + slot.fingers + ", " + slot.direction + ", dispatcher, exec, " + legacyExec(text),
-            lua: "hl.gesture({ fingers = " + slot.fingers + ", direction = " + luaString(slot.direction)
-                + ", action = function() "
-                + (shortcut.length ? "hl.dispatch(hl.dsp.global(" + luaString(shortcut) + "))" : "hl.exec_cmd(" + luaString(text) + ")")
-                + " end })"
-        }
-    }
-    if (gestureActions.indexOf(entry.action) < 0) throw new Error("invalid gesture action: " + entry.action)
-    return {
-        legacy: "keyword gesture " + slot.fingers + ", " + slot.direction + ", " + entry.action,
-        lua: "hl.gesture({ fingers = " + slot.fingers + ", direction = " + luaString(slot.direction) + ", action = " + luaString(entry.action) + " })"
-    }
-}
-
-// Replace the managed gestures: `list` holds the wanted entries, `slots` every
-// slot the caller manages (legacy removes them all; errors for empty ones are
-// harmless there).
-function gestures(list, slots) {
-    const entries = (list || []).map(entry => Object.assign(gestureSlot(entry.fingers, entry.direction), { built: gestureEntry(entry) }))
-    const managed = (slots || []).map(slot => gestureSlot(slot.fingers, slot.direction))
-    const legacy = managed.map(slot => "keyword gesture " + slot.fingers + ", " + slot.direction + ", unset")
-        .concat(entries.map(entry => entry.built.legacy))
-    const lua = [
-        "for _, slot in ipairs(buchhwin_gestures or {}) do hl.gesture({ fingers = slot[1], direction = slot[2], action = \"unset\" }) end",
-        "buchhwin_gestures = {}"
-    ].concat(entries.map(entry => entry.built.lua + "\ntable.insert(buchhwin_gestures, { " + entry.fingers + ", " + luaString(entry.direction) + " })"))
-    return { legacy: legacy.join(" ; "), legacyEmpty: [], lua: lua.join("\n") }
-}
-
 // Join several { legacy, lua } config commands (keyword/eval kinds).
 function combine(list) {
     return {

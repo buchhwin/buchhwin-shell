@@ -14,12 +14,13 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 59, "34 shell actions, 2 x 9 workspace keys and 7 swipes")
+        T.eq(S.names().length, 55, "34 shell actions, 3 swipes and 2 x 9 workspace keys")
         // The start menu went with the taskbar (16.12.): no key, no IPC.
         T.ok(S.names().every(name => name.indexOf("startMenu.") !== 0), "no start menu action")
         T.ok(S.names().indexOf("brightness.up") >= 0 && S.names().indexOf("brightness.down") >= 0, "the brightness keys")
         T.ok(["audio.up", "audio.down", "audio.mute", "audio.micMute"].every(name => S.names().indexOf(name) >= 0), "the volume keys")
-        T.ok(S.names().indexOf("gestures.run.closePanel") >= 0, "the swipes")
+        T.ok(["gestures.overview", "gestures.launcher", "gestures.closePanel"].every(name => S.names().indexOf(name) >= 0
+                 && S.runsOn(name, true) && S.runsOn(name, false)), "the swipes, on either event")
         T.ok(S.names().indexOf("power.lidClosed") < 0, "the lid switches stay on exec")
         T.eq(S.names().filter((name, i, all) => all.indexOf(name) !== i), [], "no name twice")
         T.eq([S.runsOn("audio.talk", true), S.runsOn("audio.talk", false), S.holds("audio.talk"), S.holds("audio.micMute")],

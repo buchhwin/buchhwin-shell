@@ -7,11 +7,6 @@ import qs.shell.components
 ColumnLayout {
     spacing: Metrics.pageGap
 
-    // A touchpad may have been connected since the page was last on screen.
-    PageActivity {
-        onOpened: GestureService.refreshDevices()
-    }
-
     SettingsSection {
         Layout.fillWidth: true
         title: "Keyboard"
@@ -148,49 +143,6 @@ ColumnLayout {
             labelFills: true
             label: "Disable while typing"
             ShellToggle { checked: SettingsService.value("input.disableWhileTyping"); onToggled: value => SettingsService.set("input.disableWhileTyping", value) }
-        }
-    }
-
-    SettingsSection {
-        id: gestureSection
-        Layout.fillWidth: true
-        visible: GestureService.touchpadShown
-        title: "Touchpad gestures"
-        hint: "Swipe with three or four fingers. Switching workspaces follows your fingers; panels open when the swipe ends."
-        readonly property bool gesturesOn: SettingsService.value("gestures.enabled")
-
-        keywords: "use gestures three four fingers 3 4 left right up down pinch in out swipe switch workspace overview launcher dashboard control center notifications clipboard history close the open panel fullscreen float close window nothing gesten wischen"
-        lazyBody: ColumnLayout {
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "Use gestures"
-                ShellToggle { checked: gestureSection.gesturesOn; onToggled: value => SettingsService.set("gestures.enabled", value) }
-            }
-
-            Repeater {
-                model: gestureSection.gesturesOn ? GestureService.slots : []
-                SettingRow {
-                    id: slotRow
-                    required property var modelData
-                    Layout.fillWidth: true
-                    label: modelData.label
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        visible: slotRow.modelData.horizontal === true
-                        current: SettingsService.value("gestures." + slotRow.modelData.key)
-                        options: GestureService.horizontalActions
-                        onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
-                    }
-                    ShellSelect {
-                        Layout.fillWidth: true
-                        visible: slotRow.modelData.horizontal !== true
-                        current: SettingsService.value("gestures." + slotRow.modelData.key)
-                        options: GestureService.actions
-                        onSelected: value => SettingsService.set("gestures." + slotRow.modelData.key, value)
-                    }
-                }
-            }
         }
     }
 }

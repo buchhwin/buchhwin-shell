@@ -47,7 +47,7 @@ Singleton {
         resizeExact: Commands.resizeExact, moveExact: Commands.moveExact,
         submap: Commands.submap,
         closeWindow: Commands.closeWindow, dpms: Commands.dpms, exit: Commands.exit,
-        bindExec: Commands.bindExec, unbind: Commands.unbind, gestures: Commands.gestures
+        bindExec: Commands.bindExec, unbind: Commands.unbind
     })
 
     function run(kind, command) {

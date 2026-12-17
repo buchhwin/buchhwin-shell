@@ -219,6 +219,13 @@ hl.config({
     -- so a window taken by its top edge jumped down and the drop landed in
     -- another slot than the one aimed at (round 20).
     binds = { drag_center_window = false },
+    -- The workspaces follow the fingers, and a swipe past the last one makes
+    -- no new one.
+    gestures = {
+        workspace_swipe_invert = true,
+        workspace_swipe_create_new = false,
+        workspace_swipe_direction_lock = true,
+    },
     input = {
         kb_layout = keyboard.layout,
         kb_variant = keyboard.variant,
@@ -449,6 +456,14 @@ hl.bind(keyFor("SUPER + SHIFT + Next"), shellOr("workspaces moveNext", hl.dsp.wi
 hl.bind(keyFor("SUPER + SHIFT + Prior"), shellOr("workspaces movePrevious", hl.dsp.window.move({ workspace = "m-1" })), { description = "Move window to the previous workspace" })
 hl.bind(keyFor("SUPER + mouse_down"), shellOr("workspaces scroll down", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
 hl.bind(keyFor("SUPER + mouse_up"), shellOr("workspaces scroll up", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
+
+-- Touchpad gestures: three fingers sideways switch the workspace and follow
+-- the fingers, three up open the overview, three down close the open panel,
+-- four pinched in open the launcher. Panels open when the swipe ends.
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(shell("gestures overview")) end })
+hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(shell("gestures closePanel")) end })
+hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(shell("gestures launcher")) end })
 
 -- Screen zoom around the pointer, Hyprland's cursor.zoom_factor, in the
 -- shell's steps with the OSD (services/hypr/ScreenEffectsLogic.js): Super and

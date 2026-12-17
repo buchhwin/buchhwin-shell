@@ -281,18 +281,6 @@ Singleton {
             // HyprlandService). Off: Super+Esc hands them over by hand.
             "passthroughCitrix": false
         },
-        // Touchpad gestures (GestureService, services/input/GestureLogic.js).
-        "gestures": {
-            "enabled": true,
-            "threeHorizontal": "workspace",
-            "threeUp": "overview",
-            "threeDown": "closePanel",
-            "fourHorizontal": "none",
-            "fourUp": "none",
-            "fourDown": "none",
-            "pinchIn": "launcher",
-            "pinchOut": "none"
-        },
         "power": {
             "lockBeforeSleep": true,
             "lowBatteryWarning": true,
@@ -408,14 +396,6 @@ Singleton {
         "power.stayAwakeLimit": ["1h", "unplug", "manual"],
         "power.lowBatteryLevel": [10, 15, 20, 25],
         "updates.checkHours": [0, 6, 12, 24],
-        "gestures.threeHorizontal": ["workspace", "none"],
-        "gestures.fourHorizontal": ["workspace", "none"],
-        "gestures.threeUp": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.threeDown": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.fourUp": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.fourDown": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.pinchIn": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
-        "gestures.pinchOut": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],
         "appearance.fontScale": [0.9, 1, 1.1, 1.25],
         "launcher.searchEngine": ["duckduckgo", "google", "startpage", "wikipedia"]
     })

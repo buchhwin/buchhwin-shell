@@ -49,14 +49,14 @@ ShellRoot {
     // a singleton is made when something names it, and this list names them.
     // The notification server; the look sent to Hyprland; idle handling and
     // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the wallpaper's accent; the custom shortcuts and the
-    // touchpad gestures; the update check; the weather place by IP; the
+    // history; the wallpaper's accent; the custom shortcuts; the update
+    // check; the weather place by IP; the
     // terminal prompt's copy in the accent.
     // Every other service waits for the panel or the key that asks for it
     // (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
                                   InputService, ClipboardService, AdaptiveService,
-                                  ShortcutService, GestureService, UpdatesService, SessionService,
+                                  ShortcutService, UpdatesService,
                                   LocationService, PromptService]
     WallpaperLayer {}
     ScreenCorners {}
@@ -552,19 +552,14 @@ ShellRoot {
         function get(): string { return DockService.describe() }
     }
 
+    // The touchpad's swipes (hypr/hyprland.lua): the overview, the launcher,
+    // and the open panel closed.
     IpcHandler {
         id: gesturesIpc
         target: "gestures"
-        // Called by touchpad gestures: overview, launcher, dashboard,
-        // controlCenter, notifications, clipboard (toggle) or closePanel -
-        // over IPC in the conf dialect, as the global shortcut
-        // `buchhwin:gestures.run.<name>` in the Lua one.
-        function run(name: string): bool { return GestureService.run(name) }
-        function refresh(): void { GestureService.refreshDevices() }
-        // Show Settings > Input > Touchpad gestures without a touchpad.
-        function preview(): void { GestureService.preview = true }
-        function stopPreview(): void { GestureService.preview = false }
-        function get(): string { return GestureService.describe() }
+        function overview(): void { PanelService.toggle("overview") }
+        function launcher(): void { PanelService.toggle("launcher") }
+        function closePanel(): void { PanelService.close() }
     }
 
     IpcHandler {
@@ -1016,8 +1011,8 @@ ShellRoot {
     // Each `shell("…")` bind in hypr/hyprland.lua is a Hyprland global
     // shortcut that lands here and runs the IPC function of the same name
     // (services/shortcuts/ShellShortcuts.js): the same action, without the
-    // two processes a key press used to start. Touchpad swipes that open a
-    // panel send one too (GestureLogic, `gestures run <name>`).
+    // two processes a key press used to start. The touchpad's swipes send
+    // one too (ShellShortcuts.SWIPES).
     readonly property var shortcutTargets: ({
         shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,

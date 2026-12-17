@@ -14,6 +14,8 @@ var REMOVED = [
                "appearance.digits",
                // The shell's own icon theme: it follows KDE's.
                "appearance.iconTheme",
+               // The touchpad's gestures are fixed in hypr/hyprland.lua.
+               "gestures",
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
                // The external monitors' brightness over DDC/CI.
