@@ -188,7 +188,7 @@ ShellPanel {
 
         // With the history off, "Nothing copied yet" promised that copying
         // would fill it; the panel says what is the matter instead and leads
-        // to the switch (Settings > Desktop extras). Two states rather than
+        // to the switch (Settings > Desktop). Two states rather than
         // one with a hidden button: a hidden action still takes its row.
         readonly property bool historyOff: ClipboardService.entries.length === 0 && !ClipboardService.loading
             && !search.text.length && !ClipboardService.enabled

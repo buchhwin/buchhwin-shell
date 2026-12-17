@@ -9,7 +9,7 @@ import "../../services/display/DisplayLogic.js" as D
 // the row the keyboard is on - when the list changes: a Repeater over the
 // list itself built every row again, and the focus went with the row.
 // Loaded for real, offscreen, one after the other: Displays (a key step on
-// Scale), Default apps (a new list after a read), Bar & notch (its Notch
+// Scale), Default apps (a new list after a read), Desktop (its Notch
 // section's Panels open row stores where panels open and shows it).
 ShellRoot {
     id: root
@@ -31,7 +31,7 @@ ShellRoot {
         visible: true
         Component { id: displaysPage; DisplaysPage {} }
         Component { id: defaultAppsPage; DefaultAppsPage {} }
-        Component { id: barPage; BarPage {} }
+        Component { id: desktopPage; DesktopPage {} }
         Loader { id: loader; width: 860; active: false }
     }
 
@@ -117,12 +117,12 @@ ShellRoot {
             T.eq([after[1].category.current, after[1].category.source], ["b.desktop", "session"], "and the changed row reads its new values")
             T.ok(select !== null && after.length === 2 && root.walk(after[1], item => item === select, []).length === 1 && focused(select),
                  "the select stays in its row and keeps the keyboard")
-            root.load(barPage)
+            root.load(desktopPage)
             barWait.start()
         }
     }
 
-    // Bar & notch: its Notch section's Panels open row.
+    // Desktop: its Notch section's Panels open row.
     Timer {
         id: barWait; interval: 50; repeat: true
         onTriggered: {

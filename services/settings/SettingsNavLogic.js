@@ -12,9 +12,8 @@ const PAGES = [
     { id: "theme", subtitle: "Dark or light, the accent, the fonts and the animations", title: "Theme", icon: "󰉼", keywords: "blur windows behind transparent durchsichtig small headings überschriften ink tinte theme look light dark mode accent color colour from wallpaper font fonts interface monospace text size animations animation style balanced snappy bouncy smooth preset presets windows workspaces pop in slide grow fade motion thema aussehen hell dunkel dunkelmodus hellmodus akzent farbe schrift schriftart textgröße schriftgröße größe animationen stil federnd fenster arbeitsflächen bewegung panel panels shell background opacity transparency blur corners border borders width gaps screen edge round dim behind effects cursor mouse theme size darstellung transparenz unschärfe ecken rahmen rahmenbreite abstand bildschirmrand abdunkeln effekte mauszeiger color colour filter filters grayscale greyscale colorblind color-blind protanopia deuteranopia tritanopia inverted red-green blue-yellow farbfilter graustufen farbenblind rot-grün invertiert" },
     { id: "wallpaper", subtitle: "Choose a wallpaper or set up a slideshow", title: "Wallpaper", icon: "󰸉", keywords: "wallpaper slideshow folder background hintergrundbild diashow ordner current images interval favorites favourites aktuell bilder intervall favoriten" },
     { id: "lockScreen", subtitle: "The lock screen, fingerprint and security key unlock", title: "Lock screen", icon: "󰍁", keywords: "like shell security key yubikey fido fido2 u2f pam_u2f pin token hardware key sicherheitsschlüssel schlüssel lock screen password blur power buttons fingerprint fprintd reader enroll sperrbildschirm sperren passwort fingerabdruck corners ecken polkit admin administrator dialogs prompts sudo pam passwortdialog" }, // Icons.lock
-    { id: "desktop", icon: "󱂵", subtitle: "Clock, the screen corner, messages on screen and the clipboard", title: "Desktop extras", keywords: "screen corner hot corner bottom right rest control center one column ecke bildschirmecke unten rechts kontrollzentrum clock hints indicators osd volume brightness clipboard history uhr hinweise anzeige zwischenablage time format 12 hours 24 notify connected save microphone zeitformat uhrzeit benachrichtigen verbunden speichern messages meldungen formats locale formate sprache event events upcoming termin termine" },
+    { id: "desktop", icon: "󱂵", subtitle: "The notch, the clock, the screen corner, messages on screen and the clipboard", title: "Desktop", keywords: "bar notch panel top leiste oben kerbe panels open out of below reserve space windows exclusive platz reservieren screen corner hot corner bottom right rest control center one column ecke bildschirmecke unten rechts kontrollzentrum clock hints indicators osd volume brightness clipboard history uhr hinweise anzeige zwischenablage time format 12 hours 24 notify connected save microphone zeitformat uhrzeit benachrichtigen verbunden speichern messages meldungen formats locale formate sprache event events upcoming termin termine" },
     { id: "dock", subtitle: "Pinned and running apps at the edge of the screen", title: "Dock", icon: "\u{f1888}", keywords: "dock pinned pins running apps favorites favourites autohide auto-hide intellihide hide edge angeheftet laufende programme ausblenden rand behavior visibility verhalten sichtbarkeit" }, // Icons.dock
-    { id: "bar", subtitle: "The notch and the bar it grows into", title: "Bar & notch", icon: "󰘔", keywords: "bar notch panel top leiste oben kerbe panels open out of below reserve space windows exclusive platz reservieren" },
     { id: "notifications", subtitle: "Popups and Do Not Disturb", title: "Notifications", icon: "󰂚", keywords: "dnd do not disturb popup popups benachrichtigungen nicht stören duration ends mute automatically fullscreen gaming games steam gamescope dauer stumm stummschalten vollbild spiele automatisch focused fokussiert sharing share shared screen screencast presenting call teilen bildschirm präsentieren anruf muted exceptions ausnahmen reply antworten timers timer ring runs alarm sound clock wecker klingeln ton" },
     { id: "launcher", subtitle: "Web and file search, results and conversions", title: "Launcher", icon: "󰍉", keywords: "launcher search web engine duckduckgo google startpage wikipedia url address files plocate suche suchmaschine web adresse dateien starter results lists windows window switch recent folders conversions conversion convert units unit currency currencies exchange rates fetch qalc run command terminal ergebnisse fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse befehl ausführen" }, // Icons.search
     { id: "shortcuts", subtitle: "Key combinations for the shell, windows and your own apps and commands", title: "Shortcuts", icon: "󰥻", keywords: "shortcuts keyboard shortcuts hotkeys keybindings key bindings keys custom command super tastenkürzel tastenkombination kurzbefehle tastatur action touchpad gestures aktion gesten passthrough citrix remote desktop vm windows key full screen durchreichen fernzugriff vollbild itself" },
@@ -41,7 +40,7 @@ const PAGES = [
 // out as on the pages, since a library cannot import the theme.
 const CATEGORIES = [
     { id: "appearance", title: "Appearance", icon: "\u{f027c}", pages: ["theme", "wallpaper"] }, // the Theme page's
-    { id: "desktop", title: "Desktop", icon: "\u{f10b5}", pages: ["bar", "dock", "launcher", "desktop"] }, // Desktop extras'
+    { id: "desktop", title: "Desktop", icon: "\u{f10b5}", pages: ["desktop", "dock", "launcher"] }, // its Desktop page's
     { id: "notifications", title: "Notifications", icon: "\u{f009a}", pages: ["notifications", "calendar"] }, // its page's
     { id: "connections", title: "Connections", icon: "\u{f0928}", pages: ["network", "bluetooth"] }, // Network's
     { id: "devices", title: "Devices", icon: "\u{f07c0}", pages: ["displays", "audio", "input"] }, // Icons.computer
@@ -54,13 +53,13 @@ const CATEGORIES = [
 // other section with much in it is a title to open; a page not named here
 // opens on its first.
 const OPEN_SECTIONS = {
-    theme: ["Theme", "Panels"], audio: ["Output", "Input"], bar: ["Notch"],
+    theme: ["Theme", "Panels"], audio: ["Output", "Input"],
     bluetooth: ["Bluetooth", "My devices", "Nearby devices"], network: ["Wi-Fi", "VPN"],
     displays: ["Arrangement", "Display"], dock: ["Behavior"],
     input: ["Keyboard", "Mouse and pointer", "Touchpad"], notifications: ["Do Not Disturb", "Popups"],
     power: ["Battery", "Power profile", "Sleep"],
     wallpaper: ["Current wallpaper", "Images"], updates: ["Software updates"], launcher: ["Search results"],
-    lockScreen: ["Lock screen"], calendar: ["Source"], desktop: ["Clock"],
+    lockScreen: ["Lock screen"], calendar: ["Source"], desktop: ["Notch", "Clock"],
     shortcuts: ["Custom shortcuts", "All shortcuts"],
     about: ["buchhwin-shell", "Health"]
 }

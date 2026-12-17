@@ -25,14 +25,13 @@ ShellRoot {
     // wallpaper 848, notifications 270, power 677, dock 690, desktop 332 -
     // their budgets came down with them.
     readonly property var budgets: ({
-        theme: 860, bar: 1480, lockScreen: 310, input: 385, wallpaper: 1020,
+        theme: 860, lockScreen: 310, input: 385, wallpaper: 1020,
         notifications: 325, power: 815, launcher: 480, dock: 830, desktop: 400
     })
     property var pages: Object.keys(budgets)
     property int at: 0
 
     Component { id: page_theme; ThemePage {} }
-    Component { id: page_bar; BarPage {} }
     Component { id: page_lockScreen; LockScreenPage {} }
     Component { id: page_input; InputPage {} }
     Component { id: page_wallpaper; WallpaperPage {} }
@@ -41,7 +40,7 @@ ShellRoot {
     Component { id: page_launcher; LauncherPage {} }
     Component { id: page_dock; DockPage {} }
     Component { id: page_desktop; DesktopPage {} }
-    readonly property var components: ({ theme: page_theme, bar: page_bar, lockScreen: page_lockScreen, input: page_input, wallpaper: page_wallpaper, notifications: page_notifications, power: page_power, launcher: page_launcher, dock: page_dock, desktop: page_desktop })
+    readonly property var components: ({ theme: page_theme, lockScreen: page_lockScreen, input: page_input, wallpaper: page_wallpaper, notifications: page_notifications, power: page_power, launcher: page_launcher, dock: page_dock, desktop: page_desktop })
 
     FloatingWindow {
         implicitWidth: 1000

@@ -359,8 +359,6 @@ Singleton {
     readonly property int barGroupGap: spaceSm
     readonly property int barSeparatorWidth: 1
     readonly property int barSeparatorHeight: 14
-    // Bar sketch in Settings > Bar & notch.
-    readonly property int barPreviewHeight: 96
     // One arrow-key press on the display arrangement, in logical pixels, and
     // the same number as the snap threshold for it: an edge closer than one
     // press catches the monitor instead of letting it stop short.

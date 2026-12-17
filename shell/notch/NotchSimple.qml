@@ -179,8 +179,8 @@ Item {
                 color: Colors.notchFieldBorder
             }
 
-            // The workspaces of this screen, as the strip draws them (the
-            // style is Settings > Bar & notch's): a click goes there.
+            // The workspaces of this screen, as the strip draws them: a
+            // click goes there.
             Loader {
                 id: spaces
                 Layout.alignment: root.vertical ? Qt.AlignLeft : Qt.AlignRight
