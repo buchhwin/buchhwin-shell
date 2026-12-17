@@ -19,8 +19,8 @@ const PAGES = [
     { id: "launcher", subtitle: "Web and file search, results and conversions", title: "Launcher", icon: "󰍉", keywords: "launcher search web engine duckduckgo google startpage wikipedia url address files plocate suche suchmaschine web adresse dateien starter results lists windows window switch recent folders conversions conversion convert units unit currency currencies exchange rates fetch qalc run command terminal ergebnisse fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse befehl ausführen" }, // Icons.search
     { id: "shortcuts", subtitle: "Key combinations for the shell, windows and your own apps and commands", title: "Shortcuts", icon: "󰥻", keywords: "shortcuts keyboard shortcuts hotkeys keybindings key bindings keys custom command super tastenkürzel tastenkombination kurzbefehle tastatur action touchpad gestures aktion gesten passthrough citrix remote desktop vm windows key full screen durchreichen fernzugriff vollbild itself" },
     { id: "calendar", subtitle: "Events from the KDE calendars next to the clock, and the weather's place", title: "Calendar & weather", icon: "󰸗", keywords: "events google akonadi merkuro dashboard kalender termine source quelle join meeting meetings teams zoom webex besprechung beitreten weather display place city location temperature open-meteo dashboard wetter ort stadt standort temperatur detect unit units fahrenheit celsius refresh erkennen einheit aktualisieren calendar akonadi kde pim kalender" },
-    { id: "network", subtitle: "Wi-Fi, hotspot and VPN connections", title: "Network", icon: "󰤨", keywords: "wi-fi wifi vpn netzwerk wlan ethernet cable lan ip address active details status wireguard kabel ip-adresse aktiv" },
-    { id: "bluetooth", subtitle: "Pair and manage Bluetooth devices", title: "Bluetooth", icon: "󰂯", keywords: "devices pair geräte koppeln nearby visible discoverable sichtbar nähe headphones headset mouse keyboard kopfhörer maus tastatur" },
+    { id: "network", subtitle: "Wi-Fi and VPN connections", title: "Network", icon: "󰤨", keywords: "wi-fi wifi vpn netzwerk wlan ethernet cable lan ip address wireguard kabel ip-adresse" },
+    { id: "bluetooth", subtitle: "Pair and manage Bluetooth devices", title: "Bluetooth", icon: "󰂯", keywords: "devices pair geräte koppeln nearby visible discoverable sichtbar nähe battery headphones headset mouse keyboard akku kopfhörer maus tastatur" },
     { id: "displays", subtitle: "Arrangement, resolution, refresh rate and scaling", title: "Displays", icon: "󰍹", keywords: "display monitor resolution hz scaling monitore auflösung skalierung enabled scale orientation rotation rotate portrait adaptive sync vrr freesync position x11 xwayland sharp applications aktiviert drehung ausrichtung hochformat bildwiederholrate scharf anwendungen mirror mirroring duplicate projector beamer spiegeln duplizieren fullscreen direct scanout vollbild" }, // Icons.monitor
     { id: "audio", subtitle: "Output, input and the volume of each app", title: "Audio", icon: "󰕾", keywords: "sound volume microphone ton lautstärke mikrofon applications apps channels details pipewire name anwendungen kanäle mute push talk hold stummschalten sprechen halten" },
     { id: "input", subtitle: "Keyboard, touchpad, mouse and touchpad gestures", title: "Input", icon: "󰌌", keywords: "keyboard layout touchpad mouse pointer scrolling repeat rate gestures swipe pinch eingabe tastatur maus zeiger scrollen wiederholrate gesten wischen speed sensitivity variant delay natural tap click disable typing geschwindigkeit empfindlichkeit variante verzögerung natürliches antippen klicken deaktivieren" },
@@ -75,8 +75,8 @@ function pageById(id, pages) {
 
 // A page matches when every word of the query appears in its title,
 // subtitle, keywords or its category's title (case-insensitive). An empty
-// query matches everything. The subtitle counts as well: Network's says
-// "hotspot" and Displays' "refresh rate", and neither found its page. The
+// query matches everything. The subtitle counts as well: Displays' says
+// "refresh rate", and it did not find its page. The
 // search never sees a page itself, so the keywords carry the words of its
 // sections and rows (tests/python/settings_nav_test.py fails on one they
 // miss).

@@ -5,7 +5,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Settings > Network: Wi-Fi networks, hotspot, VPN and connection details.
+// Settings > Network: Wi-Fi networks and VPN.
 // Dialogs opened here return to this page.
 ColumnLayout {
     id: root
@@ -139,25 +139,6 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Hotspot"
-        hint: "Shares this computer's internet connection over Wi-Fi. Wi-Fi disconnects from its network while the hotspot is on."
-
-        RowLayout {
-            ShellIcon { glyph: "󰀂"; size: Metrics.iconMd; color: NetworkService.hotspotActive ? Colors.accentForeground : Colors.mutedText }
-            ShellText { Layout.fillWidth: true; text: NetworkService.hotspotActive ? "Hotspot is on" : "Hotspot is off" }
-            ShellButton {
-                text: NetworkService.hotspotActive ? "Stop hotspot" : "Start hotspot …"
-                compact: true
-                variant: NetworkService.hotspotActive ? "accent" : "surface"
-                enabledState: NetworkService.wifiAvailable && NetworkService.helperState.length === 0
-                onClicked: NetworkService.hotspotActive ? NetworkService.stopHotspot()
-                    : PanelService.openOver("wifiPassword", { hotspot: true }, root.back)
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
         title: "VPN"
         hint: "NetworkManager's VPN connections, so Plasma lists the same ones. WireGuard tunnels can be added here."
 
@@ -256,35 +237,6 @@ ColumnLayout {
                 text: "Edit VPN and connections"
                 compact: true
                 onClicked: NetworkService.openSystemDialog()
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Details"
-
-        keywords: "status wi-fi wifi network ethernet cable lan ip address active vpn kabel ip-adresse aktiv"
-        lazyBody: ColumnLayout {
-            SettingRow {
-                label: "Status"
-                ShellText { Layout.fillWidth: true; text: NetworkService.summary; muted: true }
-            }
-            SettingRow {
-                label: "Wi-Fi network"
-                ShellText { Layout.fillWidth: true; text: NetworkService.current ? NetworkService.current.name : "–"; muted: true }
-            }
-            SettingRow {
-                label: "Ethernet"
-                ShellText { Layout.fillWidth: true; text: NetworkService.wiredConnected ? "Connected" : "Not connected"; muted: true }
-            }
-            SettingRow {
-                label: "IP address"
-                ShellText { Layout.fillWidth: true; text: NetworkService.address.length ? NetworkService.address : "–"; muted: true }
-            }
-            SettingRow {
-                label: "Active VPN"
-                ShellText { Layout.fillWidth: true; text: NetworkService.activeVpns.length ? NetworkService.activeVpns.map(item => item.name).join(", ") : "–"; muted: true }
             }
         }
     }

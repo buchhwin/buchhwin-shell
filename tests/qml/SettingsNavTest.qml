@@ -61,7 +61,7 @@ ShellRoot {
         T.eq(N.matchingPages(null, "x"), [], "no category, no pages")
         // Words of the pages' own sections and rows, and of their subtitles
         // (the search used to read only titles and keywords).
-        const found = [["refresh rate", "displays"], ["idle", "power"], ["hotspot", "network"], ["vrr", "displays"],
+        const found = [["refresh rate", "displays"], ["idle", "power"], ["vrr", "displays"],
                        ["natural scrolling", "input"],
                        ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"], ["dot matrix", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
@@ -71,7 +71,7 @@ ShellRoot {
         const pagesFound = query => [].concat(...N.CATEGORIES.map(category => N.matchingPages(category, query)))
         T.eq(found.filter(entry => pagesFound(entry[0]).indexOf(entry[1]) < 0).map(entry => entry[0]), [],
              "each control's own words find its page")
-        T.eq(pagesFound("hotspot"), ["network"], "a subtitle word finds its page and no other")
+        T.eq(pagesFound("refresh rate"), ["displays"], "a subtitle word finds its page and no other")
         T.eq(pagesFound("sddm"), [], "the login screen's section is gone (round 26)")
         T.eq(pagesFound("wetter"), ["calendar"], "and the weather on the calendar's")
         T.eq(pagesFound("laufende programme"), ["dock"], "German finds the dock")

@@ -110,14 +110,6 @@ ColumnLayout {
         visible: root.wifiUsable
         spacing: Metrics.spaceSm
         ShellButton { focusOnTab: false; icon: "󰤨"; text: "Hidden network"; compact: true; onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, { page: "network" }) }
-        Item { Layout.fillWidth: true }
-        ShellButton {
-            focusOnTab: false
-            icon: "󰀂"; compact: true
-            text: NetworkService.hotspotActive ? "Stop hotspot" : "Hotspot"
-            variant: NetworkService.hotspotActive ? "accent" : "surface"
-            onClicked: NetworkService.hotspotActive ? NetworkService.stopHotspot() : PanelService.openOver("wifiPassword", { hotspot: true }, { page: "network" })
-        }
     }
 
     // The tunnels in a titled card like the networks above them, and the

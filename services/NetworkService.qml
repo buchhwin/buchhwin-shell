@@ -121,16 +121,12 @@ Singleton {
         : wiredConnected && !current ? Icons.monitor
         : wifiIcon
 
-    // ---- secured networks and hotspot (scripts/network-helper.py) -----------
+    // ---- secured networks (scripts/network-helper.py) -------------------------
     // Secrets go to the helper on stdin, never as process arguments.
-    property string helperState: ""        // "", "connecting", "hotspot"
+    property string helperState: ""        // "", "connecting"
     property string helperError: ""
     property string pendingSsid: ""
     property string pendingSecret: ""
-    // Whether network-helper.py's hotspot connection is up, from nmcli's list
-    // (ScanLogic.parseConnections) - set at once by a start or stop here,
-    // and corrected by the refresh that follows it.
-    property bool hotspotActive: false
 
     function isOpen(network) { return network !== null && network.security === WifiSecurityType.Open }
     function isEnterprise(network) {
@@ -170,28 +166,6 @@ Singleton {
         return true
     }
 
-    function startHotspot(ssid, secret) {
-        if (helperProc.running) return false
-        helperError = ""
-        helperState = "hotspot"
-        pendingSecret = secret
-        helperProc.command = [Paths.script("network-helper.py"), "hotspot-start", "--ssid=" + ssid]
-        helperProc.running = true
-        return true
-    }
-
-    // It used to be fired off detached and the hotspot marked as gone the same
-    // instant, whatever the helper did with it: a failure read as a success and
-    // the state only came back at the next refresh.
-    function stopHotspot() {
-        if (helperProc.running) return false
-        helperError = ""
-        helperState = "hotspot-stop"
-        helperProc.command = [Paths.script("network-helper.py"), "hotspot-stop"]
-        helperProc.running = true
-        return true
-    }
-
     Process {
         id: helperProc
         stderr: ErrorLog { label: "NetworkService.helperProc" }
@@ -205,12 +179,9 @@ Singleton {
             onStreamFinished: {
                 let answer = null
                 try { answer = JSON.parse(text.trim().split("\n").pop() || "{}") } catch (error) { answer = null }
-                const state = root.helperState
                 root.helperState = ""
                 if (answer && answer.ok) {
                     root.helperError = ""
-                    if (state === "hotspot") root.hotspotActive = true
-                    if (state === "hotspot-stop") root.hotspotActive = false
                     if (PanelService.isOpen("wifiPassword")) PanelService.close("wifiPassword")
                 } else {
                     root.helperError = answer && answer.error === "enterprise" ? answer.message
@@ -231,9 +202,6 @@ Singleton {
     // (read at once then) rather than run on every NetworkManager event of an
     // idle session.
     property bool viewOpen: false
-    // The connection network-helper.py starts (HOTSPOT_ID); its being active
-    // in nmcli's list is `hotspotActive`.
-    readonly property string hotspotName: "buchhwin-hotspot"
     // How many views are open (ScanLogic.scanViewers): the scan and
     // `viewOpen` stay on until the last one has gone.
     property int scanViewers: 0
@@ -551,12 +519,11 @@ Singleton {
         command: ["nmcli", "-t", "-f", "NAME,UUID,TYPE,DEVICE,ACTIVE", "connection", "show"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const parsed = ScanLogic.parseConnections(text, root.hotspotName)
+                const parsed = ScanLogic.parseConnections(text)
                 // Only a list that changed is handed on: a new array every
                 // run rebuilt everything bound to the VPNs for nothing.
                 if (JSON.stringify(parsed.connections) !== JSON.stringify(root.connections))
                     root.connections = parsed.connections
-                root.hotspotActive = parsed.hotspot
                 root.wiredConnected = parsed.wired
                 root.connectionsRead = true
                 // The address only for a view that shows it; the device is

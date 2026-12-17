@@ -40,21 +40,14 @@ ShellRoot {
             "Wired connection 1:dddd:802-3-ethernet::no",
             ""
         ].join("\n")
-        const parsed = S.parseConnections(list, "buchhwin-hotspot")
+        const parsed = S.parseConnections(list)
         T.eq(parsed.connections.map(item => item.type), ["wifi", "loopback", "wireguard", "ethernet"], "short types")
         T.eq(parsed.connections[0], { name: "Fam. Example", uuid: "aaaa", type: "wifi", device: "wlp2s0", active: true },
              "a connection's fields")
-        T.eq([parsed.wired, parsed.device, parsed.hotspot], [false, "wlp2s0", false], "Wi-Fi in use, no cable, no hotspot")
-        const wired = S.parseConnections("Wired connection 1:dddd:802-3-ethernet:enp1s0:yes\nFam. Example:aaaa:802-11-wireless:wlp2s0:yes",
-                                         "buchhwin-hotspot")
+        T.eq([parsed.wired, parsed.device], [false, "wlp2s0"], "Wi-Fi in use, no cable")
+        const wired = S.parseConnections("Wired connection 1:dddd:802-3-ethernet:enp1s0:yes\nFam. Example:aaaa:802-11-wireless:wlp2s0:yes")
         T.eq([wired.wired, wired.device], [true, "enp1s0"], "a cable: wired, and its device is the one asked for its address")
-        // The hotspot's state comes from the same list (network-helper.py's
-        // hotspot-status asks the same question over D-Bus).
-        T.eq(S.parseConnections("buchhwin-hotspot:eeee:802-11-wireless:wlp2s0:yes", "buchhwin-hotspot").hotspot, true,
-             "the hotspot active in the list")
-        T.eq(S.parseConnections("buchhwin-hotspot:eeee:802-11-wireless::no", "buchhwin-hotspot").hotspot, false,
-             "listed but not active is off")
-        T.eq(S.parseConnections("", "buchhwin-hotspot"), { connections: [], wired: false, device: "", hotspot: false },
+        T.eq(S.parseConnections(""), { connections: [], wired: false, device: "" },
              "nothing listed")
 
         // ---- nmcli monitor --------------------------------------------------

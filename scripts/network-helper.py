@@ -6,9 +6,6 @@ arguments. Every command prints exactly one JSON object on stdout.
 
   network-helper.py check
   network-helper.py connect --ssid SSID [--hidden] [--dry-run]   < password
-  network-helper.py hotspot-start --ssid SSID [--dry-run]         < password
-  network-helper.py hotspot-stop
-  network-helper.py hotspot-status
 """
 
 import argparse
@@ -26,7 +23,6 @@ except ImportError:  # pragma: no cover - environment check
 NM = "org.freedesktop.NetworkManager"
 NM_PATH = "/org/freedesktop/NetworkManager"
 PROPS = "org.freedesktop.DBus.Properties"
-HOTSPOT_ID = "buchhwin-hotspot"
 
 DEVICE_TYPE_WIFI = 2
 AP_FLAGS_PRIVACY = 0x1
@@ -178,68 +174,6 @@ def cmd_connect(bus, args):
     return result(ok=False, error="Connection failed", reason=reason)
 
 
-def find_connection(bus, connection_id):
-    settings = dbus.Interface(bus.get_object(NM, NM_PATH + "/Settings"), NM + ".Settings")
-    for path in settings.ListConnections():
-        data = dbus.Interface(bus.get_object(NM, path), NM + ".Settings.Connection").GetSettings()
-        if str(data.get("connection", {}).get("id", "")) == connection_id:
-            return path
-    return None
-
-
-def active_hotspot(bus):
-    for path in prop(bus, NM_PATH, NM, "ActiveConnections"):
-        try:
-            if str(prop(bus, path, NM + ".Connection.Active", "Id")) == HOTSPOT_ID:
-                return path
-        except dbus.DBusException:
-            continue
-    return None
-
-
-def cmd_hotspot_start(bus, args):
-    device = wifi_device(bus)
-    if device is None:
-        return result(ok=False, error="No Wi-Fi device found")
-    secret = read_secret()
-    if not 8 <= len(secret) <= 63:
-        return result(ok=False, error="The password must be 8 to 63 characters long")
-    if not args.ssid.strip():
-        return result(ok=False, error="Name is missing")
-    if args.dry_run:
-        return result(ok=True, dryRun=True)
-    existing = find_connection(bus, HOTSPOT_ID)
-    if existing:
-        delete_connection(bus, existing)
-    settings = {
-        "connection": {"type": "802-11-wireless", "id": HOTSPOT_ID, "uuid": str(uuid.uuid4()), "autoconnect": False},
-        "802-11-wireless": {"ssid": dbus.ByteArray(args.ssid.encode("utf-8")), "mode": "ap", "band": "bg"},
-        "802-11-wireless-security": {"key-mgmt": "wpa-psk", "psk": secret, "proto": ["rsn"],
-                                     "pairwise": ["ccmp"], "group": ["ccmp"]},
-        "ipv4": {"method": "shared"},
-        "ipv6": {"method": "ignore"},
-    }
-    manager = dbus.Interface(bus.get_object(NM, NM_PATH), NM)
-    try:
-        _connection, active = manager.AddAndActivateConnection(settings, device, "/")
-    except dbus.DBusException as error:
-        return result(ok=False, error="NetworkManager refused the hotspot", detail=error.get_dbus_name())
-    ok, reason = wait_active(bus, active, device, args.timeout)
-    return result(ok=True) if ok else result(ok=False, error="Hotspot could not start", reason=reason)
-
-
-def cmd_hotspot_stop(bus, _args):
-    active = active_hotspot(bus)
-    if active is None:
-        return result(ok=True, active=False)
-    dbus.Interface(bus.get_object(NM, NM_PATH), NM).DeactivateConnection(active)
-    return result(ok=True, active=False)
-
-
-def cmd_hotspot_status(bus, _args):
-    return result(ok=True, active=active_hotspot(bus) is not None)
-
-
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -249,18 +183,11 @@ def main(argv):
     connect.add_argument("--hidden", action="store_true")
     connect.add_argument("--dry-run", action="store_true")
     connect.add_argument("--timeout", type=float, default=30)
-    hotspot = sub.add_parser("hotspot-start")
-    hotspot.add_argument("--ssid", required=True)
-    hotspot.add_argument("--dry-run", action="store_true")
-    hotspot.add_argument("--timeout", type=float, default=30)
-    sub.add_parser("hotspot-stop")
-    sub.add_parser("hotspot-status")
     args = parser.parse_args(argv)
     try:
         bus = dbus.SystemBus()
         handler = {
-            "check": cmd_check, "connect": cmd_connect, "hotspot-start": cmd_hotspot_start,
-            "hotspot-stop": cmd_hotspot_stop, "hotspot-status": cmd_hotspot_status,
+            "check": cmd_check, "connect": cmd_connect,
         }[args.command]
         return handler(bus, args)
     except dbus.DBusException as error:

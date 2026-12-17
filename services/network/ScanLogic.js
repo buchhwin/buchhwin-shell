@@ -33,18 +33,13 @@ function splitTerse(line) {
 }
 
 // `nmcli -t -f NAME,UUID,TYPE,DEVICE,ACTIVE connection show` →
-// { connections: [{ name, uuid, type, device, active }], wired, device, hotspot }:
+// { connections: [{ name, uuid, type, device, active }], wired, device }:
 // `wired` while an ethernet connection is up, `device` the first Wi-Fi or
-// ethernet device in use (for its address), `hotspot` while the connection
-// named `hotspotName` is active - the same test network-helper.py's
-// hotspot-status makes over D-Bus (an active connection with that id), which
-// cost a python start per network view open and per NetworkManager event
-// while one was open.
-function parseConnections(text, hotspotName) {
+// ethernet device in use (for its address).
+function parseConnections(text) {
     const connections = []
     let wired = false
     let device = ""
-    let hotspot = false
     for (const line of String(text || "").split("\n")) {
         if (!line.length) continue
         const [name, uuid, type, dev, active] = splitTerse(line)
@@ -53,9 +48,8 @@ function parseConnections(text, hotspotName) {
         connections.push({ name: name || "", uuid: uuid || "", type: shortType, device: dev || "", active: isActive })
         if (isActive && shortType === "ethernet") wired = true
         if (isActive && (shortType === "wifi" || shortType === "ethernet") && !device.length) device = dev || ""
-        if (isActive && hotspotName && name === hotspotName) hotspot = true
     }
-    return { connections: connections, wired: wired, device: device, hotspot: hotspot }
+    return { connections: connections, wired: wired, device: device }
 }
 
 // Whether a line of `nmcli monitor` is news. The first line it prints is

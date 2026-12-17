@@ -378,7 +378,7 @@ ShellRoot {
         // Flags and counts; no network names, no paths.
         function get(): string {
             return JSON.stringify({ wifi: NetworkService.wifiEnabled, connected: NetworkService.connected,
-                                    hotspot: NetworkService.hotspotActive, busy: NetworkService.helperState })
+                                    busy: NetworkService.helperState })
         }
     }
 
