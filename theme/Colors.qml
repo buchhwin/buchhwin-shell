@@ -325,8 +325,6 @@ Singleton {
     // Not Disturb on the strip. The dark theme's amber, 11:1 on black; the
     // light theme's is made for light panels and is 4:1 there.
     readonly property color warningOnDark: "#f2b84b"
-    // Background of warning badges (security updates).
-    readonly property color warningSoft: Qt.rgba(warningHue.r, warningHue.g, warningHue.b, surfaceDark ? 0.18 : 0.14)
     readonly property color danger: Contrast.readable(String(dangerHue), String(contrastBase))
     // Fill of a button that destroys something. It used to fall through to the
     // neutral control fill, so a delete was a grey capsule with a red glyph and

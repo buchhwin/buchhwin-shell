@@ -21,8 +21,9 @@ var REMOVED = [
                // battery's.
                "power.ac.screenOffMinutes", "power.ac.lockMinutes", "power.ac.lockedScreenOffMinutes",
                "power.ac.suspendMinutes", "power.ac.dimBeforeScreenOff", "power.ac.lidAction",
-               // The calendar is always read.
-               "calendar.enabled",
+               // The calendar is always read, and updates are looked for
+               // once a day.
+               "calendar.enabled", "updates.checkHours",
                // The external monitors' brightness over DDC/CI.
                "display.ddc",
                // The battery's charge limit and its "charge to 100% once".

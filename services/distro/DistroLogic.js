@@ -87,20 +87,3 @@ function fingerprintOnCommand(family_) {
         + FINGERPRINT_PAM_LINE + "' /etc/pam.d/buchhwin-lock"
 }
 
-// Arch upgrades the whole system at once, in a terminal (pacman or an AUR
-// helper); Discover cannot install pacman's packages without PackageKit.
-// Everywhere else system packages go through Discover.
-function upgradesInTerminal(family_) {
-    return family_ === "arch"
-}
-
-// What Settings > Updates calls the system packages.
-function packagesDescription(info) {
-    const family_ = family(info)
-    const name = String((info || {}).NAME || "").trim() || "System"
-    const tool = packageTool(family_)
-    if (upgradesInTerminal(family_))
-        return name + " packages from " + tool + " and the AUR. The upgrade runs in a terminal and asks for the administrator password there."
-    return tool ? name + " packages from " + tool + ". Discover asks for the administrator password before installing."
-        : "System packages. Discover asks for the administrator password before installing."
-}

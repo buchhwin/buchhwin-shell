@@ -419,28 +419,15 @@ ShellRoot {
         // Read-only check (nested sessions use the dnf cache and never notify).
         function check(): void { UpdatesService.check(false) }
         function open(): void { PanelService.open("settings", { page: "updates" }) }
-        // Synthetic updates for screenshots; actions stay disabled.
-        function preview(): void { UpdatesService.showPreview() }
-        function stopPreview(): void { UpdatesService.stopPreview() }
-        // Expands or collapses the lists on the page.
-        function expand(expanded: bool): void {
-            UpdatesService.packagesExpanded = expanded
-            UpdatesService.flatpaksExpanded = expanded
-            UpdatesService.shellExpanded = expanded
-        }
         // The shell's own check, offline (local git only, no network).
         function checkShell(): void { UpdatesService.checkShell(true) }
         // Counts only, no package names.
         function get(): string {
             return JSON.stringify({ checking: UpdatesService.checking, packagesKnown: UpdatesService.result.packagesKnown,
-                                    packages: UpdatesService.packages.length, security: UpdatesService.securityCount,
-                                    flatpaks: UpdatesService.flatpaks.length, userFlatpaks: UpdatesService.userFlatpakCount,
+                                    packages: UpdatesService.packages.length, flatpaks: UpdatesService.flatpaks.length,
                                     lastCheck: UpdatesService.lastCheck, message: UpdatesService.message,
                                     offline: UpdatesService.result.offline, realSession: UpdatesService.realSession,
-                                    preview: UpdatesService.preview, checkHours: UpdatesService.checkHours,
-                                    notify: UpdatesService.notifyEnabled,
-                                    core: UpdatesService.corePackages.length, news: UpdatesService.news.length,
-                                    pacnew: UpdatesService.pacnew.length,
+                                    notify: UpdatesService.notifyEnabled, upgrading: UpdatesService.upgrading,
                                     shell: { known: UpdatesService.shell.known, repo: UpdatesService.shell.repo,
                                              behind: UpdatesService.shell.behind, ahead: UpdatesService.shell.ahead,
                                              dirty: UpdatesService.shell.dirty, updatable: UpdatesService.shellUpdatable,

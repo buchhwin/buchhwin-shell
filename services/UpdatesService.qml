@@ -4,15 +4,13 @@ import Quickshell.Io
 import QtQuick
 import "updates/UpdatesLogic.js" as Logic
 
-// Available updates for Settings > Updates: system packages (dnf5, read-only
-// as the user) and Flatpaks (system and user installations) through
-// scripts/updates-check.sh. Installing needs the administrator password, so
-// the shell only checks and hands off to Discover; Flatpaks of the user
-// installation can be updated in a terminal window on request (the session's
-// terminal, scripts/launch-terminal.sh). The automatic check (every
-// `updates.checkHours`) and its notification only run in the real session;
-// nested sessions check on "Check now" from the dnf cache and never
-// notify. Last check times, the notified set and the last result are kept in
+// Available updates for Settings > Updates: how many system packages and
+// Flatpaks, read-only through scripts/updates-check.sh. Installing runs in
+// a terminal window (the session's terminal, scripts/launch-terminal.sh),
+// which asks for the administrator password itself. The daily check and its
+// notification only run in the real session; nested sessions check on
+// "Check now" from the package cache and never notify. Last check times,
+// the notified set and the last result are kept in
 // $XDG_STATE_HOME/buchhwin-shell/updates.json.
 //
 // And the shell itself, through scripts/shell-update.sh: the checkout the
@@ -25,56 +23,23 @@ Singleton {
     id: root
 
     readonly property bool realSession: AppearanceService.realSession
-    readonly property int checkHours: Logic.validHours(SettingsService.value("updates.checkHours"))
     readonly property bool notifyEnabled: SettingsService.value("updates.notify")
 
     property var state: Logic.parseState("")
     property bool stateLoaded: false
     property var result: Logic.emptyResult()
     property bool checking: false
-    // Synthetic updates from tests/fixtures for screenshots; actions stay off.
-    property bool preview: false
-    property real previewTime: 0
     property string message: ""
     property bool messageError: false
     property real now: Date.now()
 
     readonly property var packages: result.packages
     readonly property var flatpaks: result.flatpaks
-    readonly property int securityCount: Logic.securityCount(result)
-    readonly property int userFlatpakCount: Logic.userFlatpaks(result).length
     readonly property int total: Logic.total(result)
     readonly property string summary: checking && !result.packagesKnown && !result.flatpaksKnown ? "Checking for updates …" : Logic.summary(result)
-    readonly property real lastCheck: preview ? previewTime : state.lastCheck
+    readonly property real lastCheck: state.lastCheck
     readonly property string checkedText: Logic.checkedText(lastCheck, now, SettingsService.twelveHourClock)
-    readonly property bool flatpakUpdating: flatpakJob.busy
-    readonly property bool actionsAllowed: realSession && !preview
-    readonly property string flatpakInstallations: Logic.installationsText(result)
-    // The shell's own foundation in the list (UpdatesLogic, "the shell's own
-    // foundation"): Quickshell, Qt, Hyprland and its libraries.
-    readonly property var corePackages: Logic.corePackages(result)
-    readonly property string coreNote: Logic.coreNote(result)
-    function coreKind(item) { return Logic.coreKind(item ? item.name : "") }
-    // Arch: upgrades that replace a package built on this machine, such as
-    // hyprland with the shell's cursor patch (UpdatesLogic, "packages built
-    // on this machine").
-    readonly property string localBuildNote: Logic.localBuildNote(result)
-    // Arch: the news to read before the upgrade and the .pacnew files left
-    // after one, from the last check that asked (UpdatesLogic, "Arch: news
-    // before the upgrade"). The preview has a fixture of its own for them.
-    property var previewExtras: Logic.emptyExtras()
-    readonly property var extras: preview ? previewExtras : (state.extras || Logic.emptyExtras())
-    readonly property var news: extras.news
-    readonly property var pacnew: extras.pacnew
-    readonly property string pacnewNote: Logic.pacnewNote(pacnew)
-    readonly property string pacdiffCommand: Logic.PACDIFF_COMMAND
-    function openNews() { Quickshell.execDetached(["xdg-open", "https://archlinux.org/news/"]); PanelService.close("settings") }
-
-    // Expanded lists on the page (kept here so IPC can open them for screenshots).
-    property bool packagesExpanded: false
-    property bool flatpaksExpanded: false
-    property bool shellExpanded: false
-
+    readonly property bool actionsAllowed: realSession
     // ---- the shell itself --------------------------------------------------------
     property var shell: Logic.emptyShell()
     readonly property bool shellChecking: shellProc.running
@@ -86,7 +51,7 @@ Singleton {
     // offline: local git only, no fetch - what the start and a nested session
     // may do.
     function checkShell(offline) {
-        if (shellProc.running || preview) return
+        if (shellProc.running) return
         shellProc.command = Logic.shellCheckCommand(Paths.script("shell-update.sh"), offline || !realSession)
         shellProc.running = true
     }
@@ -96,13 +61,14 @@ Singleton {
         saveState(Object.assign({}, state, { shell: shell }))
     }
 
-    // An upgrade or Flatpak update in its terminal (below) holds the shell's
-    // own update back until it has finished.
-    readonly property bool terminalBusy: !Logic.shellUpdateAllowed(upgrading, flatpakUpdating)
+    // The upgrade in its terminal (below) holds the shell's own update back
+    // until it has finished: that one restarts the shell and re-runs the
+    // installer.
+    readonly property bool terminalBusy: upgrading
 
     function updateShell() {
         if (!actionsAllowed) {
-            say(preview ? "Preview data: updates are disabled" : "Updating only runs in the buchhwin-shell session", true)
+            say("Updating only runs in the buchhwin-shell session", true)
             return
         }
         if (terminalBusy) {
@@ -128,10 +94,6 @@ Singleton {
         onExited: (code, status) => { if (code !== 0) root.say("The shell update could not be started (exit " + code + ")", true) }
     }
 
-    function packageSubtitle(item) { return Logic.packageSubtitle(item) }
-    function flatpakSubtitle(item) { return Logic.flatpakSubtitle(item) }
-    function severityLabel(item) { return Logic.severityLabel(item.severity) }
-
     function say(text, isError) {
         message = text
         messageError = isError
@@ -140,10 +102,9 @@ Singleton {
     // automatic: from the timer (notifies about new updates).
     function check(automatic) {
         if (checkProc.running) return
-        if (preview) stopPreview()
         const started = Date.now()
         const cacheOnly = !realSession
-        const refresh = !cacheOnly && Logic.refreshDue(started, state, checkHours)
+        const refresh = !cacheOnly && Logic.refreshDue(started, state)
         checkProc.automatic = !!automatic
         checkProc.refresh = refresh
         checkProc.started = started
@@ -159,8 +120,7 @@ Singleton {
         now = Date.now()
         const next = Logic.parseReport(text)
         const errors = [next.packageError, next.flatpakError].filter((item, index, list) => item.length && list.indexOf(item) === index)
-        const nextState = Object.assign({}, state, { lastAttempt: checkProc.started,
-                                                     extras: Logic.mergeExtras(state.extras, Logic.parseExtras(text)) })
+        const nextState = Object.assign({}, state, { lastAttempt: checkProc.started })
         if (next.checked) nextState.lastCheck = checkProc.started
         if (checkProc.refresh && next.packagesKnown && !next.packagesCached) nextState.lastRefresh = checkProc.started
         // Keep the last known list when a source failed without a cache.
@@ -188,44 +148,23 @@ Singleton {
         stateFile.setText(Logic.serializeState(nextState))
     }
 
-    // ---- actions --------------------------------------------------------------
-    function openDiscover() {
-        Quickshell.execDetached(Logic.discoverCommand(Paths.script("launch-app.sh")))
-        PanelService.close("settings")
-    }
-
-    // The page's install button: Discover, or on Arch the whole upgrade in a
-    // terminal window, checked again once that window is closed. Settings
-    // closes as it opens, as it does for Discover: it holds the keyboard and
-    // covers the window, and the terminal asks for a password first (pitfall 6).
+    // ---- the upgrade -----------------------------------------------------------
+    // The whole system and every Flatpak in a terminal window, checked again
+    // once that window is closed. Settings closes as it opens: it holds the
+    // keyboard and covers the window, and the terminal asks for a password
+    // first.
     readonly property bool upgrading: upgradeJob.busy
-    function installSystem() {
-        if (!DistroService.upgradesInTerminal) {
-            openDiscover()
-            return
-        }
+    function upgrade() {
         if (!actionsAllowed) {
-            say(preview ? "Preview data: updates are disabled" : "Updating only runs in the buchhwin-shell session", true)
+            say("Updating only runs in the buchhwin-shell session", true)
             return
         }
         if (upgradeJob.busy) return
-        upgradeJob.start(Logic.terminalUpgradeCommand(Paths.script("launch-terminal.sh")))
-        say("Upgrading the system in a terminal window …", false)
+        upgradeJob.start(Logic.terminalUpgradeCommand(Paths.script("launch-terminal.sh"), DistroService.family === "arch"))
+        say("Upgrading in a terminal window …", false)
         PanelService.close("settings")
     }
 
-    function updateFlatpaks() {
-        if (!actionsAllowed) {
-            say(preview ? "Preview data: updates are disabled" : "Updating only runs in the buchhwin-shell session", true)
-            return
-        }
-        if (flatpakJob.busy) return
-        flatpakJob.start(Logic.flatpakUpdateCommand(Paths.script("launch-terminal.sh")))
-        say("Updating Flatpaks in a terminal window …", false)
-        PanelService.close("settings")
-    }
-
-    // The terminals of the page (TerminalJob.qml).
     TerminalJob {
         id: upgradeJob
         unit: Logic.UPGRADE_UNIT
@@ -233,20 +172,9 @@ Singleton {
         onEnded: root.check(false)
         onFailed: code => root.say(upgradeJob.failureText(code), true)
     }
-    TerminalJob {
-        id: flatpakJob
-        unit: Logic.FLATPAK_UNIT
-        label: "UpdatesService." + Logic.FLATPAK_UNIT
-        onEnded: root.check(false)
-        onFailed: code => root.say(flatpakJob.failureText(code), true)
-    }
 
     // A terminal started by the shell before a restart is still the page's.
-    Component.onCompleted: {
-        if (!realSession) return
-        upgradeJob.watch()
-        flatpakJob.watch()
-    }
+    Component.onCompleted: if (realSession) upgradeJob.watch()
 
     // ---- notifications (notify-send to the shell's own server) ----------------
     // A notice still open is taken down, and the new one is sent once its
@@ -296,39 +224,6 @@ Singleton {
         onExited: if (root.queuedNotice) Qt.callLater(root.sendNotice)
     }
 
-    // ---- preview ----------------------------------------------------------------
-    function showPreview() {
-        if (checkProc.running) return
-        previewTime = Date.now() - 12 * 60000
-        now = Date.now()
-        preview = true
-        message = ""
-        if (sampleFile.loaded) result = Logic.parseReport(sampleFile.text())
-        if (extrasSample.loaded) previewExtras = Logic.mergeExtras(null, Logic.parseExtras(extrasSample.text()))
-    }
-
-    function stopPreview() {
-        preview = false
-        previewExtras = Logic.emptyExtras()
-        message = ""
-        result = state.result || Logic.emptyResult()
-    }
-
-    // Read only for the preview: every start used to read the sample and keep
-    // its text, preview or not.
-    FileView {
-        id: sampleFile
-        path: root.preview ? Paths.shellFile("tests/fixtures/updates-report.txt") : ""
-        printErrors: false
-        onLoaded: if (root.preview) root.result = Logic.parseReport(text())
-    }
-    FileView {
-        id: extrasSample
-        path: root.preview ? Paths.shellFile("tests/fixtures/updates-arch-extras.txt") : ""
-        printErrors: false
-        onLoaded: if (root.preview) root.previewExtras = Logic.mergeExtras(null, Logic.parseExtras(text()))
-    }
-
     // ---- check process and schedule ----------------------------------------------
     Process {
         id: checkProc
@@ -346,7 +241,7 @@ Singleton {
         printErrors: false
         onLoaded: {
             root.state = Logic.parseState(text())
-            if (!root.preview && !root.checking && root.state.result) root.result = root.state.result
+            if (!root.checking && root.state.result) root.result = root.state.result
             if (root.state.shell) root.shell = root.state.shell
             root.stateLoaded = true
             // What the last check said may be a shell restart old - the one an
@@ -359,7 +254,7 @@ Singleton {
 
     function tick() {
         now = Date.now()
-        if (realSession && stateLoaded && !checkProc.running && Logic.checkDue(now, state, checkHours)) check(true)
+        if (realSession && stateLoaded && !checkProc.running && Logic.checkDue(now, state)) check(true)
     }
 
     // First look a few minutes after login, then every 10 minutes (cheap: only
@@ -367,13 +262,13 @@ Singleton {
     Timer {
         id: startDelay
         interval: 180000
-        running: root.realSession && root.checkHours > 0
+        running: root.realSession
         onTriggered: root.tick()
     }
     Timer {
         interval: 600000
         repeat: true
-        running: root.realSession && root.checkHours > 0 && !startDelay.running
+        running: root.realSession && !startDelay.running
         onTriggered: root.tick()
     }
     // Keeps "5 minutes ago" current, but only while something shows it

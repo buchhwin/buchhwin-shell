@@ -312,7 +312,6 @@ Singleton {
             "newEventCalendar": ""
         },
         "updates": {
-            "checkHours": 24,
             "notify": true
         }
     })
@@ -391,7 +390,6 @@ Singleton {
         "power.ac.profile": ["keep", "powerSaver", "balanced", "performance"],
         "power.stayAwakeLimit": ["1h", "unplug", "manual"],
         "power.lowBatteryLevel": [10, 15, 20, 25],
-        "updates.checkHours": [0, 6, 12, 24],
         "gestures.threeHorizontal": ["workspace", "none"],
         "gestures.fourHorizontal": ["workspace", "none"],
         "gestures.threeUp": ["none", "overview", "launcher", "dashboard", "controlCenter", "notifications", "clipboard", "closePanel", "fullscreen", "float", "close"],

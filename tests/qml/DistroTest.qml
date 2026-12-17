@@ -41,14 +41,6 @@ ShellRoot {
         T.ok(D.fingerprintOnCommand("arch").indexOf("/etc/pam.d/system-auth") < 0, "and nowhere near system-auth")
         T.eq([D.fingerprintOnCommand("fedora"), D.fingerprintOnCommand("")],
              ["", ""], "Fedora has its own tool")
-        T.eq([D.upgradesInTerminal("arch"), D.upgradesInTerminal("fedora"), D.upgradesInTerminal("")],
-             [true, false, false], "only Arch upgrades in a terminal")
-        T.eq(D.packagesDescription(fedora), "Fedora Linux packages from dnf. Discover asks for the administrator password before installing.",
-             "Fedora updates description")
-        T.eq(D.packagesDescription({ NAME: "Debian GNU/Linux", ID: "debian" }), "System packages. Discover asks for the administrator password before installing.",
-             "unknown system updates description")
-        T.eq(D.packagesDescription(arch), "Arch Linux packages from pacman and the AUR. The upgrade runs in a terminal and asks for the administrator password there.",
-             "Arch updates description")
         T.finish("DistroTest")
     }
 }

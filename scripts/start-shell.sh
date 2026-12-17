@@ -408,24 +408,6 @@ end_fallback() {
   note "ended the fallback lock (swayidle, pid $pid) of the shell that gave up before"
 }
 
-# ---- and what it says after an update ---------------------------------------
-# The first start after Quickshell or Hyprland changed is watched for a
-# minute (scripts/updates-after-start.py, beside the shell, nothing in it): once per
-# start of this script, not for a crash restart. Only for a configuration
-# that has it - a test's stand-in tree does not. A nested session's says
-# nothing: its notices would reach the host's server, so it only writes down
-# what it would have said. Its decisions go to after-start.log (the last
-# start's), not into the shell's log, which the smoke test and session-check
-# read for errors - a problem it quotes would be one.
-after_start="$config_dir/scripts/updates-after-start.py"
-start_after_check() {
-  [[ -r $after_start ]] && command -v python3 >/dev/null 2>&1 || return 0
-  local extra=()
-  [[ ${BUCHHWIN_NESTED:-0} == 1 ]] && extra+=(--dry-run)
-  python3 "$after_start" --shell-dir "$config_dir" --log "$log_file" --state-dir "$state_dir" --pid "$1" \
-    "${extra[@]}" </dev/null >"$state_dir/after-start.log" 2>&1 &
-}
-
 # ---- and it is watched while it runs ---------------------------------------
 # The shell used to be `exec`ed and that was the end of this script's job, so a
 # crash simply left the desktop without a shell until somebody noticed. It is
@@ -675,7 +657,6 @@ if [[ $quickshell_version =~ ([0-9]+)\.([0-9]+)\.[0-9]+ ]] && (( BASH_REMATCH[1]
 fi
 
 end_fallback
-first_start=1
 while true; do
   status=0
   release_tray
@@ -688,10 +669,6 @@ while true; do
     quickshell --no-duplicate "${detailed_logs[@]}" --path "$config_dir" >>"$log_file" 2>&1 &
   child=$!
   start_sweep "$child"
-  if (( first_start )); then
-    first_start=0
-    start_after_check "$child"
-  fi
   # `wait` returns as soon as a trapped signal arrives, before the shell has
   # gone; wait again for its real status.
   wait "$child" || status=$?

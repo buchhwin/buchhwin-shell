@@ -3,11 +3,9 @@ set -euo pipefail
 # scripts/updates-check.sh on Arch, against stub checkupdates, paru, pacman,
 # flatpak and dnf5 on a PATH that reaches nothing else: no update
 # check here may ask a real mirror, the AUR or a Flatpak remote. Covered:
-# checkupdates' exit 2 (nothing to update), a list turned into dnf5's JSON
-# and the @installed lines, the AUR beside it and skipped with --cache-only,
-# a missing checkupdates naming itself, the cached list when the sync fails,
-# @local-builds (pacman -Qi of the repositories' upgrades, never the AUR's),
-# and the choice of the package manager by os-release rather than by what
+# checkupdates' exit 2 (nothing to update), a list turned into dnf5's JSON,
+# the AUR beside it and skipped with --cache-only, a missing checkupdates
+# naming itself, the cached list when the sync fails, and the choice of the package manager by os-release rather than by what
 # happens to be installed (Arch's extra packages dnf5 too).
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 script="$project_dir/scripts/updates-check.sh"
@@ -38,12 +36,9 @@ esac
 [ -z "$out" ] || printf "%s\n" "$out"
 exit "$code"'
 stub paru '[ -n "$STUB_AUR" ] || exit 1; printf "%s\n" "$STUB_AUR"'
-# pacman -Qi answers STUB_QI (printf %b), the installed packages' fields.
-stub pacman 'case "$*" in -Sl*) printf "core linux 6.17.1.arch1-1\nextra firefox 144.0-1\n" ;;
-  -Qi*) [ -z "$STUB_QI" ] || printf "%b" "$STUB_QI" ;; esac'
+stub pacman 'case "$*" in -Sl*) printf "core linux 6.17.1.arch1-1\nextra firefox 144.0-1\n" ;; esac'
 stub flatpak
-stub dnf5 'case "$*" in check-upgrade*) printf "{\"upgrades\": []}\n" ;; advisory*) printf "[]\n" ;; esac'
-stub rpm
+stub dnf5 'case "$*" in check-upgrade*) printf "{\"upgrades\": []}\n" ;; esac'
 export CALLS="$calls"
 if [[ $(PATH="$bin" command -v checkupdates) != "$bin/checkupdates" || $(PATH="$bin" command -v flatpak) != "$bin/flatpak" ]]; then
   printf 'updates-check test: the stubs are not what PATH finds, refusing to run\n' >&2
@@ -55,7 +50,6 @@ printf 'ID=endeavouros\nID_LIKE=arch\n' > "$sandbox/os-derivative"
 printf 'ID=fedora\nVERSION_ID=44\n' > "$sandbox/os-fedora"
 db="$sandbox/cache/buchhwin-shell/checkup-db"
 machine=$(uname -m)
-tab=$'\t'
 
 stubs() { export STUB_OUT=${1:-} STUB_EXIT=${2:-0} STUB_ERR=${3:-} STUB_AUR=${4:-}; unset STUB_NOSYNC_OUT STUB_NOSYNC_EXIT; }
 # run OS-RELEASE [ARGS...]: the whole check in the sandbox; $out, $status.
@@ -75,27 +69,19 @@ stubs "" 2
 run "$sandbox/os-arch"
 check '[[ $status -eq 0 ]] && has "@dnf 0" && [[ $(sec dnf) == "{\"upgrades\": []}" ]]' \
   "exit 2 is no updates, not a failure (got: $(sec dnf | head -1))"
-check 'has "@installed 0" && [[ -z $(sec installed) ]] && has "@end 0"' "an empty @installed, and the report ends"
-check 'has "@local-builds 0" && [[ -z $(sec local-builds) ]] && ! grep -q "^pacman -Qi" "$calls"' \
-  "an empty @local-builds, without asking pacman -Qi about nothing"
+check 'has "@end 0"' "the report ends"
 check 'grep -qx "db=$db" "$calls"' "checkupdates syncs the shell's own copy of the database ($(grep "^db=" "$calls"))"
 check '! grep -q "^checkupdates .*--nosync" "$calls"' "and a normal check syncs it"
 
 # ---- a list, with the AUR beside it ------------------------------------------
 stubs "linux 6.17.0.arch1-1 -> 6.17.1.arch1-1
 pinned-app 25.08-1 -> 26.04-1 [ignored]" 0 "" "brave-bin 1.97.1-1 -> 1.97.2-1"
-export STUB_QI="Name            : linux\nPackager        : Unknown Packager\nValidated By    : None\n"
 run "$sandbox/os-arch"
-unset STUB_QI
 json=$(sec dnf)
-check 'grep -qx -- "pacman -Qi -- linux" "$calls"' "pacman -Qi is asked about the repositories' upgrades only ($(grep "^pacman -Qi" "$calls"))"
-check '[[ $(sec local-builds) == linux ]]' "an upgrade replacing a build of this machine is in @local-builds ($(sec local-builds))"
 check '[[ $json == *"\"name\": \"linux\", \"arch\": \"$machine\", \"evr\": \"6.17.1.arch1-1\", \"repository\": \"core\""* ]]' \
   "the list becomes dnf5's JSON, with the repository from the synced copy ($json)"
 check '[[ $json == *"\"name\": \"brave-bin\""*"\"repository\": \"aur\""* ]]' "the AUR's updates are in it, from aur"
 check '[[ $json != *pinned-app* ]]' "a package held back with IgnorePkg is not offered"
-check 'grep -qx "linux.$machine${tab}6.17.0.arch1-1" <<<"$(sec installed)" && grep -qx "brave-bin.$machine${tab}1.97.1-1" <<<"$(sec installed)"' \
-  "@installed names the old versions ($(sec installed | paste -sd' '))"
 check 'grep -q "^paru -Qua" "$calls"' "the AUR helper is asked with -Qua"
 check 'grep -q "^pacman -Sl --dbpath $db$" "$calls"' "the repositories are read from the copy, not the system's database"
 
@@ -116,11 +102,10 @@ mkdir -p "$db/sync"
 run "$sandbox/os-arch"
 check 'has "@dnf 1" && has "@dnf-cached 0" && [[ $(sec dnf-cached) == *"\"evr\": \"6.17.1.arch1-1\""* ]]' \
   "offline, the last synced copy's list comes as @dnf-cached ($(sec dnf-cached))"
-check 'grep -qx "linux.$machine${tab}6.17.0.arch1-1" <<<"$(sec installed)"' "with its @installed lines"
 check '! grep -q "^paru" "$calls"' "and without the AUR"
 export STUB_NOSYNC_EXIT=1
 run "$sandbox/os-arch"
-check 'has "@dnf-cached 1" && ! has "@installed 0"' "a copy that cannot be read either is a failed @dnf-cached"
+check 'has "@dnf-cached 1"' "a copy that cannot be read either is a failed @dnf-cached"
 run "$sandbox/os-arch" --cache-only
 check '[[ $(grep -c "^checkupdates" "$calls") -eq 1 ]] && ! has "@dnf-cached 0" && ! has "@dnf-cached 1"' \
   "--cache-only read the copy already; no second attempt"

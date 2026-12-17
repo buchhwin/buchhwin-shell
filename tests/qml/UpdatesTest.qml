@@ -33,60 +33,34 @@ ShellRoot {
              { name: "b", arch: "noarch", version: "2:3-4", repository: "" }], "upgrades parsed, duplicates and junk dropped")
         T.eq(U.cleanEvr("(none):26.1.8-1.fc44"), "26.1.8-1.fc44", "rpm epoch placeholder")
         T.eq(U.cleanEvr("1:3.5.3-2.fc44"), "1:3.5.3-2.fc44", "real epoch kept")
-        T.eq(U.splitNevra("sudo-1.9.17-3.p2.fc44.x86_64"), { name: "sudo", arch: "x86_64", version: "1.9.17-3.p2.fc44" }, "nevra with dotted release")
-        T.eq(U.splitNevra("openssl-libs-1:3.5.4-1.fc44.x86_64").name, "openssl-libs", "nevra with epoch")
-        T.eq(U.splitNevra("broken"), null, "invalid nevra")
-        T.eq(U.parseAdvisories("[]"), {}, "no advisories")
-        T.eq(U.parseAdvisories("oops"), {}, "broken advisories")
-        T.eq(U.parseInstalled("a.x86_64\t(none):1-1\njunk\n\nb.noarch\t2:3-4"), { "a.x86_64": "1-1", "b.noarch": "2:3-4" }, "installed versions")
 
         // Full report
         const result = U.parseReport(sample.text())
         T.ok(result.packagesKnown && result.flatpaksKnown && result.checked, "report known and checked")
         T.eq([result.packageError, result.flatpakError, result.offline], ["", "", false], "no errors")
         T.eq(result.packages.map(item => item.name),
-             ["sudo", "openssl-libs", "example-browser", "kernel-core", "libexample", "mesa-dri-drivers", "python3-example"],
-             "security first by severity, then by name")
-        const sudo = result.packages[0]
-        T.eq([sudo.security, sudo.severity, sudo.advisory], [true, "critical", "FEDORA-2026-0000000003"], "most severe advisory wins")
-        T.eq(result.packages[1].from + " → " + result.packages[1].to, "1:3.5.3-2.fc44 → 1:3.5.4-1.fc44", "epoch versions")
-        T.eq(result.packages.find(item => item.name === "mesa-dri-drivers").security, false, "bugfix is not security")
-        T.eq(result.packages.find(item => item.name === "python3-example").from, "", "missing installed version")
-        T.eq(U.securityCount(result), 2, "security count")
+             ["example-browser", "kernel-core", "libexample", "mesa-dri-drivers", "openssl-libs", "python3-example", "sudo"],
+             "packages as dnf lists them")
+        T.eq(result.packages[4], { name: "openssl-libs", arch: "x86_64", to: "1:3.5.4-1.fc44" }, "a package's key parts")
         T.eq(result.flatpaks.map(item => item.name + "/" + item.installation),
-             ["Example Chat/system", "Example Office/user", "Mesa/system", "Mesa/user"], "apps before runtimes")
-        T.eq(result.flatpaks[0].from, "1.0.160", "installed flatpak version")
-        T.eq(result.flatpaks[2].from, "26.2.1", "installed version per installation")
-        T.eq(U.userFlatpaks(result).length, 2, "user flatpaks")
+             ["Example Chat/system", "Mesa/system", "Example Office/user", "Mesa/user"], "both installations")
         T.eq(U.total(result), 11, "total")
-        T.eq(U.installationsText(result), "2 system · 2 user", "mixed installations")
-        T.eq(U.installationsText({ flatpaks: [{ installation: "system" }] }), "System installation", "system only")
-        T.eq(U.installationsText({ flatpaks: [{ installation: "user" }] }), "User installation", "user only")
-        T.eq(U.installationsText({ flatpaks: [] }), "", "no flatpaks")
 
         // Labels
-        T.eq(U.packageSubtitle(result.packages[2]), "2.4.0-1 → 2.4.1-1 · example-browser", "package subtitle")
-        T.eq(U.packageSubtitle(result.packages[6]), "0.9.2-1.fc44 · updates", "package without installed version")
-        T.eq(U.flatpakSubtitle(result.flatpaks[0]), "1.0.160 · new build · App · System", "same version is a new build")
-        T.eq(U.flatpakSubtitle(result.flatpaks[1]), "9.4.0 → 9.5.0 · App · User", "flatpak subtitle")
-        T.eq(U.flatpakSubtitle({ from: "", to: "", branch: "25.08-extra", kind: "runtime", installation: "user" }), "25.08-extra · Runtime · User", "no version")
-        T.eq(U.severityLabel("important"), "Important", "severity label")
-        T.eq(U.severityLabel(""), "Security", "unknown severity")
         T.eq(U.summary(result), "11 updates available", "summary")
         T.eq(U.summary(U.emptyResult()), "Not checked yet", "unchecked summary")
         T.eq(U.summary(Object.assign(U.emptyResult(), { packagesKnown: true })), "Up to date", "up to date")
         T.eq(U.notifyTitle(result), "11 updates available", "notification title")
-        T.eq(U.notifyBody(result), "7 system packages · 4 Flatpaks · 2 security updates", "notification body")
+        T.eq(U.notifyBody(result), "7 system packages · 4 Flatpaks", "notification body")
         T.eq(U.notifyBody(Object.assign(U.emptyResult(), { flatpaks: [{}] })), "1 Flatpak", "singular body")
 
         // Empty and failing checks
-        const empty = U.parseReport("@dnf 0\n{}\n@installed 0\n\n@flatpak-system 0\n\n@flatpak-user 0\n\n@flatpak-installed 0\n\n@end 0\n")
+        const empty = U.parseReport("@dnf 0\n{}\n@flatpak-system 0\n\n@flatpak-user 0\n\n@end 0\n")
         T.eq([empty.packages.length, empty.flatpaks.length, empty.checked, U.summary(empty)], [0, 0, true, "Up to date"], "nothing to update")
         const offline = U.parseReport([
             "@dnf 1", "", "@dnf-stderr 1", "Updating and loading repositories:",
             "Failed to download metadata (metalink: \"https://mirrors.example.org/metalink\") for repository \"updates\": Download failed: Curl error (6): Could not resolve hostname",
             "@dnf-cached 0", "{\"upgrades\":[{\"name\":\"a\",\"arch\":\"x86_64\",\"evr\":\"2-1\",\"repository\":\"updates\"}]}",
-            "@installed 0", "a.x86_64\t(none):1-1",
             "@flatpak-system 1", "", "@flatpak-system-stderr 1", "error: Unable to load summary from remote flathub: While fetching https://dl.example.org/summary.idx: [6] Could not resolve hostname",
             "@flatpak-system-cached 0", "org.example.App\tApp\t2.0\tstable\tflathub\tapp/org.example.App/x86_64/stable",
             "@flatpak-user 0", "", "@end 0"].join("\n"))
@@ -94,23 +68,21 @@ ShellRoot {
         T.eq(offline.packageError, "Offline: the update servers could not be reached", "offline text")
         T.ok(U.isOffline("==> ERROR: Cannot fetch updates"), "checkupdates offline (Arch)")
         T.eq(offline.flatpakError, "Offline: the update servers could not be reached", "flatpak offline text")
-        T.eq([offline.packages.length, offline.packages[0].from, offline.flatpaks.length], [1, "1-1", 1], "cached data shown")
+        T.eq([offline.packages.length, offline.flatpaks.length], [1, 1], "cached data shown")
         T.ok(offline.checked, "user installation answered")
         const allOffline = U.parseReport("@dnf 1\n\n@dnf-stderr 1\nCurl error (7): Could not connect to server\n@flatpak-system 1\n\n@flatpak-user 1\n\n@end 0")
         T.eq([allOffline.checked, allOffline.packagesKnown, allOffline.flatpaksKnown], [false, false, false], "nothing known offline without a cache")
-        const missing = U.parseReport("@dnf 127\n@flatpak-system 127\n@flatpak-user 127\n@flatpak-installed 127\n@end 0")
+        const missing = U.parseReport("@dnf 127\n@flatpak-system 127\n@flatpak-user 127\n@end 0")
         T.eq([missing.packageError, missing.flatpakError], ["dnf5 is not installed", "Flatpak is not installed"], "missing tools")
         // Arch: the check names what is missing itself.
         const noCheckupdates = U.parseReport("@dnf 127\n\n@dnf-stderr 127\ncheckupdates is not installed (package pacman-contrib)\n\n@end 0")
         T.eq(noCheckupdates.packageError, "checkupdates is not installed (package pacman-contrib)", "Arch: missing checkupdates named")
-        // Arch: pacman-updates.py's JSON and @installed lines, the AUR among them.
+        // Arch: pacman-updates.py's JSON, the AUR among it.
         const arch = U.parseReport(["@dnf 0",
             '{"upgrades": [{"name": "mesa", "arch": "x86_64", "evr": "1:26.2.5-1", "repository": "extra"},'
-            + ' {"name": "brave-bin", "arch": "x86_64", "evr": "1:1.97.60-1", "repository": "aur"}]}', "",
-            "@installed 0", "mesa.x86_64\t1:26.2.4-1", "brave-bin.x86_64\t1:1.97.56-1", "", "@end 0"].join("\n"))
-        T.eq(arch.packages.map(item => [item.name, item.from, item.to, item.repository]),
-             [["brave-bin", "1:1.97.56-1", "1:1.97.60-1", "aur"], ["mesa", "1:26.2.4-1", "1:26.2.5-1", "extra"]],
-             "Arch: repository and AUR updates with their installed versions")
+            + ' {"name": "brave-bin", "arch": "x86_64", "evr": "1:1.97.60-1", "repository": "aur"}]}', "", "@end 0"].join("\n"))
+        T.eq(arch.packages.map(item => [item.name, item.to]), [["mesa", "1:26.2.5-1"], ["brave-bin", "1:1.97.60-1"]],
+             "Arch: repository and AUR updates")
         T.ok(arch.packagesKnown && !arch.packageError, "Arch: a clean answer")
         T.eq(U.errorText("dnf", { code: 124 }, ""), "System packages: the check timed out", "timeout")
         T.eq(U.errorText("dnf", { code: 1 }, "Updating and loading repositories:\nerror: Cannot open repository file"), "System packages: check failed (Cannot open repository file)", "generic error")
@@ -169,18 +141,14 @@ ShellRoot {
              "the day before yesterday is not yesterday on a 23-hour day")
         T.eq(U.checkedText(new Date(2026, 8, 17, 23, 59).getTime(), now), "Today, 23:59", "a later time today is today")
 
-        // Schedule
-        T.ok(U.checkDue(now, { lastCheck: 0, lastAttempt: 0 }, 24), "never checked is due")
-        T.ok(!U.checkDue(now, { lastCheck: now - 23 * H, lastAttempt: now - 23 * H }, 24), "within interval")
-        T.ok(U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 25 * H }, 24), "interval passed")
-        T.ok(!U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 10 * U.MINUTE }, 24), "failed attempt waits for the retry")
-        T.ok(U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 2 * H }, 24), "retry after an hour")
-        T.ok(!U.checkDue(now, { lastCheck: 0, lastAttempt: 0 }, 0), "off")
-        T.ok(!U.checkDue(now, { lastCheck: 0, lastAttempt: 0 }, 5), "invalid interval")
-        T.ok(U.refreshDue(now, { lastRefresh: now - 7 * H }, 6), "refresh after the interval")
-        T.ok(!U.refreshDue(now, { lastRefresh: now - 5 * H }, 6), "no refresh within the interval")
-        T.ok(!U.refreshDue(now, { lastRefresh: now - 12 * H }, 0), "24 h while automatic checks are off")
-        T.eq([U.validHours(12), U.validHours(3)], [12, 24], "valid hours")
+        // Schedule: once a day
+        T.ok(U.checkDue(now, { lastCheck: 0, lastAttempt: 0 }), "never checked is due")
+        T.ok(!U.checkDue(now, { lastCheck: now - 23 * H, lastAttempt: now - 23 * H }), "within the day")
+        T.ok(U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 25 * H }), "a day passed")
+        T.ok(!U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 10 * U.MINUTE }), "failed attempt waits for the retry")
+        T.ok(U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 2 * H }), "retry after an hour")
+        T.ok(U.refreshDue(now, { lastRefresh: now - 25 * H }), "refresh after a day")
+        T.ok(!U.refreshDue(now, { lastRefresh: now - 12 * H }), "no refresh within the day")
 
         // Notification sets
         const keys = U.itemKeys(result)
@@ -204,28 +172,22 @@ ShellRoot {
         T.eq(U.checkCommand("/s/updates-check.sh", false, false), ["/s/updates-check.sh"], "normal check")
         T.eq(U.checkCommand("/s/updates-check.sh", true, false), ["/s/updates-check.sh", "--refresh"], "forced refresh")
         T.eq(U.checkCommand("/s/updates-check.sh", true, true), ["/s/updates-check.sh", "--cache-only"], "cache only never refreshes")
-        T.eq(U.discoverCommand("/s/launch-app.sh"), ["/s/launch-app.sh", "org.kde.discover", "plasma-discover", "--mode", "update"],
-             "Discover update mode, through launch-app.sh (the session's environment, not the shell's)")
-        // The terminals are user services of their own, not the shell's
-        // children: a reload or deploy ended the kitty and the pacman in it.
-        // They open in the terminal Default apps names (launch-terminal.sh);
-        // they used to be kitty whatever it said.
-        const upgrade = U.terminalUpgradeCommand("/s/launch-terminal.sh")
+        // The terminal is a user service of its own, not the shell's child: a
+        // reload or deploy would end the package manager in it.
+        const upgrade = U.terminalUpgradeCommand("/s/launch-terminal.sh", true)
         T.eq(upgrade.slice(0, 9), ["/s/launch-terminal.sh", "--unit", "buchhwin-upgrade", "--hold-on-error", "--title", "System upgrade", "--", "sh", "-c"],
-             "Arch: the upgrade runs in the session's terminal, held only on an error, titled, as a unit of its own")
+             "the upgrade runs in the session's terminal, held only on an error, titled, as a unit of its own")
         T.eq(upgrade.length, 10, "the upgrade is one script for sh -c")
-        T.ok(/exec paru -Syu/.test(upgrade[9]) && /exec sudo pacman -Syu/.test(upgrade[9]), "an AUR helper first, pacman without one")
-        T.eq(U.flatpakUpdateCommand("/s/launch-terminal.sh"),
-             ["/s/launch-terminal.sh", "--unit", "buchhwin-flatpak-update", "--hold-on-error", "--title", "Flatpak update", "--", "flatpak", "update", "--user", "-y"],
-             "user flatpak update in the session's terminal, as a unit")
-        T.eq([U.UPGRADE_UNIT, U.FLATPAK_UNIT], ["buchhwin-upgrade", "buchhwin-flatpak-update"], "the units the page watches")
+        T.ok(/paru -Syu/.test(upgrade[9]) && /else sudo pacman -Syu/.test(upgrade[9]), "Arch: an AUR helper first, pacman without one")
+        const fedora = U.terminalUpgradeCommand("/s/launch-terminal.sh", false)[9]
+        T.ok(/^\{ sudo dnf upgrade --refresh; \} && /.test(fedora), "Fedora: dnf")
+        T.ok(/&& \{ ! command -v flatpak >\/dev\/null 2>&1 \|\| flatpak update -y; \}$/.test(upgrade[9]) && fedora.endsWith("flatpak update -y; }"),
+             "then every Flatpak, once the system upgrade succeeded")
+        T.eq(U.UPGRADE_UNIT, "buchhwin-upgrade", "the unit the page watches")
         const watch = U.unitWatchCommand("buchhwin-upgrade")
         T.eq([watch[0], watch[1], watch[3], watch[4]], ["sh", "-c", "sh", "buchhwin-upgrade"], "the unit name is an argument, not part of the script")
         T.ok(/is-active "\$1" \|\| exit 0; echo active;/.test(watch[2]) && /while systemctl --user -q is-active "\$1"; do sleep 2; done/.test(watch[2]),
              "the watcher says 'active' once and returns when the unit is gone")
-        // The shell's own update restarts the shell: not while a terminal works.
-        T.ok(U.shellUpdateAllowed(false, false), "nothing in a terminal: the shell may update")
-        T.ok(!U.shellUpdateAllowed(true, false) && !U.shellUpdateAllowed(false, true), "an upgrade or a Flatpak update holds it back")
         T.finish("UpdatesTest")
     }
 }

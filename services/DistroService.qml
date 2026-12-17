@@ -17,8 +17,6 @@ Singleton {
     readonly property string packageTool: Logic.packageTool(family)
     readonly property string fingerprintOffCommand: Logic.fingerprintOffCommand(family)
     readonly property string fingerprintOnCommand: Logic.fingerprintOnCommand(family)
-    readonly property string packagesDescription: Logic.packagesDescription(info)
-    readonly property bool upgradesInTerminal: Logic.upgradesInTerminal(family)
 
     function installHint(package_) { return Logic.installHint(family, package_) }
     // The command alone, "" where the distribution is not known.

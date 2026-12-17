@@ -28,7 +28,7 @@ const PAGES = [
     // The default apps. Not "dock", "menu" or "pinned", and not "work":
     // those words find exactly the pages that have them (SettingsNavTest).
     { id: "installed", subtitle: "Which app opens links and files", title: "Apps", icon: "󰏗", keywords: "apps applications default applications browser email file manager terminal text editor images pdf video music archives open with mime standard anwendungen standardprogramme öffnen mit xdg" },
-    { id: "updates", subtitle: "System packages and Flatpaks that can be updated", title: "Updates", icon: "󰚰", keywords: "updates upgrade software packages dnf pacman aur paru flatpak discover security check aktualisierungen pakete sicherheit automatically notify shell automatisch benachrichtigen core quickshell hyprland qt news arch pacnew pacdiff configuration files name changes changelog neuigkeiten kern konfigurationsdateien änderungen" },
+    { id: "updates", subtitle: "System packages and Flatpaks that can be updated", title: "Updates", icon: "󰚰", keywords: "updates upgrade update software packages dnf pacman aur paru flatpak terminal check now notify about new updates the shell aktualisierungen pakete aktualisieren benachrichtigen" },
     { id: "about", subtitle: "This session, the system and the versions it runs on", title: "About", icon: "󰋼", keywords: "system fedora arch version info buchhwin-shell health doctor session-check check fix problems warnings sudo command recent changes commits changelog what's new whats gesundheit prüfung probleme befehl änderungen neuigkeiten" } // Icons.info
 ]
 

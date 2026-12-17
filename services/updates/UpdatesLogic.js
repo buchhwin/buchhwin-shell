@@ -1,18 +1,17 @@
 .pragma library
 .import "../appearance/TimeFormat.js" as TimeFormat
 
-// Update check for Settings > Updates: parses the report of
-// scripts/updates-check.sh (dnf5 JSON, rpm versions, advisories, flatpak
-// remote-ls/list columns), builds labels and decides when the automatic check
-// and the forced metadata refresh are due. Unit tested with synthetic output.
+// Update check for Settings > Updates: counts what scripts/updates-check.sh
+// reports (dnf5 JSON, flatpak remote-ls columns) and decides when the
+// automatic check and the forced metadata refresh are due.
 
 var HOUR = 3600000
 var MINUTE = 60000
 // A failed automatic check (offline) is retried after this long.
 var RETRY_MS = HOUR
-var CHECK_HOURS = [0, 6, 12, 24]
+// The automatic check's interval.
+var CHECK_HOURS = 24
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-var SEVERITY_RANK = { "critical": 4, "important": 3, "moderate": 2, "low": 1 }
 
 function emptyResult() {
     return { packages: [], flatpaks: [], packagesKnown: false, flatpaksKnown: false,
@@ -72,77 +71,13 @@ function parseDnf(text) {
     return result
 }
 
-// "name-version-release.arch" (the version never contains "-").
-function splitNevra(nevra) {
-    const match = /^(.+)-([^-]+)-([^-]+)\.([^.-]+)$/.exec(String(nevra || ""))
-    return match ? { name: match[1], arch: match[4], version: cleanEvr(match[2] + "-" + match[3]) } : null
-}
-
-// dnf5 advisory list --json → { "name.arch": { type, severity, id } } for
-// security advisories (the most severe one per package).
-function parseAdvisories(text) {
-    let data = null
-    try { data = JSON.parse(String(text || "").trim() || "[]") } catch (error) { return {} }
-    const result = {}
-    if (!Array.isArray(data)) return result
-    for (const item of data) {
-        if (!item || String(item.type).toLowerCase() !== "security") continue
-        const package_ = splitNevra(item.nevra)
-        if (!package_) continue
-        const key = package_.name + "." + package_.arch
-        const severity = String(item.severity || "").toLowerCase()
-        const previous = result[key]
-        if (previous && (SEVERITY_RANK[previous.severity] || 0) >= (SEVERITY_RANK[severity] || 0)) continue
-        result[key] = { type: "security", severity: SEVERITY_RANK[severity] ? severity : "", id: String(item.name || "") }
-    }
-    return result
-}
-
-// rpm "NAME.ARCH<TAB>EPOCH:VERSION-RELEASE" lines → { "name.arch": version }.
-function parseInstalled(text) {
-    const result = {}
-    for (const line of String(text || "").split("\n")) {
-        const parts = line.split("\t")
-        if (parts.length !== 2 || !parts[0].length || !parts[1].length) continue
-        result[parts[0]] = cleanEvr(parts[1])
-    }
-    return result
-}
-
-// Arch's @local-builds: one package name a line → { name: true }.
-function parseNames(text) {
-    const result = {}
-    for (const line of String(text || "").split("\n")) {
-        const name = line.trim()
-        if (safeName(name)) result[name] = true
-    }
-    return result
-}
-
 // flatpak remote-ls --updates --columns=application,name,version,branch,origin,ref
 function parseFlatpakUpdates(text, installation) {
     const result = []
     for (const line of String(text || "").split("\n")) {
         const parts = line.split("\t")
         if (parts.length < 6 || !safeName(parts[0])) continue
-        const kind = parts[5].startsWith("runtime/") ? "runtime" : "app"
-        result.push({ id: parts[0], name: parts[1] || parts[0], version: parts[2], branch: parts[3],
-                      origin: parts[4], kind: kind, installation: installation })
-    }
-    return result
-}
-
-function flatpakKey(installation, id, branch) {
-    return installation + "/" + id + "/" + branch
-}
-
-// flatpak list --columns=application,branch,version,installation
-function parseFlatpakInstalled(text) {
-    const result = {}
-    for (const line of String(text || "").split("\n")) {
-        const parts = line.split("\t")
-        if (parts.length < 4 || !parts[0].length) continue
-        result[flatpakKey(parts[3], parts[0], parts[1])] = parts[2]
+        result.push({ id: parts[0], name: parts[1] || parts[0], to: parts[2], branch: parts[3], installation: installation })
     }
     return result
 }
@@ -174,11 +109,6 @@ function errorText(tool, section, stderr) {
     return label + ": check failed" + (detail.length ? " (" + detail + ")" : " (exit " + section.code + ")")
 }
 
-function versionSort(a, b) {
-    return a.name.localeCompare(b.name) || a.arch.localeCompare(b.arch)
-}
-
-// The full report → result object used by the service and the page.
 function parseReport(text) {
     const sections = parseSections(text)
     const result = emptyResult()
@@ -197,22 +127,11 @@ function parseReport(text) {
         }
     }
     if (packages !== null) {
-        const installed = sections["installed"] ? parseInstalled(sections["installed"].text) : {}
-        const advisories = sections["advisories"] && sections["advisories"].code === 0 ? parseAdvisories(sections["advisories"].text) : {}
-        const builtHere = sections["local-builds"] && sections["local-builds"].code === 0 ? parseNames(sections["local-builds"].text) : {}
-        result.packages = packages.map(item => {
-            const key = item.name + "." + item.arch
-            const advisory = advisories[key]
-            return { name: item.name, arch: item.arch, from: installed[key] || "", to: item.version,
-                     repository: item.repository, security: !!advisory,
-                     severity: advisory ? advisory.severity : "", advisory: advisory ? advisory.id : "",
-                     localBuild: builtHere[item.name] === true }
-        }).sort((a, b) => (b.security - a.security) || (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0) || versionSort(a, b))
+        result.packages = packages.map(item => ({ name: item.name, arch: item.arch, to: item.version }))
         result.packagesKnown = true
     }
 
     // Flatpaks of both installations.
-    const installedFlatpaks = sections["flatpak-installed"] ? parseFlatpakInstalled(sections["flatpak-installed"].text) : {}
     const flatpaks = []
     let flatpakKnown = false
     const flatpakErrors = []
@@ -230,14 +149,9 @@ function parseReport(text) {
         }
         if (!source) continue
         flatpakKnown = true
-        for (const item of parseFlatpakUpdates(source.text, installation)) {
-            item.from = installedFlatpaks[flatpakKey(installation, item.id, item.branch)] || ""
-            item.to = item.version
-            flatpaks.push(item)
-        }
+        for (const item of parseFlatpakUpdates(source.text, installation)) flatpaks.push(item)
     }
-    result.flatpaks = flatpaks.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "app" ? -1 : 1)
-        || a.name.localeCompare(b.name) || a.installation.localeCompare(b.installation))
+    result.flatpaks = flatpaks
     result.flatpaksKnown = flatpakKnown
     result.flatpakError = flatpakErrors.join(" · ")
     // A check counts when at least one source answered from the network.
@@ -252,51 +166,8 @@ function plural(count, singular, pluralText) {
     return count + " " + (count === 1 ? singular : pluralText)
 }
 
-function securityCount(result) {
-    return result.packages.filter(item => item.security).length
-}
-
 function total(result) {
     return result.packages.length + result.flatpaks.length
-}
-
-function userFlatpaks(result) {
-    return result.flatpaks.filter(item => item.installation === "user")
-}
-
-// "System installation", "User installation" or "2 system · 1 user".
-function installationsText(result) {
-    const user = userFlatpaks(result).length
-    const system = result.flatpaks.length - user
-    if (!result.flatpaks.length) return ""
-    if (!user) return "System installation"
-    if (!system) return "User installation"
-    return system + " system · " + user + " user"
-}
-
-function versionText(from, to) {
-    if (!to) return from
-    if (!from) return to
-    if (from === to) return to + " · new build"
-    return from + " → " + to
-}
-
-function packageSubtitle(item) {
-    const parts = [versionText(item.from, item.to)]
-    if (item.repository) parts.push(item.repository)
-    if (item.localBuild) parts.push("replaces your own build")
-    return parts.join(" · ")
-}
-
-function flatpakSubtitle(item) {
-    const parts = [versionText(item.from, item.to) || item.branch]
-    parts.push(item.kind === "runtime" ? "Runtime" : "App")
-    parts.push(item.installation === "user" ? "User" : "System")
-    return parts.filter(part => part.length).join(" · ")
-}
-
-function severityLabel(severity) {
-    return severity.length ? severity.charAt(0).toUpperCase() + severity.slice(1) : "Security"
 }
 
 // "12 updates available" / "Up to date".
@@ -314,10 +185,6 @@ function notifyBody(result) {
     const parts = []
     if (result.packages.length) parts.push(plural(result.packages.length, "system package", "system packages"))
     if (result.flatpaks.length) parts.push(plural(result.flatpaks.length, "Flatpak", "Flatpaks"))
-    const security = securityCount(result)
-    if (security) parts.push(plural(security, "security update", "security updates"))
-    const local = localBuilds(result)
-    if (local.length) parts.push("replaces your own build of " + listText(local.map(item => item.name)))
     return parts.join(" · ")
 }
 
@@ -343,27 +210,21 @@ function checkedText(time, now, twelve) {
 
 // ---- schedule and notifications ---------------------------------------------
 
-function validHours(hours) {
-    return CHECK_HOURS.indexOf(hours) >= 0 ? hours : 24
-}
-
 // Automatic check: interval passed since the last successful check and no
 // failed attempt within the retry delay.
-function checkDue(now, state, hours) {
-    if (!hours || CHECK_HOURS.indexOf(hours) < 0) return false
-    if (now - (state.lastCheck || 0) < hours * HOUR) return false
-    return now - (state.lastAttempt || 0) >= Math.min(RETRY_MS, hours * HOUR)
+function checkDue(now, state) {
+    if (now - (state.lastCheck || 0) < CHECK_HOURS * HOUR) return false
+    return now - (state.lastAttempt || 0) >= RETRY_MS
 }
 
-// dnf --refresh at most once per interval (24 h while automatic checks are off).
-function refreshDue(now, state, hours) {
-    const interval = (hours > 0 ? hours : 24) * HOUR
-    return now - (state.lastRefresh || 0) >= interval
+// dnf --refresh at most once per interval.
+function refreshDue(now, state) {
+    return now - (state.lastRefresh || 0) >= CHECK_HOURS * HOUR
 }
 
 function itemKeys(result) {
     return result.packages.map(item => "rpm:" + item.name + "." + item.arch + "@" + item.to)
-        .concat(result.flatpaks.map(item => "flatpak:" + flatpakKey(item.installation, item.id, item.branch) + "@" + item.to))
+        .concat(result.flatpaks.map(item => "flatpak:" + item.installation + "/" + item.id + "/" + item.branch + "@" + item.to))
         .sort()
 }
 
@@ -388,16 +249,13 @@ function parseState(text) {
         state.result = Object.assign(emptyResult(), data.result)
     if (data.shell && typeof data.shell === "object" && Array.isArray(data.shell.commits))
         state.shell = Object.assign(emptyShell(), data.shell)
-    // Arch's news and .pacnew files, from a file that has them (UpdatesService
-    // reads a missing one as none).
-    if (data.extras && typeof data.extras === "object") state.extras = cleanExtras(data.extras)
     return state
 }
 
 function serializeState(state) {
     return JSON.stringify({ version: 1, lastCheck: state.lastCheck, lastAttempt: state.lastAttempt,
                             lastRefresh: state.lastRefresh, notified: state.notified, result: state.result,
-                            shell: state.shell, extras: state.extras || emptyExtras() }, null, 2) + "\n"
+                            shell: state.shell }, null, 2) + "\n"
 }
 
 // ---- the shell itself -----------------------------------------------------------
@@ -485,40 +343,25 @@ function checkCommand(script, refresh, cacheOnly) {
     return argv
 }
 
-// Through scripts/launch-app.sh, like the launcher's applications: a unit
-// named after Discover's entry, and the session's environment rather than
-// the shell's own settings (two malloc arenas, no KDE platform theme).
-function discoverCommand(launchScript) {
-    return [launchScript, "org.kde.discover", "plasma-discover", "--mode", "update"]
-}
-
-// The page's terminals run as user services of these names
-// (launch-terminal.sh --unit), not as children of the shell: a shell that
-// stops cleanly ends its children, and the terminal with `pacman -Syu` in it
-// went with every reload, deploy and shell update, pacman mid-transaction
-// (16.10.). By name they can be watched, also by a shell started while one
-// runs. They open in the session's terminal (Settings > Default apps) under
-// a title that says what runs, and close by themselves once the command has
-// succeeded; a failed one keeps its window with the exit status.
+// The page's terminal runs as a user service of this name
+// (launch-terminal.sh --unit), not as a child of the shell: a shell that
+// stops cleanly ends its children, and with them a package manager
+// mid-transaction. By name it can be watched, also by a shell started while
+// it runs. It closes by itself once the command has succeeded; a failed one
+// keeps its window with the exit status.
 var UPGRADE_UNIT = "buchhwin-upgrade"
-var FLATPAK_UNIT = "buchhwin-flatpak-update"
 
-// Arch: Discover cannot install pacman's updates without PackageKit, and an
-// upgrade on Arch is the whole system at once, in a terminal, by its user.
-// An AUR helper upgrades the repositories and the AUR together; without one
-// pacman asks for the password itself.
-function terminalUpgradeCommand(terminalScript) {
+// The whole system, then every Flatpak. On Arch an AUR helper upgrades the
+// repositories and the AUR together; without one pacman asks for the
+// password itself.
+function terminalUpgradeCommand(terminalScript, arch) {
+    const system = arch
+        ? "if command -v paru >/dev/null 2>&1; then paru -Syu; "
+          + "elif command -v yay >/dev/null 2>&1; then yay -Syu; "
+          + "else sudo pacman -Syu; fi"
+        : "sudo dnf upgrade --refresh"
     return [terminalScript, "--unit", UPGRADE_UNIT, "--hold-on-error", "--title", "System upgrade", "--", "sh", "-c",
-            "if command -v paru >/dev/null 2>&1; then exec paru -Syu; "
-            + "elif command -v yay >/dev/null 2>&1; then exec yay -Syu; "
-            + "else exec sudo pacman -Syu; fi"]
-}
-
-// User installation only: system Flatpaks and packages go through Discover
-// (polkit asks for the administrator password there).
-function flatpakUpdateCommand(terminalScript) {
-    return [terminalScript, "--unit", FLATPAK_UNIT, "--hold-on-error", "--title", "Flatpak update", "--",
-            "flatpak", "update", "--user", "-y"]
+            "{ " + system + "; } && { ! command -v flatpak >/dev/null 2>&1 || flatpak update -y; }"]
 }
 
 // Prints "active" once when the unit runs, and returns once it no longer
@@ -528,170 +371,6 @@ function unitWatchCommand(unit) {
             + "while systemctl --user -q is-active \"$1\"; do sleep 2; done", "sh", unit]
 }
 
-// The shell's own update ends in a restart and re-runs the installer: not
-// while one of the terminals above is still at work (it says so).
-function shellUpdateAllowed(upgrading, flatpakUpdating) {
-    return !upgrading && !flatpakUpdating
-}
-
-// ---- the shell's own foundation ---------------------------------------------------
-// The packages the shell stands on: an upgrade of one changes the shell under
-// the session that is running (Arch is rolling, and the shell leans on
-// quirks of Quickshell 0.3.2 and Hyprland 0.56). Tagged "Shell core" in the
-// list, with what to do after the upgrade. "session": the compositor and its
-// libraries, which keep running the old version until the next login, while
-// hyprctl and the portal are new; "shell": Quickshell and the Qt it is built
-// on, loaded into the running shell. Names as Arch and Fedora (Copr) ship
-// them, and the -git builds of the AUR.
-var CORE_SESSION = /^(hyprland|xdg-desktop-portal-hyprland|aquamarine|hyprutils|hyprlang|hyprgraphics|hyprcursor)(-git)?$/
-var CORE_SHELL = /^(quickshell(-git)?|qt6-(base|declarative|wayland)|qt6-qt(base|base-gui|declarative|wayland))$/
-
-// "session", "shell" or "" for one package name.
-function coreKind(name) {
-    const text = String(name || "")
-    if (CORE_SESSION.test(text)) return "session"
-    if (CORE_SHELL.test(text)) return "shell"
-    return ""
-}
-
-function corePackages(result) {
-    return (result && result.packages || []).filter(item => coreKind(item.name).length > 0)
-}
-
-// The line under the package list when the upgrade holds some of them.
-function coreNote(result) {
-    const core = corePackages(result)
-    if (!core.length) return ""
-    const names = core.map(item => item.name)
-    const shown = names.length > 4 ? names.slice(0, 4).join(", ") + " and " + (names.length - 4) + " more" : names.join(", ")
-    const session = core.some(item => coreKind(item.name) === "session")
-    return "Shell core in this upgrade: " + shown + ". "
-        + (session ? "Log out and back in afterwards - the compositor keeps running the old version until then."
-                   : "Restart the shell afterwards (Super+Ctrl+R).")
-        + " The shell checks itself after its next start."
-}
-
-// ---- Arch: packages built on this machine ----------------------------------------
-// updates-check.sh's @local-builds names the upgrades from the repositories
-// whose installed package was built here (makepkg: unsigned, "Unknown
-// Packager") - a hyprland rebuilt with a patch, say. The
-// upgrade replaces it with the repository's build and drops what it was built
-// with. Said before the upgrade; nothing holds the package back (an IgnorePkg
-// on hyprland would keep it against the new libraries of the next -Syu, and
-// it would not start).
-
-function localBuilds(result) {
-    return (result && result.packages || []).filter(item => item.localBuild === true)
-}
-
-// "a", "a and b", "a, b and c".
-function listText(names) {
-    return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names.join("")
-}
-
-// The note above the package list when the upgrade replaces such a build.
-function localBuildNote(result) {
-    const names = localBuilds(result).map(item => item.name)
-    if (!names.length) return ""
-    const one = names.length === 1
-    return listText(names) + (one ? " is your own build" : " are your own builds")
-        + ", not the repository's. The upgrade replaces " + (one ? "it" : "them")
-        + " with the repository's build, and anything your build changed (a patch, for example) is lost."
-}
-
-// ---- Arch: news before the upgrade, configuration files after it ---------------
-// updates-check.sh adds two sections on Arch: @news, an AUR helper's -Pw (the
-// Arch news newer than the installed packages - the ones that ask for a
-// manual step before -Syu), and @pacnew, `pacdiff -o` (the .pacnew and
-// .pacsave files upgrades left beside the system's own configuration).
-
-// paru/yay -Pw: "2025-11-06 Title" at the start of a line, the article
-// indented under it; "No new news" when there is none.
-function parseNews(text) {
-    const items = []
-    let current = null
-    for (const line of String(text || "").split("\n")) {
-        const head = /^(\d{4}-\d{2}-\d{2})\s+(\S.*)$/.exec(line)
-        if (head) {
-            current = { date: head[1], title: head[2].trim().slice(0, 200), summary: "" }
-            items.push(current)
-            continue
-        }
-        if (current && !current.summary.length && /^\s+\S/.test(line)) {
-            const summary = line.trim()
-            current.summary = summary.length > 200 ? summary.slice(0, 197) + "…" : summary
-        }
-    }
-    return items.slice(0, 10)
-}
-
-// pacdiff -o: one path per line.
-function parsePacnew(text) {
-    return String(text || "").split("\n").map(line => line.trim())
-        .filter(line => /^\/[^\0]*\.(pacnew|pacsave|pacorig)(\.\d+)?$/.test(line) && line.length <= 512)
-        .slice(0, 50)
-}
-
-function emptyExtras() {
-    return { news: [], pacnew: [], newsKnown: false, pacnewKnown: false }
-}
-
-// The two sections of a report; a section the report does not have (another
-// distribution, no AUR helper, a nested session) or one that failed is not
-// known, and the last known answer stays (mergeExtras).
-function parseExtras(text) {
-    const sections = parseSections(text)
-    const extras = emptyExtras()
-    const news = sections["news"]
-    // paru says "no new news" on stderr and exits 1 when there is none (seen
-    // with paru 2.x on Arch); any other failure (offline, the feed
-    // unreachable) keeps what was known.
-    const newsErrors = sections["news-stderr"]
-    const noNews = text => /no new news/i.test(text || "")
-    if (news && (news.code === 0 || noNews(news.text) || (news.code === 1 && !!newsErrors && noNews(newsErrors.text)))) {
-        extras.news = parseNews(news.text)
-        extras.newsKnown = true
-    }
-    const pacnew = sections["pacnew"]
-    if (pacnew && pacnew.code === 0) {
-        extras.pacnew = parsePacnew(pacnew.text)
-        extras.pacnewKnown = true
-    }
-    return extras
-}
-
-function mergeExtras(previous, next) {
-    const before = previous || emptyExtras()
-    return {
-        news: next.newsKnown ? next.news : before.news || [],
-        pacnew: next.pacnewKnown ? next.pacnew : before.pacnew || [],
-        newsKnown: next.newsKnown || !!before.newsKnown,
-        pacnewKnown: next.pacnewKnown || !!before.pacnewKnown
-    }
-}
-
-// What updates.json keeps of them, checked like the rest of the state.
-function cleanExtras(data) {
-    const extras = emptyExtras()
-    if (!data || typeof data !== "object") return extras
-    if (Array.isArray(data.news))
-        extras.news = data.news.filter(item => item && typeof item.date === "string" && typeof item.title === "string")
-            .slice(0, 10).map(item => ({ date: item.date, title: item.title, summary: typeof item.summary === "string" ? item.summary : "" }))
-    if (Array.isArray(data.pacnew)) extras.pacnew = parsePacnew(data.pacnew.join("\n"))
-    extras.newsKnown = data.newsKnown === true
-    extras.pacnewKnown = data.pacnewKnown === true
-    return extras
-}
-
-function pacnewNote(paths) {
-    const count = (paths || []).length
-    if (!count) return ""
-    return plural(count, "configuration file", "configuration files") + " from upgrades "
-        + (count === 1 ? "waits" : "wait") + " beside the system's own (.pacnew). Look at them and merge what you want with:"
-}
-
-// -s: pacdiff runs as the user and asks sudo only to replace or remove a file.
-var PACDIFF_COMMAND = "pacdiff -s"
 
 // ---- the shell's own version (Settings > About) ----------------------------------
 // `git log -10 --format=%h%x09%cs%x09%s` of the checkout the shell runs from:
