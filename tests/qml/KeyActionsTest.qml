@@ -5,8 +5,8 @@ import "Harness.js" as T
 import "../../services/shortcuts/ShortcutLogic.js" as S
 import "../../services/shortcuts/ShellShortcuts.js" as Shell
 
-// The keys of the neighbouring workspace, the zoom, keep on
-// top, the drop-down terminal and the keyboard passthrough: in the
+// The keys of the neighbouring workspace, the zoom and the keyboard
+// passthrough: in the
 // configuration, as the shell registers them, and as Settings > Shortcuts
 // and the sheet read them.
 ShellRoot {
@@ -20,7 +20,6 @@ ShellRoot {
             "SUPER + SHIFT + Next": "Move window to the next workspace",
             "SUPER + SHIFT + Prior": "Move window to the previous workspace",
             "SUPER + mouse_down": "Next workspace", "SUPER + mouse_up": "Previous workspace",
-            "SUPER + CTRL + T": "Keep window on top", "SUPER + code:49": "Drop-down terminal",
             "SUPER + plus": "Zoom in", "SUPER + minus": "Zoom out", "SUPER + 0": "Reset zoom",
             "SUPER + Escape": "Pass the keys to the window"
         }
@@ -42,8 +41,7 @@ ShellRoot {
 
         // The shell's side: registered, parsed, offered.
         for (const action of ["workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
-                              "workspaces scroll down", "workspaces scroll up", "zoom increase", "zoom decrease", "zoom reset",
-                              "window keepOnTop", "dropdown toggle"])
+                              "workspaces scroll down", "workspaces scroll up", "zoom increase", "zoom decrease", "zoom reset"])
             T.ok(Shell.names().indexOf(Shell.nameOf(action)) >= 0, action + " is a registered shortcut")
         T.eq(Shell.parse("workspaces.scroll.down"), { target: "workspaces", fn: "scroll", args: ["down"] }, "the wheel's direction is a word")
         T.eq(Shell.names().filter((name, index, all) => all.indexOf(name) !== index), [], "no name twice")
@@ -59,8 +57,6 @@ ShellRoot {
             [ipc + "workspaces movePrevious || hyprctl dispatch movetoworkspace m-1", "Move window to the previous workspace"],
             [ipc + "workspaces scroll up || hyprctl dispatch workspace m-1", "Previous workspace"],
             [ipc + "zoom increase", "Zoom in"], [ipc + "zoom reset", "Reset zoom"],
-            [ipc + "window keepOnTop", "Keep window on top"],
-            [ipc + "dropdown toggle || hyprctl dispatch togglespecialworkspace buchhwin-dropdown", "Drop-down terminal"],
             [ipc + "citrix span", "Spread Citrix over the screens"]
         ]
         for (const pair of titles) {
@@ -72,20 +68,16 @@ ShellRoot {
              ["Pass the keys to the window", "Give the keys back"], "the submap's two binds")
 
         // A key bound by its place reads as one, and is movable by it.
-        const rows = S.rows([{ modmask: 64, key: "", keycode: 49, has_description: true, description: "Drop-down terminal" },
+        const rows = S.rows([{ modmask: 64, key: "", keycode: 49, has_description: true, description: "Previous workspace" },
                              { modmask: 64, key: "Escape", has_description: true, description: "Give the keys back", submap: "passthrough" },
                              { modmask: 64, key: "Next", has_description: true, description: "Next workspace" },
                              { modmask: 64, key: "mouse_down", has_description: true, description: "Next workspace" }], [], null)
         T.eq(rows.map(row => row.combo), ["Super+^", "Super+Page Down", "Super+Scroll down"], "the rows, the submap's bind left out")
         T.eq(rows[0].key, "code:49", "the place's key, as the configuration writes it")
-        T.eq(S.canonicalBind(rows[0].modmask, rows[0].key), S.canonicalCombo("SUPER + code:49"), "and the same combination as its default")
         T.eq(S.rowKeys(rows).length, new Set(S.rowKeys(rows)).size, "two rows with one title still have keys of their own")
-        T.eq(S.grouped(rows, "").map(group => group.id), ["apps", "workspaces"], "in the apps and workspaces groups")
+        T.eq(S.grouped(rows, "").map(group => group.id), ["workspaces"], "in the workspaces group")
         T.eq(S.comboLabel("SUPER + code:49", true), "Super+^", "a hint names it")
-        // The Lua dialect reports such a bind with no key and keycode 0.
-        const luaRows = S.rows([{ modmask: 64, key: "", keycode: 0, has_description: true, description: "Drop-down terminal", dispatcher: "__lua" }], [], null)
-        T.eq([luaRows[0].key, luaRows[0].combo], ["code:49", "Super+^"], "the Lua dialect's bind by place: its key from its description")
-        T.eq(S.bindKey({ modmask: 64, key: "", keycode: 0, has_description: true, description: "Something else" }), "", "an unknown one stays empty")
+        T.eq(S.bindKey({ modmask: 64, key: "", keycode: 0, has_description: true, description: "Something else" }), "", "no key and no keycode stays empty")
         T.finish("KeyActionsTest")
     }
 }

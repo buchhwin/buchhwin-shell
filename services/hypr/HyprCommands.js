@@ -335,14 +335,6 @@ function toggleFloating(windowAddress) {
              lua: "hl.dsp.window.float({ action = \"toggle\", window = \"address:" + target + "\" })" }
 }
 
-// Shown on every workspace of its monitor, above the tiled windows. Hyprland
-// pins floating windows only (`toggleFloating` first).
-function togglePin(windowAddress) {
-    const target = address(windowAddress)
-    return { legacy: "pin address:" + target,
-             lua: "hl.dsp.window.pin({ action = \"toggle\", window = \"address:" + target + "\" })" }
-}
-
 function pixels(value) {
     const number = Math.round(Number(value))
     if (!isFinite(number)) throw new Error("invalid size")
@@ -364,14 +356,6 @@ function moveExact(windowAddress, x, y) {
     const left = pixels(x), top = pixels(y)
     return { legacy: "movewindowpixel exact " + left + " " + top + ",address:" + target,
              lua: "hl.dsp.window.move({ x = " + left + ", y = " + top + ", relative = false, window = \"address:" + target + "\" })" }
-}
-
-// A special workspace shown over the focused monitor, or put away again (the
-// drop-down terminal's).
-function toggleSpecial(name) {
-    const word = String(name || "")
-    if (!/^[A-Za-z0-9_-]+$/.test(word)) throw new Error("invalid special workspace: " + word)
-    return { legacy: "togglespecialworkspace " + word, lua: "hl.dsp.workspace.toggle_special(" + luaString(word) + ")" }
 }
 
 // Into a submap of binds, or back to the normal ones with "reset" (the

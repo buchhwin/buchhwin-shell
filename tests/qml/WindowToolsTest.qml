@@ -4,21 +4,10 @@ import "Harness.js" as T
 import "../../services/hypr/WindowToolsLogic.js" as W
 import "../../services/hypr/HyprCommands.js" as H
 
-// Keep on top, the drop-down terminal and a Citrix session over the desk's
-// screens (WindowToolsLogic), and the dispatchers they are sent with.
+// The window an action means and a Citrix session over the desk's screens
+// (WindowToolsLogic), and the dispatchers they are sent with.
 ShellRoot {
     Component.onCompleted: {
-        // Keep on top: floated first, let go back into the layout.
-        T.eq(W.keepOnTop({ address: "0xa1", floating: false, pinned: false }, false), { steps: ["float", "pin"], floated: true },
-             "a tiled window is floated, then pinned")
-        T.eq(W.keepOnTop({ address: "0xa1", floating: true, pinned: false }, false), { steps: ["pin"], floated: false },
-             "a floating one is only pinned")
-        T.eq(W.keepOnTop({ address: "0xa1", floating: true, pinned: true }, true), { steps: ["pin", "float"], floated: false },
-             "let go, the one the shell floated goes back into the layout")
-        T.eq(W.keepOnTop({ address: "0xa1", floating: true, pinned: true }, false), { steps: ["pin"], floated: false },
-             "one that floated on its own stays floating")
-        T.eq([W.keepOnTop(null, false), W.keepOnTop({ address: "a1" }, false)], [null, null], "no window, nothing")
-
         const clients = [
             { address: "0xa1", focusHistoryID: 1, title: "one" },
             { address: "0xb2", focusHistoryID: 0, title: "two" },
@@ -31,19 +20,10 @@ ShellRoot {
 
         T.eq(H.toggleFloating("0xa1"), { legacy: "togglefloating address:0xa1",
                                          lua: "hl.dsp.window.float({ action = \"toggle\", window = \"address:0xa1\" })" }, "float")
-        T.eq(H.togglePin("0xa1"), { legacy: "pin address:0xa1",
-                                    lua: "hl.dsp.window.pin({ action = \"toggle\", window = \"address:0xa1\" })" }, "pin")
-        T.throwsError(() => H.togglePin("a1; exec x"), "an address is an address")
+        T.throwsError(() => H.toggleFloating("a1; exec x"), "an address is an address")
         T.eq(H.moveActive(4), { legacy: "movetoworkspace 4", lua: "hl.dsp.window.move({ workspace = 4 })" }, "a window along to a workspace")
-        T.eq(H.dispatchBatch([H.toggleFloating("0xa1"), H.togglePin("0xa1")]).legacy,
-             "dispatch togglefloating address:0xa1 ; dispatch pin address:0xa1", "one request, in order")
-
-        // The drop-down terminal.
-        T.eq([W.dropdownAction(["org.kde.dolphin", "buchhwin-dropdown"]), W.dropdownAction(["Alacritty"]), W.dropdownAction(null)],
-             ["toggle", "launch", "launch"], "shown or put away while its window is there, started otherwise")
-        T.eq(H.toggleSpecial(W.DROPDOWN_WORKSPACE), { legacy: "togglespecialworkspace buchhwin-dropdown",
-                                                      lua: "hl.dsp.workspace.toggle_special(\"buchhwin-dropdown\")" }, "its workspace")
-        T.throwsError(() => H.toggleSpecial("a b"), "a special workspace is a word")
+        T.eq(H.dispatchBatch([H.toggleFloating("0xa1"), H.moveActive(4)]).legacy,
+             "dispatch togglefloating address:0xa1 ; dispatch movetoworkspace 4", "one request, in order")
 
         // A Citrix session over the desk: DP-8 and DP-10 side by side, the
         // portrait DP-13 beside them, the laptop's panel.

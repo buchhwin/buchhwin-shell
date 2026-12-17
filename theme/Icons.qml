@@ -82,9 +82,6 @@ Singleton {
     // Pinning an app to the dock and the launcher.
     readonly property string pin: "󰐃"
     readonly property string unpin: "󰐄"
-    // A window kept above the others (Super+Ctrl+T, the dock's menu). Not the
-    // pin: that one is the dock's own pin and unpin, in the same menu.
-    readonly property string keepOnTop: "\u{f003e}"
     // Sending what was written (a notification's reply) and stopping what
     // runs (a timer).
     readonly property string send: "\u{f048a}"

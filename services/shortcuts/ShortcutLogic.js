@@ -51,9 +51,7 @@ var titleGroups = {
     "Previous track": "system", "Exit Hyprland": "system",
     "Next workspace": "workspaces", "Previous workspace": "workspaces",
     "Move window to the next workspace": "workspaces", "Move window to the previous workspace": "workspaces",
-    "Keep window on top": "windows",
     "Pass the keys to the window": "windows", "Give the keys back": "windows",
-    "Drop-down terminal": "apps",
     "Zoom in": "system", "Zoom out": "system", "Reset zoom": "system",
     "Spread Citrix over the screens": "windows",
     "Push to talk (hold)": "system"
@@ -67,8 +65,7 @@ var actionTitles = {
     "workspaces movePrevious": "Move window to the previous workspace",
     "workspaces scroll down": "Next workspace", "workspaces scroll up": "Previous workspace",
     "zoom increase": "Zoom in", "zoom decrease": "Zoom out", "zoom reset": "Reset zoom",
-    "window keepOnTop": "Keep window on top",
-    "dropdown toggle": "Drop-down terminal", "citrix span": "Spread Citrix over the screens",
+    "citrix span": "Spread Citrix over the screens",
     "audio micMute": "Mute microphone", "audio talk": "Push to talk (hold)"
 }
 
@@ -90,8 +87,8 @@ var keyLabels = {
     "mouse:272": "Left drag", "mouse:273": "Right drag", "mouse:274": "Middle drag",
     "mouse_up": "Scroll up", "mouse_down": "Scroll down", "mouse_left": "Scroll left", "mouse_right": "Scroll right",
     // Keys bound by their place rather than by what they print: the one left
-    // of 1 (the drop-down terminal's), ^ on the German layout the session
-    // starts with and ` on a US one, and Escape.
+    // of 1, ^ on the German layout the session starts with and ` on a US
+    // one, and Escape.
     "code:49": "^", "code:9": "Esc",
     "switch:on:lid switch": "Lid closed", "switch:off:lid switch": "Lid opened",
     "xf86audioraisevolume": "Volume up", "xf86audiolowervolume": "Volume down", "xf86audiomute": "Mute",
@@ -184,7 +181,7 @@ function describeExec(arg) {
         if (match[1] === "colorPicker") return titleOf("Pick a color off the screen")
         if (panelTitles[match[1]]) return titleOf(panelTitles[match[1]])
     }
-    match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|window keepOnTop|dropdown toggle|citrix span|audio micMute)\b/)
+    match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|citrix span|audio micMute)\b/)
     if (match && actionTitles[match[1]]) return titleOf(actionTitles[match[1]])
     // The workspace binds carry their number and a `||` fallback to Hyprland's
     // own dispatcher, so they need the number out of the text rather than a
@@ -261,19 +258,13 @@ function describe(bind) {
 }
 
 // The key of a bind as the configuration wrote it: its name, or `code:N`
-// for one bound by its place on the keyboard (the drop-down terminal's key
-// left of 1), which `hyprctl -j binds` reports as a keycode and no name. The
-// Lua dialect reports neither for such a bind (key "", keycode 0: Settings
-// showed Super and an empty cap): the shell's own binds by place are known
-// by their description, and the key comes from here.
-var KEYS_BY_PLACE = { "Drop-down terminal": "code:49" }
+// for one bound by its place on the keyboard, which `hyprctl -j binds`
+// reports as a keycode and no name.
 function bindKey(bind) {
     const key = String(bind && bind.key !== undefined && bind.key !== null ? bind.key : "")
     if (key.length) return key
     const code = Number(bind && bind.keycode)
-    if (isFinite(code) && code > 0) return "code:" + Math.round(code)
-    const known = bind && bind.has_description ? KEYS_BY_PLACE[String(bind.description || "")] : undefined
-    return known || ""
+    return isFinite(code) && code > 0 ? "code:" + Math.round(code) : ""
 }
 
 // Rows for the overview; custom shortcuts from the store take their titles

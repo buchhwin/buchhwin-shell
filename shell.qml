@@ -722,26 +722,13 @@ ShellRoot {
         if (!ScreenEffectsService.zoomed) osd.showMessage("Zoom off", "󰍊")
     }
 
-    // A window kept on top (Super+Ctrl+T, the dock's menu): floated if it is
-    // tiled, then pinned; again to let it go (HyprlandService.keepOnTop). The
-    // active window, or the one at `address` (hyprctl's, with or without 0x).
+    // Window actions on the active window.
     IpcHandler {
         id: windowIpc
         target: "window"
-        function keepOnTop(): void { HyprlandService.keepOnTop("") }
-        function keepOnTopAt(address: string): void { HyprlandService.keepOnTop(address) }
         // Super+C: floating at a size of its own, centred, or back into the
         // layout (HyprlandService.toggleFloating).
         function toggleFloating(): void { HyprlandService.toggleFloating("") }
-    }
-
-    // The drop-down terminal (Super+^): started the first time, shown or put
-    // away after that (HyprlandService.toggleDropdown).
-    IpcHandler {
-        id: dropdownIpc
-        target: "dropdown"
-        function toggle(): void { HyprlandService.toggleDropdown() }
-        function get(): string { return JSON.stringify({ open: HyprlandService.dropdownOpen() }) }
     }
 
     // The keyboard passthrough (Super+Esc in and out; HyprlandService): every
@@ -1039,7 +1026,7 @@ ShellRoot {
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
         workspaces: workspacesIpc, brightness: brightnessIpc, audio: audioIpc,
         gestures: gesturesIpc, dock: dockIpc, displays: displaysIpc,
-        zoom: zoomIpc, window: windowIpc, dropdown: dropdownIpc,
+        zoom: zoomIpc, window: windowIpc,
         notch: notchIpc
     })
     function runShortcut(name, pressed) {

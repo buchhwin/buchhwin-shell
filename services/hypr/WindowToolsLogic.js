@@ -2,29 +2,10 @@
 .import "../display/DisplayLogic.js" as Display
 
 // Window actions the compositor has the pieces for and the shell puts
-// together: keep a window on top, the drop-down terminal, and a Citrix
-// session spread over the desk's screens. Pure, unit tested in
+// together: a window floated at a size of its own, and a Citrix session
+// spread over the desk's screens. Pure, unit tested in
 // WindowToolsTest.qml; HyprlandService reads `hyprctl -j clients` and sends
 // what these return through HyprCompat.
-
-// ---- Keep on top ----------------------------------------------------------
-//
-// Hyprland's `pin`: shown on every workspace of its monitor and above the
-// tiled windows - KDE's "Keep above others", PowerToys' Always On Top. Only a
-// floating window can be pinned, so a tiled one is floated first, and taken
-// back into the layout when it is let go (`floated`: the shell floated it for
-// this). A window that floated on its own stays floating.
-//
-// `client` is one of `hyprctl -j clients` ({ address, floating, pinned }).
-// Returns { steps: ["float" | "pin"], floated } - each step a toggle of that
-// state, which is the one form both dialects are known to take - or null for
-// no window.
-function keepOnTop(client, floated) {
-    if (!client || !/^0x[0-9a-fA-F]+$/.test(String(client.address || ""))) return null
-    if (client.pinned === true)
-        return { steps: floated === true && client.floating === true ? ["pin", "float"] : ["pin"], floated: false }
-    return { steps: client.floating === true ? ["pin"] : ["float", "pin"], floated: client.floating !== true }
-}
 
 // Super+C: a tiled window floats at a size of its own, centred on its screen;
 // a floating one goes back into the layout as it is. Hyprland's own
@@ -65,22 +46,6 @@ function clientAt(clients, address) {
     if (!wanted.length) return activeClient(clients)
     const normal = wanted.indexOf("0x") === 0 ? wanted : "0x" + wanted
     return (Array.isArray(clients) ? clients : []).find(client => client && String(client.address || "").toLowerCase() === normal) || null
-}
-
-// ---- The drop-down terminal ----------------------------------------------
-//
-// One Alacritty window of its own class on a special workspace of its own,
-// which Super+^ (the key left of 1, whatever the layout prints on it) shows
-// over whatever is on screen and puts away again - Yakuake, Guake, a Hyprland
-// scratchpad. hypr/'s `buchhwin-dropdown` rule floats it, sizes it and sends
-// it there; the specialWorkspace animation slides it in from the top.
-var DROPDOWN_CLASS = "buchhwin-dropdown"
-var DROPDOWN_WORKSPACE = "buchhwin-dropdown"
-
-// "toggle" while its window is there, else "launch" - the first press starts
-// it, every later one shows or hides it. `appIds` are the windows' app ids.
-function dropdownAction(appIds) {
-    return (Array.isArray(appIds) ? appIds : []).some(id => String(id || "") === DROPDOWN_CLASS) ? "toggle" : "launch"
 }
 
 // ---- A Citrix session over the desk's screens ------------------------------

@@ -283,15 +283,6 @@ Singleton {
         return toplevel && toplevel.title ? toplevel.title : ""
     }
     function entryOf(item) { return item && item.entryId && !item.special ? DesktopEntries.byId(item.entryId) : null }
-    // Whether a window is kept on top (pinned, in Hyprland's words), for the
-    // app menu's row. Hyprland's own record, which only refreshToplevels()
-    // fills (testing.md pitfall 99): the menu reads it once as it opens.
-    function keptOnTop(address) {
-        const toplevel = Hyprland.toplevels.values.find(item => addressOf(item) === address)
-        const ipc = toplevel ? toplevel.lastIpcObject || {} : {}
-        return ipc.pinned === true
-    }
-    function readWindows() { Hyprland.refreshToplevels() }
 
     // ---- intellihide -----------------------------------------------------------------
     // Each dock's body on the screen (global, logical), as Dock.qml reports it.

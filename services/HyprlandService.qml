@@ -336,10 +336,9 @@ Singleton {
     }
     // With the window, the view going along. Only with a window in front:
     // from an empty workspace there is nothing to take, and the step would
-    // be a plain switch the user did not ask for. The drop-down terminal
-    // stays on the workspace of its own.
+    // be a plain switch the user did not ask for.
     function stepWindow(direction) {
-        if (activeToplevel === null || activeHidden || activeAppId === Tools.DROPDOWN_CLASS) return
+        if (activeToplevel === null || activeHidden) return
         const id = stepTarget(direction)
         if (id > 0) HyprCompat.dispatch(HyprCompat.commands.moveActive(id))
     }
@@ -594,58 +593,6 @@ Singleton {
             return []
         }
     }
-
-    // Keep a window on top (Super+Ctrl+T, the dock's menu): the active one,
-    // or the one at `address`. `floatedForTop` remembers the windows the
-    // shell floated for this, which go back into the layout when let go.
-    property var floatedForTop: ({})
-    function keepOnTop(address) {
-        if (clientsForTop.running) return
-        clientsForTop.address = String(address || "")
-        clientsForTop.running = true
-    }
-    function keepOnTopFrom(clients, address) {
-        const client = Tools.clientAt(clients, address)
-        const known = String(client ? client.address : "")
-        const plan = Tools.keepOnTop(client, floatedForTop[known] === true)
-        // Windows that have closed since are forgotten here, not tracked.
-        const kept = {}
-        for (const item of clients)
-            if (item && floatedForTop[item.address] === true && item.address !== known) kept[item.address] = true
-        if (plan && plan.floated) kept[known] = true
-        floatedForTop = kept
-        if (!plan) return
-        HyprCompat.dispatchInOrder(plan.steps.map(step => step === "float"
-            ? HyprCompat.commands.toggleFloating(known) : HyprCompat.commands.togglePin(known)))
-    }
-    Process {
-        id: clientsForTop
-        property string address: ""
-        command: ["hyprctl", "-j", "clients"]
-        stderr: ErrorLog { label: "HyprlandService.clientsForTop" }
-        stdout: StdioCollector { onStreamFinished: root.keepOnTopFrom(root.parseClients(text), clientsForTop.address) }
-    }
-
-    // The drop-down terminal (Super+^): shown or put away while its window is
-    // there, started the first time - through launch-alacritty.sh, the
-    // Alacritty daemon's window like any other (one process for all of
-    // them), with the class hypr/'s rule knows. A second press while it is
-    // still coming is not a second window.
-    // Asked, not bound: a binding would look through every window each time
-    // one opens or closes, for a terminal that may never be started.
-    function dropdownOpen() {
-        return Tools.dropdownAction(ToplevelManager.toplevels.values.map(toplevel => toplevel.appId)) === "toggle"
-    }
-    function toggleDropdown() {
-        if (dropdownOpen()) {
-            HyprCompat.dispatch(HyprCompat.commands.toggleSpecial(Tools.DROPDOWN_WORKSPACE))
-            return
-        }
-        if (dropdownStarting.running) return
-        dropdownStarting.restart()
-        Quickshell.execDetached([Paths.script("launch-alacritty.sh"), "--class", Tools.DROPDOWN_CLASS, "-T", "Drop-down terminal"])
-    }
-    Timer { id: dropdownStarting; interval: 3000 }
 
     // Super+C: the active window floats at a size of its own, centred on its
     // screen, or goes back into the layout (Tools.floatPlan). Without a shell

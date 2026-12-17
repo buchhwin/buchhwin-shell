@@ -45,23 +45,15 @@ ShellPanel {
                 readonly property var entry: DockService.entryOf(app)
                 readonly property var rows: Logic.menuRows(app, entry ? entry.actions : [], LayoutService.dockPinsFull,
                                                            Metrics.dockMenuWindows, entry ? entry.command : [])
-                // An app with one window: that window kept on top, floated
-                // and pinned to every workspace (Super+Ctrl+T), or let go again.
-                readonly property var lone: app !== null && (app.windows || []).length === 1 ? app.windows[0] : null
                 // The rows in their order: the windows and the app's own,
-                // then the window on top, then pinning and closing - closing last, as in any menu, with nothing harmless
-                // right under it.
+                // then pinning and closing - closing last, as in any menu,
+                // with nothing harmless right under it.
                 readonly property var shownRows: {
                     const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "close")
-                    const extra = []
-                    if (lone !== null) extra.push({ kind: "top", address: lone.address })
-                    return rows.filter(row => tail.indexOf(row) < 0).concat(extra, tail)
+                    return rows.filter(row => tail.indexOf(row) < 0).concat(tail)
                 }
                 // The app went (its last window closed, it was unpinned).
                 onAppChanged: if (root.wanted && app === null) PanelService.close("dockMenu")
-                // Whether the window is on top now is Hyprland's record, read
-                // once as the menu opens.
-                Component.onCompleted: DockService.readWindows()
 
                 PanelHeader {
                     Layout.fillWidth: true
@@ -97,11 +89,9 @@ ShellPanel {
                                 // The windows' titles are the windows' own strings:
                                 // ListRow draws them as plain text.
                                 readonly property string windowTitle: modelData.kind === "window" ? DockService.titleOf(modelData.address) : ""
-                                readonly property bool onTop: modelData.kind === "top" && DockService.keptOnTop(modelData.address)
                                 icon: modelData.kind === "window" ? Icons.window
                                     : modelData.kind === "new" ? Icons.add
                                     : modelData.kind === "action" ? Icons.forward
-                                    : modelData.kind === "top" ? Icons.keepOnTop
                                     : modelData.kind === "pin" ? Icons.pin
                                     : modelData.kind === "unpin" ? Icons.unpin
                                     : modelData.kind === "close" ? Icons.close : ""
@@ -109,7 +99,6 @@ ShellPanel {
                                     : modelData.kind === "more" ? modelData.count + " more"
                                     : modelData.kind === "new" ? "New window"
                                     : modelData.kind === "action" ? modelData.name
-                                    : modelData.kind === "top" ? (row.onTop ? "Stop keeping on top" : "Keep on top")
                                     : modelData.kind === "pin" ? "Pin to dock"
                                     : modelData.kind === "unpin" ? "Unpin"
                                     : modelData.kind === "close" ? (modelData.count > 1 ? "Close " + modelData.count + " windows" : "Close window")
@@ -142,7 +131,6 @@ ShellPanel {
     function run(row, entry) {
         const key = String(openArgs.key || "")
         switch (row.kind) {
-        case "top": HyprlandService.keepOnTop(row.address); break
         case "window": DockService.focusWindow(row.address); break
         case "new": DockService.newWindow(key); break
         case "action": DockService.runAction(key, row.id); break

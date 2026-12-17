@@ -152,14 +152,11 @@ Singleton {
         // Text out of a picture of it: a Citrix session, a scanned page, a
         // dialog that will not let its text be selected (tesseract).
         { title: "Copy text from the screen", keywords: "ocr text recognition copy screen region tesseract texterkennung text kopieren bildschirm bereich", icon: "󱄽", run: () => root.screenshot(["text"]) },
-        // The screen zoom (ScreenEffectsService), keep
-        // on top, the drop-down terminal, the keyboard passthrough and the
-        // Citrix session over the desk's screens (HyprlandService).
+        // The screen zoom (ScreenEffectsService), the keyboard passthrough
+        // and the Citrix session over the desk's screens (HyprlandService).
         { title: "Zoom in", keywords: "zoom magnifier magnify bigger larger lupe vergrößern größer", icon: "󰍋", run: () => ScreenEffectsService.zoomBy(1) },
         { title: "Zoom out", keywords: "zoom magnifier smaller lupe verkleinern kleiner", icon: "󰍊", run: () => ScreenEffectsService.zoomBy(-1) },
         { title: "Zoom: off", keywords: "zoom magnifier reset 100 lupe zurücksetzen aus", icon: "󰍊", run: () => ScreenEffectsService.resetZoom() },
-        { title: "Keep window on top", keywords: "keep on top always above pin float window immer im vordergrund anheften fenster", icon: Icons.keepOnTop, run: () => { PanelService.close(); HyprlandService.keepOnTop("") } },
-        { title: "Drop-down terminal", keywords: "terminal dropdown drop down quake yakuake guake scratchpad alacritty konsole", icon: "󰆍", run: () => { PanelService.close(); HyprlandService.toggleDropdown() } },
         { title: "Keys to the window", keywords: "keyboard passthrough citrix remote desktop vm virtual machine windows key tastatur durchreichen fernzugriff", icon: "󰌌", run: () => { PanelService.close(); HyprlandService.setPassthrough(true) } },
         { title: "Citrix over the screens", keywords: "citrix span spread multi monitor screens desktop viewer both bildschirme beide verteilen", icon: "󰍺", run: () => { PanelService.close(); HyprlandService.spanCitrix() } },
         { title: "Citrix back into the layout", keywords: "citrix unspan tile back layout zurück", icon: "󰍺", run: () => HyprlandService.unspanCitrix() },
