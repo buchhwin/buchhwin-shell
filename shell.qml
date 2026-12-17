@@ -614,13 +614,8 @@ ShellRoot {
         function open(): void { PanelService.open("clipboard") }
         function close(): void { PanelService.close("clipboard") }
         function get(): string {
-            return JSON.stringify({ enabled: ClipboardService.enabled, entries: ClipboardService.entries.length,
-                                    pinned: ClipboardService.pins.length, pinsRead: ClipboardService.pinsRead })
+            return JSON.stringify({ enabled: ClipboardService.enabled, entries: ClipboardService.entries.length })
         }
-        // Pin the history's N-th entry (0 the newest, as the panel lists them;
-        // the history is read when the panel opens), or unpin the N-th pin.
-        function pin(index: int): bool { return ClipboardService.pinAt(index) }
-        function unpin(index: int): bool { return ClipboardService.unpinAt(index) }
     }
 
     IpcHandler {

@@ -78,12 +78,10 @@ ShellRoot {
         T.eq(pagesFound("taskleiste"), [], "the taskbar is gone (16.12.)")
         T.eq(pagesFound("dock"), ["dock"], "dock finds the dock")
         T.eq(pagesFound("dashboard"), ["calendar"], "the old group name still finds the calendar and weather page")
-        // The dock keeps its pins; the launcher's went with the start menu
-        // (16.12.).
-        T.eq(pagesFound("pinned"), ["dock", "desktop"], "pinned finds the two lists of pins: the dock's, the clipboard's")
+        // The dock keeps its pins, the only list of pins.
+        T.eq(pagesFound("pinned"), ["dock"], "pinned finds the dock's pins")
         T.eq(pagesFound("start menu"), [], "no start menu any more")
-        T.eq(pagesFound("angeheftet"), ["dock", "desktop"], "German too")
-        T.eq(pagesFound("anheften"), ["desktop"], "the clipboard's German word for pinning")
+        T.eq(pagesFound("angeheftet"), ["dock"], "German too")
         T.eq(pagesFound("alacritty"), [], "no Alacritty section any more (round 23: its transparency row went)")
         // Page titles are sentence case, like the section titles under them,
         // and the search ignores case, so the old spelling still finds them.

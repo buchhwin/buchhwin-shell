@@ -84,7 +84,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Clipboard"
-        hint: "History with " + ShortcutService.keyHint("SUPER + V", true) + ". Ctrl+P in it pins an entry, which stays through Clear history until you unpin it."
+        hint: "History with " + ShortcutService.keyHint("SUPER + V", true) + ", the newest 200 entries."
         SettingRow {
             Layout.fillWidth: true
             labelFills: true

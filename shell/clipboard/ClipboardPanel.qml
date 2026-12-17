@@ -4,12 +4,9 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../services/clipboard/PinLogic.js" as Pin
 
 // Super+V: clipboard history. Type to filter, arrows to move, Enter copies
-// the entry back to the clipboard, Delete removes it. Pinned entries come
-// first: Ctrl+P (or a right click) pins the selected entry and unpins a
-// pinned one, and neither "Clear" nor the history's limit touches them.
+// the entry back to the clipboard, Delete removes it.
 ShellPanel {
     id: root
     keyForward: search
@@ -18,40 +15,15 @@ ShellPanel {
     cardWidth: Metrics.launcherWidth
     scrimColor: Colors.scrim
     property int currentIndex: 0
-    // The pins, then the history. Without pins (most of the time) and
-    // without a query this is the service's own list, as it always was.
     readonly property var filtered: {
         const query = search.text.trim().toLowerCase()
-        const history = query.length ? ClipboardService.entries.filter(entry => entry.text.toLowerCase().includes(query)) : ClipboardService.entries
-        const pins = Pin.matching(ClipboardService.pinRows, query)
-        return pins.length ? pins.concat(history) : history
+        return query.length ? ClipboardService.entries.filter(entry => entry.text.toLowerCase().includes(query)) : ClipboardService.entries
     }
 
     function activate(entry) {
         if (!entry) return
-        if (ClipboardService.isPinned(entry)) ClipboardService.copyPin(entry)
-        else ClipboardService.copy(entry)
+        ClipboardService.copy(entry)
         PanelService.close("clipboard")
-    }
-
-    function forget(entry) {
-        if (!entry) return
-        if (ClipboardService.isPinned(entry)) ClipboardService.unpin(entry)
-        else ClipboardService.remove(entry)
-    }
-
-    // A pin refused because the list is full says so on the row for a
-    // moment, as the launcher's refused pins do.
-    property string refusedId: ""
-    Timer { id: refusedTimer; interval: Metrics.osdTimeout; onTriggered: root.refusedId = "" }
-    Connections {
-        target: ClipboardService
-        function onPinRefused() { refusedTimer.restart() }
-    }
-    function togglePin(entry) {
-        if (!entry) return
-        root.refusedId = ClipboardService.isPinned(entry) || !ClipboardService.pinsFull ? "" : entry.id
-        ClipboardService.togglePin(entry)
     }
 
     onWantedChanged: {
@@ -59,7 +31,6 @@ ShellPanel {
             search.text = ""
             currentIndex = 0
             ClipboardService.refresh()
-            ClipboardService.loadPins()
         }
     }
     onFilteredChanged: currentIndex = Math.min(currentIndex, Math.max(0, filtered.length - 1))
@@ -79,24 +50,17 @@ ShellPanel {
                 onAccepted: root.activate(root.filtered[root.currentIndex])
                 Keys.onUpPressed: root.currentIndex = Math.max(0, root.currentIndex - 1)
                 Keys.onDownPressed: root.currentIndex = Math.min(root.filtered.length - 1, root.currentIndex + 1)
-                onDeleteOnEmpty: root.forget(root.filtered[root.currentIndex])
-                onKeyPressed: event => {
-                    if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
-                        event.accepted = true
-                        root.togglePin(root.filtered[root.currentIndex])
-                    } else {
-                        event.accepted = false
-                    }
+                onDeleteOnEmpty: {
+                    const entry = root.filtered[root.currentIndex]
+                    if (entry) ClipboardService.remove(entry)
                 }
             }
             ShellButton {
                 focusOnTab: false
                 icon: Icons.remove; text: "Clear"; variant: "ghost"
                 enabledState: ClipboardService.entries.length > 0
-                // The whole history and its thumbnails, at once (the user,
-                // 16.12.: no question before a clear). The pins stay, which
-                // is what they are for, and the tooltip says so.
-                toolTip: ClipboardService.pins.length ? "Pinned entries stay" : ""
+                // The whole history and its thumbnails, at once, without a
+                // question.
                 onClicked: ClipboardService.wipe()
             }
         }
@@ -148,12 +112,6 @@ ShellPanel {
                     id: row
                     required property var modelData
                     required property int index
-                    readonly property bool pinned: ClipboardService.isPinned(modelData)
-                    // The last pin, with history under it: a line between
-                    // the two lists, or a pinned entry and its copy in the
-                    // history read as one list with a duplicate.
-                    readonly property bool lastPin: pinned && index + 1 < root.filtered.length
-                        && !ClipboardService.isPinned(root.filtered[index + 1])
                     width: list.width
                     implicitHeight: modelData.image ? Metrics.coverSize + Metrics.spaceSm * 2 : Metrics.rowHeight
                     // The same shape as ListRow, which this row cannot be: its
@@ -170,13 +128,8 @@ ShellPanel {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onPositionChanged: mouse => { if (pointerMoves.moved(rowMouse, mouse.x, mouse.y)) list.pointAt(row.index) }
-                        // Right-click pins, as it pins an app in the launcher.
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) root.togglePin(row.modelData)
-                            else root.activate(row.modelData)
-                        }
+                        onClicked: root.activate(row.modelData)
                     }
 
                     RowLayout {
@@ -188,7 +141,7 @@ ShellPanel {
                         ShellIcon {
                             visible: !row.modelData.image
                             Layout.preferredWidth: Metrics.iconLg
-                            glyph: row.pinned ? Icons.pin : "󰦨"
+                            glyph: "󰦨"
                             size: Metrics.iconMd
                             color: Colors.mutedText
                         }
@@ -217,43 +170,17 @@ ShellPanel {
                             muted: row.modelData.image
                             color: muted ? Colors.mutedText : Colors.text
                         }
-                        // A pinned picture has no glyph to say so; the mark
-                        // goes beside its text instead.
-                        ShellIcon {
-                            visible: row.pinned && row.modelData.image
-                            glyph: Icons.pin
-                            size: Metrics.iconSm
-                            color: Colors.mutedText
-                        }
-                        ShellText {
-                            visible: root.refusedId.length > 0 && root.refusedId === row.modelData.id && !row.pinned
-                            text: "At most " + ClipboardService.pinLimit + " pinned"
-                            role: "small"
-                            color: Colors.mutedText
-                        }
                         // Deleted for good - `cliphist delete` and the
                         // thumbnail - so the trash can (Icons.remove), not the
                         // dismiss cross. One click, as every row's own remove
                         // in the shell takes and as Del on the selected row
-                        // does; only "Clear" above, the whole history, asks.
-                        // A pinned row unpins instead: its copy goes, the
-                        // history keeps what it has.
+                        // does.
                         ShellButton {
                             focusOnTab: false
-                            toolTip: row.pinned ? "Unpin" : "Remove from history"
-                            icon: row.pinned ? Icons.unpin : Icons.remove; variant: "ghost"; compact: true
-                            onClicked: root.forget(row.modelData)
+                            toolTip: "Remove from history"
+                            icon: Icons.remove; variant: "ghost"; compact: true
+                            onClicked: ClipboardService.remove(row.modelData)
                         }
-                    }
-                    Rectangle {
-                        visible: row.lastPin
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.leftMargin: Metrics.spaceMd
-                        anchors.rightMargin: Metrics.spaceMd
-                        height: Metrics.borderWidth
-                        color: Colors.border
                     }
                 }
             }
@@ -263,8 +190,6 @@ ShellPanel {
         // would fill it; the panel says what is the matter instead and leads
         // to the switch (Settings > Desktop extras). Two states rather than
         // one with a hidden button: a hidden action still takes its row.
-        // Pins are kept with the history off too, and the notice goes under
-        // them rather than away.
         readonly property bool historyOff: ClipboardService.entries.length === 0 && !ClipboardService.loading
             && !search.text.length && !ClipboardService.enabled
         EmptyState {
@@ -289,7 +214,7 @@ ShellPanel {
 
         ShellText {
             Layout.fillWidth: true
-            text: "Enter copies · Ctrl+P pins · Del deletes · Esc closes"
+            text: "Enter copies · Del deletes · Esc closes"
             role: "caption"
             horizontalAlignment: Text.AlignHCenter
         }

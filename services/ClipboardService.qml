@@ -4,7 +4,6 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
 import "clipboard/ClipboardLogic.js" as Logic
-import "clipboard/PinLogic.js" as Pin
 
 // Clipboard history through cliphist with its own database in the shell's
 // cache directory. Text and images are recorded while the setting is on;
@@ -16,8 +15,8 @@ Singleton {
     id: root
 
     readonly property bool enabled: SettingsService.value("clipboard.history")
-    // The newest 200 (cliphist -max-items; a setting without a row until
-    // round 23, never changed).
+    // The one cap: cliphist keeps the newest 200 (-max-items), the panel
+    // lists them, and the previews follow what is kept.
     readonly property int maxItems: 200
     readonly property string dbPath: Paths.cacheDir + "/cliphist.db"
     // Next to the database, so nested sessions and wiped histories (cliphist
@@ -47,10 +46,8 @@ Singleton {
         }).filter(entry => /^\d+$/.test(entry.id))
     }
 
-    // Preview path once it has been decoded, otherwise "". A pinned picture
-    // is its own file, there from the moment it was pinned.
+    // Preview path once it has been decoded, otherwise "".
     function thumbnail(entry) {
-        if (entry.pinned === true) return entry.image ? "file://" + pinsDir + "/" + Pin.fileName(entry) : ""
         if (!entry.image || !readyThumbs[entry.thumb]) return ""
         return "file://" + thumbDir + "/" + entry.thumb
     }
@@ -65,7 +62,6 @@ Singleton {
         if (entry.image) Quickshell.execDetached(["rm", "-f", "--", thumbDir + "/" + entry.thumb])
     }
 
-    // The history only: pinned entries stay (they are kept apart for that).
     function wipe() {
         // A wipe creates the database when there is none yet (a clear before
         // the first copy), and the recorders set its mode only as they start.
@@ -75,151 +71,6 @@ Singleton {
         readyThumbs = ({})
     }
 
-    // ---- pinned entries (Ctrl+P in the panel; PinLogic has how) -------------
-    // A copy of each pinned entry's content in the state directory, outside
-    // cliphist's rotation and "Clear history". The index is read the first
-    // time the panel opens (a small JSON file) and written by the shell
-    // alone, so it is not watched.
-    readonly property string pinsDir: Paths.stateDir + "/clipboard-pins"
-    property var pins: []              // [{ id, image, format, text }], newest first
-    // The pins as the panel lists them: marked, and made once per change of
-    // the pins rather than in the panel's filter on every key.
-    readonly property var pinRows: pins.map(item => Object.assign({ pinned: true }, item))
-    property bool pinsRead: false
-    // An index that is there but could not be read is kept as it is, and
-    // nothing is pinned over it.
-    property bool pinsWritable: true
-    readonly property bool pinsFull: Pin.full(pins)
-    readonly property int pinLimit: Pin.LIMIT
-    // The panel says why a pin did nothing: the list is full.
-    signal pinRefused()
-
-    // Turning `preload` on is what reads a FileView that never read (pitfall
-    // 34), and from the panel's open it is switched a turn later.
-    function loadPins() {
-        if (pinsRead || pinsFile.preload) return
-        Qt.callLater(() => { pinsFile.preload = true })
-    }
-
-    function isPinned(entry) { return entry !== null && entry !== undefined && entry.pinned === true }
-
-    // A history entry into the pins, or a pin out of them.
-    function togglePin(entry) {
-        if (!entry) return false
-        return isPinned(entry) ? unpin(entry) : pin(entry)
-    }
-
-    function pin(entry) {
-        if (!entry || isPinned(entry) || !pinsRead || !pinsWritable || pinProc.running) return false
-        if (pinsFull) { pinRefused(); return false }
-        pinProc.entry = { image: entry.image === true, format: entry.image ? entry.format : "", text: entry.text }
-        pinProc.command = Pin.pinCommand(pinsDir, dbPath, entry.id, entry.image ? entry.format : "txt")
-        pinProc.running = true
-        return true
-    }
-
-    // `clipboard pin N` over IPC: the history's N-th entry (0 the newest, as
-    // the panel lists them), once the pins are read - an IPC call can come
-    // before the panel ever opened.
-    property var pendingPin: null
-    function pinAt(index) {
-        const entry = entries[index]
-        if (!entry) return false
-        if (pinsRead) return pin(entry)
-        pendingPin = entry
-        loadPins()
-        return true
-    }
-    onPinsReadChanged: if (pinsRead && pendingPin) {
-        const entry = pendingPin
-        pendingPin = null
-        pin(entry)
-    }
-    function unpinAt(index) {
-        return unpin(pins.length > index && index >= 0 ? pinRows[index] : null)
-    }
-
-    function unpin(item) {
-        if (!isPinned(item) || !pinsWritable) return false
-        Quickshell.execDetached(Pin.removeCommand(pinsDir, item))
-        savePins(Pin.without(pins, item.id))
-        return true
-    }
-
-    function copyPin(item) {
-        if (isPinned(item)) Quickshell.execDetached(Pin.copyCommand(pinsDir, item))
-    }
-
-    function savePins(list) {
-        pins = list
-        pinsWrite.restart()
-    }
-    // One write per turn of the event loop (pitfall 3): a pin and an unpin
-    // in the same turn are one write of the list as it stands.
-    Timer { id: pinsWrite; interval: 0; onTriggered: pinsFile.setText(Pin.serialize(root.pins)) }
-
-    FileView {
-        id: pinsFile
-        path: Paths.stateDir + "/clipboard-pins.json"
-        preload: false
-        atomicWrites: true
-        printErrors: false
-        onLoaded: {
-            const read = Pin.parse(text())
-            root.pins = read.pins
-            if (!read.ok) {
-                root.pinsWritable = false
-                console.warn("buchhwin-shell: the clipboard's pinned entries are unreadable, kept as they are:", path)
-                root.pinsRead = true
-                return
-            }
-            // Pinning waits for the settle run (pinsRead comes at its end): a
-            // pin run beside it would have its temporary file removed as no
-            // pin's, or its new pin dropped with the names listed before it.
-            pinsSettle.command = Pin.settleCommand(root.pinsDir, read.pins)
-            pinsSettle.running = true
-        }
-        // Not there yet is no pins; anything else is a file that is there
-        // and is not written over (pitfall 132).
-        onLoadFailed: error => {
-            if (error !== FileViewError.FileNotFound) {
-                root.pinsWritable = false
-                console.warn("buchhwin-shell: the clipboard's pinned entries could not be read:", FileViewError.toString(error))
-            }
-            root.pinsRead = true
-        }
-        onSaved: Quickshell.execDetached(["chmod", "600", "--", pinsFile.path])
-    }
-
-    // Once, after the index is read: what no pin owns goes, and a pin whose
-    // file went is dropped (PinLogic.settleCommand, .present).
-    Process {
-        id: pinsSettle
-        stderr: ErrorLog { label: "ClipboardService.pinsSettle" }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const kept = Pin.present(root.pins, text.split("\n").filter(line => line.length))
-                if (kept.length !== root.pins.length) root.savePins(kept)
-            }
-        }
-        // The listing is in by now (pitfall 131): pins may be taken.
-        onExited: root.pinsRead = true
-    }
-
-    Process {
-        id: pinProc
-        property var entry: null
-        stderr: ErrorLog { label: "ClipboardService.pinProc" }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const id = Pin.pinnedId(text)
-                if (!id.length || !pinProc.entry) return
-                const next = Pin.withPin(root.pins, Object.assign({ id: id }, pinProc.entry))
-                if (next) root.savePins(next)
-            }
-        }
-    }
-
     Process {
         id: listProc
         stderr: ErrorLog { label: "ClipboardService.listProc" }
@@ -227,7 +78,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = root.parse(text)
-                root.entries = list.slice(0, 200)
+                root.entries = list.slice(0, root.maxItems)
                 root.pruneThumbnails(list)
                 root.loading = false
                 // Decode image previews for the first entries.
@@ -237,11 +88,9 @@ Singleton {
         onExited: root.loading = false
     }
 
-    // Entries cliphist drops at `max-items` left their preview file and their
-    // mark in `readyThumbs` behind for good: only a remove or a wipe here
-    // cleaned up. Each read of the list now keeps what its entries need and
-    // lets the rest go - all of the history, not only the 200 shown, so no
-    // file of an entry still in it is touched. The marks are the files this
+    // Entries cliphist drops at `max-items` would leave their preview file
+    // and their mark in `readyThumbs` behind: each read of the list keeps
+    // what its entries need and lets the rest go. The marks are the files this
     // session decoded, so their difference with the list names what to
     // delete; files from before it (a restart, a crash) are found by one
     // look into the directory at the first read. Only files directly in the
@@ -310,18 +159,7 @@ Singleton {
     }
     property var readyThumbs: ({})
 
-    // Recorders: one for text, one for images. A running Process keeps the
-    // command it was started with, so a new limit has to stop them and start
-    // them again - through a flag and a timer, because assigning `running`
-    // would take the binding on `enabled` with it, and the old process needs
-    // a moment to be gone before the new one may start.
-    property bool recordersRestarting: false
-    onMaxItemsChanged: {
-        recordersRestarting = true
-        recorderRestart.restart()
-    }
-    Timer { id: recorderRestart; interval: 300; onTriggered: root.recordersRestarting = false }
-    // A recorder that ends on its own (killed when memory ran short, a crash)
+    // Recorders: one for text, one for images. A recorder that ends on its own (killed when memory ran short, a crash)
     // ended the history silently until the next shell start. Both start
     // again after the bridge's growing pause (ClipboardLogic.bridgeRestartDelay:
     // 5 s, doubling, and not forever; a minute up starts the count anew). The pause stops the other one too, and its end is no
@@ -331,7 +169,7 @@ Singleton {
     function recorderRunning(running) {
         if (running) { recorderHealthy.restart(); return }
         recorderHealthy.stop()
-        if (!root.enabled || root.recordersRestarting || root.recordersPaused) return
+        if (!root.enabled || root.recordersPaused) return
         root.recorderFailures += 1
         const delay = Logic.bridgeRestartDelay(root.recorderFailures)
         if (delay < 0) return
@@ -343,13 +181,13 @@ Singleton {
     Timer { id: recorderHealthy; interval: 60000; onTriggered: root.recorderFailures = 0 }
     Process {
         stderr: ErrorLog { label: "ClipboardService.process" }
-        running: root.enabled && !root.recordersRestarting && !root.recordersPaused
+        running: root.enabled && !root.recordersPaused
         command: Paths.bound(Logic.privately(root.dbPath, ["wl-paste", "--type", "text", "--watch", "cliphist", "-db-path", root.dbPath, "-max-items", String(root.maxItems), "store"], root.thumbDir))
         onRunningChanged: root.recorderRunning(running)
     }
     Process {
         stderr: ErrorLog { label: "ClipboardService.process" }
-        running: root.enabled && !root.recordersRestarting && !root.recordersPaused
+        running: root.enabled && !root.recordersPaused
         command: Paths.bound(Logic.privately(root.dbPath, ["wl-paste", "--type", "image", "--watch", "cliphist", "-db-path", root.dbPath, "-max-items", String(root.maxItems), "store"], root.thumbDir))
         onRunningChanged: root.recorderRunning(running)
     }
