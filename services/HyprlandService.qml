@@ -39,7 +39,6 @@ Singleton {
     readonly property var activeToplevel: ToplevelManager.activeToplevel
     // Hidden helper windows (HiddenWindows.js) never count as the active window.
     readonly property bool activeHidden: Hidden.isHiddenClass(activeAppId)
-    readonly property string activeTitle: activeToplevel && !activeHidden ? (activeToplevel.title || "") : ""
     readonly property string activeAppId: activeToplevel ? (activeToplevel.appId || "") : ""
     // The Wayland fullscreen state of the focused window: Hyprland's `hasfullscreen` is also
     // true for a maximized one.

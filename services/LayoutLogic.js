@@ -217,10 +217,6 @@ function notchItems(notch, zone) {
                                display: pill.items[0].display, options: pill.items[0].options || {} }))
 }
 
-function copyNotch(notch) {
-    return sanitizeNotch(JSON.parse(JSON.stringify(notch)))
-}
-
 // ---- a surface of tiles in one zone ---------------------------------------
 // The control center's tiles, the dashboard's cards and the lock screen's blocks: one zone,
 // one tile per pill with its own grid size, on the dock's zone -> pill -> item shape so they

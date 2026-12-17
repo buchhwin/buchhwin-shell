@@ -133,7 +133,6 @@ Singleton {
     // when the backend first starts, with the helper's own two imports.
     // "" (not asked) | checking | ready | missing
     property string writerState: ""
-    readonly property bool writerReady: writerState === "ready"
     // Writes would happen here and cannot: the editor offers Merkuro instead of a form whose
     // Save would only fail.
     readonly property bool writesBlocked: writeAllowed && writerState === "missing"

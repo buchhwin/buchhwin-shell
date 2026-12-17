@@ -5,7 +5,6 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import qs.shell.editor
-import "../../../services/quick/QuickLogic.js" as Quick
 import "../../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../../services/arrange/FitLogic.js" as Fit
 

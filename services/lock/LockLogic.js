@@ -2,18 +2,6 @@
 
 // Lock screen helpers (shell/lock/). Unit tested in tests/qml/LockTest.qml.
 
-// Full name from a passwd line (GECOS field before the first comma), else the login.
-function displayName(passwdLine, login) {
-    var fields = String(passwdLine || "").trim().split(":")
-    var gecos = fields.length > 4 ? fields[4].split(",")[0].trim() : ""
-    return gecos.length ? gecos : String(login || "")
-}
-
-function initial(name) {
-    var first = Array.from(String(name || "").trim())[0]
-    return first ? first.toUpperCase() : "?"
-}
-
 // What to do when a PAM conversation ends. PamResult values are passed in so the logic stays
 // independent of the QML enum.
 // unlock  – authenticated

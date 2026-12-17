@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Services.Notifications
 import qs.theme
 import qs.services
 import "../../services/origin/OriginLogic.js" as Origin

@@ -11,37 +11,6 @@ function timeText(date, twelve) {
     return TimeFormat.time(date, twelve === true, ":")
 }
 
-// The event the lock screen shows: the timed event of today that has not ended
-// (the one running or starting first), else the first all-day event, else null.
-function nextEvent(events, now) {
-    let best = null
-    let allDay = null
-    for (const event of events || []) {
-        if (!event || !(event.start instanceof Date)) continue
-        if (event.allDay) {
-            if (allDay === null) allDay = event
-            continue
-        }
-        const end = event.end instanceof Date ? event.end : event.start
-        if (end.getTime() <= now.getTime() && event.start.getTime() < now.getTime()) continue
-        if (best === null || event.start.getTime() < best.start.getTime()) best = event
-    }
-    return best || allDay
-}
-
-// Short time line for the event row. `twelve` as in `timeText`.
-function eventWhen(event, now, twelve) {
-    if (!event) return ""
-    if (event.allDay) return "All day"
-    const start = event.start.getTime()
-    const end = event.end instanceof Date ? event.end.getTime() : start
-    const current = now.getTime()
-    if (start <= current && end > current) return "Now · until " + timeText(event.end, twelve)
-    const minutes = Math.ceil((start - current) / 60000)
-    if (minutes >= 0 && minutes < 60) return minutes <= 1 ? "In 1 min" : "In " + minutes + " min"
-    return end > start ? timeText(event.start, twelve) + " – " + timeText(event.end, twelve) : timeText(event.start, twelve)
-}
-
 // The blocks the strip cannot draw (it has no widget file for them); one stored in the strip is left
 // out as the layout is read (LayoutLogic.sanitizeNotch).
 var STRIP_REFUSES = ["media", "events", "status"]

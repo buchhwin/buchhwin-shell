@@ -3,22 +3,6 @@
 // The pieces of pill geometry the surfaces that still carry pills use (shell/bar/Pill.qml, in the
 // dock and the band the notch grows into). Pixel values come from theme tokens passed in by the caller.
 
-// The screen edges a row of pills can hang from. Top and bottom make it
-// horizontal, left and right vertical.
-var EDGES = ["top", "bottom", "left", "right"]
-
-function oneOf(value, choices, fallback) {
-    return choices.indexOf(value) >= 0 ? value : fallback
-}
-
-function edge(value) { return oneOf(value, EDGES, "top") }
-
-// Whether a row of pills runs down the screen rather than across it.
-function vertical(value) {
-    const side = edge(value)
-    return side === "left" || side === "right"
-}
-
 function nonNegative(value) {
     const number = Number(value)
     return isFinite(number) && number > 0 ? number : 0
@@ -30,18 +14,6 @@ function nonNegative(value) {
 function highlightRadius(barRadius, inset, highlightHeight, roundEnd) {
     const round = nonNegative(highlightHeight) / 2
     return roundEnd ? round : Math.min(round, nonNegative(nonNegative(barRadius) - nonNegative(inset)))
-}
-
-// Separator before each group of a zone: only between visible groups, never
-// before the first visible one. `visible` is an array of booleans.
-function separators(visible) {
-    const result = []
-    let seen = false
-    for (const shown of (Array.isArray(visible) ? visible : [])) {
-        result.push(Boolean(shown) && seen)
-        if (shown) seen = true
-    }
-    return result
 }
 
 // Padding at the two ends of one bar segment (one item), along the bar. A round cover at an end keeps

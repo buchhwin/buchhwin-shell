@@ -18,35 +18,6 @@ ShellRoot {
         T.eq([N.timeText(at(18, 52), true), N.timeText(at(9, 5), true), N.timeText(at(0, 30), true)],
              ["6:52 PM", "9:05 AM", "12:30 AM"], "and the 12-hour form the bar's clock writes")
 
-        // Next event
-        const events = [
-            { title: "Holiday", start: at(0), end: new Date(2026, 8, 18), allDay: true },
-            { title: "Done", start: at(9), end: at(10), allDay: false },
-            { title: "Later", start: at(17), end: at(18), allDay: false },
-            { title: "Soon", start: at(14, 45), end: at(15, 15), allDay: false }
-        ]
-        T.eq(N.nextEvent(events, now).title, "Soon", "earliest upcoming timed event")
-        T.eq(N.nextEvent(events.concat([{ title: "Running", start: at(14), end: at(15), allDay: false }]), now).title, "Running", "running event first")
-        T.eq(N.nextEvent([events[0], events[1]], now).title, "Holiday", "all-day event when nothing timed is left")
-        T.eq(N.nextEvent([events[1]], now), null, "only finished events")
-        T.eq(N.nextEvent([], now), null, "no events")
-        T.eq(N.nextEvent(null, now), null, "missing events")
-        T.eq(N.nextEvent([{ title: "Reminder", start: at(16), end: at(16), allDay: false }], now).title, "Reminder", "zero-length future event")
-
-        // Event time line
-        T.eq(N.eventWhen(events[0], now), "All day", "all day")
-        T.eq(N.eventWhen({ start: at(14), end: at(15), allDay: false }, now), "Now · until 15:00", "running")
-        T.eq(N.eventWhen(events[3], now), "In 15 min", "starting within an hour")
-        T.eq(N.eventWhen({ start: new Date(now.getTime() + 20000), end: at(15), allDay: false }, now), "In 1 min", "starting in seconds")
-        T.eq(N.eventWhen(events[2], now), "17:00 – 18:00", "later today")
-        T.eq(N.eventWhen({ start: at(18), end: at(18), allDay: false }, now), "18:00", "point in time")
-        T.eq(N.eventWhen(null, now), "", "no event")
-        T.eq(N.eventWhen({ start: at(14), end: at(15), allDay: false }, now, true), "Now · until 3:00 PM",
-             "running, on a 12-hour clock")
-        T.eq(N.eventWhen(events[2], now, true), "5:00 PM – 6:00 PM", "later today, on a 12-hour clock")
-        T.eq(N.eventWhen({ start: at(18), end: at(18), allDay: false }, now, true), "6:00 PM", "a point in time too")
-        T.eq(N.eventWhen(events[3], now, true), "In 15 min", "a countdown has no clock to follow")
-
         // Collapsed width: the content, never below the minimum, and the surface is
         // the ceiling.
         T.eq(N.collapsedWidth(40, 160, 400, 14), 160, "minimum width")

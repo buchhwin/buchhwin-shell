@@ -8,7 +8,6 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
-import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/appearance/FlightLogic.js" as Flight
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 

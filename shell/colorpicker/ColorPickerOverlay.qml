@@ -5,7 +5,6 @@ import QtQuick.Effects
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../services/color/ColorLogic.js" as Logic
 
 // Picking a colour off the screen: one surface per monitor showing that
 // monitor's frozen frame, a loupe that follows the pointer, and the colour

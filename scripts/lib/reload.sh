@@ -54,7 +54,7 @@ reload_for_changes() {
   # deploy, update, doctor, session check, nested session, checks). Other scripts/
   # stay: the running shell starts helpers from them. A new helper restarts it by
   # default.
-  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\.sh$|scripts/nested-(keys|pointer)$|scripts/lib/(checks\.py|reload\.sh)$)' <<<"$changed"; then
+  if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|tests/|install/|session/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\.sh$|scripts/nested-(keys|pointer)$|scripts/lib/(checks\.py|reload\.sh)$)' <<<"$changed"; then
     printf 'No shell files changed; the shell keeps running.\n'
   elif ! hyprland_session >/dev/null; then
     # No Hyprland session (Plasma, or a gone one): nothing to replace; the next login

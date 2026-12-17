@@ -38,18 +38,8 @@ ShellRoot {
         T.ok(read.desktopMode === undefined && read.bar === undefined, "a stored desktop mode and bar are dropped as the layout is read")
 
         // What is left of the bar's geometry (BarLogic)
-        T.eq([B.edge("bottom"), B.edge("left"), B.edge("right"), B.edge(undefined)],
-             ["bottom", "left", "right", "top"], "all four edges, and an absent one is the top")
-        T.eq([B.vertical("top"), B.vertical("bottom"), B.vertical("left"), B.vertical("right")],
-             [false, false, true, true], "left and right run down the screen")
         T.eq([B.highlightRadius(12, 3, 26), B.highlightRadius(2, 3, 26), B.highlightRadius(40, 3, 26)], [9, 0, 13], "hover highlight concentric and capped")
         T.eq(B.highlightRadius(12, 3, 26, true), 13, "round cover: round highlight ends")
-
-        // Separators between visible groups
-        T.eq(B.separators([true, true, true]), [false, true, true], "between groups")
-        T.eq(B.separators([false, true, false, true]), [false, false, false, true], "hidden groups skipped")
-        T.eq(B.separators([false, false]), [false, false], "nothing visible")
-        T.eq(B.separators(null), [], "no groups")
 
         // Segment padding and popup anchor
         const pads = { cover: 4, highlight: 3, icon: 8, text: 10 }

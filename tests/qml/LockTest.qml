@@ -141,12 +141,6 @@ ShellRoot {
         T.ok(lockEntry.text().split("\n").indexOf("//@ pragma ShellId " + L.LOCK_SHELL_ID) >= 0,
              "lock.qml declares the shell id LockLogic knows")
 
-        // An invented account, never a real one.
-        T.eq(L.displayName("sample:x:1000:1000:Sample User,,,:/home/sample:/bin/bash", "sample"), "Sample User", "GECOS full name")
-        T.eq(L.displayName("sample:x:1000:1000::/home/sample:/bin/bash", "sample"), "sample", "login without GECOS")
-        T.eq(L.displayName("", "sample"), "sample", "missing passwd line")
-        T.eq([L.initial("sample"), L.initial(""), L.initial("Ärger")], ["S", "?", "Ä"], "initials")
-
         const results = { Success: 0, Failed: 1, Error: 2, MaxTries: 3 }
         // Control characters never enter the password (Delete gives "\x7f").
         T.eq([L.typedText("\x7f"), L.typedText("\t"), L.typedText("\x01"), L.typedText("\x9b"), L.typedText("a\x7fb"),
