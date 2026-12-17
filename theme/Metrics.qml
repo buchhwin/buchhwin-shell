@@ -400,10 +400,7 @@ Singleton {
     // no more than half the body's height.
     readonly property int notchEar: Math.round(7 * cornerScale)
     readonly property int notchRadius: 11
-    // Workspace style "pills": narrow standing capsules, the active one
-    // wider, in a slot narrower than a dot's so five of them stay a short
-    // row (a pitch of slot + spaceXs). The island's strip.
-    // "bars" (round 24, after the user's reference): small round dots, the
+    // The workspaces' bars (after the user's reference): small round dots, the
     // active one a lying capsule a little taller, its neighbours closer to it
     // than the dots are to each other - the capsule takes some of their air.
     readonly property int workspaceBarWidth: 9
@@ -413,10 +410,6 @@ Singleton {
     readonly property int workspaceBarActiveGap: 5
     // The active capsule's halo: how far its blur reaches.
     readonly property int workspaceGlowRadius: 10
-    readonly property int workspacePillWidth: 5
-    readonly property int workspacePillActiveWidth: 10
-    readonly property int workspacePillHeight: 14
-    readonly property int workspacePillSlot: 12
     // The island's drawn glyphs (WidgetBase.glyph): four rising signal bars,
     // and a battery lying down with its nub. Sized to the notch's clock.
     readonly property int signalBarWidth: 3

@@ -8,14 +8,11 @@ import "../../services/workspaces/WorkspaceLogic.js" as Logic
 import "../../services/hypr/HiddenWindows.js" as Hidden
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// Workspaces of this widget's monitor; the focused one is highlighted. Settings
-// > Bar & notch chooses which workspaces are shown (the open ones, the open
-// ones with the gaps filled, or a fixed number of slots - empty slots are
-// dimmed and clicking one creates it) and how they are drawn (numbers, dots,
-// or a dot for the one you are on).
+// The open workspaces of this widget's monitor, as short bars: the one it
+// shows a glowing capsule in the accent, a named one its name in a capsule.
 // A row of pips across the bar, a column of them down it. `Grid` rather than a
-// Row and a Column side by side: one element that can be either, so the pips,
-// the styles and the click handling exist once.
+// Row and a Column side by side: one element that can be either, so the pips
+// and the click handling exist once.
 Grid {
     id: root
     property var instance: null
@@ -43,20 +40,16 @@ Grid {
     // The current workspace in the level fill, as WidgetBase.levelFill: the
     // raw accent was 1.3:1 for the teal on a light bar.
     readonly property color levelFill: onNotch ? Colors.notchAccent : Colors.accentFill
-    // The setting is the one source, in the bar, the notch and on the
-    // desktop alike: a per-item mode or style overrode it unseen (round 20 -
-    // "the workspace style does nothing").
-    readonly property string mode: SettingsService.value("workspaces.mode")
-    readonly property var list: Logic.entries(root.mode, SettingsService.value("workspaces.count"),
-        HyprlandService.workspaces.map(workspace => ({
+    readonly property var list: Logic.entries(HyprlandService.workspaces.map(workspace => ({
             id: workspace.id,
             name: workspace.name,
             windows: Hidden.visibleCount(workspace.toplevels.values.map(toplevel => ({
                 appId: toplevel.wayland ? toplevel.wayland.appId : "",
                 ipcClass: toplevel.lastIpcObject ? toplevel.lastIpcObject.class : ""
             }))),
-            // Every window, the hidden helpers too, and whether it is held
-            // open: what tells a workspace on its way out (Logic.leaving).
+            // Every window, the hidden helpers too, and whether a persistent
+            // rule holds it: what tells a workspace on its way out
+            // (Logic.leaving).
             toplevels: workspace.toplevels.values.length,
             kept: HyprlandService.keeps(workspace),
             screen: workspace.monitor ? workspace.monitor.name : ""
@@ -67,19 +60,15 @@ Grid {
         // showing no active pip at all.
         HyprlandService.activeWorkspaceOn(instance ? instance.screen : ""),
         HyprlandService.offsetFor(instance ? instance.screen : ""),
-        HyprlandService.focusedWorkspace !== null ? HyprlandService.focusedWorkspace.id : -1,
-        // With the blocks on, a gone screen's empty workspaces (held open
-        // after an undock) are not drawn here (Logic.idleStray).
-        HyprlandService.perMonitor)
-    readonly property string style: SettingsService.value("workspaces.style")
+        HyprlandService.focusedWorkspace !== null ? HyprlandService.focusedWorkspace.id : -1)
     property bool vertical: false
     // One row rather than a column count nothing reaches, which adds a
     // gap to the width.
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1
     // Bars carry their air in their slots (the capsule takes some of its
-    // neighbours'), the other styles a gap between them.
-    spacing: style === "bars" ? 0 : Metrics.spaceXs * scaleFactor
+    // neighbours').
+    spacing: 0
 
     property var lastList: ({ list: [] })
     function keptList(next) {
@@ -102,11 +91,9 @@ Grid {
             id: slot
             required property var modelData
             readonly property bool current: modelData.active
-            readonly property bool labelled: Logic.showsLabel(root.style, modelData)
-            // "pills": a standing capsule instead of a dot, in a narrower slot.
-            readonly property bool pill: !labelled && root.style === "pills"
-            // "bars": a small round dot, the active one a glowing capsule.
-            readonly property bool bar: !labelled && root.style === "bars"
+            readonly property bool labelled: Logic.showsLabel(modelData)
+            // A short bar, the active one a glowing capsule.
+            readonly property bool bar: !labelled
             readonly property real unit: Metrics.iconMd + Metrics.spaceXs
             // How far a bar has stretched into the capsule, 0..1, as it moves:
             // the air beside it narrows with it (workspaceBarActiveGap on each
@@ -117,17 +104,11 @@ Grid {
             implicitWidth: slot.bar
                 ? pip.width + (Metrics.workspaceBarGap + slot.stretch
                                * (2 * Metrics.workspaceBarActiveGap - 2 * Metrics.workspaceBarGap)) * root.scaleFactor
-                : Math.max(pip.width, (slot.pill ? Metrics.workspacePillSlot : Metrics.iconMd) * root.scaleFactor)
+                : Math.max(pip.width, Metrics.iconMd * root.scaleFactor)
 
             Rectangle {
                 id: pip
                 anchors.centerIn: parent
-                // With a number in it the pip is a capsule and the active one
-                // stretches. With nothing in it a capsule reads as a number
-                // that failed to draw, so it becomes a circle - and the active
-                // one says so by being larger rather than longer.
-                // A pill stands: narrow, and the active one wider rather than
-                // taller, so the row keeps one height.
                 // A name is as wide as it needs, up to a cap, and elides past
                 // it: "web" spilled out of a 24 px capsule over its
                 // neighbours. Down a vertical bar the capsule keeps the
@@ -137,33 +118,22 @@ Grid {
                     ? (root.vertical ? labelBase
                        : Math.max(labelBase, Math.min(label.implicitWidth + Metrics.spaceSm * root.scaleFactor,
                                                       Metrics.workspaceLabelMax * root.scaleFactor)))
-                    : slot.pill
-                    ? (slot.current ? Metrics.workspacePillActiveWidth : Metrics.workspacePillWidth) * root.scaleFactor
-                    : slot.bar
-                    ? (slot.current ? Metrics.workspaceBarActiveWidth : Metrics.workspaceBarWidth) * root.scaleFactor
-                    : (slot.current ? Metrics.iconSm : Metrics.iconXs) * root.scaleFactor
-                height: slot.labelled ? slot.height : slot.pill ? Metrics.workspacePillHeight * root.scaleFactor
-                    : slot.bar ? (slot.current ? Metrics.workspaceBarHeight : Metrics.workspaceBarWidth) * root.scaleFactor : width
+                    : (slot.current ? Metrics.workspaceBarActiveWidth : Metrics.workspaceBarWidth) * root.scaleFactor
+                height: slot.labelled ? slot.height
+                    : (slot.current ? Metrics.workspaceBarHeight : Metrics.workspaceBarWidth) * root.scaleFactor
                 radius: Math.min(width, height) / 2
-                // A bare dot takes the muted ink the surface hands over: the
-                // theme's surface tint vanished on the notch's black. Under
-                // the pointer it takes the full ink - the capsule's hover
-                // tint (15 % white) made a dot vanish exactly where it was
-                // pointed at.
-                // The active one is the accent in every style - dots, pills,
-                // numbers and bars, the bar's glow with it (round 22, the
-                // user); under the Ink swatch that is the ink. Bars: the dots
-                // are that accent let through, an occupied workspace brighter
-                // than an empty one (the user's reference, round 24).
+                // The active one is the accent, the bar's glow with it; under
+                // the Ink swatch that is the ink. The others are that accent
+                // let through, an occupied workspace brighter than an empty
+                // one; a named one is a capsule in the surface's fill.
                 color: slot.current ? root.levelFill
                     : slot.bar ? Colors.withAlpha(root.levelFill, pipMouse.containsMouse ? Effects.workspaceDotHover
                                                   : slot.modelData.occupied ? Effects.workspaceDotOccupied : Effects.workspaceDotEmpty)
-                    : slot.labelled ? (pipMouse.containsMouse ? root.fillHoverColor : root.fillColor)
-                    : pipMouse.containsMouse ? root.textColor : root.mutedTextColor
+                    : pipMouse.containsMouse ? root.fillHoverColor : root.fillColor
                 opacity: slot.current || slot.bar || slot.modelData.occupied ? 1 : Effects.mutedOpacity
                 // The bars' one motion: the active capsule stretching out and
-                // the one left shrinking, short and timed. The other styles
-                // keep no width animation (the frame cost below).
+                // the one left shrinking, short and timed. A named capsule
+                // keeps no width animation (the frame cost below).
                 Behavior on width {
                     enabled: slot.bar && Animations.motionEnabled
                     NumberAnimation { id: widthMotion; duration: Animations.control; easing.type: Animations.easing }

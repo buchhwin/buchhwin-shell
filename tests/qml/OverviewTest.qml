@@ -32,13 +32,11 @@ ShellRoot {
         T.eq(model[2].monitor, "DP-1", "monitor name")
         T.eq([O.matches(model[2].windows[0], "KATE"), O.matches(model[0].windows[0], "KATE")], [true, false],
              "search matches class case-insensitively")
-        T.eq(O.nextFreeWorkspace(model), 4, "next free workspace")
-        T.eq(O.nextFreeWorkspace(O.build([], monitors, [{ id: 2, monitorID: 0 }])), 1, "gaps are reused")
         T.eq(O.normalizeAddress("0xABC"), "abc", "address normalisation")
-        // ---- no gaps, the same rule the indicator uses --------------------
+        // ---- what exists, as the indicator shows it -------------------------
 
-        // The overview built from Hyprland's own answer has the same hole the
-        // indicator had: a workspace with no windows left does not exist.
+        // A workspace with no windows left does not exist, here as in the
+        // indicator.
         const holedClients = [
             { address: "0x1", title: "a", class: "a", workspace: { id: 1, name: "1" }, monitor: 0,
               at: [0, 0], size: [100, 100], mapped: true },
@@ -49,31 +47,9 @@ ShellRoot {
                            activeWorkspace: { id: 1 } }]
         const spaces = [{ id: 1, name: "1", monitorID: 0 }, { id: 3, name: "3", monitorID: 0 }]
 
-        const withHole = O.build(holedClients, screens, spaces, "open", 5)
-        T.eq(withHole.map(item => item.id), [1, 3], "in Open the overview shows what exists, hole and all")
-
-        const filled = O.build(holedClients, screens, spaces, "gapless", 5)
-        T.eq(filled.map(item => item.id), [1, 2, 3], "No gaps puts the missing workspace back")
-        T.eq(filled[1].windows.length, 0, "and it is empty, which is the truth")
-        T.eq(filled[1].monitor, "DP-1", "on the focused monitor, because a workspace that does not exist has none")
-
-        // The mode the user was actually on, and the one the first go at this
-        // missed entirely: the pill showed 1 to 4 with the empty ones dimmed
-        // and the overview showed 1 and 3.
-        const fixed = O.build(holedClients, screens, spaces, "fixed", 4)
-        T.eq(fixed.map(item => item.id), [1, 2, 3, 4], "Fixed shows the slots, the way the pill does")
-        T.eq(fixed.filter(item => item.windows.length).map(item => item.id), [1, 3],
-             "and only the two that have anything on them have windows")
-        T.eq(O.build(holedClients, screens, spaces, "fixed", 2).map(item => item.id), [1, 2, 3],
-             "a workspace past the count still shows, because it is really there")
-        T.eq(O.build([], screens, [], "fixed", 3).map(item => item.id), [1, 2, 3],
-             "an empty desktop in Fixed is still the slots")
-        T.eq(O.build([], screens, [], "open", 3).length, 0, "and in Open it is nothing")
-
-        // An unknown mode is Open, the same fallback the indicator has, so a
-        // settings file from before this still shows something sensible.
-        T.eq(O.build(holedClients, screens, spaces, "nonsense", 5).map(item => item.id), [1, 3],
-             "an unknown mode shows what exists")
+        const withHole = O.build(holedClients, screens, spaces)
+        T.eq(withHole.map(item => item.id), [1, 3], "the overview shows what exists, hole and all")
+        T.eq(O.build([], screens, []).length, 0, "an empty desktop is nothing")
 
         // ---- gathered by monitor -----------------------------------------
         //
@@ -87,11 +63,9 @@ ShellRoot {
             { id: 2, name: "DP-2", x: 5120, y: 0, width: 1920, height: 1080, scale: 1, transform: 3, focused: false, activeWorkspace: { id: 21 } }
         ]
         const spread = O.build([], three,
-            [{ id: 1, name: "1", monitorID: 0 }, { id: 11, name: "11", monitorID: 1 }, { id: 21, name: "21", monitorID: 2 }],
-            "fixed", 2, true)
-        T.eq(spread.map(w => w.id), [1, 2, 11, 12, 21, 22], "each monitor's own block is filled in, on that monitor")
-        T.eq(spread.map(w => w.monitor), ["DP-3", "DP-3", "DP-1", "DP-1", "DP-2", "DP-2"],
-             "and the filled-in ones do not all land on the focused screen")
+            [{ id: 1, name: "1", monitorID: 0 }, { id: 2, name: "2", monitorID: 0 }, { id: 11, name: "11", monitorID: 1 },
+             { id: 12, name: "12", monitorID: 1 }, { id: 21, name: "21", monitorID: 2 }, { id: 22, name: "22", monitorID: 2 }])
+        T.eq(spread.map(w => w.monitor), ["DP-3", "DP-3", "DP-1", "DP-1", "DP-2", "DP-2"], "each on its monitor")
         T.eq(spread.map(w => w.label), ["1", "2", "1", "2", "1", "2"], "labelled as each monitor's own")
 
         const rows = O.groups(spread, three)
@@ -109,73 +83,17 @@ ShellRoot {
 
         // A workspace on a monitor the list does not know keeps a row rather
         // than vanishing from the overview.
-        const stray = O.build([], three, [{ id: 5, name: "5", monitorID: 9 }], "open", 2, true)
+        const stray = O.build([], three, [{ id: 5, name: "5", monitorID: 9 }])
         T.eq(O.groups(stray, three).length >= 1, true, "an unknown monitor still produces rows")
         T.eq(O.groups([{ id: 5, monitor: "GONE", windows: [] }], three).map(row => row.monitor),
              ["DP-3", "DP-1", "DP-2", ""], "and the homeless one is last, not lost")
 
-        // Without blocks nothing changes: one row per monitor, global numbers.
-        const flat = O.build([], three, [{ id: 1, name: "1", monitorID: 0 }, { id: 3, name: "3", monitorID: 1 }], "open", 2, false)
-        T.eq(flat.map(w => w.label), ["1", "3"], "no blocks, no relabelling")
-
         // ---- the "New workspace" card of each row --------------------------
 
-        // With blocks every row offers the next free number of its own block.
+        // Every row offers the next free number of its own block.
         T.eq(rows.map(row => row.newCard ? row.newCard.id : -1), [3, 13, 23], "each row offers its own block's next number")
         T.ok(rows.every(row => row.newCard && row.newCard.placeholder === true && row.newCard.monitor === row.monitor
                         && row.newCard.aspect === row.aspect), "shaped and placed like its row")
-        T.eq(O.groups(spread, three, true).map(row => row.newCard.id), [3, 13, 23], "perMonitor true is the same")
-        // Without blocks the numbers are one count, and `workspace N` opens a
-        // new one on the focused monitor: DP-1's own next number was DP-2's
-        // workspace, DP-2's a block number with no block behind it.
-        const pair = [
-            { id: 0, name: "DP-1", x: 0, y: 0, width: 1920, height: 1080, scale: 1, transform: 0, focused: true, activeWorkspace: { id: 1 } },
-            { id: 1, name: "DP-2", x: 1920, y: 0, width: 1920, height: 1080, scale: 1, transform: 0, focused: false, activeWorkspace: { id: 2 } }
-        ]
-        const global = O.build([], pair, [{ id: 1, name: "1", monitorID: 0 }, { id: 2, name: "2", monitorID: 1 }], "open", 5, false)
-        const globalRows = O.groups(global, pair, false)
-        T.eq(globalRows.map(row => row.workspaces.map(w => w.id)), [[1], [2]], "without blocks: a workspace per row")
-        T.eq(globalRows.map(row => row.newCard ? row.newCard.id : -1), [3, -1],
-             "only the focused row offers a new one, with the next number free anywhere")
-        T.eq(globalRows.map(row => row.base), [0, 0], "and no row has a block")
-        pair[0].focused = false
-        pair[1].focused = true
-        T.eq(O.groups(global, pair, false).map(row => row.newCard ? row.newCard.id : -1), [-1, 3],
-             "the focus elsewhere moves the card with it")
-        T.eq(O.groups([{ id: 5, monitor: "GONE", windows: [] }], pair, false).map(row => row.monitor), ["DP-1", "DP-2", ""],
-             "a homeless workspace still has its row without blocks")
-
-        // ---- what the × may close ---------------------------------------------
-
-        // Fixed shows its numbers whether they exist or not, gapless fills the
-        // holes: neither kind is a workspace the × could close.
-        const fixedAgain = O.build(holedClients, screens, spaces, "fixed", 4)
-        T.eq(fixedAgain.map(w => !!w.filled), [false, true, false, true], "Fixed's made-up workspaces are marked filled")
-        T.eq(fixedAgain.map(w => !!w.slot), [true, true, true, true], "and all four of its numbers are slots")
-        const fixedRow = O.groups(fixedAgain, screens)[0]
-        T.eq(fixedAgain.map(w => O.closable(w, fixedRow)), [false, false, false, false],
-             "so none of them gets a × that cannot work")
-        const pastCount = O.build(holedClients, screens, spaces, "fixed", 2)
-        const pastRow = O.groups(pastCount, screens)[0]
-        T.eq(pastCount.map(w => [w.id, O.closable(w, pastRow)]), [[1, false], [2, false], [3, true]],
-             "a real workspace past Fixed's count can be closed")
-        const gapless = O.build(holedClients, screens, spaces, "gapless", 5)
-        const gaplessRow = O.groups(gapless, screens)[0]
-        T.eq(gapless.map(w => [w.id, !!w.filled, !!w.slot]), [[1, false, false], [2, true, false], [3, false, false]],
-             "No gaps marks the hole it fills, and has no slots")
-        T.eq(gapless.map(w => O.closable(w, gaplessRow)), [true, false, true], "the filled hole has no ×")
-        const openOnly = O.build(holedClients, screens, spaces, "open", 5)
-        T.eq(openOnly.map(w => O.closable(w, O.groups(openOnly, screens)[0])), [true, true], "in Open every real workspace can")
-        const lonely = O.build([], screens, [{ id: 1, name: "1", monitorID: 0 }], "open", 5)
-        T.eq(O.closable(lonely[0], O.groups(lonely, screens)[0]), false, "a monitor's only workspace has nothing to close into")
-        const withFill = O.build([], screens, [{ id: 1, name: "1", monitorID: 0 }, { id: 3, name: "3", monitorID: 0 }], "gapless", 5)
-        T.eq(withFill.map(w => O.closable(w, O.groups(withFill, screens)[0])), [true, false, true],
-             "two real ones and a hole between: the real ones can")
-        T.eq([O.closable(rows[0].newCard, rows[0]), O.closable(null, rows[0])], [false, false], "the new workspace card never")
-        const windowOnFill = O.build([{ address: "0x9", title: "w", class: "w", workspace: { id: 2, name: "2" }, monitor: 0,
-                                        at: [0, 0], size: [10, 10] }], screens, spaces, "gapless", 5)
-        T.eq(windowOnFill.map(w => !!w.filled), [false, false, false], "a window on a filled-in number makes it a real one")
-
         // ---- the rows' headings ------------------------------------------------
 
         T.eq(O.monitorTitle({ name: "DP-8", model: "DELL U2720Q" }), "DELL U2720Q", "a monitor that names its model goes by it")
@@ -192,7 +110,7 @@ ShellRoot {
         if (answer) {
             T.eq([answer.clients.length, answer.monitors.length, answer.workspaces.length], [2, 1, 2], "clients, monitors, workspaces")
             T.eq(answer.monitors[0].name, "eDP-1", "in the order they were asked for")
-            const built = O.build(answer.clients, answer.monitors, answer.workspaces, "open", 5, true)
+            const built = O.build(answer.clients, answer.monitors, answer.workspaces)
             T.eq(built.map(w => w.windows.length), [1, 1], "and they build the overview as the three calls did")
         }
         T.eq(O.parseBatch(batch.text(), ["clients", "monitors"]), null, "three documents for two names is no answer")

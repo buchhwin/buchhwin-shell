@@ -760,56 +760,6 @@ if [[ ${1:-} == --nested ]]; then
       status=1
     fi
   fi
-
-  # Empty workspaces held open (workspaces.keepEmpty): the two passed
-  # through are held, nothing else is made, and switched off again they go.
-  # Its first design held a workspace that then moved, the monitor left
-  # empty got the next number, that was held in turn - 670 workspaces in
-  # seconds, nested (pitfall 117). Switched over IPC around this step alone,
-  # so no other step runs with held workspaces, and off again whatever
-  # happens. Locals 8 and 9 of the focused monitor: no step before uses them.
-  workspace_ids() { hyprctl -j workspaces 2>/dev/null | jq -c '[.[] | select(.id > 0) | .id] | sort' 2>/dev/null || true; }
-  layout=$(ipc_call workspaces get)
-  focused=$(jq -r '.focusedMonitor // ""' <<<"$layout" 2>/dev/null || true)
-  offset=$(jq -r --arg m "$focused" 'first(.offsets[] | select(startswith($m + ":")) | ltrimstr($m + ":")) // ""' \
-    <<<"$layout" 2>/dev/null || true)
-  shown=$(jq -r --arg m "$focused" 'first(.active[] | select(startswith($m + ":")) | ltrimstr($m + ":")) // ""' \
-    <<<"$layout" 2>/dev/null || true)
-  if [[ -z $focused || ! $offset =~ ^[0-9]+$ || ! $shown =~ ^[0-9]+$ ]] || (( shown <= offset || shown > offset + 7 )); then
-    printf 'failed   no keepEmpty check: workspaces get read no focused monitor, offset and shown workspace below local 8 (%s)\n' \
-      "${layout:-none}"
-    status=1
-  else
-    ids_before=$(workspace_ids)
-    passed=$(jq -c --argjson o "$offset" '. + [$o + 8, $o + 9] | unique' <<<"$ids_before" 2>/dev/null || true)
-    ipc_call workspaces setKeepEmpty true >/dev/null
-    sleep 0.6
-    for local in 8 9 $(( shown - offset )); do
-      ipc_call workspaces switchTo "$local" >/dev/null
-      sleep 0.6
-    done
-    ids_held="" held=""
-    for _ in {1..10}; do
-      ids_held=$(workspace_ids)
-      [[ $ids_held == "$passed" ]] && break
-      sleep 0.3
-    done
-    held=$(ipc_call workspaces get | jq -c '[.held[], .holdLimit]' 2>/dev/null || true)
-    ipc_call workspaces setKeepEmpty false >/dev/null
-    ids_after=""
-    for _ in {1..10}; do
-      sleep 0.3
-      ids_after=$(workspace_ids)
-      [[ $ids_after == "$ids_before" ]] && break
-    done
-    if [[ -n $ids_before && $ids_held == "$passed" && $ids_after == "$ids_before" ]]; then
-      printf 'ok       keepEmpty holds the two workspaces passed through, no more, and lets them go\n'
-    else
-      printf 'failed   keepEmpty: before %s, wanted %s while held, got %s (held, limit: %s), after %s\n' \
-        "${ids_before:-none}" "${passed:-none}" "${ids_held:-none}" "${held:-none}" "${ids_after:-none}"
-      status=1
-    fi
-  fi
 fi
 
 log=$(instance_log)

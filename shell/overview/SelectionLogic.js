@@ -35,7 +35,7 @@ function step(selected, delta, count) {
 //
 // `rows` is OverviewLogic.groups(). Each stop is { kind: "window" | "card" |
 // "new", key, row, card, workspace } with `window` (a window's entry) or
-// `entry` (the card's) and `closable` (whether Delete may close the card).
+// `entry` (the card's).
 function stops(rows, query) {
     const typed = String(query || "").trim().length > 0
     const result = []
@@ -51,8 +51,7 @@ function stops(rows, query) {
             if (typed) return
             const fresh = card.placeholder === true
             result.push({ kind: fresh ? "new" : "card", key: fresh ? "n:" + row.monitor : "c:" + card.id,
-                          row: rowIndex, card: cardIndex, workspace: card.id, entry: card,
-                          closable: Overview.closable(card, row) })
+                          row: rowIndex, card: cardIndex, workspace: card.id, entry: card })
         })
     })
     return result

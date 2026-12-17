@@ -73,17 +73,6 @@ ShellRoot {
         T.ok(handler(shellEntry.text(), "controlCenter").indexOf("IpcLogic.controlCenterPage(page)") >= 0,
              "and shell.qml's openPage asks it")
 
-        // ---- workspaces setWorkspaces -----------------------------------------------------------
-        const allowed = { "workspaces.mode": ["open", "gapless", "fixed"], "workspaces.count": [1, 2, 3, 10] }
-        T.ok(I.allAllowed({ "workspaces.mode": "fixed", "workspaces.count": 3 }, allowed), "both allowed")
-        T.eq([I.allAllowed({ "workspaces.mode": "open", "workspaces.count": 99 }, allowed),
-              I.allAllowed({ "workspaces.mode": "bogus", "workspaces.count": 3 }, allowed),
-              I.allAllowed({ "workspaces.mode": "open", "nope.key": 1 }, allowed),
-              I.allAllowed({ "workspaces.count": "3" }, allowed)], [false, false, false, false],
-             "one refused is all refused: a count out of range, an unknown mode, a key with no list, a string for a number")
-        T.ok(handler(shellEntry.text(), "workspaces").indexOf("IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)") >= 0,
-             "and setWorkspaces checks both before it writes either, in one write")
-
         // ---- brightness preview ----------------------------------------------------------------
         const brightness = handler(shellEntry.text(), "brightness")
         T.ok(brightness.indexOf("function preview(") >= 0,

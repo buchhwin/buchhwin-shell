@@ -33,28 +33,26 @@ ShellRoot {
         ]
         const workspaces = [{ id: 1, name: "1", monitorID: 0 }, { id: 2, name: "2", monitorID: 0 }, { id: 3, name: "3", monitorID: 0 },
                             { id: 11, name: "11", monitorID: 1 }, { id: 12, name: "12", monitorID: 1 }]
-        const rows = O.groups(O.build(clients, monitors, workspaces, "open", 5, true), monitors, true)
+        const rows = O.groups(O.build(clients, monitors, workspaces), monitors)
         const list = S.stops(rows, "")
         T.eq(list.map(stop => stop.key), ["w:0xa", "w:0xb", "c:1", "c:2", "c:3", "n:DP-1", "c:11", "w:0xc", "c:12", "n:DP-2"],
              "a card's windows top to bottom, then the card; each row's new workspace last")
         T.eq(list.map(stop => stop.kind), ["window", "window", "card", "card", "card", "new", "card", "window", "card", "new"],
              "and each says what it is")
         T.eq([list[2].workspace, list[5].workspace, list[9].workspace], [1, 4, 13], "a card's stop opens its workspace, the new one its number")
-        T.eq(list.filter(stop => stop.kind === "card").map(stop => stop.closable), [true, true, true, true, true],
-             "and knows whether Delete may close it")
         T.eq(S.stops(rows, "no").map(stop => stop.key), ["w:0xc"], "a search leaves the windows that match, no cards")
         T.eq(S.stops(rows, "zzz"), [], "and nothing when nothing matches")
         T.eq(S.stops([], ""), [], "no rows, no stops")
 
         T.eq(S.openingIndex(list), 0, "the overview opens on the first window")
-        const emptyFirst = S.stops(O.groups(O.build([clients[2]], monitors, workspaces, "open", 5, true), monitors, true), "")
+        const emptyFirst = S.stops(O.groups(O.build([clients[2]], monitors, workspaces), monitors), "")
         T.eq(emptyFirst[S.openingIndex(emptyFirst)].key, "w:0xc", "even when it is on another card than the first")
-        T.eq(S.openingIndex(S.stops(O.groups(O.build([], monitors, workspaces, "open", 5, true), monitors, true), "")), 0,
+        T.eq(S.openingIndex(S.stops(O.groups(O.build([], monitors, workspaces), monitors), "")), 0,
              "and on the first card without windows")
         T.eq(S.openingIndex([]), 0, "nothing at all is 0")
 
         // The selection stays on its stop while the list changes around it.
-        const fewer = S.stops(O.groups(O.build(clients.slice(1), monitors, workspaces, "open", 5, true), monitors, true), "")
+        const fewer = S.stops(O.groups(O.build(clients.slice(1), monitors, workspaces), monitors), "")
         T.eq(fewer[S.indexOf(fewer, "c:12", 8)].key, "c:12", "a window closed before it moves every index, not the selection")
         T.eq(S.indexOf(fewer, "w:0xb", 1), 1, "a selected window that closed leaves the selection where it was")
         T.eq([S.indexOf(fewer, "", 99), S.indexOf([], "c:1", 3)], [fewer.length - 1, 0], "held inside the list")
@@ -72,7 +70,7 @@ ShellRoot {
         const many = [{ id: 1, name: "1", monitorID: 0 }, { id: 2, name: "2", monitorID: 0 }, { id: 3, name: "3", monitorID: 0 },
                       { id: 4, name: "4", monitorID: 0 }, { id: 5, name: "5", monitorID: 0 }, { id: 6, name: "6", monitorID: 0 },
                       { id: 11, name: "11", monitorID: 1 }, { id: 12, name: "12", monitorID: 1 }]
-        const wide = S.stops(O.groups(O.build([], monitors, many, "open", 5, true), monitors, true), "")
+        const wide = S.stops(O.groups(O.build([], monitors, many), monitors), "")
         T.eq(wide.map(stop => stop.key), ["c:1", "c:2", "c:3", "c:4", "c:5", "c:6", "n:DP-1", "c:11", "c:12", "n:DP-2"], "six cards in one row")
         T.eq([1, 3, 5, 6].map(at => wide[S.vertical(wide, at, 1)].key), ["c:12", "n:DP-2", "n:DP-2", "n:DP-2"],
              "Down from the second to the last card of a wide row goes to the next row, never along its own")

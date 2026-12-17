@@ -53,6 +53,8 @@ ShellRoot {
                                   middleAction: "none", rightAction: "none", accentGlyphs: "all", visibility: "always",
                                   fullscreen: "hide", screens: "", hiddenPages: "" } }),
              { notch: { reserve: true, panelOrigin: "notch", places: "", bars: "" } }, "the notch keeps what can still be set")
+        T.eq(R.migrate({ workspaces: { mode: "open", style: "bars", count: 5, perMonitor: true, keepEmpty: false }, notch: { reserve: true } }),
+             { notch: { reserve: true } }, "the workspaces' group goes whole")
         T.finish("RemovedSettingsTest")
     }
 }

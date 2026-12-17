@@ -90,22 +90,6 @@ Singleton {
             // (NotchLogic.parseBars).
             "bars": ""
         },
-        "workspaces": {
-            "mode": "open",
-            // Small round dots, the one you are on a glowing capsule in the
-            // accent (round 24: the user's own style made the default).
-            "style": "bars",
-            "count": 5,
-            // Each monitor its own 1-N. On by default because with a single
-            // screen it is the behaviour that was always there - offset 0,
-            // ids 1-10, the same keys - so it only differs once there is
-            // something to differ about.
-            "perMonitor": true,
-            // Off: Hyprland forgets an empty workspace the moment no monitor
-            // shows it, as it always did. On: each one stays until the
-            // overview's x closes it (HyprlandService.keepsEmpty).
-            "keepEmpty": false
-        },
         "wallpaper": {
             "path": "",
             // Empty: "Desktop" in the pictures directory of user-dirs.dirs
@@ -311,9 +295,6 @@ Singleton {
         "appearance.workspaceAnimation": ["slide", "slidefade", "fade", "bouncy"],
         "dock.visibility": ["always", "intellihide", "hidden"],
         "notch.panelOrigin": ["below", "notch"],
-        "workspaces.mode": ["open", "gapless", "fixed"],
-        "workspaces.style": ["numbers", "dots", "pills", "activeDot", "bars"],
-        "workspaces.count": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "weather.unit": ["celsius", "fahrenheit"],
         "lock.fingerprint": ["auto", "on", "off"],
         "lock.securityKey": ["auto", "off"],

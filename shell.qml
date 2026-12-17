@@ -661,31 +661,14 @@ ShellRoot {
         function moveNext(): void { HyprlandService.stepWindow(1) }
         function movePrevious(): void { HyprlandService.stepWindow(-1) }
         function scroll(direction: string): void { HyprlandService.stepWorkspace(direction === "up" ? -1 : 1) }
-        // Workspace indicator: mode "open", "gapless" or "fixed", 1–10 slots.
-        // Both or neither: the mode used to be stored before a count out of
-        // range was refused. (On the `bar` target until the bar went, round 26.)
-        function setWorkspaces(mode: string, count: int): bool {
-            const values = { "workspaces.mode": mode, "workspaces.count": count }
-            return IpcLogic.allAllowed(values, SettingsService.allowed) && SettingsService.setAll(values)
-        }
         function get(): string {
-            return JSON.stringify({ perMonitor: HyprlandService.perMonitor,
-                                    focusedMonitor: HyprlandService.focusedMonitorName,
+            return JSON.stringify({ focusedMonitor: HyprlandService.focusedMonitorName,
                                     order: HyprlandService.monitorList.map(m => m.name),
                                     active: HyprlandService.monitorList.map(m =>
                                         m.name + ":" + HyprlandService.activeWorkspaceOn(m.name)),
                                     offsets: HyprlandService.monitorList.map(m =>
-                                        m.name + ":" + HyprlandService.offsetFor(m.name)),
-                                    keepEmpty: HyprlandService.keepsEmpty,
-                                    held: Object.keys(HyprlandService.keptOn).map(Number).sort((a, b) => a - b),
-                                    holdLimit: HyprlandService.holdLimit() })
+                                        m.name + ":" + HyprlandService.offsetFor(m.name)) })
         }
-        // Empty workspaces held open (Settings > Bar & notch, "Keep empty
-        // workspaces open"), switched while the shell runs: the smoke test
-        // turns it on and off around a step of its own, where a seeded
-        // settings.json would hold workspaces for every other step too
-        // (testing.md pitfall 102).
-        function setKeepEmpty(on: bool): bool { return SettingsService.set("workspaces.keepEmpty", on) }
     }
 
     // The screen zoom (Super and + / - / 0; ScreenEffectsService): one step

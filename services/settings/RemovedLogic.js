@@ -27,6 +27,9 @@ var REMOVED = [
                "notch.size", "notch.shape", "notch.bodyRadius", "notch.bodyPadding", "notch.hoverMode",
                "notch.openDelay", "notch.closeDelay", "notch.middleAction", "notch.rightAction",
                "notch.accentGlyphs", "notch.visibility", "notch.fullscreen", "notch.screens", "notch.hiddenPages",
+               // The workspaces are fixed: each monitor its own, the open
+               // ones as bars; an empty one goes once it is left.
+               "workspaces",
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
                // The external monitors' brightness over DDC/CI.

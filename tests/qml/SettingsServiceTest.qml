@@ -51,8 +51,8 @@ ShellRoot {
 
     function early() {
         T.eq(SettingsService.loaded, false, "the file is still being read")
-        T.eq(SettingsService.set("workspaces.count", 7), true, "a change before the file is read is taken")
-        T.eq(SettingsService.value("workspaces.count"), 7, "and live at once")
+        T.eq(SettingsService.set("wallpaper.intervalMinutes", 7), true, "a change before the file is read is taken")
+        T.eq(SettingsService.value("wallpaper.intervalMinutes"), 7, "and live at once")
         T.eq(SettingsService.pendingText, "", "but nothing is written over a file not read yet")
         phase = 1
         settle.start()
@@ -60,7 +60,7 @@ ShellRoot {
 
     function later() {
         T.eq(SettingsService.value("appearance.clockFormat"), "12", "the user's file was read")
-        T.eq(SettingsService.value("workspaces.count"), 7, "with the early change on top")
+        T.eq(SettingsService.value("wallpaper.intervalMinutes"), 7, "with the early change on top")
 
         T.eq(SettingsService.set("appearance.theme", 5), false, "a value of the wrong type is refused")
         T.eq(SettingsService.value("appearance.theme"), "dark", "and the setting keeps its default")
@@ -78,11 +78,11 @@ ShellRoot {
         T.eq(SettingsService.pendingText, before, "nothing refused is written")
 
         T.eq(SettingsService.set("appearance.theme", "light"), true, "an allowed value is taken")
-        T.eq(SettingsService.set("workspaces.count", 5), true, "and a second one in the same turn")
+        T.eq(SettingsService.set("wallpaper.intervalMinutes", 5), true, "and a second one in the same turn")
         const pending = JSON.parse(SettingsService.pendingText)
         T.eq(pending.appearance.theme, "light", "one pending text holds the first")
-        T.eq(pending.workspaces.count, 5, "and the second")
-        T.eq(SettingsService.value("workspaces.count"), 5, "the value is live before the write")
+        T.eq(pending.wallpaper.intervalMinutes, 5, "and the second")
+        T.eq(SettingsService.value("wallpaper.intervalMinutes"), 5, "the value is live before the write")
         phase = 2
         tries = 0
         settle.start()
@@ -100,10 +100,10 @@ ShellRoot {
             let parsed = null
             try { parsed = JSON.parse(written.text()) } catch (error) { parsed = null }
             const count = root.phase === 1 ? 7 : 5
-            const done = SettingsService.loaded && parsed !== null && parsed.workspaces
-                && parsed.workspaces.count === count
+            const done = SettingsService.loaded && parsed !== null && parsed.wallpaper
+                && parsed.wallpaper.intervalMinutes === count
             if (root.phase === 3) {
-                if (SettingsService.value("workspaces.count") !== 3 && root.tries < 50) return
+                if (SettingsService.value("wallpaper.intervalMinutes") !== 3 && root.tries < 50) return
                 stop()
                 root.outsideChange()
                 return
@@ -116,13 +116,13 @@ ShellRoot {
                 return
             }
             if (root.phase === 1) {
-                T.eq(parsed.workspaces.count, 7, "the file holds the early change")
+                T.eq(parsed.wallpaper.intervalMinutes, 7, "the file holds the early change")
                 T.eq(parsed.appearance.clockFormat, "12", "and still the user's own setting")
                 root.later()
                 return
             }
             T.eq(parsed.appearance.theme, "light", "the file holds the first key")
-            T.eq(parsed.workspaces.count, 5, "and the second")
+            T.eq(parsed.wallpaper.intervalMinutes, 5, "and the second")
             T.eq(parsed.appearance.clockFormat, "12", "and the user's own setting")
             root.dataBefore = SettingsService.data
             root.changesBefore = root.dataChanges
@@ -147,7 +147,7 @@ ShellRoot {
             // an undo step holding every key, a switch writing what it holds.
             const signals = root.settingChanges
             const pending = SettingsService.pendingText
-            T.eq(SettingsService.set("workspaces.count", 5), true, "a value that is set already is taken")
+            T.eq(SettingsService.set("wallpaper.intervalMinutes", 5), true, "a value that is set already is taken")
             T.eq(SettingsService.setAll({ "appearance.theme": "light", "appearance.clockFormat": "12" }), true,
                  "and so are several")
             T.ok(SettingsService.data === root.dataBefore, "but an unchanged set keeps data")
@@ -158,13 +158,13 @@ ShellRoot {
             // Round 22: a write copies only the group it changes; the old
             // document stays as it was, the other groups are shared.
             const before = SettingsService.data
-            SettingsService.set("workspaces.count", 6)
-            T.ok(SettingsService.data !== before && SettingsService.data.workspaces !== before.workspaces,
+            SettingsService.set("wallpaper.intervalMinutes", 6)
+            T.ok(SettingsService.data !== before && SettingsService.data.wallpaper !== before.wallpaper,
                  "a write is a new document with a new group")
-            T.eq(before.workspaces.count, 5, "and leaves the old one as it was")
+            T.eq(before.wallpaper.intervalMinutes, 5, "and leaves the old one as it was")
             T.ok(SettingsService.data.appearance === before.appearance, "the groups it does not touch are shared")
-            T.eq(SettingsService.value("workspaces.count"), 6, "the value is the new one")
-            SettingsService.set("workspaces.count", 5)
+            T.eq(SettingsService.value("wallpaper.intervalMinutes"), 6, "the value is the new one")
+            SettingsService.set("wallpaper.intervalMinutes", 5)
             root.dataBefore = SettingsService.data
             root.phase = 3
             outside.running = true
@@ -176,12 +176,12 @@ ShellRoot {
     Process {
         id: outside
         command: ["sh", "-c", "printf '%s\\n' \"$2\" > \"$1/settings.json\"", "sh", Paths.configDir,
-                  JSON.stringify({ appearance: { clockFormat: "12", theme: "light" }, workspaces: { count: 3 } })]
+                  JSON.stringify({ appearance: { clockFormat: "12", theme: "light" }, wallpaper: { intervalMinutes: 3 } })]
         onExited: { root.tries = 0; settle.start() }
     }
 
     function outsideChange() {
-        T.eq(SettingsService.value("workspaces.count"), 3, "a change from outside is read")
+        T.eq(SettingsService.value("wallpaper.intervalMinutes"), 3, "a change from outside is read")
         T.ok(root.dataChanges > root.changesBefore, "and hands out a new data")
         T.eq(SettingsService.value("appearance.theme"), "light", "with the rest of the file")
         fileMode.running = true
@@ -202,11 +202,11 @@ ShellRoot {
             // Last, as it writes: nothing reads the file after this.
             const data = root.dataChanges
             const signals = root.settingChanges
-            T.eq(SettingsService.setAll({ "appearance.theme": "light", "workspaces.count": 6 }), true,
+            T.eq(SettingsService.setAll({ "appearance.theme": "light", "wallpaper.intervalMinutes": 6 }), true,
                  "one change among unchanged values")
             T.eq([root.dataChanges, root.settingChanges], [data + 1, signals + 1],
                  "is one new data and one settingChanged, for the key that changed")
-            T.eq(JSON.parse(SettingsService.pendingText).workspaces.count, 6, "and one write")
+            T.eq(JSON.parse(SettingsService.pendingText).wallpaper.intervalMinutes, 6, "and one write")
             T.finish("SettingsService")
         }
     }

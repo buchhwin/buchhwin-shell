@@ -50,7 +50,7 @@ Singleton {
     // takes a mirror out of its plain monitor list (Quickshell's
     // Hyprland.monitors, which the per-monitor blocks of workspaces are made
     // from) and moves its workspaces to another screen; `mirrorNames` is what
-    // the blocks and keepEmpty leave out.
+    // the blocks leave out.
     readonly property var mirrorNames: Layout.mirrorNames(monitors)
     readonly property bool mirroring: mirrorNames.length > 0
 
@@ -86,10 +86,9 @@ Singleton {
     // The workspace each screen showed when a layout made it a mirror or
     // switched it off, by name ({ id, mirrored }). Hyprland hands a screen
     // that stops mirroring the next free number, which the blocks' rules had
-    // all given to the screens left - it came back on 21, a block of its own
-    // with keepEmpty holding it - and one switched on again the lowest number
-    // free and ruled to it: with keepEmpty holding its workspaces on the
-    // other screen, it came back on an empty 12 instead of its 11.
+    // all given to the screens left - it came back on 21, a block of its own -
+    // and one switched on again the lowest number free and ruled to it, an
+    // empty 12 instead of its 11.
     // HyprlandService shows it this one again (WorkspaceLogic.views) and
     // says so (`mirrorViewsShown`).
     property var mirrorViews: ({})
