@@ -336,17 +336,7 @@ ShellRoot {
                                     writableCalendars: CalendarService.newEventCalendars.length,
                                     writeAllowed: CalendarService.writeAllowed, editor: CalendarService.saveState,
                                     eventCheck: CalendarService.identityState, eventCheckReason: CalendarService.identityReason,
-                                    linkCalendars: CalendarService.linkCalendars.length, joinPreview: CalendarService.joinPreview })
-        }
-        // Calendars from a link: how many and in which state - no names, no
-        // hosts, never the link. Asks the helper again in the real session
-        // (the answer is then the one before).
-        function links(): string {
-            CalendarService.refreshLinks()
-            return JSON.stringify({ state: CalendarService.linkState, listing: CalendarService.linkListing,
-                                    count: CalendarService.linkCalendars.length,
-                                    statuses: CalendarService.linkCalendars.map(row => row.status),
-                                    error: CalendarService.linkError, preview: CalendarService.linkPreview.length > 0 })
+                                    joinPreview: CalendarService.joinPreview })
         }
         // Events on a day (YYYY-MM-DD) that carry a meeting link; no titles.
         function meetings(day: string): int {

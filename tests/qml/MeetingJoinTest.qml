@@ -75,19 +75,6 @@ ShellRoot {
         T.eq(CalendarService.join(lunch), false, "no link, nothing to join")
         T.eq(CalendarService.nextJoin(at(9, 58)), null, "no events in the sandbox, none to join")
 
-        // Calendars from a link: refused links are refused here, a good one is
-        // a preview with its host, and the list is never asked for.
-        T.eq(CalendarService.addLink("http://calendar.example.test/a.ics", "Work"), false, "plain http refused")
-        T.ok(CalendarService.linkError && /https/.test(CalendarService.linkMessage), "with the reason")
-        T.eq(CalendarService.addLink("webcal://calendar.example.test/secret/a.ics", "Work"), true, "a link is taken")
-        T.eq(CalendarService.linkPreview, "add: Work from calendar.example.test, read-only, every 15 minutes",
-             "as a preview with its host and no more of it")
-        T.eq([CalendarService.linkBusy, CalendarService.linkError], [false, false], "nothing ran")
-        CalendarService.refreshLinks()
-        T.eq([CalendarService.linkState, CalendarService.linkListing], ["", false], "no helper outside the real session")
-        T.eq(CalendarService.removeLink("akonadi_ical_resource_1"), false, "nothing removed here")
-        T.eq(CalendarService.removeLink("../etc"), false, "nor anything that is no resource id")
-
         // The dashboard's list builds a Join button only in a meeting's row:
         // a hidden one in every row was some twenty objects each at every
         // start. Tomorrow's events, so the meeting has not ended.
