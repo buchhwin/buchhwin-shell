@@ -56,11 +56,10 @@ packages=(
   # now it costs the calendar alone, and they stay here because the
   # dashboard's calendar is part of the shell, not an extra.
   akonadi-server kdepim-addons plasma-workspace kdepim-runtime merkuro
-  # lspci, which Settings > About reads the graphics card from (a minimal
-  # Fedora has no pciutils), and the power profiles' D-Bus service
-  # (net.hadess.PowerProfiles), which Fedora's tuned provides through
-  # tuned-ppd: without it the profile controls are hidden
-  pciutils tuned-ppd
+  # the power profiles' D-Bus service (net.hadess.PowerProfiles), which
+  # Fedora's tuned provides through tuned-ppd: without it the profile
+  # controls are hidden
+  tuned-ppd
   # what the font step itself needs: fc-cache/fc-list and an unpacker.
   # bsdtar is not on every Fedora, unzip is the fallback that must exist.
   fontconfig unzip

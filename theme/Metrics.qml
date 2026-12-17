@@ -143,7 +143,6 @@ Singleton {
     readonly property int iconMd: 20
     readonly property int iconLg: 26
     readonly property int iconXl: 36
-    readonly property int thumbnailSize: 64
     // The lock screen's grid: a row and a column step for the items above the
     // login block. A taller row than the control center's, because what sits
     // there is read from across a room.
@@ -346,35 +345,22 @@ Singleton {
     readonly property int pillItemGap: spaceSm
     // Gap between a round cover and the pill edge, equal on all sides.
     readonly property int pillCoverInset: 4
-    readonly property int barMargin: 6
-    // Bar style "bar": one continuous bar with flat item segments. Corners
-    // follow the shell radius; the hover highlight is inset from the bar edge.
-    readonly property int barRadius: radiusMd
+    // Bar style "bar": one continuous bar with flat item segments; the hover
+    // highlight is inset from the bar edge.
     readonly property int barHighlightInset: spaceXs
-    readonly property int barSidePadding: 8
     readonly property int barSegmentPadding: spaceSm
     readonly property int barSegmentGap: 2
     readonly property int barGroupGap: spaceSm
     readonly property int barSeparatorWidth: 1
     readonly property int barSeparatorHeight: 14
-    // Bar sketch in Settings > Bar & notch.
-    readonly property int barPreviewHeight: 96
     // One arrow-key press on the display arrangement, in logical pixels, and
     // the same number as the snap threshold for it: an edge closer than one
     // press catches the monitor instead of letting it stop short.
     readonly property int nudgeStep: 10
     readonly property int nudgeFineStep: 1
-    // Padding on each side *across* a vertical bar, beyond the pill on it. A
-    // horizontal bar needs none: its widgets run along it, so their width
-    // costs the bar nothing. A vertical one reads a widget's stacked value
-    // across its thickness, and "50%" measures 32 px at the body size - which
-    // is a pill exactly, edge to edge. Measured on a nested right-hand bar.
-    readonly property int verticalBarPadding: 3
     // How wide the overview decodes a wallpaper for one workspace card. There
     // is one card per workspace and a wallpaper can be 5120 px across.
     readonly property int overviewCardSourceWidth: 480
-    readonly property int barPreviewBar: 18
-    readonly property int barPreviewText: 5
 
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
     // on hover into a small overview. The surface is sized for the expanded
@@ -495,11 +481,9 @@ Singleton {
     readonly property int notchGrabReach: 8
     // How far a press on the open notch moves up or down to turn a page.
     readonly property int notchSwipeStep: 28
-    // The notch on a side (round 25, stage 2): how near a side the pointer
-    // drops it there, how far at least it keeps from the screen's ends (the
-    // user: down into the corners - so only the corner rounding more), its
-    // dot, and how wide its open card may grow.
-    readonly property int notchSideReach: 160
+    // The notch on a side: how far at least it keeps from the screen's ends
+    // (down into the corners - so only the corner rounding more), its dot,
+    // and how wide its open card may grow.
     readonly property int notchSideMargin: 8
     readonly property int notchEdgeDot: 6
     // How far from the side its closed tab takes a press - more than the

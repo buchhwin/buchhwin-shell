@@ -324,7 +324,7 @@ for package in pipewire-audio pipewire-pulse qt6-imageformats bluez xdg-desktop-
   check "Arch installs $package" 'grep -qx "$package" <<<"$arch_list"'
 done
 for package in qt6-qtimageformats bluez xdg-desktop-portal-gtk google-noto-color-emoji-fonts xdg-user-dirs \
-  network-manager-applet plasma-nm alacritty kdepim-runtime pciutils tuned-ppd python3-akonadi-server; do
+  network-manager-applet plasma-nm alacritty kdepim-runtime tuned-ppd python3-akonadi-server; do
   check "Fedora installs $package" 'grep -qx "$package" <<<"$fedora_list"'
 done
 # ---- --skip-fonts ------------------------------------------------------------

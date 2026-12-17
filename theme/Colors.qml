@@ -190,9 +190,6 @@ Singleton {
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
     readonly property color lockButton: Qt.rgba(1, 1, 1, 0.24)
     readonly property color lockButtonHover: Qt.rgba(1, 1, 1, 0.32)
-    // A bare glyph on the lock screen (media controls, the retry target).
-    readonly property color lockGlyphHover: onDarkHover
-    readonly property color lockError: "#ffb4ab"
     readonly property color solidSurface: surfaceDark ? "#1a1d25" : "#ffffff"
     readonly property color hover: surfaceDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
     readonly property color pressed: surfaceDark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.09)

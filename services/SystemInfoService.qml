@@ -9,7 +9,7 @@ import QtQuick
 // Hyprland and Quickshell a system update installs run from the next start).
 // The page is built again on every visit, and it used to run its own
 // reading each time - a shell and some fifteen processes, among them a
-// second Hyprland and quickshell for their versions and lspci, about 0.3 s
+// second Hyprland and quickshell for their versions, about 0.3 s
 // and 80-100 ms of CPU.
 Singleton {
     id: root

@@ -91,7 +91,6 @@ check 'Arch without nmcli, Brave and Dolphin passes' '[[ $rc -eq 0 ]]'
 check 'and names nmcli'"'"'s package' 'has "missing  nmcli (some shell features stay unavailable; sudo pacman -S networkmanager)"'
 check 'Brave and Dolphin are optional applications' 'has "Applications (optional)" && has "missing  brave-browser (optional; paru -S brave-bin (from the AUR))" && has "missing  dolphin (optional; sudo pacman -S dolphin)"'
 check 'Arch looks for checkupdates, not dnf5' 'has "ok       checkupdates" && ! has dnf5'
-check 'Arch does not look for Discover (Updates upgrades in a terminal there)' '! has plasma-discover'
 check 'the services on the bus are found' 'has "ok       power profiles D-Bus service" && has "ok       NetworkManager" && has "ok       BlueZ"'
 check 'Arch has no Akonadi Python bindings to miss' 'has "note     Akonadi Python bindings are not packaged for arch" && ! has "missing  Akonadi"'
 
@@ -149,7 +148,7 @@ check 'and nothing of Fedora'"'"'s' '! grep -qiE "dnf|python3-akonadi" <<<"$out"
 
 # Fedora: its own update tools and package names.
 doctor fedora
-check 'Fedora looks for dnf5 and Discover' 'has "ok       dnf5" && has "ok       plasma-discover"'
+check 'Fedora looks for dnf5, not Discover (Updates upgrades in a terminal)' 'has "ok       dnf5" && ! has plasma-discover'
 check 'and names its NetworkManager package' 'has "sudo dnf install NetworkManager"'
 check 'and the Akonadi Python bindings it packages' \
   'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-akonadi-server python3-akonadi-calendar)"'

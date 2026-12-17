@@ -207,9 +207,6 @@ printf '\nShell backends\n'
 backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl)
 [[ -n $package_tool ]] && backends+=("$package_tool")
 backends+=(flatpak)
-# Discover is the Updates page's way to upgrade, except on Arch, where the
-# page runs the upgrade in a terminal (UpdatesLogic): not looked for there.
-[[ $distro == arch ]] || backends+=(plasma-discover)
 for command_name in "${backends[@]}"; do
   if command -v "$command_name" >/dev/null 2>&1; then
     printf 'ok       %s\n' "$command_name"
@@ -224,13 +221,13 @@ else
   missing hyprland-guiutils "hyprland-guiutils (Hyprland dialogs and startup notice; $(distro_install_hint "$distro" hyprland-guiutils))"
 fi
 # A default app without a launcher of its own (Firefox, Konsole, foot,
-# Nautilus … in Settings > Default apps) and an app shortcut start through
-# gtk-launch (scripts/launch-default.sh); without it the key does nothing, and
-# nothing says why. GTK 3 ships it.
+# Nautilus … in Settings > Default apps) starts through gtk-launch
+# (scripts/launch-default.sh); without it the key does nothing, and nothing
+# says why. GTK 3 ships it.
 if command -v gtk-launch >/dev/null 2>&1; then
   printf 'ok       gtk-launch\n'
 else
-  missing gtk-launch "gtk-launch (default apps without a launcher of their own and app shortcuts do nothing; $(distro_install_hint "$distro" "$(package_for gtk3 gtk3)"))"
+  missing gtk-launch "gtk-launch (default apps without a launcher of their own do nothing; $(distro_install_hint "$distro" "$(package_for gtk3 gtk3)"))"
 fi
 # The QML modules the calendar's backend imports (services/calendar/
 # CalendarBackend.qml): the PIM calendar list (kdepim-addons), the Plasma calendar

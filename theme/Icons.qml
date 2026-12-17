@@ -11,7 +11,6 @@ Singleton {
     readonly property string add: "󰐕"
     readonly property string remove: "󰆴"          // deletes for good
     readonly property string close: "󰅖"           // closes or dismisses, never deletes
-    readonly property string undo: "󰕌"
     readonly property string reset: "󰑓"
     readonly property string refresh: "󰑐"
     readonly property string copy: "󰅌"
