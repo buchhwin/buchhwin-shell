@@ -78,8 +78,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             title: "Input"
             description: AudioService.micInUse ? "A microphone is in use right now." : ""
-            hint: "The selected microphone is used by all apps. Push to talk: it is on while you hold "
-                + ShortcutService.keyHint("SUPER + T", true) + "."
+            hint: "The selected microphone is used by all apps."
 
             Repeater {
                 model: ScriptModel { values: AudioService.sources }

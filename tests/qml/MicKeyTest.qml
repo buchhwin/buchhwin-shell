@@ -3,7 +3,7 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/audio/MicLogic.js" as M
 
-// The microphone key mutes every microphone, and push to talk
+// The microphone key mutes every microphone
 // (services/audio/MicLogic.js).
 ShellRoot {
     Component.onCompleted: {
@@ -48,24 +48,6 @@ ShellRoot {
         // even right after "All microphones muted".
         T.eq([M.messageHold("All microphones muted", 1000, 1400), M.messageHold("", 1000, 1400), M.messageHold(undefined, 1000, 1400)],
              [2400, 0, 0], "how long a message holds the microphone's display back")
-
-        // Push to talk: on while held, back the way it was when let go.
-        let talk = M.talkStep({ talking: false }, true, true)
-        T.eq([talk.state, talk.set], [{ talking: true, restore: true }, false], "held with a muted microphone: on")
-        // Pressed again while held: the release was never heard (Super let go
-        // first), so this ends the hold the way the release would have.
-        const again = M.talkStep(talk.state, true, false)
-        T.eq([again.state.talking, again.set], [false, true], "a press while held ends the hold: muted again")
-        talk = M.talkStep(talk.state, false, false)
-        T.eq([talk.state.talking, talk.set], [false, true], "let go: muted again")
-        talk = M.talkStep({ talking: false }, true, false)
-        T.eq([talk.state.restore, talk.set], [false, null], "held with a live microphone: nothing to do")
-        T.eq(M.talkStep(talk.state, false, false).set, null, "and let go: it stays on - a key pressed by mistake never mutes")
-        T.eq(M.talkStep(talk.state, true, false), { state: { talking: false, restore: false }, set: null },
-             "nor pressed again while held")
-        T.eq(M.talkStep({ talking: false }, false, true).set, null, "a release without a press does nothing")
-        T.eq(M.talkStep(null, false, true), { state: { talking: false, restore: false }, set: null }, "no state")
-        T.eq(M.TALK_LIMIT_MS, 300000, "five minutes at most")
 
         // What counts as a microphone in use.
         T.eq([M.isMonitorCapture({ "stream.capture.sink": "true" }), M.isMonitorCapture({ "stream.capture.sink": true }),

@@ -127,12 +127,12 @@ ShellRoot {
         T.eq(S.rowKeys(twice), ["apps|Super+E|Files", "apps|Super+E|Files#2"], "one combination bound twice gets a count")
         T.eq(S.rowKeys(null), [], "no rows, no keys")
 
-        // The conf dialect's push to talk bind is the shell's global
-        // shortcut, and its microphone key goes through the shell.
-        T.eq([S.describe({ dispatcher: "global", arg: "buchhwin:audio.talk" }),
+        // The microphone key goes through the shell, as a global shortcut or
+        // an exec in the conf dialect.
+        T.eq([S.describe({ dispatcher: "global", arg: "buchhwin:audio.micMute" }),
               S.describeExec("quickshell --path /opt/b ipc call audio micMute || wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")],
-             [{ title: "Push to talk (hold)", group: "system" },
-              { title: "Mute microphone", group: "system" }], "push to talk and the microphone key in the conf dialect")
+             [{ title: "Mute microphone", group: "system" },
+              { title: "Mute microphone", group: "system" }], "the microphone key in the conf dialect")
         T.eq(S.describe({ dispatcher: "global", arg: "other:thing" }), { title: "global other:thing", group: "other", raw: true },
              "another program's global shortcut stays a raw line")
 

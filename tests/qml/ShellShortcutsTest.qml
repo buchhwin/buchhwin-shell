@@ -14,7 +14,7 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 61, "36 shell actions, 2 x 9 workspace keys and 7 swipes")
+        T.eq(S.names().length, 60, "35 shell actions, 2 x 9 workspace keys and 7 swipes")
         // The start menu went with the taskbar (16.12.): no key, no IPC.
         T.ok(S.names().every(name => name.indexOf("startMenu.") !== 0), "no start menu action")
         T.ok(S.names().indexOf("brightness.up") >= 0 && S.names().indexOf("brightness.down") >= 0, "the brightness keys")
@@ -22,8 +22,7 @@ ShellRoot {
         T.ok(S.names().indexOf("gestures.run.closePanel") >= 0, "the swipes")
         T.ok(S.names().indexOf("power.lidClosed") < 0, "the lid switches stay on exec")
         T.eq(S.names().filter((name, i, all) => all.indexOf(name) !== i), [], "no name twice")
-        T.eq([S.runsOn("audio.talk", true), S.runsOn("audio.talk", false), S.holds("audio.talk"), S.holds("audio.micMute")],
-             [true, true, true, false], "push to talk on both edges")
+        T.ok(S.names().indexOf("audio.talk") < 0, "no push to talk")
         T.finish("ShellShortcutsTest")
     }
 }

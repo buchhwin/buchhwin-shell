@@ -394,7 +394,7 @@ ShellRoot {
 
     IpcHandler {
         target: "osd"
-        // Flags only: shown, the kind, push to talk.
+        // Flags only: shown and the kind.
         function get(): string { return JSON.stringify(osd.osdState()) }
     }
 
@@ -927,17 +927,13 @@ ShellRoot {
         // muted (AudioService.micKey; with one microphone or the setting off,
         // the default as before, wpctl without a bound node).
         function micMute(): void { AudioService.micKey() }
-        // Push to talk (Super+T held): the default microphone on while the key
-        // is down, back the way it was when it is let go. The shortcut passes
-        // the key's edge (ShellShortcuts.HOLD).
-        function talk(down: bool): void { AudioService.pushToTalk(down) }
         // Stream and sink ids: no app names, and no node names - a Bluetooth
         // sink's carries the headphones' address (IpcLogic.sinkIds).
         function get(): string {
             const sinks = AudioService.sinks
             return JSON.stringify({ ready: AudioService.ready, sinkCount: sinks.length, sinks: IpcLogic.sinkIds(sinks),
                                     streams: AudioService.playbackStreams.map(item => ({ id: item.id })),
-                                    micInUse: AudioService.micInUse, talking: AudioService.talking,
+                                    micInUse: AudioService.micInUse,
                                     sources: AudioService.sources.length, micMuted: AudioService.micMuted })
         }
     }
@@ -1028,15 +1024,14 @@ ShellRoot {
         zoom: zoomIpc, window: windowIpc, dropdown: dropdownIpc,
         notch: notchIpc
     })
-    function runShortcut(name, pressed) {
+    function runShortcut(name) {
         const call = ShellShortcuts.parse(name)
         const handler = call ? shortcutTargets[call.target] : null
         if (!handler || typeof handler[call.fn] !== "function") {
             console.warn("buchhwin-shell: unknown shortcut", name)
             return
         }
-        // A held key's shortcut (push to talk) gets its edge after its arguments.
-        handler[call.fn].apply(handler, ShellShortcuts.holds(name) ? call.args.concat([pressed === true]) : call.args)
+        handler[call.fn].apply(handler, call.args)
     }
     Variants {
         model: ShellShortcuts.names()
@@ -1045,8 +1040,8 @@ ShellRoot {
             appid: ShellShortcuts.APPID
             name: modelData
             description: modelData
-            onPressed: if (ShellShortcuts.runsOn(modelData, true)) root.runShortcut(modelData, true)
-            onReleased: if (ShellShortcuts.runsOn(modelData, false)) root.runShortcut(modelData, false)
+            onPressed: if (ShellShortcuts.runsOn(modelData, true)) root.runShortcut(modelData)
+            onReleased: if (ShellShortcuts.runsOn(modelData, false)) root.runShortcut(modelData)
         }
     }
 }

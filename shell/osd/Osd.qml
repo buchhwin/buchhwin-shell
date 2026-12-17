@@ -132,15 +132,10 @@ PanelWindow {
     WlrLayershell.namespace: "buchhwin-osd"
     WlrLayershell.layer: WlrLayer.Overlay
 
-    // The microphone stays on screen while push to talk holds it on: its
-    // display is the one sign that the key is doing what it should.
     Timer {
         id: hideTimer
         interval: Metrics.osdTimeout
-        onTriggered: {
-            if (window.kind === "mic" && AudioService.talking) restart()
-            else window.showing = false
-        }
+        onTriggered: window.showing = false
     }
     // Under the session lock nobody sees it: a volume key or a message shows
     // nothing there, and one on show goes as the lock comes.
@@ -201,7 +196,7 @@ PanelWindow {
 
     // Flags only (IPC `osd get`).
     function osdState() {
-        return { showing: showing, kind: kind, talking: AudioService.talking }
+        return { showing: showing, kind: kind }
     }
 
     Connections {
@@ -212,9 +207,6 @@ PanelWindow {
         function onMicMutedChanged() { window.micMoved() }
         function onSourceChanged() { window.micMoved() }
         function onMicrophonesSet(muted, changed, total) { window.microphonesSet(muted, changed, total) }
-        // Push to talk shows the microphone while held, even when it was on
-        // already and nothing changed.
-        function onTalkingChanged() { if (AudioService.talking) window.show("mic") }
     }
     Connections {
         target: BrightnessService

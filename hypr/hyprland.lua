@@ -583,11 +583,6 @@ hl.bind(keyFor("XF86AudioRaiseVolume"), shellOr("audio up", exec("wpctl set-volu
 hl.bind(keyFor("XF86AudioLowerVolume"), shellOr("audio down", exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Volume down" })
 hl.bind(keyFor("XF86AudioMute"), shellOr("audio mute", exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")), { locked = true, submap_universal = true, description = "Mute audio" })
 hl.bind(keyFor("XF86AudioMicMute"), shellOr("audio micMute", exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")), { locked = true, submap_universal = true, description = "Mute microphone" })
--- Push to talk: the default microphone is on while the key is held, and
--- back the way it was when it is let go (AudioService.pushToTalk). The
--- shell takes both edges of the global shortcut (ShellShortcuts.HOLD); a
--- press while held ends the hold, should a release go unheard.
-hl.bind(keyFor("SUPER + T"), shell("audio talk"), { description = "Push to talk (hold)" })
 -- The backlight keys go through the shell, which runs the same brightnessctl
 -- step and then re-reads the backlight at once for the OSD (the udev monitor
 -- sees the change too - amdgpu sends a change uevent per write - but only

@@ -55,8 +55,7 @@ var titleGroups = {
     "Pass the keys to the window": "windows", "Give the keys back": "windows",
     "Drop-down terminal": "apps",
     "Zoom in": "system", "Zoom out": "system", "Reset zoom": "system",
-    "Spread Citrix over the screens": "windows",
-    "Push to talk (hold)": "system"
+    "Spread Citrix over the screens": "windows"
 }
 
 // The shell actions that are no panel, by what they do: the conf dialect's
@@ -69,7 +68,7 @@ var actionTitles = {
     "zoom increase": "Zoom in", "zoom decrease": "Zoom out", "zoom reset": "Reset zoom",
     "window keepOnTop": "Keep window on top",
     "dropdown toggle": "Drop-down terminal", "citrix span": "Spread Citrix over the screens",
-    "audio micMute": "Mute microphone", "audio talk": "Push to talk (hold)"
+    "audio micMute": "Mute microphone"
 }
 
 var panelTitles = {
@@ -249,8 +248,8 @@ function describe(bind) {
     case "exit": return titleOf("Exit Hyprland")
     case "submap": return titleOf(arg === "reset" ? "Give the keys back" : "Pass the keys to the window")
     case "mouse": return titleOf(arg === "movewindow" ? "Move window" : arg === "resizewindow" ? "Resize window" : arg, "windows")
-    // The conf dialect's binds on the shell's own global shortcuts (push to
-    // talk): `buchhwin:audio.talk` is "audio talk".
+    // A conf dialect's bind on the shell's own global shortcuts:
+    // `buchhwin:audio.micMute` is "audio micMute".
     case "global": {
         const action = arg.indexOf(Shell.APPID + ":") === 0 ? arg.slice(Shell.APPID.length + 1).split(".").join(" ") : ""
         return actionTitles[action] ? titleOf(actionTitles[action]) : titleOf(("global " + arg).trim(), "other", { raw: true })

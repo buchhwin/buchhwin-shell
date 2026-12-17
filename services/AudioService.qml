@@ -177,34 +177,6 @@ Singleton {
     }
     Timer { id: micKeyRelease; interval: 2000; onTriggered: root.micKeyBinding = false }
 
-    // ---- push to talk (MicLogic.talkStep) ------------------------------------
-    // A key held turns the default microphone on, letting go puts it back the
-    // way it was: muted again when the key turned it on, left on when it was
-    // on before. A release the shell never hears cannot leave the microphone
-    // on for good: the microphone's display stays on screen while the hold
-    // lasts (Osd), the next press ends it, and so does MicLogic.TALK_LIMIT_MS.
-    property bool talking: false
-    property var talkState: ({ talking: false, restore: false })
-    // The microphone the press turned on: a headset plugged in while the key
-    // is held does not move the release to another one.
-    property var talkNode: null
-    function pushToTalk(down) {
-        // A press while held ends the hold on the microphone it holds: the
-        // shell missed a release (MicLogic.talkStep).
-        const starting = down === true && !talkState.talking
-        const node = starting ? source : talkNode
-        const audio = node && node.audio ? node.audio : null
-        if (starting && !audio) return
-        const step = MicLogic.talkStep(talkState, down === true, audio ? audio.muted : false)
-        talkState = step.state
-        talking = step.state.talking
-        talkNode = talking ? node : null
-        if (talking) talkLimit.restart()
-        else talkLimit.stop()
-        if (step.set !== null && audio) audio.muted = step.set
-    }
-    Timer { id: talkLimit; interval: MicLogic.TALK_LIMIT_MS; onTriggered: root.pushToTalk(false) }
-
     function setDefaultSink(node) { if (node) Pipewire.preferredDefaultAudioSink = node }
     function setDefaultSource(node) { if (node) Pipewire.preferredDefaultAudioSource = node }
 

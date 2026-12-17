@@ -19,7 +19,7 @@ var ACTIONS = [
     "colorPicker pick", "switcher next", "switcher previous", "switcher confirm",
     "clipboard toggle", "emoji toggle",
     "brightness up", "brightness down",
-    "audio up", "audio down", "audio mute", "audio micMute", "audio talk",
+    "audio up", "audio down", "audio mute", "audio micMute",
     "dock toggle",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
@@ -39,17 +39,6 @@ var GESTURES = Gestures.actions.filter(action => Gestures.shellAction(action.val
 // The shortcuts that act when the key is let go (`release = true` in the
 // bind): Hyprland sends "released" for them, and "pressed" for the rest.
 var ON_RELEASE = ["switcher confirm"]
-
-// The shortcuts that act on both edges of their key - push to talk, on
-// while held: the press and the release each run the action, with `true` or
-// `false` after its arguments (`audio talk(down: bool)`, shell.qml's
-// runShortcut). Should Hyprland not report a release (Super let go before
-// the key), the next press ends the hold (MicLogic.talkStep).
-var HOLD = ["audio talk"]
-
-function holds(name) {
-    return HOLD.map(nameOf).indexOf(String(name)) >= 0
-}
 
 // "launcher toggle" <-> "launcher.toggle": the protocol's id has no spaces.
 function nameOf(action) {
@@ -74,7 +63,6 @@ function onRelease(name) {
 // one of the two events: it acts on whichever arrives.
 function runsOn(name, pressed) {
     if (GESTURES.map(nameOf).indexOf(String(name)) >= 0) return true
-    if (holds(name)) return true
     return onRelease(name) !== pressed
 }
 
