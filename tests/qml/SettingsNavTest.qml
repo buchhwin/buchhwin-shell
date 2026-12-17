@@ -63,7 +63,7 @@ ShellRoot {
         // (the search used to read only titles and keywords).
         const found = [["refresh rate", "displays"], ["idle", "power"], ["hotspot", "network"], ["vrr", "displays"],
                        ["natural scrolling", "input"],
-                       ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"], ["dot matrix", "theme"],
+                       ["dark mode", "theme"], ["text size", "theme"], ["font size", "theme"], ["bouncy", "theme"],
                        ["scale", "displays"], ["rotation", "displays"], ["x11", "displays"], ["wireguard", "network"],
                        ["ethernet", "network"], ["tap to click", "input"], ["suspend", "power"], ["time format", "desktop"],
                        ["12 hour", "desktop"], ["fahrenheit", "calendar"], ["fullscreen", "bar"], ["fullscreen", "notifications"],

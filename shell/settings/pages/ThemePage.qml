@@ -150,7 +150,7 @@ GridLayout {
         title: "Font"
         hint: "Interface font and monospace font of the shell"
 
-        keywords: "fonts interface monospace digits font dots dot matrix clocks readouts text size small normal large larger scales schrift schriftart textgröße schriftgröße größe ziffern punkte punktmatrix"
+        keywords: "fonts interface monospace font text size small normal large larger scales schrift schriftart textgröße schriftgröße größe"
         lazyBody: ColumnLayout {
             SettingRow {
                 label: "Interface"
@@ -170,16 +170,6 @@ GridLayout {
                     current: SettingsService.monoFontFamily
                     previewFonts: true
                     onSelected: value => SettingsService.set("appearance.monoFontFamily", value)
-                }
-            }
-            SettingRow {
-                label: "Digits"
-                hint: "Clocks and readouts in the font, or as a dot matrix"
-                SegmentedControl {
-                    Layout.fillWidth: true
-                    current: Typography.digitStyle
-                    options: [{ value: "text", label: "Font" }, { value: "dots", label: "Dots" }]
-                    onSelected: value => SettingsService.set("appearance.digits", value)
                 }
             }
             SettingRow {

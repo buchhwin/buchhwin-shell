@@ -10,6 +10,8 @@
 // round 26 went from this list in round 28: every file has been written
 // without them since.)
 var REMOVED = [
+               // Digits as a dot matrix: every reading is drawn in the font.
+               "appearance.digits",
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
                // The external monitors' brightness over DDC/CI.

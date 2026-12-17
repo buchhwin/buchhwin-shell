@@ -50,11 +50,8 @@ Singleton {
     // faint the ones a tile and more away from it.
     readonly property real pickerCentreScale: 1.35
     readonly property real pickerFarOpacity: 0.55
-    // The lock clock's shadow and the glow of its dot matrix.
+    // The shadow under the lock's date and status lines.
     readonly property real lockClockShadow: 0.45
-    readonly property real lockClockGlow: 0.12
-    // The dot matrix of the lock clock is nearly solid.
-    readonly property real lockClockGlassDots: 0.72
     // The font's digits are frosted glass (LockClock): the blurred capture
     // behind them brightened and a little more saturated, under the white of
     // Colors.lockClockGlassTop/Bottom, and a soft, wide shadow under them.
@@ -68,9 +65,6 @@ Singleton {
     // and was too much for the user); the same in
     // the open notch, simple or arranged.
     readonly property real notchClockGlass: 0.8
-    // Blurred glow layers render at this share of their size: the blur hides
-    // the missing detail and the layer is redrawn on every animated frame.
-    readonly property real glowResolution: 0.5
     // Workspaces "bars": the dots are the accent let through - an occupied
     // workspace brighter, an empty one darker, one under the pointer nearly
     // whole - and the active capsule is the accent with a soft halo in its

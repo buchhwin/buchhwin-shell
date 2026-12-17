@@ -145,7 +145,6 @@ ShellPanel {
                 opacity: root.clockFlying ? 0 : clockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
                 pixelSize: Typography.headlineSize
                 weight: Typography.bold
-                bold: true
                 letterSpacing: Typography.pillClockTracking
                 // Out of the open notch, a click goes back into it.
                 MouseArea {

@@ -85,7 +85,6 @@ Item {
                 }
                 pixelSize: Typography.notchSimpleTimeSize
                 weight: Typography.bold
-                bold: true
                 letterSpacing: Typography.pillClockTracking
             }
             ShellText {

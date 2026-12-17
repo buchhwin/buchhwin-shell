@@ -26,7 +26,6 @@ WidgetBase {
     // Without the number where Settings > Power says the symbol alone.
     label: !PowerService.hasBattery || SettingsService.value("appearance.batteryNumber") === false ? ""
         : Typography.besideCapsule(PowerService.percent)
-    digitLabel: true
     name: PowerService.hasBattery ? "Battery" : "Power"
     meter: PowerService.hasBattery ? PowerService.percent / 100 : -1
     // The plain level is the accent as a fill, which a charging level in

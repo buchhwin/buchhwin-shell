@@ -5,37 +5,10 @@ import qs.services
 import "FontLogic.js" as FontLogic
 
 Singleton {
-    // How digits are drawn (appearance.digits, Settings > Theme) - "text"
-    // in the interface font, or "dots" as a dot matrix (DigitText, DotDigits) - and
-    // how far small upper-case labels are tracked.
-    readonly property string digitStyle: SettingsService.value("appearance.digits") === "dots" ? "dots" : "text"
-    // A dot matrix stands as tall as the font's capitals at a size: about
-    // seven tenths of it. Large readouts (the lock's clock, a date card's
-    // day) take heavier dots - a smaller gap between them. The matrix is
-    // drawn by the shell (DotDigits); round 22 tried the Doto font instead,
-    // and round 23 went back on the user's word.
-    readonly property real dotCapHeight: 0.7
-    readonly property real dotGap: 0.22
-    readonly property real dotGapHeavy: 0.14
-    // Bold dots where a dot clock is the thing to read in a small place: the
-    // notch's time was too thin in them (round 20).
-    readonly property real dotGapBold: 0.1
-    // A larger matrix where a dot clock is read in a small place: the notch's
-    // time was too small in them (round 20). The scale is the
-    // dots' only; a font clock keeps its size.
-    readonly property real notchDotScale: 1.25
-    // The pill bar's clock is the same top-of-screen time as the notch's,
-    // so it takes the same bold, larger matrix (round 22: thin and smaller
-    // in the bar, bold in the notch, read as two clocks).
-    readonly property real pillDotScale: notchDotScale
-    // A level beside the battery capsule - the bar's, the notch's, the
-    // lock's: under dots the number alone, since the capsule already says
-    // what it is a share of; in the font with its "%". One rule for every
-    // battery figure that stands beside the capsule (round 22); a figure
-    // on its own (the battery popup's) keeps the "%".
+    // A battery level beside the battery capsule - the bar's, the notch's,
+    // the lock's - and on its own, with its "%".
     function besideCapsule(percent) {
-        const value = Math.round(Number(percent) || 0)
-        return digitStyle === "dots" ? String(value) : value + "%"
+        return Math.round(Number(percent) || 0) + "%"
     }
     // Font families are user settings (Settings > Appearance). The interface
     // family is resolved once against the system's families (FontLogic): a

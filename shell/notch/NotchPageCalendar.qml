@@ -52,7 +52,6 @@ Item {
                 color: Colors.notchText
                 pixelSize: Typography.displaySize * 1.5
                 weight: Typography.bold
-                bold: true
             }
             ShellText {
                 Layout.alignment: Qt.AlignHCenter

@@ -29,9 +29,6 @@ Singleton {
             // The accent is the text's ink (white on dark, black on light)
             // instead of a swatch: the Ink swatch.
             "accentInk": false,
-            // How clocks and readouts draw their digits: "text" in the
-            // interface font, "dots" as a dot matrix (DigitText).
-            "digits": "text",
             // The battery in the bar and the notch: its symbol with the
             // number beside it, or the symbol alone (round 20).
             "batteryNumber": true,
@@ -395,7 +392,6 @@ Singleton {
         "dock.runningOn": ["all", "screen"],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
-        "appearance.digits": ["text", "dots"],
         "notch.panelOrigin": ["below", "notch"],
         "notch.accentGlyphs": ["off", "overview", "all"],
         "notch.middleAction": ["none", "dashboard", "controlCenter", "notifications", "launcher",

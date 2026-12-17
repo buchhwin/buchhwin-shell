@@ -153,7 +153,6 @@ Item {
             // A step fatter than the strip's other readings: it is the one
             // thing the closed notch is read for (the user, 25.11.).
             weight: Typography.bold
-            bold: true
             // The digits in the notch's middle, not their line: a line's
             // ascent and height are whole pixels while the glyphs are drawn
             // where they fall, and on the user's pill the digits stood most
@@ -161,20 +160,17 @@ Item {
             // measured live). Moved by exactly what the line is off - no
             // rounding: the text is not snapped to the pixel grid, and
             // rounding (tried, with the screen's whole-number
-            // devicePixelRatio of 2 at 1.5) only put the error back. The
-            // matrix is its own height.
+            // devicePixelRatio of 2 at 1.5) only put the error back.
             //
             // A digit's own box (its top is above the baseline, so negative),
             // measured ten times as large: the box comes in whole pixels.
             TextMetrics { id: digitBox; font.family: timeText.family; font.pixelSize: timeText.pixelSize * 10; font.weight: timeText.weight; text: "0" }
             readonly property real drop: {
-                if (dots) return 0
                 const box = digitBox.tightBoundingRect
                 const off = implicitHeight / 2 - (baselineOffset + (box.y + box.height / 2) / 10)
                 return isFinite(off) ? off : 0
             }
             transform: Translate { y: timeText.drop }
-            dotScale: Typography.notchDotScale
             letterSpacing: Typography.pillClockTracking
         }
     }
@@ -223,9 +219,7 @@ Item {
                     pixelSize: Typography.notchTimeSize * root.scaleFactor
                     weight: Typography.semibold
                     // As the strip's time beside it: one size and weight
-                    // for the two readouts (round 22).
-                    bold: true
-                    dotScale: Typography.notchDotScale
+                    // for the two readouts.
                 }
             }
             MouseArea {

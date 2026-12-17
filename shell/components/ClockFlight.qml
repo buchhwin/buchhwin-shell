@@ -78,7 +78,6 @@ Item {
         text: root.text
         color: root.at && root.at.color ? Colors.withAlpha(root.at.color, root.at.color.a) : Colors.notchText
         pixelSize: root.drawSize
-        bold: true
         letterSpacing: Typography.pillClockTracking
     }
     Face {

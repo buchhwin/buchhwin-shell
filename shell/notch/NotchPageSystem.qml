@@ -118,7 +118,6 @@ Item {
                                     color: Colors.notchText
                                     pixelSize: Typography.headlineSize * 1.3
                                     weight: Typography.bold
-                                    bold: true
                                 }
                             }
                         }

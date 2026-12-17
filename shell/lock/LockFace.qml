@@ -157,7 +157,6 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     text: Typography.besideCapsule(PowerService.percent)
                     pixelSize: Typography.bodySize
-                    bold: true
                 }
             }
         }
@@ -251,9 +250,8 @@ Item {
             shadowVerticalOffset: Effects.shadowOffset / 3
         }
     }
-    // A number on the capture - the battery, the temperature - in the look's
-    // digits under the same shadow (round 22: these were the font under a
-    // dot clock; the shadow was the only reason, and it works on any item).
+    // A number on the capture - the battery, the temperature - as a reading
+    // under the same shadow.
     component LockDigits: DigitText {
         color: Colors.lockText
         layer.enabled: true
@@ -462,7 +460,6 @@ Item {
                     visible: PowerService.hasBattery
                     text: Typography.besideCapsule(PowerService.percent)
                     pixelSize: Typography.bodyLargeSize
-                    bold: true
                 }
             }
         }

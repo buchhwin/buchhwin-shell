@@ -128,7 +128,6 @@ ShellPanel {
                 opacity: root.clockFlying ? 0 : headerClockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
                 pixelSize: Typography.headlineSize
                 weight: Typography.bold
-                bold: true
                 letterSpacing: Typography.pillClockTracking
                 MouseArea {
                     id: headerClockMouse
@@ -295,8 +294,7 @@ ShellPanel {
                 height: Math.max(implicitHeight, parent.height)
                 spacing: 0
                 // A DigitText, not ShellText: the clock needs tabular figures
-                // so the digits do not shift every minute, and the look may
-                // draw it as a dot matrix.
+                // so the digits do not shift every minute.
                 DigitText {
                     id: cardTime
                     // The plain colon the notch and the lock have (round 24:

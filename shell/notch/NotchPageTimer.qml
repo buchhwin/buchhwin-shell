@@ -140,7 +140,6 @@ Item {
                             opacity: root.run ? 1 : Effects.disabledOpacity
                             pixelSize: Typography.headlineSize * 1.4
                             weight: Typography.bold
-                            bold: true
                         }
                         TextInput {
                             id: field
@@ -231,7 +230,6 @@ Item {
                         opacity: root.watched > 0 ? 1 : Effects.disabledOpacity
                         pixelSize: Typography.headlineSize * 1.4
                         weight: Typography.bold
-                        bold: true
                     }
                 }
             }

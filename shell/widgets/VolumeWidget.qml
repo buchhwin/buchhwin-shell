@@ -7,7 +7,6 @@ WidgetBase {
     id: root
     icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
     label: Math.round(AudioService.volume * 100) + "%"
-    digitLabel: true
     name: "Volume"
     meter: AudioService.volume
     // Muted in the surface's muted ink, not the theme's: on the notch that

@@ -297,7 +297,6 @@ PanelWindow {
                 horizontalAlignment: Text.AlignRight
                 text: window.valueText
                 pixelSize: Typography.smallSize
-                bold: true
             }
         }
     }

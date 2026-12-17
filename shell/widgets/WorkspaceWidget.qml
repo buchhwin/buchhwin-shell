@@ -215,7 +215,6 @@ Grid {
                     color: slot.current ? Colors.labelOn(root.levelFill) : slot.modelData.occupied ? root.textColor : root.mutedTextColor
                     pixelSize: Typography.smallSize * root.scaleFactor
                     // Bold dots, as every label-sized number (round 22).
-                    bold: true
                 }
             }
             MouseArea {
