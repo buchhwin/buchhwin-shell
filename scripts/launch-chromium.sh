@@ -6,12 +6,13 @@ set -euo pipefail
 # out of anything. Brave, Google Chrome and Chromium keep the same two items
 # in the wallet ("<Browser> Keys/<Browser> Safe Storage" through kwalletd6,
 # the Secret Service item "<Browser> Safe Storage"), so one guard serves all
-# three. The wrappers launch-brave.sh, launch-chrome.sh and
-# launch-chromium-browser.sh only fix the desktop id and the command, because
-# LauncherService.appOverrides and the Hyprland binds run a script without
-# arguments.
+# three. launch-brave.sh, launch-chrome.sh and launch-chromium-browser.sh are
+# links to this script that fix the desktop id and the command by their name,
+# because LauncherService.appOverrides and the Hyprland binds run a script
+# without arguments.
 #
 #   launch-chromium.sh <desktop-id> <command> [args...]
+#   launch-brave.sh | launch-chrome.sh | launch-chromium-browser.sh [args...]
 #
 # How Chromium encrypts on Linux (chrome/browser/browser_process_impl.cc,
 # components/os_crypt/async/browser/*, checked 2026-10-13, Brave 1.97):
@@ -41,11 +42,31 @@ set -euo pipefail
 # The path as it was called, resolved only when this file itself is a link
 # (as in launch-default.sh): two processes and two subshells less per start.
 self=${BASH_SOURCE[0]}
+called=${self##*/}
 [[ $self == /* && ! -L $self ]] || self=$(readlink -f -- "$self")
 project_dir=${self%/*/*}
-id=${1:?usage: launch-chromium.sh <desktop-id> <command> [args...]}
-exe=${2:?usage: launch-chromium.sh <desktop-id> <command> [args...]}
-shift 2
+case $called in
+  # Brave's own package (Fedora) installs /usr/bin/brave-browser; Arch's
+  # brave-bin from the AUR installs /usr/bin/brave, with the same
+  # brave-browser.desktop.
+  launch-brave.sh)
+    id=com.brave.Browser exe=brave-browser
+    if ! command -v brave-browser >/dev/null 2>&1 && command -v brave >/dev/null 2>&1; then exe=brave; fi ;;
+  # The desktop id is com.google.Chrome; google-chrome.desktop is the same
+  # entry under its older name, and both run google-chrome-stable.
+  launch-chrome.sh) id=com.google.Chrome exe=google-chrome-stable ;;
+  # Fedora's package installs chromium-browser.desktop, which runs
+  # /usr/bin/chromium-browser (/usr/bin/chromium is a link to it). Arch's
+  # chromium installs /usr/bin/chromium and chromium.desktop, without the
+  # -browser name.
+  launch-chromium-browser.sh)
+    id=chromium-browser exe=chromium-browser
+    if ! command -v chromium-browser >/dev/null 2>&1 && command -v chromium >/dev/null 2>&1; then id=chromium exe=chromium; fi ;;
+  *)
+    id=${1:?usage: launch-chromium.sh <desktop-id> <command> [args...]}
+    exe=${2:?usage: launch-chromium.sh <desktop-id> <command> [args...]}
+    shift 2 ;;
+esac
 # The browser's name for the notification and the log comes from the command
 # rather than from its desktop entry, so the guard reads nothing and behaves
 # the same in a test sandbox as on the desktop.

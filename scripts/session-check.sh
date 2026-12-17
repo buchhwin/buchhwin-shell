@@ -276,18 +276,18 @@ esac
 # encrypts with the backend the desktop name selects (KDE -> kwallet6,
 # anything else -> libsecret), and a different backend is a different key - a
 # logout from everything. One guard (scripts/launch-chromium.sh) passes the
-# flag; the per-browser wrappers only hold a desktop id and a command, so a
-# wrapper that stopped going through the guard would lose the flag unnoticed.
+# flag; the per-browser names are links to it, so a name that stopped
+# pointing there would lose the flag unnoticed.
 if grep -q -- '--password-store=kwallet6' "$project_dir/scripts/launch-chromium.sh" 2>/dev/null; then
   ok "Chromium browsers start with --password-store=kwallet6 (the key Plasma's copies use)"
 else
   fail "scripts/launch-chromium.sh does not pass --password-store=kwallet6: Brave, Chrome and Chromium would encrypt with a key of their own"
 fi
 for wrapper in launch-brave launch-chrome launch-chromium-browser; do
-  if grep -qE '^exec .*launch-chromium\.sh' "$project_dir/scripts/$wrapper.sh" 2>/dev/null; then
+  if [[ $(readlink -- "$project_dir/scripts/$wrapper.sh" 2>/dev/null) == launch-chromium.sh ]]; then
     ok "scripts/$wrapper.sh goes through launch-chromium.sh"
   else
-    fail "scripts/$wrapper.sh does not exec launch-chromium.sh: no wallet guard, no password store"
+    fail "scripts/$wrapper.sh is not a link to launch-chromium.sh: no wallet guard, no password store"
   fi
 done
 # Process names are cut to 15 characters (polkit-kde-authentication-agent-1).
