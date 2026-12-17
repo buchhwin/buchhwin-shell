@@ -4,9 +4,9 @@ import "Harness.js" as T
 import "../../services/notifications/QuietLogic.js" as Q
 
 // When popups keep quiet by themselves (QuietLogic): a portal share counted
-// from PipeWire's nodes, a fullscreen Citrix desktop that holds nothing back,
-// popups sent to another screen instead of being held, and the word about
-// what came meanwhile.
+// from PipeWire's nodes (the privacy indicator), a fullscreen Citrix desktop
+// that holds nothing back and popups sent to another screen instead of being
+// held.
 ShellRoot {
     Component.onCompleted: {
         // Shares: xdph's video nodes by name; a webcam and audio are none.
@@ -33,24 +33,19 @@ ShellRoot {
              "every screen covered: they stay")
         T.eq(Q.popupScreen("DP-1", desk, true), "", "a focused screen the list does not know keeps them")
 
-        // Why it is quiet.
-        const base = { suppressSharing: true, shares: 0, suppressGames: true, gameActive: false,
-                       suppressFullscreen: true, fullscreenActive: false, appId: "", exceptions: "Wfica", elsewhere: false }
+        // Why it is quiet: a fullscreen window alone.
+        const base = { suppressFullscreen: true, fullscreenActive: false, appId: "", exceptions: "Wfica", elsewhere: false }
         const with_ = change => Object.assign({}, base, change)
         T.eq(Q.reason(base), "", "nothing going on")
-        T.eq(Q.reason(with_({ shares: 1 })), "sharing", "a share")
-        T.eq(Q.reason(with_({ shares: 1, suppressSharing: false })), "", "not with sharing's setting off")
-        T.eq(Q.reason(with_({ gameActive: true })), "game", "a game in front")
         T.eq(Q.reason(with_({ fullscreenActive: true, appId: "mpv" })), "fullscreen", "a fullscreen film")
         T.eq(Q.reason(with_({ fullscreenActive: true, appId: "Wfica" })), "", "a fullscreen Citrix desktop holds nothing back")
         T.eq(Q.reason(with_({ fullscreenActive: true, appId: "mpv", elsewhere: true })), "",
              "popups sent to another screen are not held either")
-        T.eq(Q.reason(with_({ fullscreenActive: true, appId: "steam_app_1", gameActive: true, elsewhere: true })), "game",
-             "a game keeps them back on every screen")
         T.eq(Q.reason(with_({ fullscreenActive: true, suppressFullscreen: false })), "", "fullscreen's setting off")
-        T.eq(Q.reason(with_({ shares: 2, gameActive: true })), "sharing", "sharing is said first")
+        T.eq(Q.reason(with_({ fullscreenActive: true, suppressFullscreen: "yes" })), "", "only a real true turns it on")
+        T.eq(Q.reason(with_({ shares: 1, gameActive: true, suppressSharing: true, suppressGames: true })), "",
+             "a share or a game is no reason")
         T.eq(Q.reason(null), "", "no state, no reason")
-        T.eq(Q.reason(with_({ shares: 1, suppressSharing: "yes" })), "", "only a real true turns a setting on")
 
         T.finish("NotificationQuietTest")
     }

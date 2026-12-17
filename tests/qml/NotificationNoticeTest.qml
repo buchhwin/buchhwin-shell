@@ -72,8 +72,7 @@ ShellRoot {
 
         // Nothing quiet in the sandbox.
         const report = NotificationService.report()
-        T.eq([report.screenShares, report.quietReason, report.popupScreen], [0, "", ""],
-             "the lock process watches no share")
+        T.eq([report.quietReason, report.popupScreen], ["", ""], "nothing keeps them quiet")
         T.eq(NotificationService.history.length, 0, "the centre has nothing to list")
 
         // The retired objects go a moment later.

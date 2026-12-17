@@ -16,7 +16,6 @@ ColumnLayout {
             model: [
                 { mode: "off", label: "Off", icon: "󰂚" },
                 { mode: "1h", label: "For 1 hour", icon: Icons.busy },
-                { mode: "tomorrow", label: "Until tomorrow morning", icon: Icons.untilMorning },
                 { mode: "manual", label: "Until I turn it off", icon: "󰂛" }
             ]
             ListRow {
@@ -37,37 +36,25 @@ ColumnLayout {
     CardSection {
         Layout.fillWidth: true
 
-        // One name and a chip per occasion, as Settings > Notifications: three
-        // switches said "Mute automatically" three times. A game is a game's
-        // window in front (Steam, gamescope).
-        ShellText {
+        // As Settings > Notifications.
+        RowLayout {
             Layout.fillWidth: true
-            text: "Mute automatically"
-        }
-        Flow {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: [{ key: "notifications.suppressFullscreen", label: "Fullscreen" },
-                        { key: "notifications.suppressGames", label: "Games" },
-                        { key: "notifications.suppressSharing", label: "Screen sharing" }]
-                ChipButton {
-                    compact: true
-                    toggle: true
-                    required property var modelData
-                    title: modelData.label
-                    active: SettingsService.value(modelData.key) === true
-                    onClicked: SettingsService.set(modelData.key, !active)
-                }
+            ShellText {
+                Layout.fillWidth: true
+                text: "Mute in fullscreen"
+            }
+            ShellToggle {
+                focusOnTab: false
+                accessibleName: "Mute in fullscreen"
+                checked: SettingsService.value("notifications.suppressFullscreen") === true
+                onToggled: value => SettingsService.set("notifications.suppressFullscreen", value)
             }
         }
         // Why, when it is (NotificationService.quietReason).
         ShellText {
             Layout.fillWidth: true
             visible: NotificationService.autoSuppressed
-            text: NotificationService.quietReason === "sharing" ? "Muted while the screen is shared"
-                : NotificationService.quietReason === "game" ? "Muted while a game is in front"
-                : "Automatically muted right now"
+            text: "Automatically muted right now"
             role: "small"
             color: Colors.warning
         }

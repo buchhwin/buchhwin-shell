@@ -166,21 +166,10 @@ Singleton {
         },
         "notifications": {
             "popupTimeoutMs": 6000,
-            "suppressFullscreen": true,
-            "suppressGames": true,
-            // While a screen, a window or a region is shared through the
-            // portal (NotificationService.screenShares): popups wait in the
-            // history, an urgent one shows its title without its text.
-            "suppressSharing": true
+            "suppressFullscreen": true
         },
         "emoji": {
             "tone": 0
-        },
-        // A timer's end rings (TimerService: the
-        // freedesktop alarm clock through pw-play), in Do Not Disturb too -
-        // the user started it.
-        "timer": {
-            "sound": true
         },
         // X11 applications and how they are scaled: whether they draw in real
         // pixels, and at what scale X11 is then told it runs - 0 follows the

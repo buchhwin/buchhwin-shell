@@ -91,7 +91,6 @@ PanelWindow {
     // being typed in. Asked for once the pointer is here, they come with
     // its next move, and go back to that window when it leaves.
     readonly property bool hasReplies: NotificationService.popups.some(item => item && item.hasInlineReply === true)
-        && !NotificationService.concealed
     // The card whose reply field has the keys, or null.
     property var replyCard: null
     readonly property bool takesReplies: hasReplies && (stackHover.hovered || replyCard !== null)

@@ -93,15 +93,6 @@ Singleton {
     // camera with a person - the plain camera is the videos' (Default apps).
     readonly property string join: "\u{f0919}"
 
-    // Modes and states with a switch of their own. One meaning, one glyph -
-    // and the other way round: the moon stood for the dark theme, for Night
-    // Light and for Do Not Disturb until the morning at once, with Focus's
-    // crescent beside it. The moon is
-    // left to the dark theme (and to a clear night in the forecast, which is
-    // the weather's own glyph and why it has no name here).
-    // Quiet until the sun is up: Do Not Disturb until tomorrow morning.
-    readonly property string untilMorning: "\u{f059c}"
-
     // Leaving the session, and what is locked: the power menu, the lock
     // screen's buttons and the launcher's commands drew these five each on
     // their own. `lock` is also the padlock on a secured network

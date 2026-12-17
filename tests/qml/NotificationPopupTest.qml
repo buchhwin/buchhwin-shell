@@ -150,48 +150,39 @@ ShellRoot {
         T.eq([N.ageLabel(0, noon, false), N.ageLabel(undefined, noon, false)], ["", ""],
              "one carried over a restart says nothing")
 
-        // Do Not Disturb against the wall clock. "Until 07:00 tomorrow" set at
-        // 22:00 and slept through to 07:30 has run out at 07:30, whatever the
-        // monotonic expiry timer still believes.
-        const evening = new Date(2026, 9, 16, 22, 0).getTime()
-        const seven = new Date(2026, 9, 17, 7, 0).getTime()
-        const halfPast = new Date(2026, 9, 17, 7, 30).getTime()
-        T.eq([N.dndActive("tomorrow", seven, evening), N.dndActive("tomorrow", seven, halfPast)], [true, false],
+        // Do Not Disturb against the wall clock. "1 hour" set at 22:00 and
+        // slept through to 23:30 has run out at 23:30, whatever the monotonic
+        // expiry timer still believes.
+        const at = (day, hour, minute) => new Date(2026, 9, day, hour, minute).getTime()
+        const evening = at(16, 22, 0)
+        const hourOn = at(16, 23, 0)
+        const halfPast = at(16, 23, 30)
+        T.eq([N.dndActive("1h", hourOn, evening), N.dndActive("1h", hourOn, halfPast)], [true, false],
              "a timed mode is on until its end and off after it")
-        T.eq([N.dndAfter("tomorrow", seven, evening), N.dndAfter("tomorrow", seven, halfPast)], ["tomorrow", "off"],
+        T.eq([N.dndAfter("1h", hourOn, evening), N.dndAfter("1h", hourOn, halfPast)], ["1h", "off"],
              "and the mode is set off once the clock says so")
-        T.eq(N.dndAfter("1h", evening + 3600000, evening + 3600000), "off", "the end itself is off")
+        T.eq(N.dndAfter("1h", hourOn, hourOn), "off", "the end itself is off")
         T.eq([N.dndActive("manual", 0, halfPast), N.dndAfter("manual", 0, halfPast)], [true, "manual"],
              "manual has no end")
-        T.eq([N.dndActive("off", seven, evening), N.dndAfter("off", seven, evening)], [false, "off"], "off stays off")
-        T.eq(N.dndActive("bogus", seven, evening), false, "an unknown mode is not on")
-
-        // "Until tomorrow morning" ends at the next `hour` o'clock: set after
-        // midnight that is this morning, not the morning after next.
-        const at = (day, hour, minute) => new Date(2026, 9, day, hour, minute).getTime()
-        T.eq(N.tomorrowEnd(at(19, 23, 0), 6), at(20, 6, 0), "set at 23:00: six tomorrow")
-        T.eq(N.tomorrowEnd(at(20, 0, 30), 6), at(20, 6, 0), "set at 00:30: six this morning, not 29.5 hours")
-        T.eq(N.tomorrowEnd(at(20, 5, 59), 6), at(20, 6, 0), "set at 05:59: still this morning")
-        T.eq(N.tomorrowEnd(at(20, 6, 0), 6), at(21, 6, 0), "set at six itself: the next morning")
-        T.eq(N.tomorrowEnd(at(19, 23, 0), undefined), at(20, 6, 0), "a missing hour is the setting's six")
-        T.eq(N.tomorrowEnd(at(19, 23, 0), 8), at(20, 8, 0), "another hour is that hour")
+        T.eq([N.dndActive("off", hourOn, evening), N.dndAfter("off", hourOn, evening)], [false, "off"], "off stays off")
+        T.eq([N.dndActive("bogus", hourOn, evening), N.dndActive("tomorrow", hourOn, evening)], [false, false],
+             "an unknown mode is not on")
 
         // What it says it does.
         const eleven = at(19, 23, 0)
         T.eq(N.dndLabel("off", 0, eleven, false), "Off", "off")
         T.eq(N.dndLabel("manual", 0, eleven, false), "Until turned off", "manual")
-        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), eleven, false), "Until 06:00 (tomorrow)", "until tomorrow, set the evening before")
-        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), at(20, 0, 30), false), "Until 06:00",
-             "after midnight the same end is today's")
-        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), eleven, true), "Until 6:00 AM (tomorrow)", "on the 12-hour clock")
         T.eq(N.dndLabel("1h", at(19, 23, 30), eleven, false), "Until 23:30", "an hour")
+        T.eq(N.dndLabel("1h", at(19, 23, 30), eleven, true), "Until 11:30 PM", "on the 12-hour clock")
         T.eq(N.dndLabel("1h", at(19, 22, 0), eleven, false), "Off", "one that has run out is off")
 
         // What a start reads back from state.json: a reboot ends a manual
         // one, and one that names an owner is released.
         T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-b"), "off", "a reboot ends a manual one for good")
         T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-a"), "manual", "a restart keeps it")
-        T.eq(N.dndAtBoot("tomorrow", "", "boot-a", "boot-b"), "tomorrow", "a timed one keeps its clock time")
+        T.eq(N.dndAtBoot("1h", "", "boot-a", "boot-b"), "1h", "a timed one keeps its clock time")
+        T.eq([N.dndAtBoot("tomorrow", "", "boot-a", "boot-a"), N.dndAtBoot("tomorrow", "", "boot-a", "boot-b")],
+             ["manual", "off"], "the old \"until tomorrow\" reads as on")
         T.eq([N.dndAtBoot("manual", "focus", "boot-a", "boot-a"), N.dndAtBoot("1h", "gaming", "boot-a", "boot-a")],
              ["off", "off"], "one with an owner is released even without a reboot")
         T.eq(N.dndAtBoot("bogus", "", "boot-a", "boot-a"), "off", "an unknown mode is off")

@@ -55,12 +55,11 @@ ShellRoot {
              "a timer's words, as before")
 
         const plan = (popsUp, extra) => L.endActions(Object.assign({ real: true, popsUp: popsUp,
-                                                                    sound: true, canNotice: true }, extra || {}))
+                                                                    canNotice: true }, extra || {}))
         T.eq(plan(true), { send: true, notice: false, sound: true },
              "it pops up anyway: the notification as always, and the alarm")
         T.eq(plan(false), { send: true, notice: true, sound: true },
              "held back by Do Not Disturb: in the history still, and the shell's own notice says it")
-        T.eq(plan(false, { sound: false }), { send: true, notice: true, sound: false }, "the alarm only with its setting")
         T.eq(plan(false, { canNotice: false }), { send: true, notice: false, sound: true },
              "a shell without the notices: the notification alone, as before")
         T.eq(plan(true, { real: false }), { send: false, notice: true, sound: false },

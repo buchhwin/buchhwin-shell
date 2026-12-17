@@ -14,12 +14,11 @@ import "overview/OverviewLogic.js" as Overview
 import "lock/LockLogic.js" as LockLogic
 import "notifications/QuietLogic.js" as Quiet
 
-// Compositor state: focus, fullscreen, games and workspaces.
+// Compositor state: focus, fullscreen and workspaces.
 Singleton {
     id: root
     // Screen sharing, for the privacy indicator: a portal share's PipeWire
-    // node is there (QuietLogic.shareCount, as the notifications' quiet
-    // decides it). Round 22: Hyprland's `screencast>>` event it came from
+    // node is there (QuietLogic.shareCount). Round 22: Hyprland's `screencast>>` event it came from
     // fires for the shell's own previews too (overview, dock, switcher) and
     // a lone `>>0` after a workspace switch turned it off mid-call. The node
     // list changes only as nodes come and go, and the lock screen's process
@@ -50,7 +49,6 @@ Singleton {
     // report a merely maximized window as fullscreen and silenced every
     // notification popup.
     readonly property bool fullscreenActive: activeToplevel !== null && activeToplevel.fullscreen
-    readonly property bool gameActive: /^(steam_app_\d+|gamescope)$/.test(activeAppId)
     readonly property var focusedWorkspace: Hyprland.focusedWorkspace
     readonly property var workspaces: Hyprland.workspaces.values.filter(workspace => workspace.id > 0)
         .sort((a, b) => a.id - b.id)

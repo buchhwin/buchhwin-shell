@@ -1,7 +1,8 @@
 .pragma library
 
-// When popups keep quiet by themselves and where they go instead. Unit
-// tested (NotificationQuietTest).
+// When popups keep quiet by themselves and where they go instead, and what
+// a screen share is (the privacy indicator). Unit tested
+// (NotificationQuietTest).
 
 // ---- the screen is shared ----------------------------------------------------
 //
@@ -60,18 +61,14 @@ function popupScreen(focused, screens, elsewhere) {
     return free ? String(free.name) : ""
 }
 
-// Why popups keep quiet by themselves right now: "sharing", "game",
-// "fullscreen", or "" for not at all. `state` carries the three settings
-// (suppressSharing, suppressGames, suppressFullscreen) beside what is the
-// case: `shares` (shareCount), `gameActive`, `fullscreenActive` with the
-// window's `appId` and the window classes it lets through (`exceptions`),
-// and `elsewhere` - true when the popups go to another screen instead, where
-// a fullscreen window holds nothing back. A game in front keeps them back on
-// every screen. Unit tested.
+// Why popups keep quiet by themselves right now: "fullscreen", or "" for not
+// at all. `state` carries the setting (suppressFullscreen) beside what is the
+// case: `fullscreenActive` with the window's `appId` and the window classes
+// it lets through (`exceptions`), and `elsewhere` - true when the popups go
+// to another screen instead, where a fullscreen window holds nothing back.
+// Unit tested.
 function reason(state) {
     const it = state || {}
-    if (it.suppressSharing === true && Number(it.shares) > 0) return "sharing"
-    if (it.suppressGames === true && it.gameActive === true) return "game"
     if (it.suppressFullscreen === true && it.fullscreenActive === true && it.elsewhere !== true
         && !isException(it.appId, it.exceptions)) return "fullscreen"
     return ""

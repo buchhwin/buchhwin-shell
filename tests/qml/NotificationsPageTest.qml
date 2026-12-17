@@ -5,12 +5,10 @@ import qs.services
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings > Notifications with the automatic muting's chips (fullscreen, a
-// game, sharing the screen) and the popups' duration, over the sandboxed
-// settings: the page loads, says
-// what the defaults are, and a row writes its setting. Under the lock
-// screen's shell id, so the page's NotificationService runs no server and
-// watches no share (pitfall 82).
+// Settings > Notifications with Do Not Disturb, muting in fullscreen and the
+// popups' duration, over the sandboxed settings: the page loads, says what
+// the defaults are, and a row writes its setting. Under the lock screen's
+// shell id, so the page's NotificationService runs no server (pitfall 82).
 ShellRoot {
     id: root
     property int waits: 0
@@ -54,19 +52,16 @@ ShellRoot {
         onTriggered: {
             T.ok(loader.item !== null, "the page loads")
             const words = texts()
-            for (const label of ["Mute automatically", "Duration"])
+            for (const label of ["Mute in fullscreen", "Duration"])
                 T.ok(words.indexOf(label) >= 0, "the page has \"" + label + "\"")
-            for (const label of ["Play a sound", "Keep notifications across restarts", "Apps"])
+            for (const label of ["Play a sound", "Keep notifications across restarts", "Apps", "Ring when a timer runs out"])
                 T.ok(words.indexOf(label) < 0, "and no \"" + label + "\"")
-            T.eq(SettingsService.value("notifications.suppressSharing"), true, "the fix on")
-            // One row of chips for the three mutings (round 23), each its own key.
-            const chips = walk(loader.item, item => item.toString().indexOf("ChipButton") >= 0
-                               && ["Fullscreen", "Games", "Screen sharing"].indexOf(item.title) >= 0, [])
-            T.eq(chips.map(chip => chip.title + ":" + chip.active), ["Fullscreen:true", "Games:true", "Screen sharing:true"],
-                 "the three mutings as chips, all on")
-            chips[1].clicked()
-            T.eq([SettingsService.value("notifications.suppressFullscreen"), SettingsService.value("notifications.suppressGames"),
-                  SettingsService.value("notifications.suppressSharing")], [true, false, true], "a chip turns its own key off")
+            const toggles = walk(loader.item, item => item.toString().indexOf("ShellToggle") >= 0, [])
+            T.eq(toggles.map(toggle => toggle.checked), [true], "one switch, muting in fullscreen, on")
+            toggles[0].toggled(false)
+            T.eq(SettingsService.value("notifications.suppressFullscreen"), false, "and it writes its key")
+            const dnd = walk(loader.item, item => item.toString().indexOf("SegmentedControl") >= 0 && item.current === "off", [])
+            T.eq(dnd.length ? dnd[0].options.map(option => option.value) : [], ["off", "1h", "manual"], "Do Not Disturb: off, an hour, on")
             T.eq(walk(loader.item, item => item.storedText !== undefined && item.commit !== undefined, []).length, 0,
                  "no text field: Citrix's fullscreen desktop is never muted, without a list to keep")
             T.finish("NotificationsPageTest")

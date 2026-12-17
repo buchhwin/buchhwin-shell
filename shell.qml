@@ -164,8 +164,8 @@ ShellRoot {
         function setDnd(mode: string): void { NotificationService.setDnd(mode) }
         function clear(): void { NotificationService.clearAll() }
         // Counts and flags only: no notification titles, bodies or app names
-        // (NotificationService.report: shares, why it is quiet, the popups'
-        // screen, notices).
+        // (NotificationService.report: why it is quiet, the popups' screen,
+        // notices).
         function get(): string {
             return JSON.stringify(Object.assign({ serverWanted: NotificationService.serverWanted,
                                     server: NotificationService.server !== null,
@@ -176,8 +176,7 @@ ShellRoot {
                                     dndActive: NotificationService.dndActive,
                                     autoSuppressed: NotificationService.autoSuppressed,
                                     suppressed: NotificationService.suppressed,
-                                    fullscreenActive: HyprlandService.fullscreenActive,
-                                    gameActive: HyprlandService.gameActive }, NotificationService.report()))
+                                    fullscreenActive: HyprlandService.fullscreenActive }, NotificationService.report()))
         }
         // A popup of the shell's own (NotificationService.postNotice): no
         // sender, no history. For scripts, and for looking at the popups in a

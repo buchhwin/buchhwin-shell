@@ -109,7 +109,6 @@ Singleton {
         const plan = Logic.endActions({
             real: realSession,
             popsUp: NotificationLogic.shouldPopup(state, true),
-            sound: SettingsService.value("timer.sound") === true,
             canNotice: typeof NotificationService.postNotice === "function"
         })
         if (plan.send) Quickshell.execDetached(Logic.notifyCommand(texts))

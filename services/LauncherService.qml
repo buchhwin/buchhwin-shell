@@ -128,7 +128,6 @@ Singleton {
         { title: "Timer: 25 minutes", keywords: "timer countdown 25 minutes pomodoro focus wecker minuten", icon: "󰔛", run: () => TimerService.start(1500) },
         { title: "Timer: stop", keywords: "timer countdown stop cancel wecker abbrechen", icon: Icons.stop, run: () => TimerService.stopTimer() },
         { title: "Do Not Disturb: 1 hour", keywords: "dnd focus quiet nicht stören ruhe stunde", icon: Icons.busy, run: () => NotificationService.setDnd("1h") },
-        { title: "Do Not Disturb: until tomorrow", keywords: "dnd quiet night nicht stören ruhe nacht morgen", icon: Icons.untilMorning, run: () => NotificationService.setDnd("tomorrow") },
         { title: "Do Not Disturb: on", keywords: "dnd quiet nicht stören ruhe", icon: "󰂛", run: () => NotificationService.setDnd("manual") },
         { title: "Do Not Disturb: off", keywords: "dnd nicht stören", icon: "󰂚", run: () => NotificationService.setDnd("off") },
         { title: "Toggle dark mode", keywords: "theme dark light dunkelmodus hell dunkel", icon: "󰔎", run: () => SettingsService.set("appearance.theme", SettingsService.theme === "dark" ? "light" : "dark") },

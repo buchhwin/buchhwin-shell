@@ -18,11 +18,8 @@ ShellCard {
     readonly property var defaultAction: actions.find(action => action.identifier === "default") || null
     readonly property var visibleActions: actions.filter(action => action.identifier !== "default").slice(0, 3)
     readonly property string appName: notification ? String(notification.appName || "") : ""
-    // A popup while the screen is shared shows who and what, not the words
-    // or the sender's picture (NotificationService.concealed).
-    readonly property bool concealed: popup && NotificationService.concealed
     // KDE Connect's text messages take the answer here.
-    readonly property bool replyShown: !concealed && notification && notification.hasInlineReply === true
+    readonly property bool replyShown: notification && notification.hasInlineReply === true
     // The reply field while there is one (`replyShown`), and whether it has
     // the keys: the popup's timer waits then, as it does under the pointer.
     readonly property var replyField: replyRow.item ? replyRow.item.field : null
@@ -136,14 +133,13 @@ ShellCard {
                 Accessible.role: Accessible.Button
                 Accessible.ignored: !available
                 Accessible.name: root.notification.summary || root.appName || "Notification"
-                Accessible.description: root.concealed ? "" : root.notification.body
+                Accessible.description: root.notification.body
                 Accessible.onPressAction: if (available) root.activate()
                 Image {
                     id: image
                     anchors.fill: parent
-                    // The sender's own picture (an avatar) else the app's;
-                    // only the app's while the screen is shared.
-                    source: NotificationLogic.picture({ image: root.concealed ? "" : root.notification.image,
+                    // The sender's own picture (an avatar) else the app's.
+                    source: NotificationLogic.picture({ image: root.notification.image,
                                                         appIcon: root.notification.appIcon },
                                                       name => Quickshell.iconPath(name, true))
                     sourceSize.width: Metrics.notificationImageSize
@@ -186,20 +182,11 @@ ShellCard {
                 ShellText { Layout.fillWidth: true; text: root.notification.summary; role: "bodyLarge"; visible: text.length > 0 }
                 ShellText {
                     Layout.fillWidth: true
-                    text: root.concealed ? "" : root.notification.body
+                    text: root.notification.body
                     visible: text.length > 0
                     muted: true
                     wrapMode: Text.Wrap
                     maximumLineCount: root.popup ? 3 : 6
-                }
-                // In the body's place while a share hides it: a title with
-                // nothing under it looked broken. The body is in the centre.
-                ShellText {
-                    Layout.fillWidth: true
-                    visible: root.concealed && root.notification.body.length > 0
-                    text: "Hidden while you share your screen"
-                    role: "small"
-                    muted: true
                 }
             }
         }

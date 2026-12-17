@@ -165,17 +165,17 @@ function endTexts(kind, total) {
 // history later. When the notification will not pop up (`popsUp`, what
 // NotificationService decides for an urgent one from APP_NAME), the shell's
 // own notice says it instead, through any Do Not Disturb (`notice`; a nested
-// shell sends nothing, and the notice stands in). The alarm (`sound`, the
-// setting) plays in either case, only in a session shell - a nested one would
-// play on the host's speakers.
-// `state`: real, popsUp, sound, canNotice.
+// shell sends nothing, and the notice stands in). The alarm (`sound`) plays
+// in either case, only in a session shell - a nested one would play on the
+// host's speakers.
+// `state`: real, popsUp, canNotice.
 function endActions(state) {
     const it = state || {}
     const real = it.real === true
     return {
         send: real,
         notice: it.canNotice === true && (!real || it.popsUp !== true),
-        sound: real && it.sound === true
+        sound: real
     }
 }
 

@@ -2,14 +2,13 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
-import Quickshell.Services.Pipewire
 import QtQuick
 import "notifications/NotificationLogic.js" as Logic
 import "notifications/QuietLogic.js" as Quiet
 import "lock/LockLogic.js" as LockLogic
 
 // Session notification server, popup queue and Do Not Disturb. DND modes:
-// off, 1h, tomorrow (next morning), manual. The mode survives reloads.
+// off, 1h, manual (on). The mode survives reloads.
 Singleton {
     id: root
     // Nested test sessions share the host's session bus: a nested shell that
@@ -76,18 +75,6 @@ Singleton {
         const kept = Logic.underLock(popups, item => isCritical(item))
         if (!Logic.sameSequence(kept, popups)) popups = kept
     }
-    // While the screen is shared (Settings > Notifications, on by default): an
-    // Outlook preview or a chat popup landed on the shared screen in front of
-    // everyone in the call. What a share is, and why not Hyprland's
-    // screencast event, is QuietLogic's. Read from PipeWire's node list only
-    // while the setting is on, and never in the lock screen's process.
-    readonly property bool sharingWatched: popupsHere && SettingsService.value("notifications.suppressSharing") === true
-    // A screen that mirrors another (a projector) shows the room what is on
-    // it, as a share does.
-    readonly property int screenShares: sharingWatched ? Quiet.shareCount(Pipewire.nodes.values) + (DisplayService.mirroring ? 1 : 0) : 0
-    // A popup that gets through a share anyway (an urgent one) says what it
-    // is and from whom, never what it says.
-    readonly property bool concealed: screenShares > 0
     // With more than one screen, a fullscreen window on the focused one sends
     // the popups to another screen that has none, instead of holding them
     // back (a Citrix desktop on the big screen, the portrait screen free). ""
@@ -100,13 +87,10 @@ Singleton {
         return Quiet.popupScreen(name, Quickshell.screens.map(screen => ({
             name: screen.name, fullscreen: screen.name === name || HyprlandService.fullscreenOn(screen) })), true)
     }
-    // Why the popups keep quiet by themselves: "sharing", "game",
-    // "fullscreen" or "" (Quiet.reason). Citrix's fullscreen desktop (Wfica)
-    // holds nothing back: a remote desktop is a workplace.
+    // Why the popups keep quiet by themselves: "fullscreen" or ""
+    // (Quiet.reason). Citrix's fullscreen desktop (Wfica) holds nothing
+    // back: a remote desktop is a workplace.
     readonly property string quietReason: Quiet.reason({
-        suppressSharing: sharingWatched, shares: screenShares,
-        suppressGames: SettingsService.value("notifications.suppressGames") === true,
-        gameActive: HyprlandService.gameActive,
         suppressFullscreen: SettingsService.value("notifications.suppressFullscreen") === true,
         fullscreenActive: HyprlandService.fullscreenActive,
         appId: HyprlandService.activeAppId,
@@ -116,16 +100,14 @@ Singleton {
     readonly property bool autoSuppressed: quietReason.length > 0
     readonly property bool suppressed: dndActive || autoSuppressed
 
-    // "Until 06:00 (tomorrow)" and the rest (Logic.dndLabel), the time as the
-    // clock shows it.
+    // "Until 14:30" and the rest (Logic.dndLabel), the time as the clock
+    // shows it.
     readonly property string dndLabel: Logic.dndLabel(dndMode, dndUntil, now, SettingsService.twelveHourClock)
 
     function setDnd(mode) {
         const current = Date.now()
         let until = 0
         if (mode === "1h") until = current + 3600000
-        // Six in the morning: a setting without a row until round 23, never changed.
-        else if (mode === "tomorrow") until = Logic.tomorrowEnd(current, 6)
         else if (mode !== "manual") mode = "off"
         dndMode = mode
         dndUntil = until
@@ -332,9 +314,8 @@ Singleton {
             // off" is a promise about this session, and starting the machine
             // again is as clear an answer as reaching for the switch would be;
             // it was reported as Do Not Disturb having switched itself back on
-            // after a restart. A *timed* one is a promise about the clock
-            // instead - "until six tomorrow" means six tomorrow whether or not
-            // the machine slept in between - so those two are left alone.
+            // after a restart. The hour is a promise about the clock instead,
+            // whether or not the machine slept in between, so it is left alone.
             // One that names an owner is released (Logic.dndAtBoot) and
             // written back off.
             const restored = Logic.dndAtBoot(dnd.mode, dnd.by, dnd.boot, bootId)
@@ -363,8 +344,7 @@ Singleton {
     // hold does. The expiry alone runs on the monotonic clock, which stops in
     // suspend, so a night slept through ended Do Not Disturb hours late
     // (Logic.dndAfter). A minute after waking is the most it can be off now,
-    // and swayidle's resume makes it none. The minute also moves the label's
-    // "(tomorrow)" on at midnight, as the timer did.
+    // and swayidle's resume makes it none.
     function checkDnd() {
         now = Date.now()
         const next = Logic.dndAfter(dndMode, dndUntil, now)
@@ -389,8 +369,6 @@ Singleton {
     // Counts and flags only, like the rest of that answer.
     function report() {
         return {
-            screenShares: screenShares,
-            concealed: concealed,
             quietReason: quietReason,
             popupScreen: popupScreenName,
             notices: popups.filter(item => item && item.internal === true).length

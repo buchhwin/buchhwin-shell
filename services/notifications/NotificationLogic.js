@@ -256,8 +256,8 @@ function ageLabel(at, now, twelve) {
 }
 
 // Do Not Disturb at `now` (ms since the epoch): "manual" until it is switched
-// off, "1h" and "tomorrow" until `until`. Unit tested.
-var TIMED_DND = ["1h", "tomorrow"]
+// off, "1h" until `until`. Unit tested.
+var TIMED_DND = ["1h"]
 
 function dndActive(mode, until, now) {
     if (mode === "manual") return true
@@ -274,41 +274,23 @@ function dndAfter(mode, until, now) {
     return TIMED_DND.indexOf(mode) >= 0 && !dndActive(mode, until, now) ? "off" : mode
 }
 
-// Where "until tomorrow morning" ends, set at `now`: the next time the clock
-// reads `hour` o'clock - this morning while it is still before that hour,
-// else tomorrow's. It always took the day after, so set at 00:30 it ran to
-// the morning after next: 29.5 hours of Do Not Disturb for a night. `hour`
-// is NotificationService's 6 (6 when it is no number). Unit tested.
-function tomorrowEnd(now, hour) {
-    const current = new Date(Number(now))
-    const wanted = Number(hour)
-    const at = Number.isFinite(wanted) ? Math.max(0, Math.min(23, Math.floor(wanted))) : 6
-    const today = new Date(current.getFullYear(), current.getMonth(), current.getDate(), at, 0, 0)
-    if (today.getTime() > current.getTime()) return today.getTime()
-    return new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1, at, 0, 0).getTime()
-}
-
 // What Do Not Disturb says it does, for the tiles, the bell and Settings:
-// "Off", "Until turned off", or "Until 06:00" with " (tomorrow)" when "until
-// tomorrow" ends on another day than `now`'s. The time as the clock shows it
+// "Off", "Until turned off" or "Until 14:30", the time as the clock shows it
 // (`twelve`, TimeFormat). Unit tested.
 function dndLabel(mode, until, now, twelve) {
     if (!dndActive(mode, until, now)) return "Off"
     if (mode === "manual") return "Until turned off"
-    const end = new Date(Number(until))
-    const current = new Date(Number(now))
-    const later = end.getFullYear() !== current.getFullYear() || end.getMonth() !== current.getMonth()
-        || end.getDate() !== current.getDate()
-    return "Until " + TimeFormat.time(end, twelve === true, ":") + (mode === "tomorrow" && later ? " (tomorrow)" : "")
+    return "Until " + TimeFormat.time(new Date(Number(until)), twelve === true, ":")
 }
 
 // The Do Not Disturb mode as read back from state.json, written in boot
 // `storedBoot` and read in `bootId`. A reboot ends a manual one - "until
 // turned off" is a promise about this session - and a timed one keeps its
 // clock time. One that names an owner (`by`) is released: off, since nothing
-// that would turn it off again is left. Unit tested.
+// that would turn it off again is left. "tomorrow", a mode no longer offered,
+// reads as on. Unit tested.
 function dndAtBoot(mode, by, storedBoot, bootId) {
-    const known = ["off", "1h", "tomorrow", "manual"].indexOf(mode) >= 0 ? mode : "off"
+    const known = mode === "tomorrow" ? "manual" : ["off", "1h", "manual"].indexOf(mode) >= 0 ? mode : "off"
     if (known !== "off" && typeof by === "string" && by.length) return "off"
     if (known === "manual" && String(storedBoot || "") !== String(bootId || "")) return "off"
     return known

@@ -12,6 +12,9 @@
 var REMOVED = [
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
+               // Popups held back while a game is in front or the screen is
+               // shared, and the timer's alarm as a choice (it always rings).
+               "notifications.suppressGames", "notifications.suppressSharing", "timer",
                // The external monitors' brightness over DDC/CI.
                "display.ddc",
                // The battery's charge limit and its "charge to 100% once".
