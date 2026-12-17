@@ -32,10 +32,9 @@ Singleton {
     // reported by the notch: panels open centred below it.
     property var notchRects: ({})
 
-    // ---- the dock's zones and pins -------------------------------------------
-    // The dock (shell/dock/Dock.qml) is laid out as the pill bar was - zones
-    // of pills of widgets. Its options are settings (dock.*). It holds the
-    // apps alone; the pins are the user's.
+    // ---- the dock's pins ------------------------------------------------------
+    // The dock (shell/dock/Dock.qml) holds the apps alone; the pins are the
+    // user's, its options settings (dock.*).
     readonly property var dockLayout: config.dock || Logic.defaultDock()
     // False, with no write, when the operation changed nothing: a pin
     // refused (the limit, an id no entry can have), a drag dropped where it

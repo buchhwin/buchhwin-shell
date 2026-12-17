@@ -26,11 +26,6 @@ Singleton {
                   available: true },
         "clock": { label: "Clock", icon: "󰥔", file: "ClockWidget.qml",
                    action: "dashboard", available: true },
-        "date": { label: "Date", icon: "󰃭", file: "DateWidget.qml",
-                  action: "dashboard", available: true },
-        // How far the day has gone: 24 dots, one an hour, and what is left.
-        "dayProgress": { label: "Day progress", icon: "󱑎", file: "DayProgressWidget.qml",
-                         action: "", available: true },
         // The battery lying down, as the drawn capsule is everywhere else
         // (round 21); the upright one stood out in the editor's chips (round 22).
         "battery": { label: "Battery", icon: Icons.battery, file: "BatteryWidget.qml",
@@ -41,12 +36,6 @@ Singleton {
                        action: "bluetoothPopup", available: true },
         "volume": { label: "Volume", icon: "󰕾", file: "VolumeWidget.qml",
                     action: "volumePopup", available: true },
-        // The two levels as standing capsules you can drag (LevelWidget):
-        // the volume and the brightness, one file told apart by its target.
-        "volumeLevel": { label: "Volume slider", icon: "󰕾", file: "LevelWidget.qml",
-                         action: "", available: true, options: { target: "volume" } },
-        "brightnessLevel": { label: "Brightness slider", icon: "󰃟", file: "LevelWidget.qml",
-                             action: "", available: true, options: { target: "brightness" } },
         "vpn": { label: "VPN", icon: "󰖂", file: "VpnWidget.qml",
                  action: "vpnPopup", available: true },
         // A row of dots, as the workspaces are drawn on the island: the 2x2
@@ -54,8 +43,6 @@ Singleton {
         // the control center's four squares the two read as one.
         "workspace": { label: "Workspace", icon: "\u{f01d8}", file: "WorkspaceWidget.qml",
                        action: "", available: true },
-        "activeWindow": { label: "Active window", icon: "󰖯", file: "ActiveWindowWidget.qml",
-                          action: "", available: true },
         "notificationIndicator": { label: "Notifications", icon: "󰂚", file: "NotificationIndicatorWidget.qml", action: "notifications", available: true },
         "privacy": { label: "Privacy", icon: "󰍬", file: "PrivacyWidget.qml",
                      action: "privacyPopup", available: true },
@@ -75,18 +62,8 @@ Singleton {
                  action: "systemPopup", available: true, options: { metric: "cpu" } },
         "ram": { label: "RAM", icon: "󰍛", file: "SystemStatWidget.qml",
                  action: "systemPopup", available: true, options: { metric: "ram" } },
-        "colorPicker": { label: "Color picker", icon: "󰈊", file: "ColorPickerWidget.qml",
-                         action: "colorPicker", available: true },
         "disk": { label: "Disk", icon: "󰋊", file: "SystemStatWidget.qml",
                   action: "systemPopup", available: true, options: { metric: "disk" } },
-        // A way into the control center that is not a keyboard shortcut, and a
-        // readout of what is on while it is closed.
-        "quickPanel": { label: "Control center", icon: Icons.controlCenter, file: "QuickPanelWidget.qml", action: "controlCenter", available: true },
-        // `actionArgs` opens Settings on the updates page rather than at the
-        // top of a list of twenty.
-        "updates": { label: "Updates", icon: "󰚰", file: "UpdatesWidget.qml",
-                     action: "settings", actionArgs: { page: "updates" },
-                     available: true },
         // The background apps' icons (the control center's page of that name),
         // a dot on the ones asking for attention; each icon takes its own
         // clicks, its menu opening out of it (TrayService). One look only:

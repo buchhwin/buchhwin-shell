@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
 import qs.theme
-import "drives/DrivesLogic.js" as Drives
+import "model/WatcherLogic.js" as Watcher
 import "network/WireguardLogic.js" as WireguardLogic
 import "network/ScanLogic.js" as ScanLogic
 import "network/SignalLogic.js" as Signal
@@ -770,7 +770,7 @@ Singleton {
         }
         // Started again after a pause that grows, five times in a row at
         // most, a minute's run counting anew (round 22,
-        // Drives.watcherRestartDelay): without NetworkManager it started
+        // Watcher.restartDelay): without NetworkManager it started
         // nmcli twice every 5 s - the monitor and the refresh - all session.
         property int failures: 0
         onRunningChanged: {
@@ -778,7 +778,7 @@ Singleton {
             monitorHealthy.stop()
             root.changedSinceRead = true
             failures += 1
-            const delay = Drives.watcherRestartDelay(failures)
+            const delay = Watcher.restartDelay(failures)
             if (delay < 0) {
                 console.warn("buchhwin-shell: NetworkService: nmcli monitor ended five times in a row; network state is read only as a panel opens")
                 return

@@ -9,7 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read, nothing is called. tests/python/smoke_targets_test.py holds this list
 # to shell.qml in both directions.
-expected_targets=(welcome emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint drives updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd dock zoom window dropdown passthrough citrix widgets health)
+expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts nightLight focus overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces kbdBacklight power displays notch timer audio osd dock zoom window dropdown passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself rather than from this shell:
@@ -26,7 +26,7 @@ expected_targets=(welcome emoji launcher controlCenter notifications powerMenu s
 # Qt 6.12's text-input plugin (Arch) noting that a field gave up a focus no
 # surface had any more, or that one surface's field asked for the text input
 # while another surface still held it - a search field handing over to the
-# dock's menu and the welcome tour does that. Only
+# dock's menu does that. Only
 # those two messages, not the category.
 known_warnings='quickshell\.desktopentry|Could not register notification server|Registration will be attempted again|channelVolumes and channelMap are not the same size|QSettings::value: Empty key passed|playerctld|qt\.qml\.propertyCache\.append|qt\.svg: |QWaylandTextInputv3::disableSurface.*but 0x0 is focused|QWaylandTextInputv3::(enable|disable)Surface.*Trying to (enable|disable) 0x[0-9a-f]+ but 0x[0-9a-f]+ (has focus|is focused)'
 # A nested shell never asks for the notification name (BUCHHWIN_NESTED=1,
@@ -674,22 +674,6 @@ if [[ ${1:-} == --nested ]]; then
     [[ $(ipc_call dock get | jq -r '.enabled' 2>/dev/null) == false ]] && break
     sleep 0.1
   done
-  # The tour. A kept sandbox had never closed it, so its loader built it at
-  # every start and the log read below covered it; the deploy's fresh sandbox
-  # is seeded with it done (scripts/nested-session.sh, BUCHHWIN_NESTED_FRESH),
-  # and then it is built only when it is opened. So it is opened, and closed.
-  ipc_call welcome open >/dev/null
-  welcomed=$(popup_is welcome)
-  ipc_call welcome close >/dev/null
-  shut=$(popup_is "")
-  if [[ $welcomed == welcome && -z $shut ]]; then
-    printf 'ok       the welcome tour opens and closes\n'
-  else
-    printf 'failed   the welcome tour (popup: %s, after close: %s)\n' "${welcomed:-none}" "${shut:-none}"
-    status=1
-    [[ -n $shut ]] && ipc_call popup close >/dev/null || true
-  fi
-
   # Everything else that is built only when it opens: Settings builds the
   # page it shows, the control center its page, a popup its body, and the
   # panels below are opened by no step above - so a TypeError, a binding loop
@@ -720,7 +704,7 @@ if [[ ${1:-} == --nested ]]; then
   [[ $(settings_is false) == false ]] || not_opened+=("settings (did not close)")
   (( walked >= 10 )) || not_opened+=("settings pages (only $walked found in SettingsNavLogic.js)")
   first=1
-  for page in audio dnd power drives tray; do
+  for page in audio dnd power tray; do
     ipc_call controlCenter openPage "$page" >/dev/null
     if (( first )); then
       [[ $(popup_is controlCenter) == controlCenter ]] || not_opened+=("controlCenter")
@@ -758,21 +742,19 @@ if [[ ${1:-} == --nested ]]; then
   # file, so one is compiled on its first open and a fault in it shows only
   # then, not at the start: each opens here once, in a way that sends
   # nothing - the event editor's dry run, the Wi-Fi dialog unanswered, a
-  # sample pairing, the drives' sample volumes.
-  for lazy in shortcutSheet eventEditor wifiPassword pairing driveUnlock; do
+  # sample pairing.
+  for lazy in shortcutSheet eventEditor wifiPassword pairing; do
     case $lazy in
       shortcutSheet) ipc_call shortcuts openSheet >/dev/null ;;
       eventEditor) ipc_call calendar editorPreview >/dev/null ;;
       wifiPassword) ipc_call network passwordDialog Example >/dev/null ;;
       pairing) ipc_call bluetooth previewPairing confirm >/dev/null ;;
-      driveUnlock) ipc_call drives preview >/dev/null; sleep 0.5; ipc_call drives unlock sdd1 >/dev/null ;;
     esac
     [[ $(popup_is "$lazy") == "$lazy" ]] || not_opened+=("$lazy")
     walked=$(( walked + 1 ))
     ipc_call popup close >/dev/null
     [[ -z $(popup_is "") ]] || not_opened+=("$lazy (did not close)")
   done
-  ipc_call drives stopPreview >/dev/null
   if (( ${#not_opened[@]} == 0 )); then
     printf 'ok       %d settings pages, control center pages, popups and panels open and close\n' "$walked"
   else

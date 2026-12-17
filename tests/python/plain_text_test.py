@@ -3,7 +3,7 @@
 
 Qt's default text format is AutoText: a string that looks like markup is
 rendered as rich text, and an `<img src=...>` in it is fetched. A web page's
-title (the active window widget), an MPRIS title or artist (the notch, the
+title (the launcher's window rows), an MPRIS title or artist (the notch, the
 Playback widget, the bar), an SSID, a device name or an invitation's event
 title then made the shell request whatever address the string named
 (the review of 2026-10-16). `ShellText` is plain already; this checks the

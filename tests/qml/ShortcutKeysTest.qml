@@ -93,7 +93,7 @@ ShellRoot {
         for (const combo of Object.keys(spaced)) T.eq(L.comboLabel(combo), spaced[combo], "hint for " + combo)
         for (const combo of Object.keys(compact)) T.eq(L.comboLabel(combo, true), compact[combo], "compact hint for " + combo)
         T.eq([L.comboParts("SUPER + D"), L.comboParts("SUPER + ALT + P"), L.comboParts("SUPER + F1")],
-             [["Super", "D"], ["Super", "Alt", "P"], ["Super", "F1"]], "the welcome tour's key chips")
+             [["Super", "D"], ["Super", "Alt", "P"], ["Super", "F1"]], "key chips")
         // After a move: what the shortcuts page writes, in the hint's words.
         T.eq(L.comboLabel(L.currentCombo(moved, "SUPER + K")), "Super + Shift + Space", "a moved shortcut's hint follows it")
         T.eq(L.comboLabel("SHIFT + SUPER + PERIOD", true), "Super+Shift+.", "modifiers in display order, keys by their sheet names")

@@ -133,21 +133,21 @@ ShellRoot {
         // ---- the menu -------------------------------------------------------------------
         const menuItem = { entryId: "brave-browser", pinned: false, windows: [{ address: "0x1", workspace: 2 }, { address: "0x2", workspace: 3 }, { address: "0x3", workspace: 3 }] }
         const rows = D.menuRows(menuItem, [{ id: "new-window", name: "New Window" }, { id: "new-private-window", name: "New Incognito Window" }], false, 2)
-        T.eq(rows.map(row => row.kind), ["window", "window", "more", "new", "action", "pin", "uninstall", "close"], "windows, more, new, actions, pin, uninstall, close")
+        T.eq(rows.map(row => row.kind), ["window", "window", "more", "new", "action", "pin", "close"], "windows, more, new, actions, pin, close")
         T.eq(rows[4].id, "new-private-window", "the new window action is not listed twice")
         T.eq(rows[2].count, 1, "one more window")
-        T.eq(rows[7].count, 3, "close counts every window")
+        T.eq(rows[6].count, 3, "close counts every window")
         T.eq(D.menuRows(menuItem, [], true).find(row => row.kind === "pin"), { kind: "pin", enabled: false, reason: "full" },
              "the pins full: Pin is off, and says why")
         const alacritty = { entryId: "Alacritty", pinned: true, windows: [] }
         T.eq(D.menuRows(alacritty, [{ id: "New", name: "New Terminal", command: ["alacritty"] }], false, 3, ["alacritty"])
-                 .map(row => row.kind), ["new", "unpin", "uninstall"], "Alacritty's New Terminal is not listed beside New window")
+                 .map(row => row.kind), ["new", "unpin"], "Alacritty's New Terminal is not listed beside New window")
         T.eq(D.menuRows({ entryId: "x", pinned: false, pinnable: false, windows: [{ address: "0x1" }] }, [], false)
                  .find(row => row.kind === "pin"), { kind: "pin", enabled: false, reason: "hidden" },
              "an entry the dock could not draw once pinned: Pin is off")
         T.eq(D.menuRows({ entryId: "default:files", special: "choose", pinned: true, windows: [] }, [], false).map(row => row.kind),
              ["unpin"], "a default's placeholder: only unpin")
-        T.eq(D.menuRows({ entryId: "a", pinned: true, windows: [] }, [], false).map(row => row.kind), ["new", "unpin", "uninstall"], "a pinned app not running")
+        T.eq(D.menuRows({ entryId: "a", pinned: true, windows: [] }, [], false).map(row => row.kind), ["new", "unpin"], "a pinned app not running")
         T.eq(D.menuRows({ entryId: "", pinned: false, windows: [{ address: "0x1" }] }, [], false).map(row => row.kind), ["window", "close"],
              "an app without an entry: its windows and close")
 
@@ -451,8 +451,6 @@ ShellRoot {
         T.eq([D.workspaceLabel(-1, ""), D.workspaceLabel(4, "")], ["", "Workspace 4"], "not known: nothing; no name: its number")
         T.eq([D.workspaceLabel(11, "11", "DP-2", ["DP-1", "DP-2"]), D.workspaceLabel(11, "11", "DP-1", ["DP-1", "DP-2"])],
              ["Workspace 1", "Workspace 11"], "with blocks per monitor the number of its pip, as the overview calls it")
-        T.eq(D.workspaceLabel(-97, "special:buchhwin-minimized-12", "", ["DP-1", "DP-2"]), "Minimized · Workspace 2",
-             "where a minimized window goes back to, the same way")
         const special = D.build([], [win("0x5", "c", 5, { workspace: -98, workspaceName: "special:term" })], look)[0]
         T.eq(D.menuRows(special, [], false)[0], { kind: "window", address: "0x5", workspace: -98, workspaceName: "special:term", monitor: "DP-1" },
              "the window rows carry the workspace's name and the window's monitor")

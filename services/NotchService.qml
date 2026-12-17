@@ -5,7 +5,6 @@ import QtQuick
 import qs.theme
 import "LayoutLogic.js" as Logic
 import "notch/NotchLogic.js" as NotchLogic
-import "notch/NotchDisplay.js" as NotchDisplay
 import "dock/DockLogic.js" as DockLogic
 
 // Shared state of the notch (shell/notch/Notch.qml):
@@ -374,62 +373,6 @@ Singleton {
     // What the strip shows, in its stored order (LayoutService.notchLayout).
     readonly property var collapsedItems: Logic.notchItems(LayoutService.notchLayout, "collapsed")
     readonly property var collapsedTypes: collapsedItems.map(item => item.type)
-    // ---- the notch as the display -----------------------------------------
-    // Volume, a notification, a track change: shown *in* the notch instead of
-    // in a surface below it. Who may, and who wins when two ask at once, is
-    // NotchDisplay; this is only the three slots and their order in time.
-    //
-    // There is no timer here. Each display already has one - the OSD hides
-    // after 1400 ms, a popup after the notification duration - so the notch
-    // mirrors what is on rather than keeping a second clock that can disagree
-    // with the first.
-    // The level in the notch is the sliders' capsule, as everywhere (round
-    // 20); the ring it could be instead is gone with its setting.
-    readonly property bool osdRing: false
-    // Every kind the notch can show is its own (the per-kind switches are
-    // gone, round 23).
-    function displayEnabled(kind) {
-        return NotchDisplay.KINDS.indexOf(String(kind)) >= 0
-    }
-
-    // kind -> { stamp, content } | null. `stamp` only goes up, so "the most
-    // recent wins" is a comparison rather than a history.
-    property var displaySlots: ({})
-    property int displayStamp: 0
-    // The screen the display belongs to: the focused one at the moment it was
-    // set. Only that notch takes it; the others stay as they are.
-    property string displayScreen: ""
-
-    function setDisplay(kind, screenName, content) {
-        const slots = Object.assign({}, displaySlots)
-        if (content) {
-            displayStamp += 1
-            slots[kind] = { stamp: displayStamp, content: content }
-            displayScreen = screenName
-        } else {
-            slots[kind] = null
-        }
-        displaySlots = slots
-    }
-
-    readonly property var display: NotchDisplay.current(displaySlots)
-    readonly property string displayKind: display ? display.kind : ""
-
-    // Whether the notch on this screen may take this kind right now. The
-    // caller knows whether it is the focused screen; everything else is here.
-    function takesDisplay(kind, screenName) {
-        // The tab on a side shows nothing but its dot: a level or a
-        // notification there is the usual popup. Under the band the notch
-        // takes it as ever, and the band goes in meanwhile (NotchBar `busy`).
-        if (sideOn(screenName)) return false
-        const state = states[screenName] || null
-        return NotchDisplay.takes(kind, {
-            enabled: displayEnabled(kind),
-            hasNotch: !!(state && state.shown) && LayoutService.notchRect(screenName) !== null,
-            overviewOpen: !!(state && state.expanded)
-        })
-    }
-
     // The screens a notch stands on (`notch.screens`, a comma list as
     // `dock.screens`; empty, or naming none here, is every screen). One
     // answer for the notch's own windows and for the panels that place
@@ -541,7 +484,6 @@ Singleton {
                                 size: size, bodyHeight: bodyHeight, bodyRadius: bodyRadius, bodyPadding: bodyPadding,
                                 places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
-                                display: displayKind, displayScreen: displayScreen,
                                 screens: states, coveredBy: covered })
     }
 }

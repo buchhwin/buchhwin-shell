@@ -240,8 +240,7 @@ ShellRoot {
              [0, 10, 20], "where each block starts")
 
         // What a workspace is called outside the row of pips: the number of
-        // its pip, whoever names it (the dock's menu, the launcher, Alt+Tab,
-        // a minimized window's way back).
+        // its pip, whoever names it (the dock's menu, the launcher, Alt+Tab).
         const blocks = W.monitorOrder(screens)
         T.eq([W.label(11, "11", "DP-1", blocks), W.label(3, "3", "DP-3", blocks), W.label(23, "23", "DP-2", blocks)],
              ["1", "3", "3"], "with blocks: the number in its monitor's block")

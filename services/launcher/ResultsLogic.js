@@ -15,7 +15,7 @@
 // it is still first. With no app to match, it leads either way.
 //
 // `extras` are the few rows of the other sources a query reaches - open
-// windows, VS Code's folders, recent files, each already cut to its handful:
+// windows and recent files, each already cut to its handful:
 // after the commands and before the rest of the apps, so the best app stays
 // what Enter starts and the long tail of apps does not bury them.
 function appsMode(lead, address, addressLeads, apps, commands, extras) {

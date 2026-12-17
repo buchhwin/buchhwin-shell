@@ -103,39 +103,6 @@ PanelWindow {
         : Origin.under(notch, boxWidth,
                        targetScreen ? targetScreen.width : 0,
                        sideMargin, Metrics.spaceSm)
-    // The notch can be the display itself, and then this surface stays away
-    // rather than drawing the same thing twice. There is no second timer: the
-    // notch mirrors `showing`, which this one already owns.
-    readonly property bool inNotch: showing && NotchService.takesDisplay("osd", screenName)
-    // Published once the bindings have settled: publish() reads valueText,
-    // icon and isMessage, bindings on the very properties whose handlers
-    // call it, and a handler can run before them (pitfall 214) - the notch
-    // showed the step before (40% at 45%, round 23). Qt.callLater also makes
-    // one call of the several handlers a key press sets off.
-    onInNotchChanged: Qt.callLater(publish)
-    onKindChanged: Qt.callLater(publish)
-    onLevelChanged: Qt.callLater(publish)
-    onMutedStateChanged: Qt.callLater(publish)
-    onShowingChanged: Qt.callLater(publish)
-    // A second message while one shows changes neither kind nor showing:
-    // the notch kept the first one's words.
-    onMessageChanged: Qt.callLater(publish)
-    onMessageIconChanged: Qt.callLater(publish)
-    // Whether the notch holds this OSD now, so the slot is cleared once when
-    // it leaves and left alone while it is not there (OsdLogic.publishes).
-    property bool published: false
-    function publish() {
-        if (!Logic.publishes(inNotch, published)) return
-        NotchService.setDisplay("osd", screenName, inNotch ? {
-            kind: "osd", icon: icon,
-            level: isMessage ? undefined : level,
-            segments: segments,
-            muted: mutedState,
-            value: isMessage ? message : valueText
-        } : null)
-        published = inNotch
-    }
-
     // A dock shown at the bottom of this screen: the box stands above it
     // rather than on it. Read only while the dock is on, so an OSD never
     // starts the dock's service.
@@ -162,7 +129,7 @@ PanelWindow {
     // Only once there is somewhere to be: a layer surface that is already
     // mapped does not reliably take a new anchor, so these two never change
     // for the life of the surface and only the margins move.
-    visible: !inNotch && place !== null && (showing || card.opacity > 0)
+    visible: place !== null && (showing || card.opacity > 0)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
@@ -244,7 +211,7 @@ PanelWindow {
 
     // Flags only (IPC `osd get`).
     function osdState() {
-        return { showing: showing, kind: kind, inNotch: inNotch, talking: AudioService.talking }
+        return { showing: showing, kind: kind, talking: AudioService.talking }
     }
 
     Connections {
@@ -280,11 +247,7 @@ PanelWindow {
         color: Colors.pillFor("osd")
         border.width: Metrics.borderWidth
         border.color: Colors.pillBorder
-        // Only while this window shows it: with the notch holding the level
-        // the card faded in unseen, and as the level went the window came up
-        // for the card's fade-out - a second slider under the notch for a
-        // second (round 20).
-        opacity: window.showing && !window.inNotch ? 1 : 0
+        opacity: window.showing ? 1 : 0
         scale: Animations.motionEnabled ? (window.showing ? 1 : Effects.hoverScaleFrom) : 1
         Behavior on opacity { NumberAnimation { duration: window.showing ? Animations.popupOpen : Animations.popupClose; easing.type: window.showing ? Animations.easingEnter : Animations.easingExit } }
         Behavior on scale { NumberAnimation { duration: Animations.popupOpen; easing.type: Animations.easingEnter } }

@@ -3,12 +3,11 @@ import QtQuick
 import "Harness.js" as T
 import "../../services/launcher/WindowResults.js" as W
 import "../../services/launcher/RecentFiles.js" as R
-import "../../services/launcher/CodeFolders.js" as C
 import "../../services/launcher/RunCommand.js" as Run
 import "../../services/launcher/ResultsLogic.js" as Results
 
-// What the launcher's plain search finds besides apps - open windows,
-// recent files, VS Code's folders - and "$ command": what each source makes
+// What the launcher's plain search finds besides apps - open windows and
+// recent files - and "$ command": what each source makes
 // of its input and how its rows are started. Plain objects stand in for
 // Quickshell's windows and desktop entries; paths are under an invented home.
 ShellRoot {
@@ -50,8 +49,6 @@ ShellRoot {
         T.eq(W.matches(windows, "o", score, appName), [], "not before two letters")
         T.eq(W.matches(windows.concat(windows, windows), "code", score, appName, 2).length, 2, "a handful at most")
         T.eq(W.subtitle(windows[0], appName), "Switch to window · Visual Studio Code · Workspace 2", "what Enter does, and where")
-        T.eq(W.subtitle({ appId: "code", workspace: "Minimized" }, appName), "Switch to window · Visual Studio Code · minimized",
-             "a minimized window says so, not the workspace it is parked on")
         T.eq(W.entries(undefined), [], "no windows")
         T.eq(W.entries([{ address: "5a", title: "Mail", wayland: { appId: "thunderbird" }, workspace: { id: 12, name: "12" },
                           monitor: { name: "DP-2" } }], ["eDP-1", "DP-2"])[0].workspace, "2",
@@ -89,35 +86,6 @@ ShellRoot {
         T.eq(R.matches(recent, "r", score), [], "not before two letters")
         T.eq(R.parse("", home), [], "no file, nothing")
         T.eq(R.parse("<xbel><bookmark href='x'>", home), [], "nothing it can read")
-
-        // ---- VS Code's folders ---------------------------------------------------
-        const apps = [
-            { id: "org.kde.kate", command: ["kate"], noDisplay: false },
-            { id: "com.microsoft.VSCode.UrlHandler", command: ["/usr/share/code/code", "--open-url"], noDisplay: true },
-            { id: "com.microsoft.VSCode", name: "Visual Studio Code", icon: "vscode", command: ["/usr/bin/code"], noDisplay: false },
-            { id: "codium", command: ["codium"], noDisplay: false }
-        ]
-        const editor = C.editorEntry(apps)
-        T.eq(editor ? [editor.app.id, editor.editor] : null, ["com.microsoft.VSCode", "Code"],
-             "the editor by the program its entry runs, hidden handlers left out, VS Code before Codium")
-        T.eq(C.editorEntry(apps.slice(3)).editor, "VSCodium", "Codium on its own")
-        T.eq(C.editorEntry(apps.slice(0, 2)), null, "no editor installed")
-        const found = C.parse(JSON.stringify({ editors: { "Code": ["/home/sample/work/site", "/home/sample/git/shell/", "relative"],
-                                                          "VSCodium": ["/home/sample/other"] },
-                                               projects: ["/home/sample/git/dots", "/home/sample/git/shell", 7] }))
-        T.eq(found.editors["Code"], ["/home/sample/work/site", "/home/sample/git/shell/"], "absolute paths only")
-        const folders = C.folders(found, "Code", home)
-        T.eq(folders.map(folder => folder.place), ["~/work/site", "~/git/shell", "~/git/dots"],
-             "the editor's recent ones first, then the projects, each once")
-        T.eq(C.parse("not json"), { editors: {}, projects: [] }, "an answer it cannot read is none")
-        T.eq(C.folders(C.parse(JSON.stringify({ editors: { "Code": ["/home/sample/x.code-workspace"] }, projects: [] })), "Code", home)[0],
-             { path: "/home/sample/x.code-workspace", name: "x", place: "~/x.code-workspace", workspace: true },
-             "a workspace file by its name")
-        T.eq(C.matches(folders, "shell", score).map(folder => folder.name), ["shell"], "found by the folder's name")
-        T.eq(C.openContext(editor.app, "/home/sample/git/shell", script),
-             { command: ["/s/launch-app.sh", "com.microsoft.VSCode", "/usr/bin/code", "/home/sample/git/shell"] },
-             "opened by the editor's own launch, named after its entry, with the folder after it")
-        T.eq(C.openContext(editor.app, "relative", script), null, "never a relative path")
 
         // ---- "$ command" ---------------------------------------------------------
         T.eq([Run.parse("$ htop"), Run.parse("$"), Run.parse("htop")], ["htop", "", ""], "the line after the $")

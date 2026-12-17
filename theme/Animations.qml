@@ -161,9 +161,6 @@ Singleton {
     readonly property int toolTipDelay: 1000
 
     readonly property int notchHoverDelay: 150
-    // How long the first-start tour waits for the shell to settle. Not a
-    // motion duration: Reduced and Off must not make it appear at once.
-    readonly property int welcomeDelay: 4000
     // How long a button that destroys something stays armed after the first
     // click. Not scaled by the animation mode: it is a grace period, not a
     // transition.
@@ -175,9 +172,6 @@ Singleton {
     readonly property int switchRequestTimeout: 8000
     readonly property int notchContentDelay: Math.round(110 * factor)
     readonly property int notchContentFade: Math.round(190 * factor)
-    // A track that follows one on show changes in place: its words and cover
-    // fade out and in again over this, the notch staying open.
-    readonly property int notchTrackSwap: Math.round(160 * factor)
     readonly property int notchMorph: travel(260)
     // 5 at the designed pace, scaled like the other springs.
     readonly property var notchSpringParams: Logic.spring("notch", speed, preset)
@@ -218,7 +212,7 @@ Singleton {
     //
     // After the shell starts, the services report what already was - the
     // volume, the song that was playing - and none of it is something the
-    // user did. The OSD and the notch's track change stay quiet this long.
+    // user did. The OSD stays quiet this long.
     readonly property int startupQuiet: 2500
     // A new output (headphones over Bluetooth, a dock) comes with its own
     // volume; the jump to it is not a key the OSD should answer.

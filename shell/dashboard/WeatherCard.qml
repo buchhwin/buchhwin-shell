@@ -101,7 +101,7 @@ ColumnLayout {
                 : root.locating && LocationService.detectError.length ? LocationService.detectError
                 : ""
 
-            // The welcome tour's two ways to a place: from the connection
+            // Two ways to a place: from the connection
             // (ipinfo.io sees this computer's address; asked again here when
             // the shell's own try found nothing), or a city chosen in Settings.
             ShellButton {

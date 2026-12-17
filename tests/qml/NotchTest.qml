@@ -235,12 +235,8 @@ ShellRoot {
              [false, true, true, false], "hidden until the pointer holds it or something keeps it, never under fullscreen")
         T.eq([notch({ mode: "always" }), R.maskKind({ active: true, revealed: false }), R.maskKind({ active: true, revealed: true }),
               R.maskKind({ active: false })], [true, "strip", "body", "none"], "always shows; input is the strip while hidden")
-        // The hover waits for a display: a notification widened the notch
-        // under a resting pointer, the overview opened and the notification
-        // jumped out into a popup over it.
-        T.eq(N.hoverMayOpen(true, false, false), true, "the pointer stayed: the overview opens")
-        T.eq(N.hoverMayOpen(true, false, true), false, "not while the notch shows a notification or a level")
-        T.eq([N.hoverMayOpen(false, false, false), N.hoverMayOpen(true, true, false)],
+        T.eq(N.hoverMayOpen(true, false), true, "the pointer stayed: the overview opens")
+        T.eq([N.hoverMayOpen(false, false), N.hoverMayOpen(true, true)],
              [false, false], "nor once the pointer left, or with a panel up")
         T.eq([N.clickResult("hover"), N.clickResult("click"), N.clickResult("off"), N.clickResult("evil")],
              ["expand", "expand", "dashboard", "expand"], "a click opens the overview; the dashboard only where the overview never opens")
@@ -319,7 +315,7 @@ ShellRoot {
              "a timer item only while it runs")
         T.ok(N.STRIP_REFUSES.every(type => WidgetRegistry.source(type) === ""),
              "the blocks the strip refuses have no widget file to draw")
-        T.ok(WidgetRegistry.type("workspace").icon !== WidgetRegistry.type("quickPanel").icon,
+        T.ok(WidgetRegistry.type("workspace").icon !== Icons.controlCenter,
              "the workspaces have a glyph of their own, not the control center's squares")
 
         // Round 22: a collapse tells the notches (an overview the hover

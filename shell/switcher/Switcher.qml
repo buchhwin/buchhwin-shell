@@ -9,7 +9,7 @@ import qs.services
 import qs.shell.components
 
 // Alt+Tab: a centred strip of windows in most-recently-used order with
-// previews (the chosen one live), the minimized ones last and faded. Hyprland drives it through
+// previews (the chosen one live). Hyprland drives it through
 // `switcher next/previous/confirm`; keys that reach the overlay itself (Tab,
 // arrows, Enter, Escape, releasing Alt) do the same, and a click focuses a
 // card.
@@ -160,7 +160,7 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool isSelected: index === SwitcherService.selected
-                readonly property var toplevel: window.shown ? MinimizeService.toplevelFor(modelData.address) : null
+                readonly property var toplevel: window.shown ? HyprlandService.toplevelFor(modelData.address) : null
                 readonly property var entry: LauncherService.entryForClass(modelData.appClass)
                 // Largest box with the window's aspect ratio inside the preview area.
                 readonly property real aspect: modelData.width > 0 && modelData.height > 0 ? modelData.width / modelData.height : 16 / 10
@@ -196,15 +196,12 @@ PanelWindow {
                         anchors.margins: Metrics.borderWidth
                         radius: Math.max(0, frame.radius - Metrics.borderWidth)
                         color: "transparent"
-                        // A minimized window, faded: its badge says
-                        // "Minimized", and choosing it brings it back.
-                        opacity: card.modelData.minimized === true ? Effects.mutedOpacity : 1
 
                         ScreencopyView {
                             id: preview
                             anchors.fill: parent
-                            // Its own window only (MinimizeService.captureFor, round 22).
-                            captureSource: card.toplevel ? MinimizeService.captureFor(card.modelData.address) : null
+                            // Its own window only (HyprlandService.captureFor).
+                            captureSource: card.toplevel ? HyprlandService.captureFor(card.modelData.address) : null
                             constraintSize: Qt.size(width, height)
                             // Live only for the chosen card (round 22, as
                             // Super+W since round 21: every live view asks

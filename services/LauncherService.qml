@@ -15,13 +15,12 @@ import "launcher/ResultsLogic.js" as Results
 import "launcher/ConvertLogic.js" as Convert
 import "launcher/WindowResults.js" as Windows
 import "launcher/RecentFiles.js" as Recent
-import "launcher/CodeFolders.js" as Code
 import "launcher/RunCommand.js" as Run
 import "settings/SettingsNavLogic.js" as Nav
 
 // Launcher providers. Prefixes: none = apps (+ calculator, conversions,
-// commands, open windows, VS Code's folders, recent files and, for something
-// that looks like an address, "Open"), ">" commands, "/" files (plocate),
+// commands, open windows, recent files and, for something that looks like an
+// address, "Open"), ">" commands, "/" files (plocate),
 // "@" settings, "=" calculator, "?" web search, ":" emoji, "$" a command to
 // run.
 Singleton {
@@ -468,7 +467,7 @@ Singleton {
         // field the list is every app, and a window or a file among them
         // would be noise. Each brings its few best rows.
         const extras = typed && category === "All"
-            ? windowResults(query).concat(codeResults(query), recentResults(query)) : []
+            ? windowResults(query).concat(recentResults(query)) : []
         return Results.appsMode(lead, address, Web.addressLeads(query), appList, commandList, extras)
     }
 
@@ -710,53 +709,6 @@ Singleton {
         onLoadFailed: root.recentList = []
     }
 
-    // ---- VS Code's folders ---------------------------------------------------
-    // "Open in VS Code" for the folders it opened last and those under ~/git,
-    // read by scripts/launcher-code-folders.py once per open (~20 ms), only
-    // when VS Code (or Codium) is installed and a query asks.
-    readonly property bool codeSearch: SettingsService.value("launcher.codeFolders") !== false
-    property var codeFound: null
-    property bool codeAsked: false
-
-    function codeResults(query) {
-        if (!codeSearch) return []
-        const editor = Code.editorEntry(visibleApps())
-        if (!editor) return []
-        Qt.callLater(root.loadCode)
-        if (!codeFound) return []
-        const list = Code.folders(codeFound, editor.editor, Paths.home)
-        return Code.matches(list, query, score).map(folder => ({
-            kind: "folder", key: "code:" + folder.path, title: folder.name,
-            subtitle: "Open in " + (editor.app.name || "VS Code") + " · " + folder.place,
-            get iconSource() { return root.iconSource(editor.app.icon) },
-            icon: Icons.folder,
-            run: () => {
-                const context = Code.openContext(editor.app, folder.path, name => Paths.script(name))
-                if (context) Quickshell.execDetached(context)
-            },
-            // The folder itself, in the file manager.
-            alternate: () => Quickshell.execDetached(["xdg-open", folder.workspace
-                ? folder.path.slice(0, folder.path.lastIndexOf("/")) : folder.path])
-        }))
-    }
-
-    function loadCode() {
-        if (codeAsked || !codeSearch) return
-        codeAsked = true
-        codeProc.running = true
-        holdBriefly()
-    }
-
-    Process {
-        id: codeProc
-        command: ["python3", Paths.script("launcher-code-folders.py")]
-        stderr: ErrorLog { label: "LauncherService.codeProc" }
-        stdout: StdioCollector {
-            // Only for the open that asked: one closed meanwhile let it go.
-            onStreamFinished: if (root.codeAsked) root.codeFound = Code.parse(text)
-        }
-    }
-
     // ---- conversions ---------------------------------------------------------
     // "10 km to mi", "20 C in F", "100 eur to usd" through qalc (launcher/
     // ConvertLogic.js has the shape and what of the answer counts), once the
@@ -883,13 +835,10 @@ Singleton {
 
     // ---- the launcher opens and closes ---------------------------------------
     // What a query read for this open goes again when it closes: the recent
-    // files, VS Code's folders and the answers of qalc (the rates in them age).
+    // files and the answers of qalc (the rates in them age).
     function launcherClosed() {
         recentPath = ""
         recentList = []
-        codeAsked = false
-        codeFound = null
-        if (codeProc.running) codeProc.running = false
         // A run still under way answers no one: its answer is not kept.
         convertProc.job = null
         convertPending = null
@@ -913,8 +862,8 @@ Singleton {
 
     // The rows a query gives, as the launcher would show them, for IPC
     // (`launcher results TEXT`): kinds, keys, titles and subtitles only.
-    // What a source reads in the background (qalc, the recent files, VS
-    // Code's folders) comes in a moment later - ask again.
+    // What a source reads in the background (qalc, the recent files) comes
+    // in a moment later - ask again.
     function describe(text) {
         const list = results(String(text || ""), "All").map(entry => ({
             kind: entry.kind || "", key: entry.key || "", title: entry.title || "", subtitle: entry.subtitle || "" }))

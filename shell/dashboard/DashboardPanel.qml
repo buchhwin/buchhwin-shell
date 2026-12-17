@@ -263,7 +263,6 @@ ShellPanel {
         case "events": return eventsCard
         case "media": return mediaCard
         case "system": return systemCard
-        case "worldClock": return worldClockCard
         case "notes": return notesCard
         }
         // Not one of the dashboard's own cards: a desktop widget it accepts.
@@ -457,29 +456,6 @@ ShellPanel {
                     maxRows: systemBody.rows
                     showDetail: systemBody.roomForDetail
                 }
-            }
-        }
-    }
-
-    // A few places and their time. The dashboard's own minute clock drives
-    // it, so it moves with the time card and stops with the panel.
-    Component {
-        id: worldClockCard
-        Item {
-            id: worldClockBody
-            readonly property bool shown: true
-            // The Loader's, under a name the card does not have itself:
-            // `fitClass: fitClass` inside it would read its own.
-            readonly property string cellFit: fitClass
-            WorldClockCard {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: Math.max(implicitHeight, parent.height)
-                cellHeight: worldClockBody.height
-                fitClass: worldClockBody.cellFit
-                now: clock.date
-                active: root.shown
             }
         }
     }

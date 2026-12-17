@@ -15,7 +15,7 @@ ShellRoot {
              "a whole group by its name, a key inside a kept group by its path; the rest as it was")
         T.ok(document.login !== undefined && document.launcher.showPinned === true && document.notch.swipe === true,
              "the document read is left as it was")
-        const kept = { notch: { hoverMode: "click" }, autostart: { apps: "" } }
+        const kept = { notch: { hoverMode: "click" }, weather: { unit: "celsius" } }
         T.ok(R.migrate(kept) === kept, "nothing to drop: the same object, so nothing is announced")
         T.eq([R.migrate(null), R.migrate("x"), R.migrate(undefined)], [null, "x", undefined], "not a document: handed back")
         T.eq(R.migrate({ assistant: { url: "x" }, notch: { hoverMode: "click" } }), { assistant: { url: "x" }, notch: { hoverMode: "click" } },
@@ -35,6 +35,13 @@ ShellRoot {
                          launcher: { pinned: "firefox,org.kde.dolphin", searchEngine: "duckduckgo" } }),
              { dock: { iconSize: 40 }, notch: { hoverMode: "click" }, launcher: { searchEngine: "duckduckgo" } },
              "the taskbar's keys go, the dock's others stay")
+        // Then the welcome tour, the world clock, VS Code's folders, the
+        // autostart list and the drives.
+        T.eq(R.migrate({ onboarding: { completed: true }, desktop: { worldClocks: "", osd: true },
+                         launcher: { codeFolders: true, windows: true }, autostart: { apps: "" },
+                         drives: { notify: true, lowSpace: true } }),
+             { desktop: { osd: true }, launcher: { windows: true } },
+             "their keys go, the kept ones beside them stay")
         T.finish("RemovedSettingsTest")
     }
 }

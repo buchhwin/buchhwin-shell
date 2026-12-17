@@ -105,35 +105,4 @@ ColumnLayout {
             }
         }
     }
-
-    // Removable drives and the system disk in one section: the same service
-    // (DrivesService), the same scope, and a page of nine sections is one
-    // that is scrolled past.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Drives"
-        hint: "USB sticks, SD cards, external disks, encrypted volumes and MTP phones"
-        keywords: "drives notify when a drive is connected encrypted show drives warn when the system disk is almost full space free low usb stick sd card external disk mtp phone laufwerke benachrichtigen verbunden speicherplatz voll festplatte warnen"
-        lazyBody: ColumnLayout {
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "Notify when a drive is connected"
-                ShellToggle { checked: SettingsService.value("drives.notify"); onToggled: value => SettingsService.set("drives.notify", value) }
-            }
-            ShellButton {
-                visible: DrivesService.drives.length > 0 || DrivesService.phones.length > 0
-                icon: "󰋊"; text: "Show drives"
-                onClicked: PanelService.open("controlCenter", { page: "drives" })
-            }
-            SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
-                label: "Warn when the system disk is almost full"
-                hint: "The disk the system and your files are on (/ and /home)"
-                ShellToggle { checked: DrivesService.lowSpaceEnabled; onToggled: value => SettingsService.set("drives.lowSpace", value) }
-            }
-        }
-    }
-
 }

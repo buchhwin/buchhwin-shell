@@ -39,10 +39,6 @@ Singleton {
     readonly property int maxImages: 20
     readonly property var history: server ? server.trackedNotifications.values : []
     property var popups: []
-    // The popup the notch shows, when the notch is the display: the newest
-    // (Logic.notchPick). The popup stack and the notch's click both ask here.
-    // None under the lock (sessionLocked).
-    readonly property var notchPopup: sessionLocked ? null : Logic.notchPick(popups)
     // The notifications that came while the centre was closed, by id
     // (id -> true), and the count of them still in the history. A muted
     // app's are never marked: it was silenced, so it does not light the bell
@@ -98,7 +94,6 @@ Singleton {
         if (!sessionLocked) return
         const kept = Logic.underLock(popups, item => isCritical(item))
         if (!Logic.sameSequence(kept, popups)) popups = kept
-        heldPopup = null
     }
     // While the screen is shared (Settings > Notifications, on by default): an
     // Outlook preview or a chat popup landed on the shared screen in front of
@@ -201,11 +196,7 @@ Singleton {
 
     function hidePopup(notification) {
         popups = popups.filter(item => item !== notification)
-        if (heldPopup === notification) heldPopup = null
     }
-    // The popup the notch is showing opened up (a click on it): its timer
-    // waits until it is closed again, the way a card waits under the pointer.
-    property var heldPopup: null
 
     // The centre opened: everything in it is seen, however it was opened.
     function markRead() {

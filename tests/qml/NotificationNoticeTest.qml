@@ -36,8 +36,8 @@ ShellRoot {
         const notice = NotificationService.postNotice({ summary: "3 notifications while Do Not Disturb was on",
                                                         actionText: "Show", run: () => { root.runs += 1 } })
         T.ok(notice !== null, "a notice is posted")
-        T.eq([NotificationService.popups.length, NotificationService.notchPopup === notice], [1, true],
-             "it is a popup like the others, and the notch's newest")
+        T.eq([NotificationService.popups.length, NotificationService.popups[0] === notice], [1, true],
+             "it is a popup like the others")
         T.eq([notice.internal, notice.appName, notice.summary, notice.body, notice.expireTimeout],
              [true, "Notifications", "3 notifications while Do Not Disturb was on", "", -1], "what a card reads of it")
         T.eq(notice.actions.map(action => [action.identifier, action.text]), [["default", "Show"], ["show", "Show"]],

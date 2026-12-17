@@ -6,7 +6,7 @@ import QtQuick
 import "brightness/DdcLogic.js" as Ddc
 import "display/DisplayLogic.js" as Display
 import "lock/LockLogic.js" as LockLogic
-import "drives/DrivesLogic.js" as Drives
+import "model/WatcherLogic.js" as Watcher
 
 // Backlight brightness: read from sysfs, written through brightnessctl with a
 // short debounce. Hardware key changes arrive as udev events.
@@ -139,7 +139,7 @@ Singleton {
     // Restarted after a pause if it ever exits, like NetworkService's
     // monitor: without it the slider and the OSD stop following the keys.
     // The pause grows and it gives up after the fifth end in a row (round 22,
-    // Drives.watcherRestartDelay; a minute's run counts anew): a broken
+    // Watcher.restartDelay; a minute's run counts anew): a broken
     // udevadm started a process every 5 s for the whole session.
     //
     // Only while the laptop panel is on (round 22): at the desk with the
@@ -166,7 +166,7 @@ Singleton {
             monitorHealthy.stop()
             if (!root.monitorWanted || root.monitorPaused) return
             root.monitorFailures += 1
-            const delay = Drives.watcherRestartDelay(root.monitorFailures)
+            const delay = Watcher.restartDelay(root.monitorFailures)
             if (delay < 0) {
                 console.warn("buchhwin-shell: BrightnessService: udevadm monitor ended five times in a row; brightness changed outside the shell is not followed")
                 return

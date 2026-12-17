@@ -234,8 +234,6 @@ Singleton {
     readonly property int emojiWidth: 560
     readonly property int emojiHeight: 520
     readonly property int emojiCell: 52
-    // The first-start tour: one column of text, and the dots that count it.
-    readonly property int welcomeWidth: 520
     readonly property int dotSize: 6
     readonly property int toneSelectWidth: 150
     // The arranged launcher's measures until round 26; the clipboard panel's
@@ -382,13 +380,6 @@ Singleton {
     // is one card per workspace and a wallpaper can be 5120 px across.
     readonly property int overviewCardSourceWidth: 480
     readonly property int barPreviewBar: 18
-    // A level widget (shell/widgets/LevelWidget.qml): a standing capsule
-    // the volume or the brightness fills from below.
-    readonly property int levelThickness: 44
-    readonly property int levelLength: 112
-    readonly property int levelLengthLarge: 160
-    // One hour's dot in the day-progress widget.
-    readonly property int dayProgressDot: 8
     readonly property int barPreviewText: 5
 
     // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
@@ -401,32 +392,12 @@ Singleton {
     // itself is the size step's (NotchLogic.SIZES).
     readonly property int notchMinWidth: 164
     readonly property int notchPadding: 16
-    // The notch while it *is* the display: how wide a level track is, and how
-    // much room a title gets before it elides. Both are what keeps the shape a
-    // strip rather than letting a long notification stretch it across the
-    // screen.
-    readonly property int notchLevelWidth: 96
-    // The ring a level was drawn as until round 20 (the notch draws the capsule now): about
-    // two thirds of the body tall, with a stroke that still reads at that
-    // size.
-    readonly property int notchRingSize: 22
+    // The stroke of the strip's countdown ring.
     readonly property int notchRingStroke: 3
     // The countdown's ring in the strip.
     readonly property int notchTimerRing: 16
+    // How much room a track title in the open notch gets before it elides.
     readonly property int notchDisplayTextWidth: 260
-    // A notification opened up in the notch: wider, and the body wraps over
-    // this many lines instead of eliding after one.
-    readonly property int notchDisplayOpenTextWidth: 400
-    readonly property int notchDisplayOpenLines: 6
-    // How long a track change stays in the notch. Longer than an OSD, which is
-    // a value you already know you changed, and shorter than a notification,
-    // which you may have to read.
-    readonly property int notchTrackTimeout: 3200
-    // How long a new title waits before it is shown: just long enough for its
-    // artist and cover, which a player sends one by one, to come with it
-    // (round 24; it waited 2.5 s, 6 s while titles came fast). A wait, not
-    // motion: not scaled.
-    readonly property int notchTrackGather: 200
     // The ears follow Settings > Appearance > Shell corners like every other
     // corner (7 and 14 at the designed 20): a square shell with a round notch
     // read as two themes. The collapsed body's own radius is a setting of the

@@ -37,9 +37,6 @@ Singleton {
         const value = Math.round(Number(percent) || 0)
         return digitStyle === "dots" ? String(value) : value + "%"
     }
-    // A date card's day number (DateWidget under dot digits).
-    readonly property int dateCard: size(52)
-    readonly property int dateCardLarge: size(72)
     // Font families are user settings (Settings > Appearance). The interface
     // family is resolved once against the system's families (FontLogic): a
     // name with a weight in it ("Inter Medium") is its family at that base

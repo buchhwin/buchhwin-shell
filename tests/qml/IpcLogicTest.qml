@@ -33,7 +33,7 @@ ShellRoot {
              "a group that holds one: its whole object would carry it")
         T.ok(I.privateSetting("") && I.privateSetting(undefined) && I.privateSetting("  "), "and the whole file")
         T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("display.ddc"), "a key inside a private group")
-        T.ok(["onboarding", "input.kbLayout", "power", "clipboard", "desktop.worldClocks"].every(path => I.privateSetting(path)),
+        T.ok(["input.kbLayout", "power", "clipboard", "updates"].every(path => I.privateSetting(path)),
              "this machine's and this person's settings")
         T.eq(["appearance.theme", "appearance", "dock.position", "weather.enabled", "weatherly", "launcher.searchEngine"]
              .filter(path => I.privateSetting(path)), [], "the look is not private, nor a name that only starts alike")

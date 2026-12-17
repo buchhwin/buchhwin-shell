@@ -25,8 +25,6 @@ ShellRoot {
             { address: "0xc3", focusHistoryID: 2, hidden: true }
         ]
         T.eq(W.activeClient(clients).address, "0xb2", "the active window is the one used last")
-        T.eq(W.activeClient([{ address: "0xd4", focusHistoryID: 0, workspace: { id: -98, name: "special:buchhwin-minimized-3" } }]), null,
-             "not one minimized a moment ago, which Hyprland may still count as focused")
         T.eq([W.clientAt(clients, "").address, W.clientAt(clients, "a1").address, W.clientAt(clients, "0xA1").address],
              ["0xb2", "0xa1", "0xa1"], "by address, with or without 0x, or the active one")
         T.eq(W.clientAt(clients, "0xff"), null, "an address that has gone")

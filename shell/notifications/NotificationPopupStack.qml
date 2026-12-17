@@ -6,7 +6,6 @@ import Quickshell.Services.Notifications
 import qs.theme
 import qs.services
 import "../../services/origin/OriginLogic.js" as Origin
-import "../../services/notifications/NotificationLogic.js" as Logic
 import "../components/PanelPlaceLogic.js" as Place
 
 // Up to three popups out of the notch on the focused monitor, or in its
@@ -63,57 +62,12 @@ PanelWindow {
         targetScreen ? targetScreen.width : 0, targetScreen ? targetScreen.height : 0,
         dockState, notchEdge, notchInset, Metrics.spaceSm)
 
-    // The notch can be the display itself, and then the newest popup appears
-    // *in* it and this stack stays away. Only the newest: the notch is a strip
-    // and a stack of three in it would be the overview with notifications in
-    // it, which is the thing this replaces. The notch's click holds the same
-    // one (NotificationService.notchPopup).
-    readonly property var newest: NotificationService.notchPopup
-    readonly property bool inNotch: newest !== null
-        && !PanelService.isOpen("notifications")
-        && NotchService.takesDisplay("notification", screenName)
-    onInNotchChanged: publish()
-    onNewestChanged: publish()
-    // The notch shows what `publish` took from the notification at that
-    // moment; a sender that replaces it in place (replaces_id) changes the
-    // object, and the notch kept the old words while the card had the new.
-    Connections {
-        target: window.newest
-        function onSummaryChanged() { window.publish() }
-        function onBodyChanged() { window.publish() }
-        function onImageChanged() { window.publish() }
-        function onAppIconChanged() { window.publish() }
-        function onUrgencyChanged() { window.publish() }
-    }
-    // Worked out from what `newest` is *now*, not from `inNotch`: this runs
-    // from `onNewestChanged`, and `inNotch` is a binding on `newest` that has
-    // not been re-evaluated yet when the handler fires - so the popup that
-    // had just left the notch still read as in it, and `newest.image` threw
-    // on null on the way out. `onInNotchChanged` publishes again once the
-    // binding has caught up, and both arrive at the same answer.
-    function publish() {
-        const notification = newest
-        const shown = notification !== null && notification !== undefined
-            && !PanelService.isOpen("notifications")
-            && NotchService.takesDisplay("notification", screenName)
-        NotchService.setDisplay("notification", screenName,
-            shown ? Logic.notchContent(notification, name => Quickshell.iconPath(name, true),
-                                       NotificationService.isCritical(notification),
-                                       NotificationService.concealed) : null)
-    }
-    // A share that starts or ends while the notch shows one: its words go or
-    // come back with it.
-    Connections {
-        target: NotificationService
-        function onConcealedChanged() { window.publish() }
-    }
-
     screen: targetScreen
     // Nothing until there is somewhere to be: a place worked out from a screen
     // whose width is not known yet is the left-hand margin. Nothing under
     // the session lock either: an urgent popup waits there unseen
     // (NotificationService.sessionLocked).
-    visible: !inNotch && place !== null && NotificationService.popups.length > 0 && !PanelService.isOpen("notifications")
+    visible: place !== null && NotificationService.popups.length > 0 && !PanelService.isOpen("notifications")
         && !NotificationService.sessionLocked
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -200,7 +154,6 @@ PanelWindow {
                         ? card.modelData.expireTimeout : SettingsService.value("notifications.popupTimeoutMs")
                     interval: timeout
                     running: !card.critical && !card.hovered && !card.replying
-                        && NotificationService.heldPopup !== card.modelData
                     onTriggered: NotificationService.hidePopup(card.modelData)
                 }
                 // Replaced in place while it is up (a new message in the same

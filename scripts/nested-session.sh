@@ -176,9 +176,8 @@ fi
 # Only a sandbox this script built before (its hyprland.log is there), and
 # only once nothing of it runs any more; else
 # it is kept, and said. settings.json is
-# seeded with the welcome tour done: it opens by itself a few seconds after a
-# first start, over whatever the test opened (pitfall 102: written before the
-# start, never under a running shell).
+# seeded, so a run is no first start (pitfall 102: written before the start,
+# never under a running shell).
 if [[ ${BUCHHWIN_NESTED_FRESH:-0} == 1 ]]; then
   fresh=1
   if [[ -f $base/hyprland.log ]]; then
@@ -198,7 +197,7 @@ if [[ ${BUCHHWIN_NESTED_FRESH:-0} == 1 ]]; then
   fi
   if (( fresh )) && [[ ! -e $base/config/buchhwin-shell/settings.json ]]; then
     mkdir -p -- "$base/config/buchhwin-shell"
-    printf '{ "configVersion": 1, "onboarding": { "completed": true } }\n' > "$base/config/buchhwin-shell/settings.json"
+    printf '{ "configVersion": 1 }\n' > "$base/config/buchhwin-shell/settings.json"
   fi
 fi
 mkdir -p -- "$base/config" "$base/state" "$base/cache"

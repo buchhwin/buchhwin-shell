@@ -13,7 +13,7 @@ set -euo pipefail
 # its whole module "not installed". That takes a headless compositor.
 #
 # Not for a developer's machine: the services start their helpers and talk
-# to the system bus (logind inhibitors, NetworkManager, UDisks) as the real
+# to the system bus (logind inhibitors, NetworkManager) as the real
 # shell does, beside the real one. It refuses to run outside GitHub Actions
 # unless BUCHHWIN_LOAD_ISOLATED=1 says this is a sandbox of its own (no /run,
 # no home, a network of its own - a bwrap, say).

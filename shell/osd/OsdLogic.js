@@ -33,14 +33,6 @@ function deviceChanged(previous, next, seen) {
     return seen === true && previous !== next
 }
 
-// Whether a level change has to reach the notch's display slot. Only while
-// the OSD is in the notch, and once more to take it out of the slot when it
-// leaves; a level dragged in the control center, with the OSD nowhere,
-// rewrote every screen's notch display on each step.
-function publishes(inNotch, published) {
-    return inNotch === true || published === true
-}
-
 // How far from the screen's sides the box out of `origin` (a rect, or null)
 // stays: the screen margin, but never further in than what it comes out of
 // (never less than 0), as ShellPanel's PanelPlaceLogic.outerClear. A

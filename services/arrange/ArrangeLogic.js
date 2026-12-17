@@ -86,13 +86,6 @@ function gridLayout(cells, columns, width, gap, unit) {
     return { cells: placed, height: rows > 0 ? rows * step + space * (rows - 1) : 0, rows: rows }
 }
 
-// How many rows a list of sized cells packs into - the same packing as
-// gridLayout, with no pixel in the sum (until round 26 the launcher's arranged
-// grid sized its rows from it).
-function gridRows(cells, columns) {
-    return gridLayout(cells, columns, 0, 0, 1).rows
-}
-
 // ---- the size of the surface itself ---------------------------------------
 // The control center and the dashboard keep a size of their own, so the
 // arithmetic lives with their grids rather than in either one's catalogue.

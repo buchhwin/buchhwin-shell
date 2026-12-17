@@ -3,7 +3,6 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQml
 import qs.shell.emoji
-import qs.shell.welcome
 import qs.shell.launcher
 import qs.shell.controlcenter
 import qs.shell.notifications
@@ -15,7 +14,6 @@ import qs.shell.notch
 import qs.shell.dock
 import qs.shell.network
 import qs.shell.bluetooth
-import qs.shell.drives
 import qs.shell.osd
 import qs.shell.clipboard
 import qs.shell.wallpaper
@@ -52,16 +50,15 @@ ShellRoot {
     // a singleton is made when something names it, and this list names them.
     // The notification server; the look sent to Hyprland; idle handling and
     // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the wallpaper's accent and Focus; night light; autostart; drive
-    // notifications; the custom shortcuts and the touchpad gestures; the
-    // update check; the weather place by IP;
-    // minimized windows coming back; the terminal prompt's copy in the accent.
+    // history; the wallpaper's accent and Focus; night light; the custom
+    // shortcuts and the touchpad gestures; the update check; the weather
+    // place by IP; the terminal prompt's copy in the accent.
     // Every other service waits for the panel or the key that asks for it
     // (testing.md pitfall 101).
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
-                                  InputService, ClipboardService, AdaptiveService, NightLightService, AutostartService,
-                                  DrivesService, ShortcutService, GestureService, UpdatesService, SessionService,
-                                  LocationService, MinimizeService, PromptService]
+                                  InputService, ClipboardService, AdaptiveService, NightLightService,
+                                  ShortcutService, GestureService, UpdatesService, SessionService,
+                                  LocationService, PromptService]
     WallpaperLayer {}
     ScreenCorners {}
     Notch {}
@@ -71,9 +68,6 @@ ShellRoot {
     NotchDrag {}
     // The notch grown into a bar (SUPER+R): a surface only while it is out.
     NotchBar {}
-    // A track change in the notch, for a few seconds. It has no surface of its
-    // own: with no notch, or with the switch off, nothing happens.
-    NotchTrackChange {}
     // The dock: no surfaces while it is off (Dock.qml).
     Dock {}
 
@@ -109,29 +103,11 @@ ShellRoot {
     // active. Built from its file, a panel sees the singletons but not the
     // ids of this file (none of them uses one).
     LazyLoader { source: PanelService.demanded.emoji === true ? "shell/emoji/EmojiPanel.qml" : ""; active: source.length > 0 }
-    // The tour: built for the first start (until it has been seen), or when
-    // Settings > About or IPC opens it again - not at every start for a panel
-    // shown once per install (PanelService.lazyPanels). Opened once, it stays
-    // for the session, so marking itself completed does not unload it.
-    LazyLoader {
-        source: PanelService.demanded.welcome === true
-            || (SettingsService.loaded && SettingsService.value("onboarding.completed") !== true)
-            ? "shell/welcome/WelcomePanel.qml" : ""
-        active: source.length > 0
-    }
     ControlCenter {}
     NotificationPopupStack {}
     LazyLoader { source: PanelService.demanded.notifications === true ? "shell/notifications/NotificationCenter.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.powerMenu === true ? "shell/powermenu/PowerMenu.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.shortcutSheet === true ? "shell/shortcuts/ShortcutSheet.qml" : ""; active: source.length > 0 }
-
-    IpcHandler {
-        target: "welcome"
-        // Not `show`: the IPC client takes that word for itself and prints the
-        // target instead of calling anything.
-        function open(): void { PanelService.open("welcome") }
-        function close(): void { PanelService.close("welcome") }
-    }
 
     IpcHandler {
         id: emojiIpc
@@ -151,8 +127,8 @@ ShellRoot {
         // show a query's rows in a screenshot without a keyboard.
         function search(text: string): void { PanelService.open("launcher", { query: text }) }
         // The rows TEXT gives (kind, key, title, subtitle), without opening
-        // anything. Conversions, recent files and VS Code's folders are read
-        // in the background: ask again a moment later for them.
+        // anything. Conversions and recent files are read in the background:
+        // ask again a moment later for them.
         function results(text: string): string { return LauncherService.describe(text) }
     }
 
@@ -160,7 +136,7 @@ ShellRoot {
         id: controlCenterIpc
         target: "controlCenter"
         function toggle(): void { PanelService.toggle("controlCenter") }
-        // A page that is not one of its seven (or "" for the overview) is
+        // A page that is not one of its six (or "" for the overview) is
         // refused, as `settings open` refuses one of Settings'.
         function openPage(page: string): bool {
             if (!IpcLogic.controlCenterPage(page)) return false
@@ -278,13 +254,8 @@ ShellRoot {
         id: dashboardIpc
         target: "dashboard"
         function toggle(): void { PanelService.toggle("dashboard") }
-        // Which cards it has, and how many places the world clock shows (not
-        // which).
-        function get(): string {
-            return JSON.stringify({ cards: LayoutService.dashboardTypes,
-                                    worldClocks: String(SettingsService.value("desktop.worldClocks") || "").split(",")
-                                        .filter(part => part.trim().length).length })
-        }
+        // Which cards it has.
+        function get(): string { return JSON.stringify({ cards: LayoutService.dashboardTypes }) }
         function open(): void { PanelService.open("dashboard") }
         function close(): void { PanelService.close("dashboard") }
     }
@@ -481,48 +452,6 @@ ShellRoot {
                                     enabledNow: FingerprintService.enabledNow, polkit: FingerprintService.polkitState,
                                     phase: state ? state.phase : "", stage: state ? state.stage : 0,
                                     message: state ? state.message : FingerprintService.message })
-        }
-    }
-
-    IpcHandler {
-        target: "drives"
-        // Synthetic drives, an encrypted volume and a phone for screenshots;
-        // actions stay disabled.
-        function preview(): void { DrivesService.showPreview() }
-        function stopPreview(): void { DrivesService.stopPreview() }
-        function open(): void { PanelService.open("controlCenter", { page: "drives" }) }
-        // Safely remove a drive by id (blocked outside the real session and in preview).
-        function eject(id: string): string { DrivesService.eject(DrivesService.find(id)); return DrivesService.message }
-        // Opens the passphrase dialog for a volume id; never takes a passphrase.
-        function unlock(id: string): string {
-            const found = DrivesService.findVolume(id)
-            if (!found) return "unknown volume: " + id
-            DrivesService.askPassphrase(found.drive, found.volume)
-            return "dialog open"
-        }
-        // The system disk as the last look saw it: / and /home, free and
-        // total bytes and which are low; a look now; and what a filesystem of
-        // SIZE bytes with FREE left would be told (worked out, never sent).
-        function space(): string {
-            return JSON.stringify({ enabled: DrivesService.lowSpaceEnabled, realSession: DrivesService.realSession,
-                                    entries: DrivesService.spaceEntries.map(entry => ({ mounts: entry.mounts, free: entry.free, size: entry.size,
-                                                                                      low: DrivesService.lowSpaceEntries.indexOf(entry) >= 0 })),
-                                    warned: Object.keys(DrivesService.spaceWarned).length })
-        }
-        function checkSpace(): void { DrivesService.checkSpace() }
-        function previewSpace(free: real, size: real): string { return DrivesService.previewSpace(free, size) }
-        // Counts only, no labels, mount points or passphrases.
-        function get(): string {
-            return JSON.stringify({ available: DrivesService.available, drives: DrivesService.drives.length,
-                                    mounted: DrivesService.drives.filter(drive => DrivesService.anyMounted(drive)).length,
-                                    locked: DrivesService.drives.reduce((total, drive) =>
-                                        total + drive.volumes.filter(volume => DrivesService.locked(volume)).length, 0),
-                                    phones: DrivesService.phones.length,
-                                    phonesOpen: DrivesService.phones.filter(phone => phone.mounted).length,
-                                    mtp: DrivesService.mtpAvailable,
-                                    busy: Object.keys(DrivesService.busy).length, pending: DrivesService.pending.length,
-                                    realSession: DrivesService.realSession, preview: DrivesService.preview,
-                                    notify: DrivesService.notifyEnabled, lowSpace: DrivesService.lowSpaceEnabled })
         }
     }
 
@@ -864,14 +793,6 @@ ShellRoot {
         // Super+C: floating at a size of its own, centred, or back into the
         // layout (HyprlandService.toggleFloating).
         function toggleFloating(): void { HyprlandService.toggleFloating("") }
-        // Minimize and restore (services/MinimizeService.qml): Super+H, Super+Shift+H,
-        // the dock, the overview and Alt+Tab. `minimized` is counts and flags only.
-        function minimize(): bool { return MinimizeService.minimizeActive() }
-        function restore(): bool { return MinimizeService.restoreLast() }
-        function restoreAll(): int { return MinimizeService.restoreAll() }
-        function minimizeWindow(address: string): bool { return MinimizeService.minimize(address) }
-        function restoreWindow(address: string): bool { return MinimizeService.restore(address, true, 0) }
-        function minimized(): string { return MinimizeService.describe() }
     }
 
     // The drop-down terminal (Super+^): started the first time, shown or put
@@ -1164,7 +1085,6 @@ ShellRoot {
     LazyLoader { source: PanelService.demanded.eventEditor === true ? "shell/dashboard/EventEditor.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.wifiPassword === true ? "shell/network/WifiDialog.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.pairing === true ? "shell/bluetooth/PairingDialog.qml" : ""; active: source.length > 0 }
-    LazyLoader { source: PanelService.demanded.driveUnlock === true ? "shell/drives/UnlockDialog.qml" : ""; active: source.length > 0 }
     Osd { id: osd }
     // While the keys go to a window (the keyboard passthrough): the chip that
     // says so. No surface the rest of the time; its file is read the first

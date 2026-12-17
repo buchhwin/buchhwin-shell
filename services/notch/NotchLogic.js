@@ -200,15 +200,9 @@ function hoverOpens(mode) {
 }
 
 // Whether the hover's delay may open the overview now: the pointer still on
-// the notch, no panel up - and no notification or level
-// on display (`holding`, Notch.qml's holdsHover). Either widens the notch, and
-// a pointer resting near the top found the notch grown under it: the overview
-// opened, took the display away from the notch, and the notification jumped
-// out into a popup of its own over the overview. The pointer that was there
-// first did not ask for the overview; it opens once the display has ended, if
-// the pointer is still there. Unit tested.
-function hoverMayOpen(hovered, panelsOpen, holding) {
-    return hovered === true && panelsOpen !== true && holding !== true
+// the notch and no panel up. Unit tested.
+function hoverMayOpen(hovered, panelsOpen) {
+    return hovered === true && panelsOpen !== true
 }
 
 // What a click on the *collapsed* notch does: the overview, or the

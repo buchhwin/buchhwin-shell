@@ -8,9 +8,8 @@ import "lock/LockLogic.js" as LockLogic
 // in a process of its own (lock.qml) and writes `locked` into
 // session-action.sh's directory once the session is locked, removing it on
 // unlock; this watches that file (inotify, no poll) and says `locked`. What
-// nobody can see under the lock waits on it: the popups and the notch's
-// announcements, the OSD, ticks that only move something on screen
-// (NotificationService, NotchTrackChange, Osd, MprisService,
+// nobody can see under the lock waits on it: the popups, the OSD, ticks that
+// only move something on screen (NotificationService, Osd, MprisService,
 // SystemStatsService), and what must not happen behind the lock waits for its
 // end (IdleService's screen off when locked). The lock screen's own process never watches: it is the lock.
 Singleton {

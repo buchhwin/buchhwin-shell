@@ -29,20 +29,19 @@ ColumnLayout {
         title: "Search results"
         hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
 
-        keywords: "lists open windows switch workspace vs code visual studio vscode codium folders git recent files conversions conversion convert units currency exchange rates european central bank qalc fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse"
+        keywords: "lists open windows switch workspace recent files folders conversions conversion convert units currency exchange rates european central bank qalc fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse"
         lazyBody: ColumnLayout {
             // One row of chips (round 23: five switch rows), each its own
             // key. Exchange rates only go with conversions.
             SettingRow {
                 Layout.fillWidth: true
                 label: "Lists"
-                hint: "Open windows: Enter switches to one, on whichever workspace it is. VS Code folders: the ones it opened last and those under ~/git. Recent files: what your applications opened lately; Ctrl+Enter opens the folder of either. Conversions: 10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone. Exchange rates: once a day, before a currency conversion, the European Central Bank's, over the network."
+                hint: "Open windows: Enter switches to one, on whichever workspace it is. Recent files: what your applications opened lately; Ctrl+Enter opens the folder. Conversions: 10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone. Exchange rates: once a day, before a currency conversion, the European Central Bank's, over the network."
                 Flow {
                     Layout.fillWidth: true
                     spacing: Metrics.spaceSm
                     Repeater {
                         model: [{ key: "launcher.windows", label: "Open windows" },
-                                { key: "launcher.codeFolders", label: "VS Code folders" },
                                 { key: "launcher.recentFiles", label: "Recent files" },
                                 { key: "launcher.conversions", label: "Conversions" },
                                 { key: "launcher.exchangeRates", label: "Exchange rates" }]

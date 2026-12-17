@@ -52,43 +52,6 @@ function picture(notification, iconPath) {
     return iconSource(it.appIcon, iconPath)
 }
 
-// What the notch shows for its popup: the same picture the card uses, by the
-// same route - the image the notification brought, else its app icon
-// (resolved by `iconPath`, which is Quickshell's lookup), else a bell, or the
-// card's warning sign for a critical one. Takes the notification itself, so
-// the caller reads its fields at one moment rather than through a binding
-// that may not have caught up. `critical` comes from the caller, which knows
-// the urgency enum; the notch draws such a one in the warning ink. Unit
-// tested.
-//
-// `concealed` while the screen is shared (NotificationService.concealed): a
-// popup that gets through then says what it is and from whom, never what it
-// says, and draws the app's icon rather than the sender's picture.
-function notchContent(notification, iconPath, critical, concealed) {
-    const it = notification || {}
-    const hidden = concealed === true
-    const shown = hidden ? iconSource(it.appIcon, iconPath) : picture(it, iconPath)
-    const urgent = critical === true
-    return {
-        kind: "notification",
-        icon: shown ? "" : urgent ? "\u{f0026}" : "󰂚", // Icons.warning
-        iconSource: shown,
-        title: it.summary || it.appName || "Notification",
-        subtitle: hidden ? "" : it.body || "",
-        critical: urgent
-    }
-}
-
-// The popup the notch shows: the newest, which `withPopup` puts last. It read
-// the first entry - the oldest - so a second notification waited behind the
-// first and had what was left of its own time once that one had gone, and
-// behind a critical one (no timer) every later one ran out unseen. Unit
-// tested.
-function notchPick(popups) {
-    const list = popups || []
-    return list.length ? list[list.length - 1] : null
-}
-
 // Whether a notification matches a query: app name, summary or body, and a
 // browser's site by its web app's name or its host ("teams" finds Teams'
 // messages, which Brave sent). Unit tested.

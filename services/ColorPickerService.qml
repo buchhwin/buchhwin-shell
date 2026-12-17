@@ -18,7 +18,7 @@ import "color/ColorLogic.js" as Logic
 // The history is a comma-string in settings.json, because SettingsService
 // cannot store a list at all - `sanitizedNode` rebuilds every object with
 // `Object.keys` and turns an array into {"0": ...} on the next write of any
-// setting. The same reason `autostart.apps` is one.
+// setting.
 Singleton {
     id: root
 

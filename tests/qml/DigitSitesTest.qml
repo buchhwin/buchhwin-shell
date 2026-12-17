@@ -44,11 +44,6 @@ ShellRoot {
             DigitText { id: dash; text: "–" }
             DigitText { id: range; text: "H 21° L 12°" }
             DigitText { id: timer; text: "1:05:09" }
-            // The notch's display: a level's value is its figure, a message
-            // (published without a level) is words with their width cap.
-            NotchDisplayContent { id: osdLevel; content: ({ kind: "osd", icon: "x", level: 0.4, value: "40%" }) }
-            NotchDisplayContent { id: osdMuted; content: ({ kind: "osd", icon: "x", level: 0.4, muted: true, value: "Muted" }) }
-            NotchDisplayContent { id: osdMessage; content: ({ kind: "osd", icon: "x", level: undefined, value: "All microphones muted" }) }
         }
     }
 
@@ -123,11 +118,6 @@ ShellRoot {
         T.eq([mutedWord.dots, acPower.dots, lightStep.dots, namedSpace.dots, dash.dots], [false, false, false, false, false],
              "a word is the font: Muted, AC power, the keyboard light's step, a workspace's name, the unknown place's dash")
         T.eq([range.dots, timer.dots], [false, true], "letters keep a reading in the font (H/L); a timer is dots")
-        T.eq([osdLevel.figure, osdMuted.figure, osdMessage.figure], [true, true, false],
-             "the notch's figure is a level's value; a message is words")
-        const mutedFigure = walk(osdMuted, item => item.hasOwnProperty("matrixText") && item.visible, [])
-        T.eq(mutedFigure.length === 1 ? mutedFigure[0].dots : null, false, "and a muted level's word stays the font")
-        T.eq(matrices(osdMessage).length, 0, "a message in the notch is never dots")
         const tight = matrices(spaced)
         T.eq(tight.length === 1 ? tight[0].matrixText : "", "18:52", "a spaced colon is drawn tight in dots")
         const notchDots = shownDigits(onNotch)

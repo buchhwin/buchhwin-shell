@@ -58,8 +58,6 @@ ShellRoot {
         }
         // The enrollment's check mark, with the colours it brings itself.
         FingerprintGlyph { id: fingerprint; mode: "done" }
-        // A critical notification as the notch shows it.
-        NotchDisplayContent { id: criticalNote; content: ({ kind: "notification", icon: "x", critical: true, title: "Battery low" }) }
     }
     // The items under `item` that `pred` holds for.
     function find(item, pred, out) {
@@ -147,17 +145,6 @@ ShellRoot {
             notchBattery.low = false
             panelBattery.low = false
         }
-
-        // A critical notification in the notch: the glyph in the warning ink,
-        // its title (small text) at 4.5:1 on the black.
-        for (const theme of ["dark", "light"])
-            for (const panel of ["auto", "#000000", "#ffffff"]) {
-                look(theme, panel, "#4f8ff7")
-                const glyph = find(criticalNote, item => item instanceof ShellIcon, [])[0]
-                const title = find(criticalNote, item => item.text === "Battery low", [])[0]
-                T.ok(glyph && Qt.colorEqual(glyph.color, Colors.warningOnDark) && title && contrast(title.color, root.black) >= 4.5,
-                     theme + " " + panel + ": a critical title in the notch reads, its glyph in the warning ink")
-            }
 
         look("dark", "auto", "#4f8ff7")
         T.finish("StatusColorsTest")

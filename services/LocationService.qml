@@ -22,7 +22,7 @@ Singleton {
     property bool busy: false
     property string error: ""
 
-    // By IP: on request (Settings > Weather, the welcome tour's "Find my
+    // By IP: on request (Settings > Weather, the weather card's "Find my
     // place"), and by itself while no place is set - never over one the user
     // chose, and never in a nested test session, which must not reach the
     // network for this. ipinfo.io sees the address it is asked from.

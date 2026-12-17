@@ -197,7 +197,7 @@ git -C "$dev" commit --quiet -am "chore: session files"
 out=$(deploy --no-test)
 grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of session/ restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
-echo "# x" >> "$dev/scripts/drives.py"
+echo "# x" >> "$dev/scripts/bluetooth-agent.py"
 git -C "$dev" commit --quiet -am "fix: a helper"
 : > "$work/calls.log"
 deploy --no-test >/dev/null
@@ -306,11 +306,11 @@ grep -q '^quickshell ' "$work/calls.log" && fail "reload-shell.sh without a sess
 
 # The deploy's nested sandbox starts empty (BUCHHWIN_NESTED_FRESH, which
 # deploy.sh passes to the suite): settings.json and layout.json of the last
-# run are gone, a seeded settings.json keeps the welcome tour out, and
+# run are gone, a seeded settings.json keeps it from being a first start, and
 # without the flag the sandbox is kept (pitfall 92).
 # Driven against the stand-in compositor above - nothing nested starts.
 nested() { env BUCHHWIN_NESTED_DIR="$work/nested" WAYLAND_DISPLAY=wayland-parent-stub "$@"; }
-seeded='{ "configVersion": 1, "onboarding": { "completed": true } }'
+seeded='{ "configVersion": 1 }'
 lines=$(nested BUCHHWIN_NESTED_FRESH=1 "$dev/scripts/nested-session.sh" start) || fail "the stand-in nested session did not start"
 [[ $(cat "$work/nested/config/buchhwin-shell/settings.json" 2>/dev/null) == "$seeded" ]] || fail "a first fresh start is not seeded"
 # What it prints is what the testing recipe exports, so all of a nested

@@ -12,7 +12,7 @@
 // calendars, the colours picked, the folders used, the screens, the keys and
 // the hardware's own answers - and the paths on disk, since a file name says
 // something about whose machine it is.
-var PRIVATE_SETTINGS = ["configVersion", "onboarding",
+var PRIVATE_SETTINGS = ["configVersion",
                         "weather.locationName", "weather.lat", "weather.lon",
                         "calendar.hiddenCalendars", "calendar.newEventCalendar",
                         "colorPicker.history", "wallpaper.recentFolders",
@@ -22,8 +22,8 @@ var PRIVATE_SETTINGS = ["configVersion", "onboarding",
                         "input.disableWhileTyping",
                         "desktop.settingsWidth", "desktop.settingsHeight",
                         "power", "lock.fingerprint", "lock.securityKey",
-                        "clipboard", "autostart", "updates", "drives", "terminal.alacrittyDaemon",
-                        "notifications.keepHistory", "desktop.worldClocks",
+                        "clipboard", "updates", "terminal.alacrittyDaemon",
+                        "notifications.keepHistory",
                         "wallpaper.path", "wallpaper.folder"]
 
 // Whether `settings get` keeps a path to itself: one of those settings, a
@@ -82,7 +82,7 @@ function originArgs(x, y, width, height) {
 // The control center's detail pages (ControlCenter.qml `detailPage`), and ""
 // for its overview. Any other name opened the overview with a Back button and
 // no grip, and said nothing.
-var CONTROL_CENTER_PAGES = ["network", "bluetooth", "audio", "dnd", "power", "drives", "tray"]
+var CONTROL_CENTER_PAGES = ["network", "bluetooth", "audio", "dnd", "power", "tray"]
 function controlCenterPage(page) {
     const text = String(page === undefined || page === null ? "" : page)
     return text === "" || CONTROL_CENTER_PAGES.indexOf(text) >= 0

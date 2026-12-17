@@ -4,8 +4,8 @@ import "Harness.js" as T
 import "../../shell/osd/OsdLogic.js" as O
 
 // When the on-screen display keeps quiet (shell/osd/OsdLogic.js): per kind
-// for the panel that is open, a settling time after the default device
-// changes, and the notch's display slot written only while it holds the OSD.
+// for the panel that is open, and a settling time after the default device
+// changes.
 ShellRoot {
     Component.onCompleted: {
         // ---- a panel that shows the same control ----------------------------
@@ -41,11 +41,6 @@ ShellRoot {
         T.eq(O.sideMargin({ x: 8, y: 0, width: 300, height: 34 }, 1920, 16), 8, "a notch closer to the edge than the margin")
         T.eq(O.sideMargin({ x: -4, y: 0, width: 40, height: 30 }, 1920, 16), 0, "never less than 0")
 
-        // ---- the notch's slot ------------------------------------------------
-        T.eq(O.publishes(true, false), true, "into the notch")
-        T.eq(O.publishes(true, true), true, "and while it is there, every change")
-        T.eq(O.publishes(false, true), true, "once more to leave it")
-        T.eq(O.publishes(false, false), false, "and nothing while it is not there")
         T.finish("OsdTest")
     }
 }

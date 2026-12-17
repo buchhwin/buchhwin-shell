@@ -7,7 +7,7 @@ import "../../services/launcher/ResultsLogic.js" as Results
 
 // Super+D launcher with apps, commands (>), files (/), settings (@), a
 // calculator and conversions (=), and "$ command" to run one; typed without
-// a prefix it also finds open windows, VS Code's folders and recent files.
+// a prefix it also finds open windows and recent files.
 // Keyboard: arrows, PageUp/PageDown, Home/End, Tab switches mode,
 // Ctrl+Up/Down switches category, Enter runs, Ctrl+Enter alternate action
 // (a command in a terminal, a file's folder, a conversion's number alone),
@@ -62,8 +62,8 @@ ShellPanel {
         }
     }
     onResultsChanged: selectedIndex = Math.min(selectedIndex, Math.max(0, results.length - 1))
-    // What the open's queries read (recent files, VS Code's folders,
-    // conversions) is not kept while the launcher is shut.
+    // What the open's queries read (recent files, conversions) is not kept
+    // while the launcher is shut.
     onShownChanged: if (!shown) LauncherService.launcherClosed()
 
     function run(alternate) {

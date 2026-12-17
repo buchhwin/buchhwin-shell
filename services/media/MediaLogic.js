@@ -189,30 +189,3 @@ function coverCommand(coverDir, file, url, sweep) {
         + ' || { rm -f -- "$2.part"; exit 1; }; }',
         "sh", coverDir, file, url]
 }
-
-// ---- the track change in the notch -----------------------------------------
-// A new title is announced at once - only a short wait gathers its artist and
-// cover (Metrics.notchTrackGather) - and not for a browser.
-// A browser's player: YouTube and the like, a new video for every click and a
-// preview for every hover. The notch announces no track of theirs (round 24,
-// the user: only music players); the media card, the player and the keys
-// still show and control everything. Told by the bus name (Chrome and
-// Chromium's org.mpris.MediaPlayer2.chromium.instanceN, Plasma's browser
-// integration), the identity ("Google Chrome") or the desktop entry, letters
-// and digits only.
-var BROWSERS = ["chromium", "chrome", "brave", "firefox", "librewolf", "vivaldi", "opera", "msedge",
-                "microsoftedge", "epiphany", "plasmabrowserintegration"]
-
-function browserPlayer(player) {
-    if (!player) return false
-    const bus = String(player.dbusName || "").replace(/^org\.mpris\.MediaPlayer2\./, "").replace(/\.instance.*$/, "")
-    const names = [bus, player.identity, player.desktopEntry].map(normalize).filter(name => name.length)
-    return names.some(name => BROWSERS.some(browser => name.indexOf(browser) >= 0))
-}
-
-// Whether the held title is announced: something is playing and has a name.
-// A title that changed while the player was paused (the next video queued, a
-// preview that ended) is not news; pause and resume themselves never were.
-function announceTrack(playing, title) {
-    return playing === true && typeof title === "string" && title.length > 0
-}

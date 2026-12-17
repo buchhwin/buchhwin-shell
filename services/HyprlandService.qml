@@ -564,6 +564,23 @@ Singleton {
         HyprCompat.dispatch(HyprCompat.commands.workspace(id))
     }
 
+    // ---- a window's toplevel and its capture --------------------------------
+    // The toplevel at a Hyprland address (with or without 0x), null for none.
+    function toplevelFor(address) {
+        const key = Overview.normalizeAddress(address)
+        return key.length ? Hyprland.toplevels.values.find(item => Overview.normalizeAddress(item.address) === key) || null : null
+    }
+    // The Wayland window to capture for a Hyprland window, only while the
+    // two agree on the title: a handle that names another title is not this
+    // window's, and a card without a picture beats one with somebody else's.
+    function captureFor(address) {
+        const toplevel = toplevelFor(address)
+        const wayland = toplevel ? toplevel.wayland : null
+        if (!wayland) return null
+        const hypr = String(toplevel.title || "")
+        return !hypr.length || String(wayland.title || "") === hypr ? wayland : null
+    }
+
     // ---- Window tools --------------------------------------------------------
     //
     // Each asks `hyprctl -j clients` once when it is used - a window's

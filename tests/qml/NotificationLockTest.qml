@@ -43,7 +43,7 @@ ShellRoot {
         NotificationService.setDnd("off")
         NotificationService.arrived(plain, "default")
         const notice = NotificationService.postNotice({ summary: "a notice" })
-        T.eq([NotificationService.popups.length, NotificationService.notchPopup === notice], [2, true],
+        T.eq([NotificationService.popups.length, NotificationService.popups[1] === notice], [2, true],
              "unlocked: a notification and a notice pop up")
         NotificationService.arrived(urgentOne, "default")
         T.eq(NotificationService.popups.length, 3, "and an urgent one beside them")
@@ -52,7 +52,6 @@ ShellRoot {
         T.eq(NotificationService.sessionLocked, true, "the lock reaches the service")
         T.eq(NotificationService.popups, [urgentOne], "the lock takes the popups up, the urgent one excepted")
         T.eq(notice.retired, true, "the notice it took is retired")
-        T.eq(NotificationService.notchPopup, null, "and the notch shows none while locked")
 
         NotificationService.arrived(second, "default")
         NotificationService.markUnseen(second, "default")
@@ -61,11 +60,9 @@ ShellRoot {
         T.eq(NotificationService.postNotice({ summary: "behind the lock" }), null, "nor does a notice of the shell's own")
         const urgentNotice = NotificationService.postNotice({ summary: "Timer done", urgent: true, force: true })
         T.ok(urgentNotice !== null, "an urgent notice is queued, to wait for the unlock")
-        T.eq(NotificationService.notchPopup, null, "unseen until then")
 
         LockStateService.locked = false
         T.eq(NotificationService.popups, [urgentOne, urgentNotice], "after the unlock: the urgent ones and nothing stale")
-        T.eq(NotificationService.notchPopup, urgentNotice, "the notch shows the newest again")
         NotificationService.arrived(second, "default")
         T.eq(NotificationService.popups.length, 3, "and the next notification pops up as before")
 

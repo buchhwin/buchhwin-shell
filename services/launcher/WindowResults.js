@@ -55,12 +55,9 @@ function matches(windows, query, score, appName, limit) {
         .map(entry => entry.window)
 }
 
-// The row's second line: what Enter does, the app and where the window is -
-// or that it is minimized, which the switcher's label says for a window
-// parked on its own special workspace.
+// The row's second line: what Enter does, the app and where the window is.
 function subtitle(window, appName) {
     const name = appName(window.appId)
-    const place = window.workspace === "Minimized" ? " · minimized"
-        : window.workspace.length ? " · Workspace " + window.workspace : ""
+    const place = window.workspace.length ? " · Workspace " + window.workspace : ""
     return "Switch to window" + (name.length ? " · " + name : "") + place
 }

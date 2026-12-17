@@ -12,8 +12,6 @@ import "../../services/dock/DockLogic.js" as Logic
 //
 // The icon fills Metrics.dockIconFill of its slot: an app icon drawn edge to
 // edge (Alacritty's is a full square) stood on the dock's rounded border.
-//
-// A minimized window's dot is hollow.
 Item {
     id: root
 
@@ -124,8 +122,7 @@ Item {
         controlRadius: Metrics.radiusInner
     }
 
-    // The windows: a dot each, up to three, a minimized one's hollow; the
-    // active app's is a short bar in the accent. A starting app gets one faint
+    // The windows: a dot each, up to three; the active app's is a short bar in the accent. A starting app gets one faint
     // dot. On the edge side (DockLogic.dotStates).
     readonly property var dotStates: Logic.dotStates(app, running, active, launching, Metrics.dockMaxDots)
     Row {
@@ -140,14 +137,10 @@ Item {
             model: root.dotStates
             Rectangle {
                 required property string modelData
-                readonly property bool hollow: modelData === "minimized"
-                readonly property color ink: root.app.urgent ? Colors.warning : modelData === "active" ? Colors.accentFill : Colors.mutedText
                 width: modelData === "active" ? Metrics.dockDotActive : Metrics.dockDot
                 height: Metrics.dockDot
                 radius: height / 2
-                color: hollow ? "transparent" : ink
-                border.width: hollow ? Metrics.borderWidth : 0
-                border.color: ink
+                color: root.app.urgent ? Colors.warning : modelData === "active" ? Colors.accentFill : Colors.mutedText
                 opacity: modelData === "launching" ? Effects.disabledOpacity : 1
             }
         }

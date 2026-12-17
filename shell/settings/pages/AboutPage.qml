@@ -45,21 +45,6 @@ ColumnLayout {
             ShellText { Layout.fillWidth: true; text: root.version; muted: true; wrapMode: Text.Wrap }
         }
 
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Show the tour again"
-            hint: "The six keys this desktop is built on"
-            // The chevron after the word, where it reads as going on.
-            ShellButton {
-                trailingIcon: Icons.forward
-                text: "Start"
-                variant: "surface"
-                compact: true
-                onClicked: PanelService.open("welcome")
-            }
-        }
-
         Repeater {
             model: [
                 { key: "os", label: "System" }, { key: "hyprland", label: "Hyprland" }, { key: "quickshell", label: "Quickshell" },

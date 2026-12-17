@@ -184,9 +184,8 @@ note() { printf '%s start-shell: %s\n' "$(date -Is)" "$1" >>"$log_file"; }
 # Quickshell's `Process` children are ordinary child processes, and a shell
 # that dies on a signal - a crash, or the abort on losing the compositor at
 # logout - runs no destructor that would end them. `nmcli monitor`, `udevadm
-# monitor`, the lid inhibitor, cliphist's two wl-paste watchers, the drive
-# watchers (udisksctl monitor, gio mount -o) and the bluetooth agent then live
-# on under PID 1: three of them from the
+# monitor`, the lid inhibitor, cliphist's two wl-paste watchers and the
+# bluetooth agent then live on under PID 1: three of them from the
 # previous login were still running on 2026-10-13, and a shell restarted after
 # a crash starts a second set beside them (two wl-paste watchers storing into
 # the same database). So they are ended before a replacement starts, and once
@@ -213,9 +212,6 @@ if [[ $real_dir != "$config_dir" ]]; then
   config_pattern="($config_pattern|$(escape_ere "$real_dir"))"
 fi
 helper_patterns=(
-  "^(\\S+ )?${config_pattern}/scripts/drives\\.py monitor\$"
-  '^(\S*/)?udisksctl monitor$'
-  '^(\S*/)?gio mount -o$'
   "^(\\S+ )?${config_pattern}/scripts/bluetooth-agent\\.py\$"
   '^(\S*/)?wl-paste --type (text|image) --watch cliphist -db-path \S*/buchhwin-shell/cliphist\.db -max-items [0-9]+ store$'
   '^(\S*/)?nmcli monitor$'

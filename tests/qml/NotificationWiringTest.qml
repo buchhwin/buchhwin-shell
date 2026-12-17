@@ -31,13 +31,12 @@ ShellRoot {
         const anna = { id: 1, appName: "Signal", summary: "Anna" }
         const bob = { id: 2, appName: "Signal", summary: "Bob" }
 
-        // The notch takes the newest of the queue.
+        // A popup put away leaves the queue.
         NotificationService.popups = [anna, bob]
-        T.ok(NotificationService.notchPopup === bob, "the notch shows the newest popup")
         NotificationService.hidePopup(bob)
-        T.ok(NotificationService.notchPopup === anna, "and the one before it once that has gone")
+        T.eq(NotificationService.popups, [anna], "a popup put away leaves the queue")
         NotificationService.hidePopup(anna)
-        T.eq(NotificationService.notchPopup, null, "and nothing with no popup")
+        T.eq(NotificationService.popups, [], "and the queue is empty without one")
 
         // Replaced in place by its sender: back in the queue, once.
         NotificationService.setDnd("off")

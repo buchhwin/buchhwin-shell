@@ -40,14 +40,14 @@ ShellRoot {
              ["dnd"], "a pill without a tile is dropped")
 
         // Reading never touches what it was given.
-        const drives = { quick: [{ id: "d", items: [{ type: "drives", w: 1, h: 1 }] }] }
-        L.sanitizeQuick(drives)
-        T.eq(drives.quick[0].items[0].w, 1, "the original list is never changed")
+        const stored = { quick: [{ id: "d", items: [{ type: "shortcuts", w: 1, h: 1 }] }] }
+        L.sanitizeQuick(stored)
+        T.eq(stored.quick[0].items[0].w, 1, "the original list is never changed")
 
         // ---- the catalogue ---------------------------------------------------
         T.eq(Q.label("wifi"), "Wi-Fi", "a tile has a name")
         T.eq(Q.label("nonsense"), "nonsense", "an unknown type is its own name")
-        T.eq(Q.isKnown("drives"), true, "the drives tile is known")
+        T.eq(Q.isKnown("shortcuts"), true, "the shortcuts tile is known")
         T.eq(Q.isKnown("nonsense"), false, "and nonsense is not")
         T.eq([Q.size("brightness"), Q.size("wifi")], [{ w: 2, h: 2 }, { w: 1, h: 2 }],
              "where a tile starts in the grid: the whole row or half of it")
@@ -59,9 +59,9 @@ ShellRoot {
         T.eq([first.w, first.h], [1, 2], "a default tile is stored with its size")
         T.eq(L.quickItems(L.sanitizeQuick({ quick: [{ id: "w", items: [{ type: "wifi", w: 99, h: 99 }] }] }))[0].h, 6,
              "a stored size is never past the grid")
-        // The catalogue's floor holds for the file: a drives tile written one
-        // column wide loads at its two.
-        const flat = L.quickItems(L.sanitizeQuick({ quick: [{ id: "d", items: [{ type: "drives", w: 1, h: 1 }] },
+        // The catalogue's floor holds for the file: a shortcuts tile written
+        // one column wide loads at its two.
+        const flat = L.quickItems(L.sanitizeQuick({ quick: [{ id: "d", items: [{ type: "shortcuts", w: 1, h: 1 }] },
                                                              { id: "m", items: [{ type: "media", w: 1, h: 1 }] }] }))
         T.eq(flat.map(item => [item.w, item.h]), [[2, 1], [1, 2]], "a file below the floor is raised to it on load")
 
@@ -84,10 +84,9 @@ ShellRoot {
         T.eq(Q.audioParts("large", 3), { tabs: true, device: true }, "large: the same")
 
         // ---- the header's way to Settings and Escape --------------------------
-        T.eq(["network", "bluetooth", "audio", "power", "dnd", "drives", "tray"].map(Q.settingsPage),
-             ["network", "bluetooth", "audio", "power", "notifications", "desktop", "installed"],
-             "each detail page has the Settings page that belongs to it")
-        T.eq(["drives", "tray", "network"].map(Q.settingsSection), ["Drives", "Apps at login", ""], "and the section there, where it is not the page's top")
+        T.eq(["network", "bluetooth", "audio", "power", "dnd", "tray"].map(Q.settingsPage),
+             ["network", "bluetooth", "audio", "power", "notifications", ""],
+             "each detail page has the Settings page that belongs to it; the tray has none")
         T.eq(Q.settingsPage(""), "", "the overview leaves Settings where it was")
         T.eq(Q.settingsPage("constructor"), "", "an unknown page too, inherited names included")
         T.eq(Q.pageAfterEscape("network"), "", "Escape on a detail page goes back to the overview")

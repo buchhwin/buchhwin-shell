@@ -27,18 +27,17 @@ var REMOVED = [
                "login", "display.colorFilter", "display.colorFilterOn",
                // Round 26, stage D: rows out, one way for good - blur behind
                // windows on, direct scanout on, the X11 scale automatic, the
-               // session's own services always started, the event hint 15
-               // minutes before, no toasts, a clipboard kept as it was, no
-               // drive opened on its own, the dock without magnification,
+               // event hint 15 minutes before, no toasts, a clipboard kept as
+               // it was, the dock without magnification,
                // badges or the wheel's volume and its start-menu button,
                // flat pointer acceleration, natural swipes, the
                // built-in search engines alone, captive portals always
                // announced, Citrix's full screen always let through, the
                // weather finding its place, the status colours, no automatic
                // shell update, the wallpaper strip, in order, over the folder.
-               "appearance.blurWindowsBehind", "display.directScanout", "display.x11Scale", "autostart.system",
+               "appearance.blurWindowsBehind", "display.directScanout", "display.x11Scale",
                "calendar.hintMinutes", "toasts", "clipboard.forgetAtLogout", "clipboard.maxAgeHours",
-               "drives.autoOpen", "dock.magnification", "dock.badges", "dock.wheelVolume", "dock.startOpens",
+               "dock.magnification", "dock.badges", "dock.wheelVolume", "dock.startOpens",
                "input.accelProfile", "gestures.naturalSwipe", "launcher.searchUrl", "network",
                "notifications.fullscreenExceptions", "weather.autoLocate", "appearance.statusColors",
                "updates.shellAuto", "wallpaper.pickerStyle", "wallpaper.order", "wallpaper.slideshowSource",
@@ -52,7 +51,11 @@ var REMOVED = [
                // the dock along the whole edge and flush on it, the click
                // that minimizes, the notch leaving out what it showed, and
                // the launcher's pins (the start menu's grid).
-               "dock.span", "dock.margin", "dock.activeClick", "notch.dockDuplicates", "launcher.pinned"]
+               "dock.span", "dock.margin", "dock.activeClick", "notch.dockDuplicates", "launcher.pinned",
+               // Cut later: the welcome tour, the world clock card, VS Code's
+               // folders in the launcher, the shell's own autostart list and
+               // the removable drives with the low disk space warning.
+               "onboarding", "desktop.worldClocks", "launcher.codeFolders", "autostart", "drives"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

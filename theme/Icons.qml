@@ -67,9 +67,7 @@ Singleton {
 
     // Things. A window that stands for any window (no preview yet, none
     // open, the per-window transparency row): the switcher and the overview
-    // drew two different ones and Settings > Appearance a third. The
-    // active-window widget's glyph is data (the window that is open) and
-    // stays with the registry.
+    // drew two different ones and Settings > Appearance a third.
     readonly property string window: "󰖲"
     // The launcher's own: its "All" category.
     readonly property string apps: "󰀻"
@@ -84,12 +82,6 @@ Singleton {
     // Pinning an app to the dock and the launcher.
     readonly property string pin: "󰐃"
     readonly property string unpin: "󰐄"
-    // A window put away and brought back up (the dock's menu): Material's
-    // window with its bar, and the arrow up out of the tray. Material's own
-    // "restore", the two squares, is `window` above, and its framed window
-    // is the active-window widget's.
-    readonly property string minimize: "\u{f05b0}"
-    readonly property string restore: "\u{f011d}"
     // A window kept above the others (Super+Ctrl+T, the dock's menu). Not the
     // pin: that one is the dock's own pin and unpin, in the same menu.
     readonly property string keepOnTop: "\u{f003e}"
@@ -113,8 +105,6 @@ Singleton {
     readonly property string untilMorning: "\u{f059c}"
     // Focus mode: a viewfinder's centre, nothing else around it.
     readonly property string focus: "\u{f02f1}"
-    // What starts with the session.
-    readonly property string autostart: "\u{f14de}"
 
     // Leaving the session, and what is locked: the power menu, the lock
     // screen's buttons and the launcher's commands drew these five each on

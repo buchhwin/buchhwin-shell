@@ -271,8 +271,7 @@ ColumnLayout {
         }
     }
 
-    // Two sections that were only a hint (Minimize, Keyboard) went in round
-    // 23: Super+H / Super+Shift+H and Super+Shift+D are on the shortcut sheet.
+    // Super+Shift+D, the dock's keyboard, is on the shortcut sheet.
     SettingsSection {
         Layout.fillWidth: true
         title: "Transparency"

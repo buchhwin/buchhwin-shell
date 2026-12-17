@@ -1,6 +1,5 @@
 .pragma library
 .import "../display/DisplayLogic.js" as Display
-.import "../dock/MinimizeLogic.js" as Minimize
 
 // Window actions the compositor has the pieces for and the shell puts
 // together: keep a window on top, the drop-down terminal, and a Citrix
@@ -54,15 +53,10 @@ function floatPlan(client, screens) {
 }
 
 // The window an action without an address means: the one with the keyboard
-// (`focusHistoryID` 0), of the clients a person can see. Not one just
-// minimized: Hyprland can leave focusHistoryID 0 on the last window of a
-// workspace after it went to its minimized workspace (testing.md pitfall
-// 118's shape), and floated and pinned from there it would leave that
-// workspace without being restored.
+// (`focusHistoryID` 0), of the clients a person can see.
 function activeClient(clients) {
     const list = (Array.isArray(clients) ? clients : [])
-        .filter(client => client && client.mapped !== false && client.hidden !== true
-                && !(client.workspace && Minimize.isParked(client.workspace.name)))
+        .filter(client => client && client.mapped !== false && client.hidden !== true)
     return list.find(client => Number(client.focusHistoryID) === 0) || null
 }
 

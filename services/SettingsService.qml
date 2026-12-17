@@ -80,11 +80,7 @@ Singleton {
             // Settings' own size as the window was last closed (Hyprland sizes
             // it); 0 is the designed size (Metrics.settingsWidth/Height).
             "settingsWidth": 1349,
-            "settingsHeight": 970,
-            // The dashboard's world clock (shell/dashboard/WorldClockCard.qml):
-            // its places as tz names, one comma-string ("Europe/London,
-            // Asia/Tokyo") because the file cannot hold a list.
-            "worldClocks": ""
+            "settingsHeight": 970
         },
         // The notch (shell/notch): exclusive zone, fullscreen and hover.
         "notch": {
@@ -165,7 +161,7 @@ Singleton {
             // Empty: "Desktop" in the pictures directory of user-dirs.dirs
             // (~/Bilder/Desktop on a German system). Chosen in the picker or
             // in Settings > Wallpaper; the last few are kept in recentFolders,
-            // a comma string like autostart.apps.
+            // a comma string like colorPicker.history.
             "folder": "",
             "recentFolders": "",
             "slideshow": false,
@@ -195,10 +191,6 @@ Singleton {
         "timer": {
             "sound": true
         },
-        // The short tour on the first start; closing it at any point sets this.
-        "onboarding": {
-            "completed": false
-        },
         // X11 applications and how they are scaled: whether they draw in real
         // pixels, and at what scale X11 is then told it runs - 0 follows the
         // largest screen, anything else is the scale itself (1.25 to 2).
@@ -217,12 +209,10 @@ Singleton {
             "fileSearch": true,
             "searchEngine": "duckduckgo",
             // What a typed search lists besides apps and commands
-            // (LauncherService): open windows to switch to, the folders VS
-            // Code opened last and those under ~/git, recently used files
-            // (recently-used.xbel, read when a query asks and let go when
-            // the launcher closes) and conversions through qalc.
+            // (LauncherService): open windows to switch to, recently used
+            // files (recently-used.xbel, read when a query asks and let go
+            // when the launcher closes) and conversions through qalc.
             "windows": true,
-            "codeFolders": true,
             "recentFiles": true,
             "conversions": true,
             // Currency conversions use the rates qalc has; on, it fetches the
@@ -255,9 +245,6 @@ Singleton {
             // the pointer (shell/dock/DockPreview.qml).
             "previews": false
         },
-        "autostart": {
-            "apps": ""
-        },
         "lock": {
             "showStatus": false,
             "showPowerButtons": false,
@@ -276,19 +263,12 @@ Singleton {
         },
         // The colours picked off the screen, newest first. A comma-string,
         // because `sanitizedNode` turns a stored array into {"0": ...} on the
-        // next write of any setting - the same reason `autostart.apps` is one.
+        // next write of any setting.
         "colorPicker": {
             "history": ""
         },
         "clipboard": {
             "history": true
-        },
-        "drives": {
-            "notify": true,
-            // Settings > Desktop extras "Warn when the system disk is almost
-            // full": the root and /home every 15 minutes (DrivesService), one
-            // notice per filesystem while it stays low.
-            "lowSpace": true
         },
         // Low batteries of connected Bluetooth devices (BluetoothService,
         // DeviceBatteryLogic): a notice at 15 % and again at 5 %.

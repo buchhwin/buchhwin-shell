@@ -46,14 +46,6 @@ ShellRoot {
         T.eq(A.gridLayout([], 4, 430, 10, 40), { cells: [], height: 0, rows: 0 }, "an empty grid")
         T.eq(sized.rows, 3, "and the placement says how many rows it took")
 
-        // The rows a layout takes, in steps and with no pixel involved (the
-        // shipped dashboards are measured with it).
-        T.eq(A.gridRows([g("s", 3, 1), g("m", 1, 1), g("c", 1, 6), g("r", 3, 6)], 4), 7,
-             "a cell beside a row's rest packs up, the tall ones side by side")
-        T.eq(A.gridRows([g("s", 3, 1), g("m", 1, 1), g("p", 4, 1), g("c", 1, 6), g("r", 3, 6)], 4), 8,
-             "and a full row more is one row more")
-        T.eq(A.gridRows([], 4), 0, "no cells, no rows")
-
         // A placed cell carries the size it was really granted, which is what
         // a tile draws for.
         T.eq(sized.cells.map(c => [c.id, c.w, c.h]),

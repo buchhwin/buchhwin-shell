@@ -36,10 +36,7 @@ function step(selected, delta, count) {
 // `rows` is OverviewLogic.groups(). Each stop is { kind: "window" | "card" |
 // "new", key, row, card, workspace } with `window` (a window's entry) or
 // `entry` (the card's) and `closable` (whether Delete may close the card).
-// The minimized windows (`minimized`, OverviewLogic.minimizedWindows) come
-// last, in their own row under the cards, as stops of kind "minimized" with
-// their `window` - matched by a search as any window is.
-function stops(rows, query, minimized) {
+function stops(rows, query) {
     const typed = String(query || "").trim().length > 0
     const result = []
     const list = rows || []
@@ -58,10 +55,6 @@ function stops(rows, query, minimized) {
                           closable: Overview.closable(card, row) })
         })
     })
-    for (const window of Array.prototype.slice.call(minimized || []))
-        if (window && Overview.matches(window, query))
-            result.push({ kind: "minimized", key: "m:" + window.address, row: -1, card: -1, workspace: window.origin || 0,
-                          window: window })
     return result
 }
 
@@ -88,15 +81,14 @@ function indexOf(list, key, fallback) {
 // From a window they go by the card it is on. Where there is no row that way
 // (a single monitor, the first or the last row, or a search that leaves
 // windows only) they step like Left and Right, as they always did, so the
-// arrows never go dead - which is also how Down from the last row reaches the
-// minimized windows under the cards, and Up leaves them.
+// arrows never go dead.
 function vertical(list, selected, delta) {
     const all = list || []
     const current = clamp(selected, all.length)
     const here = all[current]
     const lines = []
     all.forEach((stop, index) => {
-        if (stop.kind === "window" || stop.kind === "minimized") return
+        if (stop.kind === "window") return
         let last = lines[lines.length - 1]
         if (!last || last.row !== stop.row) {
             last = { row: stop.row, cards: [] }

@@ -30,7 +30,7 @@ import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 // comma list like `dock.screens`; empty - the default - is every screen, and a
 // list that matches no screen here is every screen too, never none). A notch
 // left out of a screen is a window, a render thread and its buffers less;
-// that screen's panels and displays do what they do on a screen without one.
+// that screen's panels do what they do on a screen without one.
 Variants {
     model: {
         if (!LayoutService.loaded) return []
@@ -159,9 +159,8 @@ Variants {
         // the dock's rule and the dock's waits). The pointer resting on the
         // strip arms it (dockRevealDelay) and it slides in; a click on it opens
         // the overview; with the pointer gone from it and its overview it
-        // slides out again (dockHideDelay). A display - a level, a
-        // notification, a track -, a panel out of it and an expansion asked
-        // over IPC bring it in by themselves. Never through
+        // slides out again (dockHideDelay). A panel out of it and an
+        // expansion asked over IPC bring it in by themselves. Never through
         // remap(): a remap destroys the layer window and its GL context; only
         // the setting's own change of `reserve` does that, once.
         readonly property bool autoHide: NotchService.autoHide
@@ -170,7 +169,7 @@ Variants {
         readonly property bool pointerHolds: (stripHover.hovered || hover.hovered) && armed
         readonly property bool wantRevealed: Reveal.wantRevealed({
             enabled: true, fullscreen: !active, mode: autoHide ? "hidden" : "always", pointer: pointerHolds,
-            menuOpen: wantExpanded || expanded || displaying || madeWay || barred })
+            menuOpen: wantExpanded || expanded || madeWay || barred })
         onWantRevealedChanged: {
             if (wantRevealed) {
                 hideTimer.stop()
@@ -204,42 +203,6 @@ Variants {
         readonly property real hiddenShiftX: Animations.motionEnabled && side
             ? (edge === "left" ? -1 : 1) * (1 - revealProgress) * (bodyHeight.value + Metrics.spaceLg) : 0
 
-        // ---- the third shape: the notch *is* the display -------------------
-        // Volume, a notification or a track change, shown in the notch instead
-        // of in a surface below it. It is a strip the height of the notch, only
-        // wider - not a second overview, which is the thing it replaces.
-        //
-        // Only the screen the display was raised on takes it, and only while
-        // the overview is not open: the arbitration itself is NotchDisplay.
-        readonly property bool displaying: NotchService.displayKind.length > 0
-            && NotchService.displayScreen === screenName && !expanded
-            && NotchService.takesDisplay(NotchService.displayKind, screenName)
-        readonly property var displayContent: NotchService.display ? NotchService.display.content : null
-        // A notification in the notch opens up on a click (Tide-island's
-        // idea): the body wraps, the notch grows to fit it and the popup's
-        // timer waits until a second click closes it again.
-        property bool displayOpen: false
-        readonly property bool showingNotification: displaying && NotchService.displayKind === "notification"
-        onShowingNotificationChanged: if (!showingNotification) closeDisplay()
-        // A notification or a level on display holds the hover back
-        // (Logic.hoverMayOpen): either would jump out into a surface of its
-        // own the moment the overview took the notch. A track change does
-        // not - it has no surface to jump to, and a browser's tab title
-        // ("(47) …") changes it every few seconds. When the display ends the
-        // hover opens the overview, if the pointer stayed.
-        readonly property bool holdsHover: displaying
-            && (NotchService.displayKind === "notification" || NotchService.displayKind === "osd")
-        onHoldsHoverChanged: if (!holdsHover && hover.hovered && NotchService.expandOnHover && !hoverExpanded) openTimer.restart()
-        onDisplayContentChanged: if (displayOpen) closeDisplay()
-        function closeDisplay() {
-            displayOpen = false
-            NotificationService.heldPopup = null
-        }
-        function toggleDisplay() {
-            if (displayOpen) { closeDisplay(); return }
-            displayOpen = true
-            NotificationService.heldPopup = NotificationService.notchPopup
-        }
         // ---- the open notch's pages (round 26) ------------------------------
         // The open notch is paged up and down (NotchPages): Start, and the
         // pages Settings leaves on that have something to show
@@ -300,23 +263,15 @@ Variants {
         property bool typing: false
         onTypingChanged: if (!typing && hoverExpanded && !forcedHere && !hover.hovered) leaveTimer.restart()
 
-        // The content's own height, opened or not: a notification in the
-        // collapsed notch has two lines, more than the body (round 23).
-        readonly property real displayHeight: displayLoader.item
-            ? Math.min(maxBodyHeight, displayLoader.item.implicitHeight) : NotchService.bodyHeight
-        readonly property real displayWidth: Math.max(collapsedWidth,
-            Math.min(Metrics.notchMaxExpandedWidth,
-                     displayLoader.item ? displayLoader.item.implicitWidth : collapsedWidth))
-
         // A panel that came out of the notch stands in for it (Settings:
         // "Panels open: Out of the notch"), so the notch on that screen makes
         // way while it is open and comes back as the panel shrinks into it.
         readonly property bool madeWay: PanelService.overNotch && PanelService.overNotchDrawn
             && PanelService.active.length > 0 && PanelService.screen === modelData
-        // Open, showing something, or a panel coming out of it on this
-        // screen (from the moment it opens, not only once it is drawn): the
-        // band (NotchBar) goes back into it meanwhile.
-        readonly property bool busy: wantExpanded || expanded || displaying || madeWay
+        // Open, or a panel coming out of it on this screen (from the moment
+        // it opens, not only once it is drawn): the band (NotchBar) goes back
+        // into it meanwhile.
+        readonly property bool busy: wantExpanded || expanded || madeWay
             || (PanelService.overNotch && PanelService.active.length > 0 && PanelService.screen === modelData)
         property real bodyOpacity: madeWay ? 0 : 1
         // What every drawn part is shown at: made way, slid in, and not while
@@ -369,7 +324,7 @@ Variants {
         // Later, not inside the change: the floor is part of `value`'s own
         // binding, and moving it from its change handler was a binding loop.
         function settleCollapsedWidth() {
-            if (!expanded && !displaying && Math.abs(bodyWidth.value - collapsedWidth) < 0.5)
+            if (!expanded && Math.abs(bodyWidth.value - collapsedWidth) < 0.5)
                 restingCollapsedWidth = collapsedWidth
         }
         Connections {
@@ -388,8 +343,7 @@ Variants {
                      minimum: window.side ? Math.min(window.tab.length, to)
                          : Math.min(window.collapsedWidth, window.restingCollapsedWidth || window.collapsedWidth, to)
                      to: window.side ? (window.expanded ? window.sideOpenAlong : window.tab.length)
-                         : window.expanded ? window.expandedWidth
-                         : window.displaying ? window.displayWidth : window.collapsedWidth }
+                         : window.expanded ? window.expandedWidth : window.collapsedWidth }
         // The body may use the whole surface but its bottom margin, so the
         // clamp and the surface can never drift apart.
         readonly property real maxBodyHeight: Metrics.notchSurfaceHeight - Metrics.spaceXl
@@ -399,8 +353,7 @@ Variants {
         NotchValue { id: bodyHeight; instant: window.settlesAtOnce
                      minimum: window.side ? Math.min(window.tab.depth, to) : NotchService.bodyHeight
                      to: window.side ? (window.expanded ? window.sideOpenAcross : window.tab.depth)
-                         : window.expanded ? window.overviewHeight
-                         : window.displaying ? window.displayHeight : NotchService.bodyHeight }
+                         : window.expanded ? window.overviewHeight : NotchService.bodyHeight }
         NotchValue { id: bodyEar; minimum: Metrics.notchEar; instant: window.settlesAtOnce; to: window.expanded ? Metrics.notchExpandedEar : Metrics.notchEar }
         // The collapsed corners at no more than half the body's height (the
         // height is a slider, the radius its own number; Logic.collapsedRadius
@@ -504,7 +457,7 @@ Variants {
             return place
         }
         function startClockFlight(direction) {
-            if (!clockTravels || settlesAtOnce || displaying) { clockFlight = 0; return }
+            if (!clockTravels || settlesAtOnce) { clockFlight = 0; return }
             // An open look not built yet, or a page without the time (only
             // Start has it): nothing to fly to, the time fades as the rest.
             if (!openClock) { clockFlight = 0; return }
@@ -518,8 +471,6 @@ Variants {
         }
         function stepClockFlight() {
             const out = clockFlight > 0
-            // A display took the strip's place: nothing to land on.
-            if (!out && displaying) { clockFlight = 0; return }
             if (Flight.landed(bodyWidth.value, out ? expandedWidth : collapsedWidth,
                               out ? overviewLoader.opacity : collapsedContent.opacity))
                 clockFlight = 0
@@ -599,10 +550,6 @@ Variants {
         // the overview open kept the name in
         // `forcedScreens`, and the notch built for it later started open.
         Component.onDestruction: {
-            // A notification open in it lets go of its hold too: only
-            // closeDisplay gives it back, and a card left held had no expiry
-            // in the popup stack or another notch.
-            if (displayOpen) closeDisplay()
             LayoutService.reportNotchRect(screenName, null)
             // Its open shape too: shapeRest, which would clear it, dies with
             // the window, and a panel opened later grew out of a notch that
@@ -669,10 +616,8 @@ Variants {
             busy: window.busy
         })
         // A turn later, not inside the change: the report rewrites
-        // `NotchService.states`, `displaying` reads it back and the body's
-        // `to` reads `displaying`, so a synchronous report closed the loop
-        // that logged "Binding loop detected for property reportState"
-        // (and "displaying", "display", "to"; one per start). A Timer and
+        // `NotchService.states`, which bindings here read back, so a
+        // synchronous report can close a binding loop. A Timer and
         // not Qt.callLater: callLater folds calls of the same function, and
         // every screen's notch would share one report.
         onReportStateChanged: reportTimer.restart()
@@ -798,7 +743,7 @@ Variants {
         Timer {
             id: openTimer
             interval: NotchService.openDelay
-            onTriggered: if (Logic.hoverMayOpen(hover.hovered, PanelService.active.length > 0, window.holdsHover))
+            onTriggered: if (Logic.hoverMayOpen(hover.hovered, PanelService.active.length > 0))
                 window.hoverExpanded = true
         }
         // The click that closes the overview (round 21, the user: not leaving
@@ -1218,8 +1163,7 @@ Variants {
             // Collapsed: a click opens the overview, or the dashboard where
             // the overview never opens (NotchLogic.clickResult).
             // The middle and the right button do what their own settings say,
-            // nothing unless they are set; unset, they put away a notification
-            // the notch shows.
+            // nothing unless they are set.
             MouseArea {
                 anchors.fill: parent
                 enabled: !window.expanded
@@ -1231,17 +1175,7 @@ Variants {
                 onPressed: mouse => moving = (mouse.modifiers & Qt.AltModifier) !== 0 || NotchService.dragArmed
                 onClicked: mouse => {
                     if (moving || NotchService.dragArmed) return
-                    if (mouse.button === Qt.LeftButton && window.showingNotification) window.toggleDisplay()
-                    // A notification in the notch goes on a right or middle
-                    // click while that button has nothing else to do: a
-                    // critical one has no timer and held the notch - clock
-                    // and strip - until it was dismissed in the centre.
-                    // It stays in the history, the bell lit.
-                    else if (window.showingNotification
-                             && ((mouse.button === Qt.RightButton && NotchService.rightAction === "none")
-                                 || (mouse.button === Qt.MiddleButton && NotchService.middleAction === "none")))
-                        NotificationService.hidePopup(NotificationService.notchPopup)
-                    else if (mouse.button === Qt.MiddleButton) window.buttonAction(NotchService.middleAction)
+                    if (mouse.button === Qt.MiddleButton) window.buttonAction(NotchService.middleAction)
                     else if (mouse.button === Qt.RightButton) window.buttonAction(NotchService.rightAction)
                     // Grown into the band: its clock is the band's, and a
                     // click on it opens the time and the calendar, as a
@@ -1268,33 +1202,13 @@ Variants {
                 onWheel: event => window.scrollPages(event)
             }
 
-            // The display, in the notch's own place. It fades over the strip
-            // rather than replacing it, so the clock is still there underneath
-            // and comes back without a second morph.
-            Loader {
-                id: displayLoader
-                x: (hitArea.width - width) / 2
-                width: Math.max(0, bodyWidth.value)
-                height: Math.max(NotchService.bodyHeight, bodyHeight.value)
-                clip: true
-                active: window.displaying || opacity > 0
-                opacity: window.displaying ? 1 : 0
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: Animations.notchContentFade; easing.type: Animations.easing } }
-                sourceComponent: NotchDisplayContent {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    content: window.displayContent || ({})
-                    open: window.displayOpen
-                }
-            }
-
             // Collapsed content: the strip - the time by default, and while a timer runs its chip leading it.
             Item {
                 id: collapsedContent
                 x: (hitArea.width - width) / 2
                 width: window.collapsedWidth
                 height: NotchService.bodyHeight
-                opacity: window.expanded || window.displaying ? 0 : 1
+                opacity: window.expanded ? 0 : 1
                 // Kept laid out while the clock flies back into it: hidden,
                 // the strip's row puts nothing in place, and the clock flew
                 // to where its time was not. Never on a side, whose tab

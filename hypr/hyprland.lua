@@ -384,13 +384,6 @@ hl.bind(keyFor("SUPER + F"), hl.dsp.window.fullscreen({ mode = "fullscreen" }), 
 -- names its toggle (round 22), as the conf's togglefloating and Hyprland's
 -- own example config do.
 hl.bind(keyFor("SUPER + C"), shellOr("window toggleFloating", hl.dsp.window.float({ action = "toggle" })), { description = "Toggle floating" })
--- Minimize (services/MinimizeService.qml): the window to a special workspace of
--- its own, listed on the dock, in the overview and in Alt+Tab. Without a shell
--- to answer, Shift brings every minimized window back
--- (scripts/restore-minimized.sh); Super+H minimizes nothing then - a window
--- minimized without the shell would be listed nowhere.
-hl.bind(keyFor("SUPER + H"), shell("window minimize"), { description = "Minimize window" })
-hl.bind(keyFor("SUPER + SHIFT + H"), shellOr("window restore", exec(projectPath .. "/scripts/restore-minimized.sh")), { description = "Restore minimized window" })
 
 -- SUPER + arrows resize repeatedly; in tiled dwindle layouts this moves the split.
 hl.bind(keyFor("SUPER + RIGHT"), hl.dsp.window.resize({ x = 30, y = 0, relative = true }), { repeating = true, description = "Resize window" })
@@ -684,7 +677,7 @@ hl.layer_rule({ name = "buchhwin-notch-drag-noblur", match = { namespace = "^(bu
 -- round 26 the desktop widgets' own windows, which showed and hid by
 -- mapping). One regex without a comma: the conf parser in
 -- scripts/lib/checks.py splits a layerrule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|driveUnlock|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|welcome|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|displaySwitcher|trayMenu|notch-bar))$" }, no_anim = true })
 -- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
 -- exactly "wfica") on a workspace of its choosing, such as 1 while the
 -- session sits on 2, which looks like a hung session. Floating, centred and

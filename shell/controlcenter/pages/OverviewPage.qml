@@ -85,7 +85,6 @@ ColumnLayout {
         case "battery": return batteryTile
         case "media": return mediaTile
         case "audio": return audioTile
-        case "drives": return drivesTile
         case "shortcuts": return shortcutsTile
         case "zoom": return zoomTile
         }
@@ -440,85 +439,6 @@ ColumnLayout {
             shape: fitClass
             rows: gridH
             readonly property bool shown: true
-        }
-    }
-
-    Component {
-        id: drivesTile
-        ShellCard {
-            readonly property bool shown: DrivesService.drives.length > 0 || DrivesService.phones.length > 0
-            implicitHeight: drivesRow.implicitHeight + Metrics.spaceMd * 2
-            id: drivesCard
-            interactive: true
-            hovered: drivesMouse.containsMouse
-            pressed: drivesMouse.pressed && drivesMouse.containsMouse
-            MouseArea { id: drivesMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openPage("drives") }
-            // One stop for the keys, as on the battery tile. Eject is on the
-            // page it opens, with every other drive action.
-            property bool focusOnTab: false
-            activeFocusOnTab: focusOnTab
-            Keys.onReturnPressed: root.openPage("drives")
-            Keys.onEnterPressed: root.openPage("drives")
-            Keys.onSpacePressed: root.openPage("drives")
-            Accessible.role: Accessible.Button
-            Accessible.name: "Drives"
-            Accessible.description: DrivesService.summary
-            Accessible.onPressAction: root.openPage("drives")
-            FocusRing { active: drivesCard.activeFocus; controlRadius: drivesCard.radius }
-            RowLayout {
-                id: drivesRow
-                // Centred in the cell, not stretched across it: a layout that
-                // fills its cell hands every spare pixel to whichever child is
-                // itself a layout, which pinned the text to the top of a tall
-                // tile and left a growing band under it. A cell too short
-                // overflows instead, and TileSlot clips it.
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Metrics.spaceMd
-                anchors.rightMargin: Metrics.spaceMd
-                spacing: Metrics.spaceMd
-                // One grid row is 30 px: a title over a subtitle does not fit
-                // in it, nor does a button beside them. What is left is what
-                // the tile is - a glyph, a name and the way on.
-                readonly property bool tight: gridH <= 1
-                readonly property var single: DrivesService.drives.length === 1 && DrivesService.phones.length === 0
-                    ? DrivesService.drives[0] : null
-                readonly property bool onlyPhone: DrivesService.drives.length === 0 && DrivesService.phones.length === 1
-                // The switch tiles' circle, quiet: nothing here is on or off.
-                Rectangle {
-                    Layout.preferredWidth: drivesRow.tight ? Metrics.controlHeightSm - Metrics.spaceXs : Metrics.tileCircle
-                    Layout.preferredHeight: Layout.preferredWidth
-                    radius: width / 2
-                    color: Colors.surface2
-                    ShellIcon {
-                        anchors.centerIn: parent
-                        glyph: drivesRow.single ? DrivesService.icon(drivesRow.single)
-                            : drivesRow.onlyPhone ? DrivesService.phoneIcon() : "󰋊"
-                        size: Metrics.iconMd
-                        color: Colors.text
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    ShellText { Layout.fillWidth: true; text: "Drives"; font.weight: Typography.semibold }
-                    ShellText {
-                        Layout.fillWidth: true
-                        visible: !drivesRow.tight
-                        text: drivesRow.single && DrivesService.isBusy(drivesRow.single) ? DrivesService.driveSubtitle(drivesRow.single) : DrivesService.summary
-                        role: "small"; muted: true
-                    }
-                }
-                ShellButton {
-                    focusOnTab: false
-                    icon: "󰇪"; text: "Eject"; compact: true; variant: "ghost"
-                    visible: !drivesRow.tight
-                    enabledState: drivesRow.single !== null && !DrivesService.isBusy(drivesRow.single)
-                    onClicked: { DrivesService.eject(drivesRow.single); root.openPage("drives") }
-                }
-                ShellIcon { glyph: Icons.forward; size: Metrics.iconXs; color: Colors.mutedText }
-            }
         }
     }
 

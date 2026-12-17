@@ -86,8 +86,7 @@ ColumnLayout {
         role: "caption"
         wrapMode: Text.Wrap
     }
-    // A way there rather than a path to type into a search: the same button
-    // the drives page has for its settings.
+    // A way there rather than a path to type into a search.
     ShellButton {
         focusOnTab: false
         icon: Icons.settings; text: "Power settings"; variant: "ghost"; compact: true

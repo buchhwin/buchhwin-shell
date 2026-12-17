@@ -52,7 +52,7 @@ var titleGroups = {
     "Previous track": "system", "Exit Hyprland": "system",
     "Next workspace": "workspaces", "Previous workspace": "workspaces",
     "Move window to the next workspace": "workspaces", "Move window to the previous workspace": "workspaces",
-    "Keep window on top": "windows", "Minimize window": "windows", "Restore minimized window": "windows",
+    "Keep window on top": "windows",
     "Pass the keys to the window": "windows", "Give the keys back": "windows",
     "Drop-down terminal": "apps",
     "Zoom in": "system", "Zoom out": "system", "Reset zoom": "system",
@@ -69,7 +69,6 @@ var actionTitles = {
     "workspaces scroll down": "Next workspace", "workspaces scroll up": "Previous workspace",
     "zoom increase": "Zoom in", "zoom decrease": "Zoom out", "zoom reset": "Reset zoom",
     "window keepOnTop": "Keep window on top",
-    "window minimize": "Minimize window", "window restore": "Restore minimized window",
     "dropdown toggle": "Drop-down terminal", "citrix span": "Spread Citrix over the screens",
     "audio micMute": "Mute microphone", "audio talk": "Push to talk (hold)"
 }
@@ -188,7 +187,7 @@ function describeExec(arg) {
         if (match[1] === "colorPicker") return titleOf("Pick a color off the screen")
         if (panelTitles[match[1]]) return titleOf(panelTitles[match[1]])
     }
-    match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|window keepOnTop|window minimize|window restore|dropdown toggle|citrix span|audio micMute)\b/)
+    match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|window keepOnTop|dropdown toggle|citrix span|audio micMute)\b/)
     if (match && actionTitles[match[1]]) return titleOf(actionTitles[match[1]])
     // The workspace binds carry their number and a `||` fallback to Hyprland's
     // own dispatcher, so they need the number out of the text rather than a

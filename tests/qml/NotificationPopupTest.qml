@@ -57,17 +57,6 @@ ShellRoot {
         T.eq(N.withPopup(["a", "b", "c"], "d", 3), ["b", "c", "d"], "the oldest popup drops out at the limit")
         T.eq(N.withPopup(["a"], "b", 0), ["b"], "a broken limit still keeps the newest")
 
-        // The notch shows the newest of the queue, which withPopup puts last.
-        T.eq(N.notchPick(["a", "b", "c"]), "c", "the notch shows the newest popup")
-        T.eq([N.notchPick([]), N.notchPick(null)], [null, null], "and nothing without one")
-        // A critical one first (no timer), then a normal one: the normal one
-        // is shown for its time, and the critical one comes back after it.
-        let notchQueue = N.withPopup([], "critical", 3)
-        notchQueue = N.withPopup(notchQueue, "normal", 3)
-        T.eq(N.notchPick(notchQueue), "normal", "a later notification is shown over a critical one")
-        T.eq(N.notchPick(notchQueue.filter(item => item !== "normal")), "critical",
-             "and when it has gone the critical one is back")
-
         // A notification its sender replaced in place.
         const queued = ["a", "b"]
         T.ok(N.requeue(queued, "b", true, 3) === queued, "replaced while still up: the same queue, left alone")
@@ -108,27 +97,7 @@ ShellRoot {
         T.eq(N.sameSequence([anna, bob], N.livePopups([anna, bob], [bob])), false,
              "and what it shortens is not")
 
-        // What the notch shows for the newest popup, from the notification
-        // itself: the picture by the card's route, else a bell.
         const icons = name => "/icons/" + name + ".png"
-        T.eq(N.notchContent({ image: "/tmp/shot.png", appIcon: "signal", summary: "Anna", appName: "Signal", body: "six" }, icons),
-             { kind: "notification", icon: "", iconSource: "/tmp/shot.png", title: "Anna", subtitle: "six", critical: false },
-             "the image the notification brought comes first")
-        T.eq(N.notchContent({ appIcon: "signal", summary: "Anna", appName: "Signal" }, icons).iconSource,
-             "/icons/signal.png", "else the app icon, resolved by the caller")
-        T.eq(N.notchContent({ appName: "Updates", body: "12 packages" }, icons),
-             { kind: "notification", icon: "󰂚", iconSource: "", title: "Updates", subtitle: "12 packages", critical: false },
-             "else a bell, and the app name stands in for a missing summary")
-        T.eq(N.notchContent({ appIcon: "nonsense" }, name => "").icon, "󰂚",
-             "an app icon that resolves to nothing is a bell too, like on the card")
-        T.eq(N.notchContent(null, icons).title, "Notification", "no notification at all does not throw")
-        // A critical one says so, for the notch's warning ink, and without a
-        // picture it wears the card's warning sign rather than the bell.
-        T.eq(N.notchContent({ appIcon: "battery-caution", summary: "Battery very low" }, icons, true).critical, true,
-             "the notch is told a critical one is critical")
-        T.eq(N.notchContent({ summary: "Timer done" }, name => "", true).icon, "\u{f0026}",
-             "and one without a picture has the warning sign")
-        T.eq(N.notchContent({ summary: "Timer done" }, name => "", false).icon, "󰂚", "a normal one keeps the bell")
         T.eq(N.picture({ image: "https://cdn.example/a.jpg", appIcon: "signal" }, icons), "/icons/signal.png",
              "a remote image is never handed to Qt: the app icon instead")
         T.eq(N.picture({ image: "HTTP://cdn.example/a.jpg" }, icons), "", "and with no app icon, nothing")

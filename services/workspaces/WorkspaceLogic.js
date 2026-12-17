@@ -258,11 +258,11 @@ function offsetFor(monitors, name) {
 
 // What a workspace is called, on its pip and wherever else the shell names
 // one - the overview's cards, a window's row in the dock's menu, the
-// launcher, Alt+Tab, where a minimized window goes back to: a name somebody
+// launcher, Alt+Tab: a name somebody
 // chose; else, in its own monitor's block (`mine`), the number of its pip
 // there - the one Super+N goes to -; else its real id. The pips and the
 // overview called the second screen's first workspace "1" while the dock's
-// menu, the launcher and the overview's Minimized row called it "11",
+// menu and the launcher called it "11",
 // Hyprland's id, which nothing else on the screen shows.
 function labelOf(id, name, mine) {
     const value = Math.round(Number(id))
@@ -273,8 +273,7 @@ function labelOf(id, name, mine) {
 }
 
 // The same from where the workspace is: `monitor` the name of the monitor it
-// is on, "" for one that does not exist now (a minimized window's way back),
-// which the blocks' rules create on its own block's monitor; `order` the
+// is on, "" for one that does not exist now, which the blocks' rules create on its own block's monitor; `order` the
 // monitors in their blocks' order (`monitorOrder`), empty without blocks.
 function label(id, name, monitor, order) {
     const value = Math.round(Number(id))

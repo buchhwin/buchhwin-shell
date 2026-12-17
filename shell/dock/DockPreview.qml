@@ -10,8 +10,7 @@ import "../../services/dock/PreviewLogic.js" as Preview
 // An app's windows over the dock (Settings > Dock > Window previews): the
 // pointer resting on a running app shows a capture of each of its windows
 // (live under the pointer) with its title, where its name would show. A
-// click brings the window to the front (a minimized one back to its
-// workspace), a middle click closes it. DockService says which app and where its icon is
+// click brings the window to the front, a middle click closes it. DockService says which app and where its icon is
 // (`previewScreen`, `previewKey`, `previewIcon`); this only draws.
 //
 // Its own surface, made by Dock.qml's LazyLoader while a strip is up and let
@@ -100,12 +99,11 @@ PanelWindow {
             delegate: ShellCard {
                 id: cardItem
                 required property var modelData
-                readonly property var toplevel: MinimizeService.toplevelFor(modelData.address)
-                // Its own window only (MinimizeService.captureFor: the
+                readonly property var toplevel: HyprlandService.toplevelFor(modelData.address)
+                // Its own window only (HyprlandService.captureFor: the
                 // titles it reads are this binding's too).
-                readonly property var capture: MinimizeService.captureFor(modelData.address)
+                readonly property var capture: HyprlandService.captureFor(modelData.address)
                 readonly property string title: DockService.titleOf(modelData.address)
-                readonly property bool minimized: modelData.minimized === true
                 width: Metrics.switcherCardWidth
                 height: window.cardHeight
                 level: 2
@@ -134,7 +132,6 @@ PanelWindow {
                         anchors.margins: Metrics.borderWidth
                         radius: Math.max(0, shot.radius - Metrics.borderWidth)
                         color: "transparent"
-                        opacity: cardItem.minimized ? Effects.mutedOpacity : 1
 
                         // A capture of its own per app and window, made anew
                         // when the pointer moves to another app (round 20):
@@ -176,27 +173,6 @@ PanelWindow {
                             color: Colors.mutedText
                         }
                     }
-
-                    // Where a minimized one is: it comes back there.
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: Metrics.spaceXs
-                        visible: cardItem.minimized
-                        width: minimizedLabel.implicitWidth + Metrics.spaceSm
-                        height: minimizedLabel.implicitHeight + Metrics.spaceXxs * 2
-                        radius: Metrics.radiusPill
-                        color: Colors.pill
-                        border.width: Metrics.borderWidth
-                        border.color: Colors.panelBorder
-                        ShellText {
-                            id: minimizedLabel
-                            anchors.centerIn: parent
-                            text: "Minimized"
-                            role: "caption"
-                            color: Colors.text
-                        }
-                    }
                 }
 
                 ShellText {
@@ -225,7 +201,7 @@ PanelWindow {
                 }
 
                 Accessible.role: Accessible.Button
-                Accessible.name: (cardItem.minimized ? "Minimized: " : "") + (cardItem.title.length ? cardItem.title : "Window")
+                Accessible.name: cardItem.title.length ? cardItem.title : "Window"
             }
         }
     }

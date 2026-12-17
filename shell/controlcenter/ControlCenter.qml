@@ -10,7 +10,7 @@ import "../../services/quick/QuickLogic.js" as Quick
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // Super+O control center: quick tiles, sliders, media, audio and status chips
-// with detail pages for network, Bluetooth, audio, DND, power, drives and tray.
+// with detail pages for network, Bluetooth, audio, DND, power and tray.
 // Which tiles it shows is the stored list (see OverviewPage).
 ShellPanel {
     id: root
@@ -161,7 +161,6 @@ ShellPanel {
                 : root.page === "audio" ? "Audio"
                 : root.page === "dnd" ? "Do Not Disturb"
                 : root.page === "power" ? "Power"
-                : root.page === "drives" ? "Drives"
                 : root.page === "tray" ? "Background apps" : "Control center"
 
             // The battery at the top right: its drawing, and the figure as
@@ -197,7 +196,7 @@ ShellPanel {
                 icon: Icons.settings; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Settings"
                 onClicked: {
                     const target = Quick.settingsPage(root.page)
-                    if (target.length) PanelService.open("settings", { page: target, section: Quick.settingsSection(root.page) })
+                    if (target.length) PanelService.open("settings", { page: target })
                     else PanelService.open("settings")
                 }
             }
@@ -257,7 +256,6 @@ ShellPanel {
         : page === "audio" ? audioPage
         : page === "dnd" ? dndPage
         : page === "power" ? powerPage
-        : page === "drives" ? drivesPage
         : page === "tray" ? trayPage : null
     Component { id: overview; OverviewPage { panel: root; onOpenPage: name => root.page = name } }
     Component { id: networkPage; NetworkPage {} }
@@ -266,5 +264,4 @@ ShellPanel {
     Component { id: dndPage; DndPage {} }
     Component { id: powerPage; PowerPage {} }
     Component { id: trayPage; TrayPage {} }
-    Component { id: drivesPage; DrivesPage {} }
 }

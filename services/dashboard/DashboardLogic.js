@@ -34,14 +34,9 @@ var catalogue = [
     // minimums.
     { type: "media", label: "Playing", icon: "󰎆", w: 1, h: 3, minH: 2 },
     { type: "system", label: "System", icon: "󰻠", w: 1, h: 3, minH: 2 },
-    // Two more a stored list may hold, neither on a dashboard by default (the
-    // dashboard's arrange mode added them until round 26): a few places and
-    // their time (shell/dashboard/WorldClockCard.qml), and one plain text
-    // file of notes (NotesCard.qml). Three rows hold a heading and three
-    // places, or the editor's search and two of its finds; two rows hold a
-    // heading, a place and how many more there are. A note below two rows is
-    // a heading without room to type.
-    { type: "worldClock", label: "World clock", icon: "\u{f01e7}", w: 1, h: 3, minH: 2 },
+    // One a stored list may hold, not on a dashboard by default: one plain
+    // text file of notes (NotesCard.qml). A note below two rows is a heading
+    // without room to type.
     { type: "notes", label: "Notes", icon: "\u{f082e}", w: 1, h: 3, minH: 2 }
 ]
 

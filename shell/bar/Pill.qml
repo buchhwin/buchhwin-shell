@@ -165,9 +165,9 @@ Rectangle {
     // half-way (a clock) is redirected from where it is instead of
     // restarting a fixed-length glide from there.
     //
-    // Not for every pill. One that holds the window title or the workspaces
-    // changes length with every retitle and every pip that comes or goes
-    // (with numbered pips, every switch), and each spring redrew the whole
+    // Not for every pill. One that holds the workspaces changes length with
+    // every pip that comes or goes (with numbered pips, every switch), and
+    // each spring redrew the whole
     // bar for ~22 frames, during the compositor's workspace slide too - the
     // cost the pips themselves gave their spring up for (WorkspaceWidget,
     // testing.md pitfall 40). And on the dock the apps' pill is the length
@@ -175,7 +175,7 @@ Rectangle {
     // so a springing pill let a new icon stand outside the
     // body, and the whole row slid back while the body caught up.
     readonly property bool snapsLength: (surface === "dock" && holdsApps)
-        || pill.items.some(item => item.type === "activeWindow" || item.type === "workspace")
+        || pill.items.some(item => item.type === "workspace")
     Behavior on implicitWidth {
         enabled: Animations.motionEnabled && !root.vertical && !root.snapsLength
         SpringMotion {}

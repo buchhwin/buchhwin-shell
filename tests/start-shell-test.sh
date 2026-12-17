@@ -223,24 +223,20 @@ if [[ $adopter == 1 || $(cat "/proc/$adopter/comm" 2>/dev/null) == systemd ]]; t
 uid=$(id -u)
 cfg_pattern=$(printf '%s' "$SB/cfg" | sed 's,[][\.*^$+?(){}|\\],\\&,g')
 expect_nmcli="-u $uid -P $adopter -f ^(\\S*/)?nmcli monitor\$"
-expect_drives="-u $uid -P $adopter -f ^(\\S+ )?$cfg_pattern/scripts/drives\\.py monitor\$"
 expect_agent="-u $uid -P $adopter -f ^(\\S+ )?$cfg_pattern/scripts/bluetooth-agent\\.py\$"
 expect_paste="-u $uid -P $adopter -f ^(\\S*/)?wl-paste --type (text|image) --watch cliphist -db-path \\S*/buchhwin-shell/cliphist\\.db -max-items [0-9]+ store\$"
 expect_udev="-u $uid -P $adopter -f ^(\\S*/)?udevadm monitor --udev --subsystem-match=backlight\$"
 expect_inhibit="-u $uid -P $adopter -f ^(\\S*/)?systemd-inhibit --what=handle-lid-switch --who=buchhwin-shell .* sleep infinity\$"
-expect_udisks="-u $uid -P $adopter -f ^(\\S*/)?udisksctl monitor\$"
-expect_gio="-u $uid -P $adopter -f ^(\\S*/)?gio mount -o\$"
 : > "$PKILLS"
 echo 0 > "$COUNT"; echo 3 > "$LINGER"; ORPHANS="$SB/orphans" CRASHES=1 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ $(cat "$COUNT") == 2 ]]' "the restart still happens (got $(cat "$COUNT") runs, wanted 2)"
 if (( orphans_testable )); then
-  check '[[ $(grep -c "^run=1 " "$PKILLS") == 8 ]]' "one pkill per helper after the crash and before the replacement ($(grep -c "^run=1 " "$PKILLS") calls, wanted 8)"
-  check '[[ $(grep -c "^run=2 " "$PKILLS") == 8 ]]' "and once more on the way out ($(grep -c "^run=2 " "$PKILLS") calls, wanted 8)"
-  for expected in "$expect_nmcli" "$expect_drives" "$expect_agent" "$expect_paste" "$expect_udev" "$expect_inhibit" \
-      "$expect_udisks" "$expect_gio"; do
+  check '[[ $(grep -c "^run=1 " "$PKILLS") == 5 ]]' "one pkill per helper after the crash and before the replacement ($(grep -c "^run=1 " "$PKILLS") calls, wanted 5)"
+  check '[[ $(grep -c "^run=2 " "$PKILLS") == 5 ]]' "and once more on the way out ($(grep -c "^run=2 " "$PKILLS") calls, wanted 5)"
+  for expected in "$expect_nmcli" "$expect_agent" "$expect_paste" "$expect_udev" "$expect_inhibit"; do
     check 'grep -qF -- "$expected" "$PKILLS"' "this user, the orphan's parent, the exact command line: $expected"
   done
-  check 'grep -q "ended 8 helper(s) left behind" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says what was ended'
+  check 'grep -q "ended 5 helper(s) left behind" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says what was ended'
 fi
 check '! grep -qw -- "$held_shell" "$PKILLS"' "a helper whose parent is a living quickshell is left alone"
 check '! grep -qw -- "-P $$" "$PKILLS" && ! grep -q -- "-P [0-9]*,$$" "$PKILLS"' "a helper whose parent is the user's own process (a terminal's zsh) is left alone"
@@ -329,7 +325,7 @@ kill "$tray" 2>/dev/null || true
 echo 0 > "$COUNT"; ORPHANS="$SB/orphans" CRASHES=0 FINAL_EXIT=143 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ $(cat "$COUNT") == 1 ]]' "a SIGTERM status is not restarted (got $(cat "$COUNT") runs)"
 if (( orphans_testable )); then
-  check '[[ $(grep -c "^run=1 " "$PKILLS") == 8 ]]' "but its helpers are ended on the way out ($(grep -c . "$PKILLS") pkill calls)"
+  check '[[ $(grep -c "^run=1 " "$PKILLS") == 5 ]]' "but its helpers are ended on the way out ($(grep -c . "$PKILLS") pkill calls)"
 fi
 
 # the session launcher asks for the same at logout, with --reap: no shell is
@@ -344,7 +340,7 @@ check '[[ $(cat "$COUNT") == 0 ]]' "--reap starts no shell (got $(cat "$COUNT") 
 check '[[ $(cat "$LINGER") == 0 ]]' "and waits for the lingering instance first, without a display ($(cat "$LINGER") list answers unused)"
 check 'grep -q marker-before-reap "$SB/state/buchhwin-shell/quickshell.log"' "and does not rotate the log"
 if (( orphans_testable )); then
-  check '[[ $(grep -c . "$PKILLS") == 8 ]] && grep -qF -- "$expect_inhibit" "$PKILLS"' "and ends the helpers ($(grep -c . "$PKILLS") pkill calls)"
+  check '[[ $(grep -c . "$PKILLS") == 5 ]] && grep -qF -- "$expect_inhibit" "$PKILLS"' "and ends the helpers ($(grep -c . "$PKILLS") pkill calls)"
 fi
 # an instance that never goes keeps its helpers
 : > "$PKILLS"; echo 500 > "$LINGER"

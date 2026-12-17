@@ -7,7 +7,7 @@ import "power/DimLogic.js" as DimLogic
 import "power/StayAwakeLogic.js" as StayAwakeLogic
 import "lock/LockLogic.js" as LockLogic
 import "display/DisplayLogic.js" as DisplayLogic
-import "drives/DrivesLogic.js" as Drives
+import "model/WatcherLogic.js" as Watcher
 
 // Idle and lid behaviour for the buchhwin-shell session: screen off, lock and
 // suspend after inactivity (Wayland idle-notify, respecting apps that inhibit
@@ -410,9 +410,9 @@ Singleton {
     // inhibitor killed), or logind would own the lid for the rest of the
     // session. The inner `sleep` is bound too, so it ends with the inhibitor.
     //
-    // The pause grows as the drives' watchers' does (round 22,
-    // Drives.watcherRestartDelay: 5 s doubling, a minute's run counting
-    // anew), where a broken one started a process every 5 s all session.
+    // The pause grows as the other watchers' does (Watcher.restartDelay: 5 s
+    // doubling, a minute's run counting anew), where a broken one started a
+    // process every 5 s all session.
     // Unlike theirs it never gives up: after the fifth end in a row it
     // tries every five minutes, since without it logind owns the lid.
     property bool lidInhibitPaused: false
@@ -427,7 +427,7 @@ Singleton {
             lidInhibitHealthy.stop()
             if (!root.realSession || root.lidInhibitPaused) return
             root.lidInhibitFailures += 1
-            const delay = Drives.watcherRestartDelay(root.lidInhibitFailures)
+            const delay = Watcher.restartDelay(root.lidInhibitFailures)
             root.lidInhibitPaused = true
             lidInhibitRestart.interval = delay < 0 ? 300000 : delay
             lidInhibitRestart.restart()

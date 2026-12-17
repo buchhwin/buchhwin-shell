@@ -9,26 +9,6 @@ import "../../services/media/MediaLogic.js" as M
 // fetches a remote cover - and which new titles are announced in the notch.
 ShellRoot {
     Component.onCompleted: {
-        // ---- a track change: not for a browser (round 24) ------------------
-        const player = (bus, identity, entry) => ({ dbusName: bus, identity: identity, desktopEntry: entry })
-        T.eq([player("org.mpris.MediaPlayer2.chromium.instance12345", "Chrome", ""),
-              player("org.mpris.MediaPlayer2.plasma-browser-integration", "Google Chrome", "google-chrome"),
-              player("org.mpris.MediaPlayer2.brave.instance77", "Brave", "brave-browser"),
-              player("org.mpris.MediaPlayer2.firefox.instance_1_2", "Mozilla Firefox", "firefox"),
-              player("org.mpris.MediaPlayer2.vivaldi.instance9", "Vivaldi", "vivaldi-stable"),
-              player("org.mpris.MediaPlayer2.opera", "Opera", "opera"),
-              player("org.mpris.MediaPlayer2.msedge.instance3", "Microsoft Edge", "microsoft-edge"),
-              player("org.mpris.MediaPlayer2.epiphany", "Web", "org.gnome.Epiphany"),
-              player("org.mpris.MediaPlayer2.x", "", "chromium")].map(M.browserPlayer),
-             [true, true, true, true, true, true, true, true, true], "browsers by bus name, identity or desktop entry")
-        T.eq([player("org.mpris.MediaPlayer2.spotify", "Spotify", "spotify"),
-              player("org.mpris.MediaPlayer2.strawberry", "Strawberry", "org.strawberrymusicplayer.strawberry"),
-              player("org.mpris.MediaPlayer2.vlc", "VLC media player", "vlc"),
-              player("org.mpris.MediaPlayer2.mpv.instance4", "mpv", "mpv"), null, undefined].map(M.browserPlayer),
-             [false, false, false, false, false, false], "music and video players are not, nor is no player")
-        T.eq([M.announceTrack(true, "Song"), M.announceTrack(false, "Song"), M.announceTrack(true, ""), M.announceTrack(undefined, "Song")],
-             [true, false, false, false], "announced only while something plays and has a name")
-
         // ---- a real length ------------------------------------------------
         T.eq(M.realLength(true, 245.5), 245.5, "a track's length")
         T.eq(M.realLength(true, 9223372036854.775), 0, "INT64_MAX µs is a live stream, not a length")

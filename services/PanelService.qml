@@ -17,9 +17,8 @@ Singleton {
     property bool settingsOpen: false
     property var settingsArgs: ({})
     property int settingsSerial: 0
-    // The panel Settings was opened over (`openOver`, the welcome tour's
-    // "Choose city"): it comes back when Settings closes, as it did when
-    // Settings was a panel.
+    // The panel Settings was opened over (`openOver`): it comes back when
+    // Settings closes, as it did when Settings was a panel.
     property var settingsReturnTo: null
 
     // How many frames each panel's last open animation was drawn in. Counts
@@ -183,8 +182,8 @@ Singleton {
     // raised for a panel that is not there dims over nothing and catches the
     // next click (pitfall 110). A loader whose feature is off builds nothing,
     // and then nothing opens.
-    readonly property var lazyPanels: ["dockMenu", "welcome", "settings", "eventEditor",
-                                       "wifiPassword", "pairing", "driveUnlock", "powerMenu", "shortcutSheet",
+    readonly property var lazyPanels: ["dockMenu", "settings", "eventEditor",
+                                       "wifiPassword", "pairing", "powerMenu", "shortcutSheet",
                                        "emoji", "wallpaperPicker", "clipboard", "notifications", "trayMenu",
                                        "displaySwitcher"]
     // How many of each panel there are: counted, not flagged, because a

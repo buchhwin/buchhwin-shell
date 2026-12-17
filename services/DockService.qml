@@ -5,7 +5,6 @@ import Quickshell.Io
 import QtQuick
 import qs.theme
 import "dock/DockLogic.js" as Logic
-import "dock/MinimizeLogic.js" as Minimize
 import "dock/PreviewLogic.js" as Preview
 import "model/KeyedLogic.js" as Keyed
 import "overview/OverviewLogic.js" as Overview
@@ -19,16 +18,14 @@ import "overview/OverviewLogic.js" as Overview
 // the session's defaults @files/@terminal/@browser and the shell's @settings)
 // and the apps that have windows (Hyprland's toplevels), in DockLogic.build's
 // order. The dock draws them through its "apps" widget (shell/widgets/
-// AppsWidget.qml), beside whatever else its zones hold.
+// AppsWidget.qml).
 // Intellihide reads the windows' geometry, which only Hyprland's IPC has:
 // `refreshToplevels()` after the events that may move a window over a dock,
 // and every second while a floating window - which moves without an event -
 // could come over a drawn dock or leave it (DockLogic.needsPoll). Off,
 // always or edge-only: no reads at all.
 //
-// Minimized windows (services/MinimizeService.qml) stay on the dock with
-// their app, a hollow dot each; a click or the menu brings one back. A
-// Citrix session belongs to the subscribed desktop its title names
+// A Citrix session belongs to the subscribed desktop its title names
 // (DockLogic.citrixEntryFor). Off until Settings > Dock turns them on:
 // previews of an app's windows under the pointer (shell/dock/DockPreview.qml).
 //
@@ -134,8 +131,7 @@ Singleton {
         if (!toplevel) return ""
         const ipc = toplevel.lastIpcObject || {}
         return Logic.frontAddress({ address: addressOf(toplevel), workspace: toplevel.workspace ? toplevel.workspace.id : 0,
-                                    pinned: ipc.pinned === true,
-                                    parked: Minimize.isParked(toplevel.workspace ? toplevel.workspace.name : "") },
+                                    pinned: ipc.pinned === true },
                                   Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0)
     }
 
@@ -735,14 +731,8 @@ Singleton {
     // let it go: Hyprland hands the focus back to a layer that still holds it
     // (the overview's and the switcher's reason, Animations.overviewDispatchDelay).
     property string pendingFocus: ""
-    // A minimized window comes back to its workspace instead: focused where it
-    // is, Hyprland would open its special workspace over the screen.
     function focusWindow(address) {
         if (!address) return
-        if (minimized(address)) {
-            restoreWindow(address)
-            return
-        }
         if (keyboardScreen.length || PanelService.active === "dockMenu") {
             pendingFocus = address
             endKeyboard()
@@ -763,51 +753,14 @@ Singleton {
     function closeWindow(address) {
         if (address) HyprCompat.dispatch(HyprCompat.commands.closeWindow(address))
     }
-    // Whether a window is minimized, from the windows the dock has (the
-    // service is asked only to act).
-    function minimized(address) {
-        const window = windows.find(item => item.address === address)
-        return !!window && Minimize.isParked(window.workspaceName)
-    }
-    // Minimized windows (services/MinimizeService.qml): back to the front - after
-    // the dock's keys or its menu have let go, as for a focus.
-    function restoreWindow(address) {
-        const held = keyboardScreen.length > 0 || PanelService.active === "dockMenu"
-        endKeyboard()
-        if (PanelService.active === "dockMenu") PanelService.close("dockMenu")
-        return MinimizeService.restore(address, true, held ? Animations.overviewDispatchDelay : 0)
-    }
-    // All of an app's windows that are not minimized, or all that are (the
-    // menu's two rows) - those on `name` when the docks show their own
-    // screen's. Restored, the one used last ends in front.
-    function minimizeWindows(key, name) {
-        const item = itemFor(key, name)
-        if (!item) return false
-        let done = 0
-        for (const window of item.windows) if (!window.minimized && MinimizeService.minimize(window.address)) done += 1
-        endKeyboard()
-        return done > 0
-    }
-    function restoreWindows(key, name) {
-        const item = itemFor(key, name)
-        if (!item) return false
-        const parked = item.windows.filter(window => window.minimized)
-        if (!parked.length) return false
-        const front = mru.find(address => parked.some(window => window.address === address)) || parked[parked.length - 1].address
-        for (const window of parked) if (window.address !== front) MinimizeService.restore(window.address, false, 0)
-        return restoreWindow(front)
-    }
-
     // A click: start it, its window to the front, or the next of its windows -
     // of those on `name` when the docks show their own screen's.
-    // A window minimized comes back (DockLogic.clickPlan).
     function activate(key, name) {
         const item = itemFor(key, name)
         if (!item) return false
-        const target = Logic.clickPlan(item, activeAddress, mru)
+        const target = Logic.clickTarget(item, activeAddress, mru)
         if (target.action === "launch") return launch(item)
         if (target.action === "focus") focusWindow(target.address)
-        else if (target.action === "restore") return restoreWindow(target.address)
         else endKeyboard()
         return target.action !== "none"
     }
@@ -956,7 +909,6 @@ Singleton {
             hotkey: hotkeyScreen.length > 0, keyboard: keyboardScreen.length > 0,
             menuOpen: PanelService.active === "dockMenu", dragging: dragKey.length > 0,
             perScreen: perScreen,
-            minimized: windows.filter(window => Minimize.isParked(window.workspaceName)).length,
             previews: previewsOn, previewOpen: previewShown
         })
     }

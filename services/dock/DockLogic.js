@@ -1,6 +1,5 @@
 .pragma library
 .import "../hypr/HiddenWindows.js" as Hidden
-.import "MinimizeLogic.js" as Minimize
 .import "../workspaces/WorkspaceLogic.js" as Workspaces
 .import "RevealLogic.js" as Reveal
 
@@ -225,17 +224,14 @@ function build(pins, windows, lookup, options) {
             byKey[item.key] = item
             items.push(item)
         }
-        // `minimized`: on its special workspace (MinimizeLogic).
         item.windows.push({ address: window.address, workspace: window.workspace,
                             workspaceName: String(window.workspaceName || ""), monitor: window.monitor,
-                            seq: window.seq || 0, urgent: window.urgent === true, appClass: String(window.appClass),
-                            minimized: Minimize.isParked(window.workspaceName) })
+                            seq: window.seq || 0, urgent: window.urgent === true, appClass: String(window.appClass) })
     }
     for (const item of items) {
         item.running = item.windows.length > 0
         item.urgent = item.windows.some(window => window.urgent)
         item.count = item.windows.length
-        item.minimized = item.windows.filter(window => window.minimized).length
     }
     return items
 }
@@ -271,13 +267,9 @@ function sameObjects(previous, next) {
 // workspace, on a special one (open over it), pinned to all of them, or with
 // nothing known to say otherwise; else "". Quickshell keeps the last window
 // as Hyprland's `activeToplevel` when an empty workspace takes the focus.
-// window: { address, workspace, pinned, parked (minimized) }.
+// window: { address, workspace, pinned }.
 function frontAddress(window, focusedId) {
     if (!window || !window.address) return ""
-    // Minimized: Quickshell keeps it as the active window when it was the
-    // last one on its workspace, and it is on a special workspace - which
-    // otherwise counts as open over the focused one.
-    if (window.parked === true) return ""
     const workspace = Number(window.workspace)
     const focused = Number(focusedId)
     if (!(focused > 0) || !(workspace > 0) || window.pinned === true) return String(window.address)
@@ -302,19 +294,7 @@ function clickTarget(item, activeAddress, mru) {
     return { action: "focus", address: windows[0].address }
 }
 
-// clickTarget with minimized windows: a window it would bring to the front
-// that is minimized comes back instead ("restore": focusing it would open its
-// special workspace over the screen).
-function clickPlan(item, activeAddress, mru) {
-    const target = clickTarget(item, activeAddress, mru)
-    const windows = (item && item.windows) || []
-    if (target.action !== "focus") return target
-    const window = windows.find(candidate => candidate.address === target.address)
-    return window && window.minimized === true ? { action: "restore", address: target.address } : target
-}
-
-// The marks under an app, one per window up to `max`: "window", "minimized"
-// (drawn hollow) - or one "active" bar for the app in front, one "launching"
+// The marks under an app, one per window up to `max` - or one "active" bar for the app in front, one "launching"
 // (faint) for an app started and not running yet, one "window" for one that
 // runs without windows of its own (the shell's Settings). In the windows'
 // order.
@@ -324,7 +304,7 @@ function dotStates(item, running, active, launching, max) {
     if (active) return ["active"]
     if (!windows.length) return ["window"]
     const limit = Math.max(1, Math.round(Number(max) || MAX_DOTS))
-    return windows.slice(0, limit).map(window => window && window.minimized === true ? "minimized" : "window")
+    return windows.slice(0, limit).map(() => "window")
 }
 
 // The desktop action that opens a new window, when the entry has one (Brave,
@@ -352,30 +332,18 @@ function newWindowAction(actions, command) {
 // to `maxWindows`, then a "more"), new, action (desktop actions but the new
 // window one), pin/unpin, close. A pin row that is off says why (`reason`:
 // "full", or "hidden" for an entry the dock could not draw once pinned).
-// `command` is the entry's own, for the new window action. With `options`
-// { minimize: true } (the dock's menu) a minimized window's row says so
-// (`minimized`), and after the windows come minimize (the ones that can be,
-// MinimizeLogic.canMinimize) and restore (the ones that are), each with its
-// count.
-function menuRows(item, actions, pinnedFull, maxWindows, command, options) {
+// `command` is the entry's own, for the new window action.
+function menuRows(item, actions, pinnedFull, maxWindows, command) {
     if (!item) return []
     const rows = []
     const windows = item.windows || []
-    const minimizing = !!options && options.minimize === true
     const shown = Math.max(0, Math.min(windows.length, maxWindows === undefined ? windows.length : maxWindows))
     for (let index = 0; index < shown; ++index) {
         const row = { kind: "window", address: windows[index].address, workspace: windows[index].workspace,
                       workspaceName: String(windows[index].workspaceName || ""), monitor: String(windows[index].monitor || "") }
-        if (minimizing && windows[index].minimized === true) row.minimized = true
         rows.push(row)
     }
     if (windows.length > shown) rows.push({ kind: "more", count: windows.length - shown })
-    if (minimizing) {
-        const parked = windows.filter(window => window && window.minimized === true).length
-        const free = windows.filter(window => window && window.minimized !== true && Minimize.canMinimize(window)).length
-        if (free > 0) rows.push({ kind: "minimize", count: free })
-        if (parked > 0) rows.push({ kind: "restore", count: parked })
-    }
     // The shell's Settings and a default's placeholder: no entry of their
     // own to start a second time or to list actions of.
     if (item.special) {
@@ -390,7 +358,6 @@ function menuRows(item, actions, pinnedFull, maxWindows, command, options) {
         if (item.pinned) rows.push({ kind: "unpin" })
         else if (item.pinnable === false) rows.push({ kind: "pin", enabled: false, reason: "hidden" })
         else rows.push(pinnedFull ? { kind: "pin", enabled: false, reason: "full" } : { kind: "pin", enabled: true })
-        rows.push({ kind: "uninstall" })
     }
     if (windows.length) rows.push({ kind: "close", count: windows.length })
     return rows
@@ -404,8 +371,6 @@ function menuRows(item, actions, pinnedFull, maxWindows, command, options) {
 // and nothing for a workspace not known.
 function workspaceLabel(id, name, monitor, order) {
     const text = String(name || "")
-    // A minimized window's own special workspace (MinimizeLogic).
-    if (Minimize.isParked(text)) return Minimize.parkedLabel(text, order)
     if (text === "special" || text.indexOf("special:") === 0) {
         const rest = text.slice("special:".length)
         return rest.length && rest !== "special" ? "Scratchpad " + rest : "Scratchpad"

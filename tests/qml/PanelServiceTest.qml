@@ -241,7 +241,7 @@ ShellRoot {
                      "opened from a panel: the panel closes")
                 PanelService.close("settings")
                 T.eq([PanelService.active, PanelService.settingsOpen], ["", false], "and does not come back on its own")
-                // Opened over one (the welcome tour's "Choose city"), Settings
+                // Opened over one, Settings
                 // hands back to it as it closes.
                 PanelService.open("controlCenter", { page: "audio" })
                 PanelService.openOver("settings", { page: "calendar" }, { step: 2 })

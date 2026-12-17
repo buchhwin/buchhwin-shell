@@ -6,11 +6,10 @@ import qs.services
 import qs.shell.components
 import "../../services/dock/DockLogic.js" as Logic
 
-// An app's menu on the dock: its windows (to the front - a minimized one back
-// to its workspace), minimize and restore them, a new window and the entry's
-// own actions (a browser's private window, a web app's "New message"), where
-// it opens and its window kept on top, pin or unpin, close. Opened by a right
-// click or the menu key on an icon, beside it on the dock's screen
+// An app's menu on the dock: its windows (to the front), a new window and the
+// entry's own actions (a browser's private window, a web app's "New
+// message"), where it opens and its window kept on top, pin or unpin, close.
+// Opened by a right click or the menu key on an icon, beside it on the dock's screen
 // (DockService.openMenu); it does not dim the screen, as a menu does not, and
 // a click anywhere else closes it.
 //
@@ -45,17 +44,15 @@ ShellPanel {
                 readonly property var app: DockService.itemFor(key, root.dockScreen)
                 readonly property var entry: DockService.entryOf(app)
                 readonly property var rows: Logic.menuRows(app, entry ? entry.actions : [], LayoutService.dockPinsFull,
-                                                           Metrics.dockMenuWindows, entry ? entry.command : [], { minimize: true })
-                // An app with one window that is not minimized: that window
-                // kept on top, floated and pinned to every workspace
-                // (Super+Ctrl+T), or let go again.
-                readonly property var lone: app !== null && (app.windows || []).length === 1
-                                            && app.windows[0].minimized !== true ? app.windows[0] : null
+                                                           Metrics.dockMenuWindows, entry ? entry.command : [])
+                // An app with one window: that window kept on top, floated
+                // and pinned to every workspace (Super+Ctrl+T), or let go again.
+                readonly property var lone: app !== null && (app.windows || []).length === 1 ? app.windows[0] : null
                 // The rows in their order: the windows and the app's own,
                 // then the window on top, then pinning and closing - closing last, as in any menu, with nothing harmless
                 // right under it.
                 readonly property var shownRows: {
-                    const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "uninstall" || row.kind === "close")
+                    const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "close")
                     const extra = []
                     if (lone !== null) extra.push({ kind: "top", address: lone.address })
                     return rows.filter(row => tail.indexOf(row) < 0).concat(extra, tail)
@@ -101,28 +98,20 @@ ShellPanel {
                                 // ListRow draws them as plain text.
                                 readonly property string windowTitle: modelData.kind === "window" ? DockService.titleOf(modelData.address) : ""
                                 readonly property bool onTop: modelData.kind === "top" && DockService.keptOnTop(modelData.address)
-                                // A window row is a window, minimized or not (its
-                                // subtitle says which); Restore has a glyph of its own.
                                 icon: modelData.kind === "window" ? Icons.window
-                                    : modelData.kind === "minimize" ? Icons.minimize
-                                    : modelData.kind === "restore" ? Icons.restore
                                     : modelData.kind === "new" ? Icons.add
                                     : modelData.kind === "action" ? Icons.forward
                                     : modelData.kind === "top" ? Icons.keepOnTop
                                     : modelData.kind === "pin" ? Icons.pin
                                     : modelData.kind === "unpin" ? Icons.unpin
-                                    : modelData.kind === "uninstall" ? Icons.remove
                                     : modelData.kind === "close" ? Icons.close : ""
                                 title: modelData.kind === "window" ? (row.windowTitle.length ? row.windowTitle : "Window")
                                     : modelData.kind === "more" ? modelData.count + " more"
-                                    : modelData.kind === "minimize" ? (modelData.count > 1 ? "Minimize " + modelData.count + " windows" : "Minimize")
-                                    : modelData.kind === "restore" ? (modelData.count > 1 ? "Restore " + modelData.count + " windows" : "Restore")
                                     : modelData.kind === "new" ? "New window"
                                     : modelData.kind === "action" ? modelData.name
                                     : modelData.kind === "top" ? (row.onTop ? "Stop keeping on top" : "Keep on top")
                                     : modelData.kind === "pin" ? "Pin to dock"
                                     : modelData.kind === "unpin" ? "Unpin"
-                                    : modelData.kind === "uninstall" ? "Uninstall …"
                                     : modelData.kind === "close" ? (modelData.count > 1 ? "Close " + modelData.count + " windows" : "Close window")
                                     : ""
                                 subtitle: modelData.kind === "window" ? Logic.workspaceLabel(modelData.workspace, modelData.workspaceName,
@@ -155,16 +144,11 @@ ShellPanel {
         switch (row.kind) {
         case "top": HyprlandService.keepOnTop(row.address); break
         case "window": DockService.focusWindow(row.address); break
-        case "minimize": DockService.minimizeWindows(key, dockScreen); break
-        case "restore": DockService.restoreWindows(key, dockScreen); break
         case "new": DockService.newWindow(key); break
         case "action": DockService.runAction(key, row.id); break
         case "pin": case "unpin": DockService.togglePin(key); break
-        // Settings > Installed with the app found: the dock menu goes first,
-        // never two surfaces at once.
-        case "uninstall": PanelService.close("dockMenu"); PanelService.open("settings", { page: "installed", filter: entry ? entry.name : "" }); return
         case "close": DockService.closeWindows(key, dockScreen); break
         }
-        if (row.kind !== "window" && row.kind !== "restore") PanelService.close("dockMenu")
+        if (row.kind !== "window") PanelService.close("dockMenu")
     }
 }

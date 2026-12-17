@@ -211,7 +211,7 @@ FloatingWindow {
             searchInput.text = ""
             selectTimer.stop()
         }
-        openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section, PanelService.settingsArgs.filter)
+        openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section)
         Qt.callLater(revealRow)
         // The window takes the keys, not the search field (round 21): a
         // field with the focus blinks its cursor, and every blink redrew the
@@ -228,23 +228,10 @@ FloatingWindow {
     // for every later open. Since round 27 the name opens the category that
     // holds the page, scrolled to the page's block (and to the section, if
     // one is named); a category's own id opens it at its top (Nav.resolve).
-    function openPage(asked, section, filter) {
+    function openPage(asked, section) {
         const target = Nav.resolve(asked)
         if (target) chooseCategory(target.category)
-        askedFilter = typeof filter === "string" ? filter : ""
-        Qt.callLater(applyFilter)
         revealTarget(target ? target.page : "", typeof section === "string" ? section : "")
-    }
-    // A filter asked for with the page (`{ page: "installed", filter: name }`
-    // from the dock's Uninstall …): handed to a page
-    // that has a filter (`filterBy`) once it is loaded, and then forgotten.
-    property string askedFilter: ""
-    function applyFilter() {
-        if (!askedFilter.length) return
-        const item = pageItems().find(page => typeof page.filterBy === "function")
-        if (!item) return
-        item.filterBy(askedFilter)
-        askedFilter = ""
     }
     // A page and a section of it asked for (`{ page, section }`: a panel's
     // Settings button; a search's first match): the page's block is loaded
@@ -422,7 +409,7 @@ FloatingWindow {
     onFocusedItemChanged: if (focusedItem) revealFocus(focusedItem)
     Connections {
         target: PanelService
-        function onSettingsSerialChanged() { if (root.wanted) root.openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section, PanelService.settingsArgs.filter) }
+        function onSettingsSerialChanged() { if (root.wanted) root.openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section) }
     }
 
     // A page may keep an action bar in view by declaring `property Component
@@ -831,7 +818,7 @@ FloatingWindow {
                                     // A page of the category, never a raw name:
                                     // `current` is always one of Nav.CATEGORIES.
                                     source: "pages/" + block.pageId.charAt(0).toUpperCase() + block.pageId.slice(1) + "Page.qml"
-                                    onLoaded: { root.applyFilter(); root.openFirstSection(item, false, block.pageId) }
+                                    onLoaded: root.openFirstSection(item, false, block.pageId)
                                 }
                             }
                         }

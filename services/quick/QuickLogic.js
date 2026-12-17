@@ -7,8 +7,7 @@
 // shows is the stored list (fixed since round 26; the picker and the edit
 // mode these names and glyphs were for went then).
 //
-// A tile that has nothing to show hides itself (no reader, no removable
-// drive).
+// A tile that has nothing to show hides itself (no reader).
 
 var catalogue = [
     { type: "wifi", label: "Wi-Fi", icon: "󰤨", w: 1, h: 2 },
@@ -22,7 +21,6 @@ var catalogue = [
     { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 2 }, // Icons.battery
     { type: "media", label: "Media", icon: "󰎆", w: 2, h: 2, minH: 2 },
     { type: "audio", label: "Audio", icon: "󰕾", w: 2, h: 2, minH: 2 },
-    { type: "drives", label: "Drives", icon: "󰋊", w: 2, h: 2, minW: 2 },
     { type: "shortcuts", label: "Shortcuts", icon: "󰥻", w: 2, h: 2, minW: 2 },
     // The screen zoom (ScreenEffectsService): on no shipped panel.
     { type: "zoom", label: "Zoom", icon: "󰍋", w: 1, h: 2 }
@@ -89,15 +87,7 @@ function audioParts(shape, rows) {
 // anything unknown, which leaves Settings where it was.
 var SETTINGS_PAGES = {
     network: "network", bluetooth: "bluetooth", audio: "audio", power: "power",
-    dnd: "notifications", drives: "desktop", tray: "installed"
-}
-// And the section there, for a page that holds more than the detail page's
-// subject (round 21: Drives sit at the bottom of Desktop extras, the apps at
-// login under the installed apps).
-var SETTINGS_SECTIONS = { drives: "Drives", tray: "Apps at login" }
-function settingsSection(page) {
-    const key = String(page || "")
-    return Object.prototype.hasOwnProperty.call(SETTINGS_SECTIONS, key) ? SETTINGS_SECTIONS[key] : ""
+    dnd: "notifications"
 }
 function settingsPage(page) {
     const key = String(page || "")
