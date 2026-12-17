@@ -14,10 +14,6 @@ Singleton {
         "configVersion": 1,
         "appearance": {
             "theme": "dark",
-            // The shell's icon theme (a folder under the icon directories);
-            // "" is KDE's ([Icons] Theme), else by the panels. Read once by
-            // start-shell.sh: a change restarts the shell (SessionService).
-            "iconTheme": "",
             "fontFamily": "Inter Medium",
             "monoFontFamily": "JetBrains Mono",
             "accent": "#4f8ff7", // style: the default the user can change, not a look

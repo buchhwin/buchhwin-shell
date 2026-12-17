@@ -12,6 +12,8 @@
 var REMOVED = [
                // Digits as a dot matrix: every reading is drawn in the font.
                "appearance.digits",
+               // The shell's own icon theme: it follows KDE's.
+               "appearance.iconTheme",
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
                // The external monitors' brightness over DDC/CI.
