@@ -391,21 +391,10 @@ ShellRoot {
     IpcHandler {
         target: "network"
         function passwordDialog(ssid: string): void { PanelService.open("wifiPassword", { ssid: ssid, security: "WPA2" }) }
-        // A captive portal's card and line without a portal, for screenshots;
-        // its "Sign in" then opens nothing (NetworkService.portalPreview).
-        function previewPortal(on: bool): void { NetworkService.portalPreview = on }
-        // What the card's "Sign in" does: the portal's page in the browser.
-        function signIn(): void { NetworkService.openPortal() }
-        // mountinfo read again, for the drives' counts in `get` a moment later.
-        function readShares(): void { NetworkService.readShares() }
         // Flags and counts; no network names, no paths.
         function get(): string {
             return JSON.stringify({ wifi: NetworkService.wifiEnabled, connected: NetworkService.connected,
-                                    hotspot: NetworkService.hotspotActive, busy: NetworkService.helperState,
-                                    portal: NetworkService.signInNeeded, portalPreview: NetworkService.portalPreview,
-                                    shares: NetworkService.shares.length,
-                                    sharesMounted: NetworkService.shares.filter(item => item.mounted).length,
-                                    vpnUp: NetworkService.vpnUp })
+                                    hotspot: NetworkService.hotspotActive, busy: NetworkService.helperState })
         }
     }
 
