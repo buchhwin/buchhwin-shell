@@ -16,6 +16,11 @@ var REMOVED = [
                "appearance.iconTheme",
                // The touchpad's gestures are fixed in hypr/hyprland.lua.
                "gestures",
+               // The dock's look and lists are fixed: floating at the
+               // bottom of every screen, 48 px icons, 0.6 opaque, every
+               // screen's running apps, previews on.
+               "dock.opacity", "dock.position", "dock.shape", "dock.iconSize", "dock.screens",
+               "dock.showRunning", "dock.runningOn", "dock.previews",
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
                // The external monitors' brightness over DDC/CI.

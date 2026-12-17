@@ -199,30 +199,12 @@ Singleton {
             // day before one. Off by default: nothing goes out on its own.
             "exchangeRates": false
         },
-        // The dock (shell/dock/Dock.qml): its own block next to the notch,
-        // the bar and the widgets, in any desktop mode, and off until it is
-        // switched on. Its pins are layout.json's `dock`, not here. `screens` is a
-        // comma-string of output names, "" for all - this file cannot store a
-        // list.
+        // The dock (shell/dock/Dock.qml), off until it is switched on (a
+        // first start does: LayoutLogic.FIRST_START_SETTINGS). Its pins are
+        // layout.json's `dock`, not here.
         "dock": {
             "enabled": false,
-            // Its own transparency, or -1 for the panels' (Settings > Dock).
-            "opacity": 0.6,
-            "visibility": "intellihide",
-            "position": "bottom",
-            // "floating": a panel at its margin from the edge; "attached": on
-            // the edge itself, shaped like the notch (black, concave ears, the
-            // notch's shadow).
-            "shape": "floating",
-            "iconSize": 48,
-            "screens": "",
-            "showRunning": true,
-            // Each dock's running apps: those of every screen ("all"), or those
-            // with a window on the dock's own screen ("screen"). The pins are on every dock either way.
-            "runningOn": "all",
-            // Off until Settings > Dock turns them on: an app's windows under
-            // the pointer (shell/dock/DockPreview.qml).
-            "previews": false
+            "visibility": "intellihide"
         },
         "lock": {
             "showStatus": false,
@@ -370,10 +352,6 @@ Singleton {
         "appearance.workspaceAnimation": ["slide", "slidefade", "fade", "bouncy"],
         "notch.visibility": ["always", "autohide"],
         "dock.visibility": ["always", "intellihide", "hidden"],
-        "dock.position": ["bottom", "left", "right"],
-        "dock.shape": ["floating", "attached"],
-        "dock.iconSize": [40, 48, 56, 64],
-        "dock.runningOn": ["all", "screen"],
         "notch.shape": ["notch", "pill"],
         "notch.size": ["small", "default", "large", "xlarge"],
         "notch.panelOrigin": ["below", "notch"],

@@ -23,17 +23,17 @@ ShellRoot {
         // Round 26, stage D: whole groups (login, toasts, network) and single
         // rows go; their neighbours stay.
         T.eq(R.migrate({ login: { blur: true }, toasts: { vpn: true }, network: { portalNotify: false },
-                         dock: { magnification: true, previews: true }, input: { accelProfile: "adaptive", repeatRate: 30 },
+                         dock: { magnification: true, visibility: "hidden" }, input: { accelProfile: "adaptive", repeatRate: 30 },
                          weather: { autoLocate: false, unit: "celsius" }, wallpaper: { order: "random", folder: "a" } }),
-             { dock: { previews: true }, input: { repeatRate: 30 }, weather: { unit: "celsius" }, wallpaper: { folder: "a" } },
+             { dock: { visibility: "hidden" }, input: { repeatRate: 30 }, weather: { unit: "celsius" }, wallpaper: { folder: "a" } },
              "stage D's keys go, the kept ones beside them stay")
         // 16.12.: the Taskbar went, and with it the options only it used -
         // its span, margin and active click, the notch leaving out what it
         // showed - and the launcher's pins, which were the start menu's.
-        T.eq(R.migrate({ dock: { span: "full", margin: 0, activeClick: "minimize", iconSize: 40 },
+        T.eq(R.migrate({ dock: { span: "full", margin: 0, activeClick: "minimize", enabled: true },
                          notch: { dockDuplicates: "hide", hoverMode: "click" },
                          launcher: { pinned: "firefox,org.kde.dolphin", searchEngine: "duckduckgo" } }),
-             { dock: { iconSize: 40 }, notch: { hoverMode: "click" }, launcher: { searchEngine: "duckduckgo" } },
+             { dock: { enabled: true }, notch: { hoverMode: "click" }, launcher: { searchEngine: "duckduckgo" } },
              "the taskbar's keys go, the dock's others stay")
         // Then the welcome tour, the world clock, VS Code's folders, the
         // autostart list and the drives.
@@ -42,6 +42,10 @@ ShellRoot {
                          drives: { notify: true, lowSpace: true } }),
              { desktop: { osd: true }, launcher: { windows: true } },
              "their keys go, the kept ones beside them stay")
+        // The dock's fixed options go, its switch and visibility stay.
+        T.eq(R.migrate({ dock: { enabled: true, visibility: "hidden", opacity: 0.6, position: "bottom", shape: "floating",
+                                 iconSize: 48, screens: "", showRunning: true, runningOn: "all", previews: true } }),
+             { dock: { enabled: true, visibility: "hidden" } }, "the dock keeps its switch and its visibility")
         T.finish("RemovedSettingsTest")
     }
 }

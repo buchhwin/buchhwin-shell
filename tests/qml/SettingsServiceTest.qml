@@ -66,8 +66,7 @@ ShellRoot {
         T.eq(SettingsService.value("appearance.theme"), "dark", "and the setting keeps its default")
         T.eq(SettingsService.set("appearance.theme", "purple"), false, "a value outside the allowed list is refused")
         T.eq(SettingsService.value("appearance.theme"), "dark", "and the setting still keeps its default")
-        T.eq(SettingsService.value("dock.runningOn"), "all", "every dock lists every screen's running apps")
-        T.eq(SettingsService.set("dock.runningOn", "nowhere"), false, "and nothing but that or its own screen's")
+        T.eq(SettingsService.set("dock.visibility", "nowhere"), false, "a dock visibility it does not know is refused")
         T.eq(SettingsService.value("notch.screens"), "", "the notch is on every screen")
         T.eq([SettingsService.value("power.battery.lockedScreenOffMinutes"), SettingsService.value("power.ac.lockedScreenOffMinutes")],
              [0, 0], "and a locked screen stays on until the idle times say otherwise")

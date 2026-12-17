@@ -50,7 +50,6 @@ ShellRoot {
         T.ok(P.wanted(true, { windows: [{}] }) && !P.wanted(false, { windows: [{}] }) && !P.wanted(true, { windows: [] })
              && !P.wanted(true, { special: "settings", windows: [] }) && !P.wanted(true, null),
              "the windows for an app that has some, with the previews on")
-        T.eq([D.optionValue("previews", "true"), D.optionValue("previews", "yes")], [true, null], "dock setOption previews")
         const card = { width: 200, height: 160 }
         T.eq(P.stripSize(2, card, 8, 8, 6), { width: 424, height: 176 }, "two cards")
         T.eq(P.stripSize(9, card, 8, 8, 6), P.stripSize(6, card, 8, 8, 6), "at most six wide; more scroll")

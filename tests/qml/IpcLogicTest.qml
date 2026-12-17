@@ -35,7 +35,7 @@ ShellRoot {
         T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("input.kbLayout"), "a key inside a private group")
         T.ok(["input.kbLayout", "power", "clipboard", "updates"].every(path => I.privateSetting(path)),
              "this machine's and this person's settings")
-        T.eq(["appearance.theme", "appearance", "dock.position", "weather.enabled", "weatherly", "launcher.searchEngine"]
+        T.eq(["appearance.theme", "appearance", "dock.visibility", "weather.enabled", "weatherly", "launcher.searchEngine"]
              .filter(path => I.privateSetting(path)), [], "the look is not private, nor a name that only starts alike")
         T.eq(I.withheldAnswer("Invented Town", ""), { withheld: true, set: true }, "only whether it is set") // private-data: invented
         T.eq(I.withheldAnswer({ lat: 0, lon: 0 }, { lat: 0, lon: 0 }), { withheld: true, set: false }, "a default is not set")

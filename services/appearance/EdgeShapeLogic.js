@@ -2,9 +2,9 @@
 
 // A body that hangs from a screen edge the way the notch hangs from the top
 // one: concave ears where it meets the edge, convex corners on the side away
-// from it (shell/notch/Notch.qml draws the top edge's). The dock "on the
-// edge" (dock.shape "attached") draws it on the bottom, left or right edge
-// with the notch's colour, ear and radius. Unit tested in EdgeShapeTest.qml.
+// from it (shell/notch/Notch.qml draws the top edge's; the notch's tab on a
+// side and its drag ghost the left or right one). Unit tested in
+// EdgeShapeTest.qml.
 //
 // Worked out in the edge's own terms - `u` along the edge, `v` away from it -
 // and mapped onto the surface. The top edge is the notch's own picture; the

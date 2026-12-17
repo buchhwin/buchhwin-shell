@@ -118,14 +118,6 @@ Singleton {
     // is the half-round tab with a dot - no strip, nothing shown in it, open
     // only on a click (stage 2).
     function edgeOn(screenName) { return shownPlace(screenName).edge }
-    // The sides a notch may not be dropped on: the one a dock stands at on
-    // this screen (never the bottom anyway).
-    function blockedSides(screenName) {
-        const position = String(SettingsService.value("dock.position") || "")
-        if (SettingsService.value("dock.enabled") !== true || (position !== "left" && position !== "right")) return []
-        const names = DockLogic.screensFor(SettingsService.value("dock.screens"), Quickshell.screens.map(screen => screen.name))
-        return names.indexOf(String(screenName || "")) >= 0 ? [position] : []
-    }
     function sideOn(screenName) { return NotchLogic.sideEdge(edgeOn(screenName)) }
     // How far the tab keeps from a screen's ends: into the corners, but not
     // into their rounding.

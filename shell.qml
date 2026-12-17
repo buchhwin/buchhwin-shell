@@ -526,16 +526,14 @@ ShellRoot {
             return parsed !== null && SettingsService.set("dock." + key, parsed)
         }
         // By index, as `rects` lists them.
-        // An index into the focused dock's own list: the same as
-        // DockService.items unless dock.runningOn is "screen".
         function activate(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
-            const app = DockService.itemsOn(name)[index]
+            const app = DockService.items[index]
             return app ? DockService.activate(app.key, name) : false
         }
         function menu(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
-            const app = DockService.itemsOn(name)[index]
+            const app = DockService.items[index]
             const list = DockService.rectsOn[name] || []
             return app && list[index] ? DockService.openMenu(app.key, name, list[index]) : false
         }
@@ -543,7 +541,7 @@ ShellRoot {
         // them (round 22: a check that cannot hover the dock); "" ends them.
         function preview(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
-            const app = DockService.itemsOn(name)[index]
+            const app = DockService.items[index]
             const list = DockService.rectsOn[name] || []
             if (!app || !list[index]) { DockService.dropPreview(); return false }
             return DockService.showPreview(name, app.key, list[index]) === true

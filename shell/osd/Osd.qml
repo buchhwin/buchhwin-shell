@@ -101,17 +101,9 @@ PanelWindow {
                           targetScreen ? targetScreen.width : 0,
                           targetScreen ? targetScreen.height : 0,
                           Math.max(Metrics.osdBottomMargin, dockLift + Metrics.spaceMd), Metrics.screenMargin)
-    // And beside the notch's tab on a side, clear of a dock beyond it (the
-    // bottom has its lift above): the box came out over the dock.
-    readonly property var sideDock: SettingsService.value("dock.enabled") === true && DockService.position !== "bottom"
-        ? Object.assign({ position: DockService.position, shown: DockService.shownOn[screenName] === true,
-             reach: DockService.reachOn[screenName] || 0 },
-           Place.dockSpan(DockService.bodies[screenName], DockService.position,
-                          targetScreen ? targetScreen.x : 0, targetScreen ? targetScreen.y : 0))
-        : null
     readonly property var place: fromNotch !== null
         ? Place.clearOfDock(fromNotch, boxWidth, boxHeight, targetScreen ? targetScreen.width : 0,
-                            targetScreen ? targetScreen.height : 0, sideDock, notchEdge,
+                            targetScreen ? targetScreen.height : 0, null, notchEdge,
                             LayoutService.notchInset(screenName), Metrics.spaceSm)
         : bottomPlace
 

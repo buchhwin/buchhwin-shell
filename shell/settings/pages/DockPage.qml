@@ -16,10 +16,6 @@ ColumnLayout {
 
     readonly property bool enabled: SettingsService.value("dock.enabled") === true
     readonly property string visibility: SettingsService.value("dock.visibility")
-    readonly property string position: SettingsService.value("dock.position")
-    readonly property string screensStored: SettingsService.value("dock.screens")
-    readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
-    readonly property var shownOn: Logic.screensFor(screensStored, screenNames)
 
     // The dock's pins as they are stored, each with the entry it stands for
     // now. Read here rather than from DockService, which this page never
@@ -87,66 +83,6 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("dock.visibility", value)
             }
         }
-        SettingRow {
-            label: "Position"
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Position"
-                current: page.position
-                options: [{ value: "bottom", label: "Bottom" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }]
-                onSelected: value => SettingsService.set("dock.position", value)
-            }
-        }
-        SettingRow {
-            label: "Icon size"
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Icon size"
-                // A segmented control speaks strings: the sizes go in and
-                // come out as text.
-                current: String(SettingsService.value("dock.iconSize"))
-                options: Logic.ICON_SIZES.map(size => ({ value: String(size), label: size + " px" }))
-                onSelected: value => SettingsService.set("dock.iconSize", Number(value))
-            }
-        }
-        SettingRow {
-            label: "Shape"
-            hint: "Floating: a panel at a distance from the edge. On the edge: on the screen's edge itself, shaped like the notch - black, rounded into the edge, with its shadow. With the bar on the same edge the dock floats beyond it."
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Shape"
-                current: SettingsService.value("dock.shape")
-                options: [{ value: "floating", label: "Floating" }, { value: "attached", label: "On the edge" }]
-                onSelected: value => SettingsService.set("dock.shape", value)
-            }
-        }
-        SettingRow {
-            visible: Quickshell.screens.length > 1
-            label: "Show on"
-            hint: "Which displays have a dock. With all of them ticked a new display gets one too. The last one cannot be unticked: switch the dock off instead."
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Metrics.spaceSm
-                Repeater {
-                    model: Quickshell.screens
-                    ChipButton {
-                        required property var modelData
-                        compact: true
-                        focusOnTab: true
-                        enabledState: page.enabled
-                        title: modelData.name
-                        active: page.shownOn.indexOf(modelData.name) >= 0
-                        onClicked: {
-                            const next = Logic.toggleScreen(page.screensStored, modelData.name, page.screenNames)
-                            if (next !== null) SettingsService.set("dock.screens", next)
-                        }
-                    }
-                }
-            }
-        }
     }
 
     SettingsSection {
@@ -154,33 +90,6 @@ ColumnLayout {
         title: "Apps"
         hint: "Right-click an app on the dock to pin or unpin it; drag a pin to move it, a running app among the pins to pin it"
 
-        SettingToggle {
-            path: "dock.showRunning"
-            enabledState: page.enabled
-            label: "Running apps"
-            hint: "Apps with a window that are not pinned, after a line"
-        }
-        // With docks on more than one screen: every screen's running apps on
-        // each, or each dock its own screen's.
-        SettingRow {
-            visible: Quickshell.screens.length > 1 && SettingsService.value("dock.showRunning") !== false
-            label: "Running apps of"
-            hint: "Every dock lists the running apps of all screens, or each lists only those with a window on its own screen"
-            SegmentedControl {
-                enabledState: page.enabled
-                Layout.fillWidth: true
-                accessibleName: "Running apps of"
-                current: SettingsService.value("dock.runningOn") === "screen" ? "screen" : "all"
-                options: [{ value: "all", label: "Every screen" }, { value: "screen", label: "Its own screen" }]
-                onSelected: value => SettingsService.set("dock.runningOn", value)
-            }
-        }
-        SettingToggle {
-            path: "dock.previews"
-            enabledState: page.enabled
-            label: "Window previews"
-            hint: "The pointer resting on a running app shows its windows instead of its name"
-        }
         SettingRow {
             label: "Pinned apps"
             hint: "At most " + LayoutService.dockPinLimit + ". Files, terminal and browser follow Default apps; an app no longer installed keeps its place until it is unpinned here."
@@ -268,40 +177,6 @@ ColumnLayout {
             row: true
             icon: Icons.pin
             title: "Nothing pinned to the dock"
-        }
-    }
-
-    // Super+Shift+D, the dock's keyboard, is on the shortcut sheet.
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "Transparency"
-        hint: "The panels' transparency, or one of the dock's own"
-
-        SettingRow {
-            id: transparencyRow
-            readonly property bool own: PanelStyleService.hasOwnOpacity("dock")
-            label: "Transparency"
-            hint: own ? "Its own value; reset follows the panels again" : "The panels' (Settings > Theme)"
-            ShellSlider {
-                slim: true
-                Layout.fillWidth: true
-                // To nothing at all: the apps on the wallpaper.
-                from: PanelStyleService.minOpacityFor("dock"); to: 1
-                value: PanelStyleService.opacity("dock")
-                onMoved: value => PanelStyleService.setPreview("dock", value)
-                onReleased: value => PanelStyleService.setOwnOpacity("dock", value)
-            }
-            ShellText {
-                Layout.minimumWidth: Metrics.iconXl
-                text: Math.round((1 - PanelStyleService.opacity("dock")) * 100) + "%"  // digits: font - beside its own level
-                role: "small"
-            }
-            ShellButton {
-                icon: Icons.reset; variant: "ghost"; compact: true
-                toolTip: "Follow the panels"
-                enabledState: transparencyRow.own
-                onClicked: PanelStyleService.useDefaultOpacity("dock")
-            }
         }
     }
 }

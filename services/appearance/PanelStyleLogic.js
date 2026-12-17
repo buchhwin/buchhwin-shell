@@ -1,14 +1,15 @@
 .pragma library
 
 // Panel background colour and opacity (Settings > Theme). One transparency
-// is every panel's (appearance.panelOpacity); only the dock may have its own
-// (dock.opacity), where a negative value means "follow the panels". Unit
-// tested.
+// is every panel's (appearance.panelOpacity); the dock has its own,
+// DOCK_OPACITY. Unit tested.
 
 // Hyprland blurs buchhwin-* layers only above ignore_alpha 0.35
 // (hypr/hyprland.lua), so the minimum keeps a margin above it.
 var MIN_OPACITY = 0.4
 var MAX_OPACITY = 1
+// The dock's own: its apps stand on the wallpaper through a light glass.
+var DOCK_OPACITY = 0.6
 // A light panel is dark ink on a light glass, and what shows through a dark
 // wallpaper pulls the glass towards the ink: at the default 0.74 over black a
 // light card is #aeafb0, and the muted text tuned for an opaque one fell to

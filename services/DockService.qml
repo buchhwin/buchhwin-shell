@@ -26,8 +26,8 @@ import "overview/OverviewLogic.js" as Overview
 // always or edge-only: no reads at all.
 //
 // A Citrix session belongs to the subscribed desktop its title names
-// (DockLogic.citrixEntryFor). Off until Settings > Dock turns them on:
-// previews of an app's windows under the pointer (shell/dock/DockPreview.qml).
+// (DockLogic.citrixEntryFor). The pointer resting on a running app shows
+// previews of its windows (shell/dock/DockPreview.qml).
 //
 // The lock face never reaches this (testing.md pitfall 86): nothing under
 // shell/lock/ or theme/ may name it.
@@ -36,23 +36,16 @@ Singleton {
 
     readonly property bool enabled: SettingsService.value("dock.enabled") === true
     readonly property string visibility: SettingsService.value("dock.visibility")
-    readonly property string position: SettingsService.value("dock.position")
-    readonly property int iconSize: SettingsService.value("dock.iconSize")
-    // On the edge (dock.shape "attached"): no margin, the notch's shape.
-    readonly property bool attached: SettingsService.value("dock.shape") === "attached"
-    readonly property int margin: attached ? 0 : Metrics.dockMargin
-    readonly property bool showRunning: SettingsService.value("dock.showRunning") !== false
-    // Each dock's running apps are its own screen's (DockLogic.RUNNING_ON),
-    // or those of every screen.
-    readonly property bool perScreen: SettingsService.value("dock.runningOn") === "screen"
-    // Off until Settings > Dock turns them on: the windows' previews under
-    // the pointer (dock/PreviewLogic.js).
-    readonly property bool previewsOn: enabled && SettingsService.value("dock.previews") === true
+    // A floating dock at the bottom of every screen, 48 px icons, the running
+    // apps of every screen after the pins, previews under the pointer.
+    readonly property string position: "bottom"
+    readonly property int iconSize: Metrics.dockIconSize
+    readonly property int margin: Metrics.dockMargin
+    readonly property bool previewsOn: enabled
     readonly property bool reserves: visibility === "always"
     readonly property bool intellihide: enabled && visibility === "intellihide"
-    readonly property var screenNames: Logic.screensFor(SettingsService.value("dock.screens"),
-                                                        Quickshell.screens.map(screen => screen.name))
-    readonly property var screens: Quickshell.screens.filter(screen => screenNames.indexOf(screen.name) >= 0)
+    readonly property var screens: Quickshell.screens
+    readonly property var screenNames: screens.map(screen => screen.name)
 
     // ---- windows ------------------------------------------------------------------
     // When each window was first seen, for an order that does not jump: kept
@@ -211,13 +204,12 @@ Singleton {
     // reads it, and assigning a property it reads would be a binding loop.
     // And when nothing changed at all, the list itself (DockLogic.sameObjects):
     // the binding then notifies nobody, and no dock lays its icons out again.
-    property var store: ({ items: [], screens: {} })
-    function kept(next, name) {
-        const previous = name === undefined ? store.items : (store.screens[name] || [])
+    property var store: ({ items: [] })
+    function kept(next) {
+        const previous = store.items
         const list = Keyed.keep(previous, next, "key", { windows: "address" })
         if (Logic.sameObjects(previous, list)) return previous
-        if (name === undefined) store.items = list
-        else store.screens[name] = list
+        store.items = list
         return list
     }
     // One resolver (DockLogic.resolver) for as long as the pins are the same
@@ -238,24 +230,8 @@ Singleton {
             launching: launching[item.key] !== undefined }))
     }
     readonly property var items: enabled && entriesRevision >= 0
-        ? kept(decorated(Logic.build(pins, windows, lookup, { showRunning: showRunning, resolve: resolverFor(pins) })))
+        ? kept(decorated(Logic.build(pins, windows, lookup, { resolve: resolverFor(pins) })))
         : []
-    // Each screen's own apps, while the docks show only their screen's
-    // running apps: the pins with the windows they have there, and the apps
-    // with a window there. Built only then.
-    readonly property var screenItems: {
-        if (!enabled || !perScreen || entriesRevision < 0) return ({})
-        const result = {}
-        const find = resolverFor(pins)
-        for (const name of screenNames)
-            result[name] = kept(decorated(Logic.build(pins, Logic.windowsOn(windows, name), lookup,
-                                                      { showRunning: showRunning, resolve: find })), name)
-        return result
-    }
-    // The apps a dock on that screen shows.
-    function itemsOn(name) {
-        return perScreen && name && screenItems[name] ? screenItems[name] : items
-    }
     readonly property int pinnedCount: items.filter(item => item.pinned).length
     readonly property int runningCount: items.filter(item => runningOf(item)).length
 
@@ -271,10 +247,9 @@ Singleton {
         return !!item && (item.special === "settings" ? settingsOpen : Logic.isActive(item, activeAddress))
     }
 
-    // An app by its key: as the dock on `name` shows it (its own windows,
-    // when the docks show their own screen's), else as every dock knows it.
+    // An app by its key, as every dock shows it.
     function itemFor(key, name) {
-        return itemsOn(name).find(item => item.key === key) || items.find(item => item.key === key) || null
+        return items.find(item => item.key === key) || null
     }
     // A window's title, for the menu: read where it is asked, so the apps
     // themselves never rebuild for a title that changed.
@@ -531,7 +506,7 @@ Singleton {
     // The menu key on the dock: the apps widget on that screen opens the menu
     // of the app the keys are on.
     signal menuWanted()
-    readonly property var keyItems: itemsOn(keyboardScreen)
+    readonly property var keyItems: items
     function keyLast() { return Math.max(0, keyItems.length - 1) }
     function moveKey(delta) { keyIndex = Math.max(0, Math.min(keyLast(), keyIndex + delta)) }
     function keyHome() { keyIndex = 0 }
@@ -545,16 +520,15 @@ Singleton {
     // A drag whose app went from its dock meanwhile never hears its end
     // (DockLogic.dragLost).
     function checkDrag() {
-        if (dragKey.length && Logic.dragLost(dragKey, itemsOn(dragScreen))) endDrag()
+        if (dragKey.length && Logic.dragLost(dragKey, items)) endDrag()
     }
     onItemsChanged: {
         checkDrag()
         if (Object.keys(launching).length) Qt.callLater(settleLaunches)
     }
-    onScreenItemsChanged: checkDrag()
     onKeyboardScreenChanged: if (keyboardScreen.length) {
         hidePreview()
-        const active = itemsOn(keyboardScreen).findIndex(item => activeOf(item))
+        const active = items.findIndex(item => activeOf(item))
         keyIndex = Math.max(0, active)
     }
     function focusedName() {
@@ -899,7 +873,6 @@ Singleton {
             covered: screens.filter(screen => covered(screen.name)).length, polling: polling,
             hotkey: hotkeyScreen.length > 0, keyboard: keyboardScreen.length > 0,
             menuOpen: PanelService.active === "dockMenu", dragging: dragKey.length > 0,
-            perScreen: perScreen,
             previews: previewsOn, previewOpen: previewShown
         })
     }

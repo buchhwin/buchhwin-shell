@@ -1,6 +1,6 @@
 .pragma library
 
-// Window previews on the dock (`dock.previews`, shell/dock/DockPreview.qml):
+// Window previews on the dock (shell/dock/DockPreview.qml):
 // the pointer resting on a running app shows a strip of its windows - live
 // captures with their titles - where its name would show. Several Brave or
 // Citrix windows behind one icon were told apart by their titles in the

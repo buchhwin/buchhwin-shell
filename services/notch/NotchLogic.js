@@ -510,18 +510,16 @@ function sideEdge(edge) { return edge === "left" || edge === "right" }
 // Where the dragged notch lands when it is let go: at the edge nearest to
 // where it was dropped, the screen's own proportions taken out - the top,
 // the left or the right side, never the bottom (the dock's); a point below
-// the middle goes to the nearer side. A side that `blocked` names (a dock
-// stands there) is left out. Along the top the home snap applies; on a side
-// it lands at the height it was dropped at. `x`, `y`: the notch's middle.
-function dropPlace(x, y, screenWidth, screenHeight, snap, blocked) {
+// the middle goes to the nearer side. Along the top the home snap applies;
+// on a side it lands at the height it was dropped at. `x`, `y`: the notch's
+// middle.
+function dropPlace(x, y, screenWidth, screenHeight, snap) {
     const width = Math.max(1, Number(screenWidth) || 1)
     const height = Math.max(1, Number(screenHeight) || 1)
     const px = Math.max(0, Math.min(width, Number(x) || 0))
     const py = Math.max(0, Math.min(height, Number(y) || 0))
-    const no = Array.isArray(blocked) ? blocked : []
-    const choices = [{ edge: "top", distance: py / height }]
-    if (no.indexOf("left") < 0) choices.push({ edge: "left", distance: px / width })
-    if (no.indexOf("right") < 0) choices.push({ edge: "right", distance: (width - px) / width })
+    const choices = [{ edge: "top", distance: py / height }, { edge: "left", distance: px / width },
+                     { edge: "right", distance: (width - px) / width }]
     const nearest = choices.reduce((best, item) => item.distance < best.distance ? item : best)
     if (nearest.edge !== "top") return { edge: nearest.edge, offset: py / height }
     return snapHome({ edge: "top", offset: px / width }, width, snap)

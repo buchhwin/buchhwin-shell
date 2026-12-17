@@ -92,8 +92,7 @@ Variants {
             if (!grabbed) { if (!landing) release(); return }
             grabbed = false
             const stored = NotchService.storedPlace(screenName)
-            target = drop ? Logic.dropPlace(floatX, floatY, screenW, screenH, Metrics.notchHomeSnap,
-                                            NotchService.blockedSides(screenName)) : stored
+            target = drop ? Logic.dropPlace(floatX, floatY, screenW, screenH, Metrics.notchHomeSnap) : stored
             landing = true
             landed = false
             const moved = JSON.stringify(target) !== JSON.stringify(stored)
@@ -262,7 +261,7 @@ Variants {
             // The anchor at the top centre: where it would snap home, shown
             // while it floats near enough to land there.
             readonly property bool overHome: floating && Logic.isHome(Logic.dropPlace(window.floatX, window.floatY,
-                window.screenW, window.screenH, Metrics.notchHomeSnap, NotchService.blockedSides(window.screenName)))
+                window.screenW, window.screenH, Metrics.notchHomeSnap))
             readonly property bool homeAttached: Logic.placedShape(NotchService.shape, Logic.HOME) === "notch"
             Rectangle {
                 readonly property real centre: Logic.bodyCentre(window.screenW / 2,

@@ -562,9 +562,9 @@ Singleton {
     // five rows and part of a sixth, so a list that scrolls looks like one.
     readonly property int selectListHeight: 220
 
-    // The dock (shell/dock/Dock.qml). The icon size and the margin from the
-    // edge are settings (dock.iconSize, dock.margin); these are the rest.
-    // Padding inside the body around the icons, and the gap between two.
+    // The dock (shell/dock/Dock.qml): its icons' size, the padding inside the
+    // body around them, and the gap between two.
+    readonly property int dockIconSize: 48
     readonly property int dockPadding: 6
     readonly property int dockGap: spaceSm
     // The room before the first running app that is not pinned, where the

@@ -386,14 +386,12 @@ ShellRoot {
         T.eq(N.surfaceStart(1000, 800, 0), 0, "no screen width yet: at the edge")
         // On a side (stage 2): dropped near one, at the pointer's height.
         T.eq(N.parsePlaces('{"DP-3":{"edge":"left","offset":0.3}}')["DP-3"].edge, "left", "a side is a place")
-        T.eq(N.dropPlace(900, 600, 2000, 1200, 32, []), { edge: "left", offset: 0.5 },
+        T.eq(N.dropPlace(900, 600, 2000, 1200, 32), { edge: "left", offset: 0.5 },
              "the middle of the screen, a little left: the left side (the user)")
-        T.eq(N.dropPlace(1100, 600, 2000, 1200, 32, []), { edge: "right", offset: 0.5 }, "a little right: the right side")
-        T.eq(N.dropPlace(1950, 300, 2000, 1200, 32, []), { edge: "right", offset: 0.25 }, "at the right side: there")
-        T.eq(N.dropPlace(900, 600, 2000, 1200, 32, ["left"]), { edge: "top", offset: 0.45 }, "not on a side a dock stands at")
-        T.eq(N.dropPlace(1000, 200, 2000, 1200, 32, []), N.HOME, "high up in the middle: home")
-        T.eq(N.dropPlace(300, 1150, 2000, 1200, 32, []), { edge: "left", offset: 1150 / 1200 }, "down in a corner: that side, never the bottom")
-        T.eq(N.dropPlace(1000, 1190, 2000, 1200, 32, ["left", "right"]), N.HOME, "and with both sides taken, the top")
+        T.eq(N.dropPlace(1100, 600, 2000, 1200, 32), { edge: "right", offset: 0.5 }, "a little right: the right side")
+        T.eq(N.dropPlace(1950, 300, 2000, 1200, 32), { edge: "right", offset: 0.25 }, "at the right side: there")
+        T.eq(N.dropPlace(1000, 200, 2000, 1200, 32), N.HOME, "high up in the middle: home")
+        T.eq(N.dropPlace(300, 1150, 2000, 1200, 32), { edge: "left", offset: 1150 / 1200 }, "down in a corner: that side, never the bottom")
         T.eq(N.placedShape("notch", { edge: "left", offset: 0.4 }), "edge", "on a side: the tab")
         T.eq([N.sideEdge("left"), N.sideEdge("right"), N.sideEdge("top")], [true, true, false], "the sides")
         T.eq(N.sideTab(32), { depth: 19, length: 48 }, "the tab: as deep as the notch is tall, two and a half times that long")

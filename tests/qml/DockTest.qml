@@ -26,18 +26,10 @@ ShellRoot {
         T.eq(D.toggleScreen("B", "A", ["A", "B", "C"]), "A,B", "ticking keeps the screens' order")
         T.eq(D.optionValue("visibility", "intellihide"), "intellihide", "visibility")
         T.eq(D.optionValue("visibility", "sometimes"), null, "an unknown visibility")
-        T.eq(D.optionValue("position", "top"), null, "no top dock: the notch and the bar live there")
-        T.eq(D.optionValue("iconSize", "48"), 48, "an icon size")
-        T.eq(D.optionValue("iconSize", "50"), null, "a size that is not offered")
-        T.eq(D.optionValue("iconSize", "48.0"), null, "only whole numbers")
-        T.eq([D.optionValue("opacity", "0.5"), D.optionValue("opacity", "-1"), D.optionValue("opacity", "1.5"), D.optionValue("opacity", "")],
-             [0.5, -1, null, null], "the dock's own opacity, or -1 for the panels'")
         T.eq(D.optionValue("enabled", "true"), true, "a switch on")
-        T.eq(D.optionValue("previews", "false"), false, "and off")
-        T.eq(D.optionValue("showRunning", "yes"), null, "only true and false")
-        T.eq(D.optionValue("screens", "DP-8,HDMI-A-1"), "DP-8,HDMI-A-1", "screens by output name")
-        T.eq(D.optionValue("screens", ""), "", "no screens named: every screen")
-        T.eq(D.optionValue("screens", "a b"), null, "no spaces in output names")
+        T.eq(D.optionValue("enabled", "yes"), null, "only true and false")
+        T.eq(["position", "iconSize", "opacity", "screens", "previews", "showRunning", "runningOn", "shape"]
+             .map(key => D.optionValue(key, "bottom")), [null, null, null, null, null, null, null, null], "the fixed options are none")
         T.eq(D.optionValue("nonsense", "1"), null, "an unknown key")
 
         // ---- which app a window belongs to -------------------------------------------
@@ -76,9 +68,6 @@ ShellRoot {
         items = D.build([a], [win("0x9", "c", 9), win("0x2", "c", 2)], look)
         T.eq(items[1].windows.map(w => w.address), ["0x2", "0x9"], "an app's windows in the order they appeared")
         T.eq(items[1].count, 2, "and how many")
-        items = D.build([a, b], [win("0x1", "b", 1), win("0x2", "c", 2)], look, { showRunning: false })
-        T.eq(items.map(item => item.key), ["app:a", "app:b"], "running apps off: the pins only")
-        T.ok(items[1].running, "a pin still shows it runs")
         items = D.build([], [win("0x1", "c", 1), win("0x2", "b", 2, { urgent: true })], look)
         T.ok(D.isActive(items[0], "0x1") && !items[0].urgent && items[1].urgent && !D.isActive(items[1], "0x1"), "active and urgent")
         T.ok(items[0].active === undefined, "which app is in front is not built in: a focus change rebuilds nothing")
@@ -476,14 +465,6 @@ ShellRoot {
         const keptOnce = Keyed.keep([], D.build([a], [win("0x1", "c", 1)], look), "key", { windows: "address" })
         T.ok(D.sameObjects(keptOnce, Keyed.keep(keptOnce, D.build([a], [win("0x1", "c", 1)], look), "key", { windows: "address" })),
              "an unchanged build kept: the previous list can be handed out again")
-
-        // ---- each screen's own running apps --------------------------------------------
-        T.eq(D.optionValue("runningOn", "screen"), "screen", "running apps of the dock's own screen")
-        T.eq(D.optionValue("runningOn", "all"), "all", "or of every screen")
-        T.eq(D.optionValue("runningOn", "some"), null, "nothing else")
-        const spread = [win("0x1", "b", 1, { monitor: "DP-1" }), win("0x2", "c", 2, { monitor: "DP-2" })]
-        T.eq(D.build([a, b], D.windowsOn(spread, "DP-2"), look).map(item => [item.key, item.running]),
-             [["app:a", false], ["app:b", false], ["app:c", true]], "on DP-2: the pins, and the app with a window there")
 
         T.finish("DockTest")
     }

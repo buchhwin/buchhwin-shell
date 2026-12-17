@@ -84,7 +84,6 @@ var FIRST_START_SETTINGS = {
     "notch.shape": "pill",
     "dock.enabled": true,
     "dock.visibility": "hidden",
-    "dock.previews": true,
     "lock.showPowerButtons": true
 }
 
