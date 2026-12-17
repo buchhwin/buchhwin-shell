@@ -232,8 +232,6 @@ Singleton {
             "previews": false
         },
         "lock": {
-            "showStatus": false,
-            "showPowerButtons": false,
             // Fingerprint unlock: auto (not while the lid is closed) | on | off.
             "fingerprint": "auto",
             // Security key unlock (pam_u2f, once scripts/security-key.py set it

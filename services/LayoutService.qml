@@ -72,8 +72,6 @@ Singleton {
     // The lock screen's grid. The lock screen itself is another process and
     // only ever reads this file.
     readonly property var lockLayout: config.lock || Logic.defaultLock()
-    readonly property var lockTypes: Logic.lockTypes(lockLayout)
-    readonly property var lockItems: Logic.lockItems(lockLayout)
 
     // The control center's tiles and the dashboard's cards, read only. The
     // panels' widths stay what settings.json says (desktop.quickWidth,

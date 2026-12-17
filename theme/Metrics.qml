@@ -164,8 +164,6 @@ Singleton {
     readonly property int lockDotGap: 6
     readonly property int lockDotLimit: 18
     readonly property int lockClockTop: 72
-    // Fingerprint glyph: enrollment in Settings.
-    readonly property int fingerprintGlyph: 64
     readonly property int coverSize: 72
 
     // One UI switch: a large soft capsule with a big round knob.

@@ -10,18 +10,14 @@ ShellRoot {
         const sizes = lock => L.lockItems(lock).map(item => [item.w, item.h])
 
         // ---- the catalogue ------------------------------------------------
-        T.ok(C.catalogue.every(item => item.type && item.label && item.icon),
-             "every entry has a type, a name and a glyph")
+        T.eq(C.catalogue.map(item => item.type), ["clock", "date"], "the clock and the date")
         T.ok(C.catalogue.every(item => item.w <= L.GRID_MAX_W && item.h <= L.GRID_MAX_H),
              "no entry starts outside the grid")
         T.ok(C.catalogue.every(item => item.w >= C.minSize(item.type).w
                                        && item.h >= C.minSize(item.type).h),
              "nor below its own floor - a start size that is clamped is not a start size")
-        T.eq(C.label("clock"), "Time", "a known type is named")
-        T.eq(C.label("nothing at all"), "nothing at all", "an unknown one says what it was asked")
-        T.eq(C.icon("nothing at all"), "", "and carries no glyph")
-        T.eq(C.size("nothing at all"), { w: 1, h: 1 }, "and starts at one step")
-        T.eq(C.isKnown("media"), true, "the player is in the catalogue")
+        T.eq(C.size("nothing at all"), { w: 1, h: 1 }, "an unknown type starts at one step")
+        T.eq(C.isKnown("media"), false, "the player is not in the catalogue")
         T.eq(C.isKnown("password"), false,
              "the login block is not: nothing interactive is")
         T.eq(C.minSize("clock"), { w: 2, h: 2 }, "rolling digits name a floor")
@@ -29,7 +25,7 @@ ShellRoot {
 
         // ---- the surface ---------------------------------------------------
         const d = L.defaultLock()
-        T.eq(types(d), ["clock", "date"], "what a fresh lock screen carries (no player: it is added by hand)")
+        T.eq(types(d), ["clock", "date"], "what a fresh lock screen carries")
         T.ok(L.lockItems(d).every(item => item.id.indexOf("lock-") === 0), "its ids are its own")
         T.eq(sizes(d), [[2, 5], [2, 1]], "and each starts at its catalogue size")
         T.eq(types(L.sanitizeLock(null)), types(d), "a missing surface is the default one")
@@ -45,6 +41,8 @@ ShellRoot {
         const stored = items => L.sanitizeLock({ lock: items.map((item, index) => ({ id: "lock-" + index, items: [item] })) })
         T.eq(sizes(stored([{ type: "clock", w: 99, h: 99 }])), [[4, 6]], "a cell is never past the grid")
         T.eq(sizes(stored([{ type: "clock", w: 1, h: 1 }])), [[2, 2]], "and never below its own floor")
+        T.eq(types(stored([{ type: "weather" }, { type: "date" }])), ["date"], "a block the lock cannot draw is left out")
+        T.eq(types(stored([{ type: "media" }])), types(d), "and a list of nothing else is the default")
         const before = JSON.stringify(d)
         L.sanitizeLock(d)
         T.eq(JSON.stringify(d), before, "reading never touches the input")

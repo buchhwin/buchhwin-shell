@@ -111,9 +111,6 @@ Singleton {
     readonly property int lockBreath: 1400
     // One turn of the media popup's vinyl record (33⅓ rpm would be 1800).
     readonly property int vinylTurn: 5000
-    // Fingerprint glyph: ripple while scanning, fill per enrollment stage.
-    readonly property int fingerprintRipple: 1800
-    readonly property int fingerprintFill: travel(420)
 
     // A rejected password shakes the field: three fast swings at full
     // amplitude, then back to rest. ~400 ms in total, macOS-style.
@@ -193,8 +190,6 @@ Singleton {
     // One UI's control curve: fast start, soft landing with a hint of spring.
     readonly property int easingControl: Easing.OutBack
     readonly property real overshoot: 1.2
-    // A pop that is meant to be seen (the fingerprint glyph finishing).
-    readonly property real overshootStrong: 2
     // Something breathing in place, back and forth (the lock screen's pulse).
     readonly property int easingBreathe: Easing.InOutSine
 

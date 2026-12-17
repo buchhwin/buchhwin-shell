@@ -1,67 +1,28 @@
 .pragma library
 
 // Fingerprint reader (fprintd) helpers for services/FingerprintService.qml.
-// Parses the output of fprintd-list, fprintd-enroll and fprintd-delete.
+// Parses the output of fprintd-list.
 // Unit tested in tests/qml/FingerprintTest.qml.
 
-// fprintd finger names in the order a selector shows them.
-var FINGERS = [
-    { value: "right-index-finger", label: "Right index finger" },
-    { value: "right-thumb", label: "Right thumb" },
-    { value: "right-middle-finger", label: "Right middle finger" },
-    { value: "right-ring-finger", label: "Right ring finger" },
-    { value: "right-little-finger", label: "Right little finger" },
-    { value: "left-index-finger", label: "Left index finger" },
-    { value: "left-thumb", label: "Left thumb" },
-    { value: "left-middle-finger", label: "Left middle finger" },
-    { value: "left-ring-finger", label: "Left ring finger" },
-    { value: "left-little-finger", label: "Left little finger" }
-]
-
-var DEFAULT_FINGER = "right-index-finger"
+// fprintd's finger names.
+var FINGERS = ["right-index-finger", "right-thumb", "right-middle-finger", "right-ring-finger", "right-little-finger",
+               "left-index-finger", "left-thumb", "left-middle-finger", "left-ring-finger", "left-little-finger"]
 
 function validFinger(name) {
-    return FINGERS.some(function (finger) { return finger.value === name })
-}
-
-function fingerLabel(name) {
-    var found = FINGERS.find(function (finger) { return finger.value === name })
-    return found ? found.label : String(name || "")
-}
-
-// Selector options; enrolled fingers are marked.
-function fingerOptions(enrolled) {
-    var taken = enrolled || []
-    return FINGERS.map(function (finger) {
-        return { value: finger.value, label: finger.label + (taken.indexOf(finger.value) >= 0 ? " (enrolled)" : "") }
-    })
-}
-
-// The right index finger unless it is enrolled, then the first free finger.
-function defaultFinger(enrolled) {
-    var taken = enrolled || []
-    if (taken.indexOf(DEFAULT_FINGER) < 0) return DEFAULT_FINGER
-    var free = FINGERS.find(function (finger) { return taken.indexOf(finger.value) < 0 })
-    return free ? free.value : DEFAULT_FINGER
+    return FINGERS.indexOf(name) >= 0
 }
 
 // Short, friendly text for D-Bus errors printed by the fprintd tools.
 function errorText(line) {
     var text = String(line || "")
     if (/PermissionDenied|Not Authorized|NotAuthorized|AccessDenied/i.test(text))
-        return "Permission was denied. Confirm the password dialog to change fingerprints."
+        return "Permission was denied"
     if (/AlreadyInUse|already claimed/i.test(text))
         return "The fingerprint reader is busy. Close other fingerprint apps and try again."
     if (/NoSuchDevice|No devices available/i.test(text))
         return "No fingerprint reader found"
-    if (/NoEnrolledPrints|No fingerprints to delete/i.test(text))
-        return "No fingerprints to delete"
-    if (/AlreadyEnrolled|already enrolled/i.test(text))
-        return "This finger is already enrolled. Delete it first."
     if (/ServiceUnknown|Failed to get Fprintd manager|was not provided by any/i.test(text))
         return "The fingerprint service (fprintd) is not available"
-    if (/Invalid finger name/i.test(text))
-        return "Unknown finger"
     return ""
 }
 
@@ -100,159 +61,6 @@ function parseList(text, exitCode) {
     return result
 }
 
-// `busctl get-property … num-enroll-stages scan-type` → { stages, scanType }.
-function parseProperties(text) {
-    var result = { stages: 0, scanType: "" }
-    String(text || "").split("\n").forEach(function (line) {
-        var number = /^i\s+(-?\d+)/.exec(line.trim())
-        var word = /^s\s+"([^"]*)"/.exec(line.trim())
-        if (number) result.stages = Math.max(0, parseInt(number[1], 10))
-        else if (word && !result.scanType.length) result.scanType = word[1]
-    })
-    return result
-}
-
-// Enrollment results from `fprintd-enroll` ("Enroll result: NAME").
-//   kind: progress (a stage passed), retry (scan again), done, failed
-var RESULTS = {
-    "enroll-stage-passed": { kind: "progress" },
-    "enroll-completed": { kind: "done", text: "Fingerprint enrolled" },
-    "enroll-retry-scan": { kind: "retry", text: "That didn't work. Place your finger again." },
-    "enroll-swipe-too-short": { kind: "retry", text: "Swipe was too short. Try again." },
-    "enroll-too-short": { kind: "retry", text: "Touch was too short. Try again." },
-    "enroll-finger-not-centered": { kind: "retry", text: "Center your finger on the reader and try again." },
-    "enroll-remove-and-retry": { kind: "retry", text: "Lift your finger, then place it again." },
-    "enroll-duplicate": { kind: "failed", text: "This fingerprint is already enrolled." },
-    "enroll-failed": { kind: "failed", text: "Enrollment failed. Try again." },
-    "enroll-data-full": { kind: "failed", text: "The reader's storage is full. Delete a fingerprint first." },
-    "enroll-disconnected": { kind: "failed", text: "The fingerprint reader was disconnected." },
-    "enroll-unknown-error": { kind: "failed", text: "The reader reported an error. Try again." }
-}
-
-function placeText(scanType) {
-    return scanType === "swipe" ? "Swipe your finger across the reader" : "Place your finger on the reader"
-}
-
-function stageText(scanType, stage, stages) {
-    var count = stages > 0 ? " (" + Math.min(stage, stages) + " of " + stages + ")" : " (" + stage + ")"
-    return (scanType === "swipe" ? "Swipe your finger again" : "Lift and place your finger again") + count
-}
-
-// A fresh enrollment state.
-function enrollStart(finger, stages, scanType) {
-    return { finger: finger, stages: stages > 0 ? stages : 0, scanType: scanType || "press", phase: "starting",
-             stage: 0, retries: 0, message: "Confirm with your password if asked, then " + placeText(scanType).toLowerCase(),
-             error: false, finished: false, success: false }
-}
-
-function copy(state) {
-    var next = {}
-    for (var key in state) next[key] = state[key]
-    return next
-}
-
-// Folds one output line of fprintd-enroll into the state.
-function enrollLine(state, line) {
-    var text = String(line || "").trim()
-    if (!text.length || state.finished) return state
-    var next = copy(state)
-    var match = /^Enroll result: (\S+)/.exec(text)
-    if (match) {
-        var info = RESULTS[match[1]]
-        if (!info) return next
-        if (info.kind === "progress") {
-            next.phase = "scanning"
-            next.stage = state.stage + 1
-            next.error = false
-            next.message = stageText(state.scanType, next.stage, state.stages)
-        } else if (info.kind === "retry") {
-            next.phase = "scanning"
-            next.retries = state.retries + 1
-            next.error = false
-            next.message = info.text
-        } else if (info.kind === "done") {
-            next.phase = "done"
-            next.stage = Math.max(state.stage, state.stages)
-            next.finished = true
-            next.success = true
-            next.error = false
-            next.message = "Enrolled. This finger now unlocks the lock screen."
-        } else {
-            next.phase = "failed"
-            next.finished = true
-            next.error = true
-            next.message = info.text
-        }
-        return next
-    }
-    // Printed before EnrollStart, which may still wait for the polkit dialog:
-    // the starting hint stays until the first result.
-    if (/^Enrolling \S+ finger\.?$/.test(text)) {
-        next.phase = "scanning"
-        return next
-    }
-    if (/failed|Impossible|Invalid finger|couldn't|error/i.test(text)) {
-        next.phase = "failed"
-        next.finished = true
-        next.error = true
-        next.message = errorText(text) || "Enrollment failed: " + text
-    }
-    return next
-}
-
-// The process ended: keep a result, otherwise explain the exit.
-function enrollExited(state, exitCode, cancelled) {
-    if (state.finished) return state
-    var next = copy(state)
-    next.finished = true
-    if (cancelled) {
-        next.phase = "cancelled"
-        next.error = false
-        next.message = "Enrollment canceled"
-    } else {
-        next.phase = "failed"
-        next.error = true
-        next.message = exitCode === 127 ? "Fingerprint support (fprintd) is not installed"
-            : "Enrollment stopped" + (exitCode ? " (exit code " + exitCode + ")" : "")
-    }
-    return next
-}
-
-// Where an enrollment stands for Settings, which steps aside while polkit asks
-// for the password (FingerprintService.stepAside): "waiting" before the tool
-// has said anything, "asking" once it has announced the finger and the
-// password question may be up, "answered" once the reader has spoken or the
-// run is over - from then on nothing is asked any more.
-function authPhase(state) {
-    if (!state) return "answered"
-    if (state.finished || state.stage > 0 || state.retries > 0) return "answered"
-    return state.phase === "scanning" ? "asking" : "waiting"
-}
-
-// Whether a window is the polkit agent's password dialog, by its app id
-// (Wayland) - KDE's agent, which the session starts, and the usual others.
-function isPasswordAgent(appId) {
-    return /polkit|policykit/i.test(String(appId || ""))
-}
-
-// 0…1 for progress bars.
-function progress(state) {
-    if (!state) return 0
-    if (state.success) return 1
-    return state.stages > 0 ? Math.min(1, state.stage / state.stages) : 0
-}
-
-// fprintd-delete USER -f FINGER (stdout and stderr) → { ok, message }.
-function parseDelete(text, exitCode, finger) {
-    var output = String(text || "")
-    var label = fingerLabel(finger)
-    if (/deleted on/.test(output) && exitCode === 0) return { ok: true, message: label + " deleted" }
-    var line = output.split("\n").map(function (l) { return l.trim() })
-        .filter(function (l) { return /failed|Impossible|No fingerprints|error/i.test(l) })[0] || ""
-    if (exitCode === 127) return { ok: false, message: "Fingerprint support (fprintd) is not installed" }
-    return { ok: false, message: "Could not delete " + label.toLowerCase() + (line.length ? ": " + (errorText(line) || line) : "") }
-}
-
 // Unlock mode (lock.fingerprint, see LockLogic.fingerprintEnabled) as a short
 // status for the control center tile.
 function modeLabel(mode, lidClosed) {
@@ -273,15 +81,7 @@ function modeState(mode, lidClosed, pamMissing) {
         : "On right now because the lid is open."
 }
 
-// argv for the fprintd tools; null for invalid input.
-function enrollCommand(finger) {
-    return validFinger(finger) ? ["stdbuf", "-oL", "-eL", "fprintd-enroll", "-f", finger] : null
-}
-
-function deleteCommand(user, finger) {
-    return validFinger(finger) && /^[A-Za-z0-9._-]+$/.test(String(user || "")) ? ["fprintd-delete", user, "-f", finger] : null
-}
-
+// argv for fprintd-list; null for an invalid user name.
 function listCommand(user) {
     return /^[A-Za-z0-9._-]+$/.test(String(user || "")) ? ["sh", "-c", "exec fprintd-list \"$1\" 2>&1", "sh", user] : null
 }

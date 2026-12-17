@@ -39,9 +39,6 @@ Scope {
     readonly property bool preview: testHooks && previewWanted
     readonly property string user: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
 
-    readonly property bool showStatus: SettingsService.value("lock.showStatus")
-    readonly property bool showPowerButtons: SettingsService.value("lock.showPowerButtons")
-
     // The arrangement above the login block, read straight from the layout
     // file. **Read, never written.** LayoutService is the shell's, and loading
     // it here would bring its writes into a second process that can run at
@@ -103,7 +100,6 @@ Scope {
         shakes += 1
     }
     property bool capsLock: false
-    property string layout: ""
     property bool unlocking: false
     // 0 → 1 while the lock screen appears, back to 0 when unlocking.
     property real fade: 0
@@ -436,11 +432,9 @@ Scope {
         startPam(false)
     }
 
-    // Caps Lock and the layout after a key: asked at once, then at most every
-    // 300 ms while keys keep coming, and once more after the last of them.
-    // Every key started its own `hyprctl -j devices` before (~10 ms each).
-    // Which key it was is not looked at: a layout switch is whatever xkb
-    // option the user chose.
+    // Caps Lock after a key: asked at once, then at most every 300 ms while
+    // keys keep coming, and once more after the last of them, so not every
+    // key starts its own `hyprctl -j devices`.
     property bool keysUnchecked: false
     function keyActivity() {
         if (keyboardPause.running || keyboardProc.running) {
@@ -625,7 +619,6 @@ Scope {
             onStreamFinished: {
                 const state = Logic.keyboardState(text)
                 root.capsLock = state.capsLock
-                root.layout = state.layout
             }
         }
     }

@@ -406,25 +406,15 @@ ShellRoot {
         target: "fingerprint"
         // Read-only fprintd-list; enrolling and deleting are never reachable over IPC.
         function refresh(): void { FingerprintService.refresh() }
-        // Synthetic reader and a replayed enrollment (tests/fixtures), nothing reaches fprintd.
-        function preview(): void { FingerprintService.startPreview("enroll") }
-        function previewDenied(): void { FingerprintService.startPreview("denied") }
-        function stopPreview(): void { FingerprintService.stopPreview() }
-        // Closed-lid status in the preview (tile and settings text).
-        function previewLid(closed: bool): void { FingerprintService.setPreviewLid(closed) }
         // Unlock mode auto|on|off (applies at the next lock screen conversation).
         function setMode(mode: string): string {
             return FingerprintService.setMode(mode) ? FingerprintService.mode : "invalid mode: use auto, on or off"
         }
         function get(): string {
-            const state = FingerprintService.enrollment
             return JSON.stringify({ known: FingerprintService.known, available: FingerprintService.available,
-                                    enrolled: FingerprintService.fingers.length, stages: FingerprintService.stages,
-                                    preview: FingerprintService.preview, trackers: FingerprintService.trackers,
+                                    enrolled: FingerprintService.fingers.length, trackers: FingerprintService.trackers,
                                     mode: FingerprintService.mode, lidClosed: FingerprintService.lidClosed,
-                                    enabledNow: FingerprintService.enabledNow, polkit: FingerprintService.polkitState,
-                                    phase: state ? state.phase : "", stage: state ? state.stage : 0,
-                                    message: state ? state.message : FingerprintService.message })
+                                    enabledNow: FingerprintService.enabledNow, polkit: FingerprintService.polkitState })
         }
     }
 

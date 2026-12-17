@@ -6,16 +6,14 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/arrange/ArrangeLogic.js" as Arrange
-import "../../services/notch/NotchLogic.js" as NotchLogic
 import "../../services/lock/LockLogic.js" as LockLogic
 import "../../services/appearance/DateFormat.js" as DateFormat
 
 // One screen of the lock screen: the blurred capture of this screen, the
-// arranged blocks (a large clock, the date, …) in its middle and the password
-// in the notch at the top (LockNotch). Optional extras (Settings > Lock
-// Screen): media, battery and keyboard layout, power buttons. Keys go to the
-// shared state in LockScreen; the field is drawn only on the screen that has
-// the keyboard.
+// stored blocks (the clock and the date) in its middle, the password in the
+// notch at the top (LockNotch) and the power buttons. Keys go to the shared
+// state in LockScreen; the field is drawn only on the screen that has the
+// keyboard.
 Item {
     id: root
     required property var lockState
@@ -139,29 +137,6 @@ Item {
             }
         }
 
-        RowLayout {
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.margins: Metrics.spaceXl
-            opacity: root.topIn
-            visible: root.lockState.showStatus
-            spacing: Metrics.spaceLg
-            LockLabel { visible: root.lockState.layout.length > 0; text: root.lockState.layout; font.weight: Typography.medium }
-            // The capsule first and its figure after it, as the battery
-            // block below, the bar and the notch put them (round 22).
-            RowLayout {
-                visible: PowerService.hasBattery
-                spacing: Metrics.spaceXs
-                BatteryIcon { size: Metrics.iconMd; color: Colors.lockText; outlineColor: Colors.lockMuted; chargingColor: Colors.successOnDark; lowColor: Colors.dangerOnDark }
-                LockDigits {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: Typography.besideCapsule(PowerService.percent)
-                    pixelSize: Typography.bodySize
-                    bold: true
-                }
-            }
-        }
-
         // The password, where the desktop's notch is (LockNotch): the field
         // on the screen that takes the input, the closed notch on the others.
         LockNotch {
@@ -172,13 +147,12 @@ Item {
             entrance: root.topIn
         }
 
-        // Power buttons (optional): a second click confirms.
+        // Power buttons: a second click confirms.
         RowLayout {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: Metrics.spaceXl
             opacity: root.bottomIn
-            visible: root.lockState.showPowerButtons
             spacing: Metrics.spaceLg
             Repeater {
                 model: [
@@ -224,37 +198,17 @@ Item {
 
     // ---- the blocks the grid can draw -------------------------------------
     // One per catalogue type, and each draws for the cell it was given rather
-    // than being cut off at its edge. Nothing here is interactive except the
-    // player, which is the one exception the lock screen already made.
+    // than being cut off at its edge. Nothing here is interactive.
 
     function blockFor(type) {
         switch (type) {
         case "clock": return clockBlock
         case "date": return dateBlock
-        case "weather": return weatherBlock
-        case "media": return mediaBlock
-        case "events": return eventsBlock
-        case "battery": return batteryBlock
-        case "keyboard": return keyboardBlock
         }
         return null
     }
 
     component LockLabel: ShellText {
-        color: Colors.lockText
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Colors.lockBase
-            shadowOpacity: Effects.lockClockShadow
-            shadowBlur: 0.5
-            shadowVerticalOffset: Effects.shadowOffset / 3
-        }
-    }
-    // A number on the capture - the battery, the temperature - in the look's
-    // digits under the same shadow (round 22: these were the font under a
-    // dot clock; the shadow was the only reason, and it works on any item).
-    component LockDigits: DigitText {
         color: Colors.lockText
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -294,188 +248,6 @@ Item {
                 text: DateFormat.date(WallClock.minute, SettingsService.locale, gridW >= 2 ? "long" : "short")
                 font.pixelSize: Typography.lockDateSize
                 font.weight: Typography.semibold
-            }
-        }
-    }
-
-    Component {
-        id: weatherBlock
-        Item {
-            // The forecast the shell keeps in its cache, which WeatherService
-            // reads in this process too - never fetched from here. Tracking it
-            // made the lock process ask Open-Meteo and write the shared cache
-            // file beside the shell, while the lock only displays (testing.md
-            // pitfall 86).
-            readonly property var current: WeatherService.current
-            Column {
-                anchors.centerIn: parent
-                spacing: Metrics.spaceXxs
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Metrics.spaceSm
-                    ShellIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        glyph: current ? current.icon : ""
-                        size: Metrics.iconLg
-                        color: Colors.lockText
-                    }
-                    LockDigits {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: current ? WeatherService.formatTemperature(current.temperature) : ""
-                        pixelSize: Typography.lockDateSize
-                    }
-                }
-                // The condition is the line a short cell does without.
-                LockLabel {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: gridH >= 2 && text.length > 0
-                    text: current ? current.label : ""
-                    role: "small"
-                    color: Colors.lockMuted
-                }
-            }
-        }
-    }
-
-    Component {
-        id: eventsBlock
-        Item {
-            id: eventBody
-            // Only an events block asks for the calendar. The face asked on
-            // every screen at every lock, and with it the lock process started
-            // Plasma's calendar plugin and three Akonadi monitors for a lock
-            // screen that showed no events.
-            readonly property CalendarDemand calendarDemand: CalendarDemand {}
-            // The same "what is next" the notch asks for, from the same pure
-            // function, so the two never disagree about which event that is.
-            readonly property var event: NotchLogic.nextEvent(CalendarService.eventsFor(WallClock.minute), WallClock.minute)
-            Column {
-                anchors.centerIn: parent
-                width: parent.width
-                spacing: 0
-                LockLabel {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: eventBody.event ? eventBody.event.title : "Nothing scheduled"
-                    color: eventBody.event ? Colors.lockText : Colors.lockMuted
-                    role: "bodyLarge"
-                }
-                // When it is, once the cell has a second row for it.
-                LockLabel {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    visible: gridH >= 2 && eventBody.event !== null
-                    text: eventBody.event ? NotchLogic.eventWhen(eventBody.event, WallClock.minute, SettingsService.twelveHourClock) : ""
-                    color: Colors.lockMuted
-                    role: "small"
-                }
-            }
-        }
-    }
-
-    Component {
-        id: mediaBlock
-        Item {
-            // The one interactive thing on the lock screen, and it was already
-            // here before the grid was: a lock screen may skip a track, it may
-            // not be a way around the lock.
-            readonly property bool playing: MprisService.hasPlayer
-            Rectangle {
-                anchors.fill: parent
-                radius: Metrics.radiusCard
-                color: Colors.lockField
-                visible: parent.playing
-            }
-            LockLabel {
-                anchors.centerIn: parent
-                visible: !parent.playing
-                text: "Nothing playing"
-                color: Colors.lockMuted
-                role: "small"
-            }
-            RowLayout {
-                id: mediaRow
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Metrics.spaceMd
-                visible: parent.playing
-                spacing: Metrics.spaceMd
-                RoundedImage {
-                    Layout.preferredWidth: Metrics.iconXl + Metrics.spaceSm
-                    Layout.preferredHeight: Metrics.iconXl + Metrics.spaceSm
-                    radius: Metrics.radiusInner
-                    source: MprisService.artUrl
-                    visible: MprisService.artUrl.length > 0
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    ShellText { Layout.fillWidth: true; text: MprisService.title; color: Colors.lockText; elide: Text.ElideRight }
-                    ShellText { Layout.fillWidth: true; text: MprisService.artist; role: "small"; color: Colors.lockMuted; elide: Text.ElideRight; visible: text.length > 0 }
-                }
-                Repeater {
-                    // Three buttons need the width; a narrow cell keeps the
-                    // one that matters.
-                    model: gridW >= 2
-                        ? [{ glyph: Icons.previous, run: () => MprisService.previous() },
-                           { glyph: MprisService.playing ? Icons.pause : Icons.play, run: () => MprisService.togglePlaying() },
-                           { glyph: Icons.next, run: () => MprisService.next() }]
-                        : [{ glyph: MprisService.playing ? Icons.pause : Icons.play, run: () => MprisService.togglePlaying() }]
-                    Rectangle {
-                        id: mediaButton
-                        required property var modelData
-                        implicitWidth: Metrics.iconLg + Metrics.spaceSm
-                        implicitHeight: implicitWidth
-                        radius: width / 2
-                        color: mediaMouse.containsMouse ? Colors.lockGlyphHover : "transparent"
-                        Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                        ShellIcon { anchors.centerIn: parent; glyph: mediaButton.modelData.glyph; size: Metrics.iconMd; color: Colors.lockText }
-                        MouseArea {
-                            id: mediaMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: mediaButton.modelData.run()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Component {
-        id: batteryBlock
-        Item {
-            Row {
-                anchors.centerIn: parent
-                spacing: Metrics.spaceXs
-                BatteryIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: Metrics.iconMd
-                    color: Colors.lockText; outlineColor: Colors.lockMuted
-                    chargingColor: Colors.successOnDark; lowColor: Colors.dangerOnDark
-                }
-                LockDigits {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: PowerService.hasBattery
-                    text: Typography.besideCapsule(PowerService.percent)
-                    pixelSize: Typography.bodyLargeSize
-                    bold: true
-                }
-            }
-        }
-    }
-
-    Component {
-        id: keyboardBlock
-        Item {
-            LockLabel {
-                anchors.centerIn: parent
-                visible: root.lockState.layout.length > 0
-                text: root.lockState.layout
-                role: "bodyLarge"
             }
         }
     }

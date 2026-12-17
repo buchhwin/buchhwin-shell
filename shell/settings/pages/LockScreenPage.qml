@@ -6,18 +6,13 @@ import qs.services
 import qs.shell.components
 import "../../../services/fingerprint/FingerprintLogic.js" as FingerprintLogic
 
-// Settings > Lock Screen: its corners (changes apply the next time the screen
-// locks) and fingerprints (fprintd): enrolled fingers with Delete and a guided
-// enrollment. What it shows in the middle is the stored list, fixed since round
-// 26 (the arrangement on a preview here went then).
+// Settings > Lock Screen: locking now, the fingerprint (fprintd: the reader,
+// the unlock mode and the PAM lines) and the security key. Fingers are
+// enrolled with fprintd-enroll in a terminal.
 ColumnLayout {
     id: root
     spacing: Metrics.pageGap
 
-    // Finger selector shown before an enrollment starts.
-    property bool enrollOpen: false
-    property string enrollFinger: FingerprintService.defaultFinger()
-    readonly property var enrollment: FingerprintService.enrollment
     // Arch with no pam_fprintd in the lock's PAM file (nor in system-auth):
     // the lock cannot offer the reader whatever the mode says
     // (FingerprintLogic.pamLineMissing).
@@ -48,42 +43,14 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "The corners"
-        hint: "Applies the next time the screen locks."
-
-        keywords: "battery and keyboard layout top right sleep restart and shut down power buttons bottom right confirms ecken"
-        lazyBody: ColumnLayout {
-            Repeater {
-                model: [
-                    { key: "lock.showStatus", label: "Battery and keyboard layout", hint: "Top right corner" },
-                    { key: "lock.showPowerButtons", label: "Sleep, restart and shut down", hint: "Bottom right corner; a second click confirms" }
-                ]
-                SettingRow {
-                    id: optionRow
-                    required property var modelData
-                    Layout.fillWidth: true
-                    labelFills: true
-                    label: optionRow.modelData.label
-                    hint: optionRow.modelData.hint
-                    ShellToggle {
-                        checked: SettingsService.value(optionRow.modelData.key)
-                        onToggled: value => SettingsService.set(optionRow.modelData.key, value)
-                    }
-                }
-            }
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
         title: "Fingerprint"
         // While the card for password dialogs offers a command, the hint
         // says what it changes; the card keeps only the command.
-        hint: "Unlock the lock screen with a finger; typing your password always works too."
+        hint: "Unlock the lock screen with a finger; typing your password always works too. Enroll a finger with fprintd-enroll in a terminal."
             + (FingerprintService.available && ["on", "off"].indexOf(FingerprintService.polkitState) >= 0
                ? " A password dialog that takes the finger waits ten seconds for it, then asks for the password; the login screen and sudo stay as they are." : "")
 
-        keywords: "use fingerprint automatic on off lid closed docking station reader fprintd pam command copy command password dialogs polkit sudo the way back enroll finger delete start cancel try again done fingerabdruck finger passwortdialog"
+        keywords: "use fingerprint automatic on off lid closed docking station reader fprintd fprintd-enroll terminal pam command copy command password dialogs polkit sudo the way back enroll finger fingerabdruck finger passwortdialog"
         lazyBody: ColumnLayout {
             ListRow {
                 focusOnTab: false
@@ -98,13 +65,12 @@ ColumnLayout {
                     : (FingerprintService.fingers.length === 0 ? "No fingers enrolled"
                        : FingerprintService.fingers.length === 1 ? "1 finger enrolled"
                        : FingerprintService.fingers.length + " fingers enrolled")
-                      + (FingerprintService.preview ? " · preview data" : "")
                 ShellButton {
                     icon: Icons.refresh
                     compact: true
                     variant: "ghost"
                     toolTip: "Refresh"
-                    enabledState: !FingerprintService.loading && !FingerprintService.preview
+                    enabledState: !FingerprintService.loading
                     onClicked: FingerprintService.refresh()
                 }
             }
@@ -281,182 +247,6 @@ ColumnLayout {
                         }
                     }
                 }
-            }
-
-            Repeater {
-                model: FingerprintService.fingers
-                ListRow {
-                    focusOnTab: false
-                    id: fingerRow
-                    required property string modelData
-                    Layout.fillWidth: true
-                    interactive: false
-                    icon: "󰈷"
-                    title: FingerprintService.fingerLabel(modelData)
-                    subtitle: FingerprintService.deleting === modelData ? "Deleting …"
-                        : root.pamLineMissing ? "Enrolled" : "Unlocks the lock screen"
-                    ShellButton {
-                        text: "Delete"
-                        icon: Icons.remove
-                        compact: true
-                        // An enrolled finger cannot be brought back; the button
-                        // asks twice, the way every destructive one does.
-                        confirm: true
-                        confirmText: "Delete?"
-                        enabledState: FingerprintService.actionsAllowed
-                        onClicked: FingerprintService.remove(fingerRow.modelData)
-                    }
-                }
-            }
-
-            // Enroll: pick a finger, then follow the reader.
-            ShellButton {
-                visible: FingerprintService.available && !root.enrollOpen && root.enrollment === null
-                text: "Enroll finger …"
-                icon: Icons.add
-                variant: "accent"
-                compact: true
-                enabledState: FingerprintService.actionsAllowed
-                onClicked: {
-                    root.enrollFinger = FingerprintService.defaultFinger()
-                    root.enrollOpen = true
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: root.enrollOpen && root.enrollment === null
-                spacing: Metrics.spaceSm
-                SettingRow {
-                    Layout.fillWidth: true
-                    label: "Finger"
-                    hint: "Settings steps aside while the system asks for your password"
-                    ShellSelect {
-                        Layout.fillWidth: true
-                        options: FingerprintService.fingerOptions
-                        current: root.enrollFinger
-                        onSelected: value => root.enrollFinger = value
-                    }
-                }
-                RowLayout {
-                    spacing: Metrics.spaceSm
-                    ShellButton {
-                        text: "Start"
-                        icon: "󰈷"
-                        variant: "accent"
-                        compact: true
-                        enabledState: FingerprintService.actionsAllowed
-                        onClicked: FingerprintService.enroll(root.enrollFinger)
-                    }
-                    ShellButton {
-                        text: "Cancel"
-                        compact: true
-                        onClicked: root.enrollOpen = false
-                    }
-                }
-            }
-
-            // A card inside the section: the enrollment in progress.
-            ShellCard {
-                Layout.fillWidth: true
-                level: 2
-                visible: root.enrollment !== null
-                implicitHeight: enrollColumn.implicitHeight + Metrics.spaceXl * 2
-
-                ColumnLayout {
-                    id: enrollColumn
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Metrics.spaceXl
-                    spacing: Metrics.spaceMd
-
-                    FingerprintGlyph {
-                        Layout.alignment: Qt.AlignHCenter
-                        mode: !root.enrollment ? "idle"
-                            : root.enrollment.phase === "done" ? "done"
-                            : root.enrollment.phase === "failed" ? "failed"
-                            : root.enrollment.phase === "cancelled" ? "idle" : "scanning"
-                        progress: root.enrollment ? FingerprintService.progress() : 0
-                        retries: root.enrollment ? root.enrollment.retries : 0
-                    }
-                    ShellText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root.enrollment ? FingerprintService.fingerLabel(root.enrollment.finger) : ""
-                        role: "title"
-                    }
-                    ShellText {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        text: root.enrollment ? root.enrollment.message : ""
-                        color: root.enrollment && root.enrollment.error ? Colors.danger : Colors.mutedText
-                    }
-                    // Stage progress.
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: Metrics.lockFieldWidth
-                        visible: root.enrollment !== null && root.enrollment.stages > 0 && root.enrollment.phase !== "failed"
-                        implicitHeight: Metrics.meterHeight
-                        radius: height / 2
-                        color: Colors.track
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            radius: height / 2
-                            width: parent.width * (root.enrollment ? FingerprintService.progress() : 0)
-                            color: root.enrollment && root.enrollment.success ? Colors.success : Colors.accentFill
-                            Behavior on width { NumberAnimation { duration: Animations.move(Animations.fingerprintFill); easing.type: Animations.easing } }
-                        }
-                    }
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: Metrics.spaceSm
-                        ShellButton {
-                            visible: FingerprintService.enrolling
-                            text: FingerprintService.cancelling ? "Canceling …" : "Cancel"
-                            compact: true
-                            onClicked: FingerprintService.cancel()
-                        }
-                        ShellButton {
-                            visible: root.enrollment !== null && root.enrollment.finished && !root.enrollment.success
-                            text: "Try again"
-                            compact: true
-                            onClicked: {
-                                root.enrollFinger = root.enrollment.finger
-                                FingerprintService.dismiss()
-                                root.enrollOpen = true
-                            }
-                        }
-                        ShellButton {
-                            visible: root.enrollment !== null && root.enrollment.finished
-                            text: "Done"
-                            variant: "accent"
-                            compact: true
-                            onClicked: {
-                                FingerprintService.dismiss()
-                                root.enrollOpen = false
-                            }
-                        }
-                    }
-                }
-            }
-
-            ShellText {
-                Layout.fillWidth: true
-                visible: FingerprintService.message.length > 0
-                text: FingerprintService.message
-                role: "caption"
-                color: FingerprintService.messageError ? Colors.danger : Colors.mutedText
-                wrapMode: Text.Wrap
-            }
-            ShellText {
-                Layout.fillWidth: true
-                visible: FingerprintService.available && FingerprintService.blockedReason.length > 0
-                text: FingerprintService.blockedReason + "."
-                role: "caption"
-                wrapMode: Text.Wrap
             }
         }
     }

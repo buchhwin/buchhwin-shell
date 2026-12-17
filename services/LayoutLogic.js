@@ -84,8 +84,7 @@ var FIRST_START_SETTINGS = {
     "notch.shape": "pill",
     "dock.enabled": true,
     "dock.visibility": "hidden",
-    "dock.previews": true,
-    "lock.showPowerButtons": true
+    "dock.previews": true
 }
 
 // ---- keeping what did not change ----------------------------------------------
@@ -293,7 +292,9 @@ const LOCK = {
     zone: "lock",
     defaults: ["clock", "date"],
     sizeOf: LockCatalogue.size,
-    leastOf: LockCatalogue.minSize
+    leastOf: LockCatalogue.minSize,
+    // Takes no widgets, so a block it cannot draw is left out.
+    known: LockCatalogue.isKnown
 }
 
 function tilePill(kind, type, id) {
@@ -325,7 +326,7 @@ function sanitizeTiles(kind, surface) {
     // widget off the panel on the first load.
     // A tile written below its catalogue's minimum loads at the minimum: below
     // it a tile is not a smaller version of itself, it only clips.
-    const tiles = zones[kind.zone].map(pill => ({ id: pill.id, items: [raiseToLeast(pill.items[0], tileMinSize(kind, pill.items[0].type))] }))
+    const tiles = zones[kind.zone].filter(pill => !kind.known || kind.known(pill.items[0].type)).map(pill => ({ id: pill.id, items: [raiseToLeast(pill.items[0], tileMinSize(kind, pill.items[0].type))] }))
     if (!tiles.length) return defaultTiles(kind)
     return { [kind.zone]: tiles }
 }

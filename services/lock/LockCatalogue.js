@@ -11,33 +11,17 @@
 // and the grid, not the list.
 //
 // **Nothing here is interactive.** The lock screen's whole job is to be a
-// wall, and a control on it is a way around it; a media pill is the one
-// exception the lock screen already made, and it stays the only one.
+// wall, and a control on it is a way around it.
 //
 // A row is `Metrics.lockGridUnit` and a layout file clamps every cell to six
 // of them, so nothing may start above six.
 var catalogue = [
-    { type: "clock", label: "Time", icon: "󰥔", w: 2, h: 5, minW: 2, minH: 2 },
-    { type: "date", label: "Date", icon: "󰃭", w: 2, h: 1 },
-    { type: "weather", label: "Weather", icon: "󰖐", w: 1, h: 2 },
-    { type: "media", label: "Now playing", icon: "󰎆", w: 2, h: 2, minW: 2, minH: 2 },
-    { type: "events", label: "Next event", icon: "󰸗", w: 2, h: 1 },
-    { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 1 }, // Icons.battery
-    { type: "keyboard", label: "Keyboard layout", icon: "󰌌", w: 1, h: 1 }
+    { type: "clock", w: 2, h: 5, minW: 2, minH: 2 },
+    { type: "date", w: 2, h: 1 }
 ]
 
 function entry(type) {
     return catalogue.find(item => item.type === String(type || "")) || null
-}
-
-function label(type) {
-    const found = entry(type)
-    return found ? found.label : String(type || "")
-}
-
-function icon(type) {
-    const found = entry(type)
-    return found ? found.icon : ""
 }
 
 // Where an item begins (LayoutLogic.defaultLock); a stored list carries its
@@ -47,7 +31,7 @@ function size(type) {
     return found ? { w: found.w, h: found.h } : { w: 1, h: 1 }
 }
 
-// The smallest cell an item is worth. Rolling digits and a player have one.
+// The smallest cell an item is worth. Rolling digits have one.
 function minSize(type) {
     return Fit.minSize(entry(type))
 }

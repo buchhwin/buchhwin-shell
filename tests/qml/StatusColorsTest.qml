@@ -13,9 +13,8 @@ import "../../services/appearance/ContrastLogic.js" as C
 // every swatch and two accents of the user's own. It reads where it is drawn
 // (4.5:1 as words on a card, 3:1 as glyphs on any panel step and on the
 // black notch), and what a widget wears from it: on the notch with the
-// glyphs in the accent a charging battery is still green, a low one red;
-// a finished fingerprint enrollment (Settings > Lock screen) is a good state
-// too. A critical title in the notch reads at text's 4.5:1. Only
+// glyphs in the accent a charging battery is still green, a low one red.
+// A critical title in the notch reads at text's 4.5:1. Only
 // Settings and the panel style are touched, and the widgets are plain
 // WidgetBase: no service with a side effect (pitfall 82).
 ShellRoot {
@@ -56,8 +55,6 @@ ShellRoot {
             iconColor: charging ? successInk : low ? dangerInk : glyphInk
             meterColor: charging ? successFill : low ? dangerInk : levelFill
         }
-        // The enrollment's check mark, with the colours it brings itself.
-        FingerprintGlyph { id: fingerprint; mode: "done" }
     }
     // The items under `item` that `pred` holds for.
     function find(item, pred, out) {
@@ -121,8 +118,6 @@ ShellRoot {
             T.ok(Qt.colorEqual(notchWidget.levelFill, Colors.notchAccent), label + ": the plain level, the notch's accent")
             T.ok(Qt.colorEqual(notchWidget.dangerInk, Colors.dangerOnDark) && Qt.colorEqual(notchWidget.warningInk, Colors.warningOnDark),
                  label + ": the on-dark red and amber as before")
-            T.ok(Qt.colorEqual(fingerprint.activeColor, Colors.success), label + ": a finished enrollment's check mark")
-            T.ok(Qt.colorEqual(fingerprint.errorColor, Colors.danger), label + ": a failed one stays red")
 
             // With the notch's glyphs in the accent, a charging battery is
             // still the green, and its bar the green too.

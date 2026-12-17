@@ -114,20 +114,14 @@ ShellRoot {
         interval: 100
         onTriggered: {
             T.eq([CalendarService.trackers, WeatherService.trackers], [0, 0],
-                 "a face without events or weather asks for neither")
-            faceState.lockItems = root.itemsOf(["clock", "events"])
-            T.eq(CalendarService.trackers, 1, "an events block asks for the calendar")
-            // The block goes at the end of the turn, and its demand with it
-            // (asked at the end of the test).
-            faceState.lockItems = root.itemsOf(["clock", "weather"])
-            T.eq(WeatherService.trackers, 0, "the weather is only shown, never fetched")
+                 "the face asks for neither the calendar nor the weather")
             const backdrop = root.find(face, item => item.blurMax !== undefined && item.source !== undefined)
             T.ok(backdrop !== null, "the face has its blurred backdrop")
             if (backdrop)
                 T.eq([backdrop.layer.enabled, backdrop.layer.textureSize.width, backdrop.layer.textureSize.height],
                      [true, 480, 300], "the backdrop's layer is a quarter of the screen")
 
-            // Caps Lock and the layout: a burst of keys is one check now and
+            // Caps Lock: a burst of keys is one check now and
             // one after it, not a hyprctl each (it finds no Hyprland here).
             faceState.keyActivity()
             faceState.keyActivity()
@@ -151,7 +145,6 @@ ShellRoot {
         T.eq([wrong.shakes, wrong.unlocking, wrong.password, wrong.status, wrong.passwordOnly],
              [1, false, "", "", false], "a wrong password shakes once and starts over")
 
-        T.eq(CalendarService.trackers, 0, "the face let the calendar go with its events block")
         T.eq(faceState.keysUnchecked, false, "the burst of keys was checked once after it")
         T.finish("LockScreenTest")
     }
@@ -163,7 +156,7 @@ ShellRoot {
         const fixture = {
             configVersion: 5, dock: { pins: ["@files"] },
             lock: { lock: [{ id: "lock-1", items: [{ type: "clock", display: "full", size: "small", w: 2, h: 2, options: {} }] },
-                           { id: "lock-2", items: [{ type: "weather", display: "full", size: "small", w: 9, h: 9, options: {} }] }] }
+                           { id: "lock-2", items: [{ type: "date", display: "full", size: "small", w: 9, h: 9, options: {} }] }] }
         }
         for (const config of [fixture, { configVersion: 3 }, { lock: "nonsense" }, { lock: { lock: [] } }, [], 7]) {
             T.eq(LayoutLogic.lockItems(LayoutLogic.sanitizeLock(config && typeof config === "object" ? config.lock : null)),
@@ -175,7 +168,7 @@ ShellRoot {
         T.ok(wrong.lockItems === fresh, "a file with the default arrangement keeps the items as they are")
         wrong.readLayout(JSON.stringify(fixture))
         const read = wrong.lockItems
-        T.eq(read.map(item => item.type), ["clock", "weather"], "the file's arrangement is read")
+        T.eq(read.map(item => item.type), ["clock", "date"], "the file's arrangement is read")
         const elsewhere = JSON.parse(JSON.stringify(fixture))
         elsewhere.dock.pins = ["@files", "@terminal"]
         wrong.readLayout(JSON.stringify(elsewhere))

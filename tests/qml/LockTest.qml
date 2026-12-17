@@ -183,10 +183,9 @@ ShellRoot {
 
         const devices = { keyboards: [{ name: "a", main: false, capsLock: false, active_keymap: "English (US)" },
                                       { name: "b", main: true, capsLock: true, active_keymap: "German" }] }
-        T.eq(L.keyboardState(devices), { capsLock: true, layout: "DE" }, "caps lock and main keymap")
-        T.eq(L.keyboardState(JSON.stringify({ keyboards: [{ capsLock: false, active_keymap: "English (US)" }] })), { capsLock: false, layout: "US" }, "JSON text")
-        T.eq(L.keyboardState("not json"), { capsLock: false, layout: "" }, "broken output")
-        T.eq([L.shortLayout("de"), L.shortLayout("French (Swiss)")], ["DE", "FR"], "short layouts")
+        T.eq(L.keyboardState(devices), { capsLock: true }, "caps lock on any keyboard")
+        T.eq(L.keyboardState(JSON.stringify({ keyboards: [{ capsLock: false, active_keymap: "English (US)" }] })), { capsLock: false }, "JSON text")
+        T.eq(L.keyboardState("not json"), { capsLock: false }, "broken output")
 
         T.eq(L.pamService(false, "test-permit"), "buchhwin-lock", "real session always uses buchhwin-lock")
         T.eq(L.pamService(true, "test-deny"), "test-deny", "nested test service")

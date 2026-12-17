@@ -20,6 +20,9 @@ var REMOVED = [
                "nightLight",
                // The theme's automatic switching by the clock or the sun.
                "appearance.autoTheme",
+               // The lock screen's corner options: the power buttons always,
+               // the battery and keyboard layout never.
+               "lock.showStatus", "lock.showPowerButtons",
                // Round 26: the arranged launcher is gone - its style, its
                // dragged size, the order of its mode switch and the switch
                // for its row of pinned apps with it.

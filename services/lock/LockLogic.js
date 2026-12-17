@@ -120,27 +120,12 @@ function clockSize(cellWidth, cellHeight) {
     return Math.max(1, Math.round(Math.min(h * 0.72, w * 0.3)))
 }
 
-// Caps Lock and the active keyboard layout from `hyprctl -j devices`.
+// Caps Lock from `hyprctl -j devices`, on any keyboard.
 function keyboardState(json) {
     var data
-    try { data = typeof json === "string" ? JSON.parse(json) : json } catch (error) { return { capsLock: false, layout: "" } }
+    try { data = typeof json === "string" ? JSON.parse(json) : json } catch (error) { return { capsLock: false } }
     var keyboards = data && Array.isArray(data.keyboards) ? data.keyboards : []
-    var main = keyboards.find(function (k) { return k.main }) || keyboards[0] || null
-    return {
-        capsLock: keyboards.some(function (k) { return k.capsLock === true }),
-        layout: main ? shortLayout(main.active_keymap || main.layout || "") : ""
-    }
-}
-
-// "German" → "DE", "English (US)" → "US", "de" → "DE".
-function shortLayout(keymap) {
-    var text = String(keymap || "").trim()
-    var paren = /\(([A-Za-z]{2,3})\)/.exec(text)
-    if (paren) return paren[1].toUpperCase()
-    var known = { german: "DE", english: "EN", french: "FR", spanish: "ES", italian: "IT", dutch: "NL", polish: "PL", swiss: "CH", austrian: "AT" }
-    var first = text.split(/[\s(,]/)[0].toLowerCase()
-    if (known[first]) return known[first]
-    return text.length <= 3 ? text.toUpperCase() : text.slice(0, 2).toUpperCase()
+    return { capsLock: keyboards.some(function (k) { return k.capsLock === true }) }
 }
 
 // The lock screen's own process: lock.qml names itself with
