@@ -6,7 +6,6 @@ import "Harness.js" as T
 import "../../shell/settings/pages"
 import "../../services/settings/SettingsFieldLogic.js" as F
 import "../../services/settings/SwatchLogic.js" as S
-import "../../services/appearance/PanelStyleLogic.js" as P
 
 // Settings fields and swatches, without a window: when a page is let go and
 // which fields hold a draft, what a field for a stored value does as the focus
@@ -107,13 +106,6 @@ ShellRoot {
         root.stored = { value: "https://third.example/?q=%s" }
         T.eq(field.text, "https://third.example/?q=%s", "a change from elsewhere shows while nobody types in it")
         T.eq(F.holdsDraft(field), false, "the stored value in the field keeps no page")
-
-        // The login screen's accent: the field stores only what
-        // install/sddm-theme.sh copies, ^#[0-9a-fA-F]{6}$, and refuses the rest.
-        const installerTakes = text => /^#[0-9a-fA-F]{6}$/.test(text)
-        T.eq([P.normalizeHex("#4f8"), P.normalizeHex(" 4F8FF7 ")], ["#44ff88", "#4f8ff7"], "a short or bare hex is written out")
-        T.ok(["#4f8", "#4f8ff7", "4f8ff7"].every(text => installerTakes(P.normalizeHex(text))), "what is stored is what the installer takes")
-        T.eq(["teal", "#4f8f", "", "#ggg"].map(text => P.normalizeHex(text)), ["", "", "", ""], "anything else is refused, not stored")
 
         // Swatches: a stop for Tab, named, and Return chooses.
         T.eq(swatch.activeFocusOnTab, true, "Tab reaches the swatch")

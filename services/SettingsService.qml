@@ -776,8 +776,7 @@ Singleton {
     // shortcuts.json with commands that may hold a token - was there for
     // every account to read in a home that is not 0700. `install -d` makes a
     // missing one at 0700 and sets an existing one to it. Nobody else needs
-    // them: the lock runs as the user, and the login theme's installer runs
-    // as root and copies what it shows. Not from the lock process, as above.
+    // them: the lock runs as the user. Not from the lock process, as above.
     Component.onCompleted: {
         if (LockLogic.lockProcess(Quickshell)) return
         Quickshell.execDetached(["install", "-d", "-m", "700", "--", Paths.configDir, Paths.stateDir, Paths.cacheDir])

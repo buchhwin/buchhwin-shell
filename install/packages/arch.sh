@@ -87,8 +87,6 @@ arch_provided_by=("pipewire-pulse|pulse-native-provider")
 extras=(
   fprintd                     # fingerprint on the lock screen
   hyprland-guiutils           # Hyprland's own dialogs
-  sddm                        # the login screen theme (the display manager is
-                              # NOT switched); Arch's sddm is the Qt 6 build
   cmatrix cava                # terminal extras
 )
 

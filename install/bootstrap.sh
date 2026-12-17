@@ -307,33 +307,20 @@ say '6. The session entry, the launcher wrapper and the lock PAM services'
 # --distro or BUCHHWIN_DISTRO given here (an Arch derivative then reads as
 # nothing it knows).
 #
-# A system that boots to a console (a minimal Fedora, an Arch base) had no
-# login screen to choose the session in. Fedora's sddm package even enables
-# itself in step 3 (its preset), while the system still boots to
-# multi-user.target and SDDM's default theme (01-breeze-fedora) is not
-# installed. So unless a display manager is in use - enabled, and the system
-# boots to graphical.target - SDDM (an extra, so not with --minimal) becomes
-# the display manager with the shell's own login theme, and the system boots
-# to it (install/sddm-theme.sh --use-sddm). Another display manager is left
-# alone.
-system_args=()
+# A display manager is left alone; without one the way in is said.
 dm_link=${BUCHHWIN_DISPLAY_MANAGER_LINK:-/etc/systemd/system/display-manager.service}
 dm=""
 [[ -L $dm_link || -e $dm_link ]] && dm=$(basename -- "$(readlink -- "$dm_link" 2>/dev/null || printf '%s' "$dm_link")")
 boot_target=${BUCHHWIN_DEFAULT_TARGET:-$(systemctl get-default 2>/dev/null || true)}
 if [[ -n $dm && $boot_target == graphical.target ]]; then
-  printf '  the display manager stays %s (the login theme: sudo %s/install/system-install.sh --sddm-theme)\n' \
-    "$dm" "$project_dir"
-elif [[ -n $dm && $dm != sddm.service ]]; then
+  printf '  the display manager stays %s\n' "$dm"
+elif [[ -n $dm ]]; then
   printf '  the display manager stays %s; the system boots to %s (sudo systemctl set-default graphical.target)\n' \
     "$dm" "${boot_target:-?}"
-elif $minimal; then
-  printf '  no login screen is set up: install sddm, or start buchhwin-shell-session from a console\n'
 else
-  system_args=(--sddm-theme --use-sddm)
-  printf '  no login screen in use: SDDM with the shell'"'"'s login theme, and the system boots to it (graphical.target)\n'
+  printf '  no login screen is set up: install a display manager, or start buchhwin-shell-session from a console\n'
 fi
-run sudo env BUCHHWIN_DISTRO="$distro" "$project_dir/install/system-install.sh" "${system_args[@]}"
+run sudo env BUCHHWIN_DISTRO="$distro" "$project_dir/install/system-install.sh"
 
 say '7. Default applications for this session'
 if ! $apps || $minimal; then

@@ -77,9 +77,6 @@ font_packages=(rsms-inter-fonts jetbrains-mono-fonts google-noto-color-emoji-fon
 extras=(
   fprintd                     # fingerprint on the lock screen
   hyprland-guiutils           # Hyprland's own dialogs
-  sddm                        # the login screen theme (the display manager is
-                              # NOT switched; system-install.sh --use-sddm does
-                              # that, on purpose and separately)
   # writing calendar events (scripts/calendar-helper.py: AkonadiCore and
   # PySide6, which these two bring with the KF6 bindings they need)
   python3-akonadi-server python3-akonadi-calendar

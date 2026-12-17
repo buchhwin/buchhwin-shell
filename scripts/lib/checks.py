@@ -340,8 +340,7 @@ STYLE_REASON = re.compile(r'//\s*style:\s*\S')
 STYLE_ALLOW = re.compile(STYLE_ALLOW_VALUE.pattern + "|" + STYLE_REASON.pattern)
 
 # theme/ owns the values; tests/ and fixtures/ assert against literals on
-# purpose; the SDDM theme cannot import the singletons (its own drift is
-# checked by tests/qml/SddmThemeTest.qml).
+# purpose.
 STYLE_ROOTS = ["shell", "services", "shell.qml", "lock.qml"]
 
 # This one is maths over colours, not a choice of them.
@@ -1292,7 +1291,7 @@ def reserved_names(text):
 
 
 def check_reserved():
-    folders = ("shell", "services", "theme", "tests/qml", "session/sddm")
+    folders = ("shell", "services", "theme", "tests/qml")
     files = sorted(path for folder in folders for path in (ROOT / folder).rglob("*.qml"))
     files += sorted(ROOT.glob("*.qml"))
     failed = 0

@@ -8,10 +8,10 @@ import "../../services/settings/LoginLogic.js" as L
 // the copy is the line.
 ShellRoot {
     id: root
-    readonly property string line: "sudo /home/sample/.local/share/buchhwin-shell-stable/install/system-install.sh --sddm-theme"
+    readonly property string line: "sudo /home/sample/.local/share/buchhwin-shell-stable/install/system-install.sh --logind-lid"
 
     Component.onCompleted: {
-        T.eq(L.shown("sudo /opt/a/b.sh --sddm-theme"), "sudo /opt/\u200Ba/\u200Bb.sh --sddm-theme",
+        T.eq(L.shown("sudo /opt/a/b.sh --logind-lid"), "sudo /opt/\u200Ba/\u200Bb.sh --logind-lid",
              "after each folder, not after the root's slash")
         T.eq(L.shown(root.line).replace(/\u200B/g, ""), root.line, "the line shown is the line copied, apart from the breaks")
         T.eq(L.shown("a // b /"), "a // b /", "no break before another slash or a space")

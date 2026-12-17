@@ -142,8 +142,8 @@ ColumnLayout {
                     }
                 }
                 // The command is what the finding is for: in the text's ink and
-                // under the text, breaking at a path's folders as the Login
-                // screen's does (LoginLogic.shown), the copy button at its top.
+                // under the text, breaking at a path's folders (LoginLogic.shown),
+                // the copy button at its top.
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Metrics.spaceLg + Metrics.iconLg + Metrics.spaceMd
