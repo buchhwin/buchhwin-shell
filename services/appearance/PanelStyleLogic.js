@@ -10,24 +10,16 @@ var MIN_OPACITY = 0.4
 var MAX_OPACITY = 1
 // The dock's own: its apps stand on the wallpaper through a light glass.
 var DOCK_OPACITY = 0.6
-// A light panel is dark ink on a light glass, and what shows through a dark
-// wallpaper pulls the glass towards the ink: at the default 0.74 over black a
-// light card is #aeafb0, and the muted text tuned for an opaque one fell to
-// 2.8:1 (3.5:1 over a dark teal wallpaper). A dark panel over a
-// bright wallpaper has the same problem the other way round, but the light
-// side is the one the ink cannot win back: no grey reads at 4.5:1 on a light
-// glass at 0.4 over black. So a light surface never goes below this, and the
-// light inks (theme/Colors.qml) are measured on a card at exactly this over
-// black - the darkest a light card can get. 0.9 keeps muted text at a grey
-// (#505662, 5:1 on that card) rather than near black, and the glass still
-// shows the wallpaper's colour.
+// A light panel is dark ink on a light glass, and a dark wallpaper behind pulls the glass towards the
+// ink until muted text no longer reads (no grey reaches 4.5:1 on a light glass at 0.4 over black). So a
+// light surface never goes below this, and the light inks (theme/Colors.qml) are measured on a card at
+// exactly this over black, the darkest a light card gets. 0.9 keeps muted text a grey (5:1) while the
+// glass still shows the wallpaper's colour.
 var LIGHT_MIN_OPACITY = 0.9
 // WCAG relative luminance where black and white text have equal contrast.
 var LIGHT_LUMINANCE = 0.179
 
-// The window groups a panel id maps to (groupFor); the dock's is the one
-// with an opacity of its own. (`widgets`, the desktop widgets' cards, went
-// with them in round 26.)
+// The window groups a panel id maps to (groupFor); the dock's is the one with an opacity of its own.
 var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notifications", "notificationPopups",
               "powerMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "osd", "dock"]
 
@@ -49,9 +41,8 @@ function groupFor(id) {
     return PANEL_GROUPS[name] || FALLBACK_GROUP
 }
 
-// A group may go lower than MIN_OPACITY: the dock to nothing at all, its
-// apps then standing on the wallpaper (the user's wish, 16.10.). Its own
-// labels and menus keep their surfaces.
+// A group may go lower than MIN_OPACITY: the dock to nothing at all, its apps then standing on the
+// wallpaper. Its own labels and menus keep their surfaces.
 var GROUP_MIN_OPACITY = { dock: 0 }
 function minOpacity(key) {
     return GROUP_MIN_OPACITY[key] !== undefined ? GROUP_MIN_OPACITY[key] : MIN_OPACITY

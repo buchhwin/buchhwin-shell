@@ -45,12 +45,9 @@ function parseLocalTime(text) {
                     Number(match[4] || 0), Number(match[5] || 0))
 }
 
-// The instant (ms) a place's wall-clock text names, from the response's
-// utc_offset_seconds (round 22): timezone=auto gives the place's clock, and
-// a place in another zone than the machine's (a city set for a trip) had
-// its hourly strip start at the machine's hour. Null without an offset. The
-// offset is the place's now; an hour past a DST switch in the forecast is
-// one off, which only a cache kept across that night would show.
+// The instant (ms) a place's wall-clock text names, from the response's utc_offset_seconds:
+// timezone=auto gives the place's clock, which may differ from the machine's. Null without an offset.
+// The offset is the place's now, so an hour past a DST switch in the forecast is one off.
 function instantOf(text, offsetSeconds) {
     const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(text || ""))
     if (!match || typeof offsetSeconds !== "number" || !isFinite(offsetSeconds)) return null
@@ -58,8 +55,7 @@ function instantOf(text, offsetSeconds) {
         - offsetSeconds * 1000
 }
 
-// The start of the place's hour that holds `nowMs`, as an instant; with no
-// offset known the machine's hour, as before.
+// The start of the place's hour that holds `nowMs`, as an instant; with no offset, the machine's hour.
 function hourStartAt(nowMs, offsetSeconds) {
     if (typeof offsetSeconds !== "number" || !isFinite(offsetSeconds)) {
         const now = new Date(nowMs)
@@ -107,10 +103,9 @@ function condition(code, isDay) {
     return { label: entry.label, icon: isDay === false ? entry.night : entry.day }
 }
 
-// What the sky does, for a glyph's colour (the open notch's weather page,
-// Colors.weather*): "sun", "rain", "snow", "storm", or "plain" for clouds,
-// fog, a clear night and what is not known. `icon` is the glyph the forecast
-// carries: a clear or mainly clear hour after dark wears the moon, no sun.
+// What the sky does, for a glyph's colour (Colors.weather*): "sun", "rain", "snow", "storm", or
+// "plain" for clouds, fog, a clear night and the unknown. `icon` is the forecast's glyph: a clear hour
+// after dark wears the moon, no sun.
 function conditionKind(code, icon) {
     const entry = conditions[code]
     if (!entry) return "plain"
@@ -231,11 +226,8 @@ function parseGeocode(json) {
         }))
 }
 
-// The place Enter in the city search takes: the first result of the search
-// for what the field says now, or null while that search is still out. Enter
-// used to take the first result of whatever had come back last - "Ber"
-// arrives, "n" is typed, Enter within the debounce, and it was Berlin, not
-// Bern.
+// The place Enter in the city search takes: the first result of the search for what the field says
+// now, or null while that search is still out (not a stale result for an earlier query).
 function firstResultFor(query, resultsQuery, results) {
     const wanted = String(query || "").trim()
     if (wanted.length < 2 || String(resultsQuery || "") !== wanted) return null
@@ -273,9 +265,8 @@ function formatTemperature(value) {
     return (rounded === 0 ? 0 : rounded) + "°"
 }
 
-// Hours from the start of the place's current hour on (cached data ages).
-// `offsetSeconds`: the model's utcOffset; hours without `at` (a cache from
-// before round 22) go by the machine's clock, as they did.
+// Hours from the start of the place's current hour on (cached data ages). `offsetSeconds`: the
+// model's utcOffset; hours without `at` (an old cache) go by the machine's clock.
 function upcomingHours(hours, now, offsetSeconds) {
     const start = hourStartAt(now.getTime(), offsetSeconds)
     const machineStart = hourStartAt(now.getTime(), null)
@@ -289,10 +280,8 @@ function wallText(date) {
         + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes())
 }
 
-// Serialisable cache. `key` identifies the location and unit the forecast
-// belongs to. The dates are the place's wall clock and are kept as such
-// (round 22): as ISO instants a system time zone changed between writing
-// and reading moved every one of them.
+// Serialisable cache. `key` identifies the location and unit the forecast belongs to. Dates are kept
+// as the place's wall clock: as ISO instants a time zone change between write and read would move them.
 function toCache(model, updated, key) {
     return JSON.stringify({ version: 1, key: key, updated: updated.getTime(), model: model }, function (name, value) {
         const raw = this[name]
@@ -303,7 +292,7 @@ function toCache(model, updated, key) {
 function fromCache(text) {
     const data = JSON.parse(text)
     if (!data || data.version !== 1 || !data.model || typeof data.key !== "string") throw new Error("unknown cache")
-    // An ISO instant from a cache written before round 22, or a wall clock.
+    // An ISO instant from an old cache, or a wall clock.
     const revive = value => !value ? null : /Z$/.test(String(value)) ? new Date(value) : parseLocalTime(value)
     const model = data.model
     for (const hour of model.hourly || []) hour.time = revive(hour.time)
@@ -315,24 +304,17 @@ function fromCache(text) {
     return { key: data.key, updated: new Date(data.updated), model: model }
 }
 
-// The cache's `key` is the place's coordinates (rounded to ~1 km, and still
-// where the user lives), so the file is the user's alone (0600), like the
-// clipboard history: a home directory that is not private - older
-// defaults, a shared or NFS home - would show it to every local account.
-// The command that makes it so; a file that is not there is left so, quietly.
+// The cache's `key` is the place's coordinates (still where the user lives), so the file is the
+// user's alone (0600) even in a home that is not private. The command that makes it so; a missing file
+// is left so, quietly.
 function privateFileCommand(path) {
     return ["sh", "-c", "[ ! -f \"$1\" ] || chmod 600 -- \"$1\"", "sh", String(path)]
 }
 
-// When the forecast shown is worth fetching again, by the reason the shell
-// has to ask: "jump" after the wall clock jumped (a resume: the 30-minute
-// timer slept as well, and the evening's forecast was still shown in the
-// morning), "online" when the network comes back. Only while something shows
-// the weather, which the caller checks. A fetch that failed is tried again
-// when the network is back (it waited for the next 30-minute tick before); a
-// forecast older than ten minutes, as a view that opens asks for too; and
-// after a jump the forecast of another hour - the hourly strip starts at the
-// hour it was fetched in.
+// When the forecast shown is worth fetching again, by the reason: "jump" after the wall clock jumped
+// (a resume; the 30-minute timer slept too), "online" when the network comes back. Only while something
+// shows the weather (the caller checks). After a failed fetch; for a forecast older than ten minutes;
+// and after a jump for the forecast of another hour, as the hourly strip starts at the fetch's hour.
 function refreshWanted(reason, failed, updatedMs, nowMs) {
     if (!updatedMs) return true
     if (reason === "online" && failed) return true
@@ -340,9 +322,8 @@ function refreshWanted(reason, failed, updatedMs, nowMs) {
     return reason === "jump" && Math.floor(nowMs / 3600000) !== Math.floor(updatedMs / 3600000)
 }
 
-// The coldest and the warmest of a few days (the notch's weather page, round
-// 26: each day's range drawn on one common scale, as a phone's forecast
-// does), or null without a figure.
+// The coldest and the warmest of a few days (the notch's weather page draws each day's range on one
+// common scale), or null without a figure.
 function tempSpan(days) {
     const values = []
     for (const day of Array.isArray(days) ? days : []) {

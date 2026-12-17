@@ -1,11 +1,8 @@
 .pragma library
 
-// The busiest processes for the system popup (SystemStatsService), from
-// /proc itself: one `cat` of /proc/stat and every /proc/<pid>/stat per tick,
-// each process's CPU time against the one before. `top -b -n 2 -d 0.5`
-// gave the same list at 26-64 ms of CPU and 0.77 s per run, every three
-// seconds while the popup was open - its second iteration only there to get
-// a current %CPU, which the tick before already gives here.
+// The busiest processes for the system popup (SystemStatsService), from /proc itself: one `cat` of
+// /proc/stat and every /proc/<pid>/stat per tick, each process's CPU time against the tick before
+// (far cheaper than `top -b -n 2`).
 
 // The reader's output: a first line "<its pid> <page size>", then /proc/stat,
 // then one line per process →
@@ -46,13 +43,10 @@ function snapshot(text) {
     return result
 }
 
-// The `count` busiest processes between two snapshots, as top's list was:
-// [{ pid, name, cpu, memory }] with cpu in percent of one CPU (top's Irix
-// mode; the popup shares it out, SystemLogic.processShare) and memory in
-// percent of `memTotalKiB`. null without a usable pair - the first tick, or
-// no time between them. A process new since the last tick ran only since
-// then, so all its time counts. The reader itself is left out, as top
-// left itself out.
+// The `count` busiest processes between two snapshots: [{ pid, name, cpu, memory }], cpu in percent
+// of one CPU (top's Irix mode; the popup shares it out, SystemLogic.processShare), memory in percent of
+// `memTotalKiB`. null without a usable pair. A process new since the last tick counts all its time.
+// The reader itself is left out.
 function busiest(previous, current, memTotalKiB, count) {
     if (!previous || !current || previous.elapsed < 0 || current.elapsed <= previous.elapsed) return null
     const perCpu = (current.elapsed - previous.elapsed) / Math.max(1, current.cpus)

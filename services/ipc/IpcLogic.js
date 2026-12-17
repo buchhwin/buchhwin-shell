@@ -49,11 +49,9 @@ function sinkIds(sinks) {
 }
 
 // ---- popup openAt, controlCenter openPage ---------------------------------------------
-// The arguments of `popup openAt NAME X Y WIDTH HEIGHT`: the rect a popup grows
-// out of, and the place below it, or null for a rect that is none. The client
-// hands "nan" and "inf" on as numbers, and `width <= 0` is false for NaN: a
-// NaN x kept the card's morph at NaN for the whole open, an invisible panel
-// over the scrim.
+// The arguments of `popup openAt NAME X Y WIDTH HEIGHT`: the rect a popup grows out of and the place
+// below it, or null for a rect that is none. The client hands "nan" and "inf" on as numbers, and
+// `width <= 0` is false for NaN, so they are refused here.
 function originArgs(x, y, width, height) {
     const values = [x, y, width, height]
     if (!values.every(value => typeof value === "number" && isFinite(value)) || width <= 0 || height <= 0) return null
@@ -61,9 +59,8 @@ function originArgs(x, y, width, height) {
              originX: x, originY: y, originWidth: width, originHeight: height }
 }
 
-// The control center's detail pages (ControlCenter.qml `detailPage`), and ""
-// for its overview. Any other name opened the overview with a Back button and
-// no grip, and said nothing.
+// The control center's detail pages (ControlCenter.qml `detailPage`), and "" for its overview; any
+// other name is refused.
 var CONTROL_CENTER_PAGES = ["network", "bluetooth", "audio", "dnd", "power", "tray"]
 function controlCenterPage(page) {
     const text = String(page === undefined || page === null ? "" : page)

@@ -1,8 +1,7 @@
 .pragma library
 
-// Fingerprint reader (fprintd) helpers for services/FingerprintService.qml.
-// Parses the output of fprintd-list.
-// Unit tested in tests/qml/FingerprintTest.qml.
+// Fingerprint reader (fprintd) helpers for services/FingerprintService.qml. Unit tested in
+// tests/qml/FingerprintTest.qml.
 
 // fprintd's finger names.
 var FINGERS = ["right-index-finger", "right-thumb", "right-middle-finger", "right-ring-finger", "right-little-finger",
@@ -69,10 +68,8 @@ function modeLabel(mode, lidClosed) {
     return lidClosed === true ? "Automatic · lid closed" : "Automatic"
 }
 
-// What the lock screen does right now, for Settings > Lock Screen.
-// `pamMissing` (pamLineMissing below): the reader is in no PAM stack the lock
-// goes through, so no mode can offer it - saying "always offers the
-// fingerprint first" there was the page contradicting the lock.
+// What the lock screen does right now, for Settings > Lock Screen. `pamMissing` (pamLineMissing): the
+// reader is in no PAM stack the lock goes through, so no mode can offer it.
 function modeState(mode, lidClosed, pamMissing) {
     if (mode === "off") return "The lock screen asks for your password only."
     if (pamMissing === true) return "The reader is not in PAM yet, so the lock screen asks for your password only."
@@ -86,20 +83,11 @@ function listCommand(user) {
     return /^[A-Za-z0-9._-]+$/.test(String(user || "")) ? ["sh", "-c", "exec fprintd-list \"$1\" 2>&1", "sh", user] : null
 }
 
-// Whether the reader is wired into PAM for the *whole system*, from
-// `authselect current`.
-//
-// This is the difference between two things a user cannot tell apart from the
-// outside. `lock.fingerprint` is the shell's own setting and governs the lock
-// screen only: with it off, lock.qml authenticates through
-// `buchhwin-lock-password`, which includes Fedora's `password-auth` and has no
-// pam_fprintd in it. But `authselect` puts `pam_fprintd` into `system-auth`
-// when the `with-fingerprint` feature is on, and the login screen, sudo and
-// every polkit dialog go through *that* - so they keep asking for a finger
-// however the shell is set.
-//
-// Turning it off everywhere is one host command and needs the user's word, so
-// the page states the situation instead of acting on it.
+// Whether the reader is wired into PAM for the *whole system*, from `authselect current`.
+// `lock.fingerprint` governs the lock screen only (off, lock.qml uses `buchhwin-lock-password` without
+// pam_fprintd), but authselect's `with-fingerprint` puts pam_fprintd into `system-auth`, which the login
+// screen, sudo and polkit go through. Changing that is a host command for the user, so the page only
+// states it.
 function systemFingerprint(output, exitCode) {
     if (Number(exitCode) !== 0) return null
     const text = String(output || "")
@@ -115,25 +103,17 @@ function systemFingerprintPam(text) {
     return /^\s*auth\s[^#\n]*\bpam_fprintd\.so\b/m.test(text)
 }
 
-// Arch: the reader belongs to the lock's own PAM file, not to system-auth.
-// /etc/pam.d/sddm (through system-login), sudo and polkit all include
-// system-auth there, so pam_fprintd in it makes the login screen and sudo wait
-// for a finger first - and a finger login at SDDM gives pam_kwallet5 and
-// pam_gnome_keyring no password, the wallets stay shut and Brave refuses.
-// Above the `include system-auth` of /etc/pam.d/buchhwin-lock only the lock
-// offers it, and buchhwin-lock-password (mode off, lid closed) stays
-// password-only. A line in system-auth still counts: someone may have put it
-// there by hand. Both files are read in one call; `grep -H` prefixes every
-// line with its file, which keeps the two answers apart. The command that
-// adds the line is DistroLogic.fingerprintOnCommand.
+// Arch: the reader belongs to the lock's own PAM file, not to system-auth, which SDDM, sudo and polkit
+// include (a finger login at SDDM leaves the wallets shut). Above the `include system-auth` of
+// /etc/pam.d/buchhwin-lock only the lock offers it; buchhwin-lock-password stays password-only. A line
+// in system-auth still counts (put there by hand). Both files are read in one call; `grep -H` prefixes
+// each line with its file. The command that adds the line is DistroLogic.fingerprintOnCommand.
 var ARCH_LOCK_PAM = "/etc/pam.d/buchhwin-lock"
 var ARCH_SYSTEM_PAM = "/etc/pam.d/system-auth"
 
-// grep's exit status for that read: 0 a line was found, 1 none (both files
-// empty), 2 a file could not be read - on Arch before install/system-install.sh
-// that is the lock's own file, and system-auth was read all the same. Each
-// file is judged from its own lines, so 2 is half an answer, not none.
-// Anything else (127: no grep) is no read at all.
+// grep's exit status for that read: 0 a line was found, 1 none, 2 a file could not be read (on Arch
+// before install/system-install.sh, the lock's own file) - each file is judged from its own lines, so 2
+// is half an answer. Anything else (127: no grep) is no read at all.
 function pamRead(exitCode) {
     const code = Number(exitCode)
     return code === 0 || code === 1 || code === 2
@@ -151,17 +131,14 @@ function pamFiles(output) {
     return files
 }
 
-// Until the line is in one of the two files the reader is offered nowhere on
-// Arch, the lock screen included, whatever its mode says, and the page shows
-// the command that adds it. `lockEnabled` is parseLockFingerprint's answer;
-// only a definite "no" counts (null is "not known yet"). Fedora turns the
-// reader on with its own tool and keeps its texts.
+// Until the line is in one of the two files the reader is offered nowhere on Arch, whatever the
+// lock's mode, and the page shows the command that adds it. `lockEnabled` is parseLockFingerprint's
+// answer; only a definite "no" counts (null is unknown). Fedora uses its own tool and texts.
 function pamLineMissing(family, lockEnabled) {
     return family === "arch" && lockEnabled === false
 }
 
-// The read-only command that answers both questions below, per distribution
-// family.
+// The read-only command that answers both questions below, per distribution family.
 function systemFingerprintCommand(family) {
     if (family === "fedora") return ["authselect", "current"]
     if (family === "arch") return ["grep", "-H", "", ARCH_LOCK_PAM, ARCH_SYSTEM_PAM]
@@ -175,13 +152,10 @@ function parseSystemFingerprint(family, output, exitCode) {
     return systemFingerprint(output, exitCode)
 }
 
-// Whether the PAM stack the lock goes through offers it. Fedora's lock
-// includes the system stack, so the answer is the same; on
-// Arch the lock's own file counts too, and a definite no needs both files.
-// Without the lock's file (grep's 2 and none of its lines) PAM runs the lock
-// through /etc/pam.d/other, which is pam_deny on Arch and includes nothing -
-// not system-auth either, so no line anywhere gives the lock a reader. Only
-// when neither file was read is there nothing to say.
+// Whether the PAM stack the lock goes through offers it. Fedora's lock includes the system stack, so
+// the answer is the same; on Arch the lock's own file counts too, and a definite no needs both files.
+// Without the lock's file PAM falls back to /etc/pam.d/other (pam_deny on Arch), so no line gives the
+// lock a reader. Only when neither file was read is there nothing to say.
 function parseLockFingerprint(family, output, exitCode) {
     if (family !== "arch") return parseSystemFingerprint(family, output, exitCode)
     if (!pamRead(exitCode)) return null
@@ -195,26 +169,15 @@ function parseLockFingerprint(family, output, exitCode) {
 }
 
 // ---- the reader for admin prompts only (polkit) ----------------------------------
-// The finger works on the lock screen only, by design: not system-auth, so the
-// login screen and sudo never wait for it. polkit's password dialogs - an
-// enrollment's own question, a system connection, a drive - still asked for
-// the password. Their PAM service is polkit-1, which includes system-auth on
-// Arch and Fedora, so a line above that include gives polkit and nothing else
-// the reader. Settings > Lock Screen shows the command; it is the user's to
-// run with sudo, and the off command takes the line out again, leaving the
-// file as it was. Anywhere else: not offered.
-//
-// Arch's polkit (127) ships its file only in PAM's vendor directory,
-// /usr/lib/pam.d, which libpam reads only while /etc/pam.d has no file of
-// that name. So the line goes into the file in /etc, a copy of the vendor's
-// made first where there is none, and on Arch the way back removes that copy
-// again once it is the vendor's file byte for byte: a copy left in /etc
-// would hide the next polkit package's own file for good. Elsewhere the file
-// in /etc is taken as the distribution's own and stays.
-//
-// The line waits for one touch for ten seconds, then the dialog asks for the
-// password as before: pam_fprintd's own default is three tries in thirty
-// seconds, a long time to look at a dialog with no field in it.
+// The finger works on the lock screen only, never in system-auth (login and sudo never wait for it).
+// polkit-1 includes system-auth on Arch and Fedora, so a line above that include gives polkit alone
+// the reader; Settings > Lock Screen shows the command for the user to run with sudo, and the off
+// command takes the line out again. Anywhere else: not offered.
+// Arch's polkit ships its file only in /usr/lib/pam.d, read only while /etc/pam.d has none of that name:
+// the line goes into a copy in /etc, and the way back removes that copy once it is the vendor's file
+// byte for byte again (a stale copy would hide the next package's file). Elsewhere /etc's file stays.
+// The line waits ten seconds for one touch, then the dialog asks for the password (pam_fprintd's
+// default is three tries in thirty seconds).
 var POLKIT_PAM = "/etc/pam.d/polkit-1"
 var POLKIT_VENDOR_PAM = "/usr/lib/pam.d/polkit-1"
 var POLKIT_PAM_LINE = "auth       sufficient   pam_fprintd.so max-tries=1 timeout=10"
@@ -223,10 +186,9 @@ function polkitSupported(family) {
     return family === "arch" || family === "fedora"
 }
 
-// The copy first, only where /etc has no file yet; then, from the first
-// active pam_fprintd line to the end, sed branches past the insert, so a
-// second run adds nothing (DistroLogic.fingerprintOnCommand does the same for
-// the lock's file); nothing else in the file changes.
+// The copy first, only where /etc has no file yet; then, from the first active pam_fprintd line to
+// the end, sed branches past the insert, so a second run adds nothing (as
+// DistroLogic.fingerprintOnCommand does for the lock's file); nothing else in the file changes.
 function polkitOnCommand(family) {
     if (!polkitSupported(family)) return ""
     return "sudo sh -c '[ -e " + POLKIT_PAM + " ] || cp " + POLKIT_VENDOR_PAM + " " + POLKIT_PAM + "' && "
@@ -234,11 +196,8 @@ function polkitOnCommand(family) {
         + POLKIT_PAM_LINE + "' " + POLKIT_PAM
 }
 
-// Every active auth line naming pam_fprintd goes: the file has none of its
-// own (polkit ships it with the four includes), so that is the one line the
-// on command added - or one put there by hand, which off means as well. On
-// Arch the copy goes too when it is the vendor's file again; elsewhere the
-// file in /etc is the distribution's own and stays.
+// Every active auth line naming pam_fprintd goes (polkit's own file has none, so it is the on
+// command's or a hand-made one). On Arch the copy goes too once it is the vendor's file again.
 function polkitOffCommand(family) {
     if (!polkitSupported(family)) return ""
     const off = "sudo sed -i '/^\\s*auth\\s[^#]*pam_fprintd\\.so/d' " + POLKIT_PAM

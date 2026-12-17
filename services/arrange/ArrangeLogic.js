@@ -1,18 +1,10 @@
 .pragma library
 
-// Pure geometry for the grids the shell lays out itself: the control
-// center's tiles, the dashboard's cards and the lock screen's blocks
-// (shell/components/ArrangeArea.qml), and the size of the two panels.
-// The grids place their cells themselves instead of leaving it to a
-// GridLayout, which owns its children's geometry and cannot let them glide.
-//
-// Until round 26 the cells were arranged by dragging, and this file also
-// answered where a drop would land; what each surface shows is its
-// stored list since then, read and never edited.
-//
-// Everything is plain data: a cell going in is { id, w, h }, a cell coming
-// out is { id, w, h, x, y, width, height }. No QML, no units beyond the
-// pixels the caller passes in.
+// Pure geometry for the grids the shell lays out itself: the control center's tiles, the dashboard's
+// cards and the lock screen's blocks (shell/components/ArrangeArea.qml), and the size of the two
+// panels. The grids place their cells themselves (a GridLayout owns its children's geometry and cannot
+// let them glide). Plain data: a cell going in is { id, w, h }, coming out { id, w, h, x, y, width,
+// height }; no units beyond the pixels the caller passes.
 
 // ---- the grid -------------------------------------------------------------
 
@@ -22,14 +14,9 @@ function clampSpan(span, columns) {
     return Math.max(1, Math.min(Math.max(1, columns), wanted))
 }
 
-// A grid every cell claims a piece of: `w` columns wide and `h` rows tall.
-// Cells are placed in order, each in the first free slot found scanning top to
-// bottom and left to right - so a cell two rows tall leaves room beside it for
-// two one-row cells, one under the other, instead of wasting the second row.
-// A shelf packer, which is what this was first, could only ever put one thing
-// beside a tall neighbour.
-//
-// The order of the list is what decides the layout.
+// A grid every cell claims a piece of: `w` columns wide and `h` rows tall. Cells are placed in order,
+// each in the first free slot scanning top to bottom and left to right, so a cell two rows tall leaves
+// room beside it for two one-row cells. The order of the list decides the layout.
 function gridLayout(cells, columns, width, gap, unit) {
     const list = cells || []
     const count = Math.max(1, Math.round(columns) || 1)
@@ -94,21 +81,9 @@ function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value))
 }
 
-// A panel's own size, as settings.json keeps it (it was dragged from the
-// panel's corner until round 26).
-//
-// `bounds` carries what the surface knows and this file cannot: minWidth,
-// maxWidth and the default width, a minHeight that keeps the body from
-// collapsing, and `room` - what is really left below the panel's top edge.
-//
-// The height used to be a bare floor with no ceiling and no floor worth the
-// name. Dragged past the bottom of the screen it was stored as given: the card
-// stopped growing where the room ended, and the grip on its bottom corner
-// walked off the display and could not be reached again. Dragged small it went
-// to 72, at which the body computed a negative height and clamped to nothing -
-// the whole panel, every page of it, became empty and stayed empty across
-// restarts. Both ends are real clamps now. A height of 0 still means "follow
-// the content", which is what a panel without a stored size does.
+// A panel's own size, as settings.json keeps it. `bounds` carries what the surface knows: minWidth,
+// maxWidth and the default width, a minHeight that keeps the body from collapsing, and `room` (what is
+// left below the panel's top edge). Both ends are real clamps; a height of 0 means "follow the content".
 function panelBox(wantedWidth, wantedHeight, bounds) {
     const b = bounds || {}
     const minWidth = Math.max(1, Number(b.minWidth) || 1)
@@ -124,9 +99,8 @@ function panelBox(wantedWidth, wantedHeight, bounds) {
     return { width: width, height: height }
 }
 
-// How many grid columns a panel of that width is worth. Floored, not rounded:
-// rounding up handed out a column the width did not pay for, so every column
-// came out narrower than the metric says one is worth.
+// How many grid columns a panel of that width is worth. Floored, not rounded, so no column comes out
+// narrower than the metric says one is worth.
 function columnsFor(width, cell, most) {
     const step = Math.max(1, Number(cell) || 1)
     const top = Math.max(1, Math.round(Number(most) || 1))

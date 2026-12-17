@@ -1,10 +1,9 @@
 .pragma library
 
-// The distribution the shell runs on, from /etc/os-release, and the few
-// strings that differ between them. Fedora and Arch share every QML file;
-// what a page tells the user to type (the package manager, the PAM switch)
-// comes from here and nowhere else. The installer has the same
-// knowledge in install/lib/distro.sh. Unit tested (tests/qml/DistroTest.qml).
+// The distribution the shell runs on, from /etc/os-release, and the few strings that differ between
+// them. Fedora and Arch share every QML file; what a page tells the user to type (package manager, PAM
+// switch) comes from here only (the installer's counterpart is install/lib/distro.sh). Unit tested
+// (tests/qml/DistroTest.qml).
 
 // Package names for the install hints the interface shows. Only what a hint
 // names; the installer keeps the full lists (install/packages/).
@@ -59,27 +58,22 @@ function installHint(family_, package_) {
     return command ? "Install with: " + command : "Install " + package_ + " with your package manager."
 }
 
-// The one host command that takes pam_fprintd out of the system-wide PAM
-// stack. Fedora generates it with authselect. Arch has no such tool: the line was added by hand, to the lock's own buchhwin-lock
-// (fingerprintOnCommand below, where it belongs) or to system-auth, so the
-// command comments it out in both - only an active auth line naming
-// pam_fprintd, the same lines FingerprintLogic.systemFingerprintPam reads as
-// on: indented or not, and not where the name is only in a trailing comment.
-// Taking the # away again is the way back.
+// The one host command that takes pam_fprintd out of the system-wide PAM stack. Fedora generates it
+// with authselect. On Arch the line was added by hand to the lock's own buchhwin-lock
+// (fingerprintOnCommand) or to system-auth, so the command comments it out in both - only active auth
+// lines naming pam_fprintd, as FingerprintLogic.systemFingerprintPam reads them. Taking the # away again
+// is the way back.
 function fingerprintOffCommand(family_) {
     if (family_ === "fedora") return "sudo authselect disable-feature with-fingerprint"
     if (family_ === "arch") return "sudo sed -i '/^\\s*auth\\s[^#]*pam_fprintd\\.so/s/^/#/' /etc/pam.d/buchhwin-lock /etc/pam.d/system-auth"
     return ""
 }
 
-// Arch only: the command that gives the lock screen the reader, as Settings >
-// Lock Screen offers it. The line goes into /etc/pam.d/buchhwin-lock directly
-// above its `include system-auth`, never into system-auth itself - SDDM and
-// sudo include that too and would wait for a finger first, and a finger login
-// cannot open the wallet (FingerprintLogic, "Arch"). From the first active
-// pam_fprintd line to the end of the file sed branches past the insert, so
-// with the line already above the include a second run adds nothing, and
-// nothing else in the file changes. Fedora has its own tool.
+// Arch only: the command that gives the lock screen the reader (Settings > Lock Screen). The line goes
+// into /etc/pam.d/buchhwin-lock directly above its `include system-auth`, never into system-auth itself
+// (SDDM and sudo include that, and a finger login cannot open the wallet). sed branches past the insert
+// from the first active pam_fprintd line on, so a second run adds nothing and nothing else changes.
+// Fedora has its own tool.
 var FINGERPRINT_PAM_LINE = "auth       sufficient   pam_fprintd.so"
 function fingerprintOnCommand(family_) {
     if (family_ !== "arch") return ""

@@ -1,22 +1,13 @@
 .pragma library
 
-// Temperatures, the GPU's load, the fan and the network's speed for the
-// system popup and the temperature widget (SystemStatsService). Pure
-// functions, unit tested in SensorTest.qml.
-//
-// Fans spinning up on battery: how hot, and which part. The kernel names its
-// sensors through hwmon (/sys/class/hwmon/hwmonN/name, tempN_input in
-// millidegrees, fanN_input in rpm) and amdgpu its load
-// (/sys/class/drm/cardN/device/gpu_busy_percent). The hwmonN numbers change
-// between boots, so the service finds the files once as sampling starts (one
-// shell run, `discoveryCommand`) and from then on only reads the few it picked,
-// on the same 2-second tick as the CPU meter and only while something shows
-// them.
-//
-// A discrete GPU is never read: on a laptop with two GPUs the second one
-// sleeps (runtime power management) and reading its sensors wakes it - the
-// battery cost this readout exists to explain. Only the GPU the machine boots
-// on (boot_vga 1) counts.
+// Temperatures, the GPU's load, the fan and the network's speed for the system popup and the
+// temperature widget (SystemStatsService). Pure functions, unit tested in SensorTest.qml.
+// The kernel names sensors through hwmon (/sys/class/hwmon/hwmonN/name, tempN_input in millidegrees,
+// fanN_input in rpm) and amdgpu its load (gpu_busy_percent). The hwmonN numbers change between boots,
+// so the service finds the files once as sampling starts (`discoveryCommand`) and then reads only those,
+// on the 2-second tick and only while something shows them.
+// A discrete GPU is never read: reading a sleeping second GPU's sensors wakes it. Only the boot GPU
+// (boot_vga 1) counts.
 
 // The CPU's sensor, by hwmon name and label, best first: AMD's Tctl/Tdie
 // (k10temp, zenpower), Intel's package (coretemp), the ThinkPad's CPU, and an

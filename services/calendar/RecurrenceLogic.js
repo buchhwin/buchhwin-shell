@@ -1,12 +1,9 @@
 .pragma library
 .import "EventDraftLogic.js" as Draft
 
-// What the event editor offers for "Repeat", and how a rule reads in words.
-//
-// The rule grammar itself is not here: the editor sends repeat, weekday, count
-// and until to scripts/calendar-helper.py, which builds the RRULE with
-// scripts/lib/ical.py. One place writes rules, one place reads them - a rule
-// the shell did not write is described, never rewritten.
+// What the event editor offers for "Repeat", and how a rule reads in words. The rule grammar is not
+// here: scripts/calendar-helper.py builds the RRULE with scripts/lib/ical.py. A rule the shell did not
+// write is described, never rewritten.
 
 const weekdays = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]
 const weekdayNames = { MO: "Monday", TU: "Tuesday", WE: "Wednesday", TH: "Thursday",
@@ -90,8 +87,8 @@ function validate(rule, startDay) {
     if (rule.ending === "until") {
         const until = Draft.parseDate(rule.until)
         if (!until) return { ok: false, error: "Enter the last date as YYYY-MM-DD." }
-        // Both sides are parsed: compared as text, an unpadded start day
-        // ("2026-9-5") sorted after every padded end date in the same year.
+        // Both sides are parsed: compared as text, an unpadded start day ("2026-9-5") would sort after every
+        // padded end date of the year.
         const start = Draft.parseDate(startDay)
         if (start && until.getTime() < start.getTime())
             return { ok: false, error: "The repetition ends before the event starts." }

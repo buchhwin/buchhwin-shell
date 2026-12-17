@@ -1,15 +1,9 @@
 .pragma library
 .import "../system/UserDirsLogic.js" as UserDirs
 
-// Per-monitor wallpapers, favourites and the picker's last chip
-// (wallpapers.json). Unit tested. The slideshow rotates through every image
-// in the folder.
-//
-// The file stays at version 1. `parseState` throws away anything with another
-// version, so a bump to carry a new key would discard every existing user's
-// favourites and per-screen choices; a key that is simply absent reads as an
-// empty list, which is what a new key should do. The picker's last chip
-// (`pickerFilter`) came that way and reads as "" - everything - when absent.
+// Per-monitor wallpapers, favourites and the picker's last chip (wallpapers.json). Unit tested.
+// The file stays at version 1: `parseState` discards any other version, so a new key must read as
+// empty when absent rather than bump it (`pickerFilter` reads as "", everything).
 
 function emptyState() {
     return { version: 1, screens: {}, favourites: [], pickerFilter: "" }
@@ -50,13 +44,9 @@ function toggleFavourite(state, path) {
     return next
 }
 
-// The shared wallpaper. The slideshow's image wins; then the configured one -
-// but only once it is known to be there: an image the folder lists is, any
-// other waits for its `test -f` (checkedPath) and shows nothing meanwhile, a
-// few milliseconds at a start. Handed to the desktop before the answer, a
-// configured file that is not there (a settings file from another machine) drew
-// nothing for the debounce's second and logged "Cannot open". A missing one
-// gives way to the folder's first image.
+// The shared wallpaper: the slideshow's image, then the configured one once it is known to exist (an
+// image the folder lists, or its `test -f` answer, checkedPath; nothing meanwhile), so a configured
+// file from another machine draws no failed decode. A missing one gives way to the folder's first image.
 function currentPath(slideshowPath, configuredPath, images, checkedPath, missingPath) {
     if (slideshowPath) return slideshowPath
     const list = images || []
@@ -68,16 +58,10 @@ function currentPath(slideshowPath, configuredPath, images, checkedPath, missing
     return list.length ? list[0] : ""
 }
 
-// Wallpaper for one screen: its own choice if the file is still available.
-//
-// At a start wallpapers.json and the folder are read in steps. Until
-// `stateRead` (left out: true) it is not known whether the screen has a
-// choice of its own, and until `settled` (the folder read, left out: true)
-// not whether its own one is there: "" meanwhile - nothing yet, as
-// `currentPath` answers before its check - spares the desktop a first decode
-// of the shared picture and a cross-fade to the screen's own one a moment
-// later. A screen known to have no choice of its own takes the shared one at
-// once.
+// Wallpaper for one screen: its own choice if the file is still available. Until `stateRead`
+// (default true) it is unknown whether the screen has a choice, until `settled` (the folder read,
+// default true) whether it exists: "" meanwhile, which spares a decode of the shared picture and a
+// cross-fade a moment later. A screen known to have no choice takes the shared one at once.
 function pathFor(state, screen, fallback, available, settled, stateRead) {
     const own = state.screens[screen]
     if (stateRead === false) return ""
@@ -88,14 +72,8 @@ function pathFor(state, screen, fallback, available, settled, stateRead) {
 
 // ---- folders -------------------------------------------------------------
 
-// The name of the subfolder an image sits in, relative to the wallpaper
-// folder, or "" for one sitting directly in it.
-//
-// Only one level: `root/nature/hills.png` is "nature", and so is
-// `root/nature/winter/ice.png` - a picture two folders deep belongs to the
-// group you can see, not to one you would have to go looking for. The scan is
-// one level deep as well, so the second case does not arise today; the rule is
-// here so that it cannot arrive by accident later.
+// The subfolder an image sits in, relative to the wallpaper folder, "" directly in it. One level
+// only: `root/nature/winter/ice.png` is "nature", the group you can see.
 function groupOf(path, folder) {
     const full = String(path || "")
     const base = String(folder || "").replace(/\/+$/, "")
@@ -105,10 +83,8 @@ function groupOf(path, folder) {
     return cut < 0 ? "" : rest.slice(0, cut)
 }
 
-// The groups the picker offers, in the order it offers them: every subfolder
-// that actually holds an image, sorted by name. Named rather than counted,
-// because a folder the user made and then emptied is not a group any more -
-// and a chip that selects nothing is a chip that looks broken.
+// The groups the picker offers: every subfolder that holds an image, sorted by name (an emptied
+// folder would be a chip that selects nothing).
 function groups(images, folder) {
     const found = []
     for (const path of images || []) {
@@ -124,27 +100,18 @@ function baseName(path) {
     return file.replace(/\.(png|jpe?g|webp)$/i, "")
 }
 
-// The label of a wallpaper: the basename with underscores and dashes as
-// spaces, "Desert_Color1.png" as "Desert Color1" - the picker showed the
-// file's stem and Settings the same file prettified, two names for one
-// picture. A name that is nothing but those keeps its stem.
+// The label of a wallpaper: the basename with underscores and dashes as spaces ("Desert_Color1.png"
+// is "Desert Color1"), the one name the picker and Settings show. A name of only those keeps its stem.
 function displayName(path) {
     const stem = baseName(path)
     const pretty = stem.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim()
     return pretty.length ? pretty : stem
 }
 
-// The picker's grid: favourites first, then the rest of the folder, each group
-// keeping the folder's order. `query` filters on the file name. Unit tested.
-//
-// `filter` narrows it to one group: "" is everything, "*favourites" is the
-// starred ones, anything else is a subfolder's name. It is a *filter* and not
-// a grouping with headings on purpose - the grid stays one rectangle, so the
-// arrow keys keep working on a single run of cells and nothing has to learn
-// where a group ends.
-//
-// `folder` is only needed to work out which group a path is in, so leaving it
-// out (as everything did before there were groups) simply shows everything.
+// The picker's grid: favourites first, then the rest, each in the folder's order. `query` filters on
+// the name. Unit tested. `filter` narrows it to one group ("" everything, "*favourites" the starred,
+// else a subfolder) - a filter, not headings, so the grid stays one run of cells for the arrow keys.
+// `folder` places a path in its group; left out, everything shows.
 function pickerItems(images, favourites, query, filter, folder) {
     const marks = favourites || []
     const needle = String(query || "").trim().toLowerCase()
@@ -179,10 +146,8 @@ function pickerFilters(images, favourites, folder) {
 }
 
 // ---- the picker's last chip --------------------------------------------------
-// The picker opens on the chip chosen last: a folder of wallpapers one keeps
-// going back to is where it opens, not one click away again after every open.
-// It is kept in wallpapers.json beside the favourites, not in settings.json:
-// a chip click is not a settings change for the undo history.
+// The picker opens on the chip chosen last. Kept in wallpapers.json, not settings.json: a chip click is
+// not a settings change for the undo history.
 
 // A stored chip: "", FAVOURITES or one folder name (no "/", no NUL - nothing
 // a subfolder's name can hold); anything else reads as everything.
@@ -204,19 +169,14 @@ function offersFilter(filters, key) {
     return !want.length || (filters || []).some(entry => !!entry && entry.key === want)
 }
 
-// The chip the picker opens on: the remembered one while it is offered,
-// everything otherwise - a folder that emptied out or went with the wallpaper
-// folder is not a place to open on.
+// The chip the picker opens on: the remembered one while it is offered, else everything.
 function openingFilter(remembered, filters) {
     return offersFilter(filters, remembered) ? String(remembered || "") : ""
 }
 
-// The chip once the chips have changed while the picker is open. `awaited` is
-// a remembered chip the open could not show yet (at a start the folder and its
-// subfolders are read in steps, after the first open): it is taken as soon as
-// it is offered. Otherwise the chip shown stays while it is offered, and one
-// that went (a folder emptied, renamed, or the wallpaper folder changed in
-// Settings) falls back to everything rather than to an empty grid.
+// The chip once the chips changed while the picker is open. `awaited`: a remembered chip the open
+// could not show yet (the folders are read in steps at a start), taken as soon as it is offered.
+// Otherwise the chip shown stays while offered, else falls back to everything.
 function filterAfterChange(current, filters, awaited) {
     const waiting = String(awaited || "")
     if (waiting.length && offersFilter(filters, waiting)) return waiting
@@ -242,29 +202,23 @@ function picturesDir(text, home) {
     return UserDirs.userDir(text, "PICTURES", home)
 }
 
-// The folder when the setting is empty: "Desktop" inside the pictures
-// directory, which is ~/Bilder on a German system - the old fixed default,
-// ~/Pictures/Desktop, did not exist there.
+// The folder when the setting is empty: "Desktop" inside the pictures directory (~/Bilder on a
+// German system).
 function defaultFolder(pictures, home) {
     return (pictures || String(home || "") + "/Pictures") + "/Desktop"
 }
 
-// A local path as a file: url for FolderListModel. Each segment is encoded:
-// a folder named "a#b", "x?y" or "50%2F" read as a fragment, a query or an
-// escape, and the picker showed nothing. Works for a file just the same (the
-// tiles' images).
+// A local path as a file: url for FolderListModel, each segment encoded: "#", "?" or "%2F" in a
+// name would read as fragment, query or escape. Works for a file just the same.
 function folderUrl(path) {
     const value = String(path || "")
     if (!value.length) return ""
     return "file://" + value.split("/").map(encodeURIComponent).join("/")
 }
 
-// Whether a FolderListModel lists `path`: its `folder` reads back the url it
-// was given, except where Qt put it in the working directory instead - which
-// it does for a folder that is empty or missing as the model is made (at a
-// start, before user-dirs.dirs is read: the home directory's pictures, and a
-// model for each of its folders). Compared decoded, as the model may hand the
-// url back with "Ü" or a space unescaped.
+// Whether a FolderListModel lists `path`: its `folder` reads back the url it was given, except where
+// Qt put it in the working directory instead (a folder empty or missing as the model is made). Compared
+// decoded, as the url may come back with "Ü" or a space unescaped.
 function listsFolder(modelFolder, path) {
     const plain = value => value.length > 1 ? value.replace(/\/+$/, "") : value
     const want = plain(String(path || ""))
@@ -306,14 +260,9 @@ function thumbUrl(thumbs, path) {
 }
 
 // ---- the picture's size and the desktop's decode ------------------------------
-// The desktop decodes a wallpaper for its screen. Image's `sourceSize` with
-// PreserveAspectCrop alone scales the picture to *cover* the screen and keeps
-// what the crop cuts off: the 5640x2400 JPEG came out 2820x1200 on the
-// 1920x1200 panel (13.5 MB instead of 9.2), 5076x2160 on a 4K screen and
-// 6016x2560 on a portrait 1440x2560 one, larger than the file itself - in RAM
-// and again on the GPU. Knowing the picture's own size, `sourceClipRect`
-// keeps only the screen's part of the scaled picture, and a picture smaller
-// than the screen is not enlarged on decode: the GPU scales it.
+// `sourceSize` with PreserveAspectCrop alone decodes the picture to *cover* the screen and keeps what
+// the crop cuts off (in RAM and on the GPU). With the picture's own size, `sourceClipRect` keeps only
+// the screen's part, and a picture smaller than the screen is not enlarged on decode.
 
 // {"sizes": {image: [width, height]}} from scripts/wallpaper-thumbs.py, or
 // a sizes file the service kept: { image: [width, height] } for image paths
@@ -349,21 +298,12 @@ function sizesText(sizes) {
     return JSON.stringify(sorted) + "\n"
 }
 
-// How the desktop decodes a picture of `natural` [width, height] for a screen
-// of `screenWidth` x `screenHeight` pixels: { width, height } for
-// `sourceSize`, `clip` (x, y, width, height in the scaled picture's pixels,
-// which is what sourceClipRect means once sourceSize scales) or null, and
-// what it was worked out from (`natural`, `screen`), so a later change can
-// tell whether it is still right. Without a known size it is the screen's
-// size, as before.
-//
-// Qt scales by max(sw / w, sh / h) of the size asked for and rounds (qRound),
-// so asking for the picture's own cover size (sw x sh) decodes the same
-// pixels as asking for the screen's - and keeps the clip inside the picture
-// even when the size is wrong (a file replaced in place, until the next run
-// says so): Qt then scales to at least sw x sh, and the clip lies within
-// that. Asked for the screen's size with a wrong one, the clip ran past the
-// picture's edge and that part came out black.
+// How the desktop decodes a picture of `natural` [width, height] for a screen of `screenWidth` x
+// `screenHeight` px: { width, height } for `sourceSize`, `clip` (in the scaled picture's pixels) or
+// null, and what it was worked out from (`natural`, `screen`). Without a known size, the screen's.
+// Qt scales by max(sw / w, sh / h) and rounds, so asking for the picture's cover size decodes the same
+// pixels as asking for the screen's and keeps the clip inside the picture even when the known size is
+// wrong (a file replaced in place); with the screen's size the clip could run past the edge (black).
 function decodeGeometry(natural, screenWidth, screenHeight) {
     const W = Math.max(0, Math.round(Number(screenWidth) || 0))
     const H = Math.max(0, Math.round(Number(screenHeight) || 0))
@@ -380,8 +320,7 @@ function decodeGeometry(natural, screenWidth, screenHeight) {
                  clip: { x: Math.floor((scaledWidth - clipWidth) / 2), y: Math.floor((scaledHeight - clipHeight) / 2),
                          width: clipWidth, height: clipHeight } }
     }
-    // Not larger than the file: the screen's shape cut from the picture as
-    // it is, and scaled up where it is drawn.
+    // Not larger than the file: the screen's shape cut from the picture as it is, scaled up where drawn.
     const clipWidth = Math.max(1, Math.min(w, Math.round(h * W / H)))
     const clipHeight = Math.max(1, Math.min(h, Math.round(w * H / W)))
     return { width: w, height: h, natural: [w, h], screen: [W, H],
@@ -389,11 +328,9 @@ function decodeGeometry(natural, screenWidth, screenHeight) {
                      width: clipWidth, height: clipHeight } }
 }
 
-// Whether the picture on screen, decoded as `shown`, has to be decoded again
-// for `wanted` (both decodeGeometry): the screen's pixels changed, or the
-// picture's size turned out to be another (a file replaced in place). A size
-// that is only learnt now, for a picture decoded without one, is no reason:
-// that would be a second decode at a start, for the few MB the crop saves.
+// Whether the picture on screen, decoded as `shown`, must be decoded again for `wanted` (both
+// decodeGeometry): the screen's pixels or the picture's size changed. A size only learnt now is no
+// reason (a second decode at a start for the few MB the crop saves).
 function needsRedecode(shown, wanted) {
     if (!shown || !wanted) return false
     const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1]
@@ -402,9 +339,8 @@ function needsRedecode(shown, wanted) {
 }
 
 // ---- the displays ------------------------------------------------------------
-// The "Set it on" choice: every display, then each one as Settings > Displays
-// numbers them ("1 · eDP-1"), in that order; a screen
-// without a number (0) keeps its bare name, last. `numberOf(name)` is
+// The "Set it on" choice: every display, then each one as Settings > Displays numbers them
+// ("1 · eDP-1"); a screen without a number (0) keeps its bare name, last. `numberOf(name)` is
 // DisplayService.displayNumber.
 function screenChoices(names, numberOf) {
     const number = name => {

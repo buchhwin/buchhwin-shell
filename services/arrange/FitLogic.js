@@ -1,28 +1,10 @@
 .pragma library
 
-// What a cell of a given size should draw, for the three surfaces whose tiles
-// the user pulls to a size: the control center, the dashboard and the notch.
-//
-// Before this existed every tile drew exactly one arrangement, anchored to the
-// top of its cell, and a cell too short simply clipped it - a shorter media
-// player was the same player with its controls cut off. That is the thing this
-// file is here to end: a smaller cell shows *something else*, not less of the
-// big one.
-//
-// Two questions, and they are not the same question:
-//
-//   Which shape?    A matter of grid steps. One column stacks, two or more
-//                   place side by side. `fitClass` answers it.
-//   How much fits?  A matter of pixels, because a row is 30 px in the control
-//                   center and 64 px in the dashboard - the same step count is
-//                   wildly different room. `rowsFor` answers it, generalising
-//                   what the notch's events block already did by hand.
-//
-// Nothing here is ever stored. LayoutLogic says it plainly: "There is no
-// ladder of three names: a corner is dragged and the size is whatever it lands
-// on, bounded by the grid itself rather than by a vocabulary." A class is
-// derived from the cell the packer granted, every time, and no layout file
-// carries one.
+// What a cell of a given size should draw, for the surfaces with sized tiles: the control center,
+// the dashboard and the notch. A smaller cell shows *something else*, not a clipped part of the big one.
+// Two questions: which shape (grid steps: one column stacks, two or more go side by side; `fitClass`)
+// and how much fits (pixels, as a row is 30 px in the control center and 64 px in the dashboard;
+// `rowsFor`). Nothing here is stored: a class is derived from the cell the packer granted, every time.
 
 function step(value, fallback) {
     const number = Math.round(Number(value))
@@ -52,23 +34,10 @@ function fitClass(w, h) {
     return down <= 2 ? "wide" : "large"
 }
 
-// The size name a widget already understands (WidgetBase.sizeClass) for a cell
-// of this many **pixels**. Eleven widgets draw genuinely differently per name -
-// a short date against a long one, a bar and a detail line instead of a bare
-// number - and a surface that loads one has to say which it wants.
-//
-// Pixels, not grid steps, and that was measured twice. A widget's ladder is a
-// *width* ladder: each step up is longer text in a bigger type. Asking a
-// one-column notch cell for "large" because it was five rows tall drew the
-// long date in headline type across 170 px and clipped it at both ends - so
-// height only lifts a cell off `icon`. And a step is not a width: one column
-// is 175 px on the notch, 210 in the control center and 420 on the dashboard,
-// so deciding on steps put a lone glyph in a dashboard cell wide enough for a
-// sentence.
-//
-// The thresholds are about text, not about the theme's spacing, which is why
-// they live here: roughly a glyph, a glyph and a value, a name in front of it,
-// and a detail line after it.
+// The size name a widget understands (WidgetBase.sizeClass) for a cell of this many **pixels**: a
+// widget's ladder is a width ladder (longer text in bigger type), so height only lifts a cell off
+// `icon`, and one column is 175 px on the notch but 420 on the dashboard. The thresholds are about text:
+// roughly a glyph, a glyph and a value, a name in front of it, and a detail line after it.
 var WIDGET_ICON_WIDTH = 120
 var WIDGET_SMALL_WIDTH = 260
 var WIDGET_MEDIUM_WIDTH = 400
@@ -87,12 +56,8 @@ function widgetSize(width, height) {
     return "large"
 }
 
-// How many rows of `rowHeight` fit in `height`, with `gap` between them, and
-// never fewer than one - a cell too short for even one row shows one anyway
-// rather than nothing, because an empty field says less than a cut-off line.
-//
-// This is the notch events block's arithmetic, which was the only place in the
-// shell that read the room it had been given instead of assuming it.
+// How many rows of `rowHeight` fit in `height`, with `gap` between them, never fewer than one: a
+// cut-off line says more than an empty field.
 function rowsFor(height, rowHeight, gap) {
     const room = Number(height)
     const row = Number(rowHeight)

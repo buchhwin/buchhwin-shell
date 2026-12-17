@@ -1,11 +1,8 @@
 .pragma library
 
-// Stay awake (IdleService): screen off, lock and sleep paused, for an hour,
-// until the charger is unplugged or until it is turned off. It used to be a
-// plain switch with no end and no mark anywhere: left on, it was no lock and
-// no sleep - a battery run down on the train, a laptop left unlocked on the
-// desk. A hold that ends by itself is the one a quick switch starts unless
-// the user picked another. Unit tested (StayAwakeTest).
+// Stay awake (IdleService): screen off, lock and sleep paused, for an hour, until the charger is
+// unplugged or until it is turned off. A hold that ends by itself is what a quick switch starts unless
+// another limit was picked last. Unit tested (StayAwakeTest).
 
 var MODES = ["off", "1h", "unplug", "manual"]
 // The ways a hold can end; a quick switch starts the one chosen last.
@@ -45,10 +42,8 @@ function quickMode(limit, ctx) {
     return offered(wanted, ctx) ? wanted : "1h"
 }
 
-// Whether a running hold is over. A timed one ends at its deadline, by the
-// wall clock: Qt's timers stand still in a suspend, and an hour started
-// before a night in the bag is long over in the morning.
-// state: { mode, until }; ctx: { now, hasBattery, onBattery }
+// Whether a running hold is over. A timed one ends at its deadline by the wall clock: Qt's timers stand
+// still in a suspend. state: { mode, until }; ctx: { now, hasBattery, onBattery }
 function ended(state, ctx) {
     const s = state || {}
     const c = ctx || {}

@@ -17,12 +17,9 @@ import "notifications/QuietLogic.js" as Quiet
 // Compositor state: focus, fullscreen and workspaces.
 Singleton {
     id: root
-    // Screen sharing, for the privacy indicator: a portal share's PipeWire
-    // node is there (QuietLogic.shareCount). Round 22: Hyprland's `screencast>>` event it came from
-    // fires for the shell's own previews too (overview, dock, switcher) and
-    // a lone `>>0` after a workspace switch turned it off mid-call. The node
-    // list changes only as nodes come and go, and the lock screen's process
-    // never connects to PipeWire for it.
+    // Screen sharing, for the privacy indicator: a portal share's PipeWire node is there
+    // (QuietLogic.shareCount). Hyprland's `screencast>>` event also fires for the shell's own
+    // previews, so the node list is read instead.
     readonly property bool screencastActive: realSession && Quiet.shareCount(Pipewire.nodes.values) > 0
     // A config reload (file change, `hyprctl reload`) resets every option the
     // shell set at runtime; services re-apply theirs on this signal.
@@ -44,59 +41,30 @@ Singleton {
     readonly property bool activeHidden: Hidden.isHiddenClass(activeAppId)
     readonly property string activeTitle: activeToplevel && !activeHidden ? (activeToplevel.title || "") : ""
     readonly property string activeAppId: activeToplevel ? (activeToplevel.appId || "") : ""
-    // The Wayland fullscreen state of the focused window. Hyprland's workspace
-    // `hasfullscreen` is true for the maximized state as well, so it used to
-    // report a merely maximized window as fullscreen and silenced every
-    // notification popup.
+    // The Wayland fullscreen state of the focused window: Hyprland's `hasfullscreen` is also
+    // true for a maximized one.
     readonly property bool fullscreenActive: activeToplevel !== null && activeToplevel.fullscreen
     readonly property var focusedWorkspace: Hyprland.focusedWorkspace
     readonly property var workspaces: Hyprland.workspaces.values.filter(workspace => workspace.id > 0)
         .sort((a, b) => a.id - b.id)
 
     // ---- Workspaces per monitor ---------------------------------------------
-    //
-    // Hyprland keeps one global set and hands each workspace a monitor, so a
-    // plain `workspace 3` means "go to whichever screen is holding 3". With
-    // three monitors that makes a workspace *be* a monitor. The shell is the
-    // only part of the session that knows which monitor has the focus, so the
-    // keys come here and the arithmetic is in WorkspaceLogic. Every monitor
-    // has its own 1-N, always.
-    // Name, x and y are all `monitorOrder` needs, and taking only those keeps
-    // the value from changing every time a window moves.
-    //
-    // Only the outputs that are actually on: Hyprland lists a disabled monitor
-    // too - the laptop panel with the lid shut is one - and a monitor nobody
-    // can see must not take a block of numbers or collect workspace rules.
-    // `Quickshell.screens` is the enabled set, and it is what every other
-    // per-screen surface in the shell is built from.
-    //
-    // The place comes from that screen, not from the HyprlandMonitor: under
-    // Hyprland 0.56 a HyprlandMonitor's x, y, width, height and scale are all
-    // 0, refreshMonitors() or not (testing.md pitfall 99; probed again
-    // 17.10.: an empty lastIpcObject). With every monitor at 0,0 the order
-    // fell back to the names - DP-10, DP-13, DP-8 at the desk instead of
-    // DP-8, DP-10, DP-13 left to right - and the blocks of numbers no longer
-    // matched the overview's (from `hyprctl monitors`) or the Displays page's.
-    // A ShellScreen's x/y are logical, in the same space as Hyprland's.
+    // Hyprland keeps one global set of workspaces; the shell gives every monitor its own
+    // 1-N (arithmetic in WorkspaceLogic), since it knows which monitor has the focus.
+    // Only enabled outputs count (a lid-shut panel must not take a block), and the place
+    // comes from the ShellScreen (logical x/y): a HyprlandMonitor's geometry reads 0 under
+    // Hyprland 0.56. Name, x and y only, so a moving window does not change the value.
     readonly property var monitorList: Hyprland.monitors.values
         .map(monitor => Quickshell.screens.find(screen => screen.name === monitor.name))
-        // Nor a monitor that mirrors another: Hyprland takes it out of its
-        // monitor list and moves its workspaces away, but Quickshell hears of
-        // that only at its next monitor read (DisplayService asks for one). A
-        // block for it would send workspaces where nothing can show them
-        // (testing.md pitfall 117).
-        // Nor Hyprland's FALLBACK, the stand-in while no output is there
-        // (an undock with the lid shut, a slow resume): workspaces bound and
-        // moved to it were kept on it.
+        // Nor a monitor that mirrors another (Quickshell hears of it late; a block for it
+        // would send workspaces nowhere), nor Hyprland's FALLBACK stand-in output.
         .filter(screen => !!screen && screen.name !== "FALLBACK" && DisplayService.mirrorNames.indexOf(screen.name) < 0)
         .map(screen => ({ name: screen.name, x: screen.x, y: screen.y }))
     readonly property string focusedMonitorName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-    // The monitors in the order their blocks go: what a window's row in the
-    // dock's menu, the launcher and Alt+Tab need to call its workspace what
-    // its pip calls it (WorkspaceLogic.title).
+    // The monitors in the order their blocks go, so the dock's menu, the launcher and
+    // Alt+Tab name a workspace as its pip does (WorkspaceLogic.title).
     readonly property var blockOrder: Workspaces.monitorOrder(monitorList)
-    // { workspace id: the name of the monitor it is on }, asked for once per
-    // Alt+Tab (whose list comes from `hyprctl -j clients`, with monitor ids).
+    // { workspace id: the name of the monitor it is on }, asked for once per Alt+Tab.
     function workspaceMonitors() {
         const result = {}
         for (const workspace of Hyprland.workspaces.values)
@@ -105,16 +73,12 @@ Singleton {
     }
 
     // Which workspace a given screen is showing - not the globally focused one.
-    // Three bars comparing against the global focus left two of them with no
-    // active pip at all.
     function activeWorkspaceOn(screenName) {
         const monitor = Hyprland.monitors.values.find(item => item.name === screenName)
         return monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
     }
 
-    // Where this screen's block of numbers starts. Zero for the first
-    // monitor - so one screen behaves exactly as it always did, down to the
-    // ids in `hyprctl`.
+    // Where this screen's block of numbers starts; zero for the first monitor.
     function offsetFor(screenName) {
         return Workspaces.offsetFor(monitorList, screenName)
     }
@@ -124,26 +88,20 @@ Singleton {
         return Workspaces.globalId(localId, Workspaces.monitorIndex(monitorList, focusedMonitorName))
     }
 
-    // Which monitor each block belongs to, told to the compositor whenever the
-    // monitors change. Without it the first undock scatters the blocks and the
-    // numbers stop meaning anything; with it a returning monitor takes its own
-    // back. The rules are re-emitted after a config reload as well, because
-    // that resets everything the shell set at runtime.
+    // Which monitor each block belongs to, told to the compositor whenever the monitors
+    // change, so a returning monitor takes its own back. Re-sent after a config reload,
+    // which resets everything the shell set at runtime.
     property string appliedRules: ""
-    // A login's first look is asked for once (Workspaces.loginViews), and
-    // only when the compositor is under a minute and a half old: a shell
-    // restarted later in the session leaves every screen where it is.
+    // A login's first look is applied once (Workspaces.loginViews), only while the compositor
+    // is under a minute and a half old: a later shell restart leaves every screen as it is.
     property bool loginLookDone: false
     readonly property real compositorStarted: Workspaces.signatureTime(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
     function applyWorkspaceRules() {
         if (!HyprCompat.detected) return
         const order = Workspaces.monitorOrder(monitorList)
         if (!order.length) return
-        // The rules only when they say something new: this runs on every
-        // workspace that comes or goes now, and the same thirty rules again
-        // would be a process for nothing - and building them first, to throw
-        // them away, cost 0.4 ms of the GUI thread each time at the desk. A
-        // config reload forgets them.
+        // The rules only when they say something new: this runs on every workspace that
+        // comes or goes. A config reload forgets them.
         const ruleKey = order.join(",")
         const rules = []
         if (ruleKey !== appliedRules) {
@@ -152,22 +110,16 @@ Singleton {
                     rules.push(HyprCompat.commands.workspaceRule(Workspaces.globalId(local, index), order[index]))
             appliedRules = ruleKey
         }
-        // A rule binds a workspace when it is *created*, and the compositor
-        // creates one per monitor before the shell is up - so after every
-        // reboot 3 sat on the second screen and 4 on the third, and the
-        // handout called it a transition that "resolves itself". It did not.
-        // The ones already in the wrong place are moved, windows and all;
-        // that is what the rule would have done a second earlier.
+        // A rule binds a workspace only when it is created, and the compositor creates one
+        // per monitor before the shell is up: those in the wrong place are moved, windows
+        // and all.
         const placed = Hyprland.workspaces.values.map(workspace => ({
             id: workspace.id, monitor: workspace.monitor ? workspace.monitor.name : "",
             windows: workspace.toplevels.values.length }))
         const moves = Workspaces.misplaced(order, placed)
         const steps = moves.map(move => HyprCompat.commands.moveWorkspaceToMonitor(move.id, move.monitor))
-        // And every screen whose view the moves changed - one left showing
-        // someone else's (Hyprland fills an emptied monitor with the next
-        // free number), one a workspace was moved to - is shown what it
-        // should (Workspaces.views), the focus put back where the hand is
-        // afterwards.
+        // Every screen whose view the moves changed is shown what it should
+        // (Workspaces.views), the focus put back afterwards.
         const actives = Hyprland.monitors.values
             .filter(monitor => order.indexOf(monitor.name) >= 0)
             .map(monitor => ({ monitor: monitor.name, id: monitor.activeWorkspace ? monitor.activeWorkspace.id : 0 }))
@@ -175,11 +127,9 @@ Singleton {
         // the workspace it showed before (DisplayService.mirrorReturns), once.
         const returns = DisplayService.mirrorReturns
         const views = Workspaces.views(order, placed, actives, moves, returns)
-        // The login's first look: on the first pass, and on a pass that moved
-        // workspaces between screens while the compositor is still young
-        // (the displays' own settings turning the laptop screen off a moment
-        // after the shell came) - never on a pass the user's own switching
-        // caused, which moves nothing.
+        // The login's first look: on the first pass, and on a pass that moved workspaces
+        // while the compositor is still young (the laptop screen turned off a moment after
+        // the start) - never on a pass caused by switching, which moves nothing.
         const fresh = compositorStarted > 0 && Date.now() / 1000 - compositorStarted < 90
         if (actives.length && fresh && (!loginLookDone || moves.length)) {
             for (const view of Workspaces.loginViews(order, placed, actives))
@@ -193,20 +143,15 @@ Singleton {
             steps.push(HyprCompat.commands.workspace(view.id))
         }
         if (views.length && focusedMonitorName.length) steps.push(HyprCompat.commands.focusMonitor(focusedMonitorName))
-        // The rules first and the moves and views after them, in one
-        // request: two requests are not promised to arrive in order (conf:
-        // the rules went through `sh`, the dispatchers did not, and came
-        // first), and a workspace shown before its block's rule is in is
-        // made on the monitor the old rule names - a screen back from
-        // mirroring was shown 1, which was made on the other screen, and
-        // that screen lost the 13 it showed.
+        // The rules first and the moves and views after them, in one request: two requests
+        // may arrive out of order, and a workspace shown before its rule is in is made on the
+        // monitor the old rule names.
         if (rules.length) HyprCompat.configure(HyprCompat.commands.withDispatches(HyprCompat.commands.combine(rules), steps))
         else HyprCompat.dispatchInOrder(steps)
     }
     onMonitorListChanged: ruleTimer.restart()
-    // A workspace appearing or going is where the strays come from (see
-    // `Workspaces.views`), so the check runs then too. Idempotent: with every
-    // block in place it sends nothing.
+    // A workspace appearing or going is where strays come from, so the check runs then too.
+    // Idempotent: with every block in place it sends nothing.
     Connections {
         target: Hyprland.workspaces
         function onValuesChanged() { ruleTimer.restart() }
@@ -215,24 +160,15 @@ Singleton {
         target: root
         function onConfigReloaded() { root.appliedRules = ""; ruleTimer.restart() }
     }
-    // The rules wait for the dialect, and at login the monitors and the
-    // first workspaces have usually settled before the probe answers -
-    // nothing else would ask again, and the workspaces stayed scattered.
+    // The rules wait for the dialect: at login the monitors usually settle before the probe
+    // answers, and nothing else would ask again.
     Connections {
         target: HyprCompat
         function onDetectedChanged() { if (HyprCompat.detected) ruleTimer.restart() }
     }
-    // Monitors arrive one at a time while a dock settles; one batch after they
-    // have stopped moving rather than one per monitor.
-    //
-    // And not while a layout is on its way (DisplayService.layoutPending): a
-    // config reload puts every monitor back to the config's rules - auto
-    // positions and scales, a lid-shut panel on again - until the saved
-    // layout is back, and the blocks planned from that moment moved 1, 3 and
-    // 5 with their windows to another screen and back a second later, with
-    // an empty 1 left on the first one. Nor during the Displays page's
-    // countdown: an arrangement that is reverted moved every block twice for
-    // nothing; kept, it moves them once.
+    // Monitors arrive one at a time; one batch after they stop moving. Not while a saved
+    // layout is on its way (a config reload resets the monitors until then, and blocks would
+    // move away and back), nor during the Displays page's countdown.
     Timer {
         id: ruleTimer
         interval: 400
@@ -256,11 +192,9 @@ Singleton {
         if (id > 0) HyprCompat.dispatch(HyprCompat.commands.moveActiveSilent(id))
     }
 
-    // The neighbouring workspace of the monitor under the focus (Super+Page
-    // Up/Down, Super and the wheel): the pip beside the lit one in the row
-    // that monitor's bar or notch draws - the same entries - or one new
-    // workspace past the last (Workspaces.step). Worked out
-    // when the key is pressed, so it costs nothing in between.
+    // The neighbouring workspace of the monitor under the focus (Super+Page Up/Down, Super
+    // and the wheel): the pip beside the lit one, or one new workspace past the last
+    // (Workspaces.step). Worked out when the key is pressed.
     function stepTarget(direction) {
         const screen = focusedMonitorName
         const active = activeWorkspaceOn(screen)
@@ -283,25 +217,17 @@ Singleton {
         const id = stepTarget(direction)
         if (id > 0) focusWorkspace(id)
     }
-    // With the window, the view going along. Only with a window in front:
-    // from an empty workspace there is nothing to take, and the step would
-    // be a plain switch the user did not ask for.
+    // With the window, the view going along. Only with a window in front, or the step would
+    // be a plain switch.
     function stepWindow(direction) {
         if (activeToplevel === null || activeHidden) return
         const id = stepTarget(direction)
         if (id > 0) HyprCompat.dispatch(HyprCompat.commands.moveActive(id))
     }
 
-    // True while the workspace shown on this screen has a *fullscreen* window -
-    // not a maximized one, and not one whose client has already let its
-    // fullscreen go. `hasFullscreen` alone answers yes to all three, and the
-    // third is why the notch stayed away after leaving a video: a client that
-    // releases its own fullscreen leaves the window maximized, so the flag
-    // never clears. FullscreenLogic has the measurements.
-    //
-    // `hasFullscreen` is still the first question, because it is cheap and it
-    // is right whenever it says no; the windows are only consulted when it
-    // says yes.
+    // True while the workspace shown on this screen has a real fullscreen window - not a
+    // maximized one, nor one whose client let its fullscreen go (`hasFullscreen` stays true
+    // for both; FullscreenLogic). `hasFullscreen` is asked first: cheap, and right when no.
     function fullscreenOn(screen) {
         const monitor = screen ? Hyprland.monitorFor(screen) : null
         if (monitor === null || monitor.activeWorkspace === null) return false
@@ -310,15 +236,9 @@ Singleton {
                                               monitor.activeWorkspace.id)
     }
 
-    // One window, as the two questions that matter: which workspace it is on,
-    // and whether it is really fullscreen.
-    //
-    // The fullscreen state comes from **Wayland**, not from Hyprland's IPC
-    // record: `lastIpcObject` is only filled by an explicit `refreshToplevels`
-    // and is empty the rest of the time (measured - `toplevels: 1` with an
-    // empty record through a whole fullscreen toggle), so reading it answers
-    // "no" to everything. The Wayland state is pushed by the client itself,
-    // which is precisely the thing being asked about.
+    // One window as the two questions that matter: its workspace and whether it is really
+    // fullscreen. The state comes from Wayland, pushed by the client: Hyprland's
+    // `lastIpcObject` is empty without an explicit refreshToplevels.
     function window(toplevel) {
         const wayland = toplevel ? toplevel.wayland : null
         const workspace = toplevel ? toplevel.workspace : null
@@ -328,11 +248,8 @@ Singleton {
         }
     }
 
-    // What the compositor says about this screen, for `notch get`. A stuck
-    // notch is a question about three numbers nobody can see, and a screenshot
-    // cannot answer it: how many windows the shell knows about at all, which
-    // workspace it is asking about, and the fullscreen mode each window
-    // reports. Costs nothing until something asks.
+    // What the compositor says about this screen, for `notch get`: window count, workspace
+    // and each window's fullscreen mode. Costs nothing until asked.
     function fullscreenReport(screen) {
         const monitor = screen ? Hyprland.monitorFor(screen) : null
         const workspace = monitor ? monitor.activeWorkspace : null
@@ -346,9 +263,8 @@ Singleton {
         }
     }
 
-    // Whether a workspace stays when it is empty and not shown: one a
-    // persistent rule of the user's config holds (Hyprland's `ispersistent`,
-    // as last read).
+    // Whether a workspace stays when empty and not shown: a persistent rule holds it
+    // (Hyprland's `ispersistent`, as last read).
     function keeps(workspace) {
         const ipc = workspace ? workspace.lastIpcObject : null
         return !!(ipc && ipc.ispersistent === true)
@@ -361,9 +277,8 @@ Singleton {
         const key = Overview.normalizeAddress(address)
         return key.length ? Hyprland.toplevels.values.find(item => Overview.normalizeAddress(item.address) === key) || null : null
     }
-    // The Wayland window to capture for a Hyprland window, only while the
-    // two agree on the title: a handle that names another title is not this
-    // window's, and a card without a picture beats one with somebody else's.
+    // The Wayland window to capture for a Hyprland window, only while both agree on the
+    // title: a card without a picture beats one with somebody else's.
     function captureFor(address) {
         const toplevel = toplevelFor(address)
         const wayland = toplevel ? toplevel.wayland : null
@@ -373,12 +288,9 @@ Singleton {
     }
 
     // ---- Window tools --------------------------------------------------------
-    //
-    // Each asks `hyprctl -j clients` once when it is used - a window's
-    // floating, pinned and fullscreen state is Hyprland's record, which
-    // Quickshell's toplevels carry only after an explicit refresh (pitfall
-    // 99) - and sends what WindowToolsLogic makes of it. No process and no
-    // timer before that.
+    // Each asks `hyprctl -j clients` once when used (Quickshell's toplevels carry floating,
+    // pinned and fullscreen only after a refresh) and sends what WindowToolsLogic makes of
+    // it. No process and no timer before that.
     readonly property bool realSession: !LockLogic.lockProcess(Quickshell)
 
     function parseClients(text) {
@@ -416,11 +328,9 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.floatFrom(root.parseClients(text), clientsForFloat.address) }
     }
 
-    // A Citrix session over the desk's screens side by side (`citrix span`,
-    // the launcher): a floating window the size of the external screens
-    // together, which the session fills - Hyprland's full screen is one
-    // monitor's. Nothing happens without the session window or without two
-    // screens in a row; `spanFinished` says what became of it (the OSD).
+    // A Citrix session over the desk's screens side by side (`citrix span`): a floating
+    // window the size of the external screens together, since Hyprland's fullscreen is one
+    // monitor. `spanFinished` says what became of it (the OSD).
     signal spanFinished(string message, bool ok)
     property string spannedAddress: ""
     property bool spannedWasFloating: false
@@ -476,29 +386,23 @@ Singleton {
     }
 
     // ---- Keyboard passthrough ------------------------------------------------
-    //
-    // Super+Esc puts the keys in the `passthrough` submap (hypr/), where
-    // nothing but its way out is bound: every key reaches the focused window.
+    // Super+Esc puts the keys in the `passthrough` submap, where only its way out is bound.
     // The shell follows Hyprland's word on it (`submap`), shows the chip
-    // (shell/shortcuts/PassthroughChip.qml) and gives the keys back when the
-    // focus moves to another window - the binds the user reaches for there
-    // are this session's. With input.passthroughCitrix on it also hands them
-    // over by itself while a Citrix session is in full screen in front, and
-    // takes them back when it leaves full screen (PassthroughLogic.decide).
+    // (shell/shortcuts/PassthroughChip.qml) and gives the keys back when the focus moves to
+    // another window. With input.passthroughCitrix on it also hands them to a fullscreen
+    // Citrix session in front and takes them back after (PassthroughLogic.decide).
     readonly property bool passthrough: Passthrough.activeIn(submap)
     readonly property bool passthroughAuto: SettingsService.value("input.passthroughCitrix") === true
-    // The window the keys went to (its toplevel, which reads null once the
-    // window has closed - the focus moving on then asks again), as it was
-    // then; whether there was one; whether the shell gave them by itself.
+    // The window the keys went to (its toplevel reads null once it closed), as it was then;
+    // whether there was one; whether the shell gave them by itself.
     property var passOwner: null
     property var passOwnerInfo: null
     property bool passHadOwner: false
     property bool passByShell: false
-    // The shell's own request on its way, so the change it brings is not
-    // taken for the user's.
+    // The shell's own request on its way, so the change it brings is not taken for a key's.
     property string passAsked: ""
-    // The window the user took the keys back from while it still wanted
-    // them: not handed over again until the focus has been elsewhere.
+    // The window whose keys were taken back while it still wanted them: not handed over again
+    // until the focus has been elsewhere.
     property var passDeclined: null
 
     function focusInfo(toplevel) {
@@ -546,8 +450,8 @@ Singleton {
         passAskedExpiry.restart()
         HyprCompat.dispatch(HyprCompat.commands.submap(on ? Passthrough.NAME : "reset"))
     }
-    // A request Hyprland never answered (it was in that submap already) is
-    // not left to colour the user's next change.
+    // A request Hyprland never answered (it was in that submap already) must not colour the
+    // next change.
     Timer { id: passAskedExpiry; interval: 1000; onTriggered: root.passAsked = "" }
     // Watched only while it can matter: the keys are with a window, or the
     // automatic handover is on. Otherwise a focus change costs nothing here.

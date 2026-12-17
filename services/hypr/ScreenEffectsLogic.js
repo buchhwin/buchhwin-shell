@@ -1,16 +1,11 @@
 .pragma library
 
-// The screen zoom (magnifier), a compositor option the shell sets at run
-// time: Hyprland's `cursor:zoom_factor`, which scales the output around the
-// pointer. Pure, unit tested in ScreenEffectsTest.qml; ScreenEffectsService
-// holds the state and sends it. (The colour filters went in round 26.)
+// The screen zoom (magnifier): Hyprland's `cursor:zoom_factor`, set at run time, scales the output
+// around the pointer. Pure, unit tested in ScreenEffectsTest.qml; ScreenEffectsService holds the state.
 
 // ---- Zoom ----------------------------------------------------------------
-//
-// Steps rather than a factor times something: a ladder reads the same on
-// every press (Windows' Magnifier goes 100 %, 200 %, 300 %; this is finer at
-// the start, where small text on a 4K screen wants 125 % and not double), and
-// two presses out always land back where the two presses in started.
+// Steps on a ladder rather than a factor: every press reads the same, finer at the start (125 % for
+// small text on a 4K screen), and two presses out land back where two presses in started.
 var ZOOM_STEPS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8]
 var ZOOM_MAX = ZOOM_STEPS[ZOOM_STEPS.length - 1]
 
@@ -40,10 +35,8 @@ function zoomActive(factor) {
     return clampZoom(factor) > 1
 }
 
-// Whether a zoom of `next` has to be sent when the shell holds `current`:
-// any change, and 100 % always. The shell starts at 1 whatever the
-// compositor has, so one restarted while the screen was zoomed would
-// otherwise have no way back - Super+0 would find nothing to change.
+// Whether a zoom of `next` has to be sent when the shell holds `current`: any change, and 100 %
+// always - a restarted shell starts at 1 whatever the compositor has, and Super+0 must still undo it.
 function zoomNeedsSend(current, next) {
     const target = clampZoom(next)
     return target === 1 || target !== clampZoom(current)

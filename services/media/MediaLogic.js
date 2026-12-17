@@ -1,22 +1,16 @@
 .pragma library
 
-// Media popup helpers: find the PipeWire stream that belongs to an MPRIS
-// player (for its volume), step through loop modes, tell a real track length
-// from a live stream's, format times, and fit the player chips into a row.
+// Media helpers: find the PipeWire stream of an MPRIS player (for its volume), step through loop
+// modes, tell a real track length from a live stream's, format times, fit the player chips into a row.
 
 function normalize(value) {
     return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
-// The players worth a row of their own. Two repeat another one: playerctld,
-// a proxy for whichever player plays, and a browser's own player (Chrome's
-// "Chrome", org.mpris.MediaPlayer2.chromium.instanceN) while Plasma's
-// browser integration shows the same track - the same video twice in the
-// control center, "Google Chrome" and "Chrome". The integration's row stays:
-// it names the browser's desktop entry, and keeps a row per tab. The two
-// titles differ - Chrome's is the tab's ("(59) Song - YouTube"), the
-// integration's the media session's ("Song") - so one has to hold the other,
-// letters and digits only, and not by a few letters.
+// The players worth a row of their own. Two repeat another one: playerctld (a proxy), and a browser's
+// own player while Plasma's browser integration shows the same track. The integration's row stays (it
+// names the browser's entry and keeps a row per tab). The titles differ (tab title vs. media session),
+// so one has to contain the other, letters and digits only, and not by a few letters.
 function shownPlayers(players) {
     const bus = player => String(player && player.dbusName || "")
     const integration = player => /\.plasma-browser-integration$/.test(bus(player))
@@ -67,11 +61,8 @@ function nextLoopState(state) {
 }
 
 // ---- length and time --------------------------------------------------------
-// The longest track taken at its word: about 115 days. A live stream has no
-// end, and players say so in different ways - no length, zero, or the
-// largest number the protocol can carry (INT64_MAX µs, 9.2e12 s), which the
-// popup turned into a remaining time of "−153722867280:48" and a seek bar
-// that went nowhere. Anything past this is "no length".
+// The longest track taken at its word: about 115 days. A live stream says it has no end in different
+// ways (no length, zero, INT64_MAX µs); anything past this is "no length".
 var MAX_LENGTH = 1e7
 
 // The length a player reports when it is a real one, else 0. `supported` is
@@ -81,10 +72,8 @@ function realLength(supported, length) {
     return supported === true && isFinite(value) && value > 0 && value < MAX_LENGTH ? value : 0
 }
 
-// m:ss, or h:mm:ss once either the time itself or the track it belongs to
-// (`reference`, its length) reaches an hour - so the elapsed and the
-// remaining time of a long track keep one shape ("0:05:00" beside
-// "−1:25:00") instead of switching it at the hour.
+// m:ss, or h:mm:ss once the time or its track (`reference`, its length) reaches an hour, so elapsed
+// and remaining time of a long track keep one shape ("0:05:00" beside "−1:25:00").
 function formatTime(seconds, reference) {
     const total = Math.max(0, Math.floor(isFinite(Number(seconds)) ? Number(seconds) : 0))
     const hours = Math.floor(total / 3600)
@@ -129,15 +118,11 @@ function nextHiddenIndex(count, shown, active) {
 }
 
 // ---- cover art ---------------------------------------------------------------
-// What MprisService does with a player's art url, by its scheme - in any case,
-// as URL schemes are (RFC 3986): "remote" for http(s), which curl fetches
-// into the cache; "file" for a path, checked once before it is handed out;
-// "data" for a picture inline in the url, handed straight on; "none" for
-// nothing and for every other scheme. "none" hands out no art at all: a url
-// handed on unchecked is fetched by Qt's own network stack in each of the
-// seven Images that show it - the lock screen's among them - which is the
-// path the curl fetch exists to keep the shell out of (pitfall 28). A player
-// that said "HTTPS://" went that way while the check read only lower case.
+// What MprisService does with a player's art url, by its scheme (case-insensitive, RFC 3986): "remote"
+// for http(s), which curl fetches into the cache; "file" for a path, checked once; "data" for an inline
+// picture, handed straight on; "none" for nothing and every other scheme. A url handed on unchecked
+// would be fetched by Qt's own network stack in every Image showing it, which the curl fetch exists to
+// avoid (Qt's HTTP/2 client crashed the shell).
 function artKind(url) {
     const text = String(url || "")
     if (/^https?:\/\//i.test(text)) return "remote"
@@ -161,21 +146,16 @@ function artFileUrl(url) {
     return artKind(url) === "file" ? "file://" + String(url).slice("file://".length) : ""
 }
 
-// The covers fetched into the cache stay below both of these: any player can
-// name any url, one per track, and the 30-day sweep alone let a player that
-// cycles its urls fill the disk 20 MB at a time.
+// The covers fetched into the cache stay below both of these: any player can name any url, one per
+// track, and the 30-day sweep alone would let one fill the disk.
 var COVER_FILES = 200
 var COVER_BYTES = 100 * 1024 * 1024
 
-// argv that fetches a remote cover `url` into `file` in `coverDir` - unless
-// the file is there already - and fails without leaving a part file behind.
-// `sweep` (the first fetch of a session) also drops covers older than 30 days
-// and makes the directory the user's alone: album art of everything played is
-// nobody else's business, and the other caches are private too. What is
-// written is the user's alone as well (umask 077). curl takes http(s) only,
-// three redirects at most, stops past 20 MB or 15 s; after a fetch the oldest
-// covers go until COVER_FILES and COVER_BYTES hold again. The cap counts the
-// newest first, so the cover just fetched is always kept. The paths and the
+// argv that fetches a remote cover `url` into `file` in `coverDir` - unless the file is there
+// already - and fails without leaving a part file. `sweep` (the first fetch of a session) also drops
+// covers older than 30 days and makes the directory the user's alone (umask 077 for what is written).
+// curl takes http(s) only, three redirects at most, stops past 20 MB or 15 s; then the oldest covers go
+// until COVER_FILES and COVER_BYTES hold, counting the newest first so the new cover is kept. Paths and
 // url are arguments, never part of the script.
 function coverCommand(coverDir, file, url, sweep) {
     const cleanup = sweep ? 'chmod 700 -- "$1" 2>/dev/null; find "$1" -type f -mtime +30 -delete 2>/dev/null; ' : ""

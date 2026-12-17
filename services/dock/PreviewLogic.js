@@ -1,20 +1,11 @@
 .pragma library
 
-// Window previews on the dock (shell/dock/DockPreview.qml):
-// the pointer resting on a running app shows a strip of its windows - live
-// captures with their titles - where its name would show. Several Brave or
-// Citrix windows behind one icon were told apart by their titles in the
-// right-click menu only.
-//
-// The strip is a surface of its own: the dock's surface keeps room for a
-// name above its icons, not for pictures. That surface has one size for as
-// long as it is up, whatever the app (a layer surface that changes size can
-// show a frame at the old size, testing.md pitfall 57): as wide as the
-// widest strip, at most the screen, and the strip itself sits in it next to
-// the icon. It stands against the dock's body, the strip a `bridge` off it,
-// and the input mask is the strip and the bridge below it: the pointer goes
-// from the icon to the strip without ever leaving the two surfaces - over a
-// window between them, the focus would follow it there.
+// Window previews on the dock (shell/dock/DockPreview.qml): the pointer resting on a running app shows
+// a strip of its windows (live captures with titles) where its name would show.
+// The strip is a surface of its own with one size for as long as it is up (a resized layer surface can
+// show a frame at the old size): as wide as the widest strip, at most the screen. It stands against the
+// dock's body, the strip a `bridge` off it, and the input mask is the strip and the bridge, so the
+// pointer goes from icon to strip without leaving the two surfaces (focus would follow a window between).
 
 // Whether the pointer on `app` shows its windows rather than its name: an app
 // with windows - the shell's own Settings has none to show.

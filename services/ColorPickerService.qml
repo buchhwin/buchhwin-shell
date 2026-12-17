@@ -5,28 +5,21 @@ import QtQuick
 import "color/ColorLogic.js" as Logic
 
 // Picking a colour off the screen (Super+Shift+C).
-//
-// The screen is frozen once, into `$XDG_RUNTIME_DIR`, and the overlay shows
-// those frames: a live screen and a sampled capture drift apart the moment
-// anything under the pointer animates, and then the swatch lies about what
-// was picked. `scripts/color-picker.py` holds the frames open and answers a
-// coordinate with a hex colour, one process rather than one per sample. The
-// frames are screenshots of whatever was on screen, so the helper removes
-// them as it ends - `close()` stops it - and a quick reopen waits for that
-// (`startQueued`) before the next capture writes the same names.
-//
-// The history is a comma-string in settings.json, because SettingsService
-// cannot store a list at all - `sanitizedNode` rebuilds every object with
-// `Object.keys` and turns an array into {"0": ...} on the next write of any
-// setting.
+// The screen is frozen once into `$XDG_RUNTIME_DIR` and the overlay shows those frames: a live
+// screen and a sampled capture drift apart as soon as anything animates. `scripts/
+// color-picker.py` holds the frames open and answers a coordinate with a hex colour, one
+// process for all samples. The frames are screenshots, so the helper removes them as it ends
+// (`close()` stops it), and a quick reopen waits for that (`startQueued`).
+// The history is a comma string in settings.json: SettingsService turns a stored array into
+// {"0": ...} on the next write.
 Singleton {
     id: root
 
     readonly property string captureDir: Paths.runtimeDir + "/color-picker"
     property bool active: false
     property bool ready: false
-    // [{ name, x, y, width, height, file }] - the frozen frames, in global
-    // compositor coordinates.
+    // [{ name, x, y, width, height, file }] - the frozen frames, in global compositor
+    // coordinates.
     property var frames: []
     // The colour under the pointer right now, and the point it was read at.
     property string hovered: ""
@@ -35,9 +28,8 @@ Singleton {
 
     readonly property var history: Logic.parseHistory(SettingsService.value("colorPicker.history"))
 
-    // A close() and a quick open() meet the last helper still going down:
-    // `running = true` does nothing then, and that run's exit would close the
-    // new session. The start waits for the exit instead.
+    // A close() and a quick open() meet the last helper still going down: `running = true`
+    // does nothing then, and that run's exit would close the new session, so the start waits.
     property bool startQueued: false
 
     function open() {
@@ -59,8 +51,8 @@ Singleton {
         helper.running = false
     }
 
-    // Where the pointer is, in global compositor coordinates. The helper is
-    // asked for that point and answers on its own line.
+    // Where the pointer is, in global compositor coordinates; the helper answers on its own
+    // line.
     function sample(x, y) {
         pointerX = x
         pointerY = y
@@ -68,8 +60,8 @@ Singleton {
         helper.write(Math.round(x) + " " + Math.round(y) + "\n")
     }
 
-    // Take the colour under the pointer: to the clipboard, to the front of the
-    // history, and the overlay closes.
+    // Take the colour under the pointer: to the clipboard and the front of the history, and
+    // the overlay closes.
     function pick() {
         const colour = hovered
         if (!colour.length) return
@@ -86,8 +78,8 @@ Singleton {
     Process {
         id: helper
         command: [Paths.script("color-picker.py"), "capture", root.captureDir]
-        // The coordinates go in on stdin; without it the helper reads EOF
-        // right after the frames and exits, and the overlay with it.
+        // The coordinates go in on stdin; without it the helper reads EOF right after the
+        // frames and exits, and the overlay with it.
         stdinEnabled: true
         stderr: ErrorLog { label: "ColorPickerService.helper" }
         stdout: SplitParser {
@@ -110,9 +102,8 @@ Singleton {
                 root.hovered = Logic.isColour(line.trim()) ? line.trim() : ""
             }
         }
-        // The helper dying is the overlay's cue to go: it has nothing left to
-        // sample, and a picker that answers nothing is worse than none. The
-        // exit of the run before a queued start is not this session's.
+        // The helper dying is the overlay's cue to go: it has nothing left to sample. The exit
+        // of the run before a queued start is not this session's.
         onRunningChanged: {
             if (running) return
             if (root.startQueued) {

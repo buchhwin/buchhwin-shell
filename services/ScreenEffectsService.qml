@@ -4,15 +4,10 @@ import QtQuick
 import "hypr/ScreenEffectsLogic.js" as Logic
 import "lock/LockLogic.js" as LockLogic
 
-// The screen zoom (Super and + / - / 0): a compositor option set at run
-// time, Hyprland's cursor:zoom_factor, through HyprCompat in the dialect of
-// the session. It is not stored, as a magnifier's is not: a shell starts at
-// 100 % (a compositor still zoomed from before a restart comes back with
-// Super+0 or a step out).
-//
-// Nothing here runs until it is used: the service is made by the first key
-// or panel that asks for it, and the compositor renders scaled only while it
-// is zoomed.
+// The screen zoom (Super and + / - / 0): Hyprland's cursor:zoom_factor set at run time through
+// HyprCompat. Not stored, as a magnifier's is not: a shell starts at 100 % (a compositor
+// still zoomed from before a restart comes back with Super+0 or a step out). Made by the first
+// key or panel that asks; the compositor renders scaled only while zoomed.
 Singleton {
     id: root
 
@@ -39,9 +34,8 @@ Singleton {
         if (!lockProcess) HyprCompat.setOptions(Logic.zoomOptions(zoom))
     }
 
-    // A config reload (a save in Settings > Shortcuts, an edit under hypr/)
-    // puts every option back to the files' values: no zoom. It is sent
-    // again, so what the shell says is on is on.
+    // A config reload puts every option back to the files' values (no zoom): it is sent again,
+    // so what the shell says is on is on.
     Connections {
         target: HyprlandService
         function onConfigReloaded() {

@@ -1,14 +1,8 @@
 .pragma library
 
-// The tray widget (shell/widgets/TrayWidget.qml) and the menu it opens out of
-// an icon (shell/popups/TrayMenuPopup.qml). Pure functions, unit tested in
-// TrayWidgetTest.qml.
-//
-// StatusNotifier items were reachable only through the control center's
-// "Background apps" page, two clicks deep, so an icon's own state - unread,
-// syncing, asking for attention - was never seen. The widget puts the icons
-// on the bar, the notch or the desktop, wherever it is placed, and marks the
-// ones asking for attention with a dot.
+// The tray widget (shell/widgets/TrayWidget.qml) and the menu it opens out of an icon
+// (shell/popups/TrayMenuPopup.qml). Pure functions, unit tested in TrayWidgetTest.qml. Items asking
+// for attention get a dot.
 
 // What an item is called: its tooltip's title, its title, or its id.
 function label(item) {
@@ -28,13 +22,10 @@ function clickAction(button, onlyMenu, hasMenu) {
     return "activate"
 }
 
-// Where a layer surface sits on its screen, from its anchors and margins the
-// way wlr-layer-shell places it: against an edge it is anchored to, and
-// centred along an axis anchored on neither side or on both (stretched,
-// where the margin is its offset). The widget maps an icon into its window
-// and adds this to open the menu below it - a widget cannot see the origin
-// its host reports with (the bar's reportOrigin), and a bottom bar's window
-// is not at the top of the screen.
+// Where a layer surface sits on its screen, from its anchors and margins as wlr-layer-shell places
+// it: against an anchored edge, centred along an axis anchored on neither or both sides (stretched,
+// the margin its offset). The widget maps an icon into its window and adds this to open the menu below
+// it - it cannot see the origin its host reports, and a bottom bar's window is not at the screen's top.
 function surfaceOrigin(anchors, margins, size, screenSize) {
     const a = anchors || {}
     const m = margins || {}
@@ -52,9 +43,8 @@ function surfaceOrigin(anchors, margins, size, screenSize) {
     }
 }
 
-// Which edge a surface hangs from: "top", "bottom", "left" or "right" for a
-// bar, the notch or the dock, "" for one anchored on every side or on none
-// (the desktop's widgets, a floating window).
+// Which edge a surface hangs from: "top", "bottom", "left" or "right" for a bar, the notch or the
+// dock, "" for one anchored on every side or on none.
 function surfaceEdge(anchors) {
     const a = anchors || {}
     if (a.top && !a.bottom) return "top"
@@ -64,15 +54,10 @@ function surfaceEdge(anchors) {
     return ""
 }
 
-// The panel's arguments for a menu opened out of the icon at `rect` (screen
-// coordinates): it grows out of the icon. In a bar or the notch the panel
-// keeps its own place across it (`barAtEdge`: the screen's bar, or the notch,
-// is on the edge the surface hangs from) - under a top bar or the notch,
-// above a bottom bar, beside a side bar - which is what a pill's popup does
-// (Pill.open); placed below the icon itself it would sit over the bar's lower
-// half. Anywhere else - a dock with no bar on its edge, a panel's widget tile -
-// it goes below the icon, or above it in the lower half of the screen (as the
-// desktop widgets opened their panels, until round 26).
+// The panel's arguments for a menu opened out of the icon at `rect` (screen coordinates): it grows
+// out of the icon. In a bar or the notch (`barAtEdge`: one is on the edge the surface hangs from) the
+// panel keeps its own place across it, as a pill's popup does (Pill.open); anywhere else it goes below
+// the icon, or above it in the lower half of the screen.
 function menuArgs(rect, screenHeight, gap, screenName, edge, barAtEdge) {
     const args = { originX: rect.x, originY: rect.y, originWidth: rect.width, originHeight: rect.height }
     if (edge === "left" || edge === "right") {

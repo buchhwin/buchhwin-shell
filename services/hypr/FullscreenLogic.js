@@ -1,40 +1,14 @@
 .pragma library
 
-// Is a screen actually covered by a fullscreen window?
-//
-// The obvious answer - the workspace's `hasfullscreen` - is wrong twice over,
-// and both ways have cost this project a bug:
-//
-//   1. It is true for the **maximized** state as well. That is already written
-//      down in HyprlandService (`fullscreenActive`), where it used to silence
-//      every notification popup over a merely maximized window.
-//   2. A client that releases its *own* fullscreen does not land back at
-//      "nothing" - Hyprland drops it to maximized. Measured in a nested
-//      session with a real Wayland `set_fullscreen(false)`, which is the path
-//      a video player in a browser takes when you leave fullscreen:
-//
-//        before            fullscreen=0  hasfullscreen=false
-//        client requests   fullscreen=2  hasfullscreen=true
-//        client releases   fullscreen=1  hasfullscreen=true   <- stuck
-//
-//      So anything that hides behind `hasfullscreen` hides for good. That is
-//      the notch not coming back after leaving a YouTube video.
-//
-// The window itself knows the difference, and it knows it in Wayland terms:
-// the client asked to be fullscreen and then asked not to be. Hyprland's own
-// record would do too - its `fullscreen` is 0 none, 1 maximized, 2 fullscreen
-// - but `lastIpcObject` is only filled by an explicit `refreshToplevels` and
-// is empty otherwise, which was measured the hard way: `toplevels: 1` with an
-// empty record through an entire fullscreen toggle. So the Wayland state it
-// is, which is the honest source anyway.
+// Is a screen actually covered by a fullscreen window? The workspace's `hasfullscreen` is wrong
+// twice: it is true for maximized windows too, and a client that releases its own fullscreen drops to
+// maximized (fullscreen=1, hasfullscreen still true), so anything hidden behind it stays hidden.
+// Hyprland's `fullscreen` field would do, but `lastIpcObject` is only filled by `refreshToplevels`; the
+// window's Wayland state is the honest source.
 
-// True when one of `windows` sits on workspace `workspaceId` and is really
-// fullscreen. Each window is `{ workspace, fullscreen }` - plain values, so
-// this is testable without a compositor.
-//
-// A window whose state has not arrived yet is not fullscreen: an unknown
-// state must not hide the shell, because the shell coming back is the part
-// nobody notices is missing until it is.
+// True when one of `windows` ({ workspace, fullscreen }, plain values for the tests) sits on
+// workspace `workspaceId` and is really fullscreen. An unknown state is not fullscreen: it must not
+// hide the shell.
 function hasFullscreenWindow(windows, workspaceId) {
     if (workspaceId === null || workspaceId === undefined) return false
     const wanted = Number(workspaceId)

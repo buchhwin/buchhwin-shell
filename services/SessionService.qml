@@ -13,9 +13,8 @@ Singleton {
         return true
     }
 
-    // What Super+Ctrl+R does: reload-shell.sh ends this shell and starts it
-    // again through start-shell.sh, which picks the icon theme anew. Detached,
-    // so it outlives the shell it ends.
+    // What Super+Ctrl+R does: reload-shell.sh ends this shell and starts it again through
+    // start-shell.sh. Detached, so it outlives the shell it ends.
     function restartShell() {
         Quickshell.execDetached([Paths.script("reload-shell.sh")])
     }

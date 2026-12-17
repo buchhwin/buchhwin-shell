@@ -1,31 +1,21 @@
 .pragma library
 
-// Unit and currency conversions in the launcher: "10 km to mi", "3 h in min",
-// "100 eur to usd", "20 C in F", "255 to hex". What counts as one, what qalc
-// is asked, and what of its answer becomes the row. Unit tested
-// (tests/qml/LauncherConvertTest.qml).
-//
-// services/launcher/Calculator.js stays the instant path for arithmetic. A
-// conversion needs qalc's unit and currency tables and a process of its own
-// (0.10-0.12 s and ~31 MB at its peak, gone again), so the shape is strict on
-// purpose: a number, one unit, a separator and one unit. Normal app search
-// never matches it, and so never starts a process.
+// Unit and currency conversions in the launcher: "10 km to mi", "3 h in min", "100 eur to usd",
+// "20 C in F", "255 to hex". What counts as one, what qalc is asked, and what of its answer becomes the
+// row. Unit tested (tests/qml/LauncherConvertTest.qml).
+// Calculator.js stays the instant path for arithmetic. A conversion starts a qalc process, so the shape
+// is strict: a number, one unit, a separator and one unit; normal app search never matches it.
 
-// The words between the two sides. "in" is also the inch, which is why the
-// separator is looked for from the right: in "72 in to cm" it is "to", and in
-// "3 h in min" it is "in" - qalc itself reads "3 h in min" as hours times
-// inches times minutes.
+// The words between the two sides. "in" is also the inch, so the separator is looked for from the
+// right: in "72 in to cm" it is "to", in "3 h in min" it is "in".
 var SEPARATORS = { "to": true, "in": true, "into": true, "as": true, "->": true, "→": true, "=>": true }
 
-// A number as people type it: a decimal comma is a decimal point, as in
-// Calculator.js (qalc stops to ask what a comma means otherwise), and the
-// typographic minus is a minus.
+// A number as people type it: a decimal comma is a point, as in Calculator.js (qalc would ask what a
+// comma means), and the typographic minus is a minus.
 var NUMBER = /^[+\-−]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+\-]?\d+)?$/
-// One unit: letters first (a currency symbol or the degree sign counts as
-// one), then letters, digits and the joiners of compound units - km/h, m^2,
-// m², kW·h. No spaces: "fl oz" and "nautical miles" are two words, and qalc
-// read each of them as a product of prefixes and units (1E13 fL, 5036582i
-// J·g·km²) - a shape that cannot be answered well is better not offered.
+// One unit: letters first (a currency symbol or the degree sign counts), then letters, digits and the
+// joiners of compound units (km/h, m^2, m², kW·h). No spaces: qalc reads "fl oz" as a product of
+// prefixes and units, and a shape that cannot be answered well is better not offered.
 var UNIT = /^[A-Za-zÀ-ÖØ-öø-ÿµμΩ°$€£¥₹₽₩₺₪₫฿₴₦][A-Za-zÀ-ÖØ-öø-ÿµμΩ°$€£¥₹₽₩₺₪₫฿₴₦0-9\/^²³·*._]*$/
 var SYMBOLS = "$€£¥₹₽₩₺₪₫฿₴₦"
 
@@ -139,12 +129,9 @@ function ratesFailed(output) {
     return /exchange rates/i.test(String(output || ""))
 }
 
-// qalc's arguments. Not terse (-t): the plain answer says how qalc read the
-// input ("10 kilometers ≈ 6.213711922 mi"), which is what tells a reading
-// that went wrong from one that went right. The locale is ignored so the
-// answer has a decimal point whatever LC_NUMERIC says; colours off; rates
-// never fetched on their own (qalc would otherwise ask on stdin); the
-// calculation is cut off after two seconds.
+// qalc's arguments. Not terse (-t): the plain answer says how qalc read the input, which tells a
+// wrong reading from a right one. Locale ignored (a decimal point whatever LC_NUMERIC says), colours
+// off, rates never fetched on their own (qalc would ask on stdin), cut off after two seconds.
 function command(parsed, fetchRates) {
     if (!parsed) return []
     return ["qalc", "-s", "ignore locale 1", "-s", "upxrates 0", "-s", "color 0", "-m", "2000"]
@@ -163,10 +150,9 @@ function numberOf(text) {
     return match ? match[0] : ""
 }
 
-// The answer as the row's title shows it: a long decimal rounded to six
-// significant digits ("6.213711922 mi" → "6.21371 mi"), so the row reads
-// at a glance. Whole numbers, exponents and short answers stay as they are;
-// what is copied and the second line keep qalc's full answer.
+// The answer as the row's title shows it: a long decimal rounded to six significant digits
+// ("6.213711922 mi" → "6.21371 mi"). Whole numbers, exponents and short answers stay; what is copied
+// and the second line keep qalc's full answer.
 var SHOWN_DIGITS = 6
 function shownAnswer(text) {
     const value = String(text || "")
@@ -183,18 +169,14 @@ function shownAnswer(text) {
     return match[1] + match[2] + rounded + match[5]
 }
 
-// An answer is a number with at most one unit after it, or a currency's
-// symbol or code before it: "6.213711922 mi", "$113.78", "CHF 83.1781",
-// "−40 °F", "1E13 fL". What qalc gives back for a unit it could not convert
-// to is a formula ("−(−(1130973.355 / z) × …)" for "rpm to hz").
+// An answer is a number with at most one unit after it, or a currency symbol or code before it.
+// What qalc gives back for a unit it could not convert to is a formula.
 var ANSWER = /^(?:[^\d\s\-−]{1,4}\s?)?[\-−]?\d+(?:\.\d+)?(?:E[+\-−]?\d+)?(?:\s+\S+)?$/
 
-// What of qalc's output is worth a row. → null, or { title, copy, number,
-// echo, approximate }. Null for an error, for a guess qalc warns about ("Did
-// you mean …"), for a unit it could only read as a product of prefixes ("foo"
-// as femtobyte·byte, "mins" as minute·seconds - a lower-case word read with a
-// "·" in it), for an answer that is not a number in one unit, and for one
-// still in the unit it started in ("5 m to kg": no conversion).
+// What of qalc's output is worth a row. → null, or { title, copy, number, echo, approximate }. Null
+// for an error, a guess qalc warns about ("Did you mean …"), a unit read as a product of prefixes (a
+// lower-case word with a "·" in it), an answer that is not a number in one unit, and one still in the
+// unit it started in ("5 m to kg").
 function answer(output, parsed) {
     if (!parsed) return null
     const lines = String(output || "").split("\n").map(line => line.trim()).filter(line => line.length)

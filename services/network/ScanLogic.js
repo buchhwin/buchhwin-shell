@@ -1,14 +1,8 @@
 .pragma library
 
-// Who keeps the Wi-Fi scan running, and what nmcli's answers say.
-//
-// The scan: every network view - the popup, the control-center page, the
-// settings page - says when it arrives (true) and when it leaves (false), in
-// pairs. Counted rather than switched, because the last view out used to win:
-// the popup's "Network settings" link or the control center's gear opened
-// Settings, whose page started the scan, and the popup's body, torn down
-// about 260 ms later, stopped it again under the page (as
-// BluetoothLogic.discoveryStep for the Bluetooth search).
+// Who keeps the Wi-Fi scan running, and what nmcli's answers say. Every network view says when it
+// arrives (true) and leaves (false), in pairs; counted rather than switched, so the last view out
+// does not stop a scan another view still needs (as BluetoothLogic.discoveryStep).
 function scanViewers(viewers, value) {
     const count = Math.max(0, Math.round(Number(viewers)) || 0)
     return value ? count + 1 : Math.max(0, count - 1)
@@ -52,11 +46,8 @@ function parseConnections(text) {
     return { connections: connections, wired: wired, device: device }
 }
 
-// Whether a line of `nmcli monitor` is news. The first line it prints is
-// "NetworkManager is running" - the state at its start, not a change - and
-// counted as one it ran the whole refresh again 1.5 s after the shell's own
-// at start, and after every restart of the monitor. Later banners (NetworkManager
-// stopped, or back) are news.
+// Whether a line of `nmcli monitor` is news. Its first line, "NetworkManager is running", is the state
+// at its start, not a change; later banners (stopped, or back) are news.
 function monitorNews(line, first) {
     return !(first === true && /^NetworkManager is (running|stopped)/.test(String(line || "")))
 }

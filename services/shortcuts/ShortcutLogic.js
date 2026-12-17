@@ -1,11 +1,10 @@
 .pragma library
 .import "ShellShortcuts.js" as Shell
 
-// Settings > Shortcuts and the Super+F1 sheet: readable rows from
-// `hyprctl -j binds`. Legacy configs report the dispatcher and argument,
-// which are turned into titles here; the Lua config reports `__lua` with a
-// reference number instead, so hypr/hyprland.lua gives every bind a
-// `description` with the same titles. Unit tested (tests/qml/ShortcutTest.qml).
+// Settings > Shortcuts and the Super+F1 sheet: readable rows from `hyprctl -j binds`. Legacy configs
+// report dispatcher and argument, turned into titles here; the Lua config reports `__lua` instead, so
+// hypr/hyprland.lua gives every bind a `description` with the same titles. Unit tested
+// (tests/qml/ShortcutTest.qml).
 
 var groups = [
     { id: "apps", title: "Apps" },
@@ -78,9 +77,8 @@ var keyLabels = {
     "alt_l": "Alt", "alt_r": "Alt (right)", "super_l": "Super", "super_r": "Super (right)", "caps_lock": "Caps Lock",
     "mouse:272": "Left drag", "mouse:273": "Right drag", "mouse:274": "Middle drag",
     "mouse_up": "Scroll up", "mouse_down": "Scroll down", "mouse_left": "Scroll left", "mouse_right": "Scroll right",
-    // Keys bound by their place rather than by what they print: the one left
-    // of 1, ^ on the German layout the session starts with and ` on a US
-    // one, and Escape.
+    // Keys bound by their place rather than by what they print: the one left of 1 (^ on German, ` on US)
+    // and Escape.
     "code:49": "^", "code:9": "Esc",
     "switch:on:lid switch": "Lid closed", "switch:off:lid switch": "Lid opened",
     "xf86audioraisevolume": "Volume up", "xf86audiolowervolume": "Volume down", "xf86audiomute": "Mute",
@@ -162,10 +160,8 @@ function describeExec(arg) {
     }
     match = text.match(/ipc call (workspaces (?:next|previous|moveNext|movePrevious)|workspaces scroll (?:up|down)|zoom (?:increase|decrease|reset)|citrix span|audio micMute)\b/)
     if (match && actionTitles[match[1]]) return titleOf(actionTitles[match[1]])
-    // The workspace binds carry their number and a `||` fallback to Hyprland's
-    // own dispatcher, so they need the number out of the text rather than a
-    // fixed title. Nine of each: without these, eighteen of the session's
-    // seventy-five shortcuts land in Other as raw command lines.
+    // The workspace binds carry their number and a `||` fallback to Hyprland's dispatcher, so their
+    // number is read from the text rather than a fixed title.
     match = text.match(/ipc call workspaces (switchTo|move) (\d+)/)
     if (match) {
         return titleOf((match[1] === "move" ? "Move window to workspace " : "Go to workspace ") + match[2],
@@ -245,12 +241,9 @@ function bindKey(bind) {
     return isFinite(code) && code > 0 ? "code:" + Math.round(code) : ""
 }
 
-// A release bind on the combo of a press bind is the other half of one
-// gesture (the notch's drag: SUPER+ALT+left drag starts it, letting go drops
-// it, round 25): one row, the press's.
-// And a release bind that takes the release from nobody (non_consuming) is
-// no key of its own either: it only listens (the notch's drop on any left
-// button release, round 25).
+// A release bind on the combo of a press bind is the other half of one gesture (the notch's drag):
+// one row, the press's. And a release bind that takes the release from nobody (non_consuming) only
+// listens and is no key of its own either.
 function halfOfGesture(bind, binds) {
     if (bind.release === true && bind.non_consuming === true) return true
     return bind.release === true && (binds || []).some(other => other !== bind && other.release !== true
@@ -329,11 +322,9 @@ function grouped(list, query) {
     })).filter(group => group.rows.length > 0)
 }
 
-// A string per row that stays the same while the row does, so a Repeater can
-// be keyed by them (testing.md pitfall 76, the string-key way): narrowing the
-// search on Settings > Shortcuts then only takes rows away, where a model of
-// the rows themselves built every row still shown again on each letter. Two
-// rows that read the same (one combination bound twice) get a count.
+// A string per row that stays the same while the row does, so a Repeater can be keyed by them:
+// narrowing the search then only takes rows away instead of rebuilding them. Two rows that read the
+// same (one combination bound twice) get a count.
 function rowKeys(list) {
     const seen = {}
     return (list || []).map(row => {
@@ -343,27 +334,10 @@ function rowKeys(list) {
     })
 }
 
-// The sheet lays the groups out in columns, and a grid is the wrong tool for
-// it. In a `GridLayout` every row is as tall as its tallest cell, so a group
-// of three rows beside one of eleven leaves eight rows of nothing under it -
-// which is what "there are a lot of gaps" describes, with Apps (3) next to
-// Shell panels (11) at the top of the sheet.
-//
-// So the groups are dealt into columns here instead, each column packed tight
-// from the top. The weight of a group is its rows plus one for its own
-// heading, which is what stops four groups of one landing in a single column
-// beside one group of four.
-//
-// **Heaviest first, not in reading order.** Walking the list in order and
-// dropping each group into the shortest column sounds right and balances
-// badly: the biggest group is as likely to come last as first, and by then
-// there is nowhere level to put it. With the real eight groups in two columns
-// that gave 14 rows against 27. Taking the heaviest first gives 19 against 22,
-// and reading order is restored inside each column afterwards, so a column
-// still reads top to bottom in the order the groups are declared.
-//
-// Empty columns are kept, so the caller can rely on the length: a sheet three
-// columns wide with two groups in it still returns three.
+// The sheet deals its groups into columns, each packed tight from the top (a GridLayout makes every
+// row as tall as its tallest cell, leaving gaps). A group weighs its rows plus one for its heading.
+// Heaviest first, not in reading order, which balances far better; reading order is restored inside
+// each column. Empty columns are kept, so the result always has `count` columns.
 function columnise(list, count) {
     const total = Math.max(1, Math.floor(count) || 1)
     const columns = []

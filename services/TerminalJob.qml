@@ -3,18 +3,14 @@ import Quickshell.Io
 import QtQuick
 import "updates/UpdatesLogic.js" as Logic
 
-// A terminal of a Settings page, run as a user service of its own and
-// watched by its unit (UpdatesLogic.UPGRADE_UNIT, the security key's setup):
-// no longer a child of the shell, so a reload, a deploy or the shell's own
-// update leaves it - and the pacman in it - alone. `busy` from the start until the unit is gone; a
-// shell started while one runs (the restart after a deploy) picks it up.
-// The unit lasts as long as the window because launch-terminal.sh keeps
-// every terminal in its own process (Konsole --nofork, GNOME Terminal
-// --wait …) rather than handing the window to one already running.
-// A Process's `running` turns true only some time after the start, and a
-// command that cannot start only turns it false, without `exited`
-// (probed on 0.3.2): own flags say what is going on, and the status of
-// the start is -1 until it exits (-2: watched only, not started here).
+// A terminal of a Settings page, run as a user service of its own and watched by its unit
+// (UpdatesLogic.UPGRADE_UNIT, the security key's setup): not a child of the shell, so a
+// reload or update leaves it - and the pacman in it - alone. `busy` from the start until the
+// unit is gone; a shell started meanwhile picks it up. The unit lasts as long as the window
+// because launch-terminal.sh keeps every terminal in its own process (Konsole --nofork, …).
+// A Process's `running` turns true only some time after the start, and a command that cannot
+// start only turns it false, without `exited`: own flags say what is going on, and the start's
+// status is -1 until it exits (-2: watched only, not started here).
 Scope {
     id: job
     required property string unit
@@ -66,8 +62,8 @@ Scope {
         onRunningChanged: {
             if (running || !job.watching) return
             job.watching = false
-            // Without a user manager launch-app.sh starts the terminal
-            // with no unit to watch (status 0): nothing to say then.
+            // Without a user manager launch-app.sh starts the terminal with no unit to watch
+            // (status 0): nothing to say then.
             if (watcher.seen) job.ended()
             else if (job.startCode !== 0 && job.startCode !== -2) job.failed(job.startCode)
             job.startCode = -2

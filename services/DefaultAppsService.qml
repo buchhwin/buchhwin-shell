@@ -3,11 +3,10 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Settings > Default Apps: session defaults for links, files and the app
-// hotkeys through scripts/default-apps.py (buchhwin-shell-mimeapps.list, so
-// Plasma keeps its own defaults). Read when something asks (refresh()): the
-// page when it opens, and the dock's @files/@terminal/@browser pins, which
-// show the default app they stand for.
+// Settings > Default Apps: session defaults for links, files and the app hotkeys through
+// scripts/default-apps.py (buchhwin-shell-mimeapps.list, so Plasma keeps its own). Read when
+// something asks (refresh()): the page when it opens, and the dock's @files/@terminal/@browser
+// pins.
 Singleton {
     id: root
 
@@ -16,9 +15,8 @@ Singleton {
     property string error: ""
     property var pending: []
 
-    // A request while the list is read is kept for one more read after it:
-    // the one after a change would otherwise be dropped behind the page's
-    // first, and the page would show the default from before the change.
+    // A request while the list is read is kept for one more read: the one after a change would
+    // otherwise be dropped and the page show the old default.
     property bool refreshQueued: false
     function refresh() {
         if (listProc.running) { refreshQueued = true; return }

@@ -19,13 +19,9 @@ function dayChanged(shownKey, now) {
     return dayKey(now) !== String(shownKey || "")
 }
 
-// What the calendar shows: sandbox | loading | ok | unavailable.
-// Rows mean the calendars are there; no rows after the 15 s wait mean
-// Akonadi did not answer. The wait counts for one start of the backend at a
-// time: the service clears it when rows arrive and when the backend starts
-// again. It used to be cleared only by switching the calendar off and on, so
-// once one start had taken longer, every later one (after the five-minute
-// cool-down) read "unavailable" until its rows were in.
+// What the calendar shows: sandbox | loading | ok | unavailable. Rows mean the calendars are there;
+// no rows after the 15 s wait mean Akonadi did not answer. The wait counts per start of the backend:
+// the service clears it when rows arrive and when the backend starts again.
 function status(sandboxed, rowCount, timedOut) {
     if (sandboxed) return "sandbox"
     if (rowCount > 0) return "ok"
@@ -61,11 +57,8 @@ function fromEventData(list) {
         const raw = String(data.title || "")
         const title = raw.trim()
         const color = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(data.eventColor || "") ? data.eventColor : ""
-        // The same occurrence arriving twice is the same string twice, so the
-        // key uses the title as it came rather than the trimmed one, and it
-        // carries the end: without it two untitled events starting at the same
-        // minute - which is exactly what a day of back-to-back blocks looks
-        // like - collapsed into one row.
+        // The same occurrence arriving twice is the same string twice, so the key uses the title as it came
+        // and carries the end: two untitled events at the same minute (back-to-back blocks) stay two rows.
         const key = start.getTime() + "|" + end.getTime() + "|" + allDay + "|" + raw + "|" + color
         if (seen[key]) continue
         seen[key] = true
@@ -122,9 +115,8 @@ function remainingToday(events, now) {
     return eventsForDay(events, now).filter(event => event.allDay || event.end > now)
 }
 
-// "14:00 – 15:00", or "2:00 PM – 3:00 PM" on a 12-hour clock: `twelve` is
-// SettingsService.twelveHourClock, which CalendarService.formatRange passes.
-// TimeFormat is the one place a time becomes text.
+// "14:00 – 15:00", or "2:00 PM – 3:00 PM" on a 12-hour clock (`twelve`:
+// SettingsService.twelveHourClock, passed by CalendarService.formatRange), through TimeFormat.
 function formatRange(event, twelve) {
     if (event.allDay) return "All day"
     const time = date => TimeFormat.time(date, twelve === true, ":")

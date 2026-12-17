@@ -1,11 +1,8 @@
 .pragma library
 
-// Web search and "open this address" for the launcher.
-//
-// The search engines are a fixed list; `%s` in an engine's address is the
-// query, URL-encoded. Nothing here runs a process or reaches the network: the
-// launcher hands the address to the session's default browser, the same way
-// every other link in the shell does.
+// Web search and "open this address" for the launcher. The engines are a fixed list; `%s` in an
+// engine's address is the URL-encoded query. Nothing here runs a process or reaches the network: the
+// launcher hands the address to the session's default browser.
 
 var engines = [
     { value: "duckduckgo", label: "DuckDuckGo", url: "https://duckduckgo.com/?q=%s" },
@@ -14,8 +11,7 @@ var engines = [
     { value: "wikipedia", label: "Wikipedia", url: "https://en.wikipedia.org/w/index.php?search=%s" }
 ]
 
-// A value that names none of them (the custom engine there once was) is the
-// first.
+// A value that names none of them is the first.
 function engine(value) {
     return engines.find(entry => entry.value === String(value || "")) || engines[0]
 }

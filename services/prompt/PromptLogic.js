@@ -1,11 +1,8 @@
 .pragma library
 
-// The Starship prompt in the shell's accent (PromptService): a copy of the
-// user's own starship.toml whose [os] and [directory] styles - the Arch logo
-// and the home symbol in front of the path - take the accent. Only those two
-// `style` values change; the rest of the file is the user's, line for line.
-// The user's file itself is never written (it may live in a dotfiles repo of
-// its own), and outside this session nothing reads the copy.
+// The Starship prompt in the shell's accent (PromptService): a copy of the user's starship.toml whose
+// [os] and [directory] styles take the accent; only those two `style` values change. The user's file
+// itself is never written (it may live in a dotfiles repo), and outside this session nothing reads the copy.
 
 var TABLES = ["os", "directory"]
 // Starship's style words that are not a colour; kept as they were.

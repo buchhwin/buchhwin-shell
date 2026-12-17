@@ -4,14 +4,11 @@ import Quickshell.Io
 import QtQuick
 import "lock/LockLogic.js" as LockLogic
 
-// Whether the session is locked, for the desktop shell. The lock screen runs
-// in a process of its own (lock.qml) and writes `locked` into
-// session-action.sh's directory once the session is locked, removing it on
-// unlock; this watches that file (inotify, no poll) and says `locked`. What
-// nobody can see under the lock waits on it: the popups, the OSD, ticks that
-// only move something on screen (NotificationService, Osd, MprisService,
-// SystemStatsService), and what must not happen behind the lock waits for its
-// end (IdleService's screen off when locked). The lock screen's own process never watches: it is the lock.
+// Whether the session is locked, for the desktop shell. The lock screen runs in its own
+// process (lock.qml) and writes `locked` into session-action.sh's directory while locked; this
+// watches that file (inotify) and says `locked`. What nobody can see under the lock waits on
+// it (popups, the OSD, ticks that only move something on screen), and what must not happen
+// behind the lock waits for its end. The lock process itself never watches.
 Singleton {
     id: root
 
@@ -23,9 +20,8 @@ Singleton {
     // A property, so a test can stand in for the lock.
     property bool locked: false
 
-    // A FileView does not see a file appear in a directory that does not
-    // exist yet (probed offscreen), and the lock makes its directory only
-    // the first time it runs: made here first, the same way.
+    // A FileView does not see a file appear in a directory that does not exist yet, and the
+    // lock makes its directory only the first time it runs: made here first, the same way.
     property bool dirReady: false
     Process {
         stderr: ErrorLog { label: "LockStateService.dir" }

@@ -1,23 +1,12 @@
 .pragma library
 
-// Where something that appears on its own comes from.
-//
-// A panel grows out of whatever opened it - ShellPanel has done that for a
-// while. A notification and an OSD have nobody to open them, so they grow out
-// of the thing they belong to instead: the notch, which is what a notch is
-// for. When there is no notch on that screen - another desktop mode, or one
-// hidden behind a fullscreen window - they appear where they always did.
-//
-// Pure geometry, so "where does an OSD sit when the notch is 656 wide on a
-// 1920 screen" is a test rather than a screenshot, and so the two callers
-// cannot drift apart.
+// Where something that appears on its own comes from. A notification or an OSD has nobody to open
+// it, so it grows out of the notch on its screen; without a notch there (hidden behind a fullscreen
+// window) it appears at its usual place. Pure geometry, so the callers cannot drift apart.
 
-// The notch as it stands, for something that comes out from under it: the
-// collapsed rectangle the layout knows, reaching down to the overview's foot
-// while the overview is open (`state` is the notch's report: `expanded` and
-// the body's `height`). A popup that arrived while the pointer held the
-// overview open came out under the collapsed notch - over the middle of the
-// open overview. Unit tested.
+// The notch as it stands, for something that comes out from under it: the collapsed rectangle the
+// layout knows, reaching down to the overview's foot while it is open (`state`: the notch's
+// `expanded` and the body's `height`). Unit tested.
 function notchBody(rect, state) {
     if (!rect) return null
     const height = state && state.expanded === true ? Number(state.height) || 0 : 0
@@ -30,9 +19,8 @@ function notchBody(rect, state) {
 function under(origin, width, screenWidth, margin, gap) {
     const w = Math.max(0, Number(width) || 0)
     const screen = Math.max(0, Number(screenWidth) || 0)
-    // No origin, or a screen whose size is not known yet: there is nowhere to
-    // put anything, and answering anyway pins the box to the left margin -
-    // which is what "the volume bar is in the top left corner" looked like.
+    // No origin, or a screen whose size is not known yet: there is nowhere to put anything (answering
+    // anyway would pin the box to the left margin).
     if (!origin || screen <= 0 || w <= 0) return null
     const edge = Math.max(0, Number(margin) || 0)
     const space = Math.max(0, Number(gap) || 0)
@@ -44,22 +32,15 @@ function under(origin, width, screenWidth, margin, gap) {
              y: Math.round(Number(origin.y) + Number(origin.height) + space) }
 }
 
-// The other pair, for a thing on a side (the notch's tab, round 25): a box of
-// `width` x `height` centred on `origin` along **y** and `gap` to one side of
-// it. `toLeft` puts it on the left, which is what a thing on the right edge
-// needs.
-//
-// Written as its own function rather than by transposing `under`, because the
-// clamp has to be against the screen's *height* here and the box's own height,
-// and a transposed version of a function whose parameters are called `width`
-// and `screenWidth` is a function nobody can read.
+// The other pair, for a thing on a side (the notch's side tab): a box of `width` x `height` centred
+// on `origin` along **y** and `gap` to one side of it; `toLeft` for a thing on the right edge. Its own
+// function, as the clamp is against the screen's and the box's height.
 function beside(origin, width, height, screenWidth, screenHeight, margin, gap, toLeft) {
     const w = Math.max(0, Number(width) || 0)
     const h = Math.max(0, Number(height) || 0)
     const wide = Math.max(0, Number(screenWidth) || 0)
     const tall = Math.max(0, Number(screenHeight) || 0)
-    // Same rule as `under`: a screen whose size is not known yet has nowhere
-    // to put anything, and answering anyway pins the box to a margin.
+    // Same rule as `under`: a screen of unknown size has nowhere to put anything.
     if (!origin || wide <= 0 || tall <= 0 || w <= 0 || h <= 0) return null
     const edge = Math.max(0, Number(margin) || 0)
     const space = Math.max(0, Number(gap) || 0)
@@ -73,12 +54,9 @@ function beside(origin, width, height, screenWidth, screenHeight, margin, gap, t
     return { x: x, y: y }
 }
 
-// Where a box of `width` x `height` sits when it has no origin to come out of:
-// centred on the bottom edge of the screen, which is where an OSD has always
-// been. Given as a place rather than as an anchor, so the surface can keep one
-// pair of anchors for its whole life - a layer surface that is already mapped
-// does not reliably take a new anchor, which is why the bar remaps itself when
-// its own zone changes.
+// Where a box of `width` x `height` sits without an origin: centred on the bottom edge of the screen.
+// Given as a place rather than an anchor, so the surface keeps one pair of anchors for its whole life (a
+// mapped layer surface does not reliably take a new anchor).
 function atBottom(width, height, screenWidth, screenHeight, bottomMargin, edgeMargin) {
     const w = Math.max(0, Number(width) || 0)
     const h = Math.max(0, Number(height) || 0)
@@ -91,8 +69,7 @@ function atBottom(width, height, screenWidth, screenHeight, bottomMargin, edgeMa
              y: Math.round(Math.max(0, tall - h - Math.max(0, Number(bottomMargin) || 0))) }
 }
 
-// The same for a box that belongs in a top corner: the notification popups,
-// which have always used the right one.
+// The same for a box that belongs in the top right corner: the notification popups.
 function atTopRight(width, screenWidth, top, margin) {
     const w = Math.max(0, Number(width) || 0)
     const screen = Math.max(0, Number(screenWidth) || 0)
@@ -102,10 +79,8 @@ function atTopRight(width, screenWidth, top, margin) {
              y: Math.round(Math.max(0, Number(top) || 0)) }
 }
 
-// How far a box at `target` would have to travel to sit on `origin`, centre on
-// centre. A popup is drawn at its resting place and carried back by this while
-// it appears, so it travels out of the origin rather than fading in on top of
-// it - which is the same motion a panel growing out of a pill makes.
+// How far a box at `target` would travel to sit on `origin`, centre on centre. A popup is drawn at its
+// resting place and carried back by this while it appears, so it travels out of the origin.
 function offsetTo(origin, target) {
     if (!origin || !target) return { x: 0, y: 0 }
     return { x: Math.round((Number(origin.x) + Number(origin.width) / 2)

@@ -1,9 +1,7 @@
 .pragma library
 
-// The colour picker's own pure parts: what counts as a colour, and the
-// history, which is a comma-string because SettingsService cannot hold a list
-// (`sanitizedNode` rebuilds every object with `Object.keys`, so an array
-// becomes {"0": ...} on the next write of any setting).
+// The colour picker's own pure parts: what counts as a colour, and the history, which is a
+// comma-string because SettingsService cannot hold a list (an array becomes {"0": ...} on the next write).
 
 // How many picks are kept. Long enough to find the one from a minute ago,
 // short enough that the row does not become a wall.

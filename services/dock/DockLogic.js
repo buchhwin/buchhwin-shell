@@ -3,11 +3,8 @@
 .import "../workspaces/WorkspaceLogic.js" as Workspaces
 .import "RevealLogic.js" as Reveal
 
-// The dock (shell/dock/Dock.qml, services/DockService.qml): pinned apps - the
-// dock's own pins (LayoutService.dockLayout.pins) - and the apps that have
-// windows, along one edge of a screen. Everything here is arithmetic on plain
-// objects, so the tests can ask it everything the surface and the service
-// decide.
+// The dock (shell/dock/Dock.qml, services/DockService.qml): pinned apps and the apps that have windows,
+// along one edge of a screen. Plain arithmetic, so the tests can ask it everything.
 
 var VISIBILITY = ["always", "intellihide", "hidden"]
 // Dots under an app: one per window, up to this many.
@@ -15,15 +12,8 @@ var MAX_DOTS = 3
 // The smallest an icon is fitted down to when the edge runs out of room.
 var MIN_ICON = 20
 
-// Hyprland's events after which a window may have come over the dock or left
-// it. There is no event for a floating window moved or resized by hand: that
-// is what the slow poll is for (needsPoll). A focus change (activewindowv2)
-// moves no window, and re-reading every window after each Alt+Tab bought
-// nothing; nor does the focus going to another monitor (focusedmon), which
-// with the focus following the mouse is every crossing of the pointer at a
-// desk of three screens - each monitor keeps its workspace, and a workspace
-// that changes says so itself. A workspace moved to another monitor
-// (moveworkspace) takes its windows there.
+// Hyprland's events after which a window may have come over the dock or left it. A floating window
+// moved by hand sends none (the slow poll, needsPoll); focus changes move no window and are left out.
 var COVER_EVENTS = ["openwindow", "closewindow", "movewindow", "movewindowv2", "changefloatingmode",
     "fullscreen", "workspace", "workspacev2", "activespecial",
     "activespecialv2", "moveworkspace", "moveworkspacev2", "pin", "togglegroup", "moveintogroup",
@@ -54,21 +44,10 @@ function resolve(cls, pins, lookup) {
     return resolver(pins, lookup)(cls)
 }
 
-// resolve() for one list of pins, which remembers each class's answer: a
-// dock's windows name few classes, over and over, and each focus change or
-// window opened asked the lookup and matched every pin against every window
-// again. The service keeps one for as long as its pins are the same list -
-// a new list comes with every change of the pins and every scan of the
-// desktop entries, which is what the lookup reads. The pins' names are
-// lowered once here rather than once per window and pin. A pin is the app of
-// a class (Wayland's app id, or X11's class) by its id (org.kde.dolphin), its
-// StartupWMClass (crx_<app> for a web app under XWayland, Code for VS Code),
-// or the last part of a reverse-DNS name on either side (dolphin, firefox for
-// org.mozilla.firefox), whatever the case.
-//
-// `hint`: the entry a window says it is beyond its class - a Citrix session's
-// (citrixEntryFor), whose class is Wfica for every desktop. The pinned one of
-// that id, else the entry itself (`byId`), else the class as usual.
+// resolve() for one list of pins, remembering each class's answer: a dock's windows name few classes,
+// over and over. A pin matches a class by its id, its StartupWMClass or the last reverse-DNS segment,
+// whatever the case. `hint`: the entry a window says it is beyond its class (a Citrix session,
+// citrixEntryFor): the pinned one of that id, else the entry itself (`byId`), else the class.
 function resolver(pins, lookup, byId) {
     const list = Array.prototype.slice.call(pins || []).filter(pin => pin && lower(pin.id).length > 0)
         .map(pin => ({ entry: pin, id: lower(pin.id), wm: lower(pin.startupClass), last: lower(lastSegment(pin.id)) }))
@@ -106,26 +85,16 @@ function resolver(pins, lookup, byId) {
 }
 
 // ---- Citrix --------------------------------------------------------------------
-// A desktop subscribed in Citrix Workspace is a desktop entry of its own
-// (category Citrix-subscribed, StartupWMClass the desktop's name: RDS-Office,
-// LAB), but its session is a window of class Wfica, whichever desktop it is,
-// with the desktop's name at the start of its title. Matched by the class
-// alone, the pin never lit up, the session showed as a second icon (Citrix
-// Workspace Engine, whose StartupWMClass is Wfica) and a click on the pin
-// asked the store for a second session. (Plasma's task manager also looks
-// beyond the class, at the X11 instance name.)
+// A subscribed Citrix desktop is an entry of its own (StartupWMClass = the desktop's name), but its
+// session is a window of class Wfica with the desktop's name at the start of its title.
 function isCitrixEntry(categories) {
     return Array.prototype.slice.call(categories || []).some(category => lower(category) === "citrix-subscribed")
 }
 function isCitrixSession(cls) {
     return lower(cls) === "wfica"
 }
-// The id of the subscribed desktop a session window's title names: one whose
-// StartupWMClass (else its name) starts the title as a whole name - "LAB" is
-// not "LABRADOR", and "RDS" not "RDS-Office-2": a hyphen, a dot or an
-// underscore go on with the name, as they do in RDS-Office -, the longest
-// first. "" for none (the toolbar, the connection centre). `entries`: [{ id,
-// name, startupClass }].
+// The id of the subscribed desktop a session window's title names as a whole name ("LAB" is not
+// "LABRADOR"), the longest first; "" for none. `entries`: [{ id, name, startupClass }].
 function citrixEntryFor(title, entries) {
     const text = lower(title).trim()
     if (!text.length) return ""
@@ -149,13 +118,10 @@ function visibleWindows(windows) {
         && String(window.workspaceName || "") !== Hidden.workspace)
 }
 
-// The dock's apps: the pins in their order, then the apps that have windows, in the order their first window appeared (`seq`),
-// so an app does not jump about when another one is focused or opened.
-// Each: { key, entryId, name, icons, pinned, pinIndex, windows, running,
-// urgent, count }. `windows` are ordered by `seq` as well. Which app is in
-// front is not in it (isActive): every focus change would build the apps
-// anew, and every dock lay its icons out again. `options.resolve`: a
-// resolver() kept between builds, else one for this build.
+// The dock's apps: the pins in their order, then the apps with windows in the order their first
+// window appeared (`seq`), so nothing jumps about. Each: { key, entryId, name, icons, pinned, pinIndex,
+// windows, running, urgent, count }. The app in front is not in it (isActive), so a focus change does
+// not rebuild. `options.resolve`: a resolver() kept between builds.
 function build(pins, windows, lookup, options) {
     const find = options && typeof options.resolve === "function" ? options.resolve : resolver(pins, lookup)
     const items = []
@@ -201,11 +167,8 @@ function isActive(item, activeAddress) {
     return !!item && address.length > 0 && Array.prototype.slice.call(item.windows || []).some(window => window && window.address === address)
 }
 
-// Whether a list KeyedLogic.keep handed back is the previous one entry for
-// entry, every object the very one it was. The list itself is then handed
-// out again: a binding that returns the same object notifies nobody, where
-// an equal new list re-ran every dock's layout - several times for each
-// workspace switch, and for every panel opened and closed.
+// Whether a list KeyedLogic.keep handed back is the previous one object for object; the old list is
+// then handed out again, so bindings on it do not re-run.
 function sameObjects(previous, next) {
     const a = previous || [], b = next || []
     if (a.length !== b.length) return false
@@ -214,10 +177,8 @@ function sameObjects(previous, next) {
     return true
 }
 
-// The focused window's address while it is the one in front: on the focused
-// workspace, on a special one (open over it), pinned to all of them, or with
-// nothing known to say otherwise; else "". Quickshell keeps the last window
-// as Hyprland's `activeToplevel` when an empty workspace takes the focus.
+// The focused window's address while it is the one in front (on the focused, a special or every
+// workspace), else "". Quickshell keeps the last window as `activeToplevel` on an empty workspace.
 // window: { address, workspace, pinned }.
 function frontAddress(window, focusedId) {
     if (!window || !window.address) return ""
@@ -227,10 +188,8 @@ function frontAddress(window, focusedId) {
     return workspace === focused ? String(window.address) : ""
 }
 
-// What a click on an app does: start it (no window), focus its window used
-// last (the app is not the active one), the next of its windows (it is, and
-// has more than one), or nothing. The next is by when they appeared: the
-// order of use would only ever swap the last two.
+// What a click on an app does: start it (no window), focus its last used window (not active), the
+// next of its windows by appearance (active, several), or nothing.
 function clickTarget(item, activeAddress, mru) {
     if (!item) return { action: "none", address: "" }
     const windows = item.windows || []
@@ -245,10 +204,8 @@ function clickTarget(item, activeAddress, mru) {
     return { action: "focus", address: windows[0].address }
 }
 
-// The marks under an app, one per window up to `max` - or one "active" bar for the app in front, one "launching"
-// (faint) for an app started and not running yet, one "window" for one that
-// runs without windows of its own (the shell's Settings). In the windows'
-// order.
+// The marks under an app, one per window up to `max` - or one "active" bar for the app in front, one
+// "launching" for an app started and not running yet, one "window" for one without windows of its own.
 function dotStates(item, running, active, launching, max) {
     const windows = Array.prototype.slice.call((item && item.windows) || [])
     if (!running) return launching ? ["launching"] : []
@@ -258,10 +215,8 @@ function dotStates(item, running, active, launching, max) {
     return windows.slice(0, limit).map(() => "window")
 }
 
-// The desktop action that opens a new window, when the entry has one (Brave,
-// Chrome: "new-window"; VS Code: "new-empty-window"; never the private one),
-// else "". A bare "New" counts only when it runs the entry's own program
-// (Alacritty's "New Terminal"): elsewhere it may well be a new document.
+// The desktop action that opens a new window, else "" (never the private one). A bare "New" counts
+// only when it runs the entry's own program; elsewhere it may be a new document.
 // `command` is the entry's (DesktopEntry.command).
 function program(command) {
     const list = Array.prototype.slice.call(command || [])
@@ -279,11 +234,8 @@ function newWindowAction(actions, command) {
     return found ? found.id : ""
 }
 
-// The rows of an app's menu, top to bottom. Kinds: window (one per window, up
-// to `maxWindows`, then a "more"), new, action (desktop actions but the new
-// window one), pin/unpin, close. A pin row that is off says why (`reason`:
-// "full", or "hidden" for an entry the dock could not draw once pinned).
-// `command` is the entry's own, for the new window action.
+// The rows of an app's menu, top to bottom: window (up to `maxWindows`, then "more"), new, action,
+// pin/unpin, close. A pin row that is off says why (`reason`: "full" or "hidden").
 function menuRows(item, actions, pinnedFull, maxWindows, command) {
     if (!item) return []
     const rows = []
@@ -314,12 +266,8 @@ function menuRows(item, actions, pinnedFull, maxWindows, command) {
     return rows
 }
 
-// Where a window is, for its row in the menu: "Workspace 3" in the number its
-// pip shows (WorkspaceLogic.title: `monitor` the window's, `order` the
-// monitors in their blocks' order, empty without blocks), a named workspace
-// by its name, a special one (Hyprland's scratchpads, which have negative
-// ids) by its name without "special:" - the unnamed one is "Scratchpad" -,
-// and nothing for a workspace not known.
+// Where a window is, for its menu row: "Workspace 3" as its pip shows (WorkspaceLogic.title), a named
+// workspace by its name, a special one without "special:" ("Scratchpad" for the unnamed), else nothing.
 function workspaceLabel(id, name, monitor, order) {
     const text = String(name || "")
     if (text === "special" || text.indexOf("special:") === 0) {
@@ -330,12 +278,8 @@ function workspaceLabel(id, name, monitor, order) {
 }
 
 // ---- panels out of the dock -------------------------------------------------------
-// Where a panel opened from a place on the dock stands (`rect`, on the
-// screen): above it on a bottom dock, beside it on a side one, centred on it
-// along the edge. A pill's click and an app's menu come out of the dock this
-// way. `gap` is measured from the dock's `body` (its drawn base, on the
-// screen) when it is given - an item sits inside the body, and a gap
-// measured from the item was used up inside it - else from the item itself.
+// Where a panel opened from a place on the dock (`rect`) stands: above a bottom dock, beside a side one,
+// centred along the edge. `gap` is measured from the dock's `body` when given, else from the item.
 function panelAnchor(edge, rect, gap, body) {
     if (!validRect(rect)) return {}
     const space = Math.max(0, Number(gap) || 0)
@@ -369,9 +313,8 @@ function onView(window, view) {
         || (String(view.special || "").length > 0 && window.workspaceName === view.special)
 }
 
-// A window's place (global, logical) from Hyprland's record: `at` and `size`,
-// which refreshToplevels() fills. Whether it has one at all, and the rect -
-// null for none or an empty one.
+// A window's place (global, logical) from Hyprland's `at` and `size`: whether it has one, and the
+// rect (null for none or an empty one).
 function hasPlace(window) {
     return !!window && !!window.at && !!window.size && window.at.length >= 2 && window.size.length >= 2
 }
@@ -381,9 +324,8 @@ function windowRect(window) {
     return validRect(rect) ? rect : null
 }
 
-// Intellihide: a window touches the dock's body (global coordinates, the dock
-// as shown, plus `slack`). A window without a geometry yet does not count -
-// unknown is not covered, as for fullscreen (FullscreenLogic).
+// Intellihide: a window touches the dock's body (global, plus `slack`). A window without geometry
+// yet does not count.
 function covered(body, windows, view, slack) {
     if (!validRect(body)) return false
     for (const window of windows || []) {
@@ -394,16 +336,10 @@ function covered(body, windows, view, slack) {
     return false
 }
 
-// Floating windows move without telling anyone, so while one could come over
-// a dock or leave it the service asks again every so often: the one with the
-// focus (a window moved by hand or by keys has it), one that touches the
-// dock already (to see it go) and one whose place is not known yet. Only on
-// a dock that is drawn - `bodies` holds a body per monitor, and none under a
-// fullscreen window, where a floating player or game would have been read
-// once a second for as long as it played -, and never for a floating window
-// elsewhere: a picture-in-picture pinned to every workspace, a dialog at the
-// top of the screen. `active`: the focused window's address; `slack` as for
-// covered().
+// Floating windows move without an event, so while one could come over a dock or leave it the
+// service polls: the focused one, one touching the dock already and one whose place is unknown. Only
+// on a drawn dock (`bodies`: one per monitor, none under fullscreen), never for floating windows
+// elsewhere. `active`: the focused window's address; `slack` as for covered().
 function needsPoll(windows, views, bodies, active, slack) {
     const focused = String(active || "")
     for (const view of views || []) {
@@ -420,14 +356,8 @@ function needsPoll(windows, views, bodies, active, slack) {
     return false
 }
 
-// How often that poll asks (round 24): every POLL_STEPS[step] ms. A floating
-// window that has the focus and does not move - a calculator, a player, a
-// dialog left open overnight - was read once a second for as long as it had
-// the focus. Each poll whose answer is the same as the last one's steps the
-// pace down (1 s, 5 s, 15 s); a poll that finds a window moved, and every
-// compositor event that can move one or change the focus, bring it back to
-// the first step. Hyprland sends no event for a floating window dragged or
-// moved by keys, so the poll stays.
+// The poll's pace in ms: each unchanged answer steps it down, a moved window or a compositor event
+// that can move one brings it back to the first step.
 var POLL_STEPS = [1000, 5000, 15000]
 
 function pollInterval(step) {
@@ -440,9 +370,8 @@ function nextPollStep(step, unchanged) {
     return Math.min(POLL_STEPS.length - 1, Math.max(0, Math.floor(Number(step) || 0)) + 1)
 }
 
-// What a poll compares: the place of every floating window on a drawn dock's
-// view (needsPoll's windows), and whether each dock is covered. A string, so
-// two polls compare by value.
+// What a poll compares: the place of every floating window on a drawn dock's view and whether each
+// dock is covered, as a string so two polls compare by value.
 function pollAnswer(windows, views, bodies, slack) {
     const parts = []
     for (const view of views || []) {
@@ -458,11 +387,8 @@ function pollAnswer(windows, views, bodies, slack) {
     return parts.join(" ")
 }
 
-// The special workspace open on each monitor, from `hyprctl -j monitors`
-// (`specialWorkspace.name`, "" for none). Hyprland tells of one only as it
-// opens or closes (activespecial), so one that was open before the dock
-// listened - at the start, or opened while the dock was off - is read once
-// this way; Quickshell's own monitors carry no record of it.
+// The special workspace open on each monitor, from `hyprctl -j monitors` ("" for none). Hyprland
+// only tells of one as it opens or closes, so one open before the dock listened is read this way.
 function specialsFrom(monitors) {
     const result = {}
     for (const monitor of Array.prototype.slice.call(monitors || []))
@@ -470,9 +396,8 @@ function specialsFrom(monitors) {
             result[String(monitor.name)] = String(monitor.specialWorkspace && monitor.specialWorkspace.name || "")
     return result
 }
-// That read laid over what the events said: a monitor whose activespecial
-// came after the read was asked for (`fresh`: { name: true }) keeps the
-// event's word, which is newer.
+// That read laid over the events: a monitor whose activespecial came after the read was asked for
+// (`fresh`: { name: true }) keeps the event's word.
 function seededSpecials(current, read, fresh) {
     const next = Object.assign({}, current || {})
     for (const name of Object.keys(read || {}))
@@ -480,9 +405,8 @@ function seededSpecials(current, read, fresh) {
     return next
 }
 
-// Shown or not, and where input lands, for one dock: the rule it shares with
-// an auto-hidden notch (RevealLogic.js), under the names the dock has always
-// asked them by.
+// Shown or not, and where input lands, for one dock: the rule it shares with an auto-hidden notch
+// (RevealLogic.js), under the dock's names.
 function wantRevealed(state) {
     return Reveal.wantRevealed(state)
 }
@@ -499,13 +423,9 @@ function revealTarget(focused, docks) {
     return list.length ? list[0] : ""
 }
 
-// What Super+Shift+D does (DockService.toggleFromKey). `s`: { enabled, target
-// (the screen it acts on), fullscreen (a fullscreen window there), hotkey
-// (the screen the key showed the dock on), peeking (that was only the look
-// after "on") }. "on": the dock is switched on and shown for a moment;
-// "fullscreen": nothing - the dock is not drawn under a fullscreen window,
-// and keys armed then took the keyboard the moment the fullscreen ended;
-// "hidden": the key's dock goes again; "shown": shown with the keyboard.
+// What Super+Shift+D does (DockService.toggleFromKey). `s`: { enabled, target, fullscreen, hotkey,
+// peeking }. "on": switched on and shown for a moment; "fullscreen": nothing (keys armed under a
+// fullscreen window would grab the keyboard when it ends); "hidden": the dock goes; "shown": with keys.
 function keyAction(state) {
     const s = state || {}
     if (!s.enabled) return "on"
@@ -515,13 +435,9 @@ function keyAction(state) {
     return "shown"
 }
 
-// The dock had the keyboard and a panel changed (`active`, "" for none):
-// whether the dock keeps the keys, and whether its menu holds them for it
-// meanwhile. The dock's menu takes the keys with a grab of its own, and the
-// dock's grab steps aside for it - the compositor ends the older grab when a
-// newer one starts, which used to end the dock's keyboard mode. Closed with
-// Escape, the keys come back to the dock; closed by a click elsewhere, an
-// action or another panel, the dock lets them go.
+// The dock had the keyboard and a panel changed (`active`, "" for none): whether the dock keeps the
+// keys, and whether its menu holds them meanwhile (the compositor ends the older grab when a newer one
+// starts). Closed with Escape the keys come back; otherwise the dock lets them go.
 function keysAfterPanel(active, withMenu, escaped) {
     const panel = String(active || "")
     if (panel === "dockMenu") return { keep: true, withMenu: true }
@@ -532,13 +448,8 @@ function keysAfterPanel(active, withMenu, escaped) {
 // ---- geometry ------------------------------------------------------------------
 function vertical(edge) { return edge === "left" || edge === "right" }
 
-// The room an "always" dock reserves: its body and its margin on each side,
-// less the gap Hyprland puts between a window and a reserved area anyway -
-// its `gaps_out`, the mode's "Gap to screen edge" in Settings > Appearance,
-// not a fixed 12: with the laptop mode's 8 every window's bottom ran 4 px
-// under a dock at the edge. The windows then end the margin away from the body
-// whatever the gap; a gap wider than all of it leaves them further off,
-// as a zone cannot be less than nothing.
+// The room an "always" dock reserves: body plus margin on each side, less Hyprland's `gaps_out`
+// (it puts that gap before a reserved area anyway). A zone cannot be less than nothing.
 function reserveZone(margin, across, gapsOut) {
     const m = Math.max(0, Number(margin) || 0)
     const a = Math.max(0, Number(across) || 0)
@@ -555,9 +466,8 @@ function fit(count, icon, gap, room, pad) {
     return Math.max(MIN_ICON, Math.min(icon, Math.floor(free / n)))
 }
 
-// Where each icon starts along the body, and the body's length. `sep` is
-// the index of the first unpinned app (-1: none), which gets a separator's
-// room before it.
+// Where each icon starts along the body, and the body's length. `sep` is the index of the first
+// unpinned app (-1: none), which gets a separator's room before it.
 function layout(count, icon, gap, pad, sep, sepRoom) {
     const offsets = []
     let at = pad
@@ -570,26 +480,17 @@ function layout(count, icon, gap, pad, sep, sepRoom) {
 }
 
 // ---- the surface's length --------------------------------------------------------
-// A bottom dock in "fit" is a surface only as long as its content, anchored
-// to the bottom alone: the compositor centres it in the room the side zones
-// leave (Hyprland's arrangeLayerArray) and a bottom-only anchor still
-// reserves (a singular anchor counts as the edge). Every change of its
-// length costs a configure, a frame of the old buffer at the new place and
-// the compositor's own layer animation, so it changes in whole steps only,
-// never while it would only shrink a little, and never per frame.
+// A bottom dock in "fit" is only as long as its content and anchored to the bottom alone, so the
+// compositor centres it. Every length change costs a configure and a frame at the wrong place, so it
+// changes in whole steps only, never to shrink a little and never per frame.
 var SURFACE_STEP = 256
 // How long the content must have been still before the surface shrinks (ms).
 var SURFACE_SETTLE = 1200
 
-// The length the surface asks for: `need` (the body and the room for the
-// names at both ends) rounded up to a step, within `room` (the edge less
-// what the side zones take), with the same parity as `room` so the
-// compositor's centring lands on a whole pixel. `current` is the
-// length it has: kept while the content fits and would not save a whole
-// step. `shrink` false keeps it whenever the content fits (a drawn dock:
-// a resize shows a frame or two of the old buffer in the wrong place);
-// `spare` is added when it has to grow anyway, so the next app or two that
-// open on a drawn dock fit without another.
+// The length the surface asks for: `need` rounded up to a step, within `room`, with the parity of
+// `room` so centring lands on a whole pixel. `current` is kept while the content fits and would not
+// save a whole step; `shrink` false keeps it whenever it fits (a drawn dock); `spare` is added when it
+// has to grow, so the next app or two fit without another resize.
 function surfaceLength(need, current, room, step, shrink, spare) {
     const r = Math.max(0, Math.floor(Number(room) || 0))
     const s = Math.max(1, Math.round(Number(step) || SURFACE_STEP))
@@ -606,9 +507,8 @@ function surfaceLength(need, current, room, step, shrink, spare) {
     return c
 }
 
-// The body in global coordinates: the surface's body moved by where the
-// surface sits - its screen, and what the compositor laid it against (a bar
-// on the same edge, or one on the sides it spans).
+// The body in global coordinates: moved by where the surface sits (its screen, and a bar on the same
+// edge or on the sides it spans).
 function globalRect(rect, screen, offsets, thickness, edge) {
     if (!validRect(rect) || !screen) return null
     const o = offsets || {}
@@ -624,10 +524,8 @@ function globalRect(rect, screen, offsets, thickness, edge) {
 }
 
 // ---- drag ---------------------------------------------------------------------
-// What a drop does: `index` is the place among the stored pins (counted
-// without the dragged app; storedSlot). A pinned app moves, an unpinned one
-// with an entry is pinned there - unless the pins are full (`limit`) - and a
-// drop where it already is, or of an app without an entry, does nothing.
+// What a drop does: `index` is the place among the stored pins (without the dragged app; storedSlot).
+// A pinned app moves, an unpinned one with an entry is pinned there unless the pins are full (`limit`).
 function dropPlan(item, index, pinIds, limit) {
     const pins = Array.prototype.slice.call(pinIds || [])
     const pin = item ? (item.pin || item.entryId || "") : ""
@@ -642,9 +540,8 @@ function dropPlan(item, index, pinIds, limit) {
     return { action: "pin", id: pin, index: to }
 }
 
-// A pin's place among the defaults: @files, @terminal, @browser are the
-// session's default apps (Settings > Default apps; default-apps.py's
-// categories), @settings the shell's own Settings. "" for an id.
+// A pin's place among the defaults: @files, @terminal, @browser are the session's default apps
+// (default-apps.py's categories), @settings the shell's own Settings. "" for an id.
 function pinCategory(pin) {
     const text = String(pin || "")
     return text === "@files" ? "files" : text === "@terminal" ? "terminal" : text === "@browser" ? "browser" : ""
@@ -659,14 +556,10 @@ function defaultFor(pin, categories) {
     return entry && entry.current ? String(entry.current).replace(/\.desktop$/, "") : ""
 }
 
-// A default's pin that names no app the dock can draw: the session's list
-// not read yet, none set, or a hidden helper set (a NoDisplay entry). It keeps
-// its place with the category's glyph instead of leaving the dock; once the
-// list is `known`, it asks for an app ("choose": a click opens Settings >
-// Default apps), before that ("default") a click starts the default the way
-// its hotkey does. Either way it is `special`: no entry of its own, so its
-// menu offers no New window that would start nothing. `glyphs`: { files,
-// terminal, browser }.
+// A default's pin that names no app the dock can draw (list not read, none set, a hidden helper) keeps
+// its place with the category's glyph. Once the list is `known` a click opens Settings > Default apps
+// ("choose"), before that it starts the default like its hotkey ("default"). Always `special`.
+// `glyphs`: { files, terminal, browser }.
 var DEFAULT_NAMES = { files: "File manager", terminal: "Terminal", browser: "Web browser" }
 var DEFAULT_CHOICES = { files: "Choose a file manager", terminal: "Choose a terminal", browser: "Choose a web browser" }
 function defaultPlaceholder(pin, known, glyphs) {
@@ -677,21 +570,16 @@ function defaultPlaceholder(pin, known, glyphs) {
              glyph: String((glyphs || {})[category] || "") }
 }
 
-// When an app that was started shows: a window more than it had, or the
-// time is up. `since` is when it was started (ms), `before` its window count
-// then.
+// When a started app shows: a window more than it had, or the time is up. `since`: start time (ms),
+// `before`: its window count then.
 function launchSettled(count, before, since, now, limit) {
     return count > before || now - since >= limit
 }
 
-// The same for a start the dock watches (DockService.markLaunching):
-// `state` as it was at the click { since, before (its window count), active
-// (it was in front) }, `item` as it is now { count, active }. Done at a
-// window more than it had and at the limit - and sooner where no new window
-// may ever come: a single-instance app started again (Spotify, Discord,
-// Steam) only raises its window, which brings it to the front, and an app
-// that had windows already (New window, a middle click) is given a share of
-// the limit (RELAUNCH_SHARE) - its icon breathed for the whole ten seconds.
+// The same for a start the dock watches (DockService.markLaunching): `state` at the click { since,
+// before, active }, `item` now { count, active }. A single-instance app started again only raises its
+// window, and an app that had windows already gets RELAUNCH_SHARE of the limit, as neither may ever
+// bring a new window.
 var RELAUNCH_SHARE = 0.25
 function launchDeadline(state, limit) {
     const s = state || {}
@@ -715,9 +603,8 @@ function launchWait(states, now, limit) {
     return wait
 }
 
-// The pin slot under a point along the dock: before the first pin whose
-// middle lies past it. `pins` are the pins' [start, size] along the dock,
-// without the dragged one.
+// The pin slot under a point along the dock: before the first pin whose middle lies past it. `pins`
+// are the pins' [start, size] along the dock, without the dragged one.
 function slotAt(along, pins) {
     const list = Array.prototype.slice.call(pins || [])
     for (let index = 0; index < list.length; ++index)
@@ -725,10 +612,8 @@ function slotAt(along, pins) {
     return list.length
 }
 
-// The slot a drop lands in, counted over the pins the dock shows, as a place
-// in the stored list - which also holds pins the dock cannot draw (an app
-// that is gone): before the shown pin at that slot, or at the end. Both
-// without the dragged pin.
+// The slot a drop lands in, counted over the shown pins, as a place in the stored list (which also
+// holds pins the dock cannot draw). Both without the dragged pin.
 function storedSlot(slot, shownPins, storedPins, dragged) {
     const shown = Array.prototype.slice.call(shownPins || []).filter(pin => pin !== dragged)
     const others = Array.prototype.slice.call(storedPins || []).filter(pin => pin !== dragged)
@@ -738,25 +623,14 @@ function storedSlot(slot, shownPins, storedPins, dragged) {
     return at >= 0 ? at : others.length
 }
 
-// What letting go of a dragged app does: a drop among the pins (`dropSlot`
-// >= 0, the pointer still near the dock), an unpin for a pinned app pulled
-// `reach` slots and more away from the dock, else nothing. `away` is how far
-// the pointer left the dock across it; one not known (Infinity) does
-// nothing. A drag the system took away is cancelOutcome's.
-// Whether a press has become a drag: moved `along` the dock past the
-// threshold, or pulled `out` past the icon by it - straight up off a bottom
-// dock is how a pin is pulled off, and counted along alone that never began
-// a drag. Out counts only beyond the icon, so a click that wobbles on it
-// stays a click.
+// Whether a press has become a drag: moved `along` the dock or pulled `out` past the icon by the
+// threshold (straight up off a bottom dock is how a pin is pulled off). Out counts only beyond the
+// icon, so a wobbling click stays a click.
 function dragStarts(along, out, threshold) {
     return Math.abs(Number(along) || 0) >= threshold || Math.max(0, Number(out) || 0) >= threshold
 }
-// `room`: how far the pointer can go off the body and still be on the dock's
-// surface (its headroom above a bottom dock, 36 px at the defaults). A pull
-// that leaves the surface is a pointer leave, and Qt cancels the drag there -
-// so the unpin distance is never more than that room, or it could not be
-// reached (16.10., nested: a straight pull off a dock at the edge never
-// unpinned).
+// `room`: how far the pointer can go off the body and still be on the dock's surface. Leaving the
+// surface makes Qt cancel the drag, so the unpin distance is never more than that.
 function unpinDistance(slot, reach, room) {
     const far = Math.max(0, Number(slot) || 0) * Math.max(0, Number(reach) || 0)
     const near = Number(room)
@@ -766,20 +640,17 @@ function dragAway(item, away, slot, reach, room) {
     const out = Number(away)
     return !!item && item.pinned === true && isFinite(out) && out >= unpinDistance(slot, reach, room)
 }
+// What letting go of a dragged app does: a drop among the pins (`dropSlot` >= 0, the pointer still
+// near the dock), an unpin for a pinned app pulled `reach` slots or more away, else nothing. An unknown
+// `away` (Infinity) does nothing; a drag the system took away is cancelOutcome's.
 function dragOutcome(item, away, slot, dropSlot, reach, room) {
     if (!item || !isFinite(Number(away))) return "none"
     if (dragAway(item, away, slot, reach, room)) return "unpin"
     return dropSlot >= 0 && Math.max(0, Number(away) || 0) < slot ? "drop" : "none"
 }
-// A drag the system took away. A pull off the dock ends that way too: the
-// surface is all the input the dock has, and the pointer leaving it is a
-// leave, at which Qt cancels the press - the pin stayed when it was pulled
-// further than the surface reaches, the natural, decisive way to pull it
-// off. So a cancel unpins when the pull had reached the unpin distance (the
-// label said "Unpin"), or was still going away past half of it: a quick
-// pull can leave the surface between two moves without ever reporting the
-// last stretch. `away` is the last distance reported, `rising` whether it
-// was growing then. Anything else does nothing (one undo step either way).
+// A drag the system took away. A pull off the dock ends that way too (leaving the surface cancels
+// the press), so a cancel unpins when the pull had reached the unpin distance or was still going away
+// past half of it. `away` is the last distance, `rising` whether it was growing. Else nothing.
 function cancelOutcome(item, away, rising, slot, reach, room) {
     const out = Number(away)
     if (!item || item.pinned !== true || !isFinite(out)) return "none"
@@ -787,24 +658,17 @@ function cancelOutcome(item, away, rising, slot, reach, room) {
     return rising === true && out >= unpinDistance(slot, reach, room) / 2 ? "unpin" : "none"
 }
 
-// A drag whose app went meanwhile (its last window closed, its pin taken
-// away elsewhere, the dock gone): its icon - and with it the end of the drag -
-// is gone, which kept the dock shown for good with its whole surface taking
-// clicks meant for the windows below.
+// A drag whose app went meanwhile (last window closed, pin removed, dock gone): its icon and with it
+// the end of the drag are gone, so the drag must be ended here.
 function dragLost(key, items) {
     const k = String(key || "")
     return k.length > 0 && !Array.prototype.slice.call(items || []).some(item => item && item.key === k)
 }
 
 // ---- the names over the icons -------------------------------------------------------
-// The name as the pointer goes over the icons. `state`: { index, shown } now;
-// `index`: the icon entered or left, `entered` which. The next { index,
-// shown }, and what the two timers do: "show" (the delay starts, the name
-// shows when it ends), "hide" (a short grace starts, the name goes when it
-// ends), "stop" (both stop), "keep" (both as they are). Once a name is up the
-// next icon's shows at once: the pointer crosses the gap between two icons,
-// where no icon has it, within the grace. A leave of an icon the name has
-// already left (the next one's enter came first) changes nothing.
+// The name as the pointer goes over the icons. `state`: { index, shown }; `index`: the icon entered or
+// left. Returns the next state and what the timers do: "show" (delay), "hide" (short grace), "stop",
+// "keep". Once a name is up the next icon's shows at once; a stale leave changes nothing.
 function labelAfter(state, index, entered) {
     const s = state || {}
     const at = Math.round(Number(index))
@@ -817,11 +681,8 @@ function labelAfter(state, index, entered) {
     return shown ? { index: at, shown: true, timer: "stop" } : { index: at, shown: false, timer: "show" }
 }
 
-// The name once the row has `count` icons: an icon taken away under the
-// pointer while it was the last one (its app closed) is gone without a
-// leave - a delegate that goes says nothing as it goes - and its name stayed
-// up past the row's end, an empty bubble where no icon is. Taken down, both
-// timers stopped; any other row keeps the name where it is.
+// The name once the row has `count` icons: an icon removed under the pointer sends no leave, so a
+// name past the row's end is taken down and both timers stopped.
 function labelInRow(state, count) {
     const s = state || {}
     const index = s.index === undefined || s.index === null ? -1 : s.index

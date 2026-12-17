@@ -22,30 +22,25 @@ Singleton {
             "cursorTheme": "breeze_cursors",
             "cursorSize": 24,
             "accentFromWallpaper": false,
-            // The accent is the text's ink (white on dark, black on light)
-            // instead of a swatch: the Ink swatch.
+            // The accent is the text's ink (white on dark, black on light): the Ink swatch.
             "accentInk": false,
-            // The battery in the bar and the notch: its symbol with the
-            // number beside it, or the symbol alone (round 20).
+            // The battery in the notch: its symbol with the number beside it, or alone.
             "batteryNumber": true,
             "panelOpacity": 1,
-            // Whether the rest of the screen dims while a panel is open. One
-            // scrim for all of them (shell/components/ScrimLayer.qml), so this
-            // is one switch rather than one per surface.
+            // Whether the rest of the screen dims while a panel is open: one scrim for all
+            // of them (shell/components/ScrimLayer.qml).
             "panelScrim": true,
             "panelColor": "#000000", // style: the default the user can change, not a look
             "blurStrength": 0.5,
-            // The character of the motion (AnimationLogic.PRESETS: balanced
-            // is the session as tuned, snappy, bouncy, smooth), how a window
-            // comes and goes and how workspaces change - Hyprland's style
-            // names (AnimationLogic.WINDOW_STYLES, WORKSPACE_STYLES).
+            // The character of the motion (AnimationLogic.PRESETS) and how windows and
+            // workspaces come and go (Hyprland's style names: AnimationLogic.WINDOW_STYLES,
+            // WORKSPACE_STYLES).
             "animationPreset": "balanced",
             "windowAnimation": "gnomed",
             "workspaceAnimation": "slide",
             "windowRadius": 16,
             "shellRadius": 20,
-            // Rounds the screen's own corners, like a laptop bezel. The radius
-            // is the window rounding, so the display and the windows match.
+            // Rounds the screen's own corners like a laptop bezel, at the window radius.
             "screenCorners": true,
             "borderEnabled": false,
             "borderSize": 1,
@@ -53,49 +48,41 @@ Singleton {
             "gapsOut": 8,
             "locale": "en_GB",
             // "locale" follows the language above; "24" and "12" override it.
-            // The shell could only ever show 24 hours before this, whatever
-            // the locale said - the date followed it, the time did not.
             "clockFormat": "locale"
         },
         "desktop": {
             "clockIndicators": true,
-            // The pointer resting in a screen's bottom right corner opens the
-            // control center there, in one column (round 21; ScreenCorners).
+            // The pointer resting in a screen's bottom right corner opens the control
+            // center there (ScreenCorners).
             "hotCorner": true,
             "osd": true,
-            // The control center's and the dashboard's width (their height
-            // follows their content); 0 would be the panel's designed size.
+            // The control center's and the dashboard's width (their height follows their
+            // content).
             "quickWidth": 590,
             "dashboardWidth": 890,
-            // Settings' own size as the window was last closed (Hyprland sizes
-            // it); 0 is the designed size (Metrics.settingsWidth/Height).
+            // Settings' own size as the window was last closed (Hyprland sizes it).
             "settingsWidth": 1349,
             "settingsHeight": 970
         },
-        // The notch (shell/notch): its exclusive zone, where panels open,
-        // where it stands and its band.
+        // The notch (shell/notch): its exclusive zone, where panels open, where it stands
+        // and its band.
         "notch": {
             // Windows keep out of the notch's band (an exclusive zone).
             "reserve": true,
-            // Where a panel opens: below the notch, or out of it - glued to
-            // the top edge with the notch's ears, the notch gone while it is
-            // open (ShellPanel `fromNotch`).
+            // Where a panel opens: below the notch, or out of it with the notch gone while
+            // it is open (ShellPanel `fromNotch`).
             "panelOrigin": "notch",
-            // Where the notch stands on each monitor, dragged there with
-            // SUPER+ALT held: a JSON object as text, "" for the top centre
-            // everywhere (NotchLogic.parsePlaces; round 25).
+            // Where the notch stands on each monitor, dragged there with SUPER+ALT held: a
+            // JSON object as text, "" for the top centre everywhere (NotchLogic.parsePlaces).
             "places": "",
-            // The monitors whose notch is grown into a band across the top
-            // (SUPER+R, round 26): a JSON object as text, "" for none
-            // (NotchLogic.parseBars).
+            // The monitors whose notch is grown into a band across the top (SUPER+R): a
+            // JSON object as text, "" for none (NotchLogic.parseBars).
             "bars": ""
         },
         "wallpaper": {
             "path": "",
-            // Empty: "Desktop" in the pictures directory of user-dirs.dirs
-            // (~/Bilder/Desktop on a German system). Chosen in the picker or
-            // in Settings > Wallpaper; the last few are kept in recentFolders,
-            // a comma string like colorPicker.history.
+            // Empty: "Desktop" in the pictures directory of user-dirs.dirs. The last few
+            // folders are kept in recentFolders, a comma string like colorPicker.history.
             "folder": "",
             "recentFolders": "",
             "slideshow": false,
@@ -108,33 +95,24 @@ Singleton {
         "emoji": {
             "tone": 0
         },
-        // X11 applications and how they are scaled: whether they draw in real
-        // pixels, and at what scale X11 is then told it runs - 0 follows the
-        // largest screen, anything else is the scale itself (1.25 to 2).
-        // A remote desktop at the screen's 1.5 can still be a little small,
-        // and X11 has one DPI, so the number is the user's (see Settings >
-        // Displays).
+        // Whether X11 applications draw in real pixels.
         "display": {
             "xwaylandSharp": false
         },
         "launcher": {
             "fileSearch": true,
             "searchEngine": "duckduckgo",
-            // What a typed search lists besides apps and commands
-            // (LauncherService): open windows to switch to, recently used
-            // files (recently-used.xbel, read when a query asks and let go
-            // when the launcher closes) and conversions through qalc.
+            // What a typed search lists besides apps and commands (LauncherService): open
+            // windows, recently used files and conversions through qalc.
             "windows": true,
             "recentFiles": true,
             "conversions": true,
-            // Currency conversions use the rates qalc has; on, it fetches the
-            // day's (the European Central Bank's, over the network) once a
-            // day before one. Off by default: nothing goes out on its own.
+            // Currency conversions use qalc's rates; on, it fetches the day's (ECB, over the
+            // network) once a day before one. Off by default: nothing goes out on its own.
             "exchangeRates": false
         },
-        // The dock (shell/dock/Dock.qml), off until it is switched on (a
-        // first start does: LayoutLogic.FIRST_START_SETTINGS). Its pins are
-        // layout.json's `dock`, not here.
+        // The dock (shell/dock/Dock.qml), off until switched on (a first start does:
+        // LayoutLogic.FIRST_START_SETTINGS). Its pins are layout.json's `dock`.
         "dock": {
             "enabled": false,
             "visibility": "intellihide"
@@ -142,20 +120,17 @@ Singleton {
         "lock": {
             // Fingerprint unlock: auto (not while the lid is closed) | on | off.
             "fingerprint": "auto",
-            // Security key unlock (pam_u2f, once scripts/security-key.py set it
-            // up): auto (asked first while one is plugged in) | off.
+            // Security key unlock (pam_u2f, set up by scripts/security-key.py): auto
+            // (asked first while one is plugged in) | off.
             "securityKey": "auto"
         },
         "terminal": {
-            // A new Alacritty window comes from one running Alacritty
-            // (`alacritty msg create-window` into an `alacritty --daemon`)
-            // rather than from a process of its own each time - faster, one
-            // process. scripts/launch-alacritty.sh reads it with jq.
+            // A new Alacritty window comes from one running `alacritty --daemon` rather
+            // than a process of its own. scripts/launch-alacritty.sh reads it with jq.
             "alacrittyDaemon": true
         },
-        // The colours picked off the screen, newest first. A comma-string,
-        // because `sanitizedNode` turns a stored array into {"0": ...} on the
-        // next write of any setting.
+        // The colours picked off the screen, newest first. A comma string, because
+        // `sanitizedNode` turns a stored array into {"0": ...} on the next write.
         "colorPicker": {
             "history": ""
         },
@@ -170,9 +145,8 @@ Singleton {
             "unit": "celsius"
         },
         "input": {
-            // "" is the system's (InputService.systemKeyboard): a fixed
-            // "de" left a fresh US system with a lock screen its password
-            // could not be typed into (round 24). A stored one stays.
+            // "" is the system's (InputService.systemKeyboard), so a fresh system's lock
+            // screen takes its password. A stored one stays.
             "kbLayout": "",
             "kbVariant": "",
             "repeatRate": 25,
@@ -183,18 +157,15 @@ Singleton {
             "touchpadScrollFactor": 1.0,
             "tapToClick": true,
             "disableWhileTyping": true,
-            // Every key to a Citrix session in full screen while it has the
-            // focus, back when it leaves full screen or another window comes
-            // to the front (Settings > Shortcuts > Keyboard passthrough;
-            // HyprlandService). Off: Super+Esc hands them over by hand.
+            // Every key to a Citrix session in full screen while it has the focus, back when
+            // it leaves full screen or loses the focus (HyprlandService). Off: Super+Esc.
             "passthroughCitrix": false
         },
         "power": {
             "lockBeforeSleep": true,
             "lowBatteryWarning": true,
             "lowBatteryLevel": 20,
-            // How a quick Stay awake ends (IdleService): the last way chosen
-            // from a list, "1h", "unplug" or "manual".
+            // How a quick Stay awake ends (IdleService): "1h", "unplug" or "manual".
             "stayAwakeLimit": "1h",
             // Per power source (services/power/PowerSourceLogic.js).
             "battery": {
@@ -238,11 +209,8 @@ Singleton {
     readonly property string animationPreset: value("appearance.animationPreset")
     readonly property string windowAnimation: value("appearance.windowAnimation")
     readonly property string workspaceAnimation: value("appearance.workspaceAnimation")
-    // Named here rather than read through `value()` at the point of use,
-    // because `AppearanceService` pushes Hyprland's options on the *signals*
-    // of these properties: a setting with no property of its own changes
-    // nothing until the next shell start, which is exactly how this one
-    // reached the compositor only at startup and looked like it did nothing.
+    // Named here rather than read through `value()`, because `AppearanceService` pushes
+    // Hyprland's options on these properties' change signals.
     readonly property bool xwaylandSharp: value("display.xwaylandSharp") === true
     readonly property string cursorTheme: value("appearance.cursorTheme")
     readonly property int cursorSize: value("appearance.cursorSize")
@@ -255,10 +223,8 @@ Singleton {
     readonly property int gapsOut: Math.max(0, Math.min(60, value("appearance.gapsOut")))
     readonly property string localeName: value("appearance.locale")
     readonly property var locale: Qt.locale(localeName === "system" ? Qt.locale().name : localeName)
-    // Whether a time is shown as "6:52 PM" or "18:52". "locale" asks the
-    // language itself: a 12-hour format carries "A"/"AP" for the meridiem, and
-    // no 24-hour one does. Everything that draws a time reads this and passes
-    // it to `TimeFormat`.
+    // Whether a time is shown as "6:52 PM" or "18:52". "locale" asks the language: a 12-hour
+    // format carries "A"/"AP". Everything that draws a time passes this to `TimeFormat`.
     readonly property bool twelveHourClock: {
         const mode = value("appearance.clockFormat")
         if (mode === "12") return true
@@ -292,9 +258,8 @@ Singleton {
         return path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path
     }
 
-    // An index loop rather than for…of, like put() below: value() runs in
-    // every binding that reads a setting and once per leaf in sanitized(),
-    // and the iterator protocol was about half of what a call cost.
+    // An index loop rather than for…of, like put() below: value() runs in every binding
+    // that reads a setting, and the iterator protocol was half a call's cost.
     function lookup(source, path) {
         const parts = path.split(".")
         let node = source
@@ -317,8 +282,7 @@ Singleton {
     // A setting was written, per key, after the write, for `setAll` too.
     signal settingChanged(string path, var value)
 
-    // The value a setting starts at: the factory state of a setting is its
-    // default.
+    // The value a setting starts at.
     function defaultOf(path) {
         return lookup(defaults, path)
     }
@@ -341,12 +305,9 @@ Singleton {
         return true
     }
 
-    // A value that is set already is no change: no new `data` (which would
-    // run every value() binding in the shell again), no write and no
-    // settingChanged. Undo hands all its keys back at once, and most of
-    // them are what is set. Before the file
-    // is in it still counts as a change: an early value is laid over the file
-    // once it is read, and the file may hold another.
+    // A value already set is no change: no new `data` (which reruns every value() binding),
+    // no write, no settingChanged. Before the file is in it still counts: an early value is
+    // laid over the file once read, and the file may hold another.
     function unchanged(path, newValue) {
         return loaded && value(path) === newValue
     }
@@ -358,17 +319,16 @@ Singleton {
         node[parts[parts.length - 1]] = newValue
     }
 
-    // Changes asked for before settings.json has been read - an IPC call or
-    // a key at login - are live at once and kept here,
-    // then put on top of the file once it is in. Written straight away they
-    // were the defaults plus that one change, over the user's whole file.
+    // Changes asked for before settings.json has been read (IPC, a key at login) are live at
+    // once and kept here, then put on top of the file once it is in - not written as the
+    // defaults plus one change over the whole file.
     property var earlyValues: ({})
     function keepEarly(path, newValue) {
         const next = Object.assign({}, earlyValues)
         next[path] = newValue
         earlyValues = next
     }
-    // From the load, so the write goes through the timer (pitfall 3).
+    // From the load, so the write goes through the timer.
     function applyEarly() {
         const paths = Object.keys(earlyValues)
         if (!paths.length) return
@@ -380,14 +340,10 @@ Singleton {
         scheduleWrite(next)
     }
 
-    // One write per turn of the event loop, and never from inside the load
-    // that is finishing. Two `set` calls in the same turn used to each replace
-    // the file, and the first write was dropped in flight; and a `set` from a
-    // handler of `loaded` dropped the very read that was being finished -
-    // Quickshell logs both as "got operation finished from dropped operation"
-    // and the smoke test fails on it. The text is taken when the write is
-    // asked for, not when it runs, so a reload that lands in between cannot
-    // put older settings back on disk.
+    // One write per turn of the event loop, never from inside the load that is finishing:
+    // two writes in a turn or a write during a read get dropped ("got operation finished from
+    // dropped operation", which fails the smoke test). The text is taken when the write is
+    // asked for, so a reload in between cannot put older settings back on disk.
     property string pendingText: ""
     function scheduleWrite(next) {
         if (readOnly) return
@@ -395,21 +351,14 @@ Singleton {
         writeTimer.restart()
     }
 
-    // settings.json is there but could not be read: a mode the user cannot
-    // read, a file root owns after a `sudo nano`, a directory in its place.
-    // That used to count as a first start - the shell came up with the
-    // defaults, wrote them over the next change, or failed at that without a
-    // word, and every change was gone at the next start. The defaults are
-    // still all there is to run on, but nothing is written over a file that
-    // was not read, and the log says why once. A read that works later (the
-    // mode put right, the watch reading it) ends it.
+    // settings.json is there but could not be read (wrong mode, owned by root, a directory):
+    // the defaults run, but nothing is written over the unread file, and the log says why
+    // once. A read that works later ends it.
     property bool readOnly: false
     property string readOnlyReason: ""
-    // The file did not parse at the first read, so what is set is the
-    // defaults, not the user's (until a read of the file that parses).
+    // The file did not parse at the first read, so what is set is the defaults.
     property bool defaultsOnly: false
-    // What is set is the user's: LayoutService decides a first start only
-    // then.
+    // What is set is the user's: LayoutService decides a first start only then.
     readonly property bool trusted: loaded && !readOnly && !defaultsOnly
     function refuseWrites(reason) {
         if (!readOnly)
@@ -421,8 +370,8 @@ Singleton {
         writeTimer.stop()
         pendingText = ""
     }
-    // A write that fails (a file the user can read but not replace) says so
-    // once per start; the change is live until the shell restarts.
+    // A failed write (readable but not replaceable) says so once per start; the change is
+    // live until the shell restarts.
     property bool saveFailedWarned: false
     function noteSaveFailed(reason) {
         if (saveFailedWarned) return
@@ -430,14 +379,12 @@ Singleton {
         console.warn("buchhwin-shell: settings.json could not be written (" + reason
                      + "): changes are lost when the shell restarts")
     }
-    // The file as last read or written, keys this version would drop
-    // included; "" while there is none (LayoutService's first start). Kept here rather
-    // than asked of the FileView, whose text() stays empty for a file that
-    // did not exist when it was first read.
+    // The file as last read or written, unknown keys included; "" while there is none
+    // (LayoutService's first start). Kept here: the FileView's text() stays empty for a file
+    // that did not exist at its first read.
     property string fileText: ""
-    // The writes of ours the watch has not read back yet, the last few: a read
-    // of an older one (A, then B written, the watch still reading A) put A
-    // back over B, and a change made then built on A - B's key was lost.
+    // The last few writes of ours the watch has not read back yet: a read of an older one
+    // must not put it back over a newer one.
     property var ownWrites: []
     Timer {
         id: writeTimer
@@ -458,10 +405,8 @@ Singleton {
         onExited: if (root.pendingText.length) writeTimer.restart()
     }
 
-    // Several keys in one write - they used to be one write each, which is
-    // the race above; now it is one `settingChanged` per key and one write.
-    // Migrations that run together use this. True when any key was taken,
-    // even if every one of them was set already (see unchanged).
+    // Several keys in one write, one `settingChanged` per key. True when any key was taken,
+    // even if every one was set already (see unchanged).
     function setAll(values) {
         const written = []
         let taken = false
@@ -487,13 +432,10 @@ Singleton {
         return true
     }
 
-    // The document a write starts from. The first write after a load
-    // rebuilds it from the defaults (sanitized: what the file held that this
-    // version does not know goes); every later one copies only the groups on
-    // the way to the keys it changes and shares the rest (round 22): the full
-    // rebuild ran value() on all ~240 settings for each toggle. `data` is
-    // never changed in place either way - a binding holding a group of the
-    // old document keeps it as it was.
+    // The document a write starts from. The first write after a load rebuilds it from the
+    // defaults (unknown keys go); later ones copy only the groups on the way to the changed
+    // keys and share the rest. `data` is never changed in place: a binding holding an old
+    // group keeps it as it was.
     property bool dataSanitized: false
     function nextDocument(paths) {
         if (!dataSanitized) {
@@ -541,16 +483,11 @@ Singleton {
     function load() {
         const text = settingsFile.text()
         if (loaded && !text.trim().length) return
-        // A read that works ends a refusal (refuseWrites), also when the text
-        // is the one held already: the mode put right, the file unchanged.
+        // A read that works ends a refusal (refuseWrites), also when the text is unchanged.
         readOnly = false
         readOnlyReason = ""
-        // The watch reads back every write of our own. That text is what
-        // `data` already holds (the write timer keeps it as fileText, and
-        // migrateSettings passes a written document through unchanged), and a fresh
-        // `data` would re-run every value() binding in the shell for nothing.
-        // Nothing is pending from before the load either: earlyValues only
-        // fill while `loaded` is still false.
+        // The watch reads back every write of our own; that text is what `data` already
+        // holds, and a fresh `data` would rerun every value() binding for nothing.
         if (loaded && text === fileText) { ownWrites = []; return }
         if (loaded && ownWrites.indexOf(text) >= 0) return
         fileText = text
@@ -564,10 +501,8 @@ Singleton {
                 console.warn("buchhwin-shell: settings file unreadable, keeping current settings:", error)
                 return
             }
-            // A file that never parsed (a typo from a hand edit) is the
-            // user's settings all the same: copied aside first, so the next
-            // change - which writes the defaults plus that change - does not
-            // overwrite the only copy.
+            // A file that never parsed (a hand-edit typo) is still the user's: copied aside
+            // first, so the next change does not overwrite the only copy.
             console.warn("buchhwin-shell: settings unreadable, using defaults (kept as settings.json.bad):", error)
             unreadableBackup.running = true
             data = defaults
@@ -578,14 +513,10 @@ Singleton {
         loaded = true
     }
 
-    // settings.json is the user's alone (0600), like the clipboard's
-    // database: it holds where they live (the weather place and its
-    // coordinates), and a home that is not 0700 - an older default, a shared
-    // or an NFS home - shows every file in it. The atomic write keeps a file's
-    // mode through the replace, so this is once at the first read and once
-    // after the first write of a start (a file this start created, or a write
-    // that crossed the read's chmod). Not from the lock process, which only
-    // reads the file and runs no command.
+    // settings.json is the user's alone (0600): it holds the weather place's coordinates,
+    // and a home that is not 0700 shows every file. The atomic write keeps the mode, so this
+    // runs once at the first read and once after the first write of a start. Not from the
+    // lock process, which only reads.
     property bool privateRead: false
     property bool privateWritten: false
     function keepPrivate(written) {
@@ -595,13 +526,8 @@ Singleton {
         Quickshell.execDetached(["chmod", "600", "--", settingsFile.path])
     }
 
-    // The shell's three directories are the user's alone too, once a start.
-    // Only some files in them are made private one by one (this one,
-    // layout.json, the clipboard's database, the weather's cache); the rest -
-    // launcher.json with what was started when, the covers of what was
-    // played - was there for every account to read in a home that is not 0700. `install -d` makes a
-    // missing one at 0700 and sets an existing one to it. Nobody else needs
-    // them: the lock runs as the user. Not from the lock process, as above.
+    // The shell's three directories are the user's alone too, once a start (`install -d`
+    // makes a missing one at 0700 and sets an existing one). Not from the lock process.
     Component.onCompleted: {
         if (LockLogic.lockProcess(Quickshell)) return
         Quickshell.execDetached(["install", "-d", "-m", "700", "--", Paths.configDir, Paths.stateDir, Paths.cacheDir])
@@ -614,8 +540,8 @@ Singleton {
         watchChanges: true
         printErrors: false
         onLoaded: { root.load(); root.keepPrivate(false) }
-        // Only a file that is not there is a first start; any other failure
-        // is a file that is there and must not be replaced (refuseWrites).
+        // Only a missing file is a first start; any other failure is a file that must not be
+        // replaced (refuseWrites).
         onLoadFailed: error => {
             if (error !== FileViewError.FileNotFound) root.refuseWrites(FileViewError.toString(error))
             root.applyEarly()

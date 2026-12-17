@@ -5,8 +5,8 @@ import QtQuick
 import "brightness/BacklightLogic.js" as Backlight
 import "model/WatcherLogic.js" as Watcher
 
-// Backlight brightness: read from sysfs, written through brightnessctl with a
-// short debounce. Hardware key changes arrive as udev events.
+// Backlight brightness: read from sysfs, written through brightnessctl with a short debounce.
+// Hardware key changes arrive as udev events.
 Singleton {
     id: root
     property string device: ""
@@ -17,8 +17,8 @@ Singleton {
     property real quietUntil: 0
     readonly property bool available: device.length > 0 && maximum > 0
     readonly property real value: available ? current / maximum : 0
-    // A nested session's shell sees the host's backlight and never writes
-    // it: `brightness preview` (shell.qml) shows the OSD there instead.
+    // A nested session's shell sees the host's backlight and never writes it: `brightness
+    // preview` shows the OSD there instead.
     readonly property bool writable: Quickshell.env("BUCHHWIN_NESTED") !== "1"
 
     function refresh() {
@@ -34,8 +34,8 @@ Singleton {
         debounce.restart()
     }
 
-    // Exact raw value, written at once (the idle dim stage restores the
-    // previous brightness unchanged). `quiet` hides the OSD.
+    // Exact raw value, written at once (the idle dim stage restores the previous brightness
+    // unchanged). `quiet` hides the OSD.
     function setRaw(raw, quiet) {
         if (!available || !writable) return
         const target = Math.max(1, Math.min(maximum, Math.round(raw)))
@@ -46,18 +46,11 @@ Singleton {
         Quickshell.execDetached(["brightnessctl", "-q", "-d", device, "set", String(target)])
     }
 
-    // The brightness keys (`brightness up|down`, a global shortcut from
-    // hypr/hyprland.lua): the brightnessctl call the bind used to run itself,
-    // then the re-read its `ipc call brightness refresh` tail asked for (the
-    // udev monitor below sees the change too - amdgpu does send a change
-    // uevent for every write, checked 15.10. - but only after its debounce,
-    // and it is what keeps a change made outside the shell in view, so it
-    // stays even where the keys re-read). A held key repeats about 25 times a
-    // second, and every repeat started sh, brightnessctl and the Quickshell
-    // IPC client; now it is brightnessctl alone. Presses that come while one
-    // runs are added up and sent as one step when it is done (two presses up
-    // are `set 10%+`, up and down cancel), so none is lost and the direction
-    // is theirs.
+    // The brightness keys (`brightness up|down`, a global shortcut from hypr/hyprland.lua):
+    // brightnessctl alone per press, then a re-read (the udev monitor sees it too, but only
+    // after its debounce). A held key repeats ~25 times a second: presses that come while one
+    // runs are added up and sent as one step when it is done (up and down cancel), so none is
+    // lost.
     property int queuedSteps: 0
     function step(direction) {
         const steps = direction > 0 ? 1 : -1
@@ -69,8 +62,7 @@ Singleton {
         if (queuedSteps === 0) return
         const steps = queuedSteps
         queuedSteps = 0
-        // The device the slider and the OSD read (round 22): without -d the
-        // keys changed whichever one brightnessctl picks itself.
+        // The device the slider and the OSD read: without -d brightnessctl picks its own.
         stepProc.command = ["brightnessctl", "-q"].concat(device.length ? ["-d", device] : [])
             .concat(["-e4", "-n2", "set", Math.abs(steps) * 5 + "%" + (steps > 0 ? "+" : "-")])
         stepProc.running = true
@@ -118,16 +110,10 @@ Singleton {
         }
     }
 
-    // Restarted after a pause if it ever exits, like NetworkService's
-    // monitor: without it the slider and the OSD stop following the keys.
-    // The pause grows and it gives up after the fifth end in a row (round 22,
-    // Watcher.restartDelay; a minute's run counts anew): a broken
-    // udevadm started a process every 5 s for the whole session.
-    //
-    // Only while the laptop panel is on (round 22): at the desk with the
-    // panel off it reported nothing all session (backlight events come from
-    // the panel's driver). Back with the panel, and a read with it, for a
-    // level changed meanwhile.
+    // Restarted after a growing pause if it ever exits, giving up after the fifth end in a row
+    // (Watcher.restartDelay; a minute's run counts anew): without it the slider and the OSD
+    // stop following the keys. Only while the laptop panel is on (backlight events come from
+    // its driver); back with the panel, and a read with it.
     readonly property bool panelOn: {
         const name = DisplayService.internalName
         return name.length > 0 && DisplayService.monitors.some(item => item.name === name && !item.disabled)

@@ -1,14 +1,9 @@
 .pragma library
 
-// The open notch's checklist (shell/notch/NotchPageNotes.qml, round 26): a
-// few things to do, each ticked off or taken away, kept in one small JSON
-// file in the state directory (checklist.json, the user's alone, 0600).
-// Pure functions, unit tested in ChecklistTest.qml.
-//
-// As many as the page has rows for, never more: the page does not scroll,
-// so a sixth item would have nowhere to stand. The file is a list of
-// { text, done }; anything else in it - a broken file, a string where a list
-// belongs, an item without text - is read as nothing, never as an error.
+// The open notch's checklist (shell/notch/NotchPageNotes.qml): a few things to do, kept in
+// checklist.json in the state directory (0600). Pure functions, unit tested in ChecklistTest.qml.
+// As many as the page has rows for: it does not scroll. The file is a list of { text, done }; anything
+// else in it is read as nothing, never as an error.
 
 var MAX_ITEMS = 5
 // An item is a line, not a note: what is past this is cut.

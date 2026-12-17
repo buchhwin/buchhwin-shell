@@ -2,10 +2,8 @@
 .import "../hypr/HiddenWindows.js" as Hidden
 .import "../switcher/SwitcherLogic.js" as Switcher
 
-// Open windows in the launcher's plain search ("Switch to window"): the
-// overview filters its windows by what is typed, and until now the launcher
-// found apps only, so a window was a Super+W and a search away. Unit tested
-// (tests/qml/LauncherSourcesTest.qml).
+// Open windows in the launcher's plain search ("Switch to window"), as the overview filters its
+// windows by what is typed. Unit tested (tests/qml/LauncherSourcesTest.qml).
 
 // How many window rows a query brings, after the best app: a launcher is
 // for finding one thing, and the overview is there for all of them.

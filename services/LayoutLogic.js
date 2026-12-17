@@ -13,16 +13,11 @@ function sizeScale(size) {
     return SIZE_SCALE[size] || 1
 }
 var ZONES = ["left", "center", "right"]
-// Pill item looks: full, icon (compact) and expanded (only some widgets
-// draw more, e.g. media with artist and controls; others treat it as full).
+// Pill item looks: full, icon (compact) and expanded (only some widgets draw more; others
+// treat it as full).
 var DISPLAYS = ["full", "icon", "expanded"]
-// A grid cell is at most this many columns and rows. The bounds are here and
-// not at the surface so a layout file can never ask for a tile taller than the
-// screen it is drawn on.
-//
-// Every surface stops at six rows: the dock, the notch, the control center,
-// the dashboard and the lock screen. (The arranged launcher's grid had eight
-// until round 26 and passed its own ceiling down; it is gone.)
+// A grid cell is at most this many columns and rows, bounded here so a layout file can never
+// ask for a tile taller than the screen it is drawn on.
 var GRID_MAX_W = 4
 var GRID_MAX_H = 6
 
@@ -50,9 +45,8 @@ function sanitizeOptions(options) {
     return result
 }
 
-// A workspace item takes its mode and style from the settings only (round 20):
-// the per-item copies a preset carried overrode the Settings rows
-// without a word. Dropped as they are read, so old layouts heal too.
+// A workspace item takes its mode and style from the settings only: stored per-item copies
+// are dropped as they are read.
 var SETTING_OWNED_OPTIONS = { workspace: ["mode", "style"] }
 
 function itemOptions(type, options) {
@@ -61,23 +55,20 @@ function itemOptions(type, options) {
     return result
 }
 
-// Widget types the shell no longer has (round 20: the command widgets). A
-// placed one drew nothing and stayed in layout.json for good; it is dropped
-// as the layout is read - from the dock and the notch (and from the desktop
-// and the bar, while there were such).
+// Widget types the shell no longer has: a placed one drew nothing, so it is dropped as the
+// layout is read.
 var REMOVED_TYPES = ["command1", "command2", "command3"]
 function knownType(item) {
     return REMOVED_TYPES.indexOf(String(item && item.type)) < 0
 }
 
 
-// The layout file: the control center's tiles, the dashboard's cards, the
-// notch's strip, the dock and the lock screen, each a stored list read as it
-// is. A file without one of them gets the default, so no migration is needed.
-// The defaults are the shell's one shipped setup.
+// The layout file: the control center's tiles, the dashboard's cards, the notch's strip, the
+// dock and the lock screen, each a stored list. A file without one gets the default, so no
+// migration is needed.
 
-// What a first start sets beside the defaults (LayoutService.firstStart):
-// the shipped setup's settings that differ from SettingsService's defaults.
+// What a first start sets beside the defaults (LayoutService.firstStart): the shipped
+// setup's settings that differ from SettingsService's defaults.
 var FIRST_START_SETTINGS = {
     "appearance.accent": "#5095e2", // style: the shipped setup's accent, the user's to change
     "dock.enabled": true,
@@ -85,11 +76,9 @@ var FIRST_START_SETTINGS = {
 }
 
 // ---- keeping what did not change ----------------------------------------------
-// The config is never changed in place: every change is a new object, handed
-// to LayoutService.config. A QML property given the very object it holds does
-// not notify, so a part that came out the same as before is handed back as
-// the object it was - and the notch and the dock are not re-read on every
-// screen for a pin moved.
+// The config is never changed in place: every change is a new object. A QML property given
+// the object it holds does not notify, so a part that came out the same is handed back as
+// the object it was, and the notch and dock are not re-read on every screen for a pin moved.
 
 // `after`, or `before` when the two say the same.
 function keep(before, after) {
@@ -97,9 +86,8 @@ function keep(before, after) {
     return JSON.stringify(before) === JSON.stringify(after) ? before : after
 }
 
-// A file written while there were profiles keeps its tiles and cards in the
-// one in use: they come to the top level, the rest of the profiles is left
-// out. Can go once both machines have written their layout once.
+// A file written while there were profiles keeps the tiles and cards of the one in use, at
+// the top level. Can go once both machines have written their layout once.
 function hasProfiles(config) {
     return !!config && typeof config === "object" && !!config.profiles && typeof config.profiles === "object"
 }
@@ -112,11 +100,9 @@ function foldProfiles(config) {
 
 // Rebuild a layout from whitelisted primitive fields only.
 //
-// `previous`, when given, is the config `config` was made from: a result of
-// this function, never changed in place since. A part of `config` that is
-// still one of previous's own objects is taken over as it is rather than
-// checked again, and every part that comes out the same as before is the
-// previous object (see keep).
+// `previous`, when given, is the config `config` was made from (a result of this function,
+// never changed in place): a part still one of previous's own objects is taken over
+// unchecked, and every part that comes out the same is the previous object (see keep).
 function sanitize(config, previous) {
     const before = previous && typeof previous === "object" ? previous : {}
     const result = { configVersion: 5, quick: defaultQuick(), dashboard: defaultDashboard(),
@@ -135,9 +121,8 @@ function sanitize(config, previous) {
 }
 
 // ---- the dock in use ------------------------------------------------------------
-// The one change left: the dock replaced (a pin), everything else shared with
-// the config it starts from (a sanitize result), which sanitize then takes
-// over unchecked.
+// The one change left: the dock replaced (a pin), everything else shared with the config it
+// starts from, which sanitize then takes over unchecked.
 function withDock(config, dock) {
     return sanitize(Object.assign({}, config, { dock: dock }), config)
 }
@@ -150,30 +135,24 @@ function uniqueId(prefix, taken) {
 }
 
 // ---- pills in zones ------------------------------------------------------------
-// The shape the pill bar had and the dock has: { left: [pill], center: [pill],
-// right: [pill] }, pill: { id, items: [{ type, display, size, w, h, options }] }.
-// The bar itself went in round 26 (the notch is the one top surface), and
-// with the layout editor the operations that arranged the pills.
+// The shape the dock and the notch's strip use: { left: [pill], center: [pill], right: [pill] },
+// pill: { id, items: [{ type, display, size, w, h, options }] }.
 
 function sanitizeBarItem(item) {
     return {
         type: String(item.type),
         display: oneOf(item.display, DISPLAYS, "full"),
-        // Each item carries its own size, so one tile can be bigger than its
-        // neighbours instead of the whole bar having to grow.
+        // Each item carries its own size, so one tile can be bigger than its neighbours.
         size: oneOf(item.size, SIZES, "small"),
-        // How much of a grid it takes, in columns and rows: the control
-        // center's, the dashboard's and the lock screen's. A surface laid out
-        // along one line, like the dock or the notch's strip, ignores both.
+        // How much of a grid it takes (control center, dashboard, lock screen); a surface
+        // laid out along one line ignores both.
         w: clamp(Math.round(num(item.w, 1)), 1, GRID_MAX_W),
         h: clamp(Math.round(num(item.h, 1)), 1, GRID_MAX_H),
         options: itemOptions(String(item.type), item.options)
     }
 }
 
-// The zone -> pill -> item model, for any surface that uses it. The bar is the
-// first; the notch, the quick panel and the dashboard are meant to follow, and
-// keeping the shape in one function is what makes that possible.
+// The zone -> pill -> item model, for any surface that uses it.
 function sanitizeZones(config, zoneNames) {
     const zones = Array.isArray(zoneNames) && zoneNames.length ? zoneNames : ZONES
     const result = {}
@@ -195,18 +174,10 @@ function sanitizeZones(config, zoneNames) {
 }
 
 // ---- the notch --------------------------------------------------------
-// The strip that is always on screen, on the same zone -> pill -> item shape
-// as the dock: one zone, `collapsed`. What it shows is fixed: the notch
-// editor, its presets and the arranged open notch (the zone `expanded`, a
-// grid the user filled) are gone, and the open notch is one look
-// (shell/notch/NotchSimple.qml). A stored `expanded` is left out as the
-// layout is read.
-//
-// It cannot live in settings.json, where the rest of the notch's options
-// are: SettingsService rebuilds every stored object with Object.keys, which
-// turns an array into { "0": ..., "1": ... } on the first write of any
-// setting. The two existing list-shaped settings are comma-strings for that
-// reason, and a comma-string cannot carry a display.
+// The strip that is always on screen, one zone, `collapsed`. What the open notch shows is
+// fixed (shell/notch/NotchSimple.qml), so a stored `expanded` is left out as it is read.
+// It cannot live in settings.json: SettingsService turns an array into { "0": ... } on the
+// first write, and a comma string cannot carry a display.
 const NOTCH_ZONES = ["collapsed"]
 const NOTCH_COLLAPSED_DEFAULT = ["clock"]
 
@@ -215,8 +186,8 @@ function notchList(types) {
     return types.map((type, index) => {
         const id = uniqueId("notch-" + type + "-" + (index + 1), used)
         used.push(id)
-        // The same key order sanitizeBarItem produces, so a default notch and
-        // a sanitized one are the same text in the layout file.
+        // The same key order sanitizeBarItem produces, so a default notch and a sanitized
+        // one are the same text in the layout file.
         return {
             id: id,
             items: [{ type: type, display: "full", size: "small", w: 1, h: 1, options: {} }]
@@ -231,10 +202,8 @@ function defaultNotch() {
 function sanitizeNotch(notch) {
     if (!notch || typeof notch !== "object") return defaultNotch()
     const zones = sanitizeZones(notch, NOTCH_ZONES)
-    // One item per pill here too: the notch shows a row of things, not a row
-    // of groups of things. A block the strip does not draw (NotchLogic.
-    // stripTakes: the media, the events, the status - stored there by hand
-    // or before the editor refused it) drew nothing and is left out.
+    // One item per pill: the notch shows a row of things, not of groups. A block the strip
+    // does not draw (NotchLogic.stripTakes) is left out.
     const collapsed = zones.collapsed.map(pill => ({ id: pill.id, items: [pill.items[0]] }))
         .filter(pill => NotchLogic.stripTakes(pill.items[0].type))
     // An empty strip is a notch that is not there, which is no choice.
@@ -253,27 +222,19 @@ function copyNotch(notch) {
 }
 
 // ---- a surface of tiles in one zone ---------------------------------------
-// The control center's tiles, the dashboard's cards and the lock screen's
-// blocks are the same thing with a different catalogue: one zone, one tile
-// per pill, each carrying its own grid size, on the same zone -> pill -> item
-// shape as the dock. A flat list would have been shorter, but the shape is
-// what lets the surfaces share sanitizeZones and their ids.
-//
-// What each shows is the stored list, read and never edited. A tile that is
-// not in the list is simply not shown.
-//
-// Everything below takes a `kind`, which names the zone, what the surface
-// starts with and where a type's starting size comes from.
-// The shipped tiles: the switches two by two, then the two bars and the
-// player across the panel - one height for every tile, no half row left
-// empty. The battery is the header's (ControlCenter) as well.
+// The control center's tiles, the dashboard's cards and the lock screen's blocks: one zone,
+// one tile per pill with its own grid size, on the dock's zone -> pill -> item shape so they
+// share sanitizeZones and their ids. What each shows is the stored list, never edited here.
+// A `kind` names the zone, the defaults and where a type's start size comes from.
+// The shipped tiles: the switches two by two, then the two bars and the player across the
+// panel. The battery is the header's (ControlCenter) as well.
 const QUICK = {
     zone: "quick",
     defaults: ["wifi", "dnd", "bluetooth", "battery", "audio", "brightness", "media"],
     sizeOf: QuickLogic.size,
     leastOf: QuickLogic.minSize
 }
-// The shipped cards: the day's events are a row shorter than the catalogue's start size (`sizes`).
+// The shipped cards: the day's events a row shorter than the catalogue's start size.
 const DASHBOARD = {
     zone: "dashboard",
     defaults: ["calendar", "notes", "events"],
@@ -281,10 +242,8 @@ const DASHBOARD = {
     sizeOf: DashboardLogic.size,
     leastOf: DashboardLogic.minSize
 }
-// The lock screen's own surface. It sits outside the desktop for the same
-// reason the notch does: there is one lock screen, whatever a desktop says
-// about monitors. The password is not in here: it is the lock's notch
-// (shell/lock/LockNotch.qml).
+// The lock screen's own surface: one lock screen, whatever a desktop says about monitors.
+// The password is not in here but in the lock's notch (shell/lock/LockNotch.qml).
 const LOCK = {
     zone: "lock",
     defaults: ["clock", "date"],
@@ -295,9 +254,8 @@ const LOCK = {
 }
 
 function tilePill(kind, type, id) {
-    // A type the catalogue knows brings its own start size; anything else is a
-    // widget the surface accepts, and the catalogue's fallback is what that
-    // surface thinks a one-line readout is worth.
+    // A type the catalogue knows brings its own start size; anything else gets the
+    // catalogue's fallback.
     const size = (kind.sizes && kind.sizes[type]) || kind.sizeOf(type)
     return { id: id, items: [{ type: type, display: "full", size: "small",
                                w: size.w, h: size.h, options: {} }] }
@@ -316,13 +274,10 @@ function raiseToLeast(item, least) {
 function sanitizeTiles(kind, surface) {
     if (!surface || typeof surface !== "object") return defaultTiles(kind)
     const zones = sanitizeZones(surface, [kind.zone])
-    // One tile per pill: anything the file smuggled in beyond the first is
-    // dropped rather than silently shown twice. A surface that accepts
-    // widgets cannot drop what its catalogue does not know - the
-    // registry is not reachable from here, and dropping them would take every
-    // widget off the panel on the first load.
-    // A tile written below its catalogue's minimum loads at the minimum: below
-    // it a tile is not a smaller version of itself, it only clips.
+    // One tile per pill: anything beyond the first is dropped, not shown twice. A surface
+    // that accepts widgets cannot drop types its catalogue does not know (the registry is
+    // not reachable here). A tile below its catalogue's minimum loads at the minimum: below
+    // it, it only clips.
     const tiles = zones[kind.zone].filter(pill => !kind.known || kind.known(pill.items[0].type)).map(pill => ({ id: pill.id, items: [raiseToLeast(pill.items[0], tileMinSize(kind, pill.items[0].type))] }))
     if (!tiles.length) return defaultTiles(kind)
     return { [kind.zone]: tiles }
@@ -348,8 +303,7 @@ function tileMinSize(kind, type) {
 }
 
 // ---- the three surfaces, by name --------------------------------------------
-// Thin wrappers so a call site reads as what it is working on rather than as
-// a descriptor plus a generic verb.
+// Thin wrappers, so a call site reads as what it works on.
 
 function defaultQuick() { return defaultTiles(QUICK) }
 function sanitizeQuick(quick) { return sanitizeTiles(QUICK, quick) }
@@ -367,14 +321,9 @@ function lockItems(lock) { return tileItems(LOCK, lock) }
 function lockTypes(lock) { return tileTypes(LOCK, lock) }
 
 // ---- the dock ---------------------------------------------------------------
-// The dock (shell/dock/Dock.qml) on the bar's zone -> pill -> item shape, plus
-// its pinned apps. It holds the apps alone: one pill in the
-// middle, whatever zones a layout stored (anything else in them is left out
-// as it is read).
-//
-// A pin is a desktop entry id, or one of the session's defaults, which the
-// dock resolves when it draws: @files, @terminal, @browser (Settings >
-// Default apps), and @settings, the shell's own Settings.
+// The dock (shell/dock/Dock.qml): one apps pill in the middle, whatever zones a layout
+// stored, plus its pins. A pin is a desktop entry id or one of the session's defaults,
+// resolved when drawn: @files, @terminal, @browser (Default apps) and @settings.
 const DOCK_PIN_LIMIT = 12
 const DOCK_TOKENS = ["@files", "@terminal", "@browser", "@settings"]
 
@@ -384,19 +333,14 @@ function dockPill(id, type, display) {
 
 const DOCK_DEFAULT_PINS = ["@files", "@terminal", "@browser"]
 
-// Sanitized like a stored one, so a default written and read back is the
-// same text.
+// Sanitized like a stored one, so a default written and read back is the same text.
 function defaultDock() {
     return sanitizeDock({ left: [], center: [dockPill("dock-apps", "apps")], right: [], pins: DOCK_DEFAULT_PINS })
 }
 
-// A pin as stored, or "" for none. An id is whatever the entry's file is
-// called, and that is not always a tidy name: Citrix calls its subscribed
-// apps "Citrix_subscribed_XenApp 7.x.RDS-Name $S101-255", spaces and '$'
-// included (launch-app.sh escapes a unit name itself). So only what no
-// desktop id holds is refused: nothing, a control character, a slash, an @
-// name that is not one of the tokens - and a leading dash, which a command
-// line would read as an option.
+// A pin as stored, or "" for none. Entry ids can be untidy (Citrix: spaces and '$'), so only
+// what no desktop id holds is refused: nothing, a control character, a slash, an @ name that
+// is not a token, or a leading dash (a command line would read it as an option).
 const DOCK_PIN_MAX_LENGTH = 255
 function dockPinName(entry) {
     const pin = typeof entry === "string" ? entry.trim().replace(/\.desktop$/, "") : ""

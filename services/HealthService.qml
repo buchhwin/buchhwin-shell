@@ -5,14 +5,11 @@ import QtQuick
 import "health/HealthLogic.js" as Logic
 import "fingerprint/FingerprintLogic.js" as FingerprintLogic
 
-// Settings > About's Health: the session's read-only checks
-// (scripts/session-check.sh --json) and the package doctor
-// (scripts/doctor.sh --json), run when the page opens - at most once a minute,
-// or on "Check again" - with what the shell itself knows on top (HealthLogic).
-// Each finding comes with its fix: a command to copy for the steps that need
-// sudo (the faillock lines, logind's lid, plocate's index, the reader's PAM
-// line), a button for the ones that are the user's own. Nothing runs while
-// the page is closed; a check changes nothing.
+// Settings > About's Health: the session's read-only checks (scripts/session-check.sh --json)
+// and the package doctor (scripts/doctor.sh --json), run when the page opens - at most once a
+// minute, or on "Check again" - with what the shell itself knows on top (HealthLogic). Each
+// finding comes with its fix: a command to copy for steps that need sudo, a button for the
+// user's own. Nothing runs while the page is closed; a check changes nothing.
 Singleton {
     id: root
 

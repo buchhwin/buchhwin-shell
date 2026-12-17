@@ -10,9 +10,7 @@ import "bluetooth/BluetoothLogic.js" as Logic
 Singleton {
     id: root
     readonly property var adapter: Bluetooth.defaultAdapter
-    // `!!`, not `!== null`: without an adapter Quickshell hands over
-    // undefined as well, which got past the check and threw in every reader
-    // of `adapter.name` (Settings > Bluetooth).
+    // `!!`, not `!== null`: without an adapter Quickshell hands over undefined as well.
     readonly property bool available: !!adapter
     readonly property bool enabled: available && adapter.enabled
     readonly property var devices: available ? adapter.devices.values : []
@@ -33,16 +31,13 @@ Singleton {
     readonly property string enabledIcon: "󰂯"
 
     // ---- pairing agent (scripts/bluetooth-agent.py) --------------------------
-    // The agent answers BlueZ pairing requests through PairingDialog. Nested
-    // test sessions (sandboxed XDG_CONFIG_HOME) never register it, so the host
-    // desktop keeps its own agent.
+    // The agent answers BlueZ pairing requests through PairingDialog. Nested test sessions
+    // (sandboxed XDG_CONFIG_HOME) never register it, so the host desktop keeps its own agent.
     readonly property bool agentAllowed: Quickshell.env("BUCHHWIN_NESTED") !== "1"
         && ((Quickshell.env("XDG_CONFIG_HOME") || "").length === 0
             || Quickshell.env("XDG_CONFIG_HOME") === Quickshell.env("HOME") + "/.config")
-    // Only while a pairing can come in or is under way (BluetoothLogic.agentWanted).
-    // It is a Python process of about 11 MB, and it used to idle through every
-    // session - with Bluetooth off too - while BlueZ asks it nothing outside
-    // a pairing.
+    // Only while a pairing can come in or is under way (BluetoothLogic.agentWanted): a Python
+    // process of about 11 MB that BlueZ asks nothing outside a pairing.
     readonly property bool agentWanted: agentAllowed && available && Logic.agentWanted({
         enabled: enabled, viewers: discoveryViewers, discoverable: enabled && adapter.discoverable,
         grace: pairingGrace.running, pairing: devices.some(device => device.pairing),
@@ -52,8 +47,8 @@ Singleton {
             || (displayCode !== null && displayCode.preview !== true)
     })
     property bool agentReady: false
-    // Crash restarts pause the process through this flag so the `running`
-    // binding survives; after five failures the agent stays off.
+    // Crash restarts pause the process through this flag so the `running` binding survives;
+    // after five failures the agent stays off.
     property bool agentPaused: false
     property int agentFailures: 0
     // The shell stopped the agent (agentWanted went false while it ran).
@@ -62,11 +57,9 @@ Singleton {
         if (!agentWanted && agentProc.running) agentStopAsked = true
         watchAgentStart()
     }
-    // Whether a view says "Pairing service is starting …": only once the
-    // agent has been wanted and not ready for a while. It starts as a view
-    // opens and is ready a fraction of a second later, and a caption bound
-    // to `agentReady` alone came and went with every open, the popup's
-    // height with it.
+    // Whether a view says "Pairing service is starting …": only once the agent has been
+    // wanted and not ready for a while. It is usually ready a fraction of a second after a
+    // view opens, and the caption would flicker.
     readonly property bool agentStarting: agentAllowed && enabled && !agentReady && agentSlow
     property bool agentSlow: false
     function watchAgentStart() {
@@ -118,11 +111,9 @@ Singleton {
         if (!request) return
         if (!request.preview && agentProc.running) {
             agentProc.write(JSON.stringify({ id: request.id, accept: accept, value: value || "" }) + "\n")
-            // The agent stays for the rest of that pairing (pairingGrace). The
-            // answer only leaves on the next turn of the event loop, while
-            // the stop that the question's end could bring is a signal sent
-            // at once: it would reach the agent first, and the agent would
-            // cancel what the user had just accepted.
+            // The agent stays for the rest of that pairing (pairingGrace): the answer leaves
+            // only on the next turn, while a stop is a signal sent at once and would reach the
+            // agent first, cancelling what was just accepted.
             pairingGrace.restart()
         }
         finishRequest()
@@ -161,9 +152,8 @@ Singleton {
             if (running) { root.agentReady = false; return }
             root.agentReady = false
             if (root.request && !root.request.preview) root.finishRequest()
-            // Switching Bluetooth off, or the last view closing, stops the
-            // agent too; counted as a crash, that armed the backoff and the
-            // next power-on waited for it (BluetoothLogic.agentStopped).
+            // Switching Bluetooth off, or the last view closing, stops the agent too: that is
+            // no crash and arms no backoff (BluetoothLogic.agentStopped).
             const asked = root.agentStopAsked
             root.agentStopAsked = false
             const stop = Logic.agentStopped(root.agentFailures, root.agentWanted, root.agentPaused, asked)
@@ -183,16 +173,10 @@ Singleton {
     function setEnabled(value) { if (available) adapter.enabled = value }
 
     // ---- discovery ----------------------------------------------------------
-    // **Counted, not switched** (BluetoothLogic.discoveryStep). Every view
-    // that lists nearby devices - the popup, the control center's page,
-    // Settings - asks for discovery while it is on screen and lets go when it
-    // leaves: `setDiscovering(true)` and `setDiscovering(false)` are one view
-    // arriving and leaving, in pairs, as every caller already made them. A
-    // plain switch let the last one out win, and the popup's "Bluetooth
-    // settings" link ended the search under the page meant for pairing.
-    // Settings' "Stop searching" is a false of its own; with the page as the
-    // only viewer it ends the search as before, and the page's own false when
-    // it closes finds nobody left to count down.
+    // Counted, not switched (BluetoothLogic.discoveryStep): every view that lists nearby
+    // devices asks for discovery while on screen and lets go when it leaves, in pairs, so the
+    // last one out cannot end another's search. Settings' "Stop searching" is a false of its
+    // own.
     property int discoveryViewers: 0
 
     function setDiscovering(value) {
@@ -202,11 +186,8 @@ Singleton {
         if (step.start !== null) adapter.discovering = step.start
     }
 
-    // An adapter switched on, or one that appears, while a view is open
-    // starts searching then - the popup used to ask for that itself, with a
-    // `setDiscovering(true)` that nothing ever paired. Only ever a start: an
-    // adapter that comes up already searching for someone else (bluetoothctl)
-    // is not this shell's to stop.
+    // An adapter switched on, or appearing, while a view is open starts searching. Only ever a
+    // start: one already searching for someone else (bluetoothctl) is not this shell's to stop.
     onEnabledChanged: if (enabled && discoveryViewers > 0 && !adapter.discovering) adapter.discovering = true
 
     function setDiscoverable(value) { if (enabled) adapter.discoverable = value }
@@ -222,8 +203,8 @@ Singleton {
     }
 
     // ---- after a pairing ------------------------------------------------------
-    // Every listed device's pairing state in one list, so one handler hears
-    // any of them change (BluetoothLogic.afterPairing, displayStep).
+    // Every listed device's pairing state in one list, so one handler hears any change
+    // (BluetoothLogic.afterPairing, displayStep).
     readonly property var pairingStates: devices.map(device => ({
         address: device.address, path: device.dbusPath, paired: device.paired || device.bonded,
         pairing: device.pairing, connected: device.connected, trusted: device.trusted
@@ -232,8 +213,8 @@ Singleton {
     property var pairingStarted: ({})
     onPairingStatesChanged: settlePairing(true)
 
-    // A pairing this shell started is trusted and connected once it has
-    // paired; a code on screen goes once its device has paired.
+    // A pairing this shell started is trusted and connected once paired; a code on screen goes
+    // once its device has paired.
     function settlePairing(grace) {
         if (Object.keys(pairingStarted).length) {
             const step = Logic.afterPairing(pairingStarted, pairingStates, grace)
@@ -256,9 +237,8 @@ Singleton {
         }
     }
 
-    // How long a pairing this shell started may take to begin and end: the
-    // agent stays up for it, and a pairing never seen is forgotten after.
-    // An answer to the agent (respond) starts it again.
+    // How long a pairing this shell started may take: the agent stays up for it, and a pairing
+    // never seen is forgotten after. An answer to the agent (respond) starts it again.
     Timer {
         id: pairingGrace
         interval: 90000

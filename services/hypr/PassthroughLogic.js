@@ -1,25 +1,17 @@
 .pragma library
 
-// The keyboard passthrough: a Hyprland submap that holds nothing but its way
-// out, so every key the session would otherwise take - Alt+Tab, Super+L,
-// Super+E, the Windows key itself - reaches the focused window instead. Made
-// for the Citrix session the user works in all day, where every Hyprland
-// bind won over Windows' own shortcuts; good for a virtual machine too.
-//
-// The way in is Super+Esc (or IPC, or by itself while a full-screen Citrix
-// session has the focus, Settings > Shortcuts), and the way out is the same
-// key, which hypr/ binds inside the submap itself: it never waits for the
-// shell, so a shell that hangs cannot leave the keyboard with the window.
-// The hardware keys (volume, brightness, media, the lid) are bound for every
-// submap and keep working. Pure, unit tested in PassthroughTest.qml.
+// The keyboard passthrough: a Hyprland submap that holds nothing but its way out, so every key the
+// session would take (Alt+Tab, Super+L, the Windows key) reaches the focused window instead - for a
+// Citrix session or a virtual machine. The way in is Super+Esc (or IPC, or automatically while a
+// full-screen Citrix session has the focus); the way out is the same key, bound inside the submap in
+// hypr/, so a hung shell cannot keep the keyboard with the window. Hardware keys work in every submap.
+// Pure, unit tested in PassthroughTest.qml.
 
 var NAME = "passthrough"
 
-// Who asked for the submap the shell is about to enter or leave: "enter"
-// for the user (the IPC call, the chip) and "auto" for the automatic
-// handover. Only "auto" is the shell's own: the IPC way in counted as the
-// shell's too, and `decide` took the keys back at once from every window
-// that is not a full-screen Citrix session.
+// Who asked for the submap the shell is about to enter or leave: "enter" for the user (IPC, the
+// chip), "auto" for the automatic handover. Only "auto" counts as the shell's own, or `decide` would
+// take the keys back from every window that is not a full-screen Citrix session.
 function enteredByItself(asked) {
     return asked === "auto"
 }
@@ -57,19 +49,16 @@ function sameOwner(owner, focused) {
 }
 
 // What to do about the submap now: "enter", "leave" or "". `state`:
-//   active      the submap is on (Hyprland said so)
-//   owner       { appId, title } of the window it was entered for, or null
-//               when nothing had the focus then
-//   ownerGone   that window has closed since
-//   auto        whether the shell entered it by itself
-//   focused     { present, same (the owner itself), appId, title, fullscreen }
-//   enabled     the automatic passthrough is on
-//   declined    the focused window is the one the user took the keys back
-//               from while it still wanted them: not entered again until the
-//               focus has been elsewhere
-// The keys come back when the focus goes to another window - the binds the
-// user reaches for there are the session's - and, when they went by
-// themselves, when the session leaves full screen.
+// active      the submap is on (Hyprland said so)
+// owner       { appId, title } of the window it was entered for, or null
+// ownerGone   that window has closed since
+// auto        whether the shell entered it by itself
+// focused     { present, same (the owner itself), appId, title, fullscreen }
+// enabled     the automatic passthrough is on
+// declined    the focused window is the one the user took the keys back from while it still
+// wanted them: not entered again until the focus has been elsewhere
+// The keys come back when the focus goes to another window and, when they went by themselves, when
+// the session leaves full screen.
 function decide(state) {
     const s = state || {}
     const focused = s.focused || {}

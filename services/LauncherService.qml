@@ -18,19 +18,16 @@ import "launcher/RecentFiles.js" as Recent
 import "launcher/RunCommand.js" as Run
 import "settings/SettingsNavLogic.js" as Nav
 
-// Launcher providers. Prefixes: none = apps (+ calculator, conversions,
-// commands, open windows, recent files and, for something that looks like an
-// address, "Open"), ">" commands, "/" files (plocate),
-// "@" settings, "=" calculator, "?" web search, ":" emoji, "$" a command to
-// run.
+// Launcher providers. Prefixes: none = apps (+ calculator, conversions, commands, open
+// windows, recent files and, for an address, "Open"), ">" commands, "/" files (plocate),
+// "@" settings, "=" calculator, "?" web search, ":" emoji, "$" a command to run.
 Singleton {
     id: root
 
-    // The file mode disappears with its setting rather than staying and
-    // finding nothing: an option that changes nothing is worse than no option.
+    // The file mode disappears with its setting: an option that changes nothing is worse
+    // than no option.
     readonly property bool fileSearch: SettingsService.value("launcher.fileSearch")
-    // The modes Tab steps through, in this order (Settings > Launcher's own
-    // order went with the arranged launcher's mode switch, round 26).
+    // The modes Tab steps through, in this order.
     readonly property var modes: [
         { id: "apps", prefix: "", label: "Apps", icon: Icons.apps },
         { id: "commands", prefix: ">", label: "Commands", icon: "󰘳" },
@@ -39,9 +36,8 @@ Singleton {
         { id: "web", prefix: "?", label: "Web", icon: "󰖟" },
         { id: "emoji", prefix: ":", label: "Emoji", icon: "󰞅" }
     ].concat(fileSearch ? [{ id: "files", prefix: "/", label: "Files", icon: Icons.folder }] : [])
-    // "$ command" is a prefix, not one of the modes Tab steps through: it is
-    // something typed rather than browsed. The field still says
-    // what it does (its glyph and "Run …") while the prefix is there.
+    // "$ command" is a prefix, not a mode Tab steps through: something typed rather than
+    // browsed. The field still shows its glyph and "Run …".
     readonly property var runMode: ({ id: "run", prefix: Run.PREFIX, label: "Run", icon: "󰆍" })
 
 
@@ -57,14 +53,9 @@ Singleton {
         { name: "Games", icon: "󰊴", keys: ["Game"] }
     ]
     // ---- the desktop entries ---------------------------------------------
-    // DesktopEntries fills its list one entry at a time once the shell is up
-    // - 69 `valuesChanged` within 4 ms at a start here, one per entry - and
-    // does it again for every app installed or removed. Every binding over
-    // `values` ran once per entry, with the launcher closed: the categories
-    // and their counts 70 times at every login. These
-    // bindings read a copy taken once a scan has settled instead, and
-    // `entriesRevision` counts the copies for anyone who looks entries up by
-    // id (ShortcutService), which no binding would follow by itself.
+    // DesktopEntries fills its list one entry at a time (one `valuesChanged` each) and again
+    // for every app installed or removed. Bindings read a copy taken once a scan has settled,
+    // and `entriesRevision` counts the copies for lookups by id (ShortcutService).
     property var entries: []
     property int entriesRevision: 0
     function takeEntries() {
@@ -82,11 +73,10 @@ Singleton {
     }
     Timer { id: entriesSettle; interval: 50; onTriggered: root.takeEntries() }
 
-    // What counts as an app: every entry that does not ask to be left out of
-    // menus. The launcher's results and categories start here. Read it under a panel's `shown`.
+    // What counts as an app: every entry that does not ask to be left out of menus. Read it
+    // under a panel's `shown`.
     function visibleApps() {
-        // `app.id` too: an entry removed by a scan is gone before the copy
-        // is retaken, and what is left of it has no id.
+        // `app.id` too: an entry removed by a scan is gone before the copy is retaken.
         return entries.filter(app => app && app.id && !app.noDisplay)
     }
 
@@ -113,9 +103,8 @@ Singleton {
         "Alacritty": "launch-alacritty.sh"
     })
 
-    // Sentence case, and what follows a colon is a value, so it starts small
-    // too: "Timer: stop", "Screenshot: region". Names keep their capitals: Do
-    // Not Disturb, as every panel writes it.
+    // Sentence case; what follows a colon is a value and starts small too ("Timer: stop").
+    // Names keep their capitals (Do Not Disturb).
     readonly property var commands: [
         { title: "Control center", keywords: "control center audio wifi bluetooth kontrollzentrum wlan", icon: Icons.controlCenter, run: () => PanelService.open("controlCenter") },
         { title: "Notifications", keywords: "notifications history benachrichtigungen verlauf", icon: "󰂚", run: () => PanelService.open("notifications") },
@@ -151,8 +140,8 @@ Singleton {
         // Text out of a picture of it: a Citrix session, a scanned page, a
         // dialog that will not let its text be selected (tesseract).
         { title: "Copy text from the screen", keywords: "ocr text recognition copy screen region tesseract texterkennung text kopieren bildschirm bereich", icon: "󱄽", run: () => root.screenshot(["text"]) },
-        // The screen zoom (ScreenEffectsService), the keyboard passthrough
-        // and the Citrix session over the desk's screens (HyprlandService).
+        // The screen zoom (ScreenEffectsService), the keyboard passthrough and the Citrix
+        // session over the desk's screens (HyprlandService).
         { title: "Zoom in", keywords: "zoom magnifier magnify bigger larger lupe vergrößern größer", icon: "󰍋", run: () => ScreenEffectsService.zoomBy(1) },
         { title: "Zoom out", keywords: "zoom magnifier smaller lupe verkleinern kleiner", icon: "󰍊", run: () => ScreenEffectsService.zoomBy(-1) },
         { title: "Zoom: off", keywords: "zoom magnifier reset 100 lupe zurücksetzen aus", icon: "󰍊", run: () => ScreenEffectsService.resetZoom() },
@@ -172,9 +161,7 @@ Singleton {
         { title: "Shut down …", keywords: "shutdown shut down poweroff ausschalten herunterfahren", icon: Icons.poweroff, run: () => PanelService.open("powerMenu", { confirm: "poweroff" }) }
     ]
 
-    // Derived from the settings navigation, not kept by hand: the copy that
-    // used to live here missed the two newest pages, so `@widgets` and
-    // `@accounts` found nothing and it still offered a page that had moved.
+    // Derived from the settings navigation, not kept by hand.
     readonly property var settingsPages: Nav.PAGES.map(page => ({
         title: page.title, keywords: page.keywords, page: page.id, icon: page.icon
     })).concat([
@@ -216,12 +203,9 @@ Singleton {
 
     // recordUse: false for launches the user did not pick (autostart).
     function launchApp(app, recordUse) {
-        // In a unit of its own, named after the entry (scripts/launch-app.sh):
-        // the portals know the application by that name, Plasma starts it the
-        // same way, and the Secret portal keys on it - and with the session's
-        // environment, not the shell's own settings (launcher/LaunchLogic.js).
-        // A Terminal=true entry opens in the session's terminal
-        // (scripts/launch-terminal.sh). Only an entry without a parsed
+        // In a unit of its own named after the entry (scripts/launch-app.sh), which the
+        // portals key on, with the session's environment (launcher/LaunchLogic.js). A
+        // Terminal=true entry opens in the session's terminal. Only an entry without a parsed
         // command keeps Quickshell's launch.
         const context = Launch.launchContext(app, appOverrides, name => Paths.script(name))
         if (context) Quickshell.execDetached(context)
@@ -255,16 +239,10 @@ Singleton {
     }
 
     // ---- icon names, looked up ahead ----------------------------------------
-    // The first lookup of an icon name walks the icon theme's folders on disk,
-    // 8 ms for most names here and up to 19 (~70 apps: 0.33 s); after that Qt
-    // answers from its own cache (0.4 ms for sixty). Little else asks for most
-    // app icons before the launcher does, so the first open after a start
-    // resolved its sixty rows in one go and came up ~0.3 s late. The rows ask
-    // for their own icons now (only the rows a list draws), and a while after
-    // the entries have settled the names nobody asked yet are looked up one
-    // per tick, never while a panel is open, so each lookup lands where
-    // nobody waits for a frame. The dock, the switcher and Settings read
-    // the same cache.
+    // The first lookup of an icon name walks the icon theme on disk (several ms each); Qt
+    // caches it after. The rows ask for their own icons, and a while after the entries
+    // settle the names nobody asked yet are looked up one per tick, never while a panel is
+    // open, so no lookup lands where a frame waits. The dock, switcher and Settings share it.
     property var iconsAsked: ({})
     property var iconQueue: []
     function queueIcons() {
@@ -279,8 +257,7 @@ Singleton {
         id: iconWarm
         interval: 250
         repeat: true
-        // A panel open stops it - it ticked four times a second all the
-        // while to do nothing - and its close starts it again (round 21).
+        // A panel open stops it, and its close starts it again.
         onTriggered: {
             if (PanelService.active.length) { stop(); return }
             if (!root.iconQueue.length) { stop(); return }
@@ -315,12 +292,10 @@ Singleton {
             .slice(0, 60)
             .map(entry => ({
                 kind: "app", title: entry.app.name || entry.app.id, subtitle: entry.app.genericName || entry.app.comment || "",
-                // Looked up when a row reads it, not here: the launcher draws
-                // a handful of the sixty, and a theme lookup is milliseconds
-                // the first time (see `queueIcons`).
+                // Looked up when a row reads it: the launcher draws only a handful of the
+                // sixty, and a first theme lookup takes milliseconds.
                 get iconSource() { return root.iconSource(entry.app.icon) },
-                // The id so a row can be pinned; everything else about a result
-                // is what it shows, and this is the one thing about what it is.
+                // The id, so a row can be pinned.
                 appId: entry.app.id,
                 run: () => root.launchApp(entry.app)
             }))
@@ -437,25 +412,22 @@ Singleton {
         }
         const converted = conversionResult(query)
         if (converted) lead.push(converted)
-        // A typed address: first when it is one beyond doubt
-        // ("example.org/page", "https://…"), after the best app when it is a
-        // bare host, which "readme.md" is too (ResultsLogic.appsMode).
+        // A typed address: first when it is one beyond doubt ("example.org/page",
+        // "https://…"), after the best app when it is a bare host (ResultsLogic.appsMode).
         const address = addressResult(query)
         const appList = apps(query, category)
         const typed = query.trim().length >= 2
         const commandList = typed ? commandResults(query, 3) : []
-        // The other sources only once something is typed: with an empty
-        // field the list is every app, and a window or a file among them
-        // would be noise. Each brings its few best rows.
+        // The other sources only once something is typed: with an empty field the list is
+        // every app. Each brings its few best rows.
         const extras = typed && category === "All"
             ? windowResults(query).concat(recentResults(query)) : []
         return Results.appsMode(lead, address, Web.addressLeads(query), appList, commandList, extras)
     }
 
     // ---- "$ command" -------------------------------------------------------
-    // One row for the line typed after "$": Enter runs it, Ctrl+Enter runs it
-    // in the session's terminal, which stays open for the output
-    // (launcher/RunCommand.js has how, and why a browser goes the long way).
+    // One row for the line typed after "$": Enter runs it, Ctrl+Enter runs it in the
+    // session's terminal, which stays open for the output (launcher/RunCommand.js).
     function runResult(text) {
         const command = Run.parse(text)
         if (!command.length) return null
@@ -475,21 +447,18 @@ Singleton {
     }
 
     // ---- open windows ------------------------------------------------------
-    // From Quickshell's list of the compositor's windows, which the shell
-    // keeps anyway: no process, nothing asked. Read only from `results`, so
-    // only while the launcher shows something typed.
+    // From Quickshell's list of the compositor's windows: no process. Read only from
+    // `results`, so only while the launcher shows something typed.
     readonly property bool windowSearch: SettingsService.value("launcher.windows") !== false
 
     function appEntry(appId) {
         return entryForClass(appId)
     }
 
-    // The desktop entry a window's class stands for: a known alias first
-    // (WindowClassLogic - Citrix Workspace's window says "selfservice"), then
-    // Quickshell's heuristic lookup and the id itself, and last the entry
-    // the window's process runs as (unitEntries). The dock, the overview,
-    // Alt+Tab, the window title widget and the session's apps ask here, so a
-    // window has the same app, and the same icon, everywhere.
+    // The desktop entry a window's class stands for: a known alias first (WindowClassLogic),
+    // then Quickshell's heuristic lookup and the id, last the entry the window's process runs
+    // as (unitEntries). Everything that names a window's app asks here, so it is the same
+    // everywhere.
     function entryForClass(cls) {
         const name = String(cls || "")
         if (!name.length) return null
@@ -502,17 +471,11 @@ Singleton {
             || DesktopEntries.byId(name.toLowerCase()) || null
     }
 
-    // Windows whose class names no entry - Modrinth's Flatpak says
-    // "modrinth-app-wrapped", the game it starts "Minecraft* 1.21.1" - get
-    // the entry their process runs as: the systemd unit the launcher named
-    // after it (WindowClass.unitEntryIds), read from /proc/<pid>/cgroup.
-    // Lower-case class -> entry id, once found; a process that gave no answer
-    // is not asked again (`unitMisses`, by pid), but the same class from
-    // another process is - started from a terminal first, from the launcher
-    // later. Asked only for such windows, when the windows change.
-    // A terminal's unit is no answer: it runs every program started in it.
-    // A new answer moves `entriesRevision`, which the dock and the session's
-    // apps key their own caches by.
+    // Windows whose class names no entry (a Flatpak wrapper, a game) get the entry their
+    // process runs as: the systemd unit the launcher named after it, read from
+    // /proc/<pid>/cgroup. Lower-case class -> entry id; a process with no answer is not asked
+    // again (`unitMisses`, by pid). A terminal's unit is no answer. A new answer moves
+    // `entriesRevision`, which the dock and the session's apps key their caches by.
     property var unitEntries: ({})
     property var unitMisses: ({})
     function unitEntry(name) {
@@ -532,8 +495,8 @@ Singleton {
             const cls = toplevel.wayland && toplevel.wayland.appId ? toplevel.wayland.appId : (ipc.class || ipc.initialClass || "")
             const key = String(cls || "").toLowerCase()
             if (!key.length || asked[key] !== undefined || unitEntries[key] || classEntry(cls)) continue
-            // Hyprland's record of a window (lastIpcObject) is filled only
-            // by refreshToplevels(): asked for below, then looked at again.
+            // Hyprland's record (lastIpcObject) is filled only by refreshToplevels():
+            // asked for below, then looked at again.
             if (!(ipc.pid > 0)) {
                 waiting = true
                 continue
@@ -554,8 +517,8 @@ Singleton {
             resolveTimer.restart()
         }
     }
-    // One line per process, "<pid>\t<its cgroup>" - empty for one that is
-    // gone, so no window ever gets another process's answer.
+    // One line per process, "<pid>\t<its cgroup>" - empty for one that is gone, so no window
+    // gets another process's answer.
     Process {
         id: cgroupProc
         property var asked: ({})
@@ -617,9 +580,8 @@ Singleton {
             }
             return names[appId]
         }
-        // The blocks' order only with a window to name: a search with none
-        // open makes no compositor service (a unit test's would start
-        // HyprCompat's probes against no compositor).
+        // The blocks' order only with a window to name: a search with none open makes no
+        // compositor service (a unit test's would probe no compositor).
         const toplevels = Hyprland.toplevels.values
         return Windows.matches(Windows.entries(toplevels, toplevels.length ? HyprlandService.blockOrder : []), query, score, appName).map(window => ({
             kind: "window", key: "window:" + window.address, title: window.title || appName(window.appId),
@@ -632,8 +594,8 @@ Singleton {
         }))
     }
 
-    // After the launcher has let go of the keyboard, or Hyprland hands the
-    // focus back to the window it had (SwitcherService waits the same way).
+    // After the launcher has let go of the keyboard, or Hyprland hands the focus back to the
+    // window it had (SwitcherService waits the same way).
     function focusWindowSoon(address) {
         focusTimer.address = address
         focusTimer.restart()
@@ -652,12 +614,9 @@ Singleton {
     }
 
     // ---- recent files ------------------------------------------------------
-    // The list GTK and KDE applications keep of what they opened, read when a
-    // query first asks for it in an open (one file, a few KB to a few
-    // hundred) and let go when the launcher closes: nothing watched, nothing
-    // kept while it is shut. A path set anew each time is a fresh read
-    // (pitfall 91), where a reload() of a FileView that read once may hand
-    // back the old text.
+    // The list GTK and KDE applications keep of what they opened, read when a query first
+    // asks for it and let go when the launcher closes. A path set anew each time is a fresh
+    // read, where a FileView reload() may hand back the old text.
     readonly property bool recentSearch: SettingsService.value("launcher.recentFiles") !== false
     readonly property string recentFile: (Quickshell.env("XDG_DATA_HOME") || Paths.home + "/.local/share") + "/recently-used.xbel"
     property string recentPath: ""
@@ -665,7 +624,7 @@ Singleton {
 
     function recentResults(query) {
         if (!recentSearch) return []
-        // Scheduled, never written here: `results` is a binding (pitfall 34).
+        // Scheduled, never written here: `results` is a binding.
         Qt.callLater(root.loadRecent)
         return Recent.matches(recentList, query, score).map(file => ({
             kind: "file", key: "recent:" + file.path, title: file.name,
@@ -691,21 +650,17 @@ Singleton {
     }
 
     // ---- conversions ---------------------------------------------------------
-    // "10 km to mi", "20 C in F", "100 eur to usd" through qalc (launcher/
-    // ConvertLogic.js has the shape and what of the answer counts), once the
-    // typing has settled: one short process per settled query, none for
-    // anything else. qalc keeps its settings and fetched rates in a folder of
-    // the shell's own: it saves its mode on every exit, and the user's own
-    // qalculate settings are theirs.
+    // "10 km to mi", "20 C in F", "100 eur to usd" through qalc (launcher/ConvertLogic.js),
+    // one short process per settled query. qalc keeps its settings and rates in a folder of
+    // the shell's own: it saves its mode on every exit, and the user's own are theirs.
     readonly property bool conversions: SettingsService.value("launcher.conversions") !== false
     readonly property bool exchangeRates: SettingsService.value("launcher.exchangeRates") === true
     readonly property string qalcDir: Paths.cacheDir + "/qalc"
-    // expression → the answer, or false for none. A new object on each
-    // answer, so `results` hears of it.
+    // expression → the answer, or false for none. A new object on each answer, so `results`
+    // hears of it.
     property var convertAnswers: ({})
     property var convertPending: null
-    // Set once a run could not start: qalc is not installed (Settings >
-    // Launcher says so, and doctor.sh names the package).
+    // Set once a run could not start: qalc is not installed (doctor.sh names the package).
     property bool qalcMissing: false
     property real ratesFetchedAt: 0
     property real ratesRetryAt: 0
@@ -763,8 +718,8 @@ Singleton {
         if (!job) return
         let fresh = false
         if (fetching) {
-            // A fetch that failed (offline) says so in its output; it is
-            // tried again in ten minutes rather than with every keystroke.
+            // A failed fetch (offline) says so in its output; tried again in ten minutes
+            // rather than with every keystroke.
             if (Convert.ratesFailed(output)) ratesRetryAt = Date.now() + Convert.RATES_RETRY_MS
             else { ratesFetchedAt = Date.now(); fresh = true }
         }
@@ -776,9 +731,8 @@ Singleton {
 
     Process {
         id: convertProc
-        // What this run was asked, kept until the next one starts: the
-        // output is taken by the job it belongs to, whichever of the stream's
-        // end and the exit comes first.
+        // What this run was asked, kept until the next one starts: the output is taken by
+        // its own job, whichever of stream end and exit comes first.
         property var job: null
         property bool fetching: false
         property bool started: false
@@ -791,8 +745,7 @@ Singleton {
         onRunningChanged: {
             if (running) return
             convertKill.stop()
-            // Never started: no qalc (Quickshell says "Process failed to
-            // start" once, and the launcher asks no more this session).
+            // Never started: no qalc, and the launcher asks no more this session.
             if (!started) root.qalcMissing = true
             if (root.convertPending) Qt.callLater(root.startConversion)
         }
@@ -803,8 +756,7 @@ Singleton {
         onTriggered: if (convertProc.running) convertProc.running = false
     }
 
-    // Whether qalc is there, for Settings > Launcher: asked when the page
-    // shows (a few ms), as the file index is.
+    // Whether qalc is there, asked when a page shows (a few ms), as the file index is.
     function checkQalc() {
         if (!qalcCheck.running) qalcCheck.running = true
     }
@@ -815,8 +767,8 @@ Singleton {
     }
 
     // ---- the launcher opens and closes ---------------------------------------
-    // What a query read for this open goes again when it closes: the recent
-    // files and the answers of qalc (the rates in them age).
+    // What a query read for this open goes when it closes: the recent files and qalc's
+    // answers (their rates age).
     function launcherClosed() {
         recentPath = ""
         recentList = []
@@ -828,10 +780,8 @@ Singleton {
         releaseTimer.stop()
     }
 
-    // The same goes when something else asked: IPC `launcher results` with
-    // nothing open. The launcher lets go itself when it closes; for the rest
-    // it is half a minute after the last read. The timer only runs while
-    // something read is held.
+    // The same goes when something else asked (IPC `launcher results` with nothing open):
+    // half a minute after the last read. The timer runs only while something is held.
     function holdBriefly() {
         if (PanelService.active !== "launcher") releaseTimer.restart()
     }
@@ -841,10 +791,8 @@ Singleton {
         onTriggered: if (PanelService.active !== "launcher") root.launcherClosed()
     }
 
-    // The rows a query gives, as the launcher would show them, for IPC
-    // (`launcher results TEXT`): kinds, keys, titles and subtitles only.
-    // What a source reads in the background (qalc, the recent files) comes
-    // in a moment later - ask again.
+    // The rows a query gives, for IPC (`launcher results TEXT`): kinds, keys, titles and
+    // subtitles only. Background sources (qalc, recent files) come a moment later.
     function describe(text) {
         const list = results(String(text || ""), "All").map(entry => ({
             kind: entry.kind || "", key: entry.key || "", title: entry.title || "", subtitle: entry.subtitle || "" }))
@@ -852,10 +800,8 @@ Singleton {
     }
 
     // ---- files -------------------------------------------------------------
-    // Called from the launcher's `results` binding, so it only schedules: a
-    // write to `fileQuery` (or `fileResults`) inside that evaluation is a
-    // binding loop on every keystroke (pitfall 34). Qt.callLater keeps the
-    // last query of a turn; the binding returns the current results.
+    // Called from the launcher's `results` binding, so it only schedules: a write to
+    // `fileQuery` there would be a binding loop on every keystroke.
     function requestFiles(query) {
         Qt.callLater(root.setFileQuery, query.trim())
     }
@@ -878,10 +824,8 @@ Singleton {
         interval: 250
         onTriggered: root.startFileSearch()
     }
-    // A run still going is stopped, and the next one starts once it has
-    // exited: `running = false; running = true` in one turn may not restart
-    // at all. Each run carries the query it was started with, so the output
-    // of a stopped one never lands under the next query.
+    // A run still going is stopped and the next starts once it has exited (`running = false;
+    // running = true` in one turn may not restart). Each run carries its own query.
     function startFileSearch() {
         if (fileProc.running) {
             fileProc.stale = true
@@ -893,19 +837,16 @@ Singleton {
         fileProc.query = fileQuery
         // Under the home folder, from the index (FileSearch.command).
         fileProc.command = FileSearch.command(Paths.home, fileQuery)
-        // Asked again while the index has nothing from home (a few ms), so
-        // the hint goes once the user has fixed it - no restart needed.
+        // Asked again while the index has nothing from home (a few ms), so the hint goes
+        // once it is fixed.
         if (homeIndexed <= 0) checkFileIndex()
         fileSearchRunning = true
         fileProc.running = true
     }
 
-    // How many paths under the home folder the file index holds; -1 until
-    // asked (with a file search, or by Settings > Launcher). None
-    // means every search ends in "No files found": on this machine /home is
-    // the btrfs subvolume @home, which updatedb takes for a bind mount and
-    // skips (PRUNE_BIND_MOUNTS = "yes" in /etc/updatedb.conf). The
-    // fix needs root, so it is the user's: `fileIndexHint` says which.
+    // How many paths under home the file index holds; -1 until asked. None means every search
+    // finds nothing: updatedb skips a /home btrfs subvolume as a bind mount
+    // (PRUNE_BIND_MOUNTS). The fix needs root, so `fileIndexHint` says how.
     property int homeIndexed: -1
     readonly property string fileIndexHint: homeIndexed !== 0 ? ""
         : "The file index holds nothing from your home folder. If /home is a btrfs subvolume, updatedb skips it as a bind mount: "

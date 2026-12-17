@@ -1,20 +1,14 @@
 .pragma library
 
-// A body that hangs from a screen edge the way the notch hangs from the top
-// one: concave ears where it meets the edge, convex corners on the side away
-// from it (shell/notch/Notch.qml draws the top edge's; the notch's tab on a
-// side and its drag ghost the left or right one). Unit tested in
-// EdgeShapeTest.qml.
-//
-// Worked out in the edge's own terms - `u` along the edge, `v` away from it -
-// and mapped onto the surface. The top edge is the notch's own picture; the
-// bottom and the left one are mirror images of it, so every arc turns the
-// other way; the right one is the top one turned, which keeps them.
+// A body that hangs from a screen edge the way the notch hangs from the top: concave ears where it
+// meets the edge, convex corners away from it (Notch.qml draws the top edge's; the side tab and drag
+// ghost the left or right one). Unit tested in EdgeShapeTest.qml. Worked out in the edge's terms (`u`
+// along it, `v` away) and mapped onto the surface: bottom and left mirror the top, so every arc turns
+// the other way; right is the top turned, which keeps them.
 
-// The parts that fit: the ear no wider than the room beside the body on the
-// edge, the corners no rounder than half the body's depth or length.
-// `round`: the far corners may take the whole depth but the ear (the notch's
-// half-round tab on a side, round 25), not only half of it.
+// The parts that fit: the ear no wider than the room beside the body on the edge, the corners no
+// rounder than half the body's depth or length. `round`: the far corners may take the whole depth but
+// the ear (the notch's half-round side tab).
 function fit(start, end, depth, ear, radius, extent, round) {
     const length = Math.max(0, end - start)
     const room = Math.max(0, Math.min(start, extent - end))

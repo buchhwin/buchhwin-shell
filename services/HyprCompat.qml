@@ -4,36 +4,25 @@ import Quickshell.Io
 import QtQuick
 import "hypr/HyprCommands.js" as Commands
 
-// Runs Hyprland actions in the syntax of the active configuration: legacy
-// `dispatch`/`keyword` for a legacy config, Lua `dispatch`/`eval` for
-// hyprland.lua (Hyprland 0.57+). The dialect is detected at startup with
-// `hyprctl eval`, which only the Lua config manager accepts; commands issued
-// before that are queued.
-//
-// **A failed probe is not an answer.** This used to decide from one attempt
-// and take anything that was not "ok" as "legacy" - including the compositor
-// not being reachable yet, which at ~300 ms into a session is a real
-// possibility. Guessing wrong is silent and total: every `keyword` sent to a
-// Lua Hyprland is rejected, so the animation mode, the speed, blur, rounding,
-// gaps and the cursor never reach the compositor again for the whole session,
-// and nothing says so. That is the shape of a "it worked yesterday" bug.
-//
-// So the probe asks whether Hyprland is reachable at all first, and only a
-// reachable compositor gets to settle the question. An unreachable one is
-// tried again.
+// Runs Hyprland actions in the syntax of the active configuration: legacy `dispatch`/
+// `keyword` for a legacy config, Lua `dispatch`/`eval` for hyprland.lua (Hyprland 0.57+). The
+// dialect is detected at startup with `hyprctl eval`, which only the Lua config manager
+// accepts; commands issued before that are queued.
+// A failed probe is not an answer: guessing "legacy" for a compositor that is merely not
+// reachable yet would silently drop every option for the whole session. So only a reachable
+// compositor settles the question; an unreachable one is asked again.
 Singleton {
     id: root
 
     property bool detected: false
     property bool lua: false
     property var queue: []
-    // For session-check.sh: which dialect the shell settled on, or that it
-    // never managed to ask.
+    // For session-check.sh: which dialect the shell settled on, or that it never managed to
+    // ask.
     readonly property string dialect: !detected ? "unknown" : lua ? "lua" : "legacy"
     property int probes: 0
-    // Enough to cover a compositor that is slow to come up, and few enough
-    // that a genuinely absent Hyprland stops asking. The shell has no work
-    // for the compositor before this is over anyway - it is all queued.
+    // Enough to cover a compositor slow to come up, few enough that an absent Hyprland stops
+    // being asked. Everything for the compositor is queued until then anyway.
     readonly property int maxProbes: 10
 
     readonly property var commands: ({
@@ -65,15 +54,12 @@ Singleton {
 
     // A dispatcher from `commands` (workspace, focusWindow, …).
     function dispatch(command) { run("dispatch", command) }
-    // Several, one after the other in one request (Commands.dispatchBatch):
-    // separate `hyprctl` runs are not promised to arrive in the order they
-    // were started, and a focus that has to come back last must come back
-    // last. One request rather than a `sh` loop of one `hyprctl` each, which
-    // cost ~10 ms of CPU per step.
+    // Several, one after the other in one request (Commands.dispatchBatch): separate `hyprctl`
+    // runs are not promised to arrive in order, and a `sh` loop costs ~10 ms of CPU per step.
     function dispatchInOrder(list) {
         if (!list.length) return
-        // Queued as one: steps queued one by one ran as separate hyprctl
-        // runs once the dialect was known, in no promised order.
+        // Queued as one: steps queued one by one would run as separate hyprctl runs, in no
+        // promised order.
         if (!detected) { queue = queue.concat([{ kind: "batch", command: list.slice() }]); return }
         const batch = Commands.dispatchBatch(list)
         if (lua) Quickshell.execDetached(["hyprctl", "eval", batch.lua])
@@ -85,8 +71,7 @@ Singleton {
 
     function settle(answer) {
         if (root.detected) return
-        // "unreachable" is the probe saying it could not ask, which is a
-        // different thing from Hyprland saying no.
+        // "unreachable" is the probe saying it could not ask, not Hyprland saying no.
         if (answer === "unreachable") {
             if (root.probes < root.maxProbes) { retry.restart(); return }
             console.warn("HyprCompat: Hyprland never answered after " + root.probes
@@ -112,10 +97,8 @@ Singleton {
         id: probe
         stderr: ErrorLog { label: "HyprCompat.process" }
         running: true
-        // Three answers, not two: "unreachable" when hyprctl cannot reach the
-        // compositor at all, "ok" from a Lua config manager, and anything else
-        // from a legacy one (which rejects `eval`). Without the first, a
-        // compositor that is merely not ready reads as a legacy one.
+        // Three answers: "unreachable" when hyprctl cannot reach the compositor, "ok" from a
+        // Lua config manager, anything else from a legacy one (which rejects `eval`).
         command: ["sh", "-c",
                   "hyprctl version >/dev/null 2>&1 || { echo unreachable; exit 0; }; hyprctl eval 'return 1' 2>/dev/null"]
         onRunningChanged: if (running) root.probes += 1

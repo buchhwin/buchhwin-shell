@@ -1,19 +1,15 @@
 .pragma library
 
-// Image source for app icons (desktop entries, windows). `lookup(name)` returns
-// the theme icon URL or "" when the icon theme lacks the name
-// (Quickshell.iconPath(name, true)). Checking before loading avoids the icon
-// provider warning "Could not load icon NAME?fallback=…", which appears when
-// neither the icon nor its fallback exists in the searched themes, e.g. for a
-// shell started without QT_QPA_PLATFORMTHEME=kde (only hicolor is searched).
+// Image source for app icons (desktop entries, windows). `lookup(name)` returns the theme icon URL or
+// "" when the theme lacks the name (Quickshell.iconPath(name, true)). Checking first avoids Qt's "Could
+// not load icon NAME?fallback=…" warning when neither icon nor fallback exists (e.g. only hicolor
+// searched without QT_QPA_PLATFORMTHEME=kde).
 
 var fallbackName = "application-x-executable"
 
-// names: one name or candidates in order; absolute paths (Icon=/…) load as files.
-// Returns "" when nothing, not even the generic icon, is available. A list
-// handed through a model is a sequence, not an Array (Quickshell 0.2.1's
-// ScriptModel): taken whole as one name, "icon,id", it found nothing and
-// every dock icon was the generic one (Fedora, 16.12.).
+// names: one name or candidates in order; absolute paths (Icon=/…) load as files. Returns "" when
+// nothing, not even the generic icon, is available. A list handed through a model is a sequence, not an
+// Array (Quickshell 0.2.1's ScriptModel), and must not be taken whole as one name.
 function source(names, lookup) {
     const candidates = Array.isArray(names) ? names
         : names && typeof names === "object" && typeof names.length === "number" ? Array.prototype.slice.call(names) : [names]

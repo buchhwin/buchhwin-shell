@@ -5,16 +5,10 @@
 // (NotificationQuietTest).
 
 // ---- the screen is shared ----------------------------------------------------
-//
-// A screen, a window or a region shared through the portal is a PipeWire
-// video node of xdg-desktop-portal-hyprland's ("xdph-streaming-N"; wlr's
-// portal names its own "xdpw-..."), there for exactly as long as the share
-// runs and listed again by a shell that starts in the middle of one.
-// Hyprland's own `screencast>>STATE,OWNER` is one event per capture session
-// of any client - the shell's overview thumbnails too - and a lone
-// `screencast>>0` follows every workspace switch here, which cleared a plain
-// flag in the middle of a call; a shell restarted during a share never heard
-// its start at all. A webcam is a video source too, so it goes by the name.
+// A portal share is a PipeWire video node of xdg-desktop-portal-hyprland ("xdph-streaming-N"; wlr's
+// "xdpw-..."), there exactly as long as the share runs and listed again by a shell that starts during
+// one. Hyprland's `screencast>>` events also fire for the shell's own thumbnails and after workspace
+// switches, so they are not used. A webcam is a video source too, so it goes by the name.
 var SHARE_PREFIXES = ["xdph-streaming", "xdpw"]
 
 function isShareNode(node) {
@@ -38,20 +32,16 @@ function classList(text) {
     return String(text || "").split(/[,\s]+/).map(item => item.trim().toLowerCase()).filter(item => item.length)
 }
 
-// Whether a fullscreen window of `appId` still lets popups through: a remote
-// desktop (Citrix's Wfica) is a workplace, not a film, and the mail and the
-// chat that come while one is in front all day are the ones that matter.
-// Unit tested.
+// Whether a fullscreen window of `appId` still lets popups through: a remote desktop (Citrix's
+// Wfica) is a workplace, not a film. Unit tested.
 function isException(appId, exceptions) {
     const name = String(appId || "").trim().toLowerCase()
     return name.length > 0 && classList(exceptions).indexOf(name) >= 0
 }
 
-// The screen the popups go to: `focused`, unless it shows a fullscreen
-// window and another screen does not - then the first of those (at the desk
-// the portrait screen beside a Citrix desktop spanning the two big ones).
-// `screens` is [{ name, fullscreen }] in the shell's order. "" means the
-// focused screen, as always. Unit tested.
+// The screen the popups go to: `focused`, unless it shows a fullscreen window and another screen does
+// not - then the first of those. `screens` is [{ name, fullscreen }] in the shell's order. "" means
+// the focused screen. Unit tested.
 function popupScreen(focused, screens, elsewhere) {
     if (!elsewhere) return ""
     const list = screens || []
@@ -61,11 +51,9 @@ function popupScreen(focused, screens, elsewhere) {
     return free ? String(free.name) : ""
 }
 
-// Why popups keep quiet by themselves right now: "fullscreen", or "" for not
-// at all. `state` carries the setting (suppressFullscreen) beside what is the
-// case: `fullscreenActive` with the window's `appId` and the window classes
-// it lets through (`exceptions`), and `elsewhere` - true when the popups go
-// to another screen instead, where a fullscreen window holds nothing back.
+// Why popups keep quiet by themselves now: "fullscreen", or "". `state`: the setting
+// (suppressFullscreen), `fullscreenActive` with the window's `appId`, the classes it lets through
+// (`exceptions`), and `elsewhere` (popups go to another screen, where nothing holds them back).
 // Unit tested.
 function reason(state) {
     const it = state || {}

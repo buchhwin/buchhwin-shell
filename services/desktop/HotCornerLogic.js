@@ -1,17 +1,12 @@
 .pragma library
 
-// The hot corner at the bottom right of a screen (round 21, the user's
-// idea): the pointer pushed into the corner for a moment opens the control
-// center there, in one column, and leaving it closes it again. Hover, not a
-// click; a dwell (Animations.hotCornerDelay), so a pointer passing through
-// opens nothing. Unit tested (HotCornerTest).
+// The hot corner at the bottom right of a screen: the pointer pushed into the corner for a moment
+// opens the control center there, in one column, and leaving it closes it. A dwell
+// (Animations.hotCornerDelay), so a pointer passing through opens nothing. Unit tested (HotCornerTest).
 
-// Whether a screen's bottom-right corner is one the pointer can be pushed
-// into: no other screen continues past its right edge or its bottom edge
-// there. On the inner edge between two screens side by side the pointer
-// does not stop, it goes on to the next one. Screens as Quickshell's
-// ShellScreen gives them: x, y, width, height in the layout's logical
-// pixels (HyprlandMonitor's geometry is 0 - testing.md pitfall 99).
+// Whether a screen's bottom-right corner is one the pointer can be pushed into: no other screen
+// continues past its right or bottom edge there. Screens as Quickshell's ShellScreen gives them (x, y,
+// width, height in logical pixels; HyprlandMonitor's geometry reads 0).
 function outerCorner(screen, screens) {
     if (!screen) return false
     const right = Number(screen.x) + Number(screen.width)
@@ -26,10 +21,8 @@ function contains(screen, x, y) {
     return x >= left && x < left + Number(screen.width) && y >= top && y < top + Number(screen.height)
 }
 
-// Whether a dwell that has run its time opens the panel: the pointer is
-// still in the corner, the corner is on, no panel is open (until round 26
-// the layout editor counted too) and nothing fullscreen covers the screen
-// (its strip is unmapped then anyway).
+// Whether a dwell that has run its time opens the panel: the pointer is still in the corner, the
+// corner is on, no panel is open and nothing fullscreen covers the screen.
 function mayOpen(state) {
     const s = state || {}
     return s.enabled === true && s.hovered === true && s.armed !== false
@@ -53,13 +46,10 @@ function openArgs(screenName, width, height, size, margin) {
     }
 }
 
-// A press in the corner's square opens the panel at once (round 22): the
-// square is an Overlay input region above everything, so a click into the
-// very corner - the end of a flush dock, a window without gaps - landed on
-// nothing. Not while a panel is open, nor for the press that
-// has just closed a panel: Hyprland ends the open panel's focus grab on that
-// press and hands the press on here (`sinceClose`, ms since the last panel
-// closed), and it would open the panel again at once.
+// A press in the corner's square opens the panel at once: the square is an Overlay input region above
+// everything, so a click into the very corner would land on nothing. Not while a panel is open, nor for
+// the press that just closed one (Hyprland hands that press on here; `sinceClose`, ms since the last
+// panel closed).
 var TAP_AFTER_CLOSE_MS = 250
 function tapOpens(state) {
     const s = state || {}

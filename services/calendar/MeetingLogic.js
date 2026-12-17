@@ -1,18 +1,14 @@
 .pragma library
 .import "../launcher/LaunchLogic.js" as Launch
 
-// Online meetings in calendar events: the link that joins one, and how it is
-// opened. An Outlook invitation carries its Teams link in the event's text
-// ("Join the meeting now<https://teams.microsoft.com/l/meetup-join/…>"), a
-// Google one its Meet link, Zoom and Webex theirs; the Plasma plugin hands
-// the shell the description (CalendarLogic.fromEventData), and a location or
-// a title is looked at too where an event has one. The link is never logged:
-// it is as private as the event (testing.md pitfall 17).
+// Online meetings in calendar events: the link that joins one, and how it is opened. Outlook puts its
+// Teams link in the event's text, Google its Meet link, Zoom and Webex theirs; the description comes
+// from the Plasma plugin (CalendarLogic.fromEventData), and location and title are looked at too. The
+// link is never logged: it is as private as the event.
 
-// The services, in no order of preference: the first link in the text that
-// is one of them wins. Hosts and paths are the joining ones only - Outlook's
-// text also links "Meeting options" and a help page on teams.microsoft.com,
-// which join nothing.
+// The services, in no order of preference: the first link in the text that is one of them wins. Only
+// the joining hosts and paths: Outlook also links "Meeting options" and a help page on
+// teams.microsoft.com.
 var SERVICES = [
     { id: "teams", label: "Teams", host: /^(teams\.microsoft\.com|teams\.live\.com|teams\.cloud\.microsoft)$/i,
       path: /^\/(l\/meetup-join\/|meet\/)/i },
@@ -107,12 +103,10 @@ function teamsApp(entries) {
     return null
 }
 
-// What opens a meeting: a Teams link in the Teams web app, through the
-// browser's session launcher (LaunchLogic: the wallet first), with the link
-// as the app's start page - the flag Chromium's own desktop actions use for a
-// web app's shortcut menu; anything else, or Teams without the web app,
-// through the session's xdg-open, which hands a web link to the default
-// browser's launcher. `script` is Paths.script. null without a meeting.
+// What opens a meeting: a Teams link in the Teams web app, through the browser's session launcher
+// (LaunchLogic: the wallet first), with the link as the app's start page (the flag Chromium's own
+// desktop actions use); anything else, or Teams without the web app, through the session's xdg-open.
+// `script` is Paths.script. null without a meeting.
 function joinCommand(found, app, script) {
     if (!found || !found.url) return null
     if (found.service === "teams" && app) {

@@ -9,35 +9,19 @@ import "dock/PreviewLogic.js" as Preview
 import "model/KeyedLogic.js" as Keyed
 import "overview/OverviewLogic.js" as Overview
 
-// The dock's apps and what they do (shell/dock/Dock.qml draws them). Created
-// the first time something asks: Dock.qml reads `dock.enabled` from the
-// settings itself, so with the dock off nothing reaches this - and once it is
-// here, everything that listens or polls is gated on `enabled`.
-//
-// The apps are the dock's own pins (LayoutService.dockLayout.pins - ids, or
-// the session's defaults @files/@terminal/@browser and the shell's @settings)
-// and the apps that have windows (Hyprland's toplevels), in DockLogic.build's
-// order. The dock draws them through its "apps" widget (shell/widgets/
-// AppsWidget.qml).
-// Intellihide reads the windows' geometry, which only Hyprland's IPC has:
-// `refreshToplevels()` after the events that may move a window over a dock,
-// and every second while a floating window - which moves without an event -
-// could come over a drawn dock or leave it (DockLogic.needsPoll). Off,
-// always or edge-only: no reads at all.
-//
-// A Citrix session belongs to the subscribed desktop its title names
-// (DockLogic.citrixEntryFor). The pointer resting on a running app shows
-// previews of its windows (shell/dock/DockPreview.qml).
-//
-// The lock face never reaches this (testing.md pitfall 86): nothing under
-// shell/lock/ or theme/ may name it.
+// The dock's apps and what they do (shell/dock/Dock.qml draws them): its own pins
+// (LayoutService.dockLayout.pins, ids or @files/@terminal/@browser/@settings) and the apps
+// with windows, in DockLogic.build's order. Everything that listens or polls is gated on
+// `enabled`.
+// Intellihide reads window geometry from Hyprland's IPC: after the events that may move a
+// window over a dock, and every second while a floating window could (DockLogic.needsPoll).
+// The lock face never reaches this: nothing under shell/lock/ or theme/ may name it.
 Singleton {
     id: root
 
     readonly property bool enabled: SettingsService.value("dock.enabled") === true
     readonly property string visibility: SettingsService.value("dock.visibility")
-    // A floating dock at the bottom of every screen, 48 px icons, the running
-    // apps of every screen after the pins, previews under the pointer.
+    // A floating dock at the bottom of every screen.
     readonly property string position: "bottom"
     readonly property int iconSize: Metrics.dockIconSize
     readonly property int margin: Metrics.dockMargin
@@ -48,9 +32,8 @@ Singleton {
     readonly property var screenNames: screens.map(screen => screen.name)
 
     // ---- windows ------------------------------------------------------------------
-    // When each window was first seen, for an order that does not jump: kept
-    // here and handed out in `windows`, assigned when the list changes, never
-    // inside the binding that reads it (pitfall 34).
+    // When each window was first seen, for an order that does not jump: assigned when the
+    // list changes, never inside the binding that reads it.
     property var seen: ({})
     property int nextSeq: 1
     // Addresses, the window used last first (activewindowv2).
@@ -89,15 +72,9 @@ Singleton {
         function onValuesChanged() { root.syncSeen() }
     }
 
-    // The windows as the apps need them: no geometry here, so a window that
-    // moves rebuilds nothing - and no focus, which each icon reads for itself
-    // (activeOf), so a focus change rebuilds nothing either. No title either,
-    // but where one says something the class does not: a Citrix session's
-    // names its desktop (`entryHint`, DockLogic.citrixEntryFor). Only those
-    // windows' titles are read, so another window's new title rebuilds nothing.
-    // The shell's own windows (Settings, round 20) are not apps of the dock:
-    // the @settings pin shows Settings running, and the window drew a second,
-    // unknown icon beside it.
+    // The windows as the apps need them: no geometry, focus or title, so a move, a focus
+    // change or a new title rebuilds nothing - except a Citrix session's title, which names
+    // its desktop (`entryHint`). The shell's own windows (Settings) are not dock apps.
     readonly property var windows: enabled ? Hyprland.toplevels.values.map(toplevel => {
         const cls = classOf(toplevel)
         return {
@@ -111,14 +88,8 @@ Singleton {
             entryHint: Logic.isCitrixSession(cls) ? Logic.citrixEntryFor(toplevel.title, citrixEntries) : ""
         }
     }).filter(window => window.address.length && window.appClass !== "org.quickshell") : []
-    // The window with the focus, from Hyprland's own record: the toplevels'
-    // `activated` stayed false for every window in the nested checks, so a
-    // click on the active app focused the window it was already on. And only
-    // while it is in front (DockLogic.frontAddress): on an empty workspace
-    // Hyprland focuses no window, but Quickshell keeps the last one as
-    // `activeToplevel` - it drops the empty `activewindowv2` (0.3.2) - so a
-    // click on VS Code from an empty workspace was a click on the app in
-    // front, with one window: nothing.
+    // The focused window from Hyprland's own record (the toplevels' `activated` stays false),
+    // and only while it is in front: on an empty workspace Quickshell keeps the last one.
     readonly property string activeAddress: {
         const toplevel = enabled ? Hyprland.activeToplevel : null
         if (!toplevel) return ""
@@ -129,11 +100,8 @@ Singleton {
     }
 
     // ---- apps -----------------------------------------------------------------------
-    // The desktop entries are read in the background after the start, and
-    // DesktopEntries.byId() and heuristicLookup() notify no binding of it: a
-    // pin resolved before the scan was done stayed missing until the layout
-    // changed. Every binding that resolves an entry reads this, which moves
-    // once per scan (coalesced: a scan is one step).
+    // The desktop entries are scanned in the background and byId()/heuristicLookup() notify
+    // no binding: every binding that resolves an entry reads this, bumped once per scan.
     property int entriesRevision: 0
     function entriesChanged() { entriesRevision += 1 }
     Connections {
@@ -141,8 +109,7 @@ Singleton {
         enabled: root.enabled
         function onValuesChanged() { Qt.callLater(root.entriesChanged) }
     }
-    // A window's app found by its process (LauncherService.unitEntries): the
-    // resolver kept "no entry" for its class until now.
+    // A window's app found by its process (LauncherService.unitEntries).
     Connections {
         target: LauncherService
         enabled: root.enabled
@@ -152,27 +119,21 @@ Singleton {
     function pinOf(entry) {
         return { id: entry.id, name: entry.name, icon: entry.icon, startupClass: entry.startupClass }
     }
-    // The desktops subscribed in Citrix Workspace (DockLogic.isCitrixEntry), for
-    // the sessions' windows: read once per scan of the desktop entries, and
-    // only while a session's window is open. Read always, it went through
-    // every desktop entry's categories at each step of the start's scan -
-    // 3 to 4.5 MB of JavaScript garbage in the first seconds, which the
-    // script heap grows by (nested, 20.10.).
+    // The desktops subscribed in Citrix Workspace (DockLogic.isCitrixEntry), read once per
+    // scan and only while a session's window is open: reading them always made megabytes of
+    // garbage during the start's scan.
     readonly property bool citrixSession: enabled && Hyprland.toplevels.values.some(toplevel => Logic.isCitrixSession(classOf(toplevel)))
     readonly property var citrixEntries: citrixSession && entriesRevision >= 0
         ? DesktopEntries.applications.values.filter(entry => !entry.noDisplay && Logic.isCitrixEntry(entry.categories)).map(pinOf)
         : []
-    // The session's default apps, for @files/@terminal/@browser: read once
-    // when a pin asks for them (default-apps.py list), again when Settings >
-    // Default apps changes one.
+    // The session's default apps, for @files/@terminal/@browser: read when a pin asks for
+    // them, again when Settings > Default apps changes one.
     readonly property var defaultCategories: DefaultAppsService.categories
     readonly property bool needsDefaults: enabled && (LayoutService.dockLayout.pins || []).some(pin => Logic.pinCategory(pin).length > 0)
     onNeedsDefaultsChanged: if (needsDefaults && !defaultCategories.length && !DefaultAppsService.loading) DefaultAppsService.refresh()
-    // A stored pin as the entry it stands for now; null when it is not there
-    // (an app not installed). A default (@files …) that names nothing the
-    // dock can draw - not read yet, none set, a hidden helper - keeps its
-    // place with its category's glyph (DockLogic.defaultPlaceholder) rather
-    // than leaving the dock without a word.
+    // A stored pin as the entry it stands for now; null when not installed. A default
+    // (@files …) that names nothing drawable keeps its place with its category's glyph
+    // (DockLogic.defaultPlaceholder).
     readonly property var defaultGlyphs: ({ files: Icons.folder, terminal: "󰆍", browser: "󰖟" })
     function resolvePin(pin) {
         if (pin === "@settings")
@@ -197,13 +158,10 @@ Singleton {
         const entry = DesktopEntries.byId(id)
         return entry && !entry.noDisplay ? pinOf(entry) : null
     }
-    // What the model was handed last, outside any binding's dependencies: the
-    // same objects come back for the apps that did not change, which is the
-    // only way Quickshell's ScriptModel matches them right (pitfall 76).
-    // A field of a held object, not a property of its own: the binding below
-    // reads it, and assigning a property it reads would be a binding loop.
-    // And when nothing changed at all, the list itself (DockLogic.sameObjects):
-    // the binding then notifies nobody, and no dock lays its icons out again.
+    // What the model was handed last, outside any binding's dependencies: the same objects
+    // come back for unchanged apps, which ScriptModel needs to match them. A field of a held
+    // object, since assigning a property the binding reads would be a loop. When nothing
+    // changed, the list itself comes back (DockLogic.sameObjects), so nobody is notified.
     property var store: ({ items: [] })
     function kept(next) {
         const previous = store.items
@@ -235,10 +193,8 @@ Singleton {
     readonly property int pinnedCount: items.filter(item => item.pinned).length
     readonly property int runningCount: items.filter(item => runningOf(item)).length
 
-    // The shell's Settings is running and in front while it is open (its
-    // window is left out of `windows`). Read by each icon for itself, as is
-    // which app is in front: a panel opened or closed and a focus change then
-    // rebuild no app, and only the icons that change hear of it.
+    // Settings is running and in front while it is open (its window is left out of
+    // `windows`). Read by each icon for itself, so a panel or focus change rebuilds no app.
     readonly property bool settingsOpen: enabled && PanelService.settingsOpen
     function runningOf(item) {
         return !!item && (item.special === "settings" ? settingsOpen : item.running === true)
@@ -309,13 +265,8 @@ Singleton {
         refresh()
         if (intellihide) seedSpecials()
     }
-    // Switched on again (Settings > Dock): what
-    // happened meanwhile was not heard. The windows opened while it was off
-    // get their place in the order now, in the toplevels' order (close to
-    // the order they opened in) - they had none and sorted first, then
-    // jumped to the end at the next window -, and the window in front
-    // counts as used last. Switched off, it lets the keys and the key's
-    // look go: a dock that came back held them at once.
+    // Switched on again: windows opened meanwhile get their place in the order now and the
+    // window in front counts as used last. Switched off, it lets the keys go.
     onEnabledChanged: {
         if (!enabled) {
             conceal()
@@ -429,11 +380,9 @@ Singleton {
         else delete next[name]
         rectsOn = next
     }
-    // A screen's dock that is gone (the screen unplugged, the dock moved off
-    // it, switched off): every report it made goes with it, and so do the
-    // keys and a drag on it - a dock made there again later (docked again,
-    // switched on again) took the keyboard at once, or stayed shown for a
-    // drag that had no end.
+    // A screen's dock that is gone (unplugged, switched off): its reports go, and so do the
+    // keys and a drag on it, or a dock made there again would take the keyboard at once or
+    // stay shown for a drag with no end.
     function forget(name) {
         reportBody(name, null)
         reportRects(name, null)
@@ -485,11 +434,8 @@ Singleton {
         else next[name] = room
         appsRoomOn = next
     }
-    // The pointer at the outer edge of a bar that shares the dock's edge: the
-    // dock stands beyond that bar, so its own strip is the bar's inner line,
-    // and a pointer pushed to the screen edge lands on the bar. The bar says
-    // so here (true while it rests there), and the hidden dock comes as from
-    // its own strip.
+    // The pointer at the outer edge of a bar that shares the dock's edge: the bar says so
+    // here, and the hidden dock comes as from its own strip.
     property string edgePointerScreen: ""
     function edgePointer(name, on) {
         if (on) edgePointerScreen = name
@@ -534,11 +480,9 @@ Singleton {
     function focusedName() {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     }
-    // Super+Shift+D: an off dock is switched on and shown for a moment, a dock
-    // the key showed goes again, any other is shown and takes the keyboard -
-    // never under a fullscreen window, where it is not drawn (its keys would
-    // have waited for the fullscreen to end and then taken the keyboard). The
-    // key never turns the dock off; that is Settings > Dock. Says what it did.
+    // Super+Shift+D: an off dock is switched on and shown for a moment, a dock the key showed
+    // goes again, any other is shown and takes the keyboard - never under a fullscreen
+    // window, where it is not drawn. The key never turns the dock off. Says what it did.
     function toggleFromKey() {
         const target = Logic.revealTarget(focusedName(), screenNames)
         const screen = screens.find(item => item.name === target) || null
@@ -578,10 +522,8 @@ Singleton {
         if (name === undefined || keyboardScreen === name) keyboardScreen = ""
         if (name === undefined || hotkeyScreen === name) hotkeyScreen = ""
     }
-    // Any panel but the dock's own menu takes the keyboard from the dock.
-    // The menu holds the keys for the dock while it is open (`keysWithMenu`:
-    // the dock's grab steps aside, Dock.qml), and an Escape in it gives them
-    // back (DockLogic.keysAfterPanel).
+    // Any panel but the dock's own menu takes the keyboard from the dock. The menu holds the
+    // keys while open (`keysWithMenu`), and an Escape in it gives them back.
     property bool keysWithMenu: false
     property bool menuEscaped: false
     function noteMenuEscape() { menuEscaped = true }
@@ -599,13 +541,10 @@ Singleton {
     }
 
     // ---- previews of an app's windows ----------------------------------------------
-    // The app whose windows the strip shows (shell/dock/DockPreview.qml,
-    // dock/PreviewLogic.js): on which dock, which app, and where its icon is
-    // on that screen (screen-local). The apps widget asks once the pointer
-    // has rested on a running app, where its name would show; the strip stays
-    // while the pointer is on the icon or on the strip itself, and goes a
-    // moment after it left both - or at once for a press, a drag, a panel or
-    // the dock's keys. `previewShown` goes first and the rest a fade later.
+    // The app whose windows the strip shows (shell/dock/DockPreview.qml): on which dock,
+    // which app, and its icon's place (screen-local). Asked for once the pointer rests on a
+    // running app; it stays while the pointer is on the icon or the strip and goes a moment
+    // after, or at once for a press, a drag, a panel or the dock's keys.
     property string previewScreen: ""
     property string previewKey: ""
     property var previewIcon: null
@@ -615,10 +554,8 @@ Singleton {
     function showPreview(name, key, rect) {
         if (!previewsOn || !name || !key || !rect || dragKey.length > 0 || PanelService.active.length > 0
             || keyboardScreen.length > 0) return false
-        // An app without a window to show takes the strip of the one before
-        // away (round 22, the user: the previews were swapped - the pointer
-        // went on from an app with windows to one without, and that app's
-        // icon stood under the other app's windows).
+        // An app without a window to show takes the previous app's strip away, or that
+        // strip would stand under the wrong icon.
         if (!Preview.wanted(true, itemFor(key, name))) {
             if (previewShown && (previewKey !== key || previewScreen !== name)) hidePreview()
             return false
@@ -757,11 +694,9 @@ Singleton {
     }
 
     // ---- started, not open yet ------------------------------------------------
-    // An app the dock started, until a window more than it had shows, it
-    // comes to the front, or a while has passed (DockLogic.launchDone): its
-    // icon breathes meanwhile (DockItem), so a click that takes a second to
-    // answer is seen to have been taken. Decided when the apps or the window
-    // in front change, and at the next deadline - no poll.
+    // An app the dock started, until a new window shows, it comes to the front, or a while
+    // has passed (DockLogic.launchDone): its icon breathes meanwhile (DockItem). Decided when
+    // the apps or the front window change and at the next deadline - no poll.
     property var launching: ({})
     function markLaunching(item) {
         // Its windows on every screen, as they are counted when it settles:

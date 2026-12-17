@@ -53,11 +53,10 @@ function validVariant(text) {
     return typeof text === "string" && /^[a-z0-9_,-]*$/i.test(text)
 }
 
-// The system's keyboard as localectl keeps it: XKBLAYOUT and XKBVARIANT in
-// /etc/vconsole.conf (systemd 255 and later write them there), else the
-// XkbLayout and XkbVariant options of /etc/X11/xorg.conf.d/00-keyboard.conf;
-// { layout: "", variant: "" } when neither names one. hypr/hyprland.lua
-// reads the same two files the same way, for the time before the shell.
+// The system's keyboard as localectl keeps it: XKBLAYOUT and XKBVARIANT in /etc/vconsole.conf
+// (systemd 255+), else XkbLayout and XkbVariant in /etc/X11/xorg.conf.d/00-keyboard.conf;
+// { layout: "", variant: "" } when neither names one. hypr/hyprland.lua reads the same files the same
+// way, for the time before the shell.
 function systemKeyboard(vconsoleText, xorgText) {
     const vconsole = String(vconsoleText || "")
     const shellValue = name => {

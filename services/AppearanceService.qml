@@ -9,26 +9,22 @@ import "hypr/HyprAnimations.js" as Anim
 import "display/DisplayLogic.js" as DisplayLogic
 import "lock/LockLogic.js" as LockLogic
 
-// Applies appearance settings that live outside QML: Hyprland blur, window
-// rounding, borders and gaps, and the cursor theme. Session environment
-// updates only happen in the real buchhwin-shell session (BUCHHWIN_SHELL_PATH
-// is set by its launcher), never in nested test sessions.
+// Applies appearance settings that live outside QML: Hyprland blur, window rounding, borders,
+// gaps and animations, and the cursor theme. Session environment updates happen only in the
+// real session (BUCHHWIN_SHELL_PATH set by its launcher), never in nested test sessions.
 Singleton {
     id: root
-    // Rounded screen corners (shell/desktop/ScreenCorners.qml). The radius is
-    // the window rounding itself, so the display's corners and a maximized
-    // window's corners are the same curve.
+    // Rounded screen corners (shell/desktop/ScreenCorners.qml) at the window rounding, so the
+    // display's corners and a maximized window's are the same curve.
     readonly property bool screenCorners: SettingsService.value("appearance.screenCorners") === true
     readonly property int screenCornerRadius: screenCorners ? Math.max(0, SettingsService.windowRadius) : 0
     property var cursorThemes: []
-    // Nested test sessions also export BUCHHWIN_SHELL_PATH (for the Lua config)
-    // but must never touch the host's systemd environment.
+    // Nested test sessions also export BUCHHWIN_SHELL_PATH (for the Lua config) but must never
+    // touch the host's systemd environment.
     readonly property bool realSession: (Quickshell.env("BUCHHWIN_SHELL_PATH") || "").length > 0
         && Quickshell.env("BUCHHWIN_NESTED") !== "1"
-    // The lock process (lock.qml) can reach this service through something
-    // its face shows. It applies nothing from there: the compositor options,
-    // the cursor and the X11 scale are the shell's, and the X11 scale would
-    // also create DisplayService in the lock.
+    // The lock process can reach this service through its face; it applies nothing from
+    // there (the X11 scale would also create DisplayService in the lock).
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
     readonly property bool macCursorInstalled: cursorThemes.some(theme => theme.name.toLowerCase().startsWith("macos"))
 
@@ -38,10 +34,8 @@ Singleton {
         return known[name] || name.replace(/[_-]+/g, " ")
     }
 
-    // The accent as Hyprland's six hex digits: the one the shell draws
-    // (Colors.accent - the ink under the Ink swatch, the wallpaper's when it
-    // picks one), not the stored setting. The window borders were the stored
-    // cyan under the ink accent while every panel showed white (round 20).
+    // The accent as Hyprland's six hex digits: the one the shell draws (Colors.accent), not
+    // the stored setting, so the window border matches the panels.
     readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
     onAccentHexChanged: debounce.restart()
 
@@ -54,31 +48,23 @@ Singleton {
             "decoration:blur:size": blurSize,
             "decoration:rounding": SettingsService.windowRadius,
             "general:border_size": SettingsService.borderEnabled ? SettingsService.borderSize : 0,
-            // The focused window's border in the accent, at the alpha the
-            // files ship (cc). They can only ship a fixed blue, and the
-            // border stayed blue whatever the accent was (15.10.).
+            // The focused window's border in the accent, at the alpha the files ship (cc).
             "general:col.active_border": "rgba(" + root.accentHex + "cc)",
             "general:gaps_in": SettingsService.gapsIn,
             "general:gaps_out": SettingsService.gapsOut,
-            // Decided by how many screens there are, not by taste - see
-            // AnimationLogic.frameScheduling. The configuration files ship the
-            // safe value; this is what turns it on again on a single screen.
+            // Decided by the screen count (AnimationLogic.frameScheduling): the files ship the
+            // safe value, this turns it on again on a single screen.
             "render:new_render_scheduling": Anim.frameScheduling(Quickshell.screens.length),
-            // Settings > Displays > "Sharp X11 applications". Off by default
-            // and it changes nothing at all while every screen is at scale 1,
-            // where logical and physical are the same size; it only means
-            // something with fractional scaling, and there it is a trade
-            // rather than a fix. The files ship `false` so a fresh install
-            // behaves as it always did.
+            // "Sharp X11 applications": changes nothing at scale 1; with fractional scaling it
+            // is a trade rather than a fix. The files ship `false`.
             "xwayland:force_zero_scaling": SettingsService.xwaylandSharp
         })
         applyAnimations()
     }
 
-    // The animation mode reaches the compositor, not only the shell's own
-    // surfaces. Hyprland has no global speed multiplier, so each leaf is
-    // re-emitted; the numbers come from HyprAnimations, which is also what the
-    // two configuration files are checked against.
+    // The animation mode reaches the compositor too. Hyprland has no global speed multiplier,
+    // so each leaf is re-emitted; the numbers come from HyprAnimations, which the
+    // configuration is checked against.
     function applyAnimations() {
         if (lockProcess) return
         const mode = SettingsService.animationMode
@@ -91,24 +77,17 @@ Singleton {
                                                    Anim.curves(mode, pace, preset, styles)))
     }
 
-    // Settings > Displays > "Sharp X11 applications" makes XWayland draw in
-    // real pixels, and X11 then believes its screen is 96 DPI: every X11
-    // window a third smaller on a screen at 1.5. `Xft.dpi` is the one scale
-    // X11 clients read and Wayland clients never see, so it carries the
-    // largest scale any screen runs at (DisplayLogic.x11Scale) - 144 for 1.5.
-    // Off, the key goes and X11 is back at 96 with XWayland stretching it, as
-    // before. A dock or undock can change the largest scale, which is why this
-    // follows the monitors and not only the switch. Like the compositor
-    // option, only applications started afterwards read it. (A scale of the
-    // user's own went in round 26: the largest screen's it is.)
+    // With sharp X11, X11 believes its screen is 96 DPI and every X11 window is too small.
+    // `Xft.dpi` is the one scale X11 clients read and Wayland clients never see, so it carries
+    // the largest scale any screen runs at (DisplayLogic.x11Scale) - 144 for 1.5. A dock or
+    // undock can change it, so it follows the monitors. Only apps started afterwards read it.
     readonly property real x11Scale: lockProcess || !SettingsService.xwaylandSharp ? 1
         : DisplayLogic.x11Scale(DisplayService.monitors)
 
     function applyX11Scale() {
         if (lockProcess || !realSession) return
-        // Before the monitors are known the largest scale reads as 1, and a
-        // reset written then is a wrong answer for a moment - and a moment is
-        // enough for an application starting at login to read it.
+        // Before the monitors are known the largest scale reads as 1, and an app starting at
+        // login could read that wrong reset.
         if (SettingsService.xwaylandSharp && !DisplayService.monitors.length) return
         const dpi = x11Scale > 1 ? String(Math.round(96 * x11Scale)) : "reset"
         Quickshell.execDetached([Paths.script("apply-x11-dpi.sh"), dpi])
@@ -119,12 +98,11 @@ Singleton {
         const theme = SettingsService.cursorTheme
         const size = String(SettingsService.cursorSize)
         Quickshell.execDetached(["hyprctl", "setcursor", theme, size])
-        // XWayland draws its own cursor from the X resource, in real pixels
-        // when X11 is sharp - so that one gets the scaled size, or the pointer
-        // shrinks by a third the moment it crosses into an X11 window.
+        // XWayland draws its own cursor from the X resource, in real pixels when X11 is sharp:
+        // it gets the scaled size, or the pointer shrinks over an X11 window.
         const x11Size = String(Math.round(SettingsService.cursorSize * x11Scale))
-        // The dialect saves the script asking hyprctl again; "unknown" before
-        // HyprCompat's probe has answered makes it ask.
+        // The dialect saves the script asking hyprctl again; "unknown" before HyprCompat's
+        // probe has answered makes it ask.
         if (realSession) Quickshell.execDetached([Paths.script("apply-cursor-env.sh"), theme, size, x11Size, HyprCompat.dialect])
     }
 
@@ -155,13 +133,10 @@ Singleton {
         }
     }
 
-    // "Sharp X11 applications" reaches XWayland only when Hyprland announces
-    // the screens again (DisplayService.announceToXWayland): after the start
-    // and every config reload while it is on - the files ship it off, and the
-    // shell's own value comes after them - and after it is switched either
-    // way. Late enough that the saved arrangement is back first (DisplayService
-    // re-applies it 800 ms after a reload), and again while the screens are
-    // not known yet.
+    // "Sharp X11 applications" reaches XWayland only when Hyprland announces the screens again
+    // (DisplayService.announceToXWayland): after the start and every config reload while it
+    // is on, and after it is switched either way. Late enough that the saved arrangement is
+    // back first (800 ms after a reload), and retried while the screens are not known yet.
     function announceX11Sizes(changed) {
         if (lockProcess || !realSession) return
         if (!changed && !SettingsService.xwaylandSharp) return
@@ -179,8 +154,8 @@ Singleton {
         }
     }
 
-    // The scale and the cursor's X11 size both move with it, so one change
-    // writes both resources - the cursor last, as it is at start.
+    // The scale and the cursor's X11 size both move with it: one change writes both, the
+    // cursor last as at start.
     onX11ScaleChanged: { if (SettingsService.loaded) { applyX11Scale(); applyCursor() } }
 
     Connections {
@@ -194,11 +169,8 @@ Singleton {
         }
     }
 
-    // `render:new_render_scheduling` follows the screen count (above), so a
-    // dock or an undock has to apply it again. Nothing did: the count was read
-    // in `applyHyprland` but no change of it ran `applyHyprland`, and the
-    // option stayed as the last settings change had left it - on, with three
-    // monitors - until the next one.
+    // `render:new_render_scheduling` follows the screen count, so a dock or undock applies it
+    // again.
     Connections {
         target: Quickshell
         function onScreensChanged() { if (SettingsService.loaded) debounce.restart() }

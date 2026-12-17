@@ -1,13 +1,8 @@
 .pragma library
 
-// The microphone key (AudioService).
-//
-// The key muted only the default input (`wpctl set-mute @DEFAULT_AUDIO_SOURCE@`):
-// with a headset and the laptop's own microphone, an app that had opened the
-// one that is not the default stayed live - in a call, the key the user
-// trusts left a microphone open. It mutes every microphone now, and pressed
-// again it turns back on the ones it muted (and the default one, which is the
-// one the user means to talk into) - never one that was muted before.
+// The microphone key (AudioService). It mutes every microphone, not only the default input, so an app
+// on the other one is not left live; pressed again it turns back on the ones it muted (and the default
+// one), never one that was muted before.
 
 // sources: [{ name, muted }] - every microphone (no monitors, no streams);
 // a microphone whose state is not known yet counts as live, so a press never
@@ -36,22 +31,18 @@ function message(muted, changed, total) {
     return Number(changed) > 1 ? Number(changed) + " microphones on" : ""
 }
 
-// Until when the OSD keeps a press's message over the default input's own
-// mute change, which arrives a moment after it: a message's time on screen.
-// A press with no message of its own (one microphone back on) holds nothing,
-// and it ends the hold of the press before - "All microphones muted" must not
-// stay up over a microphone that is on again.
+// Until when the OSD keeps a press's message over the default input's own mute change, which arrives
+// a moment after it. A press without a message of its own holds nothing and ends the previous press's
+// hold, so "All microphones muted" never stays up over a live microphone.
 function messageHold(text, now, timeout) {
     return String(text || "").length ? Number(now) + Number(timeout) : 0
 }
 
-// A capture stream that records an output, not a microphone: pavucontrol's
-// peak meters on a sink, OBS's desktop audio, a browser sharing a tab's
-// sound. A native stream says so with stream.capture.sink, and
-// pipewire-pulse sets the same for a recording of a ".monitor" source; a
-// target that names a monitor is one too. `properties`: a bound node's (an
-// unbound one has none yet and counts as a microphone, so the indicator errs
-// towards "in use").
+// A capture stream that records an output, not a microphone (pavucontrol's peak meters, OBS's
+// desktop audio, a browser sharing a tab's sound). A native stream says so with stream.capture.sink,
+// pipewire-pulse sets the same for a ".monitor" source, and a target naming a monitor is one too.
+// `properties`: a bound node's (an unbound one counts as a microphone, so the indicator errs towards
+// "in use").
 function isMonitorCapture(properties) {
     const props = properties || {}
     if (String(props["stream.capture.sink"]) === "true") return true

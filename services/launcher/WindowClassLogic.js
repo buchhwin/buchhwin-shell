@@ -1,11 +1,8 @@
 .pragma library
 
-// Window classes whose app's desktop entry does not say it owns them: no
-// StartupWMClass, and a class that is neither the entry's id nor its name, so
-// Quickshell's heuristic lookup finds nothing and the window is drawn with the
-// generic program icon. Citrix Workspace's window says "selfservice" (its
-// binary); its entry is citrix-workspace.desktop. Lower-case class -> entry
-// id. Unit tested.
+// Window classes whose app's desktop entry does not claim them (no StartupWMClass, and a class that is
+// neither the entry's id nor its name), so Quickshell's lookup finds nothing. Citrix Workspace's window
+// says "selfservice"; its entry is citrix-workspace.desktop. Lower-case class -> entry id. Unit tested.
 var ALIASES = {
     "selfservice": "citrix-workspace"
 }
@@ -15,16 +12,12 @@ function aliasFor(cls) {
     return Object.prototype.hasOwnProperty.call(ALIASES, key) ? ALIASES[key] : ""
 }
 
-// The desktop entry ids a process's systemd unit names, the likelier first.
-// Launchers that follow the XDG naming - Plasma, GNOME, Flatpak,
-// scripts/launch-app.sh - run an app in a unit named after its entry:
-// app[-<launcher>]-<id>-<random>.scope or app[-<launcher>]-<id>[@<random>].service,
-// every '-' inside the id escaped as \x2d. xdg-desktop-portal reads an app's
-// identity the same way (xdp-app-info-host.c). It names the app of a window
-// whose class names nothing: Modrinth's Flatpak says "modrinth-app-wrapped"
-// (its entry promises "ModrinthApp"), and the game it starts says
-// "Minecraft* 1.21.1" from inside the same unit. `cgroup` is the text of
-// /proc/<pid>/cgroup; [] for a process outside such a unit.
+// The desktop entry ids a process's systemd unit names, the likelier first. Launchers that follow the
+// XDG naming (Plasma, GNOME, Flatpak, scripts/launch-app.sh) run an app in a unit named after its entry:
+// app[-<launcher>]-<id>-<random>.scope or app[-<launcher>]-<id>[@<random>].service, '-' inside the id
+// escaped as \x2d (as xdg-desktop-portal reads it). It names the app of a window whose class names
+// nothing (a Flatpak's wrapper, a game started from it). `cgroup` is /proc/<pid>/cgroup's text; [] for
+// a process outside such a unit.
 function unitEntryIds(cgroup) {
     const line = String(cgroup || "").split("\n").map(text => text.trim()).find(text => text.indexOf("0::") === 0) || ""
     const unit = line.slice(3).split("/").pop() || ""

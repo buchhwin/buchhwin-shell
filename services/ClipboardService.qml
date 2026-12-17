@@ -5,22 +5,20 @@ import Quickshell.Hyprland
 import QtQuick
 import "clipboard/ClipboardLogic.js" as Logic
 
-// Clipboard history through cliphist with its own database in the shell's
-// cache directory. Text and images are recorded while the setting is on;
-// entries marked sensitive by password managers are skipped by cliphist. The
-// database and the previews are the user's alone (0600/0700, see
-// clipboard/ClipboardLogic.js), previews from before included: the recorders
-// take both as they start.
+// Clipboard history through cliphist with its own database in the shell's cache directory.
+// Text and images are recorded while the setting is on; entries password managers mark as
+// sensitive are skipped by cliphist. Database and previews are the user's alone (0600/0700,
+// clipboard/ClipboardLogic.js): the recorders set both as they start.
 Singleton {
     id: root
 
     readonly property bool enabled: SettingsService.value("clipboard.history")
-    // The one cap: cliphist keeps the newest 200 (-max-items), the panel
-    // lists them, and the previews follow what is kept.
+    // The one cap: cliphist keeps the newest 200 (-max-items), the panel lists them, and the
+    // previews follow what is kept.
     readonly property int maxItems: 200
     readonly property string dbPath: Paths.cacheDir + "/cliphist.db"
-    // Next to the database, so nested sessions and wiped histories (cliphist
-    // restarts its ids at 1) never show another history's images.
+    // Next to the database, so nested sessions and wiped histories (cliphist restarts its ids
+    // at 1) never show another history's images.
     readonly property string thumbDir: Paths.cacheDir + "/clipboard-previews"
     property var entries: []           // [{ id, text, image, size }]
     property bool loading: false
@@ -63,8 +61,8 @@ Singleton {
     }
 
     function wipe() {
-        // A wipe creates the database when there is none yet (a clear before
-        // the first copy), and the recorders set its mode only as they start.
+        // A wipe creates the database when there is none yet, and the recorders set its mode
+        // only as they start.
         Quickshell.execDetached(Logic.privately(dbPath, ["cliphist", "-db-path", dbPath, "wipe"]))
         Quickshell.execDetached(["rm", "-rf", "--", thumbDir])
         entries = []
@@ -88,15 +86,11 @@ Singleton {
         onExited: root.loading = false
     }
 
-    // Entries cliphist drops at `max-items` would leave their preview file
-    // and their mark in `readyThumbs` behind: each read of the list keeps
-    // what its entries need and lets the rest go. The marks are the files this
-    // session decoded, so their difference with the list names what to
-    // delete; files from before it (a restart, a crash) are found by one
-    // look into the directory at the first read. Only files directly in the
-    // shell's own preview directory are deleted. An empty read prunes
-    // nothing: previews are a cache, but a cliphist that failed to open its
-    // database is no reason to throw them away.
+    // Entries cliphist drops at `max-items` would leave their preview file and mark behind:
+    // each read keeps what its entries need and deletes the rest. Files from before this
+    // session are found by one look into the directory at the first read; only files directly
+    // in the preview directory are deleted. An empty read prunes nothing: a cliphist that
+    // failed to open its database is no reason to throw the cache away.
     property bool thumbsSwept: false
     function pruneThumbnails(list) {
         if (!list.length) return
@@ -119,8 +113,8 @@ Singleton {
         }
     }
 
-    // Decodes previews of the first images; a run in progress finishes first
-    // and a new run follows, each with its own list.
+    // Decodes previews of the first images; a run in progress finishes first and a new run
+    // follows, each with its own list.
     property bool thumbsQueued: false
     function decodeThumbnails() {
         if (thumbProc.running) { thumbsQueued = true; return }
@@ -135,10 +129,8 @@ Singleton {
         id: thumbProc
         stderr: ErrorLog { label: "ClipboardService.thumbProc" }
         property var pending: []
-        // Only the files that came out non-empty are ready; a failed decode
-        // is tried again next time instead of showing a broken image. The
-        // list may arrive before or after the exit; it is read once both are
-        // in - read at the exit, it could still be empty.
+        // Only files that came out non-empty are ready; a failed decode is tried again next
+        // time. The list is read once both output and exit are in.
         property string output: ""
         property bool outputDone: false
         property int exitCode: -1
@@ -159,11 +151,10 @@ Singleton {
     }
     property var readyThumbs: ({})
 
-    // Recorders: one for text, one for images. A recorder that ends on its own (killed when memory ran short, a crash)
-    // ended the history silently until the next shell start. Both start
-    // again after the bridge's growing pause (ClipboardLogic.bridgeRestartDelay:
-    // 5 s, doubling, and not forever; a minute up starts the count anew). The pause stops the other one too, and its end is no
-    // failure of its own. Nothing of this runs while they do.
+    // Recorders: one for text, one for images. One that ends on its own (out of memory, a
+    // crash) restarts both after a growing pause (ClipboardLogic.bridgeRestartDelay: 5 s
+    // doubling, not forever; a minute up resets the count). The pause stopping the other one
+    // is no failure of its own.
     property bool recordersPaused: false
     property int recorderFailures: 0
     function recorderRunning(running) {
@@ -192,30 +183,22 @@ Singleton {
         onRunningChanged: root.recorderRunning(running)
     }
 
-    // Text and pictures an X11 program copies - not what a password manager
-    // marks as a secret - handed on to the Wayland clipboard
-    // (scripts/x11-clipboard-bridge.py): Hyprland mirrors an X11 clipboard
-    // only while an X11 window has the focus, and Citrix's client sets it as
-    // its window loses the focus - copied in Citrix, it could not be pasted
-    // here (16.10.). Not tied to the history: pasting is the point, not
-    // keeping. Started with the session's first X11 window and kept from then
-    // on (ClipboardLogic.bridgeWanted has why); restarted after a growing
-    // pause if it ever ends, five times in a row at most, like the monitors.
+    // Text and pictures an X11 program copies (not what a password manager marks as secret)
+    // handed on to the Wayland clipboard (scripts/x11-clipboard-bridge.py): Hyprland mirrors an
+    // X11 clipboard only while an X11 window has the focus, and Citrix sets it as its window
+    // loses the focus. Not tied to the history. Started with the session's first X11 window and
+    // kept (ClipboardLogic.bridgeWanted); restarted after a growing pause, five times at most.
     readonly property string x11Display: Quickshell.env("DISPLAY") || ""
     property bool bridgePaused: false
     property int bridgeFailures: 0
-    // An X11 window has been there this session. Hyprland's windows say
-    // whether they are X11 ones only in their IPC objects, which a
-    // refreshToplevels() fills (one socket request, no process): asked once at
-    // the start (a restarted shell may find Citrix running) and after every
-    // window that opens, until the first X11 one; from then on nothing here
-    // looks at the windows any more.
+    // An X11 window has been there this session. Only Hyprland's IPC objects say so, which
+    // refreshToplevels() fills (one socket request): asked once at the start and after every
+    // window that opens, until the first X11 one; then nothing here looks at windows any more.
     property bool sawX11: false
     readonly property bool x11WindowOpen: !sawX11 && x11Display.length > 0
         && Logic.anyX11(Hyprland.toplevels.values.map(toplevel => toplevel.lastIpcObject))
-    // Noted a turn later: x11WindowOpen depends on sawX11, and setting it
-    // from inside the change of x11WindowOpen is a binding loop that also
-    // leaves x11WindowOpen true (probed offscreen).
+    // Noted a turn later: setting sawX11 inside the change of x11WindowOpen, which depends on
+    // it, is a binding loop.
     function noteX11() { sawX11 = true }
     onX11WindowOpenChanged: if (x11WindowOpen) Qt.callLater(root.noteX11)
     Connections {

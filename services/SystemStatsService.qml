@@ -6,12 +6,10 @@ import "system/SystemLogic.js" as Logic
 import "system/ProcessLogic.js" as ProcessLogic
 import "system/SensorLogic.js" as Sensors
 
-// CPU, memory and disk usage for the stat widgets and the system popup.
-// Samples every two seconds only while something tracks it; the busiest
-// processes (read from /proc, ProcessLogic) only while the popup is open;
-// temperatures, the GPU's load and the fan (SensorLogic) only while the popup
-// or a temperature widget shows them, the disk's heat and the network's speed
-// only while the popup does.
+// CPU, memory and disk usage for the stat widgets and the system popup. Samples every two seconds only while
+// something tracks it; the busiest processes (/proc, ProcessLogic) only while the popup is
+// open; temperatures, GPU load and fan (SensorLogic) only while something shows them, the
+// disk's heat and the network's speed only while the popup does.
 Singleton {
     id: root
     property int trackers: 0
@@ -53,11 +51,9 @@ Singleton {
 
     // Disk usage changes slowly: every 30 s (and when a new tracker starts).
     property int diskTick: 0
-    // Each file is read again and its figure worked out when that read
-    // finishes, in the view's own `loaded` handler. `reload()` is
-    // asynchronous - with `blockLoading` too, measured - so a `text()` right
-    // after it is the previous sample: every meter was one tick behind, and
-    // the first CPU reading compared the boot-time text with itself.
+    // Each file is read again and its figure worked out in the view's own `loaded` handler:
+    // `reload()` is asynchronous (with `blockLoading` too), so `text()` right after it is
+    // the previous sample.
     function sample(withDisk) {
         statFile.reload()
         memFile.reload()
@@ -87,17 +83,15 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.disk = Logic.disk(text) }
     }
 
-    // The busiest processes: each one's CPU time since the read before
-    // (ProcessLogic.busiest). The first read of an open has nothing to
-    // compare with, so the second follows half a second later - top's own
-    // delay - and then one every three seconds.
+    // The busiest processes: each one's CPU time since the read before (ProcessLogic.busiest).
+    // The first read of an open has nothing to compare with, so the second follows half a
+    // second later (top's own delay), then one every three seconds.
     property var lastProcesses: null
     Process {
         id: procProc
         stderr: ErrorLog { label: "SystemStatsService.procProc" }
-        // Its own pid first, to leave the reader out of the list, and the
-        // page size the resident sizes are counted in. A process that ends
-        // between the glob and the read is a "No such file" for cat to keep.
+        // Its own pid first, to leave the reader out, and the page size resident sizes are
+        // counted in. A process ending between glob and read is a "No such file" for cat.
         command: ["sh", "-c", "echo $$ $(getconf PAGESIZE); exec cat /proc/stat /proc/[0-9]*/stat 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -112,10 +106,8 @@ Singleton {
     }
     Timer { id: processSoon; interval: 500; onTriggered: root.readProcesses() }
 
-    // One tick for all: the meters', the sensors' and the network's reads
-    // land together. None under the session lock: the desktop's meters and
-    // a panel left open read /proc every 2 s for nobody (LockStateService);
-    // they are 2 s behind after the unlock at most.
+    // One tick for all: meters, sensors and network land together. None under the session
+    // lock, where nobody sees them; they are 2 s behind after the unlock at most.
     Timer {
         interval: 2000
         repeat: true
@@ -128,15 +120,10 @@ Singleton {
     }
 
     // ---- sensors and the network (SensorLogic) -------------------------------
-    // The files are found once, as the first tracker starts (the hwmonN
-    // numbers are the boot's), and from then on only the few picked are read:
-    // each FileView has its path only while something tracks the sensors. The
-    // network has trackers of its own - the popup; a temperature widget on the
-    // bar has no use for /proc/net/dev every two seconds. So has the disk: an
-    // NVMe drive's temperature is a command to the drive itself (the kernel
-    // asks it for its health log on every read), and drivetemp's read can
-    // keep a hard disk from spinning down - a drive asked every two seconds,
-    // for as long as a widget that does not even show the disk is placed.
+    // The files are found once, as the first tracker starts (hwmonN numbers are the boot's),
+    // then only the few picked are read, each FileView having its path only while tracked.
+    // The network and the disk have trackers of their own: an NVMe temperature read is a
+    // command to the drive, and drivetemp's read can keep a hard disk from spinning down.
     property int sensorTrackers: 0
     property int networkTrackers: 0
     property int diskTrackers: 0
@@ -160,8 +147,7 @@ Singleton {
     function trackNetwork() { networkTrackers += 1 }
     function trackDisk() { diskTrackers += 1 }
     function untrackDisk() { diskTrackers = Math.max(0, diskTrackers - 1) }
-    // The next open measures the network afresh, not against a read from
-    // minutes ago.
+    // The next open measures the network afresh, not against a read from minutes ago.
     function untrackNetwork() {
         networkTrackers = Math.max(0, networkTrackers - 1)
         if (!networkTrackers) { lastNet = null; netRates = null }
@@ -170,8 +156,8 @@ Singleton {
         for (const view of [cpuTempFile, gpuTempFile, gpuBusyFile, diskTempFile, fanFile])
             if (view.path.length) view.reload()
     }
-    // For `widgets sensors` over IPC: which sensors were found and what they
-    // read, numbers only (NaN, nothing read, as null).
+    // For `widgets sensors` over IPC: which sensors were found and what they read, numbers
+    // only (NaN as null).
     function sensorStatus() {
         const number = value => isFinite(value) ? value : null
         const paths = sensorPaths

@@ -7,9 +7,8 @@ import "emoji/EmojiLogic.js" as Logic
 // The emoji list, the search over it, and the ones that were picked before.
 //
 // The list is config/emoji.json, built once from the Unicode and CLDR data by
-// scripts/build-emoji-data.py and checked in, so nothing has to be installed
-// or parsed at runtime beyond reading one file. It is loaded the first time
-// the picker or the launcher asks for it and stays loaded afterwards.
+// scripts/build-emoji-data.py and checked in. It is loaded the first time the picker or the
+// launcher asks for it and stays loaded.
 Singleton {
     id: root
 
@@ -21,18 +20,10 @@ Singleton {
     readonly property int tone: Math.max(0, Math.min(5, SettingsService.value("emoji.tone")))
     readonly property var toneLabels: Logic.TONE_LABELS
 
-    // One read, on the first ask. Before `preload: false` the FileView read
-    // the file when the service was created, which is at start - the picker's
-    // panel exists from the first frame - so every session parsed 172 KB into
-    // a few MB of objects whether or not the picker was ever opened. Turning
-    // `preload` on is what reads it: `reload()` reads a file *again* and does
-    // nothing for one that was never read (Quickshell 0.3.2, tried). A read
-    // that failed is not tried again, which is what one read at start did.
-    //
-    // The ask comes from a binding (the picker's `results` calls `search`),
-    // so nothing here may write a property that it has just read: a
-    // `requested` flag set in the same evaluation was a binding loop. The
-    // FileView's own `preload` is the flag, and it is switched a turn later.
+    // One read, on the first ask: turning `preload` on is what reads it (`reload()` does
+    // nothing for a file never read). A failed read is not tried again. The ask comes from a
+    // binding (the picker's `results` calls `search`), so `preload` is switched a turn later,
+    // never in the evaluation that reads it.
     function load() {
         if (loaded || listFile.preload) return
         Qt.callLater(() => { listFile.preload = true })
@@ -50,10 +41,9 @@ Singleton {
 
     function setTone(value) { SettingsService.set("emoji.tone", value) }
 
-    // Picking one: it goes to the clipboard, the way the calculator and the
-    // clipboard history hand things over. The shell never types into another
-    // window - the panel holds the keyboard until it closes, and a keystroke
-    // sent afterwards would land wherever the focus happened to go.
+    // Picking one: it goes to the clipboard. The shell never types into another window: the
+    // panel holds the keyboard until it closes, and a keystroke sent afterwards would land
+    // wherever the focus went.
     function pick(entry) {
         const value = text(entry)
         if (!value.length) return ""

@@ -6,23 +6,12 @@
 
 // ---- discovery --------------------------------------------------------------
 
-// One step of the discovery count: a view arriving (`value` true) or leaving
-// (false), against the adapter as it is now. → { viewers, start } where
-// `start` is true to ask BlueZ to search, false to ask it to stop, and null to
-// ask nothing at all.
-//
-// Counted rather than switched, because the last view out used to win: the
-// popup's "Bluetooth settings" link opened Settings, whose page started the
-// search, and the popup's body, torn down 260 ms later, stopped it again under
-// the page meant for pairing.
-//
-// Asked only when the answer changes: BlueZ answers a StartDiscovery on an
-// adapter that is already searching with "Operation already in progress".
-//
-// A view arriving while the search should be running and is not (BlueZ
-// refused or dropped it) is Settings' "Search again": a retry, not one more
-// viewer. Counted, it would be a viewer nobody ever lets go of, and the search
-// would outlive every page.
+// One step of the discovery count: a view arriving (`value` true) or leaving (false), against the
+// adapter as it is now. → { viewers, start }, `start` true to search, false to stop, null to ask
+// nothing. Counted rather than switched, so the last view out does not stop a search another view still
+// needs; asked only when the answer changes (BlueZ answers a repeated StartDiscovery with an error).
+// A view arriving while the search should run and does not is a retry ("Search again"), not one more
+// viewer.
 function discoveryStep(viewers, value, enabled, discovering) {
     const count = Math.max(0, Number(viewers) || 0)
     if (value && count > 0 && enabled && !discovering)
@@ -35,19 +24,15 @@ function discoveryStep(viewers, value, enabled, discovering) {
 
 // ---- pairing ----------------------------------------------------------------
 
-// The six digits of a passkey as typed, or "" while it is not one. Spaces are
-// left out: the dialog itself prints codes as "482 913", so typing one that
-// way is what the dialog taught. BlueZ takes 0-999999 and devices show all six
-// digits, leading zeros included, so six it is.
+// The six digits of a passkey as typed, or "" while it is not one. Spaces are left out, as the dialog
+// prints codes as "482 913". BlueZ takes 0-999999 and devices show leading zeros, so six it is.
 function passkey(text) {
     const digits = String(text || "").replace(/\s+/g, "")
     return /^\d{6}$/.test(digits) ? digits : ""
 }
 
-// Whether what is typed so far can still become a passkey: digits and spaces
-// only, and no more than six digits. Anything else is marked at once rather
-// than refused by the agent after Confirm, which closed the dialog without a
-// word.
+// Whether what is typed so far can still become a passkey: digits and spaces only, at most six
+// digits. Anything else is marked at once rather than refused by the agent after Confirm.
 function passkeyPossible(text) {
     const digits = String(text || "").replace(/\s+/g, "")
     return /^\d{0,6}$/.test(digits)
@@ -55,18 +40,11 @@ function passkeyPossible(text) {
 
 // ---- the pairing agent --------------------------------------------------------
 
-// Whether scripts/bluetooth-agent.py runs. It answers what BlueZ asks while a
-// pairing comes in or is under way, and nothing else, so it runs only then:
-// while the adapter is switched on and a Bluetooth view is open (that is where
-// pairings start), the adapter is discoverable (others may pair now), a
-// pairing this shell started is under way or just ended (`grace`), some
-// device is pairing, or a paired device is not trusted yet - BlueZ asks the
-// agent before each connection of one of those ("wants to use a service"). A
-// question or a code on screen keeps it whatever else changed. Off while the
-// adapter is off: BlueZ cannot pair or ask anything then. The agent registers
-// within a fraction of a second of a view opening, long before the first
-// pairing can start there. `state`: { enabled, viewers, discoverable, grace,
-// pairing, untrusted, asking }.
+// Whether scripts/bluetooth-agent.py runs: it only answers BlueZ during pairings, so it runs only
+// while the adapter is on and a Bluetooth view is open, the adapter is discoverable, a pairing this
+// shell started is under way or just ended (`grace`), some device is pairing, or a paired device is
+// not trusted yet (BlueZ asks before each connection). A question or code on screen keeps it. Off while
+// the adapter is off. `state`: { enabled, viewers, discoverable, grace, pairing, untrusted, asking }.
 function agentWanted(state) {
     const s = state || {}
     if (s.asking === true) return true
@@ -75,14 +53,10 @@ function agentWanted(state) {
         || s.pairing === true || s.untrusted === true
 }
 
-// The agent's process has stopped. A stop the shell asked for (`asked`, or
-// `wanted` false: Bluetooth switched off, the last view gone) or one during
-// a pause is no failure → null - unless it is wanted again by the time it is
-// gone (a view reopened while the agent was saying goodbye), when it starts
-// again at once (retryIn 0): Quickshell ignores a start while the old run is
-// still exiting. Any other stop is a failure, counted, and the next start
-// comes after a backoff of 5 s, doubling → { failures, retryIn }, with retryIn
-// -1 once five have failed (the agent stays off then).
+// The agent's process has stopped. A stop the shell asked for (`asked`, or `wanted` false) or during a
+// pause is no failure → null - unless it is wanted again by now, when it restarts at once (retryIn 0;
+// Quickshell ignores a start while the old run is exiting). Any other stop is a failure, counted, with
+// a backoff from 5 s doubling → { failures, retryIn }, retryIn -1 after five (the agent stays off).
 function agentStopped(failures, wanted, paused, asked) {
     const count = Math.max(0, Math.floor(Number(failures) || 0))
     if (paused === true) return null
@@ -119,14 +93,11 @@ function startPairing(started, address) {
     return next
 }
 
-// What follows a pairing this shell started, once the device's state says so.
-// BlueZ never trusts a device itself, and a Just Works pairing (headphones,
-// mice) asks the agent nothing - so nothing trusted it, and each reconnect
-// asked "wants to use a service" again. A device that has paired is trusted
-// and connected (`trust`, by address; bluedevil and GNOME do the same). One
-// that was seen pairing and stopped without a bond failed and is forgotten;
-// one that has not started yet, or is not listed, waits (`grace` ends the
-// wait). → { trust: [address], started }.
+// What follows a pairing this shell started, once the device's state says so. BlueZ never trusts a
+// device itself and Just Works pairings ask the agent nothing, so a device that has paired is trusted
+// and connected here (`trust`, by address; as bluedevil and GNOME do). One seen pairing that stopped
+// without a bond failed and is forgotten; one not started or not listed waits (`grace` ends the wait).
+// → { trust: [address], started }.
 function afterPairing(started, states, grace) {
     const trust = []
     const next = {}
@@ -141,9 +112,8 @@ function afterPairing(started, states, grace) {
     return { trust: trust, started: next }
 }
 
-// A code shown for a device to type (the agent's "display" line): BlueZ sends
-// no Cancel once that pairing is done, so the code stayed on screen. It is
-// for the device the line names, as it was when the code came (`paired`,
+// A code shown for a device to type (the agent's "display" line): BlueZ sends no Cancel once that
+// pairing is done, so it is tied to the device the line names, as it was when the code came (`paired`,
 // `pairing`). → { name, passkey, device, address, paired, pairing }.
 function displayFor(message, states) {
     const m = message || {}
@@ -155,10 +125,8 @@ function displayFor(message, states) {
     }
 }
 
-// Whether the shown code is done with: its device has paired since it came,
-// or a pairing that was under way has stopped (failed - a wrong code). A code
-// without a device (an older agent, the preview) waits for the user.
-// → { done, display } with the display's `pairing` brought up to date.
+// Whether the shown code is done with: its device has paired since, or a pairing under way stopped
+// (a wrong code). A code without a device waits for the user. → { done, display } with `pairing` updated.
 function displayStep(display, states) {
     if (!display || !display.device) return { done: false, display: display || null }
     const state = stateFor(states, display.device, display.address)

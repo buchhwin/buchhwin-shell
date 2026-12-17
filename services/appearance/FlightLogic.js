@@ -11,12 +11,10 @@ function inkOf(color) {
     return { r: color.r, g: color.g, b: color.b, a: isFinite(color.a) ? color.a : 1 }
 }
 
-// A place is { x, y, size, color, weight, alpha } (color a Qt color or
-// anything with r, g, b, a in 0..1; what comes back holds a plain
-// { r, g, b, a }; alpha is the clock's own let-through, 1 when not said).
-// Between two of them at `t` (0 the first, 1 the second; a spring may carry
-// it past 1 a little, and the clock goes with it). Only one known: that
-// one. Neither: null.
+// A place is { x, y, size, color, weight, alpha } (color a Qt color or anything with r, g, b, a in
+// 0..1; the result holds a plain { r, g, b, a }; alpha is the clock's own, 1 when not said). Between two
+// of them at `t` (0 the first, 1 the second; a spring may carry it a little past 1). Only one known:
+// that one. Neither: null.
 function between(from, to, t) {
     if (!from && !to) return null
     if (!from || !to) {

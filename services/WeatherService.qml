@@ -6,10 +6,9 @@ import "weather/WeatherLogic.js" as Logic
 import "appearance/TimeFormat.js" as TimeFormat
 import "lock/LockLogic.js" as LockLogic
 
-// Weather from Open-Meteo for the city chosen in Settings > Weather. Requests
-// only run while some UI tracks the weather (dashboard, widget); the last
-// forecast is cached so the dashboard has data offline. Coordinates and URLs
-// never go to the log.
+// Weather from Open-Meteo for the chosen city. Requests run only while some UI tracks the
+// weather; the last forecast is cached so the dashboard has data offline. Coordinates and
+// URLs never go to the log.
 Singleton {
     id: root
 
@@ -18,14 +17,13 @@ Singleton {
     readonly property real lat: SettingsService.value("weather.lat")
     readonly property real lon: SettingsService.value("weather.lon")
     readonly property string unit: SettingsService.value("weather.unit")
-    // Every half hour (a setting without a row until round 23, never changed).
+    // Every half hour.
     readonly property int refreshMinutes: 30
     readonly property bool hasLocation: locationName.length > 0 && Logic.validCoordinates(lat, lon)
     readonly property string locationKey: hasLocation ? Logic.roundCoordinate(lat) + "/" + Logic.roundCoordinate(lon) + "/" + unit : ""
 
-    // The lock screen's process only shows what the shell fetched: it reads
-    // the shell's cache and follows it while locked, and never fetches or
-    // writes itself (testing.md pitfall 86: the lock face reaches no writer).
+    // The lock process only shows what the shell fetched: it reads the shell's cache and
+    // follows it while locked, and never fetches or writes itself.
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
 
     property int trackers: 0
@@ -64,9 +62,8 @@ Singleton {
         if (lockProcess || !enabled || !hasLocation) return
         if (fetchProc.running) {
             if (fetchProc.requestKey === locationKey) return
-            // A request for another place is stopped, and this one starts
-            // once it has exited: stopped and started in the same turn, the
-            // new run could be lost, with `loading` left on for good.
+            // A request for another place is stopped, and this one starts once it has exited
+            // (stopped and started in one turn, the new run could be lost).
             fetchProc.stale = true
             fetchProc.running = false
             return
@@ -94,8 +91,8 @@ Singleton {
         cacheFile.setText("")
     }
 
-    // Location, latitude and longitude are written one after another; wait for
-    // the last of them before fetching.
+    // Location, latitude and longitude are written one after another; wait for the last of
+    // them before fetching.
     onLocationKeyChanged: {
         failed = false
         locationSettle.restart()
@@ -117,8 +114,8 @@ Singleton {
         target: WallClock
         function onJumped() { root.refreshFor("jump") }
     }
-    // The lock screen's process shows the weather too, and must not start
-    // the network service there (with its own nmcli monitor).
+    // The lock process shows the weather too, and must not start the network service there
+    // (with its own nmcli monitor).
     Connections {
         target: root.lockProcess ? null : NetworkService
         function onConnectedChanged() { if (NetworkService.connected) root.refreshFor("online") }
@@ -133,8 +130,8 @@ Singleton {
         property bool stale: false
         stdout: StdioCollector {
             onStreamFinished: {
-                // Failed requests (offline) produce no output; onExited flags
-                // them. A stopped request's output may be cut off.
+                // Failed requests (offline) produce no output; onExited flags them. A stopped
+                // request's output may be cut off.
                 if (fetchProc.stale || fetchProc.requestKey !== root.locationKey || !text.trim().length) return
                 try {
                     const parsed = Logic.parseForecast(text)
@@ -168,10 +165,8 @@ Singleton {
     }
 
     // The cache holds the place's coordinates and is the user's alone
-    // (WeatherLogic.privateFileCommand): set for a cache from before when it
-    // is first read, and after every write - an atomic write (QSaveFile) keeps
-    // the mode of the file it replaces, but makes a new one with the default
-    // 0644, and one process per forecast is nothing.
+    // (WeatherLogic.privateFileCommand): set at the first read and after every write - an
+    // atomic write keeps the mode of the file it replaces, but makes a new one at 0644.
     property bool cacheChecked: false
     function keepCachePrivate() {
         if (lockProcess) return
@@ -192,8 +187,8 @@ Singleton {
                 root.cacheChecked = true
                 root.keepCachePrivate()
             }
-            // The shell keeps the forecast it fetched; the lock's process takes
-            // each new cache the shell writes.
+            // The shell keeps the forecast it fetched; the lock process takes each new cache
+            // the shell writes.
             if ((root.model !== null && !root.lockProcess) || !text().trim().length) return
             try {
                 const cached = Logic.fromCache(text())

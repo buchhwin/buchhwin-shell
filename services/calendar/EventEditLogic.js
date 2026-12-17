@@ -2,16 +2,11 @@
 .import "EventDraftLogic.js" as Draft
 .import "RecurrenceLogic.js" as Rec
 
-// Pure helpers for editing and deleting existing events.
-//
-// The Plasma calendar plugin exposes no UID, so an event from the dashboard is
-// sent to scripts/calendar-helper.py, which looks it up in Akonadi by day,
-// title, all-day flag and - for a series - time of day, and answers with the
-// stored incidence: its item, its calendar, whether it recurs, and which
-// occurrence was meant. A series is no longer refused: the helper can change
-// or drop a single occurrence as well as the whole series.
-//
-// Nothing here runs a process, and a title never leaves these objects.
+// Pure helpers for editing and deleting existing events. The Plasma calendar plugin exposes no UID,
+// so an event is sent to scripts/calendar-helper.py, which looks it up in Akonadi by day, title, all-day
+// flag and - for a series - time of day, and answers with the stored incidence: its item, calendar,
+// whether it recurs, and which occurrence was meant (a single occurrence or the whole series can be
+// changed). Nothing here runs a process, and a title never leaves these objects.
 
 function normalize(text) {
     return String(text || "").replace(/\s+/g, " ").trim()
@@ -35,10 +30,9 @@ const messages = {
     readOnly: "This calendar is read-only. Change the event where it comes from.",
     unsure: "This event could not be matched safely. Edit or delete it in Merkuro.",
     unavailable: "The calendars could not be read.",
-    // calendar-helper.py writes through KDE's Akonadi Python bindings, which
-    // Fedora packages and Arch does not (CalendarService
-    // asks once whether they import). Not "not packaged": on Fedora they are
-    // only missing, and scripts/doctor.sh names the packages.
+    // calendar-helper.py writes through KDE's Akonadi Python bindings, which Fedora packages and Arch does
+    // not (CalendarService asks once whether they import). On Fedora they are only missing, and
+    // scripts/doctor.sh names the packages.
     noBindings: "Editing events needs the Akonadi Python bindings, which are not installed here. Use Merkuro."
 }
 
@@ -60,10 +54,8 @@ function resolveRequest(event) {
     }
 }
 
-// The helper's answer as the identity the panel works with. A refusal with a
-// reason says it in the panel's words; one without a reason is a helper that
-// could not work at all (the bindings missing, Akonadi gone), and its own
-// error says why - "could not be matched safely" was the wrong reason.
+// The helper's answer as the identity the panel works with. A refusal with a reason says it in the
+// panel's words; one without a reason is a helper that could not work at all, and its own error says why.
 function applyResolve(answer) {
     if (!answer || !answer.data) return refuse("unavailable")
     const data = answer.data
@@ -188,12 +180,9 @@ function changes(original, draft, originalRule, rule) {
 }
 
 // ---- a form that outlives a close -------------------------------------------
-// The editor closes on any click outside it, on any monitor (cd1e136) - the
-// browser on the other screen the meeting link is copied from, too - and it
-// filled itself anew on every open, so a typed event was gone. What the form
-// held is kept across a close that nobody asked of it, and handed back when
-// the editor opens on the same day (a new event) or the same event (an edit).
-// Save, Cancel and Escape still end it, and so does an open for anything else.
+// The editor closes on any click outside it (on any monitor), so what the form held is kept across a
+// close nobody asked for, and handed back when the editor opens on the same day (a new event) or the
+// same event (an edit). Save, Cancel and Escape still end it, as does an open for anything else.
 
 // The fields a person types or picks. The calendar is left out: the list of
 // calendars arrives after the form opened and fills it in by itself, which is
@@ -205,11 +194,9 @@ function formChanged(opened, draft) {
     return FORM_FIELDS.some(field => String(opened[field]) !== String(draft[field]))
 }
 
-// What to keep when the editor closes, or null. `args` are the arguments it
-// was opened with; `state` is { editing, opened, openedRule, draft, rule,
-// original, originalRule, scope }. A form nobody touched is not kept: a new
-// event starts at the next full hour, and an untouched draft handed back
-// three hours later would start in the past.
+// What to keep when the editor closes, or null. `args` are the arguments it was opened with; `state`
+// is { editing, opened, openedRule, draft, rule, original, originalRule, scope }. An untouched form is
+// not kept: a new event starts at the next full hour, and a stale draft could start in the past.
 function keptDraft(args, state) {
     if (!args || !state || !state.draft) return null
     if (args.mode === "details") {

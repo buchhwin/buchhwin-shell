@@ -5,12 +5,10 @@
 // Pure helpers for the Alt+Tab window switcher: windows from
 // `hyprctl -j clients` in most-recently-used order and the wrapping selection.
 
-// Mapped, visible windows (without the session's hidden helper windows) ordered by Hyprland's focusHistoryID (0 = focused
-// last). Windows without a history id go last, in address order.
-//
-// `order` (the monitors in their blocks' order, empty without blocks) and
-// `monitors` ({ workspace id: the name of the monitor it is on }) let the
-// badge call a workspace what its pip calls it; without them its id.
+// Mapped, visible windows (without the session's hidden helper windows) ordered by Hyprland's
+// focusHistoryID (0 = focused last). Windows without a history id go last, in address order.
+// `order` (the monitors in their blocks' order, empty without blocks) and `monitors` ({ workspace id:
+// the name of the monitor it is on }) let the badge call a workspace what its pip calls it.
 function build(clients, order, monitors) {
     return (clients || [])
         .filter(client => client && client.address && client.mapped !== false && client.hidden !== true

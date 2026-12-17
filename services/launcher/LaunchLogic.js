@@ -1,35 +1,18 @@
 .pragma library
 
-// How the launcher starts an entry (services/LauncherService.qml): what
-// Quickshell.execDetached gets, or null when the entry has nothing to run.
-//
-// Everything goes through scripts/launch-app.sh: a unit of its own, named
-// after the entry (the portals know the application by that name), and the
-// session's environment rather than the shell's own settings
-// (scripts/lib/app-env.sh). DesktopEntry.execute() is a plain execDetached
-// of the command, so terminal entries and the like inherited the shell's two
-// malloc arenas, Mesa without its threads and no Plasma look (16.10.). The
-// entry's working directory (Path=) goes along, as execute() passed it. An
-// override is a session launcher (launch-brave.sh, launch-alacritty.sh …), which
-// ends in launch-app.sh itself.
-//
-// A Terminal=true entry (htop, btop …) runs in the session's terminal
-// through scripts/launch-terminal.sh, which ends in launch-app.sh too: the
-// terminal is the application there, and its unit is named after the
-// terminal. execute() ignores Terminal= and ran such a command with no
-// terminal at all, so nothing showed.
-//
-// A browser of Chromium's family is known by the program an entry runs, not
-// only by its id: a web app's entry (brave-<app>-Default, chrome-<app>-
-// Default - Outlook and Teams here) runs /opt/brave-bin/brave --app-id=…,
-// and its actions run the browser too. Started past the browser's session
-// launcher, a browser that was not running yet came up without
-// --password-store=kwallet6 and without waiting for the wallet - under this
-// desktop name Chromium then picks libsecret, a different key, and every
-// login is gone (testing.md pitfall 32). The launcher takes the entry's
-// arguments after the program; it finds the browser's executable itself.
-// Exact names only: a beta or nightly build is another browser with its own
-// profile, which the stable launcher would not start.
+// How the launcher starts an entry (services/LauncherService.qml): what Quickshell.execDetached gets,
+// or null when the entry has nothing to run.
+// Everything goes through scripts/launch-app.sh: a unit of its own named after the entry (the portals
+// know the app by that name), with the session's environment rather than the shell's
+// (scripts/lib/app-env.sh); DesktopEntry.execute() would hand on the shell's own. The entry's working
+// directory (Path=) goes along. An override is a session launcher (launch-brave.sh, launch-alacritty.sh
+// …), which ends in launch-app.sh itself.
+// A Terminal=true entry (htop, btop …) runs in the session's terminal through scripts/launch-terminal.sh
+// (execute() ignores Terminal=); its unit is named after the terminal.
+// A browser of Chromium's family is known by the program an entry runs, not only by its id (a web app's
+// entry runs the browser with --app-id=…): it must go through the browser's session launcher, or a
+// browser not yet running comes up without --password-store=kwallet6 and loses every login. Exact
+// names only: a beta or nightly build is another browser with its own profile.
 const BROWSER_PROGRAMS = {
     "brave": "launch-brave.sh",
     "brave-browser": "launch-brave.sh",

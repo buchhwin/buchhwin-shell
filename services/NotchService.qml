@@ -6,22 +6,18 @@ import qs.theme
 import "LayoutLogic.js" as Logic
 import "notch/NotchLogic.js" as NotchLogic
 
-// Shared state of the notch (shell/notch/Notch.qml):
-// its settings, the expansion requested over IPC (tests cannot hover) and a
-// synthetic track for screenshots. Each notch reports what it shows, as ids
-// and sizes only (no titles).
+// Shared state of the notch (shell/notch/Notch.qml): its settings, the expansion requested
+// over IPC (tests cannot hover) and a synthetic track for screenshots. Each notch reports
+// what it shows, as ids and sizes only (no titles).
 Singleton {
     id: root
 
-    // Always on the screen; windows keep out of its band unless "Reserve
-    // space" is off. Hidden under a fullscreen window. A click opens the
-    // overview; the middle and the right button do nothing.
+    // Always on screen; windows keep out of its band unless "Reserve space" is off. Hidden
+    // under a fullscreen window.
     readonly property bool reserve: SettingsService.value("notch.reserve") === true
-    // ---- the open notch's pages (round 26) ------------------------------
-    // Paged up and down by the wheel or two fingers (Notch.qml, NotchPages):
-    // Start and every page with something to show (NotchLogic.shownPages).
-    // Which page a notch shows is its own; `showPage` asks the notch of a
-    // screen for one (IPC).
+    // ---- the open notch's pages ------------------------------------------
+    // Paged by the wheel or two fingers (Notch.qml, NotchPages): Start and every page with
+    // something to show (NotchLogic.shownPages). `showPage` asks a screen's notch for one (IPC).
     signal pageRequested(string screenName, string page)
     // The page on the open notch of `screenName`: false while it is closed
     // or the page is not among those it pages through.
@@ -31,31 +27,24 @@ Singleton {
         pageRequested(String(screenName), String(page))
         return true
     }
-    // Panels open out of the notch - or the pill - rather than below it
-    // (ShellPanel; round 21: the pill too, by the same switch).
+    // Panels open out of the notch (or the pill) rather than below it (ShellPanel).
     readonly property bool panelsFromNotch: SettingsService.value("notch.panelOrigin") === "notch"
-    // Where a panel that otherwise stands in the middle of the screen opens:
-    // out of the notch at the top when panels open from it and the panel has
-    // a screen, in the middle otherwise (the launcher, the session menu,
-    // emoji and the shortcut sheet - round 23: Super+M stood in the middle
-    // while every other panel came out of the notch).
+    // Where a panel that otherwise stands in the middle of the screen opens: out of the notch
+    // when panels open from it and the panel has a screen, in the middle otherwise.
     function centrePlacement(screenName) {
         return panelsFromNotch && onScreen(screenName || "") ? "top-center" : "center"
     }
     // ---- the collapsed body -----------------------------------------------
-    // The theme's height, bottom corners and air at both ends of the strip;
-    // the expanded shape keeps the theme's own sizes.
+    // The theme's height, bottom corners and air at both ends of the strip; the expanded
+    // shape keeps the theme's own sizes.
     readonly property int bodyHeight: Metrics.notchHeight
-    // The radius the body is drawn with: the theme's under the shell corner
-    // scale, as every other corner is (Metrics.cornerScale, 1 at the
-    // designed 20).
+    // The radius the body is drawn with, under the shell corner scale (Metrics.cornerScale).
     readonly property int drawnBodyRadius: Math.round(Metrics.notchRadius * Metrics.cornerScale)
     readonly property int bodyPadding: Metrics.notchPadding
-    // ---- where it stands (round 25: the movable notch) ---------------------
-    // Per monitor (`notch.places`, NotchLogic.parsePlaces); a
-    // monitor without an entry is at home, the top centre. While the notch is
-    // dragged (shell/notch/NotchDrag.qml) its place is `dragPlaces`', drawn
-    // by the drag's own copy and written once, on the drop.
+    // ---- where it stands ---------------------------------------------------
+    // Per monitor (`notch.places`, NotchLogic.parsePlaces); no entry is home, the top centre.
+    // While dragged (shell/notch/NotchDrag.qml) its place is `dragPlaces`', written once on
+    // the drop.
     readonly property var places: NotchLogic.parsePlaces(SettingsService.value("notch.places"))
     property var dragPlaces: ({})
     function monitorOf(screenName) {
@@ -70,31 +59,26 @@ Singleton {
         const dragged = dragPlaces[String(screenName || "")]
         return dragged ? dragged : storedPlace(screenName)
     }
-    // The shape a screen's notch is drawn as: attached at home, a pill
-    // anywhere else (NotchLogic.placedShape).
+    // The shape a screen's notch is drawn as: attached at home, a pill anywhere else
+    // (NotchLogic.placedShape).
     function shapeOn(screenName) { return NotchLogic.placedShape(shownPlace(screenName)) }
     function pillOn(screenName) { return shapeOn(screenName) === "pill" }
-    // "top", "left" or "right": where a screen's notch stands. On a side it
-    // is the half-round tab with a dot - no strip, nothing shown in it, open
-    // only on a click (stage 2).
+    // "top", "left" or "right": where a screen's notch stands. On a side it is the half-round
+    // tab with a dot - no strip, open only on a click.
     function edgeOn(screenName) { return shownPlace(screenName).edge }
     function sideOn(screenName) { return NotchLogic.sideEdge(edgeOn(screenName)) }
-    // How far the tab keeps from a screen's ends: into the corners, but not
-    // into their rounding.
+    // How far the tab keeps from a screen's ends: into the corners, not into their rounding.
     readonly property int sideMargin: Math.max(Metrics.notchSideMargin, AppearanceService.screenCornerRadius)
-    // Off home on the top edge, the band is NotchReserve's (round 25, the
-    // user: moving it along the top does not hand the windows the top).
+    // Off home on the top edge, the band is NotchReserve's.
     function reservesOffHome(screenName) {
         const place = shownPlace(screenName)
         return reserve && place.edge === "top" && !NotchLogic.isHome(place)
     }
 
-    // ---- grown into a bar (round 26) ---------------------------------------
-    // SUPER+R: the notch at home grows into a band across the top edge
-    // (shell/notch/NotchBar.qml). Open or not per monitor
-    // (`notch.bars`, NotchLogic.parseBars). A notch that stands elsewhere
-    // goes home for it (`shownPlace`) and back to its own place when the band
-    // has closed - the stored place is never written by it.
+    // ---- grown into a bar --------------------------------------------------
+    // SUPER+R: the notch at home grows into a band across the top edge (shell/notch/
+    // NotchBar.qml), per monitor (`notch.bars`, NotchLogic.parseBars). A notch elsewhere goes
+    // home for it (`shownPlace`); the stored place is never written by it.
     readonly property var bars: NotchLogic.parseBars(SettingsService.value("notch.bars"))
     function barOn(screenName) {
         return NotchLogic.barFor(bars, monitorOf(screenName), DisplayService.monitors || [])
@@ -102,8 +86,7 @@ Singleton {
     function barWanted(screenName) {
         return onScreen(String(screenName || "")) && barOn(screenName)
     }
-    // A band that is closing is still drawn: NotchBar holds its screen until
-    // it has shrunk back into the notch.
+    // A closing band is still drawn: NotchBar holds its screen until it has shrunk back.
     property var barHolds: ({})
     function holdBar(screenName, held) {
         const name = String(screenName || "")
@@ -114,15 +97,12 @@ Singleton {
         barHolds = next
     }
     function barShownOn(screenName) { return barWanted(screenName) || barHolds[String(screenName || "")] === true }
-    // The screens whose band has been out since the shell started: its
-    // surface stays, closed and empty, so the next SUPER+R is there at once
-    // (NotchBar). Never written to disk.
+    // The screens whose band has been out since the start: its surface stays, closed and
+    // empty, so the next SUPER+R is there at once (NotchBar). Never written to disk.
     property var barKept: ({})
-    // Each screen's band window, for a popup opened from it to hold in its
-    // focus grab (ShellPanel): a press on the band is then a click on it -
-    // another icon opens its own popup at once, the same one closes it -
-    // where a press beside the grab only ends it (Hyprland 0.57 does not
-    // pass that press on to a layer surface).
+    // Each screen's band window, for a popup opened from it to hold in its focus grab
+    // (ShellPanel): a press on the band is then a click on it, where a press beside the grab
+    // only ends it (Hyprland does not pass that press on to a layer surface).
     property var barWindows: ({})
     function setBarWindow(screenName, win) {
         const name = String(screenName || "")
@@ -132,11 +112,8 @@ Singleton {
         else delete next[name]
         barWindows = next
     }
-    // Each screen's band as it stands out (screen coordinates), while it
-    // is: a panel out of the notch grows out of the whole band and goes
-    // back into it (ShellPanel.heldOrigin), the band making way meanwhile
-    // as the notch does (the user, 15.12.: SUPER+O out of the bar, not out
-    // of a notch the band first went back into).
+    // Each screen's band as it stands out (screen coordinates): a panel out of the notch
+    // grows out of the whole band and goes back into it (ShellPanel.heldOrigin).
     property var bandRects: ({})
     function setBandRect(screenName, rect) {
         const name = String(screenName || "")
@@ -154,8 +131,8 @@ Singleton {
         next[name] = true
         barKept = next
     }
-    // When it was last switched: a band switched by SUPER+R grows out of
-    // the notch, one stored open is simply there when the shell starts.
+    // When it was last switched: a band switched by SUPER+R grows out of the notch, one
+    // stored open is simply there at a start.
     property real barToggledAt: 0
     function setBar(screenName, on) {
         const name = String(screenName || "")
@@ -165,8 +142,7 @@ Singleton {
         return SettingsService.set("notch.bars", NotchLogic.withBar(bars, monitorOf(name), on === true, DisplayService.monitors || [])) !== false
     }
     function toggleBar(screenName) { return setBar(screenName, !barOn(screenName)) }
-    // Where a screen's notch is drawn: at home while its band is out,
-    // otherwise where it was put.
+    // Where a screen's notch is drawn: at home while its band is out, else where it was put.
     function shownPlace(screenName) {
         return barShownOn(screenName) ? { edge: NotchLogic.HOME.edge, offset: NotchLogic.HOME.offset } : storedPlace(screenName)
     }
@@ -180,22 +156,18 @@ Singleton {
         if (JSON.stringify(next) === JSON.stringify(dragPlaces)) return
         dragPlaces = next
     }
-    // The drop: nothing written when it lands where it was (SettingsService.
-    // set leaves a value that is set already alone).
+    // The drop: nothing written when it lands where it was (`set` leaves an unchanged value).
     function commitPlace(screenName, place) {
         const text = NotchLogic.withPlace(places, monitorOf(screenName), place, DisplayService.monitors || [])
         SettingsService.set("notch.places", text)
     }
     // ---- dragging it ---------------------------------------------------
-    // ALT and the left button held on the notch and moved (round 25's
-    // gesture; the user, 16.12.: ALT, and a plain drag on the open notch
-    // turns its pages). The layer surface hears no keys, so Hyprland's
-    // ALT+button bind (which takes nothing from the press): hyprland.lua
-    // decides at the press whether it is on a notch (from `rectsPath`) and
-    // tells this through a file it watches (`dragSignalPath`). The notch is
-    // picked up at `dragPoint`, follows it while `dragHeld` (`cursorPoll`
-    // below), and is dropped when that goes false. NotchDrag draws it
-    // meanwhile, on `dragScreen`. Points are the screen's own coordinates.
+    // ALT and the left button held on the notch and moved (a plain drag on the open notch
+    // turns its pages). The layer surface hears no keys, so a non-consuming ALT+button bind
+    // in hyprland.lua decides at the press whether it is on a notch (from `rectsPath`) and
+    // tells this through a watched file (`dragSignalPath`). The notch is picked up at
+    // `dragPoint`, follows it while `dragHeld` (`cursorPoll`) and is dropped when that goes
+    // false. NotchDrag draws it meanwhile on `dragScreen`, in the screen's own coordinates.
     property bool dragArmed: false
     property string dragScreen: ""
     property var dragPoint: null
@@ -217,16 +189,10 @@ Singleton {
         dragPoint = { x: x, y: y }
     }
     function letGo() { dragHeld = false }
-    // The moves come from Hyprland, not from a surface's pointer events: a
-    // frame's worth at a time, asked while the drag is held and never
-    // otherwise. Which surface hears the pointer during the drag is
-    // Hyprland's choice and changes with what is under it (measured nested,
-    // 16.12.): over the bare wallpaper NotchDrag's overlay; over a window the
-    // notch that took the press keeps every move, and an open notch that the
-    // drag closes loses its press with it, so the notch stood still. A
-    // surface's events also come as fast as the mouse sends them (~1000 a
-    // second); this is one request a frame (a Unix socket round trip,
-    // ~0.04 ms) whatever the mouse and wherever the pointer.
+    // The moves come from Hyprland, not from a surface's pointer events: which surface hears
+    // the pointer during the drag is Hyprland's choice (over a window the notch that took the
+    // press keeps every move), and a surface gets ~1000 events a second. This is one socket
+    // request a frame, only while the drag is held.
     readonly property string hyprSocketPath: {
         const signature = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
         return signature.length ? (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hypr/" + signature + "/.socket.sock" : ""
@@ -244,10 +210,8 @@ Singleton {
         id: cursorAsk
         path: root.hyprSocketPath
         onConnectedChanged: if (connected) { write("j/cursorpos"); flush() }
-        // The JSON form: the plain one ends without a newline and is only
-        // whole once Hyprland closes, and its close logs a socket warning
-        // each time - this one is read at its brace and closed from here
-        // first (probed, 60 requests: 60 answers, no warning).
+        // The JSON form: the plain one is whole only once Hyprland closes, which logs a
+        // socket warning each time; this one is read at its brace and closed from here.
         parser: SplitParser {
             splitMarker: "}"
             onRead: text => {
@@ -257,12 +221,10 @@ Singleton {
             }
         }
     }
-    // Where Hyprland finds the notch: one line per screen, `name x y width
-    // height` in the layout's logical pixels, the open shape while it is
-    // open, a few pixels past the drawn edge (a side's tab is narrow). Only
-    // written when a shape changes (a tmpfs file), read only on that press.
-    // Per compositor (its signature), so a nested session's shell never
-    // writes the desktop's.
+    // Where Hyprland finds the notch: one line per screen, `name x y width height` in logical
+    // pixels, the open shape while open, a few pixels past the drawn edge. Written only when a
+    // shape changes (tmpfs), read only on the press. Per compositor signature, so a nested
+    // session's shell never writes the desktop's.
     readonly property string rectsPath: {
         const signature = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
         return signature.length ? Paths.runtimeDir + "/notch-rects-" + signature : ""
@@ -281,11 +243,9 @@ Singleton {
     onRectsTextChanged: rectsWrite.restart()
     Timer { id: rectsWrite; interval: 100; onTriggered: if (root.rectsPath.length) rectsFile.setText(root.rectsText) }
     FileView { id: rectsFile; path: root.rectsPath; printErrors: false }
-    // And how Hyprland tells of the gesture: a line, "start SCREEN X Y N" at
-    // the press on a notch (the pointer in global logical pixels) and "end N"
-    // at the button's release, in a file this watches (inotify: nothing at
-    // rest). Made here, so that it exists to be watched; whatever an earlier
-    // session left in it is overwritten first.
+    // How Hyprland tells of the gesture: "start SCREEN X Y N" at the press on a notch (global
+    // logical pixels) and "end N" at the release, in a watched file (inotify: nothing at
+    // rest). Made here so it exists to be watched; an earlier session's content is overwritten.
     readonly property string dragSignalPath: rectsPath.length ? rectsPath.replace("notch-rects-", "notch-drag-") : ""
     FileView {
         id: dragSignal
@@ -307,9 +267,8 @@ Singleton {
         dragHeld = false
         dragScreen = ""
     }
-    // The screens whose notch the drag's copy stands in for: set once the
-    // copy is on screen, cleared before it goes, so that one of the two is
-    // always drawn (a frame of neither showed in a burst capture).
+    // The screens whose notch the drag's copy stands in for: set once the copy is on screen,
+    // cleared before it goes, so one of the two is always drawn.
     property var dragCovers: ({})
     function setDragCover(screenName, covered) {
         const name = String(screenName || "")
@@ -319,8 +278,8 @@ Singleton {
         else delete next[name]
         dragCovers = next
     }
-    // A screen's notch stands at its stored place and is drawn again (after a
-    // drop, Notch.qml): the drag's copy hands back to it.
+    // A screen's notch stands at its stored place and is drawn again (after a drop): the
+    // drag's copy hands back to it.
     signal placeSettled(string screenName)
     // What the strip shows, in its stored order (LayoutService.notchLayout).
     readonly property var collapsedItems: Logic.notchItems(LayoutService.notchLayout, "collapsed")
@@ -328,10 +287,8 @@ Singleton {
     // Every screen shows a notch: one that is here has it.
     function onScreen(screenName) { return Quickshell.screens.some(screen => screen.name === screenName) }
 
-    // Screens held expanded, by IPC or a click. A list, not one name: the
-    // layout editor held every monitor's at once until round 26, and a
-    // panel's way back opens the notch of its own screen while another may
-    // be open (returnTo).
+    // Screens held expanded, by IPC or a click. A list: a panel's way back opens its own
+    // screen's notch while another may be open (returnTo).
     property var forcedScreens: []
     // Synthetic now-playing data (IPC `notch previewMedia`); controls stay disabled.
     property bool mediaPreview: false
@@ -342,14 +299,11 @@ Singleton {
     function expand(screenName) {
         if (forcedScreens.indexOf(screenName) < 0) forcedScreens = forcedScreens.concat([screenName])
     }
-    // One screen, or every one when none is named (the IPC `collapse`).
-    // An overview the hover opened is the notch's own (`hoverExpanded`), so
-    // it is told as well (round 22): `notch collapse` left that one open.
+    // One screen, or every one when none is named (IPC `collapse`). A hover-opened notch is
+    // told as well.
     signal collapseRequested(string screenName)
-    // The open notch's shape per screen, in screen coordinates, while it is
-    // expanded and for a moment after (Notch.qml): a panel that opens out of
-    // the notch then grows out of that shape, not out of the closed one the
-    // notch would first have to shrink to (ShellPanel.heldOrigin).
+    // The open notch's shape per screen (screen coordinates), while expanded and a moment
+    // after: a panel out of the notch grows out of that shape (ShellPanel.heldOrigin).
     property var expandedRects: ({})
     function setExpandedRect(screenName, rect) {
         const name = String(screenName || "")
@@ -362,12 +316,10 @@ Singleton {
     }
     function expandedRect(screenName) { return expandedRects[String(screenName || "")] || null }
 
-    // ---- the clock that travels (ClockFlight, round 24) --------------------
-    // Where the notch's time stands on a screen, in screen coordinates
-    // ({ x, y, size, color, weight, alpha }): `kind` "strip" (the closed
-    // notch's) or "open" (the open notch's, either look), for a panel the
-    // clock flies into or out of. Each notch hands in a function for its
-    // screen; nothing is measured until a flight asks.
+    // ---- the clock that travels (ClockFlight) --------------------------------
+    // Where the notch's time stands on a screen ({ x, y, size, color, weight, alpha }):
+    // `kind` "strip" (closed notch) or "open", for a panel the clock flies into or out of.
+    // Each notch hands in a finder; nothing is measured until a flight asks.
     property var clockFinders: ({})
     function setClockFinder(screenName, finder) {
         const next = Object.assign({}, clockFinders)
@@ -379,8 +331,7 @@ Singleton {
         const finder = clockFinders[String(screenName || "")]
         return typeof finder === "function" ? finder(kind === "strip" ? "strip" : "open") : null
     }
-    // The strip's time is hidden on a screen while a panel's clock flies
-    // into it or out of it (the flying one stands in its place).
+    // The strip's time is hidden while a panel's clock flies into or out of it.
     property var heldClocks: ({})
     function holdClock(screenName, held) {
         const name = String(screenName || "")
@@ -390,9 +341,8 @@ Singleton {
         else delete next[name]
         heldClocks = next
     }
-    // A panel out of the open notch goes back into it (the control center's
-    // clock, clicked): the notch on that screen opens at once, underneath -
-    // shape and content already standing -, and the panel shrinks into it.
+    // A panel out of the open notch goes back into it (the control center's clock, clicked):
+    // the notch opens at once underneath, and the panel shrinks into it.
     signal returnRequested(string screenName)
     function returnTo(screenName) {
         const name = String(screenName || "")

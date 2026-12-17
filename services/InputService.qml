@@ -4,19 +4,17 @@ import Quickshell.Io
 import QtQuick
 import "input/InputLogic.js" as Logic
 
-// Keyboard layout, key repeat, pointer speed and touchpad behaviour from
-// Settings > Input, applied to Hyprland at startup, on every change and
-// after config reloads.
+// Keyboard layout, key repeat, pointer speed and touchpad behaviour from Settings, applied to
+// Hyprland at startup, on every change and after config reloads.
 Singleton {
     id: root
 
     property var layouts: []
     property var variants: ({})
     readonly property var current: Logic.values(path => SettingsService.value(path), systemKeyboard)
-    // The system's layout (localectl's, Logic.systemKeyboard), which an empty
-    // Settings > Input layout - the default - stands for; "us" when the
-    // system names none. Both files are read once, at the start: two small
-    // reads, so a fresh install types what its keys say from the first frame.
+    // The system's layout (localectl's, Logic.systemKeyboard), which an empty layout setting
+    // (the default) stands for; "us" when the system names none. Read once at the start, so a
+    // fresh install types what its keys say from the first frame.
     readonly property var systemKeyboard: Logic.systemKeyboard(vconsoleText, xorgText)
     readonly property string systemLayoutName: systemKeyboard.layout || "us"
     property string vconsoleText: ""
@@ -30,13 +28,10 @@ Singleton {
         return [{ value: "", label: "Default" }].concat(variants[layout] || [])
     }
 
-    // The layout list is read on first use, not at start: evdev.lst is a
-    // thousand lines sorted with localeCompare, and only Settings > Input
-    // shows it. Settings opening asks for it, so it is there by the time the
-    // Input page is; the page asks too (`variantsFor`), for an open that goes
-    // straight to it. Switching `preload` on is what reads a FileView that
-    // never read (pitfall 34), and it is switched a turn later because the
-    // page asks from a binding, which must not write what it has just read.
+    // The layout list is read on first use, not at start: evdev.lst is a thousand lines
+    // sorted with localeCompare, and only Settings shows it. Settings opening asks for it, the
+    // page too (`variantsFor`). Switching `preload` on is what reads a FileView that never
+    // read, a turn later, because the page asks from a binding.
     function loadLayouts() {
         if (layoutFile.preload) return
         Qt.callLater(() => { layoutFile.preload = true })

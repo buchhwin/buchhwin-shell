@@ -1,20 +1,13 @@
 .pragma library
 
-// The pace of the session, shared by both halves of it: the shell's own
-// motion (theme/Animations.qml) and the compositor's (services/hypr/
-// HyprAnimations.js). One number, one place, or the desktop moves at two
-// rhythms at once.
-//
-// The speed setting (half speed to double) lost its slider in an earlier
-// round and its key in round 23, never changed: the pace is BASE_PACE. The
-// range stays as the bounds of a multiplier (`rate`).
+// The pace of the session, shared by the shell's own motion (theme/Animations.qml) and the
+// compositor's (services/hypr/HyprAnimations.js): one number, one place, one rhythm. The pace is
+// BASE_PACE; the range bounds a multiplier (`rate`).
 var SPEED_MIN = 0.5
 var SPEED_MAX = 2
 
-// What the session plays at. It was tuned at 1.5x and that is the pace that
-// feels normal: the designed durations played 1.5 times as fast, on both
-// sides of the session. The tables keep their designed numbers; this is the
-// one place that moves them, and 1 here is the way back.
+// What the session plays at: the designed durations 1.5 times as fast, on both sides. The tables
+// keep their designed numbers; this is the one place that moves them.
 var BASE_PACE = 1.5
 
 // A multiplier kept sane: half to double the base pace, and nonsense is the
@@ -25,11 +18,8 @@ function rate(value) {
     return Math.min(SPEED_MAX * BASE_PACE, Math.max(SPEED_MIN, r))
 }
 
-// A floor for anything that travels: six frames at 60 Hz. Below it a motion
-// stops being one picture after another. The old second floor - four fifths
-// of the designed duration - froze every travelling motion from 1.25x up,
-// so the top half of the slider only ever reached hover tints; with the range
-// ending at 2x this one floor is enough.
+// A floor for anything that travels: six frames at 60 Hz. Below it a motion stops being one
+// picture after another.
 var FLOOR_MS = 100
 
 // Hyprland counts its `speed` in deciseconds, so the same six frames are 1.
@@ -53,34 +43,24 @@ function travelSpeed(base, factor, moving) {
 }
 
 // ---- springs ---------------------------------------------------------------
-// Movement follows springs rather than durations: a spring has no length to
-// get wrong, it settles where it is sent and can be interrupted mid-way
-// without a jump. Three of them, in the Material 3 sense of "spatial":
-// fast for small controls, default for most things that move, slow for large
-// surfaces. Tints and fades stay timed.
-//
-// QML's SpringAnimation, and the same shape for Hyprland's Lua curves. A
-// spring ignores any duration, so the speed setting scales the spring itself:
-// stiffness by s² and damping by s is the same motion played s times as fast
-// - the damping ratio, and with it the amount of overshoot, stays the same.
+// Movement follows springs rather than durations: a spring settles where it is sent and can be
+// interrupted without a jump. Three spatial ones: fast for small controls, default, slow for large
+// surfaces. Tints and fades stay timed. The same shape for QML's SpringAnimation and Hyprland's Lua
+// curves; the pace scales a spring itself (stiffness by s², damping by s), keeping its overshoot.
 var SPRINGS = {
     fast: { spring: 7, damping: 0.5 },
     standard: { spring: 4.5, damping: 0.42 },
     slow: { spring: 2.8, damping: 0.34 },
-    // The notch's shape: a little push, like the Dynamic Island, without the
-    // ring-out 0.3 had (shell/notch/NotchValue.qml).
+    // The notch's shape: a little push without ringing out (shell/notch/NotchValue.qml).
     notch: { spring: 5, damping: 0.5 }
 }
 
 // ---- presets ---------------------------------------------------------------
-// The character of the motion, on both sides of the session: how stiff the
-// springs are and how hard they are damped, how long the timed animations
-// take (`lengths`, a factor on every duration), and how far a window pops in. `balanced` is the table as written -
-// the session as it was tuned; `snappy` is stiffer, firmer and shorter;
-// `bouncy` softens the damping so a window, a knob and the notch overshoot
-// and settle; `smooth` is soft, firm and unhurried. The effects springs (the
-// fades) stay critically damped in every preset: a cross-fade has nothing to
-// overshoot. The pace slider scales whichever preset is on, as before.
+// The character of the motion on both sides: spring stiffness and damping, how long timed animations
+// take (`lengths`, a factor on every duration), and how far a window pops in. `balanced` is the table
+// as written; `snappy` stiffer and shorter; `bouncy` softer damping so windows, knobs and the notch
+// overshoot; `smooth` soft and unhurried. The effects springs (fades) stay critically damped in every
+// preset. The pace scales whichever preset is on.
 var PRESETS = {
     balanced: { stiffness: 1, damping: 1, lengths: 1, popin: 87 },
     snappy: { stiffness: 1.6, damping: 1.3, lengths: 0.8, popin: 92 },
@@ -97,11 +77,9 @@ function presetOf(value) {
     return PRESETS[preset(value)]
 }
 
-// How a window comes and goes, and how workspaces change, as Hyprland names
-// the styles. "bouncy" is a pop-in on the bouncy spring, from further away -
-// the one way to have windows overshoot: the animation style is the shell's
-// own panels', not the windows' (round 20, the user: bouncy belongs to our
-// popups and Settings, not to every app that opens).
+// How a window comes and goes, and how workspaces change, as Hyprland names the styles. "bouncy" is
+// a pop-in on the bouncy spring, from further away - the one way to have windows overshoot, as the
+// animation preset is the shell's own panels', not every app's.
 var WINDOW_STYLES = ["popin", "slide", "gnomed", "bouncy"]
 // "bouncy" is a slide on the bouncy spring, whatever the preset is - the one
 // way to have workspaces overshoot (HyprAnimations.curves).

@@ -9,16 +9,15 @@ import "lock/LockLogic.js" as LockLogic
 import "display/DisplayLogic.js" as DisplayLogic
 import "model/WatcherLogic.js" as Watcher
 
-// Idle and lid behaviour for the buchhwin-shell session: screen off, lock and
-// suspend after inactivity (Wayland idle-notify, respecting apps that inhibit
-// idle such as video players), "stay awake", locking before sleep and what
-// closing the lid does. Nested test sessions never start the system-wide
-// inhibitor or the before-sleep lock.
+// Idle and lid behaviour for the session: screen off, lock and suspend after inactivity
+// (Wayland idle-notify, respecting inhibiting apps such as video players), "stay awake",
+// locking before sleep and what closing the lid does. Nested test sessions never start the
+// system-wide inhibitor or the before-sleep lock.
 Singleton {
     id: root
 
-    // Times, dimming and the lid action come from the active power source
-    // (battery or charger) and change as soon as it is plugged or unplugged.
+    // Times, dimming and the lid action come from the active power source (battery or
+    // charger) and change as soon as it is plugged or unplugged.
     readonly property int screenOffMinutes: PowerService.current("screenOffMinutes")
     readonly property int lockMinutes: PowerService.current("lockMinutes")
     readonly property int suspendMinutes: PowerService.current("suspendMinutes")
@@ -27,24 +26,20 @@ Singleton {
     property bool screenOff: false
 
     // ---- Stay awake --------------------------------------------------------
-    // Screen off, lock and sleep paused (Settings > Power, the battery popup,
-    // the control center's tile and Power page, the launcher, IPC).
-    // `stayAwake` stays the switch every caller knows: set to true it holds
-    // until turned off, as it always did. holdAwake() starts a hold that ends
-    // by itself - after an hour, or when the charger is unplugged
-    // (StayAwakeLogic) - and a shell restart ends any. A hold left on was no
-    // lock and no sleep with nothing to say so, so the clock's hints and the
-    // notch's status show it while it runs.
+    // Screen off, lock and sleep paused. `stayAwake` is the plain switch: set to true it
+    // holds until turned off. holdAwake() starts a hold that ends by itself - after an hour,
+    // or when the charger is unplugged (StayAwakeLogic) - and a shell restart ends any. The
+    // clock's hints and the notch's status show it while it runs.
     property bool stayAwake: false
-    // "off", "1h", "unplug" or "manual"; `stayAwakeUntil` is the hour's end
-    // (ms since the epoch), `stayAwakeNow` the last time the timer looked.
+    // "off", "1h", "unplug" or "manual"; `stayAwakeUntil` is the hour's end (ms since the
+    // epoch), `stayAwakeNow` the last time the timer looked.
     property string stayAwakeMode: "off"
     property double stayAwakeUntil: 0
     property double stayAwakeNow: 0
-    // The coffee cup, the glyph the launcher's "Stay awake" already had.
+    // The coffee cup.
     readonly property string stayAwakeIcon: "󰅶"
-    // What a quick switch starts: the way the last hold chosen from a list
-    // ended (power.stayAwakeLimit), an hour until there is one.
+    // What a quick switch starts: the way the last hold chosen from a list ended
+    // (power.stayAwakeLimit), an hour until there is one.
     readonly property string stayAwakeLimit: StayAwakeLogic.normalLimit(SettingsService.value("power.stayAwakeLimit"))
     readonly property string stayAwakeSubtitle: StayAwakeLogic.subtitle(stayAwakeMode, stayAwakeUntil, stayAwakeNow)
 
@@ -69,16 +64,15 @@ Singleton {
         armStayAwake()
         return true
     }
-    // A hold chosen from a list (the control center, Settings): the next
-    // quick switch ends the same way.
+    // A hold chosen from a list (the control center, Settings): the next quick switch ends the
+    // same way.
     function chooseStayAwake(mode) {
         if (!holdAwake(mode)) return false
         if (mode !== "off" && SettingsService.defaultOf("power.stayAwakeLimit") !== undefined)
             SettingsService.set("power.stayAwakeLimit", mode)
         return true
     }
-    // A quick switch (the battery popup, the control center's tile): off,
-    // or on the way the last choice ended.
+    // A quick switch: off, or on the way the last choice ended.
     function toggleStayAwake() {
         return holdAwake(stayAwake ? "off" : StayAwakeLogic.quickMode(stayAwakeLimit, stayAwakeContext(Date.now())))
     }
@@ -95,9 +89,8 @@ Singleton {
         armStayAwake()
     }
 
-    // One timer, and only while an hour runs: it wakes at each whole minute
-    // left ("12 min left") and at the end. The end is the wall clock's, and a
-    // resume asks again at once (WallClock.jumped).
+    // One timer, only while an hour runs: it wakes at each whole minute left and at the end.
+    // The end is the wall clock's, and a resume asks again at once (WallClock.jumped).
     function armStayAwake() {
         if (stayAwakeMode !== "1h") {
             stayAwakeTimer.stop()
@@ -121,10 +114,8 @@ Singleton {
         enabled: root.stayAwakeMode === "1h"
         function onJumped() { root.armStayAwake() }
     }
-    // "Until the charger is unplugged": read only while that hold runs. It
-    // ends a moment after the unplug, not inside the change: ending it
-    // changes the mode this very binding reads, which was a binding loop and
-    // left the value standing (testing.md, pitfall 138).
+    // "Until the charger is unplugged": read only while that hold runs. It ends a moment after
+    // the unplug, not inside the change, which would be a binding loop on this very binding.
     readonly property bool stayAwakeUnplugged: stayAwakeMode === "unplug"
         && StayAwakeLogic.ended({ mode: "unplug" }, stayAwakeContext(0))
     onStayAwakeUnpluggedChanged: if (stayAwakeUnplugged) Qt.callLater(root.endUnpluggedHold)
@@ -132,9 +123,8 @@ Singleton {
         if (stayAwakeUnplugged) holdAwake("off")
     }
 
-    // The lock screen's process (lock.qml) is never the session: everything
-    // below is the shell's, and a second copy there disabled the laptop panel
-    // when the lock started with the lid shut (LockLogic.lockProcess).
+    // The lock process (lock.qml) is never the session: everything below is the shell's, and a
+    // second copy there would disable the laptop panel when the lock starts with the lid shut.
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
     readonly property bool realSession: !lockProcess && Quickshell.env("BUCHHWIN_NESTED") !== "1"
         && ((Quickshell.env("XDG_CONFIG_HOME") || "").length === 0
@@ -142,17 +132,16 @@ Singleton {
 
     function setScreen(on) {
         screenOff = !on
-        // The saved backlight value returns right before the panel wakes;
-        // the backlight is never written while the panel is off.
+        // The saved backlight value returns right before the panel wakes; the backlight is
+        // never written while the panel is off.
         if (on) dimEvent("screenOn")
         HyprCompat.dispatch(HyprCompat.commands.dpms(on))
         if (on) DisplayService.reassertLid()
     }
 
-    // Dim stage: 30 s before screen off the backlight drops to 30 % of its
-    // value; the exact raw value comes back on activity, when the screen turns
-    // on again or when dimming is switched off. Real session only, so nested
-    // tests never touch the host backlight.
+    // Dim stage: 30 s before screen off the backlight drops to 30 % of its value; the exact raw
+    // value comes back on activity, screen on, or dimming switched off. Real session only, so
+    // nested tests never touch the host backlight.
     readonly property bool dimBeforeScreenOff: PowerService.current("dimBeforeScreenOff")
     readonly property bool dimAllowed: realSession && dimBeforeScreenOff && !stayAwake && screenOffMinutes > 0
         && BrightnessService.available
@@ -177,28 +166,14 @@ Singleton {
             Quickshell.execDetached(["brightnessctl", "-q", "-d", dimDevice, "set", String(dimState.saved)])
     }
 
-    // Called by the Hyprland lid switch bindings (hypr/hyprland.lua).
-    //
-    // **All four actions are the shell's**, including suspend. It used to hand
-    // that one back to logind - the inhibitor below was taken only while the
-    // action was something else - and that left a hole nobody could close from
-    // here: logind re-reads the lid when a session appears, so logging in with
-    // the lid shut suspended the machine before this shell existed to inhibit
-    // anything. The journal of 2026-09-22 has it plainly: the session starts at
-    // 10:31:33 and `systemd-logind: Suspending...` at 10:31:47, with no lid
-    // event in between. The user's answer was to open and close the lid once,
-    // which is a real lid event and therefore reaches the shell.
-    //
-    // Suspend waits for the lid to stay shut a moment. A lid shut and opened
-    // again at once is a hand carrying the laptop off a dock, and a suspend
-    // asked for at the first edge went through all the same: on 16.10. the
-    // lid closed at 15:46:52.8, opened 0.3 s later, and the machine slept with
-    // the lid open - where opening it cannot wake it, so it looked dead until
-    // it was switched off. The lock and the screen still act at once.
-    //
-    // At a desk the action does not suspend and the panel always goes off
-    // (DisplayLogic.lidClose has the why). The delay asks again before it
-    // suspends: a dock plugged in within it keeps the laptop awake.
+    // Called by the Hyprland lid switch bindings (hypr/hyprland.lua). All four actions are
+    // the shell's, suspend included: logind re-reads the lid when a session appears, so
+    // handing suspend back to it suspended a login with the lid shut.
+    // Suspend waits for the lid to stay shut a moment: a lid shut and opened again at once is
+    // a hand carrying the laptop off a dock, and a suspend with the lid open cannot be woken
+    // by opening it. Lock and screen act at once. At a desk the panel goes off and nothing
+    // suspends (DisplayLogic.lidClose); the delay asks again, so a dock plugged in within it
+    // keeps the laptop awake.
     property bool lidShut: false
     // Another screen on beside the laptop panel.
     readonly property bool docked: DisplayLogic.lidPlan(DisplayService.monitors, DisplayService.internalName) === "disable"
@@ -220,13 +195,9 @@ Singleton {
         lidSuspendDelay.stop()
         DisplayService.setLidClosed(false)
     }
-    // Docked or undocked with the lid shut, which is what logind did while it
-    // still had the lid: plugged in, the panel goes off; unplugged, the lid
-    // action applies as if the lid had just closed - "Sleep" no longer stays
-    // awake in a bag because it was shut at the desk. Not while the screens
-    // are off for idleness: some docks drop their screens then, and that is
-    // not an undock. The longer wait covers a dock that takes a moment to
-    // find its screens again.
+    // Docked or undocked with the lid shut: plugged in, the panel goes off; unplugged, the lid
+    // action applies as if the lid had just closed. Not while the screens are off for idleness
+    // (some docks drop their screens then). The longer wait covers a slow dock.
     onDockedChanged: {
         if (lockProcess || !lidShut) return
         if (docked) {
@@ -252,30 +223,23 @@ Singleton {
         }
     }
 
-    // What a lid switch never says: that it was already shut when the session
-    // started. Hyprland's `bindl` is an edge, so a session that begins with the
-    // lid closed believes it is open until somebody moves it.
-    //
-    // Only the **display** half is applied from this, never the action: a
-    // laptop that boots docked and shut would otherwise suspend or lock itself
-    // the moment it finished starting, which is the very complaint this is
-    // here to answer.
+    // What a lid switch never says: that it was already shut when the session started
+    // (`bindl` is an edge). Only the display half is applied from this, never the action: a
+    // laptop booting docked and shut must not suspend or lock itself.
     Process {
         id: lidAtStart
         stderr: ErrorLog { label: "IdleService.lidAtStart" }
         running: root.realSession
         command: ["busctl", "--system", "--timeout=2", "get-property", "org.freedesktop.UPower",
                   "/org/freedesktop/UPower", "org.freedesktop.UPower", "LidIsClosed"]
-        // The output may arrive before or after the exit; judge once both
-        // are in. Judged at the exit alone, an exit first read "" and a lid
-        // shut at login was never applied.
+        // The output may arrive before or after the exit; judged once both are in.
         property string output: ""
         property bool outputDone: false
         property int exitCode: -1
         function finish() {
             if (!outputDone || exitCode < 0) return
-            // Open, or no answer: DisplayService stops holding the laptop
-            // panel off for the startup apply (DisplayService.lidKnown).
+            // Open, or no answer: DisplayService stops holding the laptop panel off for the
+            // startup apply (DisplayService.lidKnown).
             if (LockLogic.parseLidClosed(output, exitCode)) {
                 root.lidShut = true
                 DisplayService.setLidClosed(true)
@@ -288,8 +252,8 @@ Singleton {
         onExited: code => { exitCode = code; finish() }
     }
 
-    // Screen off and lock also run in nested test sessions, but never in the
-    // lock process: the shell's own monitors keep working while it is locked.
+    // Screen off and lock also run in nested test sessions, but never in the lock process:
+    // the shell's own monitors keep working while it is locked.
     IdleMonitor {
         enabled: !root.lockProcess && !root.stayAwake && root.screenOffMinutes > 0
         timeout: Math.max(1, root.screenOffMinutes) * 60
@@ -308,9 +272,8 @@ Singleton {
                 root.dimEvent("active")
                 return
             }
-            // Re-read the backlight first: the udev monitor sees a change made
-            // outside the shell only after its debounce, and the dim starts
-            // from the value now.
+            // Re-read the backlight first: the udev monitor sees an outside change only after
+            // its debounce, and the dim starts from the value now.
             BrightnessService.refresh()
             dimDelay.restart()
         }
@@ -328,13 +291,9 @@ Singleton {
         onIsIdleChanged: if (isIdle) SessionService.run("lock")
     }
 
-    // The screen off soon after locking (Settings > Power, "Screen off when
-    // locked"; 0 is never, the default): with the screen-off time at "Never"
-    // on the charger, a locked laptop kept its panel lit for as long as it was
-    // locked - three hours one afternoon. Counted from the lock, because an
-    // idle monitor starts counting when it is enabled, and this one is
-    // enabled while the session is locked (LockStateService, the lock
-    // screen's marker).
+    // The screen off soon after locking (0 is never, the default), so a locked laptop on the
+    // charger with screen-off at "Never" does not stay lit. Counted from the lock: an idle
+    // monitor starts counting when enabled, and this one is enabled while locked.
     readonly property int lockedScreenOffMinutes: Math.max(0, Number(PowerService.current("lockedScreenOffMinutes")) || 0)
     readonly property bool locked: LockStateService.locked
     property bool lockedOff: false
@@ -360,22 +319,19 @@ Singleton {
         onIsIdleChanged: if (isIdle) SessionService.run("suspend")
     }
 
-    // Lock before any suspend (menu, idle, lid, power key). swayidle holds a
-    // logind delay inhibitor so the lock screen is up before the system sleeps.
-    // A crashed helper restarts after a growing pause; toggling `paused`
-    // keeps the `running` binding intact so the setting can still stop it.
-    // A helper that has run for a minute counts as healthy again, so five
-    // exits spread over a long session do not switch the lock off for good.
-    // swayidle runs its command through sh, hence the quoted path.
+    // Lock before any suspend (menu, idle, lid, power key): swayidle holds a logind delay
+    // inhibitor so the lock screen is up before the system sleeps. A crashed helper restarts
+    // after a growing pause (toggling `paused` keeps the `running` binding intact), and a
+    // minute's run counts as healthy again. swayidle runs its command through sh, hence the
+    // quoted path.
     property bool beforeSleepPaused: false
     property int beforeSleepFailures: 0
     Process {
         id: beforeSleep
         stderr: ErrorLog { label: "IdleService.beforeSleep" }
         running: root.realSession && root.lockBeforeSleep && !root.beforeSleepPaused
-        // After a resume every SystemClock is re-armed at once (WallClock.qml);
-        // without this line WallClock's own minute check finds the jump
-        // within a minute.
+        // After a resume every SystemClock is re-armed at once (WallClock.qml); without this
+        // WallClock's own minute check finds the jump within a minute.
         command: Paths.bound(["swayidle", "-w", "before-sleep", "'" + Paths.script("session-action.sh").replace(/'/g, "'\\''") + "' lock",
                               "after-resume", "echo resumed"])
         stdout: SplitParser { onRead: data => { if (data.trim() === "resumed") WallClock.kick() } }
@@ -396,25 +352,12 @@ Singleton {
     }
     Timer { id: beforeSleepHealthy; interval: 60000; onTriggered: root.beforeSleepFailures = 0 }
 
-    // Keep logind's hands off the lid **always**, because the shell handles
-    // every action itself now. It used to be conditional, which meant the
-    // machine was unprotected for exactly as long as the setting said
-    // "suspend" - and at session start, before UPower has said which power
-    // source this is, that is whatever the defaults say.
-    //
-    // This cannot cover the moment before the shell runs; only
-    // `/etc/systemd/logind.conf.d/50-buchhwin.conf` can, and
-    // `install/system-install.sh --lid` writes it (see docs/system.md).
-    //
-    // Taken again after a pause if it ever ends (logind restarted, the
-    // inhibitor killed), or logind would own the lid for the rest of the
-    // session. The inner `sleep` is bound too, so it ends with the inhibitor.
-    //
-    // The pause grows as the other watchers' does (Watcher.restartDelay: 5 s
-    // doubling, a minute's run counting anew), where a broken one started a
-    // process every 5 s all session.
-    // Unlike theirs it never gives up: after the fifth end in a row it
-    // tries every five minutes, since without it logind owns the lid.
+    // Keep logind's hands off the lid always: the shell handles every action itself. The
+    // moment before the shell runs is covered only by /etc/systemd/logind.conf.d/
+    // 50-buchhwin.conf (install/system-install.sh --lid). Taken again after a pause if it
+    // ever ends (logind restarted, the inhibitor killed); the inner `sleep` is bound too. The
+    // pause grows like the other watchers' (Watcher.restartDelay), but this one never gives
+    // up: after the fifth end in a row it tries every five minutes.
     property bool lidInhibitPaused: false
     property int lidInhibitFailures: 0
     Process {

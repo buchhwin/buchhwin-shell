@@ -5,11 +5,10 @@ import QtQuick
 import "fingerprint/FingerprintLogic.js" as Logic
 import "lock/LockLogic.js" as LockLogic
 
-// Fingerprint reader for Settings > Lock Screen and the control center:
-// fprintd-list runs while a page tracks the service, read only. Fingers are
-// enrolled with fprintd-enroll in a terminal.
-// The unlock mode (lock.fingerprint) is read by the lock screen before every
-// PAM conversation; this service sets it and reads the lid state for display.
+// Fingerprint reader for Settings and the control center: fprintd-list runs while a page
+// tracks the service, read only. Fingers are enrolled with fprintd-enroll in a terminal. The
+// unlock mode (lock.fingerprint) is read by the lock screen before every PAM conversation;
+// this service sets it and reads the lid state for display.
 Singleton {
     id: root
 
@@ -38,25 +37,19 @@ Singleton {
         return SettingsService.set("lock.fingerprint", value)
     }
 
-    // Whether PAM offers the reader to the *whole system* (authselect's
-    // `with-fingerprint` on Fedora, a hand-made line in system-auth on Arch): null
-    // while unknown. With the shell's own mode off but this true, the login
-    // screen, sudo and polkit still ask for a finger, which makes the off
-    // button look broken - the button works, it just governs the lock
-    // screen.
+    // Whether PAM offers the reader to the whole system (authselect's `with-fingerprint` on
+    // Fedora, a hand-made line in system-auth on Arch): null while unknown. With the shell's
+    // mode off but this true, login, sudo and polkit still ask for a finger - the mode
+    // governs the lock screen only.
     property var systemEnabled: null
     readonly property bool systemOnly: systemEnabled === true && mode === "off"
-    // Whether the PAM stack the lock goes through offers it: the same answer
-    // on Fedora, where the lock includes the system stack; on
-    // Arch the lock's own /etc/pam.d/buchhwin-lock counts too, which is where
-    // the reader belongs there (FingerprintLogic, "Arch").
+    // Whether the PAM stack the lock goes through offers it: the same answer on Fedora, where
+    // the lock includes the system stack; on Arch the lock's own /etc/pam.d/buchhwin-lock
+    // counts too (FingerprintLogic, "Arch").
     property var lockEnabled: null
 
-    // Waits for DistroService: the question is asked differently per
-    // distribution, and asking Fedora's tool on Arch only fails. Read
-    // again with every refresh (the page opening): the line is added or
-    // commented out with sudo outside the shell, and an answer kept from the
-    // shell's start would go on offering the command just run.
+    // Waits for DistroService: the question is asked differently per distribution. Read again
+    // with every refresh (the page opening): the line is changed with sudo outside the shell.
     readonly property var systemCommand: Logic.systemFingerprintCommand(DistroService.family)
     onSystemCommandChanged: readSystemPam()
     Component.onCompleted: readSystemPam()
@@ -82,10 +75,8 @@ Singleton {
         onExited: code => { exitCode = code; finish() }
     }
 
-    // Whether polkit's own PAM file offers the reader (FingerprintLogic, "the
-    // reader for admin prompts only"): null while unknown. Read with every
-    // refresh, like the lines above, and only then: nothing reads it while
-    // Settings > Lock Screen is closed.
+    // Whether polkit's own PAM file offers the reader (FingerprintLogic, "the reader for admin
+    // prompts only"): null while unknown. Read with every refresh, and only then.
     property var polkitEnabled: null
     readonly property string polkitState: Logic.polkitState(DistroService.family, polkitEnabled, systemEnabled)
     function readPolkitPam() {
@@ -125,8 +116,8 @@ Singleton {
     function untrack() { trackers = Math.max(0, trackers - 1) }
     onTrackersChanged: if (trackers > 0) { refresh(); readLid() }
 
-    // A request while fprintd-list runs is kept for one more run after it,
-    // so a Refresh after a finger was enrolled in the terminal is not lost.
+    // A request while fprintd-list runs is kept for one more run, so a Refresh after a finger
+    // was enrolled in the terminal is not lost.
     property bool refreshQueued: false
     function refresh() {
         readSystemPam()

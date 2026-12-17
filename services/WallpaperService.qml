@@ -7,16 +7,14 @@ import Qt.labs.folderlistmodel
 import qs.theme
 import "wallpaper/WallpaperLogic.js" as Logic
 
-// Wallpaper selection and slideshow, which goes through every image in
-// order. The folder is watched by FolderListModel, so no polling is needed.
-// Per-monitor choices, favourites and the picker's last chip live in
-// ~/.config/buchhwin-shell/wallpapers.json.
+// Wallpaper selection and slideshow, which goes through every image in order. The folder is
+// watched by FolderListModel, so no polling. Per-monitor choices, favourites and the
+// picker's last chip live in ~/.config/buchhwin-shell/wallpapers.json.
 Singleton {
     id: root
     readonly property string configuredFolder: SettingsService.value("wallpaper.folder")
-    // Until user-dirs.dirs has been read (or found missing) the default is not
-    // known: guessing ~/Pictures first made a German session scan the wrong
-    // folder and flash its first image before ~/Bilder arrived.
+    // Unknown until user-dirs.dirs has been read (or found missing): guessing ~/Pictures
+    // first would scan the wrong folder and flash its first image on a localized system.
     readonly property string folder: configuredFolder.length ? SettingsService.expandHome(configuredFolder)
         : userDirsRead ? Logic.defaultFolder(picturesDir, Paths.home) : ""
     property bool userDirsRead: false
@@ -31,38 +29,26 @@ Singleton {
     property bool stateLoaded: false
     property var images: []
     readonly property var favourites: state.favourites
-    // The picker's last chip ("" everything, Logic.FAVOURITES or a subfolder's
-    // name), kept here with the favourites (WallpaperLogic, "the picker's
-    // last chip").
+    // The picker's last chip ("" everything, Logic.FAVOURITES or a subfolder's name).
     readonly property string pickerFilter: state.pickerFilter || ""
     property string slideshowPath: ""
     readonly property string current: Logic.currentPath(slideshow ? slideshowPath : "", configuredPath, images,
                                                         checkedPath, missingPath)
 
-    // The configured image when it is not there (a settings file from
-    // another machine, a file moved away): handed to the desktop as it was, it drew
-    // nothing, and after a restart only the background colour showed. Then the
-    // folder's first image is the wallpaper, or none.
-    //
-    // An image the folder lists is there; any other is asked once with
-    // `test -f` - when the path changes, and when the folder's list does (an
-    // image added or moved away) - never per frame. Until it answers the
-    // desktop shows nothing rather than a path that may not exist
-    // (Logic.currentPath): a new path is asked about at once, so a start waits
-    // milliseconds.
+    // The configured image when it is not there (a settings file from another machine, a
+    // moved file): then the folder's first image is the wallpaper, or none. An image the
+    // folder lists is there; any other is asked once with `test -f` when the path or the
+    // folder's list changes. Until it answers the desktop shows nothing (Logic.currentPath).
     property string missingPath: ""
     property string checkedPath: ""
     readonly property bool configuredMissing: configuredPath.length > 0 && missingPath === configuredPath
-    // Known to have no picture to show: the folder and wallpapers.json read,
-    // nothing configured (or what is configured is not there) and nothing in
-    // the folder. The desktop then draws its own (WallpaperLayer's `drawn`) -
-    // never before that is known, so a picture on its way is not preceded
-    // by it at a start.
+    // Known to have no picture to show: folder and wallpapers.json read, nothing (existing)
+    // configured, nothing in the folder. The desktop then draws its own - never before that
+    // is known, so it does not precede a picture on its way.
     readonly property bool nothingToShow: imagesReady && stateLoaded && !current.length
         && (!configuredPath.length || configuredMissing)
     onConfiguredPathChanged: checkConfigured()
-    // The folder's list is debounced: it changes in bursts while files move,
-    // and the path is already known meanwhile.
+    // The folder's list is debounced: it changes in bursts while files move.
     Timer { id: existsDelay; interval: 1000; onTriggered: root.checkConfigured() }
 
     function checkConfigured() {
@@ -110,16 +96,14 @@ Singleton {
         }
     }
 
-    // Nothing for a moment at a start (Logic.pathFor): until wallpapers.json
-    // has been read it is not known whether a screen has a wallpaper of its
-    // own, and until the folder has, whether that one is there.
+    // Nothing for a moment at a start (Logic.pathFor): until wallpapers.json and the folder
+    // are read it is not known whether a screen has its own wallpaper and whether it is there.
     function currentFor(screen) { return Logic.pathFor(state, screen, current, images, imagesReady, stateLoaded) }
     function hasOwn(screen) { return state.screens[screen] !== undefined }
     function resetScreen(screen) { saveState(Logic.withScreen(state, screen, "")) }
     function isFavourite(path) { return state.favourites.indexOf(path) >= 0 }
     function toggleFavourite(path) { saveState(Logic.toggleFavourite(state, path)) }
-    // Written only when it changes: a click on the chip already shown is no
-    // reason to rewrite the file.
+    // Written only when it changes.
     function setPickerFilter(key) {
         const next = Logic.withPickerFilter(state, key)
         if (next.pickerFilter !== pickerFilter) saveState(next)
@@ -131,17 +115,14 @@ Singleton {
         stateFile.setText(fileText)
     }
 
-    // wallpapers.json as last read or written. The watch reads back every
-    // write of our own (docs/testing.md, pitfall 77), and that text is what
-    // `state` already holds: parsed again, a new `state` re-ran the
-    // favourites, every tile's marks and every screen's currentFor() once
-    // more per click. Another program's write is a different text and loads.
+    // wallpapers.json as last read or written: the watch reads back every write of our own,
+    // and parsing it again would rerun every tile's marks and every currentFor() per click.
+    // Another program's write is a different text and loads.
     property string fileText: ""
 
     function load() {
         const text = stateFile.text()
-        // Our own write coming back (see fileText), also before the first
-        // read: without a file at start, the first read is of that write.
+        // Our own write coming back, also before the first read (no file at start).
         if (fileText.length && text === fileText) {
             stateLoaded = true
             return
@@ -190,8 +171,8 @@ Singleton {
         watchChanges: true
         printErrors: false
         onLoaded: root.load()
-        // No file yet is an empty state, and a known one: the screens wait
-        // for it (currentFor).
+        // No file yet is an empty state, and a known one: the screens wait for it
+        // (currentFor).
         onLoadFailed: root.stateLoaded = true
         onFileChanged: reload()
     }
@@ -208,8 +189,8 @@ Singleton {
     Process {
         id: chooseProc
         stderr: ErrorLog { label: "WallpaperService.chooseProc" }
-        // kdialog through launch-app.sh, for the session's environment (the
-        // Plasma look and icons); a scope keeps its stdout, which is the answer.
+        // kdialog through launch-app.sh, for the session's environment; a scope keeps its
+        // stdout, which is the answer.
         command: [Paths.script("launch-app.sh"), "org.kde.kdialog", "kdialog", "--title", "Wallpaper folder", "--getexistingdirectory", root.folder]
         stdout: StdioCollector {
             onStreamFinished: { const path = text.trim(); if (path.length) root.setFolder(path) }
@@ -224,10 +205,9 @@ Singleton {
 
     readonly property var imageFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.PNG", "*.JPG", "*.JPEG", "*.WEBP"]
 
-    // Whether the folder has been read once: the folder itself, its
-    // subfolders, and each subfolder's own list - or 2 s, for a folder that
-    // never answers (one that is not there stays empty). Until then a
-    // screen's own wallpaper is not known to be there (currentFor).
+    // Whether the folder has been read once (the folder, its subfolders and each one's list),
+    // or 2 s for a folder that never answers. Until then a screen's own wallpaper is not
+    // known to be there (currentFor).
     property bool imagesReady: false
     function checkReady() {
         if (imagesReady || !folder.length) return
@@ -240,20 +220,10 @@ Singleton {
         onTriggered: root.imagesReady = true
     }
 
-    // The wallpaper folder itself, and the subfolders it holds.
-    //
-    // One level deep, and one FolderListModel per folder rather than a `find`.
-    // FolderListModel is not recursive, but it *watches* - a wallpaper added
-    // or removed shows up without anything polling - and that is worth more
-    // than reaching arbitrarily deep into a pictures folder. A subfolder is
-    // how the user groups their wallpapers (the picker's chips are these
-    // folders); a folder inside a folder is not a second level of grouping,
-    // it is somewhere the picker does not look.
-    //
-    // One model for both, so the folder is read and watched once: the name
-    // filters apply to files only, so the subfolders are listed beside the
-    // images (rebuildSubfolders takes those, refresh the files), and a new
-    // one appears as a chip without a restart.
+    // The wallpaper folder and its subfolders, one level deep, one watching FolderListModel
+    // per folder rather than a `find`: a subfolder is a group (the picker's chips), a folder
+    // inside it is not looked at. One model lists both images and subfolders (name filters
+    // apply to files only), so a new subfolder appears as a chip without a restart.
     FolderListModel {
         id: folderModel
         folder: Logic.folderUrl(root.folder)
@@ -268,33 +238,24 @@ Singleton {
     property var subfolders: []
     function rebuildSubfolders() {
         const found = []
-        // A model that lists another folder than the one asked for lists the
-        // working directory: FolderListModel goes there when its folder is
-        // empty or missing as it is made - at every start, before
-        // user-dirs.dirs is read - and a model per folder of the home
-        // directory followed. A zip's __MACOSX holds only hidden "._" files
-        // and never makes a chip; it was a thread and a watch of its own.
+        // A model listing another folder than the one asked for lists the working directory
+        // (FolderListModel's fallback for an empty or missing folder): ignored. A zip's
+        // __MACOSX never makes a chip.
         if (Logic.listsFolder(folderModel.folder, root.folder))
             for (let i = 0; i < folderModel.count; ++i) {
                 if (!folderModel.get(i, "fileIsDir")) continue
                 const path = folderModel.get(i, "filePath")
                 if (Logic.isGroupFolder(path)) found.push(path)
             }
-        // Only when it actually changed: assigning the same list would restart
-        // every Repeater below and with it every scan.
+        // Only when it changed: the same list would restart every Repeater and scan.
         if (found.length !== subfolders.length || found.some((path, i) => path !== subfolders[i]))
             subfolders = found
         root.refresh()
         root.checkReady()
     }
 
-    // One model per subfolder, so they come and go with the folders
-    // themselves.
-    //
-    // `Instantiator` and not `Repeater`: a Repeater creates its delegates into
-    // a visual parent and this is a Singleton, which has none - it silently
-    // made nothing at all, and the picker showed only the images sitting
-    // directly in the folder.
+    // One model per subfolder, coming and going with the folders. `Instantiator`, not
+    // `Repeater`: a Repeater needs a visual parent, and a Singleton has none.
     property var subfolderImages: ({})
     Instantiator {
         model: root.subfolders
@@ -312,8 +273,8 @@ Singleton {
             }
             function collect() {
                 const found = []
-                // Not the working directory's, for a subfolder gone before
-                // its model was made (rebuildSubfolders).
+                // Not the working directory's, for a subfolder gone before its model was made
+                // (rebuildSubfolders).
                 if (Logic.listsFolder(inner.folder, watcher.modelData))
                     for (let i = 0; i < inner.count; ++i) found.push(inner.get(i, "filePath"))
                 const next = Object.assign({}, root.subfolderImages)
@@ -329,10 +290,8 @@ Singleton {
     }
     onSubfolderImagesChanged: refresh()
 
-    // `images` is the union of everything scanned, and it has to stay that
-    // way: `pathFor` filters against it, so an image the picker offers but
-    // this list does not know would be chosen and then silently fall back to
-    // something else.
+    // `images` is the union of everything scanned: `pathFor` filters against it, so an image
+    // the picker offers but this list lacks would silently fall back to something else.
     function refresh() {
         const result = []
         // Not the working directory's images (rebuildSubfolders).
@@ -341,48 +300,35 @@ Singleton {
                 if (!folderModel.get(i, "fileIsDir")) result.push(folderModel.get(i, "filePath"))
         for (const name of subfolders)
             for (const path of subfolderImages[name] || []) result.push(path)
-        // Only when it changed, like the subfolders above: a folder is read
-        // in steps and each one calls this, and a new list - the same paths
-        // or not - recomputes the screens' wallpapers, rebuilds the picker's
-        // grid and restarts the thumbnail run's wait.
+        // Only when it changed: a folder is read in steps, and a new list recomputes the
+        // screens' wallpapers, rebuilds the picker's grid and restarts the thumbnail wait.
         if (result.length !== images.length || result.some((path, i) => path !== images[i]))
             images = result
         checkReady()
     }
 
     // ---- thumbnails ------------------------------------------------------------
-    // The picker's and Settings' tiles load a small JPEG instead of the image.
-    // Qt cannot decode a PNG at a reduced size: the user's 6000x3750 PNGs
-    // (~4 MB) cost 140-340 ms per tile (measured with PIL), and the picker took
-    // about a second until its last tile was there. Measured in Qt on 15.10.
-    // (offscreen, sourceSize.width 260): 160-180 ms for such a PNG, 1-2 ms for
-    // its 520x325 thumbnail (16-33 KB). scripts/wallpaper-thumbs.py
-    // makes each thumbnail once, named by path, mtime, size and width; a run
-    // over a folder it has seen only stats and hashes, so it runs whenever the
-    // set of images changes and the first one starts shortly after the folder
-    // is read - before anyone opens the picker.
+    // The picker's and Settings' tiles load a small JPEG instead of the image: Qt cannot
+    // decode a PNG at a reduced size (~170 ms per large PNG vs 1-2 ms per thumbnail).
+    // scripts/wallpaper-thumbs.py makes each once, named by path, mtime, size and width; a
+    // rerun over a known folder only stats and hashes, so it runs whenever the set of images
+    // changes, before anyone opens the picker.
     readonly property string thumbDir: Paths.cacheDir + "/wallpaper-thumbs"
-    // Twice the picker's sourceWidth, and wider than the overview card's 480.
-    // A tile still decodes it at its own sourceWidth: Qt multiplies sourceSize
-    // by the devicePixelRatio for an SVG or a PDF only, not for a picture
-    // (offscreen at scale 2 the decode came out the same size), so at a
-    // devicePixelRatio of 2 (the 1.667 4K screens, pitfall 49) the picker's
-    // tiles are drawn from 260 pixels. The Settings grid's tiles are smaller
-    // than the picker's.
+    // Twice the picker's tile, wider than the overview card's 480. Qt does not multiply a
+    // raster sourceSize by the devicePixelRatio, so on a scale-2 screen tiles draw from this.
     readonly property int thumbWidth: Metrics.wallpaperPickerTile * 2
     // image -> thumbnail file, from the last run that finished.
     property var thumbs: ({})
     property bool thumbsQueued: false
-    // The image list the last run was started with: the picker re-reads the
-    // folder as it opens, and the same list again is not a reason to run.
+    // The image list the last run was started with: the picker re-reads the folder as it
+    // opens, and the same list again is no reason to run.
     property string thumbsRunFor: ""
 
     // A file url, or "" while the image has none (the tile loads the image).
     function thumbFor(path) { return Logic.thumbUrl(thumbs, path) }
 
-    // Debounced: a folder is read in steps (the folder, then each subfolder),
-    // and copying ten images in is ten count changes. The configured image is
-    // looked for again too (`checkConfigured`).
+    // Debounced: a folder is read in steps, and copying ten images in is ten count changes.
+    // The configured image is looked for again too (`checkConfigured`).
     onImagesChanged: { thumbDelay.restart(); existsDelay.restart() }
     Timer { id: thumbDelay; interval: 2000; onTriggered: root.makeThumbs() }
 
@@ -402,9 +348,8 @@ Singleton {
     Process {
         id: thumbProc
         stderr: ErrorLog { label: "WallpaperService.thumbProc" }
-        // Read once the output and the exit are both in, in whichever order
-        // they arrive. A run that failed keeps the thumbnails there are and
-        // is tried again on the next change, even to the same list.
+        // Read once output and exit are both in, in either order. A failed run keeps the
+        // thumbnails there are and is retried on the next change, even to the same list.
         property string output: ""
         property bool outputDone: false
         property int exitCode: -1
@@ -426,26 +371,19 @@ Singleton {
     }
 
     // ---- the pictures' sizes ---------------------------------------------------
-    // image -> [width, height], for the desktop's decode (WallpaperLogic, "the
-    // picture's size and the desktop's decode"): the helper reads each
-    // picture's size with its thumbnail. Kept in the cache between starts,
-    // because the desktop decodes its first picture long before the first
-    // run is in; a size that turns out wrong after a run (a file replaced in
-    // place) is decoded again (WallpaperLayer). `sizesRead` once the cache
-    // file has answered.
+    // image -> [width, height], for the desktop's decode: the helper reads each picture's
+    // size with its thumbnail. Cached between starts, because the desktop decodes its first
+    // picture before the first run is in; a wrong size after a run (a file replaced in place)
+    // is decoded again (WallpaperLayer). `sizesRead` once the cache file answered.
     property var sizes: ({})
     property bool sizesRead: false
     property string sizesStored: ""
     function sizeOf(path) {
         return Object.prototype.hasOwnProperty.call(sizes, path) ? sizes[path] : null
     }
-    // A run knows the scanned folder's pictures only. The ones on the
-    // screens now - the configured picture and every monitor's own - keep
-    // the size they had when they are not in it (a picture from elsewhere,
-    // the picker on another folder): dropped, the next start decoded such a
-    // picture to cover the screen without the crop, ~10 MB more per 4K
-    // screen, and a size learnt later never decodes it again
-    // (WallpaperLogic.needsRedecode).
+    // A run knows the scanned folder's pictures only. Those on the screens now keep their
+    // size when not in it (a picture from elsewhere): dropped, the next start would decode
+    // it uncropped, ~10 MB more per 4K screen (WallpaperLogic.needsRedecode).
     function takeSizes(found) {
         const merged = Object.assign({}, Logic.parseSizes(found) || {})
         for (const path of [current].concat(Object.values(state.screens))) {

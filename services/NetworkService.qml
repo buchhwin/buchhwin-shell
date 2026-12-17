@@ -10,20 +10,17 @@ import "network/ScanLogic.js" as ScanLogic
 import "network/SignalLogic.js" as Signal
 import "network/VpnLogic.js" as VpnLogic
 
-// Wi-Fi through Quickshell.Networking (NetworkManager). VPN connections and
-// addresses come from nmcli, refreshed only when `nmcli monitor` reports a
-// change.
+// Wi-Fi through Quickshell.Networking (NetworkManager). VPN connections and addresses come
+// from nmcli, refreshed only when `nmcli monitor` reports a change.
 Singleton {
     id: root
     readonly property var wifiDevice: Networking.devices.values.find(device => device.type === DeviceType.Wifi) || null
     readonly property bool wifiAvailable: wifiDevice !== null && Networking.wifiHardwareEnabled
-    // NetworkManager's radio flag. It stays on where there is no adapter at
-    // all (its default), so on its own it is not "Wi-Fi works".
+    // NetworkManager's radio flag. It stays on where there is no adapter at all, so on its
+    // own it is not "Wi-Fi works".
     readonly property bool wifiEnabled: Networking.wifiEnabled
-    // Wi-Fi that can find networks: the flag on and an adapter to search
-    // with. Lists, "Searching for networks …" and "Hidden network …" go by
-    // this; on a machine without an adapter they sat beside "No Wi-Fi adapter
-    // found" and searched forever.
+    // Wi-Fi that can find networks: the flag on and an adapter to search with. Lists,
+    // "Searching …" and "Hidden network …" go by this.
     readonly property bool wifiUsable: wifiEnabled && wifiAvailable
     readonly property bool searching: wifiUsable && networks.length === 0
     readonly property var networks: {
@@ -37,19 +34,15 @@ Singleton {
     readonly property bool connected: current !== null || wiredConnected
     property bool wiredConnected: false
     property var connections: []       // [{ name, uuid, type, active, device }]
-    // Whether nmcli's list has been read once: before, an empty list is not
-    // "no VPN" (the OSD's VPN message waits for it).
+    // Whether nmcli's list has been read once: before, an empty list is not "no VPN".
     property bool connectionsRead: false
     readonly property var vpns: connections.filter(item => item.type === "vpn" || item.type === "wireguard")
     readonly property var activeVpns: vpns.filter(item => item.active)
     property string address: ""
 
-    // NetworkManager's connectivity check (Arch: ping.archlinux.org, every
-    // few minutes and on each change): whether the connection reaches the
-    // internet. "unknown" where no check is configured - never shown.
-    // Quickshell.Networking reads the check since Quickshell 0.3: on
-    // Fedora's 0.2.1 snapshot neither the property nor NetworkConnectivity
-    // exists, and the switch below stopped at a ReferenceError there.
+    // NetworkManager's connectivity check: whether the connection reaches the internet.
+    // "unknown" where no check is configured - never shown. Quickshell 0.2.1 (Fedora) has
+    // neither the property nor NetworkConnectivity, hence the typeof guard.
     readonly property string connectivity: {
         if (typeof NetworkConnectivity === "undefined") return "unknown"
         switch (Networking.connectivity) {
@@ -60,10 +53,9 @@ Singleton {
         default: return "unknown"
         }
     }
-    // Connected, but not to the internet: the glyph takes a "!", the line
-    // says why (SignalLogic.note) - once it has held for a few seconds
-    // (SignalLogic.limitedShown): right after a reconnect NetworkManager's
-    // check has not reached the internet yet, and the "!" flashed.
+    // Connected, but not to the internet: the glyph takes a "!" and the line says why
+    // (SignalLogic.note), once it has held a few seconds (right after a reconnect the check
+    // has not reached the internet yet).
     readonly property bool limitedNow: connected && Signal.limited(connectivity)
     property real limitedSince: -1
     property bool limited: false
@@ -93,28 +85,26 @@ Singleton {
         : current ? current.name : wiredConnected ? "Wired" : "Not connected")
         + (note.length ? " \u00b7 " + note : "")
 
-    // A network of the list, by its strength in NetworkManager's four steps
-    // (SignalLogic) - the one in use through `wifiIcon`, which knows about
-    // the internet as well.
+    // A network of the list by its strength in NetworkManager's four steps (SignalLogic); the
+    // one in use goes through `wifiIcon`, which knows about the internet as well.
     function signalIcon(strength) {
         return Signal.glyph(strength, false, false)
     }
 
-    // The bars glyph (NetworkWidget, `options.glyph: "bars"`): of `total`, how
-    // many are lit. Every one when wired, none when off or not connected, and
-    // never none while connected - the same steps as the glyphs.
+    // The bars glyph: of `total`, how many are lit. All when wired, none when off or not
+    // connected, never none while connected.
     function signalBars(total) {
         if (!wifiUsable && !wiredConnected) return 0
         if (current) return Math.max(1, Signal.lit(current.signalStrength, total, true))
         return wiredConnected ? total : 0
     }
 
-    // Wi-Fi as the bar shows it: off, the connected network's strength (with
-    // a "!" while it does not reach the internet), or not connected.
+    // Wi-Fi as shown: off, the connected network's strength (with a "!" while it does not
+    // reach the internet), or not connected.
     readonly property string wifiIcon: !wifiUsable ? wifiOffIcon
         : current ? Signal.glyph(current.signalStrength, limited, true) : "󰤯"
-    // Wi-Fi off, and on without a strength yet (the whole fan, as an unknown
-    // strength draws): what a switch tile holds while the radio gets there.
+    // Wi-Fi off, and on without a strength yet (the whole fan): what a switch tile holds
+    // while the radio gets there.
     readonly property string wifiOffIcon: "󰤮"
     readonly property string wifiOnIcon: Signal.glyph(null, false, true)
     readonly property string icon: !wifiUsable && !wiredConnected ? wifiOffIcon
@@ -194,16 +184,13 @@ Singleton {
     }
 
     function setWifiEnabled(enabled) { Networking.wifiEnabled = enabled }
-    // Every network view - the popup, the control-center page, the settings
-    // page - turns scanning on when it comes into view and off when it goes,
-    // so this is also where the service learns that someone is looking.
-    // Those views are the only readers of `address`, and reading it is an
-    // nmcli run of its own; with nobody looking it is left to the next open
-    // (read at once then) rather than run on every NetworkManager event of an
-    // idle session.
+    // Every network view turns scanning on when it comes into view and off when it goes, so
+    // this is also where the service learns someone is looking. Those views are the only
+    // readers of `address` (an nmcli run of its own), so with nobody looking it waits for the
+    // next open.
     property bool viewOpen: false
-    // How many views are open (ScanLogic.scanViewers): the scan and
-    // `viewOpen` stay on until the last one has gone.
+    // How many views are open (ScanLogic.scanViewers): the scan and `viewOpen` stay on until
+    // the last one has gone.
     property int scanViewers: 0
     function setScanning(enabled) {
         const before = scanViewers
@@ -221,16 +208,14 @@ Singleton {
 
     // KDE's editor for enterprise networks and VPN profiles.
     function openSystemDialog() {
-        // Through launch-app.sh: the session's environment (the Plasma look,
-        // none of the shell's own settings) and a unit of its own.
+        // Through launch-app.sh: the session's environment and a unit of its own.
         Quickshell.execDetached([Paths.script("launch-app.sh"), "kcm_networkmanagement", "kcmshell6", "kcm_networkmanagement"])
         PanelService.stepAside()
     }
 
     // ---- VPN switches (VpnLogic) ---------------------------------------------
-    // One nmcli per switch, watched: the row shows where it is going while
-    // nmcli works ("Connecting …"), and a tunnel that does not come up says
-    // why in a notification instead of nothing.
+    // One nmcli per switch, watched: the row shows where it is going while nmcli works, and a
+    // tunnel that does not come up says why in a notification.
     property var vpnPending: ({})        // { uuid: { up, seq } }
     property int vpnSeq: 0
     property string vpnError: ""
@@ -254,8 +239,8 @@ Singleton {
         const item = connectionByUuid(uuid)
         const run = vpnSwitch.createObject(root, {
             uuid: uuid, up: up === true, seq: vpnSeq, name: item ? item.name : "",
-            // The exit status on the first line, then what nmcli said: one
-            // stream, so the answer and its status never arrive apart.
+            // The exit status on the first line, then nmcli's output: one stream, so the
+            // answer and its status never arrive apart.
             command: ["sh", "-c", 'out=$(nmcli connection "$1" uuid "$2" 2>&1); code=$?; printf "%s\n%s\n" "$code" "$out"',
                       "sh", up ? "up" : "down", uuid]
         })
@@ -298,34 +283,28 @@ Singleton {
                     switchRun.release()
                 }
             }
-            // Gone once it has both answered and exited, in whichever order
-            // the two arrive.
+            // Gone once it has both answered and exited, in either order.
             function release() { if (answered && !running) destroy() }
             onRunningChanged: release()
         }
     }
 
     // ---- WireGuard tunnels (scripts/wireguard-helper.py) --------------------
-    // Added as the user's own NetworkManager connections, which need no
-    // administrator password and which Plasma lists as well - one
-    // NetworkManager, the same tunnels in both sessions. Keys go to the helper
-    // on stdin, never as arguments. The private key a "Generate" makes is held
-    // here, in memory only, until the tunnel is added or the form is canceled:
-    // the usual order is to generate, send the public key to the server's
-    // admin and close Settings to wait, and the page is let go a minute later -
-    // the form fills itself from here again.
+    // Added as the user's own NetworkManager connections: no administrator password, and
+    // Plasma lists them too. Keys go to the helper on stdin, never as arguments. A generated
+    // private key is held here in memory only, until the tunnel is added or the form canceled,
+    // so a form built again (Settings let go meanwhile) fills itself from here.
     property string wgState: ""          // "", "generating", "pubkey", "adding", "importing", "reading", "saving", "deleting"
     property string wgError: ""
     property string wgNotice: ""
     property string wgPrivate: ""
     property string wgPublic: ""
-    // Which private key wgPublic was made from (a tag, not the key): the form
-    // shows and copies the public key only while its field holds that key.
+    // Which private key wgPublic was made from (a tag, not the key): the form shows and copies
+    // the public key only while its field holds that key.
     property string wgPublicFrom: ""
     property string wgRequested: ""
     property string wgPending: ""
-    // The tunnel the form edits (the pencil on its row), "" while it adds a
-    // new one. Held like wgPrivate: a form built again reads it again.
+    // The tunnel the form edits (the pencil on its row), "" while adding. Held like wgPrivate.
     property string wgEditUuid: ""
     // A tunnel added or saved: the form closes.
     signal wgSaved()
@@ -333,8 +312,7 @@ Singleton {
     signal wgShown(var tunnel)
 
     function wgTag(privateKey) { return Qt.md5(String(privateKey || "").trim()) }
-    // The public key that belongs to what a form's private-key field holds,
-    // or "" (WireguardLogic.publicFor).
+    // The public key belonging to a form's private-key field, or "" (WireguardLogic.publicFor).
     function wgPublicFor(privateText) { return WireguardLogic.publicFor(privateText, wgPublic, wgPublicFrom, wgTag) }
     // Cancel: the generated key goes, and the public key with it.
     function wgForget() {
@@ -370,9 +348,8 @@ Singleton {
         wgProc.running = true
         return true
     }
-    // Editing a tunnel: the helper's show reads it (keys on its stdout, never
-    // in arguments), its update saves the form and keeps what the form does
-    // not show - the interface, autoconnect, routes, search domains.
+    // Editing a tunnel: the helper's show reads it (keys on its stdout, never in arguments),
+    // its update saves the form and keeps what the form does not show.
     function wgEdit(uuid) {
         wgError = ""
         wgNotice = ""
@@ -396,9 +373,8 @@ Singleton {
         wgProc.running = true
         return true
     }
-    // A wg-quick file picked with kdialog. Settings steps aside first (a
-    // dialog under it is unusable) and opens again on its network page with
-    // the answer.
+    // A wg-quick file picked with kdialog. Settings steps aside first (a dialog under it is
+    // unusable) and opens again on its network page with the answer.
     function wgImport() {
         if (wgProc.running || wgPick.running) return
         wgError = ""
@@ -415,8 +391,8 @@ Singleton {
         wgProc.running = true
     }
 
-    // kdialog through launch-app.sh, for the session's environment (the
-    // Plasma look and icons); a scope keeps its stdout, which is the answer.
+    // kdialog through launch-app.sh, for the session's environment; a scope keeps its stdout,
+    // which is the answer.
     Process {
         id: wgPick
         command: [Paths.script("launch-app.sh"), "org.kde.kdialog", "kdialog", "--title", "Import a WireGuard tunnel", "--getopenfilename",
@@ -424,8 +400,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const path = text.trim()
-                // Cancel (or no kdialog): back to where the import started,
-                // as an answer does - not the bare desktop.
+                // Cancel (or no kdialog): back to where the import started.
                 if (!path.length) {
                     PanelService.open("settings", { page: "network" })
                     return
@@ -471,8 +446,7 @@ Singleton {
                     root.wgForget()
                     root.wgSaved()
                 } else if (state === "reading") {
-                    // The stored key's public half, unless a generated key
-                    // is waiting to replace it.
+                    // The stored key's public half, unless a generated key waits to replace it.
                     if (!root.wgPrivate.length && answer["public"]) {
                         root.wgPublic = answer["public"]
                         root.wgPublicFrom = root.wgTag(answer.tunnel.privateKey)
@@ -497,12 +471,10 @@ Singleton {
     // nmcli -t escapes ':' inside values as '\:' (ScanLogic.splitTerse).
     function splitTerse(line) { return ScanLogic.splitTerse(line) }
 
-    // A change reported while nmcli runs gets one more run after it, or the
-    // list could keep the state from before that change.
+    // A change reported while nmcli runs gets one more run after it.
     property bool refreshQueued: false
-    // Whether nmcli monitor has reported anything since the last read (or
-    // the monitor is down): a view that opens can skip its own read when it
-    // has not (`refreshIfStale`).
+    // Whether nmcli monitor has reported anything since the last read (or is down): an opening
+    // view can skip its own read when not (`refreshIfStale`).
     property bool changedSinceRead: true
     function refresh() {
         changedSinceRead = false
@@ -520,14 +492,13 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const parsed = ScanLogic.parseConnections(text)
-                // Only a list that changed is handed on: a new array every
-                // run rebuilt everything bound to the VPNs for nothing.
+                // Only a list that changed is handed on, so the VPN bindings do not rebuild.
                 if (JSON.stringify(parsed.connections) !== JSON.stringify(root.connections))
                     root.connections = parsed.connections
                 root.wiredConnected = parsed.wired
                 root.connectionsRead = true
-                // The address only for a view that shows it; the device is
-                // kept for the next one that opens (setScanning).
+                // The address only for a view that shows it; the device is kept for the next
+                // one (setScanning).
                 if (root.viewOpen) root.readAddress(parsed.device)
                 else root.addressDevice = parsed.device
             }
@@ -539,8 +510,8 @@ Singleton {
         }
     }
 
-    // A running Process keeps the command it was started with, so a device
-    // asked for while one runs is read once that run has exited.
+    // A running Process keeps its command, so a device asked for meanwhile is read once that
+    // run has exited.
     property string addressDevice: ""
     property bool addressQueued: false
     function readAddress(device) {
@@ -586,10 +557,8 @@ Singleton {
                 debounce.restart()
             }
         }
-        // Started again after a pause that grows, five times in a row at
-        // most, a minute's run counting anew (round 22,
-        // Watcher.restartDelay): without NetworkManager it started
-        // nmcli twice every 5 s - the monitor and the refresh - all session.
+        // Started again after a growing pause, five times in a row at most, a minute's run
+        // counting anew (Watcher.restartDelay), so a missing NetworkManager costs nothing.
         property int failures: 0
         onRunningChanged: {
             if (running) { first = true; monitorHealthy.restart(); return }
@@ -613,10 +582,8 @@ Singleton {
         }
     }
     Timer { id: monitorHealthy; interval: 60000; onTriggered: monitorProc.failures = 0 }
-    // `nmcli monitor` reports one change as several lines (device, connection,
-    // addresses, each a few hundred ms apart on a reconnect); 1.5 s gathers a
-    // whole reconnect into one nmcli run, where 400 ms ran it three or four
-    // times for the same state.
+    // `nmcli monitor` reports one change as several lines a few hundred ms apart; 1.5 s gathers
+    // a whole reconnect into one nmcli run.
     Timer { id: debounce; interval: 1500; onTriggered: root.refresh() }
     Component.onCompleted: {
         refresh()

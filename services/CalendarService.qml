@@ -11,36 +11,23 @@ import "calendar/RecurrenceLogic.js" as Rec
 import "calendar/WeekLogic.js" as Week
 import "lock/LockLogic.js" as LockLogic
 
-// Read-only KDE calendars (Akonadi, including Google accounts added in KDE)
-// through Plasma's calendar "pimevents" plugin, the same source the Plasma
-// clock uses. Events arrive with their calendar colour and update live through
-// Akonadi. Calendars can be hidden in Settings > Calendar. Event titles never
-// go to the log.
-//
-// Everything that changes a calendar goes through
-// scripts/calendar-helper.py, which writes through Akonadi's item API: new
-// events into calendars Akonadi reports as writable (CanCreateItem), and
-// changes and deletions against the stored incidence. The Plasma plugin
-// exposes no event UID, so an opened event is sent to the helper, which finds
-// it again and says whether it is a series and which occurrence was meant -
-// so a single occurrence can be moved or dropped without touching the rest.
-// Writing only happens in the real session; nested sessions, `calendar
-// editorPreview` and `calendar preview` show the request instead.
-//
-// An event whose text carries a Teams, Meet, Zoom or Webex link gets Join
-// (MeetingLogic.js).
+// Read-only KDE calendars (Akonadi, Google accounts added in KDE included) through Plasma's
+// "pimevents" plugin, the Plasma clock's source; events carry their calendar colour and
+// update live. Event titles never go to the log.
+// Every change goes through scripts/calendar-helper.py and Akonadi's item API: new events
+// into writable calendars (CanCreateItem), changes and deletions against the stored
+// incidence. The plugin exposes no UID, so the helper finds an opened event again and says
+// whether it is a series and which occurrence was meant. Writes only in the real session;
+// elsewhere the request is shown instead. Teams/Meet/Zoom/Webex links get Join (MeetingLogic).
 Singleton {
     id: root
 
-    // How long before an event's start the clock's hint shows it: a
-    // quarter of an hour, no longer a setting.
+    // How long before an event's start the clock's hint shows it.
     readonly property int hintMinutes: 15
-    // One switch for the hint: Settings > Desktop's hints next to the clock.
+    // One switch for the hint: the hints next to the clock.
     readonly property bool hintActive: SettingsService.value("desktop.clockIndicators") === true
-    // Re-read on every settings write, whatever its key (`value` depends on
-    // the whole document), and each new list re-ran `applySelection` over
-    // every calendar and every binding below. An equal list hands back the
-    // previous one, which QML does not announce as a change; it is kept in a
+    // Re-read on every settings write, whatever the key: an equal list hands back the
+    // previous one, so `applySelection` and the bindings below do not rerun. Kept in a
     // holder so reading it adds no dependency.
     property var lastHiddenIds: ({ list: [] })
     readonly property var hiddenIds: {
@@ -49,14 +36,13 @@ Singleton {
         lastHiddenIds.list = next
         return next
     }
-    // The colour of the bar next to an event: its calendar's own colour (the
-    // user, 16.12.: work and private apart at a glance - set in Merkuro or at
-    // Google/Exchange), the accent when the calendar has none.
+    // The colour of the bar next to an event: its calendar's own colour, the accent when
+    // the calendar has none.
     function colorFor(event) { return event && event.color ? event.color : Colors.accent }
 
-    // Nested test sessions sandbox XDG_CONFIG_HOME and never load the Akonadi
-    // plugin: a client without the host's server would start a second Akonadi
-    // that writes into the host's configuration. Tests use `calendar preview`.
+    // Nested test sessions sandbox XDG_CONFIG_HOME and never load the Akonadi plugin: a
+    // client without the host's server would start a second Akonadi writing into the host's
+    // configuration. Tests use `calendar preview`.
     readonly property bool sandboxed: {
         const configHome = Quickshell.env("XDG_CONFIG_HOME") || ""
         return Quickshell.env("BUCHHWIN_NESTED") === "1"
@@ -65,8 +51,8 @@ Singleton {
 
     property int viewYear: new Date().getFullYear()
     property int viewMonth: new Date().getMonth()
-    // Bumped whenever the plugin delivers data; functions read it so bindings
-    // that call them re-evaluate.
+    // Bumped whenever the plugin delivers data; functions read it so bindings that call them
+    // re-evaluate.
     property int revision: 0
     property bool timedOut: false
 
@@ -116,8 +102,7 @@ Singleton {
         return backendItem.eventsOn(inView ? backendItem.viewCalendar : backendItem.todayCalendar, date)
     }
     function remainingToday(now) { return Logic.remainingToday(todayEvents, now) }
-    // The clock's event hint: from the copy the hint keeps (`hintEvents`,
-    // below), not from the backend, which it no longer holds.
+    // The clock's event hint: from the copy the hint keeps (`hintEvents`), not the backend.
     function upcoming(now) { return Logic.nextUpcoming(hintEvents, now, hintMinutes) }
     function hintJoin(now) {
         const at = now || new Date()
@@ -132,35 +117,25 @@ Singleton {
     function refresh() { if (backendItem) backendItem.update() }
 
     // ---- writing: scripts/calendar-helper.py -------------------------------
-    // One helper for everything that changes a calendar: it resolves a shown
-    // event to its stored incidence and writes through Akonadi's item API.
-    // Titles, locations and notes go to it on stdin, never as arguments.
-    //
-    // Dry run: outside the real session nothing is started at all. A nested
-    // session must never reach the host's Akonadi, and `--dry-run` would still
-    // read it for anything but a new event, so the dialog shows the request
-    // that would be sent instead.
+    // One helper for everything that changes a calendar: it resolves a shown event to its
+    // stored incidence and writes through Akonadi. Titles, locations and notes go on stdin,
+    // never as arguments. Outside the real session nothing starts: a nested session must
+    // never reach the host's Akonadi, so the dialog shows the request instead.
     property bool editorPreview: false
-    // The same test as AppearanceService.realSession, read here rather than
-    // there: the lock face shows events, and asking AppearanceService would
-    // create it in the lock process, which then applies Hyprland options,
-    // the cursor and the X11 scale from there.
+    // The same test as AppearanceService.realSession, read here: asking AppearanceService
+    // would create it in the lock process, which would then apply Hyprland options from there.
     readonly property bool realSession: (Quickshell.env("BUCHHWIN_SHELL_PATH") || "").length > 0
         && Quickshell.env("BUCHHWIN_NESTED") !== "1"
     readonly property bool writeAllowed: realSession && !editorPreview && !previewEvents
 
-    // Whether calendar-helper.py can run here at all: it writes through KDE's
-    // Akonadi Python bindings (PySide6 and AkonadiCore), which Fedora packages
-    // and Arch does not. Nothing asked before, so on Arch the
-    // editor took a whole new event and only its Save said the bindings were
-    // missing, and an opened event read "could not be matched safely". Asked
-    // once per shell, when the backend first starts, with the helper's own two
-    // imports (calendar-helper.py `check` would need Akonadi and a request).
+    // Whether calendar-helper.py can run here: it needs KDE's Akonadi Python bindings
+    // (PySide6, AkonadiCore), which Fedora packages and Arch does not. Asked once per shell
+    // when the backend first starts, with the helper's own two imports.
     // "" (not asked) | checking | ready | missing
     property string writerState: ""
     readonly property bool writerReady: writerState === "ready"
-    // Writes would happen here, and cannot: the editor offers Merkuro instead
-    // of a form whose Save would only fail.
+    // Writes would happen here and cannot: the editor offers Merkuro instead of a form whose
+    // Save would only fail.
     readonly property bool writesBlocked: writeAllowed && writerState === "missing"
     readonly property string writesBlockedReason: writesBlocked ? Edit.refuse("noBindings").message : ""
 
@@ -376,8 +351,7 @@ Singleton {
             write(request + "\n")
             stdinEnabled = false
         }
-        // Opened again for the next run: closed, the next request would go
-        // nowhere and the helper would read an empty one.
+        // Opened again for the next run, or the next request would go nowhere.
         onExited: code => { stdinEnabled = true; exitCode = code; root.finishResolve() }
         stdout: StdioCollector {
             id: resolverOut
@@ -431,23 +405,22 @@ Singleton {
     }
 
     // ---- joining an online meeting -------------------------------------------
-    // The meeting an event joins ({ url, service, label }) or null; whether
-    // its Join belongs in a list (until it ends) or in the notch's day page
-    // and next to the clock (from MeetingLogic.LEAD_MINUTES before).
+    // The meeting an event joins ({ url, service, label }) or null; whether its Join belongs
+    // in a list (until it ends) or in the notch and next to the clock (from
+    // MeetingLogic.LEAD_MINUTES before).
     function meetingFor(event) { return Meeting.meeting(event) }
     function listJoin(event, now) { return Meeting.listJoin(event, now || new Date()) }
     function soonJoin(event, now) { return Meeting.soonJoin(event, now || new Date()) }
     // Today's first meeting that offers Join now, or null.
     function nextJoin(now) { return Meeting.nextJoin(remainingToday(now || new Date()), now || new Date()) }
 
-    // What the last Join in a test session would have opened, without the
-    // link: "teams: launch-brave.sh".
+    // What the last Join in a test session would have opened, without the link:
+    // "teams: launch-brave.sh".
     property string joinPreview: ""
 
-    // A Teams meeting opens in the Teams web app when there is one (through
-    // the browser's session launcher), anything else through the session's
-    // xdg-open. Outside the real session nothing starts - a link handed to a
-    // browser from a nested session would reach the user's real browser.
+    // A Teams meeting opens in the Teams web app when there is one, anything else through
+    // xdg-open. Outside the real session nothing starts: a nested session's link would reach
+    // the real browser.
     function join(event) {
         const found = Meeting.meeting(event)
         if (!found) return false
@@ -466,9 +439,8 @@ Singleton {
     }
 
     function openManager() {
-        // Through launch-app.sh, so Merkuro gets the session's environment
-        // (the Plasma look, none of the shell's own settings) and a unit of
-        // its own.
+        // Through launch-app.sh, so Merkuro gets the session's environment and a unit of its
+        // own.
         Quickshell.execDetached([Paths.script("launch-app.sh"), "org.kde.merkuro.calendar", "merkuro-calendar"])
         // The panel it was opened from would stay in front of Merkuro.
         PanelService.stepAside()
@@ -486,10 +458,8 @@ Singleton {
         function onActiveChanged() { if (backend.active) root.timedOut = false }
     }
 
-    // After a suspend across midnight the day clock below is late (it runs on
-    // a timer that slept too, WallClock.qml): today's list stayed yesterday's
-    // until it caught up, and with it the clock's event hint and the notch's
-    // next event. A jump of the wall clock asks for the day at once.
+    // After a suspend across midnight the day clock is late (its timer slept too): a jump
+    // of the wall clock asks for the day at once.
     Connections {
         target: WallClock
         function onJumped() {
@@ -499,37 +469,19 @@ Singleton {
     }
 
     Timer {
-        // Without Akonadi the calendar list stays empty.
-        //
-        // `repeat` so the timer does not clear its own `running` when it
-        // fires. A non-repeating one does, and that tears down the binding
-        // below permanently - after which `onEnabledChanged: timedOut = false`
-        // above, which exists to arm this timeout again, could never arm
-        // anything. Repeating costs nothing: `timedOut` makes the binding
-        // false in the same handler that sets it.
+        // Without Akonadi the calendar list stays empty. `repeat` so the timer does not clear
+        // its own `running` when it fires, which would tear down the binding below for good.
         repeat: true
         interval: 15000
         running: backend.active && root.calendarRows.length === 0 && !root.timedOut
         onTriggered: root.timedOut = true
     }
 
-    // Started when something needs it, not with the shell (G6, 2026-10-13):
-    // the dashboard, the events popup, the notch's events and its date page,
-    // the calendar widget, the lock screen, Settings > Calendar and the clock
-    // widget's event hint say so through CalendarDemand while they are shown.
-    // Once started it stays for five minutes past the last of them, so a
-    // dashboard opened twice does not reconnect to Akonadi twice.
-    //
-    // The hint used to keep the backend on by itself, from login and in every
-    // mode, though only a clock widget of its own (on the desktop, not in a
-    // bar or the notch) draws it: in notch and bar modes the shell paid for an
-    // indicator nobody could see. And the backend is costly: Plasma's
-    // pimevents plugin links KDE's Akonadi calendar, which links KMail's
-    // composer and viewer and with them Qt WebEngine - 223 libraries, ~21 MB
-    // PSS and ~11 MB of it private (19.10.). Qt never unloads a plugin, so
-    // after the first events view the libraries stay mapped; what the cool-
-    // down frees is the models and Akonadi's monitors, and what a session
-    // without an events view saves is all of it.
+    // Started when something needs it, not with the shell: every events view says so
+    // through CalendarDemand while shown, and it stays five minutes past the last of them.
+    // The backend is costly: the pimevents plugin links Akonadi's calendar and with it
+    // Qt WebEngine (~20 MB). Qt never unloads a plugin, but the cool-down frees the models
+    // and Akonadi's monitors, and a session without an events view saves all of it.
     property int trackers: 0
     property bool warm: false
     function track() { trackers += 1; warm = true; coolDown.stop() }
@@ -540,35 +492,20 @@ Singleton {
     Timer { id: coolDown; interval: 300000; onTriggered: if (root.trackers === 0) root.warm = false }
     readonly property bool wanted: trackers > 0 || warm || sampling
 
-    // ---- the clock's event hint, read now and then (round 23) ---------------
-    // A desktop clock with hints (ClockWidget) shows a glyph from
-    // `hintMinutes` before an event's start, and Join for a meeting. It held
-    // the backend for as long as such a clock was there - all session with
-    // desktop clocks, for the start time of the next event. Now
-    // it samples (CalendarDemand's `hint`): the backend is started, or found
-    // running for a view, today's and tomorrow's events are copied once they
-    // have settled, and it is let go at once, without the cool-down a view
-    // gets. Again every `hintEveryMs`, after a jump of the wall clock (a
-    // resume), and whenever the backend is up for a view and its events
-    // change (the editor's own saves among them). Between samples the hint
-    // reads the copy. A change made elsewhere (Merkuro, a phone) reaches the
-    // hint within the hour (every 30 min until round 24: each sample keeps
-    // the backend and Akonadi up 6-45 s, and the copy already knows when the
-    // next hint lights up). Under the session lock no clock is seen: a
-    // sample due then waits for the unlock (`hintAfterLock`), so a night
-    // locked costs one sample in the morning, not sixteen. What stays after
-    // the first sample are the libraries (Qt never unloads a plugin); the
-    // models, Akonadi's monitors and their wakeups go with each sample.
+    // ---- the clock's event hint, sampled --------------------------------------
+    // A clock with hints shows a glyph from `hintMinutes` before an event, and Join for a
+    // meeting. It samples instead of holding the backend: started (or found running), today's
+    // and tomorrow's events copied once settled, and let go at once. Again every
+    // `hintEveryMs`, after a wall-clock jump, and whenever a running backend's events change.
+    // Under the session lock a due sample waits for the unlock (`hintAfterLock`).
     property int hintTrackers: 0
     property bool sampling: false
     // Plain copies (CalendarLogic.fromEventData), titles included: never logged.
     property var hintEvents: []
     readonly property int hintEveryMs: 3600000
     property bool hintAfterLock: false
-    // The copy stays when the last hint lets go (round 26): the open notch's
-    // Start page asks for it on every open, and a sample per open would start
-    // the backend each time. A demand that comes back within `hintEveryMs`
-    // of the last copy reads that copy and samples when it is due.
+    // The copy stays when the last hint lets go: the notch's Start page asks on every open.
+    // A demand within `hintEveryMs` of the last copy reads it and samples when due.
     property real hintTakenAt: 0
     function trackHint() {
         hintTrackers += 1
@@ -590,8 +527,8 @@ Singleton {
         sampling = false
         hintAfterLock = false
     }
-    // Today's events not over yet, from the copy the hint keeps (the
-    // synthetic ones of `calendar preview` instead while they are shown).
+    // Today's events not over yet, from the hint's copy (`calendar preview`'s synthetic ones
+    // while shown).
     function hintToday(now) {
         const at = now || new Date()
         return Logic.remainingToday(previewEvents ? Logic.eventsForDay(previewEvents, at) : hintEvents, at)
@@ -619,8 +556,8 @@ Singleton {
         sampling = false
         if (hintTrackers > 0) hintNext.restart()
     }
-    // New events from the backend, for a sample or a view: copied once they
-    // have stopped coming for a while (the plugin delivers a month in pieces).
+    // New events from the backend: copied once they stop coming for a while (the plugin
+    // delivers a month in pieces).
     onRevisionChanged: if (hintTrackers > 0 && backendItem) hintSettle.restart()
     Timer {
         id: hintSettle
@@ -630,8 +567,7 @@ Singleton {
             if (root.sampling) root.endSample()
         }
     }
-    // Akonadi slow or not there: what came is taken, and the next sample is
-    // the regular one.
+    // Akonadi slow or not there: what came is taken, and the next sample is the regular one.
     Timer {
         id: hintGiveUp
         interval: 45000
@@ -653,20 +589,17 @@ Singleton {
         function onLockedChanged() { if (!LockStateService.locked) root.sampleHint() }
     }
 
-    // The KDE side (calendar/CalendarBackend.qml) is named by its path, not as
-    // a type: a type named here, built or not, is compiled with this singleton
-    // at every start (pitfall 163), and with it the four KDE modules it
-    // imports - a system without one of them (Fedora's plasma-workspace) lost
-    // the whole shell over its calendar (round 24). The path is set the first
-    // time the backend is wanted and kept (LazyLoader compiles on setSource),
-    // and `active` follows it, so it is never active before its component.
+    // The KDE side (calendar/CalendarBackend.qml) is named by its path, not as a type: a type
+    // named here is compiled with this singleton at every start, and a system missing one of
+    // its four KDE modules would lose the whole shell. The path is set the first time the
+    // backend is wanted and kept, and `active` follows it.
     readonly property bool backendWanted: !sandboxed && wanted
     property bool backendNamed: false
     onBackendWantedChanged: {
         if (!backendWanted) return
         backendNamed = true
-        // Built in the same call when it can be (a file loads
-        // synchronously); asked a turn later, once that is over.
+        // Built in the same call when it can be (a file loads synchronously); checked a turn
+        // later.
         Qt.callLater(checkBackend)
     }
     LazyLoader {
@@ -674,10 +607,8 @@ Singleton {
         source: root.backendNamed ? Qt.resolvedUrl("calendar/CalendarBackend.qml") : ""
         active: source.length > 0 && root.backendWanted
     }
-    // Wanted with nothing built: a KDE module of the backend is not there.
-    // The calendar is "unavailable" at once rather than after the 15-s wait,
-    // and stays so for this shell (Qt does not install a module meanwhile);
-    // doctor.sh names the package.
+    // Wanted with nothing built: a KDE module of the backend is missing. "unavailable" at
+    // once rather than after the 15-s wait, for this shell; doctor.sh names the package.
     property bool backendBroken: false
     function checkBackend() { if (backendWanted && !backend.item && !backend.loading) backendBroken = true }
 }

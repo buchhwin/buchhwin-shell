@@ -12,13 +12,10 @@ function dayOf(text) {
     return date ? Draft.formatDate(date) : ""
 }
 
-// A new text in the From field. `followed` is the last day the field could
-// be read as. An end on that day moves to the new day with it, so a one-day
-// event stays one day however its date is typed. Compared as raw texts, as
-// the editor once did, the end stopped following at the first key typed over
-// the selected date ("2" is no date, and its end was no longer "the same"),
-// and "2026-10-1" on the way to the 19th read as the 1st, took the end there
-// and left it. Any other end - a longer event, or one being typed - stays.
+// A new text in the From field. `followed` is the last day the field could be read as: an end on that
+// day moves to the new day with it, so a one-day event stays one day however its date is typed (most
+// keys of a retyped date leave no date at all, and "2026-10-1" on the way to the 19th is the 1st). Any
+// other end - a longer event, or one being typed - stays.
 // → { date, endDate, followed }
 function withDate(draft, text, followed) {
     const date = String(text === undefined || text === null ? "" : text)
@@ -30,12 +27,8 @@ function withDate(draft, text, followed) {
     return { date: date, endDate: follows ? day : endDate, followed: day }
 }
 
-// Previous day and Next day move the whole event: a one-day event stays one
-// day and a longer one keeps its length. The buttons used to shift the end
-// themselves after the From field had already taken a following end along,
-// so it moved twice - "Previous day" put a one-day event's end before its
-// start, "Next day" made it two days long. An unreadable From date moves
-// nothing, and an unreadable end stays as it was typed.
+// Previous day and Next day move the whole event: a one-day event stays one day and a longer one keeps
+// its length. An unreadable From date moves nothing, and an unreadable end stays as it was typed.
 // → { date, endDate }
 function shiftDay(draft, days) {
     const date = String(draft && draft.date || "")

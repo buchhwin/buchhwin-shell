@@ -1,12 +1,8 @@
 .pragma library
 
-// A device's name the way a row has room for it. PipeWire names an ALSA
-// device "<card> <port>" - "Ryzen HD Audio Controller Speaker", "Ryzen HD
-// Audio Controller Digital Microphone" - and a row elides at the right, so
-// the part that told two devices apart was always the part cut off: two
-// microphones read "Ryzen HD Audio Controller…" and only the selection tint
-// said which was which. The row's title is the port now, the card the line
-// under it.
+// A device's name the way a row has room for it. PipeWire names an ALSA device "<card> <port>", and a
+// row elides at the right, cutting off the part that tells two devices apart: the title is the port,
+// the card the line under it.
 
 function words(text) {
     return String(text || "").trim().split(/\s+/).filter(word => word.length > 0)
@@ -39,12 +35,9 @@ function split(label, port, others) {
     return { title: full, subtitle: "" }
 }
 
-// The device in a line that says something else first ("In use · …", the
-// volume popup's microphone): the title where the card goes without saying -
-// the only device, or another of the list has the same card - else the
-// whole label. A USB headset's port is its profile ("Jabra Evolve2 65
-// Mono"): beside the laptop's microphones its title alone read "In use ·
-// Mono", with the headset's name dropped.
+// The device in a line that says something else first ("In use · …", the volume popup's microphone):
+// the title where the card goes without saying (the only device, or another has the same card), else the
+// whole label - a USB headset's port is only its profile ("Mono").
 function shortName(label, port, others) {
     const parts = split(label, port, others)
     const list = Array.prototype.slice.call(others || [])

@@ -4,20 +4,13 @@ import Quickshell.Io
 import QtQuick
 import "updates/UpdatesLogic.js" as Logic
 
-// Available updates for Settings > Updates: how many system packages and
-// Flatpaks, read-only through scripts/updates-check.sh. Installing runs in
-// a terminal window (the session's terminal, scripts/launch-terminal.sh),
-// which asks for the administrator password itself. The daily check and its
-// notification only run in the real session; nested sessions check on
-// "Check now" from the package cache and never notify. Last check times,
-// the notified set and the last result are kept in
-// $XDG_STATE_HOME/buchhwin-shell/updates.json.
-//
-// And the shell itself, through scripts/shell-update.sh: the checkout the
-// session runs from against the git remote it follows. A clone from GitHub
-// follows origin/main and is fast-forwarded from here on request; the
-// development machine's stable worktree follows nothing and the page says
-// so. The look at start and
+// Available updates for Settings > Updates: system packages and Flatpaks, read-only through
+// scripts/updates-check.sh. Installing runs in the session's terminal, which asks for the
+// administrator password itself. The daily check and its notification run only in the real
+// session; nested sessions check from the package cache on "Check now" and never notify.
+// State is kept in $XDG_STATE_HOME/buchhwin-shell/updates.json.
+// And the shell itself, through scripts/shell-update.sh: a clone following origin/main is
+// fast-forwarded on request; a worktree that follows nothing says so. The look at start and
 // in nested sessions is offline - local git only.
 Singleton {
     id: root
@@ -48,8 +41,7 @@ Singleton {
     readonly property string shellSubtitle: Logic.shellSubtitle(shell)
     readonly property bool shellUpdatable: Logic.shellUpdatable(shell)
 
-    // offline: local git only, no fetch - what the start and a nested session
-    // may do.
+    // offline: local git only, no fetch - what the start and a nested session may do.
     function checkShell(offline) {
         if (shellProc.running) return
         shellProc.command = Logic.shellCheckCommand(Paths.script("shell-update.sh"), offline || !realSession)
@@ -61,9 +53,8 @@ Singleton {
         saveState(Object.assign({}, state, { shell: shell }))
     }
 
-    // The upgrade in its terminal (below) holds the shell's own update back
-    // until it has finished: that one restarts the shell and re-runs the
-    // installer.
+    // The upgrade in its terminal holds the shell's own update back until it has finished:
+    // that one restarts the shell and re-runs the installer.
     readonly property bool terminalBusy: upgrading
 
     function updateShell() {
@@ -86,8 +77,8 @@ Singleton {
         stderr: ErrorLog { label: "UpdatesService.shellProc" }
         stdout: StdioCollector { onStreamFinished: root.finishShell(text) }
     }
-    // Only the hand-over to systemd can fail here; the update itself reports
-    // through a notification once the shell is back.
+    // Only the hand-over to systemd can fail here; the update itself reports through a
+    // notification once the shell is back.
     Process {
         id: shellUpdateProc
         stderr: ErrorLog { label: "UpdatesService.shellUpdateProc" }
@@ -149,10 +140,8 @@ Singleton {
     }
 
     // ---- the upgrade -----------------------------------------------------------
-    // The whole system and every Flatpak in a terminal window, checked again
-    // once that window is closed. Settings closes as it opens: it holds the
-    // keyboard and covers the window, and the terminal asks for a password
-    // first.
+    // The whole system and every Flatpak in a terminal window, checked again once it closes.
+    // Settings closes as it opens: it holds the keyboard and covers the window.
     readonly property bool upgrading: upgradeJob.busy
     function upgrade() {
         if (!actionsAllowed) {
@@ -177,15 +166,10 @@ Singleton {
     Component.onCompleted: if (realSession) upgradeJob.watch()
 
     // ---- notifications (notify-send to the shell's own server) ----------------
-    // A notice still open is taken down, and the new one is sent once its
-    // notify-send has exited: stopped and started in the same turn, the new
-    // one could be lost - and its set was recorded as notified all the same.
-    // notify-send waits until its notice closes, and the shell keeps notices
-    // in its history, so the waiter stayed until the next set of updates. Ten
-    // minutes is time enough to click "Open"; after that the notice stays in
-    // the history and its button does nothing. Bound to the shell as well, so
-    // a crash leaves no waiter behind (Paths.bound). The old notice is taken
-    // down whether or not its waiter is still there.
+    // A notice still open is taken down, and the new one is sent once its notify-send has
+    // exited (stopped and started in one turn, the new one could be lost). notify-send waits
+    // until its notice closes, so it is bounded by ten minutes, time enough to click "Open",
+    // and bound to the shell (Paths.bound) so a crash leaves no waiter behind.
     property var queuedNotice: null
     function notify(next) {
         queuedNotice = Paths.bound(["timeout", "10m", "notify-send", "--app-name=Updates", "--icon=system-software-update",
@@ -216,8 +200,8 @@ Singleton {
     Process {
         id: notifier
         stderr: ErrorLog { label: "UpdatesService.notifier" }
-        // notify-send prints the chosen action and exits when the notice
-        // closes, or timeout ends it (notify above).
+        // notify-send prints the chosen action and exits when the notice closes, or timeout
+        // ends it.
         stdout: StdioCollector {
             onStreamFinished: if (text.trim() === "open") PanelService.open("settings", { page: "updates" })
         }
@@ -244,9 +228,8 @@ Singleton {
             if (!root.checking && root.state.result) root.result = root.state.result
             if (root.state.shell) root.shell = root.state.shell
             root.stateLoaded = true
-            // What the last check said may be a shell restart old - the one an
-            // update ends in. Local git answers in a moment and without the
-            // network, so the page opens on the truth.
+            // The last result may be a shell restart old (the one an update ends in): local
+            // git answers at once and offline, so the page opens on the truth.
             root.checkShell(true)
         }
         onLoadFailed: { root.stateLoaded = true; root.checkShell(true) }
@@ -257,8 +240,8 @@ Singleton {
         if (realSession && stateLoaded && !checkProc.running && Logic.checkDue(now, state)) check(true)
     }
 
-    // First look a few minutes after login, then every 10 minutes (cheap: only
-    // compares timestamps until the interval has passed).
+    // First look a few minutes after login, then every 10 minutes (cheap: only compares
+    // timestamps until the interval has passed).
     Timer {
         id: startDelay
         interval: 180000
@@ -271,8 +254,7 @@ Singleton {
         running: root.realSession && !startDelay.running
         onTriggered: root.tick()
     }
-    // Keeps "5 minutes ago" current, but only while something shows it
-    // (Settings > Updates); it was the one timer that always ran.
+    // Keeps "5 minutes ago" current, only while something shows it.
     property int trackers: 0
     function track() { trackers += 1 }
     function untrack() { trackers = Math.max(0, trackers - 1) }

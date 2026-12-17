@@ -5,11 +5,10 @@ import QtQuick
 import "switcher/SwitcherLogic.js" as Logic
 import "overview/OverviewLogic.js" as Overview
 
-// Alt+Tab window switcher state. Hyprland calls `next`/`previous` on Alt+Tab
-// and `confirm` when Alt is released (hypr/hyprland.lua); the overlay
-// (shell/switcher/Switcher.qml) sends the same calls for keys it receives
-// itself. Every call is safe to repeat: a confirm without an open switcher
-// only remembers the time, because a quick Alt+Tab may deliver the release
+// Alt+Tab window switcher state. Hyprland calls `next`/`previous` on Alt+Tab and `confirm`
+// when Alt is released (hypr/hyprland.lua); the overlay (shell/switcher/Switcher.qml) sends the
+// same calls for keys it receives itself. Every call is safe to repeat: a confirm without an
+// open switcher only remembers the time, because a quick Alt+Tab may deliver the release
 // before the press (separate `quickshell ipc` processes).
 Singleton {
     id: root
@@ -107,8 +106,8 @@ Singleton {
         function onActiveChanged() { if (root.active && PanelService.active !== "switcher") root.close() }
     }
 
-    // The shell's answer for the Alt+Tab whose batch was refused, once the
-    // refused process has ended (its output can come before its exit).
+    // The shell's answer for the Alt+Tab whose batch was refused, once the refused process has
+    // ended (its output can come before its exit).
     Timer {
         id: retry
         interval: 10
@@ -129,9 +128,8 @@ Singleton {
         }
     }
 
-    // One `hyprctl --batch` for both answers rather than a shell and two
-    // hyprctl, at every Alt+Tab (OverviewLogic.parseBatch). A Hyprland whose
-    // batch answer is not two JSON documents gets the shell from then on, at
+    // One `hyprctl --batch` for both answers at every Alt+Tab (OverviewLogic.parseBatch). A
+    // Hyprland whose batch answer is not two JSON documents gets the shell from then on, at
     // once for this Alt+Tab too.
     property bool batchRefused: false
     Process {

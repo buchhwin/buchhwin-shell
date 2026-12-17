@@ -4,11 +4,10 @@
 // and an auto-hidden notch (shell/notch/Notch.qml) share. Arithmetic on a
 // plain state object, so both surfaces and the tests ask it the same thing.
 
-// Shown or not. Fullscreen hides it whatever else; a drag, an open menu (or
-// anything else that must keep it: an expanded notch, a panel out of it) and
-// the keyboard keep it; "always" shows it; the pointer at the edge (`pointer`: held there long enough, or
-// still on the surface) and the key show it; intellihide shows it while no
-// window touches it; "hidden" (the edge or the key alone) hides it otherwise.
+// Shown or not. Fullscreen hides it whatever else; a drag, an open menu (or anything else that must
+// keep it: an expanded notch, a panel out of it) and the keyboard keep it; "always" shows it; the
+// pointer at the edge (`pointer`: held there long enough, or still on the surface) and the key show it;
+// intellihide shows it while no window touches it; "hidden" (the edge or the key alone) hides it otherwise.
 function wantRevealed(state) {
     const s = state || {}
     if (!s.enabled || s.fullscreen) return false

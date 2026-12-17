@@ -1,8 +1,8 @@
 .pragma library
 
-// Windows the session keeps running but never shows. A Hyprland rule in
-// hypr/hyprland.lua moves them to the special workspace below with opacity
-// 0; the switcher, overview, workspace indicator and dock skip them. Keep this list and the rule in sync (checks.py hypr).
+// Windows the session keeps running but never shows. A rule in hypr/hyprland.lua moves them to the
+// special workspace below with opacity 0; the switcher, overview, workspace indicator and dock skip
+// them. Keep this list and the rule in sync (checks.py hypr).
 
 // xwaylandvideobridge (KDE XDG autostart) bridges Wayland screen sharing to
 // X11 apps through an otherwise black, empty window.

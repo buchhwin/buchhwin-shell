@@ -14,16 +14,13 @@ function initial(name) {
     return first ? first.toUpperCase() : "?"
 }
 
-// What to do when a PAM conversation ends. PamResult values are passed in so
-// the logic stays independent of the QML enum.
-//   unlock  – authenticated
-//   retry   – rejected: clear and start a new conversation
-//   message – show `text`, restart after a pause
-// A rejected password says so by shaking, never in words: "Authentication
-// failed" under the field told the user nothing they did not just see. Only a
-// lockout keeps a message, because the shake cannot explain a wait: PAM's
-// own MaxTries, or `notice`, what a lockout module said during the attempt
-// (`lockoutNotice`).
+// What to do when a PAM conversation ends. PamResult values are passed in so the logic stays
+// independent of the QML enum.
+// unlock  – authenticated
+// retry   – rejected: clear and start a new conversation
+// message – show `text`, restart after a pause
+// A rejected password only shakes; only a lockout keeps a message, as a shake cannot explain a wait:
+// PAM's own MaxTries, or `notice`, what a lockout module said during the attempt (`lockoutNotice`).
 function afterPam(result, results, notice) {
     if (result === results.Success) return { action: "unlock", text: "", shake: false }
     if (result === results.MaxTries) return { action: "message", text: "Too many attempts. Try again in a moment.", shake: true }
@@ -31,20 +28,15 @@ function afterPam(result, results, notice) {
     return { action: "retry", text: "", shake: true }
 }
 
-// pam_faillock (in Arch's system-auth, which the lock includes there) answers
-// a locked account with "The account is locked due to 3 failed logins." and
-// "(9 minutes left to unlock)", then fails like a wrong password - and the
-// right password went on failing with nothing but a shake for ten minutes.
-// Those messages are kept; anything else PAM says in passing is not.
+// pam_faillock answers a locked account with "The account is locked …" and "(9 minutes left to
+// unlock)", then fails like a wrong password. Those messages are kept; anything else PAM says is not.
 function lockoutNotice(messages) {
     return (messages || []).map(function (m) { return String(m).trim() })
         .filter(function (m) { return /lock/i.test(m) }).join(" ")
 }
 
-// A locked account's minutes out of what PAM said (lockoutNotice keeps
-// pam_faillock's "(9 minutes left to unlock)"): the number, 0 for a lock or
-// "too many attempts" without one, -1 for anything else. The lock notch draws
-// it as its one figure.
+// A locked account's minutes out of what PAM said (lockoutNotice): the number, 0 for a lockout
+// without one, -1 for anything else. The lock notch draws it as its one figure.
 function lockoutMinutes(status) {
     var text = String(status || "")
     // "locked", never "unlock": the key's refusal says that word.
@@ -53,11 +45,9 @@ function lockoutMinutes(status) {
     return found ? Number(found[1]) : 0
 }
 
-// The minutes still left of a lockout: `minutes` as PAM said them
-// (lockoutMinutes), `since` the wall clock when it said so and `now` the
-// current minute (WallClock.minute), both in ms. One fewer at every minute's
-// boundary after `since`, never below 0; -1 and 0 stay as they are (no
-// lockout, a lockout without a number).
+// The minutes still left of a lockout: `minutes` as PAM said them, `since` when it said so and `now`
+// the current minute (WallClock.minute), in ms. One fewer per minute boundary after `since`, never
+// below 0; -1 and 0 stay as they are.
 function lockoutLeft(minutes, since, now) {
     if (!(minutes > 0)) return minutes
     var passed = Math.floor(Number(now) / 60000) - Math.floor(Number(since) / 60000)
@@ -65,9 +55,8 @@ function lockoutLeft(minutes, since, now) {
     return Math.max(0, minutes - Math.max(0, passed))
 }
 
-// What a key adds to the password: its text without control characters. Delete
-// gives "\x7f" and Ctrl+letter a C0 code, none of which anybody means to type
-// and none of which shows as a dot that differs; C1 (0x80-0x9f) neither.
+// What a key adds to the password: its text without control characters (Delete's "\x7f", Ctrl+letter's
+// C0 codes, C1 0x80-0x9f), which nobody means to type.
 function typedText(text) {
     return Array.from(String(text || "")).filter(function (c) {
         var code = c.codePointAt(0)
@@ -75,27 +64,18 @@ function typedText(text) {
     }).join("")
 }
 
-// The typed password is drawn on one screen only. Every screen's lock surface
-// shares one buffer and one PAM conversation (LockScreen), and the field used
-// to draw that buffer everywhere: typing on one monitor put the password's
-// length on all of them. The screen that draws it is the one whose surface has
-// the keyboard, since that is where the keys arrive. `inputScreenAfter`
-// follows the surfaces as they gain the keyboard or receive a key (`gained`
-// true for both). Losing the keyboard moves nothing - the next surface to gain
-// it does - so a moment in which no surface holds it neither hides the dots
-// nor spreads them to every screen again.
+// The typed password is drawn on one screen only (all lock surfaces share one buffer and one PAM
+// conversation): the one whose surface has the keyboard. Follows the surfaces as they gain the keyboard
+// or receive a key (`gained` true for both); losing it moves nothing, so a moment without a holder
+// neither hides the dots nor spreads them to every screen.
 function inputScreenAfter(current, screenName, gained) {
     var name = String(screenName || "")
     return gained === true && name.length ? name : String(current || "")
 }
 
-// Whether `screenName` draws the field: the lock notch opened, the dots, the
-// submit arrow, the shake and whatever is said under them. Exactly one screen
-// does, and every other keeps the closed notch - a field on each of them
-// looked like a lock screen asking twice. It is the screen the keyboard is on
-// (`inputScreen`); until a surface has reported the keyboard, or once that
-// screen is gone (`screens`, the connected ones' names), the first screen
-// stands in, so there is never a lock screen without a field.
+// Whether `screenName` draws the field (open notch, dots, submit arrow, shake, message). Exactly one
+// screen does: the keyboard's (`inputScreen`); until one reported it, or once it is gone (`screens`),
+// the first screen stands in, so there is never a lock screen without a field.
 function showsInput(screenName, inputScreen, screens) {
     var name = String(screenName || "")
     var names = Array.isArray(screens) ? screens.map(function (s) { return String(s || "") }).filter(function (s) { return s.length > 0 }) : []
@@ -104,9 +84,7 @@ function showsInput(screenName, inputScreen, screens) {
     return !names.length || name === names[0]
 }
 
-// The clock's size for its cell: the digits fill the block the user gave
-// them (Settings > Lock Screen, a corner is dragged), by its height and never
-// wider than the cell. At the old default cell this is the old size.
+// The clock's size for its cell: the digits fill it by its height, never wider than the cell.
 function clockSize(cellWidth, cellHeight) {
     var w = Math.max(0, Number(cellWidth) || 0)
     var h = Math.max(0, Number(cellHeight) || 0)
@@ -121,25 +99,14 @@ function keyboardState(json) {
     return { capsLock: keyboards.some(function (k) { return k.capsLock === true }) }
 }
 
-// The lock screen's own process: lock.qml names itself with
-// `//@ pragma ShellId buchhwin-shell-lock` (LockTest checks that the two
-// agree). The lock face reads PowerService, and PowerService used to ask
-// IdleService whether this is the real session - which started a second
-// IdleService in the lock process, with its own before-sleep swayidle, lid
-// inhibitor and lid-at-start check. That check disabled or blanked the laptop
-// panel when the lock started with the lid shut, and the shell's own
-// DisplayService never knew to turn it back on (16.10. review). The session's
-// services stay inert in this process; the lock only displays.
+// The lock screen's own process: lock.qml names itself with `//@ pragma ShellId buchhwin-shell-lock`
+// (LockTest checks that the two agree). The session's services stay inert in this process (a second
+// IdleService there would act on the lid and the panel); the lock only displays.
 var LOCK_SHELL_ID = "buchhwin-shell-lock"
 
-// The shell id of this process: from the Quickshell singleton, or an id as
-// such. `Quickshell.shellId` came with Quickshell 0.3, and Fedora packages a
-// 0.2.1 snapshot: there it is undefined, and the lock's process read as the
-// session's - its services did what they keep to the session, a notification
-// server beside the shell's, settings writes, weather requests. The shell's
-// cache directory names the same id on every version
-// (`…/quickshell/by-shell/<id>`, or what a CacheDir pragma says - lock.qml
-// and shell.qml set none), so 0.2.1 reads it from there.
+// The shell id of this process: from the Quickshell singleton, or an id as such. `Quickshell.shellId`
+// came with Quickshell 0.3; Fedora's 0.2.1 lacks it, so there it is read from the cache directory
+// (`…/quickshell/by-shell/<id>`; lock.qml and shell.qml set no CacheDir pragma).
 function shellIdOf(shell) {
     if (shell === undefined || shell === null || typeof shell !== "object") return String(shell || "")
     if (shell.shellId !== undefined) return String(shell.shellId || "")
@@ -151,33 +118,21 @@ function lockProcess(shell) {
     return shellIdOf(shell) === LOCK_SHELL_ID
 }
 
-// The test hooks - a PAM fixture instead of the real service, the lid
-// override, the preview windows instead of a session lock - need more than
-// BUCHHWIN_NESTED=1. A flag can leak into a real session's environment (the
-// user manager's, or a shell restarted from a terminal set up for nested
-// tests), and a lock that then took test-permit would accept any password
-// without a word. The lock directory says who started it:
-// scripts/session-action.sh names it `…/lock` for the real session and
-// `…/lock-nested` for a nested one, so a directory that is not the nested
-// one refuses the hooks. So does none at all: a same-user process that ended
-// the real lock (Hyprland stays locked and lets a new lock client take over)
-// could start `BUCHHWIN_NESTED=1 quickshell -p lock.qml` with test-permit and
-// unlock with any input. A lock started by hand for nested screenshots
-// passes BUCHHWIN_LOCK_DIR=…/lock-nested.
+// The test hooks (PAM fixture, lid override, preview windows instead of a session lock) need more
+// than BUCHHWIN_NESTED=1, which can leak into a real session: a lock with test-permit would accept any
+// password. The lock directory says who started it: scripts/session-action.sh names it `…/lock` for
+// the real session and `…/lock-nested` for a nested one, and anything else (or none) refuses the hooks.
+// A lock started by hand for nested screenshots passes BUCHHWIN_LOCK_DIR=…/lock-nested.
 function testHooksAllowed(nested, lockDir) {
     if (nested !== true) return false
     return /\/lock-nested\/?$/.test(String(lockDir || ""))
 }
 
-// What the lock screen's marker (`locked` in its directory) says to the
-// desktop shell (LockStateService). The lock writes the compositor's instance
-// signature into it once the session is locked, and removes it on unlock; a
-// marker of another compositor is one a crash left behind (a Hyprland that
-// died locked, a session logged in again on the same runtime directory) and
-// says nothing about this one. One that is there but empty (read mid-write)
-// or holds "1" (a lock from before the signature was written) counts as
-// locked, as the file's being there always did; so does any marker when the
-// reader knows no signature of its own. Unit tested.
+// What the lock screen's marker (`locked` in its directory) says to the desktop shell
+// (LockStateService). The lock writes the compositor's instance signature into it once locked and
+// removes it on unlock; another compositor's marker is a crash's leftover and says nothing. An empty
+// marker (read mid-write) or "1" counts as locked, as does any marker when the reader knows no
+// signature of its own. Unit tested.
 function markerLocked(text, signature) {
     var written = String(text === undefined || text === null ? "" : text).trim()
     var own = String(signature || "")
@@ -194,12 +149,10 @@ function pamService(hooks, requested) {
     return "buchhwin-lock"
 }
 
-// Service for a password-only conversation, without pam_fprintd. It is used
-// when the password is submitted while the fingerprint reader still blocks the
-// prompt. `installed`: /etc/pam.d/buchhwin-lock-password exists; without it
-// the main service is kept (the password is checked after the reader gives up).
-// The nested fixture test-fingerprint pairs with test-permit, and
-// test-fingerprint-late with test-password.
+// Service for a password-only conversation, without pam_fprintd: used when the password is
+// submitted while the fingerprint reader still blocks the prompt. `installed`:
+// /etc/pam.d/buchhwin-lock-password exists, else the main service is kept. The nested fixture
+// test-fingerprint pairs with test-permit, and test-fingerprint-late with test-password.
 function passwordService(service, installed) {
     if (service === "buchhwin-lock") return installed ? "buchhwin-lock-password" : "buchhwin-lock"
     if (service === "test-fingerprint") return "test-permit"
@@ -207,21 +160,15 @@ function passwordService(service, installed) {
     return service
 }
 
-// A password submitted before the conversation had said anything waits to be
-// asked for (`pending`). When the reader then announces itself instead, the
-// password prompt would only come after the reader gives up - pam_fprintd
-// waits 30 s for a finger, with every key dropped meanwhile. pam_fprintd
-// speaks ~0.6 s after a conversation starts, and one starts 1 s after every
-// rejected attempt, so a quick retry after a typo landed in that gap. The
-// password then goes the password-only way at once, as it does when it is
-// submitted while the reader waits - when there is such a service.
+// A password submitted before the conversation said anything waits to be asked for (`pending`). If
+// the reader then announces itself instead, pam_fprintd would wait 30 s for a finger first, so the
+// password goes the password-only way at once - when there is such a service.
 function passwordInstead(stage, pending, service, passwordOnlyService) {
     return stage === true && pending === true && passwordOnlyService !== service
 }
 
-// Fingerprint unlock mode (setting lock.fingerprint): "auto" offers the reader
-// only while the lid is open (closed on a dock, the sensor is out of reach),
-// "on" always, "off" never. Unknown modes count as "auto".
+// Fingerprint unlock mode (setting lock.fingerprint): "auto" offers the reader only while the lid is
+// open (closed on a dock, the sensor is out of reach), "on" always, "off" never. Unknown = "auto".
 var FINGERPRINT_MODES = ["auto", "on", "off"]
 
 function fingerprintEnabled(mode, lidClosed) {
@@ -274,11 +221,9 @@ function keyService(hooks, requested, installed, mode) {
     return installed === true ? "buchhwin-lock-key" : ""
 }
 
-// The lock never spends the key's last PIN tries: at 0 its FIDO part has to
-// be reset, which removes its other sign-ins too (a Microsoft or Google
-// one). It asks a key only while that has more than KEY_MIN_TRIES left, and
-// after KEY_MAX_WRONG PINs that did not unlock it asks no key until the next
-// lock - so whoever sits at a locked screen cannot use the tries up.
+// The lock never spends the key's last PIN tries: at 0 its FIDO part must be reset, which removes its
+// other sign-ins too. It asks a key only while it has more than KEY_MIN_TRIES left, and after
+// KEY_MAX_WRONG PINs that did not unlock it asks no key until the next lock.
 var KEY_MIN_TRIES = 3
 var KEY_MAX_WRONG = 2
 // A test lock's key (keyPinsHook unset): plenty of tries.

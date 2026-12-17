@@ -1,28 +1,17 @@
 .pragma library
 
-// The one place a date is turned into words, as TimeFormat.js is for a time.
-//
-// The order of day and month is the locale's: "Monday, October 19" in en_US,
-// "Monday, 19 October" in en_GB, "Montag, 19. Oktober" in de_DE. The shell
-// used to write fixed patterns - "dddd, MMMM d" on the dashboard, in the
-// popups, the event editor and the widgets, "dddd, d MMMM" on the lock screen
-// and the notch - so under one locale the same day read both ways. Qt has no
-// pattern for a date without its year, so it is the locale's own long date
-// (`dateFormat()`) with the year taken off; where the year does not come off
-// cleanly, the order of the locale's day and month picks one of the two
-// English patterns.
-//
-// `locale` is a QML locale (SettingsService.locale). Its long pattern is
-// `dateFormat()` without an argument, so nothing here needs the QML `Locale`
-// enum, which a pragma library cannot reach.
-//
+// The one place a date is turned into words, as TimeFormat.js is for a time. The order of day and
+// month is the locale's ("Monday, October 19" in en_US, "Monday, 19 October" in en_GB). Qt has no
+// pattern without the year, so it is the locale's long date (`dateFormat()`) with the year taken off;
+// where that does not come off cleanly, the locale's day/month order picks one of the two English
+// patterns. `locale` is a QML locale (SettingsService.locale), so nothing here needs the `Locale` enum,
+// which a pragma library cannot reach.
 // The forms:
-//   "long"    Monday, October 19
-//   "short"   Mon, Oct 19
-//   "day"     October 19 (no weekday)
-//   "year"    Monday, October 19, 2026 (the locale's long date as it is)
-//
-// The language decides the order: Settings > Desktop > Formats.
+// "long"    Monday, October 19
+// "short"   Mon, Oct 19
+// "day"     October 19 (no weekday)
+// "year"    Monday, October 19, 2026 (the locale's long date as it is)
+// The language (Settings > Desktop > Formats) decides the order.
 
 // A pattern as runs of one pattern letter ({ text, letter }: "dddd" is
 // { "dddd", "d" }) and of literal text between them (letter ""), quoted

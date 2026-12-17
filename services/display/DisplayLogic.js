@@ -3,7 +3,7 @@
 // Pure helpers for monitor configuration through Hyprland (`hyprctl -j
 // monitors all` in; rules go out through HyprCompat). Unit tested.
 
-// 0.75 too (the user, 16.12.): 100 % can be too large on a Full HD screen.
+// 0.75 too: 100 % can be too large on a Full HD screen.
 var SCALES = [0.75, 1, 1.25, 1.5, 1.75, 2]
 var TRANSFORMS = [
     { value: 0, label: "Normal" },
@@ -21,10 +21,8 @@ function round2(value) {
     return Math.round(Number(value) * 100) / 100
 }
 
-// The scales a saved file may ask for: the presets and anything in between
-// or near them. Half is the smallest Hyprland accepts without complaint and
-// three is beyond any panel the shell has met; a number outside that range
-// is a file written by hand or by a bug, and the monitor keeps its own.
+// The scales a saved file may ask for: the presets and anything near them. A number outside is a
+// file written by hand or by a bug, and the monitor keeps its own.
 var SCALE_MIN = 0.5
 var SCALE_MAX = 3
 
@@ -33,17 +31,10 @@ function validScale(value) {
     return isFinite(scale) && scale >= SCALE_MIN && scale <= SCALE_MAX
 }
 
-// The scale Hyprland actually runs a mode at. A scale that does not divide
-// the mode into whole logical pixels is corrected by the compositor
-// (src/output/Monitor.cpp, applyMonitorRule): it is taken to the nearest
-// 1/120, and if that still leaves a fraction, the first multiple of 1/120
-// above or below that gives whole numbers wins - up before down at each
-// distance, up to 89 steps. The rule still sends the two-decimal value;
-// the geometry has to use what Hyprland makes of it, or every position
-// computed from the shell's width is wrong by the difference. 1.67 on a 4K
-// screen is 200/120 and 2304 wide, not 2299: the shell once wrote x = 2299
-// for the next monitor, five pixels inside its neighbour, and its own
-// overlap check, built on the same width, saw nothing.
+// The scale Hyprland actually runs a mode at. A scale that does not divide the mode into whole
+// logical pixels is corrected (Monitor.cpp, applyMonitorRule): taken to the nearest 1/120, then to the
+// first multiple of 1/120 up or down (up first, up to 89 steps) that gives whole numbers. Geometry must
+// use that value: 1.67 on a 4K screen is 200/120 and 2304 wide, not 2299.
 function effectiveScale(scale, width, height) {
     const asked = Number(scale) || 1
     const w = Number(width) || 0, h = Number(height) || 0
@@ -68,12 +59,9 @@ function parseModeString(text) {
     return match ? { width: Number(match[1]), height: Number(match[2]), refresh: round2(match[3]) } : null
 }
 
-// The monitor another one shows a copy of, by name, or "". `hyprctl -j
-// monitors all` says `mirrorOf: "none"` for a monitor of its own, and for a
-// mirror Hyprland 0.56 gives the source's id (as a string) - older builds
-// gave its name, so both are read. A mirror is not in `hyprctl monitors`
-// without `all`, and Hyprland moves its workspaces to another screen and
-// puts it at its source's position (Monitor.cpp, setMirror).
+// The monitor another one shows a copy of, by name, or "". `mirrorOf` is "none" for a monitor of its
+// own; Hyprland 0.56 gives the source's id as a string, older builds its name, so both are read. A
+// mirror is only in `hyprctl monitors all` and stands at its source's position.
 function mirrorSource(item, list) {
     const of = item ? item.mirrorOf : undefined
     if (of === undefined || of === null) return ""
@@ -111,22 +99,17 @@ function parseMonitors(json) {
             vrr: item.vrr === true ? 1 : Number(item.vrr) === 2 ? 2 : 0,
             disabled: item.disabled === true,
             focused: item.focused === true,
-            // The monitor this one mirrors, or "": it shows that screen's
-            // picture and has no place in the layout of its own (`shown`).
+            // The monitor this one mirrors, or "": it has no place of its own in the layout (`shown`).
             mirror: mirrorSource(item, list),
             modes: modes
         }
-    // Left to right, top to bottom. A mirror stands on its source's place
-    // and comes after the screens there, so that order does not hang on the
-    // names alone - localeCompare follows the locale, and "HDMI-A-1" came
-    // before "eDP-1" under C.UTF-8 but after it under en_US.UTF-8.
+    // Left to right, top to bottom; a mirror after the screens at its source's place, so the order
+    // does not hang on localeCompare (which depends on the locale).
     }).sort((a, b) => a.x - b.x || a.y - b.y || (a.mirror !== "") - (b.mirror !== "") || a.name.localeCompare(b.name))
 }
 
-// The screen DisplayService.announceToXWayland moves by a pixel and back:
-// the rightmost one that is on and shows a place of its own - re-applied, a
-// mirror's rule would stop the mirroring (Commands.monitor writes no
-// source), and a screen switched off has no place to move. null: none.
+// The screen DisplayService.announceToXWayland moves by a pixel and back: the rightmost one that is on
+// and not a mirror (a mirror's re-applied rule would stop the mirroring). null: none.
 function announceEntry(monitors) {
     const list = (Array.isArray(monitors) ? monitors : []).filter(item => item && !item.disabled && !item.mirror
                                                                        && item.width > 0 && item.height > 0)
@@ -139,9 +122,8 @@ function resolutions(monitor) {
         .map(mode => ({ value: mode.width + "x" + mode.height, label: mode.width + " × " + mode.height }))
 }
 
-// Whole hertz reads best, but a screen that offers 59.94 and 60.00 at the same
-// resolution would show two segments both saying "60 Hz". Only the rates
-// whose whole-hertz labels collide get their two decimals back.
+// Whole hertz reads best, but 59.94 and 60.00 at one resolution would both say "60 Hz": only rates
+// whose whole-hertz labels collide keep two decimals.
 function refreshRates(monitor, width, height) {
     const modes = monitor.modes.filter(mode => mode.width === width && mode.height === height)
     const count = {}
@@ -166,12 +148,9 @@ function logicalSize(monitor) {
     return { width: Math.round(width), height: Math.round(height) }
 }
 
-// The one scale X11 gets. X11 has a single DPI for its whole screen, so with
-// Settings > Displays > "Sharp X11 applications" on, its clients are told the
-// largest scale any enabled monitor runs at: that is the screen the setting
-// exists for, and an X11 window carried to the smaller screen is then a
-// little large rather than a third small on the big one. 1 while nothing is
-// scaled, which is also "nothing to tell".
+// The one scale X11 gets (one DPI for its whole screen): with "Sharp X11 applications" on, the
+// largest scale any enabled monitor runs at, so an X11 window on a smaller screen is a little large
+// rather than small on the big one. 1 while nothing is scaled ("nothing to tell").
 function x11Scale(monitors) {
     let best = 1
     for (const monitor of (Array.isArray(monitors) ? monitors : []))
@@ -181,9 +160,8 @@ function x11Scale(monitors) {
 
 function ruleFor(monitor) {
     if (monitor.disabled) return monitor.name + ",disable"
-    // A mirror stands where its source stands, whatever it is told, so its
-    // position is no part of what it is: compared with it, a mirror read
-    // back would always look changed.
+    // A mirror stands where its source stands, so its position is no part of it: compared with it, a
+    // mirror read back would always look changed.
     if (isMirror(monitor))
         return monitor.name + "," + monitor.width + "x" + monitor.height + "@" + round2(monitor.refresh).toFixed(2)
             + ",mirror," + monitor.mirror + "," + round2(monitor.scale) + ",transform," + monitor.transform + ",vrr," + monitor.vrr
@@ -205,10 +183,8 @@ function isMirror(monitor) {
     return !!monitor && typeof monitor.mirror === "string" && monitor.mirror.length > 0
 }
 
-// A monitor with a place of its own in the layout: on, and not a mirror. A
-// mirror is drawn at its source's position (Hyprland puts it there), so for
-// every rule about places - nothing overlaps, the layout starts at 0,0, the
-// edges snap - it is not there, as a monitor that is off is not.
+// A monitor with a place of its own in the layout: on, and not a mirror (drawn at its source's
+// position, so no rule about places counts it).
 function shown(monitor) {
     return !!monitor && !monitor.disabled && !isMirror(monitor)
 }
@@ -224,12 +200,9 @@ function mirrorChoices(monitors, name) {
         .map(monitor => monitor.name)
 }
 
-// The layout with every mirror that cannot be one cleared: its source is
-// gone, off, a mirror itself or the monitor itself - Hyprland would show it
-// as a screen of its own then anyway, at whatever place the rule names. It
-// goes at the end of the layout where its own place is taken (placeAfter),
-// as a monitor coming back does, so it neither covers a neighbour nor takes
-// the first block of workspaces. The same list when nothing changed.
+// The layout with every mirror that cannot be one cleared (source gone, off, a mirror or itself);
+// Hyprland would show it as a screen of its own anyway. It goes at the end of the layout where its
+// place is taken (placeAfter). The same list when nothing changed.
 function settleMirrors(monitors) {
     const list = Array.isArray(monitors) ? monitors : []
     const broken = list.filter(monitor => isMirror(monitor) && !monitor.disabled
@@ -248,17 +221,11 @@ function changed(before, after) {
     return JSON.stringify(before.map(ruleFor)) !== JSON.stringify(after.map(ruleFor))
 }
 
-// The draft after the monitors were read again: on every open of Settings >
-// Displays, after a config reload (moving a shortcut is one) and on monitor
-// events. A draft without changes follows the monitors. One with changes not
-// applied yet is kept while the same monitors are there - it used to be
-// replaced without a word: a monitor whose state changed underneath (the
-// lid, another tool) takes its new state, the others keep the user's edits.
-// It cannot be kept with a monitor added or gone, or when a monitor the
-// user changed was changed underneath as well (a reload puts every monitor
-// back to the config's catch-all until the saved layout is applied again),
-// and `dropped` says so. In the order of the monitors as read, as `dirty`
-// compares them.
+// The draft after the monitors were read again (Settings > Displays opened, config reload, monitor
+// events). A draft without changes follows the monitors; one with unapplied changes is kept while the
+// same monitors are there, a monitor changed underneath taking its new state. With a monitor added or
+// gone, or one the user changed also changed underneath, `dropped` says it was not kept. In the order
+// of the monitors as read, as `dirty` compares them.
 function refreshedDraft(previous, live, draft) {
     const before = previous || []
     const now = live || []
@@ -306,14 +273,10 @@ function snap(monitors, name, x, y, threshold) {
     return placeApart(monitors, name, dx <= threshold ? bestX : Math.round(x), dy <= threshold ? bestY : Math.round(y))
 }
 
-// A place for the monitor that overlaps nobody: from `x`,`y`, the monitor is
-// moved out of every enabled monitor it would cover, each time along the
-// axis that needs the smaller move and towards the side its centre is on,
-// until it is clear. Dropped half onto a neighbour it pops out to that
-// neighbour's edge; dropped squarely onto one it lands below or beside it,
-// whichever is nearer. Hyprland keeps explicit positions exactly as given
-// and only warns about an overlap, with input landing on the wrong screen,
-// so no position may leave here overlapping.
+// A place for the monitor that overlaps nobody: moved out of every enabled monitor it would cover,
+// along the axis of the smaller move, towards the side its centre is on. Hyprland keeps explicit
+// positions as given and only warns about overlaps (input then lands on the wrong screen), so no
+// position may leave here overlapping.
 function placeApart(monitors, name, x, y) {
     const target = monitors.find(monitor => monitor.name === name)
     let px = Math.round(x), py = Math.round(y)
@@ -336,19 +299,11 @@ function placeApart(monitors, name, x, y) {
     return { x: px, y: py }
 }
 
-// The whole layout without overlaps: enabled monitors are placed one after
-// another, left to right and top to bottom, each pushed out of the ones
-// already placed (placeApart). A clean layout comes back unchanged. This is
-// what a saved file goes through on load - positions summed from the
-// shell's old, too-short widths come back five pixels apart from each other
-// - and what a resolution, scale or rotation change goes through, since
-// those change a monitor's size under its neighbours.
-//
-// `last` (a name, optional) is placed after all the others and, where it
-// lands on one of them, at the end of the layout (placeAfter): a laptop
-// panel the file had switched off comes back at a position nobody checked
-// against its neighbours while it was off, and it must neither push the
-// screens on the desk out of their places nor come first in their order.
+// The whole layout without overlaps: enabled monitors placed one after another, left to right and
+// top to bottom, each pushed out of the ones already placed (placeApart); a clean layout is unchanged.
+// Run on load and after a resolution, scale or rotation change, which change a size under neighbours.
+// `last` (a name, optional) is placed after all others and, where it lands on one, at the end of the
+// layout (placeAfter): a panel coming back on must neither push the desk's screens nor come first.
 function spread(monitors, last) {
     const result = monitors.slice()
     const order = result.map((monitor, index) => index).filter(index => shown(result[index]))
@@ -366,13 +321,9 @@ function spread(monitors, last) {
     return result
 }
 
-// A place right of every other enabled monitor, level with the top of the
-// layout. For a screen coming back to a layout arranged without it (the
-// laptop panel after the lid): placeApart would take the nearest way out,
-// often above or left of the others, and the monitor order goes by position
-// (WorkspaceLogic.monitorOrder) - the panel would become monitor 1, and
-// every block of workspaces would move one screen on. At the end, the
-// screens keep their numbers and their workspaces.
+// A place right of every other enabled monitor, level with the top of the layout, for a screen
+// coming back to a layout arranged without it: the monitor order goes by position
+// (WorkspaceLogic.monitorOrder), so anywhere else every block of workspaces would move one screen on.
 function placeAfter(monitors, name) {
     const target = monitors.find(monitor => monitor.name === name)
     const others = monitors.filter(monitor => monitor.name !== name && shown(monitor))
@@ -383,18 +334,9 @@ function placeAfter(monitors, name) {
     }
 }
 
-// Move a monitor by whole steps with the arrow keys, then let `snap` finish
-// the job. Dragging with the mouse is fine for a rough arrangement and useless
-// for "one of these is twelve pixels low"; the keyboard is what that needs.
-//
-// `step` is in *logical* pixels, the same units as x and y, so a step is the
-// same distance whatever the monitor's scale is - a nudge that moved further
-// on a scaled screen than on an unscaled one would be its own puzzle.
-//
-// The snap runs after the step and not instead of it: without it a monitor
-// nudged towards its neighbour stops one step short of the edge and stays
-// there, which is exactly the misalignment the arrow keys exist to remove.
-// With it, the last step before an edge lands *on* the edge.
+// Move a monitor by whole steps with the arrow keys, then let `snap` finish. `step` is in logical
+// pixels like x and y, so a step is the same distance at any scale. The snap runs after the step, so
+// the last step before an edge lands on it.
 function nudge(monitors, name, dx, dy, step, threshold) {
     const target = monitors.find(monitor => monitor.name === name)
     if (!target) return null
@@ -406,10 +348,8 @@ function nudge(monitors, name, dx, dy, step, threshold) {
                 Math.max(0, Number(threshold) || 0))
 }
 
-// True when enabled monitors overlap. Hyprland does not move them: explicit
-// positions are kept as given, a warning is shown, and input lands on the
-// wrong screen - which is why the page refuses to apply such a layout and
-// every move goes through placeApart.
+// True when enabled monitors overlap: Hyprland keeps such positions and input lands on the wrong
+// screen, so the page refuses to apply it.
 function overlapping(monitors) {
     const enabled = monitors.filter(shown)
     for (let i = 0; i < enabled.length; ++i) {
@@ -435,16 +375,10 @@ function lidPlan(monitors, internalName) {
     return monitors.some(monitor => monitor.name !== internalName && !monitor.disabled) ? "disable" : "dpms"
 }
 
-// What closing the lid does (IdleService), as { panel, lock, suspend }:
-// `panel` hands the display half to DisplayService.setLidClosed, which takes
-// the panel off (lidPlan). At a desk - another screen on - the panel always
-// goes off and the laptop stays awake, whatever the action, as Settings >
-// Power promises: logind's docked exception never comes into it, because the
-// shell holds the lid switch itself, and "Sleep" suspended the whole desk two
-// seconds after the lid went down while "Nothing" left the panel on behind
-// it, with the first block of workspaces. "Lock" still locks. The laptop on
-// its own does what the action says: "Screen off" the panel, "Lock",
-// "Sleep" (after a moment, IdleService), "Nothing" nothing.
+// What closing the lid does (IdleService), as { panel, lock, suspend }; `panel` goes to
+// DisplayService.setLidClosed (lidPlan). At a desk (another screen on) the panel goes off and the laptop
+// stays awake whatever the action, the shell holding the lid switch itself; "Lock" still locks. On its
+// own the laptop does what the action says: "Screen off", "Lock", "Sleep" (after a moment), "Nothing".
 function lidClose(action, monitors, internalName) {
     const docked = lidPlan(Array.isArray(monitors) ? monitors : [], internalName) === "disable"
     return {
@@ -454,15 +388,10 @@ function lidClose(action, monitors, internalName) {
     }
 }
 
-// The laptop panel as it comes back when the lid opens, or null when there
-// is nothing to switch on. `restore` is the panel before the lid took it
-// (DisplayService.lidRestore), `saved` the monitors file. A panel switched
-// off with the lid open (a saved "off" with `lidOpen`) stays off: the lid did
-// not take it and does not bring it back - it came on for the 800 ms until
-// the saved layout took it again. Beside other screens it goes to its saved
-// place where that is free, which is where the saved layout puts it a moment
-// later anyway, else after them (placeAfter): back at its old automatic
-// place, x 0, it came first in the monitor order.
+// The laptop panel as it comes back when the lid opens, or null when there is nothing to switch on.
+// `restore`: the panel before the lid took it (DisplayService.lidRestore), `saved`: the monitors file.
+// A panel switched off with the lid open (saved "off" with `lidOpen`) stays off. Beside other screens it
+// goes to its saved place where free, else after them (placeAfter), so it does not come first.
 function lidOpenTarget(monitors, saved, internalName, restore) {
     const list = Array.isArray(monitors) ? monitors : []
     const panel = list.find(monitor => monitor.name === internalName)
@@ -491,12 +420,9 @@ function lidAdjusted(monitors, internalName, lidClosed) {
     return update(monitors, internalName, { disabled: plan === "disable" })
 }
 
-// The target layout while nobody has said yet whether the lid is shut: a
-// laptop panel that is off now stays off, and nothing else is held back. The
-// shell applies the saved layout before UPower's answer to IdleService's
-// lid check is in, and on a restart at the dock with the lid shut a saved
-// "on" for the panel switched it on for that moment - the screens and their
-// workspaces rearranged twice. Held only while another screen stays on.
+// The target layout while nobody has said yet whether the lid is shut: a laptop panel that is off
+// now stays off, so a restart at the dock with the lid shut does not switch it on for a moment. Held
+// only while another screen stays on.
 function lidPending(target, live, internalName) {
     if (!internalName) return target
     const now = live.find(monitor => monitor.name === internalName)
@@ -506,15 +432,11 @@ function lidPending(target, live, internalName) {
     return update(target, internalName, { disabled: true })
 }
 
-// What applying the saved layout makes of the live monitors (DisplayService
-// applySavedIfNeeded, at the start and after a monitor event): `base` the
-// saved file over them, `target` that with the lid's adjustment and, while
-// nobody has said yet whether the lid is shut, the panel held as it is
-// (`held`, lidPending). null when there is nothing to do: no monitors yet, or
-// no saved file and an open lid. A missing monitors.json alone is no reason
-// to skip it - logged in at the dock with the lid shut, the panel still has
-// to go off. A mirror whose source the lid took is a screen of its own again
-// (settleMirrors): Hyprland stops mirroring a monitor that goes off.
+// What applying the saved layout makes of the live monitors (DisplayService.applySavedIfNeeded):
+// `base` the saved file over them, `target` that with the lid's adjustment and, while the lid is not
+// known, the panel held as it is (`held`, lidPending). null when there is nothing to do. A missing
+// monitors.json alone is no reason to skip: with the lid shut the panel still has to go off. A mirror
+// whose source the lid took is a screen of its own again (settleMirrors).
 function savedTarget(monitors, saved, internalName, lidClosed, lidKnown) {
     if (!monitors || !monitors.length || (!saved && !lidClosed)) return null
     const base = saved ? applySaved(monitors, saved, internalName) : monitors
@@ -531,14 +453,8 @@ function isPanel(name, internalName) {
     return String(name) === String(internalName)
 }
 
-// Persistence: saved settings per monitor, keyed by the connector name it was
-// last kept on.
-//
-// A mirror keeps its own place (where it goes when it stops mirroring) and
-// names its source twice: by connector and by description, so a projector
-// kept as a copy of the laptop panel finds the panel by what it is, as
-// `matchKey` finds an entry. Only a mirror carries the two keys: every other
-// entry is written as it always was.
+// Persistence: saved settings per monitor, keyed by the connector name it was last kept on. Only a
+// mirror names its source, by connector and by description, so it finds it as `matchKey` does.
 function toSaved(monitors) {
     const result = { version: 1, monitors: {} }
     for (const monitor of monitors) {
@@ -557,10 +473,9 @@ function toSaved(monitors) {
     return result
 }
 
-// The monitor a saved mirror entry names, among the connected ones: by the
-// description where the file has one (a dock hands out connector names in
-// the order it finds its screens), by the connector name otherwise; never
-// the monitor itself. "" when it is not there.
+// The monitor a saved mirror entry names among the connected ones: by description where the file has
+// one (a dock hands out connector names in the order it finds screens), else by connector; never the
+// monitor itself. "" when it is not there.
 function savedMirrorSource(entry, monitor, monitors) {
     if (!entry || typeof entry.mirror !== "string" || !entry.mirror.length) return ""
     const list = Array.isArray(monitors) ? monitors : []
@@ -575,17 +490,10 @@ function hasEntry(entries, key) {
     return Object.prototype.hasOwnProperty.call(entries, key) && entries[key] !== null && typeof entries[key] === "object"
 }
 
-// Which saved entry belongs to this monitor, as its key, or null. By the
-// description first wherever both sides have one: a dock hands out
-// connector names in the order it finds its screens, so one name can be a
-// 4K screen at one desk and a Full HD one at another, and matched by name
-// alone the 4K screen was switched to the Full HD one's mode and scale. The
-// name decides only where a description is missing on either side.
-//
-// The same screen on another connector finds its entry under the old name,
-// unless a connected screen of that name claims it by the first rule (a
-// twin with the same description, or one without any): one entry never
-// serves two screens.
+// Which saved entry belongs to this monitor, as its key, or null. By description first wherever both
+// sides have one, since one connector name can be a different screen at another desk; the name decides
+// only where a description is missing. The same screen on another connector finds its entry under the
+// old name unless a connected screen of that name claims it: one entry never serves two screens.
 function owns(monitor, entry) {
     const description = String(monitor.description || "")
     const saved = String(entry.description || "")
@@ -608,12 +516,9 @@ function matchKey(entries, monitor, monitors) {
     return null
 }
 
-// A monitor with a saved entry's settings. A saved "off" for the laptop panel
-// counts only when it was kept with the lid open (`lidOpen`): the lid
-// switches the panel off at runtime, and a Keep with the lid shut used to
-// save that as the user's choice - after which the panel went dark at every
-// desk, lid open or not, 800 ms after a monitor was plugged in. Files from
-// before the marker carry exactly that, and are read as "on".
+// A monitor with a saved entry's settings. A saved "off" for the laptop panel counts only when kept
+// with the lid open (`lidOpen`): the lid switches it off at runtime, and that is no choice. Files
+// without the marker are read as "on".
 function withEntry(monitor, entry, internalName) {
     const mode = (monitor.modes || []).find(item => item.width === entry.width && item.height === entry.height
                                                   && Math.abs(item.refresh - entry.refresh) < 0.5)
@@ -622,9 +527,7 @@ function withEntry(monitor, entry, internalName) {
         height: mode ? mode.height : monitor.height,
         refresh: mode ? mode.refresh : monitor.refresh,
         x: Number(entry.x) || 0, y: Number(entry.y) || 0,
-        // A custom scale is allowed, within what a monitor can be run at;
-        // the old whitelist appended the value to itself before looking
-        // it up and so refused nothing.
+        // A custom scale is allowed, within what a monitor can be run at.
         scale: validScale(entry.scale) ? round2(entry.scale) : monitor.scale,
         transform: [0, 1, 2, 3].indexOf(entry.transform) >= 0 ? entry.transform : 0,
         vrr: [0, 1, 2].indexOf(entry.vrr) >= 0 ? entry.vrr : 0,
@@ -632,20 +535,11 @@ function withEntry(monitor, entry, internalName) {
     }, isMirror(monitor) || isMirror(entry) ? { mirror: "" } : {})
 }
 
-// What Keep writes. Merged into the file rather than replacing it: entries
-// of monitors that are not connected now stay (repairSaved does the same),
-// or every Keep at one desk forgot the other desk's screens. An entry kept
-// under a name a connected screen has now, but with another description,
-// is another desk's screen on the same connector: it moves aside to
-// "<name>@<description>", where matchKey still finds it by description.
-//
-// With the lid shut the panel is off because of the lid, not because anyone
-// chose it (`lidPlan`), so it is saved as it is without the lid: its kept
-// entry (an "off" chosen with the lid open stays), else the panel before the
-// lid took it (`restore`), else the panel as it is - on, and where it lands
-// on the screens arranged while it was off, at the end of them (placeAfter).
-// `lidOpen` on the panel's entry says whether its on/off came from an open
-// lid.
+// What Keep writes, merged into the file: entries of monitors not connected now stay. An entry under
+// a connected screen's name but with another description is another desk's screen on that connector and
+// moves aside to "<name>@<description>" (matchKey still finds it). With the lid shut the panel is saved
+// as it is without the lid: its kept entry, else `restore`, else on and at the end (placeAfter).
+// `lidOpen` on its entry says whether its on/off came from an open lid.
 function kept(saved, draft, internalName, lidClosed, restore) {
     const old = saved && saved.version === 1 && saved.monitors && typeof saved.monitors === "object" ? saved.monitors : {}
     const panelName = String(internalName || "")
@@ -678,13 +572,9 @@ function kept(saved, draft, internalName, lidClosed, restore) {
     return { version: 1, monitors: result }
 }
 
-// The saved file with the positions `applySaved` had to correct (spread),
-// and nothing else touched: entries of monitors that are not connected now
-// stay as they are, which is why this does not go through `toSaved`. A
-// panel "off" saved without `lidOpen` is cleared on the way (withEntry never
-// applies it), so the file says what is applied and a shell from before the
-// marker reads it right too. Null when the file already says what the
-// layout says.
+// The saved file with the positions `applySaved` had to correct (spread), nothing else touched
+// (entries of disconnected monitors stay, so not via `toSaved`). A panel "off" without `lidOpen` is
+// cleared on the way, as withEntry never applies it. Null when the file already says what the layout says.
 function repairSaved(saved, monitors, internalName) {
     if (!saved || saved.version !== 1 || !saved.monitors) return null
     let changed = false
@@ -698,8 +588,7 @@ function repairSaved(saved, monitors, internalName) {
             entry.disabled = false
             changed = true
         }
-        // A mirror stands at its source's place (Hyprland moves it there):
-        // that is not a position to write back over its own.
+        // A mirror stands at its source's place: not a position to write back over its own.
         if (!shown(monitor) || isMirror(entry)) continue
         if (Number(entry.x) === monitor.x && Number(entry.y) === monitor.y) continue
         entry.x = monitor.x
@@ -725,12 +614,9 @@ function applySaved(monitors, saved, internalName) {
         if (source.length) { result = Object.assign(result, { mirror: source }); mirrored = true }
         return result
     })
-    // Spread, because the positions in the file may have been computed from
-    // widths that were wrong (effectiveScale), and because a mode or scale
-    // changed by hand in the file changes a size under its neighbours. A
-    // panel whose saved "off" was not taken goes last (see `spread`). A
-    // mirror whose source is off or is a mirror itself is a screen of its
-    // own again (settleMirrors).
+    // Spread, because positions in the file may come from wrong widths (effectiveScale) or a mode or
+    // scale changed by hand. A panel whose saved "off" was not taken goes last (see `spread`); a mirror
+    // whose source is off or a mirror is a screen of its own again (settleMirrors).
     if (enabledCount(next) <= 0) return monitors
     const placed = spread(next, back)
     return mirrored ? settleMirrors(placed) : placed

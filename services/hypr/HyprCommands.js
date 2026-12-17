@@ -1,10 +1,9 @@
 .pragma library
 
-// Hyprland commands in both configuration worlds. With a legacy .conf config
-// Hyprland takes `dispatch workspace 3` and `keyword a:b value`; with a Lua
-// config (required from Hyprland 0.57) the same actions are Lua expressions:
-// `dispatch hl.dsp.focus({ workspace = 3 })` and `eval hl.config({...})`.
-// Every builder returns { legacy, lua }. Unit tested.
+// Hyprland commands in both configuration worlds: a legacy .conf takes `dispatch workspace 3` and
+// `keyword a:b value`; a Lua config (required from Hyprland 0.57) takes Lua expressions:
+// `dispatch hl.dsp.focus({ workspace = 3 })` and `eval hl.config({...})`. Every builder returns
+// { legacy, lua }. Unit tested.
 
 function luaString(value) {
     const text = String(value)
@@ -57,11 +56,9 @@ function options(map) {
     return { legacy: legacy, legacyEmpty: legacyEmpty, lua: "hl.config(" + render(tree) + ")" }
 }
 
-// A monitor of its own, on. The Lua dialect's hl.monitor keeps what an
-// earlier call for the same output said and the new one leaves out - a
-// monitor switched off stayed off, and a mirror stayed a mirror, under a
-// rule that names a mode and a place (Hyprland 0.56, probed nested) - so
-// both are said every time. The legacy keyword replaces the whole rule.
+// A monitor of its own, on. hl.monitor keeps what an earlier call for the same output said and the
+// new one leaves out (an "off" or a mirror stayed), so both are said every time. The legacy keyword
+// replaces the whole rule.
 function monitor(entry) {
     const name = checkWord(entry.name)
     if (entry.disabled) return { legacy: "keyword monitor " + name + ",disable", legacyEmpty: [], lua: "hl.monitor({ output = " + luaString(name) + ", disabled = true })" }
@@ -159,18 +156,9 @@ function moveActiveSilent(id) {
     }
 }
 
-// A workspace rule saying which monitor an id belongs to.
-//
-// This is what makes docking survivable. Unplug a screen and Hyprland moves
-// its workspaces onto a survivor; plug it back in and, without a rule, they
-// stay where they were dumped - so the blocks stop meaning anything after the
-// first undock, which on a docked laptop happens daily. With the rule the
-// returning monitor takes its own block back.
-//
-// Deliberately **not** `persistent`: that would call every id in every block
-// into existence, thirty workspaces for three monitors, whether or not
-// anything is in them. The rule only says where a workspace belongs *if* it
-// exists.
+// A workspace rule saying which monitor an id belongs to: after an unplug Hyprland moves workspaces
+// to a survivor, and with the rule the returning monitor takes its block back. Not `persistent`, which
+// would create every id of every block; the rule only says where a workspace belongs *if* it exists.
 function workspaceRule(id, monitorName) {
     const number = Math.round(Number(id))
     const name = checkWord(monitorName)
@@ -182,13 +170,10 @@ function workspaceRule(id, monitorName) {
     }
 }
 
-// A configuration change and then dispatchers (`dispatchBatch`), in their
-// order, in one request, so they can rely on it - two `hyprctl` runs are not
-// promised to arrive in order. The rules of the blocks of workspaces, then
-// the moves and what each screen shows (HyprlandService.applyWorkspaceRules).
-// Lua: one eval, the rules applied at once rather than at the next idle pass
-// (`exec_scheduled_prop_refresh_immediately`); legacy: one batch, whose
-// `keyword` is applied before the dispatches are read.
+// A configuration change and then dispatchers (`dispatchBatch`) in one request, so they can rely on
+// it (two `hyprctl` runs are not ordered): the blocks' rules, then the moves and what each screen shows
+// (HyprlandService.applyWorkspaceRules). Lua: one eval, rules applied at once
+// (`exec_scheduled_prop_refresh_immediately`); legacy: one batch, `keyword` applied before dispatches.
 function withDispatches(config, list) {
     const batch = dispatchBatch(list)
     const legacy = [config.legacy, batch.legacy].filter(text => text.length)
@@ -200,13 +185,9 @@ function withDispatches(config, list) {
     }
 }
 
-// Dispatchers one after the other, in one request: a `hyprctl` per step
-// (started in a loop by `sh`) cost about 10 ms of CPU and 10 ms of waiting
-// each, and a login at the desk sends eight. Legacy: one `--batch`, which
-// Hyprland runs in the order given (the builders never put a `;` in a
-// dispatcher); a step that fails no longer stops the ones after it, so the
-// focus still comes back last. Lua: one eval of `hl.dispatch(...)` lines,
-// the form `withDispatches` sends them in.
+// Dispatchers one after the other in one request (a `hyprctl` per step costs ~20 ms each). Legacy:
+// one `--batch`, run in order (the builders never put a `;` in a dispatcher); a failing step does not
+// stop the rest, so the focus still comes back last. Lua: one eval of `hl.dispatch(...)` lines.
 function dispatchBatch(list) {
     const commands = (Array.isArray(list) ? list : []).filter(command => command && command.legacy !== undefined)
     for (const command of commands)
@@ -217,10 +198,9 @@ function dispatchBatch(list) {
     }
 }
 
-// A workspace onto a monitor: what a rule would have done had the workspace
-// been created after it. `hl.dsp.workspace.move` is the dispatcher's Lua name
-// (found by listing `hl.dsp.workspace` in the running compositor - the wiki
-// names none of them).
+// A workspace onto a monitor: what a rule would have done had the workspace been created after it.
+// `hl.dsp.workspace.move` is the dispatcher's Lua name (listed from `hl.dsp.workspace` in a running
+// compositor; the wiki names none).
 function moveWorkspaceToMonitor(id, monitorName) {
     const number = Math.round(Number(id))
     const name = checkWord(monitorName)
@@ -247,11 +227,8 @@ function moveActive(id) {
     return { legacy: "movetoworkspace " + number, lua: "hl.dsp.window.move({ workspace = " + number + " })" }
 }
 
-// Floating and pinned are toggled, never set: the shell reads the state from
-// `hyprctl -j clients` first and only asks for a change it wants, and a
-// toggle is the one form both dialects are known to take (Super+C's own
-// `togglefloating`, and Hyprland's example config `float({ action =
-// "toggle" })`).
+// Floating and pinned are toggled, never set: the shell reads the state from `hyprctl -j clients`
+// first, and a toggle is the one form both dialects are known to take.
 function toggleFloating(windowAddress) {
     const target = address(windowAddress)
     return { legacy: "togglefloating address:" + target,

@@ -1,13 +1,10 @@
 .pragma library
 
-// The shell's keyboard shortcuts as Hyprland global shortcuts: what
-// hypr/hyprland.lua's `shell("launcher toggle")` sends as
-// `buchhwin:launcher.toggle`, and what shell.qml registers and runs. A key
-// press used to start `sh` and the Quickshell IPC client, 30-40 ms before the
-// shell heard of it; a global shortcut arrives over the Wayland connection the
-// shell already has. The action is the IPC call it always was - target,
-// function, arguments - so a shortcut does exactly what `buchhwin <target>
-// <function>` does. `checks.py binds` holds hyprland.lua to this list.
+// The shell's keyboard shortcuts as Hyprland global shortcuts: hypr/hyprland.lua's
+// `shell("launcher toggle")` sends `buchhwin:launcher.toggle`, which shell.qml registers and runs. A
+// global shortcut arrives over the shell's own Wayland connection, without starting `sh` and the IPC
+// client per key. The action is the IPC call (target, function, arguments), so a shortcut does exactly
+// what `buchhwin <target> <function>` does. `checks.py binds` holds hyprland.lua to this list.
 
 var APPID = "buchhwin"
 
@@ -29,10 +26,8 @@ var ACTIONS = [
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces switchTo " + n))
  .concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => "workspaces move " + n))
 
-// The touchpad swipes (hypr/hyprland.lua's gestures): sent from a gesture's
-// Lua function, where no key is held down for Hyprland to report on, so one
-// dispatch sends exactly one of the two events and the swipe acts on
-// whichever arrives.
+// The touchpad swipes (hypr/hyprland.lua's gestures): sent from a gesture's Lua function, where no
+// key is held for Hyprland to report on, so a swipe acts on whichever of the two events arrives.
 var SWIPES = ["gestures overview", "gestures launcher", "gestures closePanel"]
 
 // The shortcuts that act when the key is let go (`release = true` in the

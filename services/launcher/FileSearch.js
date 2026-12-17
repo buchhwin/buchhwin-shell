@@ -7,17 +7,11 @@
 var LIMIT = 5000
 var SHOWN = 50
 
-// The home folder is a pattern of its own: plocate ANDs its patterns, all
-// from the index, while `-l` stops at the limit over the whole database. With
-// the query alone (and -l 200) /usr, /opt and the hidden folders used it all
-// up before a file of the user's came along, and "png" found nothing at home
-// out of 29 000 matches. The hidden folders still count against
-// the limit, and they come first: plocate answers in path order, where "."
-// sorts before every letter. Here 2736 "png" paths under home sit in hidden
-// folders and 330 outside them, so 1000 would still have found none; 5000
-// lines are about 0.5 MB and take no longer (0.27 s, the index lookup). A
-// regex that skips hidden folders scans the whole database instead (0.55 s
-// on nine cores). `paths` leaves them out.
+// The home folder is a pattern of its own: plocate ANDs its patterns from the index, while `-l` stops
+// at the limit over the whole database, so with the query alone /usr, /opt and hidden folders used the
+// limit up. Hidden folders still count against it and come first (path order, "." before letters),
+// hence 5000 (about 0.5 MB, no slower); a regex skipping them would scan the whole database. `paths`
+// leaves them out.
 function command(home, query) {
     return ["plocate", "-i", "-l", String(LIMIT), "--", String(home) + "/", String(query)]
 }

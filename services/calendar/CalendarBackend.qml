@@ -2,25 +2,17 @@ import Quickshell
 import QtQuick
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
 import org.kde.kitemmodels
-// This import is where the shell log's "QSettings::value: Empty key passed"
-// comes from: akonadi_quick_plugin links KPim6AkonadiWidgets, which links
-// KF6XmlGui, and XmlGui's language-override routine
-// (KDEPrivate::initializeLanguages, klanguageoverridesrc) runs as the library
-// is loaded and asks QSettings for an empty key. A bare ShellRoot with only
-// this import prints it (probed 16./17.10., kxmlgui 6.31); nothing of ours
-// uses QSettings. Harmless, and not ours to silence.
+// This import is where the log's "QSettings::value: Empty key passed" comes from: akonadi_quick_plugin
+// links KXmlGui, whose language-override routine asks QSettings for an empty key on load. Harmless,
+// and not ours to silence.
 import org.kde.akonadi as Akonadi
 import qs.services
 import "CalendarLogic.js" as Logic
 
-// The KDE side of CalendarService: Plasma's calendar with its "pimevents"
-// plugin, the PIM calendar list and Akonadi's writable collections. A file of
-// its own, loaded by its path (CalendarService's `backend`) the first time an
-// events view wants it, so the four KDE modules are compiled only then: as
-// imports of the service they were compiled at every start, and a system
-// without one of them (Fedora's plasma-workspace, which nothing else there
-// pulls in) lost the whole shell over its calendar. Here a missing module
-// costs the calendar alone (CalendarService.backendBroken).
+// The KDE side of CalendarService: Plasma's calendar with its "pimevents" plugin, the PIM calendar
+// list and Akonadi's writable collections. Loaded by its path (CalendarService's `backend`) the first
+// time an events view wants it, so the four KDE modules are compiled only then, and a system missing one
+// of them (Fedora without plasma-workspace) loses only the calendar (CalendarService.backendBroken).
 Scope {
     id: scope
     property alias todayCalendar: todayCalendar
@@ -37,9 +29,8 @@ Scope {
         viewCalendar.daysModel.update()
     }
 
-    // Today's lists anew, once per day: from the day clock (with the
-    // time of its own tick) and from a jump of the wall clock (now),
-    // whichever notices the new day first.
+    // Today's lists anew, once per day: from the day clock and from a wall-clock jump (now), whichever
+    // notices the new day first.
     property string shownDay: Logic.dayKey(new Date())
     function newDay(at) {
         if (!Logic.dayChanged(shownDay, at)) return
@@ -124,13 +115,10 @@ Scope {
         onTriggered: CalendarService.revision++
     }
 
-    // The PIM calendar list. kdepim-addons renamed its module with 26.12
-    // (org.kde.plasma.PimCalendars -> org.kde.CalendarEventsPlugin), and an
-    // import of the name that is gone left the whole backend unloaded - the
-    // dashboard said "KDE calendars are unavailable" with Akonadi running. So
-    // it is not imported here: the file for the new name is made, else the
-    // one for the old name. Null when neither loads; the backend then lists
-    // no calendars to hide, and the events still come from Plasma's plugin.
+    // The PIM calendar list. kdepim-addons renamed its module in 26.12 (org.kde.plasma.PimCalendars ->
+    // org.kde.CalendarEventsPlugin), and importing a gone name would leave the whole backend unloaded, so
+    // it is not imported here: the file for the new name is made, else the one for the old name. Null when
+    // neither loads; the events still come from Plasma's plugin.
     readonly property var pimCalendars: {
         for (const file of ["PimCalendarsModel.qml", "PimCalendarsModelOld.qml"]) {
             const component = Qt.createComponent(Qt.resolvedUrl(file))

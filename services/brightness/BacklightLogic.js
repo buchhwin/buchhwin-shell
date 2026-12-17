@@ -1,10 +1,8 @@
 .pragma library
 
-// Which /sys/class/backlight entry the backlight is (BrightnessService).
-// `lines`: "TYPE NAME" per entry, as BrightnessService lists them. The
-// kernel's own order (sysfs-class-backlight: firmware before platform before
-// raw, for two interfaces to one panel), by name among equals; "" for none.
-// Unit tested (BacklightTest).
+// Which /sys/class/backlight entry the backlight is (BrightnessService). `lines`: "TYPE NAME" per
+// entry. The kernel's own order (firmware before platform before raw), by name among equals; "" for
+// none. Unit tested (BacklightTest).
 var BACKLIGHT_TYPES = ["firmware", "platform", "raw"]
 function backlightDevice(lines) {
     const rank = type => { const at = BACKLIGHT_TYPES.indexOf(type); return at < 0 ? BACKLIGHT_TYPES.length : at }

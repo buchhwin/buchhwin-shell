@@ -1,10 +1,7 @@
 .pragma library
 
-// The pieces of the pill bar's geometry the surfaces that still carry pills
-// use: the dock (shell/dock), its editor and the band the notch grows into
-// (shell/notch/NotchBar.qml). The bar itself, with its styles, positions and
-// spots, went in round 26. Pixel values come from theme tokens passed in by
-// the caller.
+// The pieces of pill geometry the surfaces that still carry pills use (shell/bar/Pill.qml, in the
+// dock and the band the notch grows into). Pixel values come from theme tokens passed in by the caller.
 
 // The screen edges a row of pills can hang from. Top and bottom make it
 // horizontal, left and right vertical.
@@ -47,22 +44,17 @@ function separators(visible) {
     return result
 }
 
-// Padding at the two ends of one bar segment (one item), along the bar. A
-// round cover at an end keeps the same gap to the highlight edge as to its
-// side; icon-only items use the smaller padding.
-//
-// `start` and `end` rather than `left` and `right`: on a vertical bar they are
-// above and below, and a name that is wrong half the time is worse than one
-// that is abstract.
+// Padding at the two ends of one bar segment (one item), along the bar. A round cover at an end keeps
+// the same gap to the highlight edge as to its side; icon-only items use the smaller padding. `start`
+// and `end` because on a vertical bar they are above and below.
 function segmentPadding(coverStart, coverEnd, iconOnly, pads) {
     const coverPad = Math.max(0, nonNegative(pads.cover) - nonNegative(pads.highlight))
     const plain = iconOnly ? nonNegative(pads.icon) : nonNegative(pads.text)
     return { start: coverStart ? coverPad : plain, end: coverEnd ? coverPad : plain }
 }
 
-// Screen-relative place along the bar that a popup centres on, for an item
-// segment. x on a horizontal bar, y on a vertical one - the caller knows which
-// it is handing over, because it is the one that read the geometry.
+// Screen-relative place along the bar that a popup centres on, for an item segment: x on a horizontal
+// bar, y on a vertical one (the caller knows which).
 function anchorAlong(segmentStart, segmentSize) {
     return Math.round(Number(segmentStart) + nonNegative(segmentSize) / 2)
 }

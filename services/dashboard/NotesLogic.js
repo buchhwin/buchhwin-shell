@@ -1,13 +1,9 @@
 .pragma library
 
-// The dashboard's notes card (shell/dashboard/NotesCard.qml): one plain text
-// file in the state directory, saved as it is typed. Pure functions, unit
-// tested in DashboardExtrasTest.qml.
-//
-// Scratch text - a number to call back, what to say in the next meeting -
-// without opening an editor. The file is the user's alone (0600, in the 0700
-// state directory) and ends in a newline like any text file; the card shows
-// it without that newline, so a note read and saved again is the same file.
+// The dashboard's notes card (shell/dashboard/NotesCard.qml): one plain text file in the state
+// directory, saved as it is typed. Pure functions, unit tested in DashboardExtrasTest.qml. The file is
+// the user's alone (0600) and ends in a newline; the card shows it without that newline, so a note read
+// and saved again is the same file.
 
 // A pause in the typing this long saves; closing the dashboard saves at once.
 var SAVE_DELAY_MS = 800

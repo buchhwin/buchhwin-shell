@@ -18,10 +18,8 @@ function logicalMonitor(monitor) {
     }
 }
 
-// What a monitor's row is called after its number: the model where the
-// monitor names one, since the connector (DP-8, DP-10) changes with the port
-// a dock hands out, and the connector where the model is a bare product code
-// (the laptop's own panel says "0x41B5") or missing.
+// What a monitor's row is called after its number: the model where it names one (the connector
+// changes with the dock's port), else the connector (a bare product code like "0x41B5" or none).
 function monitorTitle(screen) {
     const model = String(screen && screen.model || "").trim()
     return model.length && !/^(0x)?[0-9a-f]+$/i.test(model) ? model : String(screen && screen.name || "")
@@ -70,11 +68,8 @@ function build(clients, monitors, workspaces) {
         const entry = byId[id]
         entry.windows.sort((a, b) => b.focusOrder - a.focusOrder)
         delete entry.screen
-        // What the card is called. With blocks that is the monitor's own
-        // number, unless the workspace has a name somebody chose, or unless it
-        // is sitting on a monitor whose block it does not belong to - then the
-        // real number, because two cards called "1" in one overview is worse
-        // than a number that looks odd.
+        // What the card is called: with blocks the monitor's own number, unless the workspace has a name or
+        // sits on a monitor whose block it does not belong to - then the real number, so no two cards say "1".
         const home = order.indexOf(entry.monitor)
         const mine = home >= 0 && Workspaces.monitorIndexOf(id) === home
         entry.label = Workspaces.labelOf(id, entry.name, mine)
@@ -82,14 +77,9 @@ function build(clients, monitors, workspaces) {
     })
 }
 
-// The overview, gathered by monitor: one row per screen, in the order the
-// Displays page numbers them, with the screen the overview opened on first
-// because that is where you look. One flow of every workspace of every monitor
-// is unreadable the moment there is more than one screen - and with blocks it
-// can be twenty-seven cards.
-//
-// Each row carries its "New workspace" card (`newCard`): the next free number
-// of its own monitor's block.
+// The overview gathered by monitor: one row per screen, in the order the Displays page numbers them
+// (one flow of every workspace is unreadable with several screens). Each row carries its "New
+// workspace" card (`newCard`): the next free number of its own monitor's block.
 function groups(entries, monitors) {
     const screens = (monitors || []).map(logicalMonitor)
     const order = Workspaces.monitorOrder(screens)
@@ -99,9 +89,7 @@ function groups(entries, monitors) {
     for (let index = 0; index < order.length; ++index) {
         const screen = screens.find(item => item.name === order[index])
         const mine = list.filter(entry => entry.monitor === order[index])
-        // Each row's cards get their own screen's shape: a portrait monitor
-        // beside two landscape ones is exactly the case this is for, and one
-        // aspect for all three would draw the windows wrong.
+        // Each row's cards get their own screen's shape (a portrait monitor beside landscape ones).
         const aspect = screen ? screen.height / Math.max(1, screen.width) : 0.5625
         const focused = order[index] === focusedName
         // Where this monitor's block of numbers starts, so the row's "New
@@ -119,23 +107,13 @@ function groups(entries, monitors) {
             newCard: offered > 0 ? newCard(offered, order[index], aspect) : null
         })
     }
-    // A workspace on a monitor the list does not know keeps a row of its own
-    // rather than vanishing from the overview entirely. Last, because it is
-    // the one nobody is looking for.
+    // A workspace on a monitor the list does not know keeps a row of its own rather than vanishing, last.
     const orphans = list.filter(entry => order.indexOf(entry.monitor) < 0)
     if (orphans.length)
         result.push({ monitor: "", title: "", number: 0, focused: false, base: 0, aspect: 0.5625, workspaces: orphans,
                       newCard: newCard(nextFreeIn(orphans, 0), "", 0.5625) })
-    // **The rows stay in the monitors' own order**, left to right, and the
-    // focused one is marked rather than moved. It used to be pulled to the
-    // front, which made sense while there was a row per *workspace*; with a
-    // row per monitor it throws the one thing this layout is for away. The
-    // rows then stood in a different order every time depending on which
-    // screen the overview was opened from - left, middle, right becomes
-    // middle, left, right - which reads as the workspaces being jumbled
-    // again. A row already says "Monitor 2 - DP-2" and draws that in
-    // the accent colour when it is the focused one; that is enough to find it,
-    // and it costs nothing to look for.
+    // The rows stay in the monitors' own order and the focused one is marked (accent), not moved to the
+    // front: a changing order reads as jumbled workspaces.
     return result
 }
 
@@ -146,12 +124,10 @@ function newCard(id, monitor, aspect) {
              placeholder: true }
 }
 
-// `hyprctl -j --batch "clients; monitors; workspaces"`: one process for the
-// three answers instead of a shell and three hyprctl. Hyprland writes the
-// answers one after another with blank lines between them, and pretty JSON
-// has no blank line inside (a string cannot hold a raw newline). `names` are
-// the commands in their order; the answer is { name: value } or null when it
-// is not exactly that many JSON documents, so the caller can fall back.
+// `hyprctl -j --batch "clients; monitors; workspaces"`: one process for the three answers. Hyprland
+// writes them one after another with blank lines between (pretty JSON has none inside). `names` are the
+// commands in order; the answer is { name: value }, or null when it is not exactly that many JSON
+// documents, so the caller can fall back.
 function parseBatch(text, names) {
     const keys = Array.isArray(names) ? names : []
     const parts = String(text || "").split(/\n[ \t]*\n/).map(part => part.trim()).filter(part => part.length)
@@ -170,9 +146,8 @@ function matches(window, query) {
     return !q.length || window.title.toLowerCase().includes(q) || window.appClass.toLowerCase().includes(q)
 }
 
-// The next free number inside one monitor's block, for that row's "New
-// workspace" card. A global next-free would hand the third monitor the number
-// 2, which belongs to the first.
+// The next free number inside one monitor's block, for that row's "New workspace" card (a global
+// next-free would hand the third monitor the first one's numbers).
 function nextFreeIn(workspaces, base) {
     const start = Math.max(0, Math.round(Number(base)) || 0)
     const ids = (workspaces || []).map(workspace => workspace.id)

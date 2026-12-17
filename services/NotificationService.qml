@@ -11,43 +11,35 @@ import "lock/LockLogic.js" as LockLogic
 // off, 1h, manual (on). The mode survives reloads.
 Singleton {
     id: root
-    // Nested test sessions share the host's session bus: a nested shell that
-    // owns org.freedesktop.Notifications steals the name from the real shell
-    // whenever that one restarts. Nested shells only run the server with
-    // BUCHHWIN_NESTED_NOTIFICATIONS=1.
-    // The lock screen's process (lock.qml) never runs one: a second server
-    // waits in the bus queue there and takes the name - and the notifications
-    // with it, into a process that shows none - whenever the shell restarts
-    // while the screen is locked (LockLogic.lockProcess).
+    // Nested test sessions share the host's session bus: a nested server would steal
+    // org.freedesktop.Notifications whenever the real shell restarts, so nested shells run it
+    // only with BUCHHWIN_NESTED_NOTIFICATIONS=1. The lock process never runs one: it would
+    // take the name, and the notifications, while the screen is locked.
     readonly property bool serverWanted: !LockLogic.lockProcess(Quickshell)
         && (Quickshell.env("BUCHHWIN_NESTED") !== "1" || Quickshell.env("BUCHHWIN_NESTED_NOTIFICATIONS") === "1")
     readonly property var server: serverLoader.item
     readonly property int maxPopups: 3
-    // How many notifications the history keeps. Every one is tracked, image
-    // and all, until it is dismissed, and nothing else ever let one go: a
-    // session that was never cleared held every notification since login.
+    // How many notifications the history keeps: every one is tracked, image and all, until
+    // dismissed, and nothing else lets one go.
     readonly property int maxHistory: 100
-    // And how many of them may hold a picture of their own (image data the
-    // sender sent along, Logic.carriesPixels): a hundred 256 px ones were
-    // 27 MB that the heap kept after they had gone. Older ones beyond this
-    // expire like the ones beyond `maxHistory`.
+    // And how many of them may hold a picture of their own (Logic.carriesPixels); older ones
+    // beyond this expire like those beyond `maxHistory`.
     readonly property int maxImages: 20
     readonly property var history: server ? server.trackedNotifications.values : []
     property var popups: []
-    // The notifications that came while the centre was closed, by id
-    // (id -> true), and the count of them still in the history. Opening the
+    // The notifications that came while the centre was closed, by id (id -> true); opening the
     // centre clears the marks.
     property var unseen: ({})
     readonly property int unread: Logic.unreadCount(history, unseen)
-    // When each notification came, by id (ms since the epoch), for the
-    // centre's cards. One carried over a shell restart has none.
+    // When each notification came, by id (ms since the epoch), for the centre's cards. One
+    // carried over a shell restart has none.
     property var arrivals: ({})
     function arrivalOf(notification) {
         const stamp = notification ? arrivals[notification.id] : undefined
         return stamp > 0 ? stamp : 0
     }
-    // True while Clear all lets the history go, one dismissal after another:
-    // the centre empties its list once instead of reworking it for each.
+    // True while Clear all dismisses the history one by one: the centre empties its list once
+    // instead of reworking it for each.
     property bool clearing: false
     property string dndMode: "off"
     property real dndUntil: 0
@@ -56,30 +48,22 @@ Singleton {
     readonly property bool dndTimed: Logic.TIMED_DND.indexOf(dndMode) >= 0
 
     // ---- keeping quiet by itself ---------------------------------------------
-    //
-    // The popups are this process's: the session's, and a nested shell's own
-    // notices (IPC `notifications notice`). The lock screen's process shows
-    // none and asks nothing for them.
+    // The popups are this process's: the session's, and a nested shell's own notices. The
+    // lock process shows none.
     readonly property bool popupsHere: !LockLogic.lockProcess(Quickshell)
-    // Under the session lock nobody sees a popup, and each one that came
-    // used to be built, mapped and animated behind it - a chat left open
-    // overnight, a playlist's track notices. While locked a notification
-    // goes to the history and counts as unread, as before; only its popup is not queued (Logic.popsUnderLock: an urgent
-    // one is, and waits unseen for the unlock, as it would wait on screen).
-    // The popups up when the lock comes go with it, an urgent one excepted,
-    // so the unlock brings back no burst of stale ones; the stack and the
-    // notch show nothing until then. The shell's own notices likewise.
+    // Under the session lock nobody sees a popup: a notification goes to the history and
+    // counts as unread, but its popup is not queued (Logic.popsUnderLock: an urgent one is,
+    // and waits for the unlock). Popups up when the lock comes go with it, an urgent one
+    // excepted, so the unlock brings no burst of stale ones. The shell's notices likewise.
     readonly property bool sessionLocked: LockStateService.locked
     onSessionLockedChanged: {
         if (!sessionLocked) return
         const kept = Logic.underLock(popups, item => isCritical(item))
         if (!Logic.sameSequence(kept, popups)) popups = kept
     }
-    // With more than one screen, a fullscreen window on the focused one sends
-    // the popups to another screen that has none, instead of holding them
-    // back (a Citrix desktop on the big screen, the portrait screen free). ""
-    // is the focused screen, as always. Worked out only while the focused
-    // window is fullscreen, and never in the lock screen's process.
+    // With more than one screen, a fullscreen window on the focused one sends the popups to
+    // another screen that has none instead of holding them back. "" is the focused screen.
+    // Worked out only while the focused window is fullscreen, never in the lock process.
     readonly property string popupScreenName: popupsHere && HyprlandService.fullscreenActive && Quickshell.screens.length > 1 ? elsewhereScreen() : ""
     function elsewhereScreen() {
         const focused = PanelService.focusedScreen()
@@ -87,9 +71,8 @@ Singleton {
         return Quiet.popupScreen(name, Quickshell.screens.map(screen => ({
             name: screen.name, fullscreen: screen.name === name || HyprlandService.fullscreenOn(screen) })), true)
     }
-    // Why the popups keep quiet by themselves: "fullscreen" or ""
-    // (Quiet.reason). Citrix's fullscreen desktop (Wfica) holds nothing
-    // back: a remote desktop is a workplace.
+    // Why the popups keep quiet by themselves: "fullscreen" or "" (Quiet.reason). Citrix's
+    // fullscreen desktop (Wfica) holds nothing back: a remote desktop is a workplace.
     readonly property string quietReason: Quiet.reason({
         suppressFullscreen: SettingsService.value("notifications.suppressFullscreen") === true,
         fullscreenActive: HyprlandService.fullscreenActive,
@@ -100,8 +83,7 @@ Singleton {
     readonly property bool autoSuppressed: quietReason.length > 0
     readonly property bool suppressed: dndActive || autoSuppressed
 
-    // "Until 14:30" and the rest (Logic.dndLabel), the time as the clock
-    // shows it.
+    // "Until 14:30" and the rest (Logic.dndLabel), the time as the clock shows it.
     readonly property string dndLabel: Logic.dndLabel(dndMode, dndUntil, now, SettingsService.twelveHourClock)
 
     function setDnd(mode) {
@@ -130,12 +112,9 @@ Singleton {
         unseen = ({})
     }
 
-    // The oldest beyond `maxHistory` expire: they leave the history, and the
-    // sender hears that they closed (a `notify-send --wait` or `--action`
-    // still waiting on one returns). Expired, not dismissed - nobody closed
-    // them. So do the older ones beyond the newest `maxImages` that hold a
-    // picture of their own. A popup on screen is left alone; it goes with a
-    // later arrival.
+    // The oldest beyond `maxHistory` expire (not dismissed: nobody closed them), so a waiting
+    // sender hears they closed; so do the older ones beyond the newest `maxImages` with a
+    // picture. A popup on screen is left alone and goes with a later arrival.
     function trimHistory() {
         if (!server) return
         const values = server.trackedNotifications.values
@@ -158,8 +137,7 @@ Singleton {
         unseen = ({})
     }
 
-    // Counted as unread unless the centre is open, where it is seen as it
-    // comes.
+    // Counted as unread unless the centre is open, where it is seen as it comes.
     function markUnseen(notification) {
         if (!notification || PanelService.isOpen("notifications")) return
         if (unseen[notification.id] === true) return
@@ -168,9 +146,8 @@ Singleton {
         unseen = marks
     }
 
-    // A notification came (or came again, replaced): a popup when it may be
-    // one, else held back in the history. One still up that its sender
-    // changed shows the new words where it is.
+    // A notification came (or was replaced): a popup when it may be one, else held back in
+    // the history. One still up that its sender changed shows the new words where it is.
     function arrived(notification) {
         const critical = isCritical(notification)
         const show = Logic.shouldPopup({ suppressed: suppressed, dndMode: dndMode }, critical)
@@ -178,13 +155,9 @@ Singleton {
         if (next !== popups) popups = next
     }
 
-    // A sender replaced one of its notifications (replaces_id): Quickshell
-    // changes the object it has and announces nothing new, so it was not
-    // queued again once its popup had gone, nor counted. Now it came "now",
-    // is unread again, and pops up again as the newest when it may pop up at
-    // all (its card, still up, shows the new words by itself and stays where
-    // it is). Asked for the summary and for the body; the second asking
-    // finds it done.
+    // A sender replaced one of its notifications (replaces_id): Quickshell changes the object
+    // and announces nothing, so it is stamped "now", unread again and pops up again as the
+    // newest when it may. Asked for the summary and the body; the second asking finds it done.
     function replaced(notification) {
         if (!notification) return
         now = Date.now()
@@ -201,13 +174,10 @@ Singleton {
 
     // ---- the shell's own notices -----------------------------------------------
     //
-    // A popup of the shell's own beside the notifications: no server, no
-    // history, no unread mark; it goes when it is closed or runs out, like a
-    // popup does. `options`: summary, body, icon (a theme name), appName
-    // (what the card's head says; "Notifications" when left out), urgent,
-    // actionText with run (the button and the click), force (through every
-    // Do Not Disturb). IPC `notifications notice` is one. Returns the notice,
-    // or null when it may not pop up now.
+    // A popup of the shell's own beside the notifications: no server, no history, no unread
+    // mark. `options`: summary, body, icon (a theme name), appName ("Notifications" when left
+    // out), urgent, actionText with run, force (through every Do Not Disturb). IPC
+    // `notifications notice` is one. Returns the notice, or null when it may not pop up now.
     function postNotice(options) {
         const it = options || {}
         if (it.force !== true && !Logic.shouldPopup({ suppressed: suppressed, dndMode: dndMode }, it.urgent === true)) return null
@@ -229,9 +199,8 @@ Singleton {
         popups = Logic.withPopup(popups, notice, maxPopups)
         return notice
     }
-    // The notices in the queue. One that leaves it - closed, run out, pushed
-    // out by newer popups - has nowhere else to be: its card goes with the
-    // queue entry, and the object a moment later.
+    // The notices in the queue. One that leaves it (closed, run out, pushed out) goes with
+    // its queue entry, the object a moment later.
     property var notices: []
     onPopupsChanged: {
         if (!notices.length) return
@@ -244,8 +213,8 @@ Singleton {
         id: noticeComponent
         QtObject {
             id: notice
-            // What a card, the notch and the queue read of a notification;
-            // no `id` (QML's own word), which only the history's are asked.
+            // What a card, the notch and the queue read of a notification; no `id` (QML's
+            // own word), which only the history's are asked.
             readonly property bool internal: true
             property string appName: "Notifications"
             property string appIcon: ""
@@ -288,13 +257,12 @@ Singleton {
         }
     }
 
-    // Which boot wrote this. A shell restart must not clear a manual Do Not
-    // Disturb - reloading the shell is not answering the question - but a
-    // reboot should, and the two are otherwise indistinguishable from in here.
+    // Which boot wrote this: a shell restart must not clear a manual Do Not Disturb, but a
+    // reboot should.
     readonly property string bootId: bootFile.text().trim()
 
-    // A change that comes before the file has been read (Do Not Disturb over
-    // IPC at startup) is held and applied over what the file says.
+    // A change before the file has been read (Do Not Disturb over IPC at startup) is held and
+    // applied over what the file says.
     property bool stateLoaded: false
     property var earlyState: null
     function saveState() {
@@ -310,14 +278,9 @@ Singleton {
         try {
             const parsed = JSON.parse(stateFile.text() || "{}")
             const dnd = parsed.dnd || {}
-            // **A reboot turns a manual Do Not Disturb off.** "Until turned
-            // off" is a promise about this session, and starting the machine
-            // again is as clear an answer as reaching for the switch would be;
-            // it was reported as Do Not Disturb having switched itself back on
-            // after a restart. The hour is a promise about the clock instead,
-            // whether or not the machine slept in between, so it is left alone.
-            // One that names an owner is released (Logic.dndAtBoot) and
-            // written back off.
+            // A reboot turns a manual Do Not Disturb off: "until turned off" is a promise
+            // about this session. The hour is a promise about the clock and stays. One that
+            // names an owner is released (Logic.dndAtBoot) and written back off.
             const restored = Logic.dndAtBoot(dnd.mode, dnd.by, dnd.boot, bootId)
             dndMode = restored
             dndUntil = Number(dnd.until) || 0
@@ -332,19 +295,15 @@ Singleton {
             earlyState = null
             migratedNow = true
         }
-        // Not from inside the load that is finishing (pitfall 3).
+        // Not from inside the load that is finishing.
         if (migratedNow) Qt.callLater(saveState)
         now = Date.now()
         scheduleExpiry()
     }
 
-    // The clock read again: at the expiry, and with the shared minute while a
-    // timed mode is on (WallClock; round 23, instead of a minute timer of its
-    // own) and at once when the wall clock jumped, as IdleService's stay-awake
-    // hold does. The expiry alone runs on the monotonic clock, which stops in
-    // suspend, so a night slept through ended Do Not Disturb hours late
-    // (Logic.dndAfter). A minute after waking is the most it can be off now,
-    // and swayidle's resume makes it none.
+    // The clock read again: at the expiry, with the shared minute while a timed mode is on
+    // (WallClock), and at once when the wall clock jumped. The expiry alone runs on the
+    // monotonic clock, which stops in suspend (Logic.dndAfter).
     function checkDnd() {
         now = Date.now()
         const next = Logic.dndAfter(dndMode, dndUntil, now)
@@ -375,8 +334,8 @@ Singleton {
         }
     }
 
-    // The kernel's own boot marker, read once and blocking: it is 37 bytes and
-    // `loadState` needs it in the same turn it reads the stored state.
+    // The kernel's boot marker, read once and blocking: 37 bytes, needed in the same turn
+    // `loadState` reads the stored state.
     FileView {
         id: bootFile
         path: "/proc/sys/kernel/random/boot_id"
@@ -395,14 +354,11 @@ Singleton {
 
     Connections {
         target: root.server ? root.server.trackedNotifications : null
-        // Read the model, not the `history` binding: both listen to the same
-        // signal, and when this handler runs first the binding still holds the
-        // previous snapshot. Filtering against that dropped every fresh popup
-        // the moment it was added.
+        // Read the model, not the `history` binding: when this handler runs first the binding
+        // still holds the previous snapshot, which would drop every fresh popup.
         function onValuesChanged() {
             const next = Logic.livePopups(root.popups, root.server ? root.server.trackedNotifications.values : [])
-            // The list changes for every arrival too, and most arrivals take
-            // nothing out of the queue: the same queue is left alone.
+            // Most arrivals take nothing out of the queue: the same queue is left alone.
             if (!Logic.sameSequence(root.popups, next)) root.popups = next
         }
     }
@@ -418,21 +374,20 @@ Singleton {
             actionsSupported: true
             persistenceSupported: true
             // KDE Connect's text messages take an answer on the card itself
-            // (NotificationCard's reply field) instead of a dialog of its own.
+            // (NotificationCard's reply field).
             inlineReplySupported: true
             keepOnReload: true
 
             onNotification: notification => {
                 root.now = Date.now()
-                // Stamped before it is tracked: tracking puts it in the
-                // history, and the centre's card for it reads the stamp as
-                // it is made.
+                // Stamped before it is tracked: tracking puts it in the history, and the
+                // centre's card reads the stamp as it is made.
                 const stamps = Object.assign({}, root.arrivals)
                 stamps[notification.id] = root.now
                 root.arrivals = stamps
                 notification.tracked = true
-                // After this arrival has been queued as a popup or not, and
-                // not from inside the server's own signal.
+                // After this arrival has been queued or not, and not from inside the server's
+                // own signal.
                 Qt.callLater(root.trimHistory)
                 root.markUnseen(notification)
                 root.arrived(notification)
@@ -440,9 +395,8 @@ Singleton {
         }
     }
 
-    // One watcher per notification in the history, for a sender replacing it
-    // in place (`replaced`). Variants keeps the watchers of the ones that stay
-    // and makes one for each that comes.
+    // One watcher per notification in the history, for a sender replacing it in place
+    // (`replaced`).
     Variants {
         model: root.history
         Connections {

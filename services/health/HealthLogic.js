@@ -1,10 +1,9 @@
 .pragma library
 
-// Settings > About's Health: what scripts/session-check.sh --json and
-// scripts/doctor.sh --json found, and what the shell itself knows to be left
-// to do (a reader with no finger, a default app missing), as one list of things to look at - each with a command to copy
-// for the steps that need sudo, or a button for the ones that are the
-// user's own. Pure; unit tested in tests/qml/HealthTest.qml.
+// Settings > About's Health: what scripts/session-check.sh --json and scripts/doctor.sh --json found,
+// and what the shell itself knows is left to do (a reader with no finger, a default app missing), as one
+// list - each with a command to copy for the steps that need sudo, or a button for the user's own.
+// Pure; unit tested in tests/qml/HealthTest.qml.
 
 var LEVELS = ["error", "warn", "note"]
 var LEVEL_RANK = { "error": 0, "warn": 1, "note": 2 }
@@ -72,10 +71,8 @@ function parseLines(text, source) {
     return { items: items, ok: ok, result: result }
 }
 
-// What the shell knows: state = { reader: { available, fingers, pamMissing,
-// onCommand }, apps: DefaultAppsService.categories }. (A VPN without the
-// control center's VPN tile was one, with a button that added the tile,
-// until round 26: what the control center shows is fixed now.)
+// What the shell knows: state = { reader: { available, fingers, pamMissing, onCommand },
+// apps: DefaultAppsService.categories }.
 function shellItems(state) {
     const items = []
     const reader = state && state.reader

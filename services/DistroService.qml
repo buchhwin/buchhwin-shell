@@ -4,9 +4,8 @@ import Quickshell.Io
 import QtQuick
 import "distro/DistroLogic.js" as Logic
 
-// The distribution the session runs on, read once from /etc/os-release. Pages
-// ask this for the commands they show instead of naming dnf or pacman
-// themselves, so Fedora and Arch run the same QML.
+// The distribution the session runs on, read once from /etc/os-release. Pages ask this for the
+// commands they show instead of naming dnf or pacman, so Fedora and Arch run the same QML.
 Singleton {
     id: root
 

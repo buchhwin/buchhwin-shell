@@ -343,12 +343,10 @@ function checkCommand(script, refresh, cacheOnly) {
     return argv
 }
 
-// The page's terminal runs as a user service of this name
-// (launch-terminal.sh --unit), not as a child of the shell: a shell that
-// stops cleanly ends its children, and with them a package manager
-// mid-transaction. By name it can be watched, also by a shell started while
-// it runs. It closes by itself once the command has succeeded; a failed one
-// keeps its window with the exit status.
+// The page's terminal runs as a user service of this name (launch-terminal.sh --unit), not as a
+// child of the shell: a shell that stops ends its children, and with them a package manager
+// mid-transaction. By name it can be watched, also by a shell started while it runs. It closes by itself
+// once the command succeeded; a failed one keeps its window with the exit status.
 var UPGRADE_UNIT = "buchhwin-upgrade"
 
 // The whole system, then every Flatpak. On Arch an AUR helper upgrades the

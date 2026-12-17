@@ -1,10 +1,8 @@
 .pragma library
 
-// Recently used files in the launcher's plain search, from the list every
-// GTK and KDE application keeps (~/.local/share/recently-used.xbel): no
-// index and nothing running, unlike the "/" file search, which needs
-// plocate's. The launcher reads the file when a query first asks for it in
-// an open and forgets it when it closes. Unit tested
+// Recently used files in the launcher's plain search, from the list every GTK and KDE application
+// keeps (~/.local/share/recently-used.xbel): no index, nothing running. The launcher reads the file when
+// a query first asks for it in an open and forgets it on close. Unit tested
 // (tests/qml/LauncherSourcesTest.qml).
 
 // How many entries of the file are kept (the newest), and how many rows a

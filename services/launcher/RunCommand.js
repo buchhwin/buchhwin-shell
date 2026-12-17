@@ -1,16 +1,11 @@
 .pragma library
 .import "LaunchLogic.js" as Launch
 
-// "$ command" in the launcher: Enter runs it, Ctrl+Enter runs it in the
-// session's terminal and keeps the window open for its output. Unit tested
-// (tests/qml/LauncherSourcesTest.qml).
-//
-// Through scripts/launch-app.sh like every start from the launcher (a unit
-// of its own, the session's environment rather than the shell's - pitfall
-// 85), named after the program. A browser of Chromium's family goes through
-// its session launcher even here (LaunchLogic.browserLauncher): "$ brave"
-// past launch-brave.sh would start it without the wallet's password store,
-// and that logs out of everything (pitfall 32).
+// "$ command" in the launcher: Enter runs it, Ctrl+Enter runs it in the session's terminal and keeps
+// the window open for its output. Unit tested (tests/qml/LauncherSourcesTest.qml).
+// Through scripts/launch-app.sh like every start from the launcher, named after the program. A browser
+// of Chromium's family goes through its session launcher even here (LaunchLogic.browserLauncher), or it
+// would start without the wallet's password store and lose every login.
 
 var PREFIX = "$"
 

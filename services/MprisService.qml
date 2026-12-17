@@ -18,43 +18,25 @@ Singleton {
     readonly property string title: active ? (active.trackTitle || active.identity || "") : ""
     readonly property string artist: active ? (active.trackArtist || "") : ""
     readonly property string album: active ? (active.trackAlbum || "") : ""
-    // Cover art, checked before it is handed out.
-    //
-    // A player's art is often a temporary file it deletes when the track
-    // changes - Chrome writes /tmp/.com.google.Chrome.XXXXXX and removes it on
-    // the next one. A dead path given to an `Image` warns every time a surface
-    // tries it, and there are seven consumers of this property across the bar,
-    // the notch, two popups, the media card, a widget and the lock screen. On
-    // a three-monitor dock that was 108 "Cannot open" warnings in one session
-    // log, and it broke the smoke test, which reads the log.
-    //
-    // So the path is checked once per change, here, rather than by each
-    // consumer. A data: url is handed straight through; an http(s) one is
-    // fetched (below); only a path can be checked, and only a path goes stale.
-    // Any other scheme is no cover (MediaLogic.artKind): handed on, Qt itself
-    // would fetch it in every consumer, the lock screen included.
+    // Cover art, checked once per change here rather than by each consumer: a player's art
+    // is often a temporary file it deletes on the next track, and a dead path in an `Image`
+    // warns each time (which fails the smoke test). A data: url is handed through, http(s) is
+    // fetched (below), a path is checked; any other scheme is no cover (MediaLogic.artKind).
     readonly property string rawArtUrl: active ? (active.trackArtUrl || "") : ""
     property string artUrl: ""
 
-    // Remote art is fetched by curl into the cache and consumers load the file.
-    // Qt's own HTTP/2 client fails against Spotify's image CDN (the shell log:
-    // "qt.network.http2.connection: HEADERS on invalid stream", then every
-    // Image bound to the url shows nothing and the record has no label);
-    // curl is told --http1.1 and never sees the problem. One fetch per track
-    // change, here, not one per Image. Covers older than 30 days are swept
-    // from the directory with the first fetch of a session, and the cache is
-    // kept to its newest 200 covers and 100 MB. A cover is a picture, not a
-    // download: curl takes http(s) only, three redirects at most, stops past
-    // 20 MB (or at 15 s), and a fetch that fails leaves no part file behind
-    // for the sweep. The directory and its files are the user's alone
+    // Remote art is fetched by curl into the cache and consumers load the file: Qt's HTTP/2
+    // client fails against Spotify's image CDN; curl is told --http1.1. One fetch per track
+    // change. The first fetch of a session sweeps covers older than 30 days, and the cache is
+    // kept to 200 covers and 100 MB. curl takes http(s) only, three redirects at most, stops
+    // past 20 MB or 15 s, and leaves no part file; the files are the user's alone
     // (MediaLogic.coverCommand).
     readonly property string coverDir: Paths.cacheDir + "/covers"
     property bool coversSwept: false
 
     function checkArt() {
-        // The value is read here and not through a property bound to the same
-        // thing: a change handler is not promised that a derived binding has
-        // caught up, which this project has already paid for once.
+        // Read here, not through a property bound to the same thing: a change handler is not
+        // promised that a derived binding has caught up.
         const url = rawArtUrl
         const kind = Logic.artKind(url)
         const path = Logic.artPath(url)
@@ -63,10 +45,8 @@ Singleton {
             return
         }
         artUrl = ""
-        // A check still running belongs to an older track: it is stopped and
-        // this one starts once it has exited. Stopped and started in the same
-        // turn, the new run could be lost, and the stopped curl's failure was
-        // judged as the new track's - no cover after a skip.
+        // A check still running belongs to an older track: it is stopped, and this one starts
+        // once it has exited (stopping and starting in one turn could lose the new run).
         if (artCheck.running) {
             artCheck.stale = true
             artCheck.running = false
@@ -90,8 +70,8 @@ Singleton {
 
     Process {
         id: artCheck
-        // Which url this answer belongs to, taken when the run starts; a slow
-        // answer must not overwrite the art of a track that has already started.
+        // Which url this answer belongs to, so a slow answer does not overwrite a newer
+        // track's art.
         property string pending: ""
         // The cached file a remote url was fetched to; empty for a local path.
         property string file: ""
@@ -104,9 +84,8 @@ Singleton {
             }
             if (root.rawArtUrl !== artCheck.pending) return
             if (artCheck.file.length) {
-                // Fetched: the file. Not fetched (offline, odd CDN): no
-                // cover. Handing the url on put Qt's HTTP/2 client back in
-                // the path this fetch exists to keep it out of (pitfall 28).
+                // Fetched: the file. Not fetched (offline, odd CDN): no cover - the url
+                // handed on would put Qt's HTTP/2 client back in the path.
                 root.artUrl = code === 0 ? "file://" + artCheck.file : ""
                 return
             }
@@ -116,13 +95,10 @@ Singleton {
     readonly property bool playing: active !== null && active.isPlaying
     readonly property bool canShuffle: active !== null && active.canControl && active.shuffleSupported
     readonly property bool canLoop: active !== null && active.canControl && active.loopSupported
-    // The PipeWire stream playing this player's audio (for its volume), else
-    // null; players without a matching stream may offer MPRIS volume instead.
-    // It is matched by the streams' properties, which a node only has while
-    // AudioService binds it, and only the media popup and the control center
-    // read it - both trackers. So it is looked for, and the streams are asked
-    // for, only while one of them is open; before, every stream's properties
-    // were read again on every change of any of them.
+    // The PipeWire stream playing this player's audio (for its volume), else null; players
+    // without one may offer MPRIS volume instead. Matched by the streams' properties, which a
+    // node has only while AudioService binds it, so it is looked for only while a tracker
+    // (the media popup, the control center) is open.
     readonly property bool streamWanted: trackers > 0
     onStreamWantedChanged: {
         if (streamWanted) AudioService.trackNodes()
@@ -153,10 +129,8 @@ Singleton {
         else if (active && active.canControl && active.volumeSupported) active.volume = Math.max(0, Math.min(1, value))
     }
     function toggleMute() { if (stream) AudioService.toggleMute(stream) }
-    // A player's length when it is a real one, else 0 (MediaLogic.realLength):
-    // a live stream reports none, zero or INT64_MAX µs, and every consumer
-    // asks here rather than trusting `length > 0` on its own - which let the
-    // last of those through as a remaining time of 153 million minutes.
+    // A player's length when it is a real one, else 0 (MediaLogic.realLength): a live stream
+    // reports none, zero or INT64_MAX µs, so every consumer asks here.
     function lengthOf(player) {
         return player ? Logic.realLength(player.lengthSupported, player.length) : 0
     }
@@ -174,8 +148,7 @@ Singleton {
         return Logic.formatTime(seconds, reference)
     }
 
-    // Not under the session lock: a panel left open there moved its
-    // progress bar every second for nobody (LockStateService).
+    // Not under the session lock, where nobody sees a progress bar.
     Timer {
         interval: 1000
         repeat: true

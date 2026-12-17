@@ -1,18 +1,14 @@
 .pragma library
 .import "../display/DisplayLogic.js" as Display
 
-// Window actions the compositor has the pieces for and the shell puts
-// together: a window floated at a size of its own, and a Citrix session
-// spread over the desk's screens. Pure, unit tested in
-// WindowToolsTest.qml; HyprlandService reads `hyprctl -j clients` and sends
-// what these return through HyprCompat.
+// Window actions the compositor has the pieces for: a window floated at a size of its own, and a
+// Citrix session spread over the desk's screens. Pure, unit tested in WindowToolsTest.qml;
+// HyprlandService reads `hyprctl -j clients` and sends what these return through HyprCompat.
 
-// Super+C: a tiled window floats at a size of its own, centred on its screen;
-// a floating one goes back into the layout as it is. Hyprland's own
-// togglefloating kept the tile's size - beside no other window, the whole
-// screen, so the window floated without looking any different. `screens` in
-// logical pixels ({ x, y, width, height }, HyprlandService.screensNow), the
-// window's screen by its centre. Steps as spanPlan's: float, size, move.
+// Super+C: a tiled window floats at a size of its own, centred on its screen (togglefloating alone
+// keeps the tile's size); a floating one goes back into the layout. `screens` in logical pixels
+// ({ x, y, width, height }, HyprlandService.screensNow), the window's screen by its centre. Steps as
+// spanPlan's: float, size, move.
 var FLOAT_SHARE = { width: 0.6, height: 0.65 }
 
 function floatPlan(client, screens) {
@@ -49,15 +45,10 @@ function clientAt(clients, address) {
 }
 
 // ---- A Citrix session over the desk's screens ------------------------------
-//
-// Hyprland fullscreens a window on one monitor and has no way to name more
-// (no _NET_WM_FULLSCREEN_MONITORS), so the session that spanned both 4K
-// screens under Plasma sits on one of them here. What does work: a floating
-// window the size of the screens together - the session then fills it, as it
-// fills any window it is in. The screens must make one rectangle: two or more
-// external ones side by side, as high as each other and at the same height
-// on the desk. A laptop's own panel never counts, and a portrait screen
-// beside them is not part of the row.
+// Hyprland fullscreens a window on one monitor only (no _NET_WM_FULLSCREEN_MONITORS), so the session
+// gets a floating window the size of the screens together, which it fills. The screens must make one
+// rectangle: two or more external ones side by side, same height and level. A laptop panel never
+// counts, nor a portrait screen beside them.
 
 // [{ name, x, y, width, height }] of the screens that are on (logical, the
 // space of Quickshell's screens and `hyprctl monitors`) -> { x, y, width,
@@ -105,12 +96,10 @@ function citrixWindow(clients) {
     return sessions.slice().sort((a, b) => order(a) - order(b))[0]
 }
 
-// What spreading `client` over `target` takes, or why it cannot be done:
-// { steps: [{ kind: "float" | "size" | "place", ... }], reason }. Nothing at
-// all without a window, without the screens, or with the session in full
-// screen - Hyprland's full screen is one monitor's, and the session must be
-// taken out of it with its own toolbar first ("Window"), or the size would be
-// undone at once.
+// What spreading `client` over `target` takes, or why it cannot be done: { steps: [{ kind: "float"
+// | "size" | "place", ... }], reason }. Nothing without a window, without the screens, or with the
+// session in full screen (one monitor's: it must leave it with its own toolbar first, or the size
+// would be undone at once).
 function spanPlan(client, target) {
     if (!client) return { steps: [], reason: "No Citrix session window" }
     if (!target) return { steps: [], reason: "Needs two screens side by side" }
@@ -122,9 +111,8 @@ function spanPlan(client, target) {
     return { steps: steps, reason: "" }
 }
 
-// The words for a span that worked: "Citrix on 2 screens". The count, not
-// the connectors' names: "Citrix over DP-8 and DP-10" said what Settings >
-// Displays calls the screens otherwise, and ran out of the OSD's width.
+// The words for a span that worked: "Citrix on 2 screens" - the count, not connector names, which
+// mean nothing elsewhere and overflow the OSD.
 function spanText(target) {
     const names = target && Array.isArray(target.names) ? target.names : []
     if (!names.length) return ""

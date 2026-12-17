@@ -1,8 +1,6 @@
 .pragma library
 
-// Dates for a week, and the synthetic events `calendar preview` shows. The
-// week and day views these once laid out are gone (4f28290); only what the
-// preview data needs is left.
+// Dates for a week, and the synthetic events `calendar preview` shows.
 
 function addDays(date, days) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)

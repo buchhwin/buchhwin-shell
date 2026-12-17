@@ -1,8 +1,7 @@
 .pragma library
 
-// A countdown in the notch (Tide-island's timer, built here): what a typed
-// duration means and how the time left reads, the runs TimerService keeps and
-// what an end does. Unit tested in TimerTest.qml and TimerRunsTest.qml.
+// A countdown in the notch: what a typed duration means, how the time left reads, the runs
+// TimerService keeps and what an end does. Unit tested in TimerTest.qml and TimerRunsTest.qml.
 
 // The longest timer there is: a day. Anything longer is a reminder, which is
 // the calendar's job.
@@ -27,10 +26,8 @@ function parseDuration(text) {
     return seconds > 0 && seconds <= MAX_SECONDS ? seconds : 0
 }
 
-// The open notch's timer page takes a time of its own in the ring (16.12.,
-// the user): minutes ("7") or minutes and seconds ("7:30"), digits and one
-// colon only - FIELD_PATTERN is the field's validator, so nothing else can
-// be typed, and every step on the way there ("", "7:") passes it. A colon
+// The open notch's timer page takes minutes ("7") or minutes and seconds ("7:30"), digits and one
+// colon only (FIELD_PATTERN is the field's validator, and every step on the way passes it). A colon
 // with nothing after it is the minutes alone. Seconds, or 0 for no timer.
 var FIELD_PATTERN = /^\d{0,4}(:\d{0,2})?$/
 function fieldSeconds(text) {
@@ -64,9 +61,8 @@ function label(seconds) {
 }
 
 // ---- the countdown that runs ---------------------------------------------------
-// One timer (the launcher's "Timer: 5 minutes", `buchhwin timer start`). A run
-// is { kind, endsAt (ms since the epoch), total (seconds) }, kept in a list
-// as timer.json stores it; a new one replaces the one there was.
+// One timer (the launcher's "Timer: 5 minutes", `buchhwin timer start`). A run is { kind, endsAt (ms
+// since the epoch), total (seconds) }, kept in a list as timer.json stores it; a new one replaces it.
 var KINDS = ["timer"]
 
 function kindOf(kind) {
@@ -112,14 +108,9 @@ function due(runs, now) {
 }
 
 // ---- across a shell restart ----------------------------------------------------
-// The runs are kept in the state directory (timer.json), so a deploy, a crash
-// restart or Super+Ctrl+R no longer drops a running timer. Kept with the boot
-// they were started in: a reboot ends them, as it ends a manual Do Not
-// Disturb.
-//
-// One that ran out while the shell was away rings at the next start, unless
-// that start is more than STALE_MS after its end: a timer from before an
-// evening in Plasma is no news.
+// The runs are kept in timer.json in the state directory, so a restart keeps a running timer, with
+// the boot they were started in: a reboot ends them, as it ends a manual Do Not Disturb. One that ran
+// out while the shell was away rings at the next start, unless that is more than STALE_MS after its end.
 var STALE_MS = 15 * 60 * 1000
 
 function stateText(runs, boot) {
@@ -152,22 +143,16 @@ function restored(text, boot, now) {
 var APP_NAME = "Timer"
 var ALARM_SOUND = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
 
-// What the end says. "Your timer of 25 minutes": "The 25 minutes timer"
-// took the unit's plural for an adjective.
+// What the end says: "Your timer of 25 minutes" (not "The 25 minutes timer").
 function endTexts(kind, total) {
     return { summary: "Timer done", body: "Your timer of " + label(total) + " has run out" }
 }
 
-// What the end of a run does. The notification goes to the history as it
-// always did (`send`, in a session shell). A timer the user started must be
-// seen and heard in Do Not Disturb too: a manual Do Not Disturb held even an
-// urgent one back, and the notch's chip had gone with the end, so the timer turned up in the
-// history later. When the notification will not pop up (`popsUp`, what
-// NotificationService decides for an urgent one from APP_NAME), the shell's
-// own notice says it instead, through any Do Not Disturb (`notice`; a nested
-// shell sends nothing, and the notice stands in). The alarm (`sound`) plays
-// in either case, only in a session shell - a nested one would play on the
-// host's speakers.
+// What the end of a run does. The notification goes to the history (`send`, in a session shell). A
+// timer must be seen and heard in Do Not Disturb too: when the notification will not pop up (`popsUp`,
+// NotificationService's decision for an urgent one from APP_NAME), the shell's own notice says it
+// instead (`notice`; a nested shell sends nothing, and the notice stands in). The alarm (`sound`) plays
+// only in a session shell - a nested one would use the host's speakers.
 // `state`: real, popsUp, canNotice.
 function endActions(state) {
     const it = state || {}
@@ -179,12 +164,9 @@ function endActions(state) {
     }
 }
 
-// When an end is announced: "none" in the lock screen's process, which keeps
-// and announces nothing (`sessionSide`); "wait" while NotificationService has
-// not read its state back (`stateLoaded`); "now" otherwise. A run that ran
-// out while the shell was away rings as the shell starts, and judged against
-// the Do Not Disturb of before the read, the user's own did not count: no
-// notice came, and the notification was held back.
+// When an end is announced: "none" in the lock screen's process (`sessionSide`); "wait" until
+// NotificationService has read its state back (`stateLoaded`), so a run that ended while the shell was
+// away is judged against the restored Do Not Disturb; "now" otherwise.
 function announceStep(sessionSide, stateLoaded) {
     if (sessionSide !== true) return "none"
     return stateLoaded === true ? "now" : "wait"
@@ -197,9 +179,8 @@ function notifyCommand(texts) {
             "--", String(it.summary || ""), String(it.body || "")]
 }
 
-// The command that plays the alarm, bounded so a stuck output never leaves it
-// waiting (the sound is six seconds). Played as a notification's sound, which
-// a policy that lowers music for notifications treats as one.
+// The command that plays the alarm, bounded so a stuck output never leaves it waiting (the sound is
+// six seconds), played as a notification's sound.
 function soundCommand(file) {
     return ["timeout", "15", "pw-play", "--media-role", "Notification", String(file || ALARM_SOUND)]
 }
@@ -211,11 +192,10 @@ function describe(runs, now) {
     }))
 }
 
-// ---- the stopwatch (round 26, the open notch's timer page) ---------------------
-// Kept in memory only, and nothing ticks for it: { startedAt, elapsed } is
-// when it was last started (ms since the epoch, 0 while it stands) and the
-// time it ran before that. What it reads is worked out from the clock by
-// whoever shows it, as often as that wants.
+// ---- the stopwatch (the open notch's timer page) ---------------------
+// Kept in memory only, and nothing ticks for it: { startedAt, elapsed } is when it was last started (ms
+// since the epoch, 0 while it stands) and the time it ran before. Whoever shows it works out the
+// reading from the clock.
 function stopwatchRest() {
     return { startedAt: 0, elapsed: 0 }
 }

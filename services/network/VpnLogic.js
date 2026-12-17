@@ -1,11 +1,7 @@
 .pragma library
 
-// VPN switches (NetworkService.setVpn): what a row shows while nmcli brings a
-// tunnel up or down, and what its answer means. A switch used to be fired
-// off and forgotten: the row said "Off" until NetworkManager's next event,
-// 1.5 s later at the earliest, so it was clicked again; and a tunnel that
-// could not come up (missing secrets, an endpoint out of reach) said nothing
-// at all.
+// VPN switches (NetworkService.setVpn): what a row shows while nmcli brings a tunnel up or down (so it
+// is not clicked again), and what its answer means (a tunnel that cannot come up says why).
 
 // `pending`: { uuid: { up, seq } } - the switches under way, each the latest
 // one asked for that tunnel.
@@ -49,11 +45,9 @@ function pendingText(pending) {
     return entries.some(entry => entry.up) ? "Connecting …" : "Disconnecting …"
 }
 
-// The connection list once a switch has answered that it is done: that
-// tunnel where it was sent, before nmcli's list says so as well. The row
-// would fall back to the list read before the switch for the moment the
-// refresh takes, and the switch twitch back and forth. → the same list when
-// nothing changes.
+// The connection list once a switch has answered that it is done: that tunnel where it was sent,
+// before nmcli's list says so too, so the switch does not twitch back. → the same list when nothing
+// changes.
 function settled(connections, uuid, up) {
     const list = Array.isArray(connections) ? connections : []
     let changed = false

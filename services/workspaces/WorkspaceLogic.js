@@ -4,35 +4,26 @@
 // Workspace indicator (widget and pill): which workspace numbers to show and
 // their state. Pure functions, unit tested in WorkspaceTest.qml.
 
-// Whether this workspace shows its name: the pips are short bars, the active
-// one a glowing capsule, and only a workspace the user has *named* keeps its
-// name - a name is not a number, somebody chose it.
+// Whether this workspace shows its name: pips are short bars, and only a workspace somebody named
+// keeps its name.
 function showsLabel(entry) {
     const item = entry || {}
     return String(item.name || "") !== String(item.id)
 }
 
-// A workspace on its way out. Hyprland destroys an empty workspace in the
-// same call that leaves it, but the shell hears the two halves apart: the new
-// one comes and is shown (`createworkspace`, `workspace`) ~2 ms before the
-// old one goes (`destroyworkspace`) - a nested trace of 1 → 2 → 3 had the row
-// at "1 2 3" for those 2 ms, and a frame that fell in them drew a third pip
-// and moved the notch for nothing. One with no window at all
-// (`toplevels`, every window - a helper the row does not count still keeps a
-// workspace alive), not the one its screen shows, and not held open
-// (`kept`: a persistent rule) is already gone. Unknown counts
-// and an unknown active one leave everything as it was.
+// A workspace on its way out. Hyprland destroys an empty workspace in the call that leaves it, but
+// the shell hears `destroyworkspace` ~2 ms after the new one shows, and a frame in between would draw
+// an extra pip. One without any window (`toplevels`), not shown on its screen and not held open
+// (`kept`: a persistent rule) is already gone. Unknown counts leave everything as it was.
 function leaving(item, activeId) {
     const active = Number(activeId)
     return !!item && active > 0 && item.id !== active && item.kept !== true
         && item.toplevels !== undefined && item.toplevels !== null && Number(item.toplevels) === 0
 }
 
-// A workspace from another monitor's block that is empty and not shown: after
-// an undock every persistent workspace of the gone screens lands on the
-// laptop, and the row grew by each of them (11, 12, 13, 21, 22 ...). They go
-// back with their monitor. One with a window, the one shown and a named one
-// stay.
+// A workspace from another monitor's block that is empty and not shown (after an undock every
+// persistent workspace of the gone screens lands on the laptop); it goes back with its monitor. One
+// with a window, the one shown and a named one stay.
 function idleStray(item, base, activeId) {
     if (!item) return false
     const named = String(item.name || "") !== String(item.id)
@@ -40,18 +31,11 @@ function idleStray(item, base, activeId) {
     return !named && !mine && item.id !== Number(activeId) && !(Number(item.windows) > 0)
 }
 
-// The existing workspaces of this screen (Hyprland keeps a workspace while it
-// has windows or is shown). `offset` is where this monitor's block of ten
-// starts (0 for the first monitor - see `offsetFor`). `activeId` is the
-// workspace *this monitor* is showing, not the globally focused one: with
-// three bars, comparing against the global focus left two of them with no
-// active pip at all. `focusedId` still marks the one that has the keyboard.
-//
-// workspaces: [{ id, name, windows, screen, toplevels?, kept? }]; ids <= 0
-// (special) are ignored, and so is one `leaving` or an `idleStray`. Returns
-// [{ id, label, name, active, focused, occupied }] sorted by id; never empty.
-// `label` is what to draw: a named workspace keeps its name, everything else
-// shows the number *of its own monitor*.
+// The existing workspaces of this screen. `offset` is where this monitor's block of ten starts
+// (`offsetFor`); `activeId` is the workspace *this monitor* shows, `focusedId` the one with the keyboard.
+// workspaces: [{ id, name, windows, screen, toplevels?, kept? }]; special ids (<= 0), `leaving` and
+// `idleStray` ones are ignored. Returns [{ id, label, name, active, focused, occupied }] sorted by id,
+// never empty. `label`: a name, else the number *of its own monitor*.
 function entries(workspaces, screen, activeId, offset, focusedId) {
     const base = Math.max(0, Math.round(Number(offset)) || 0)
     const existing = (Array.isArray(workspaces) ? workspaces : [])
@@ -73,12 +57,8 @@ function entries(workspaces, screen, activeId, offset, focusedId) {
             const item = byId[id]
             const name = item && item.name ? String(item.name) : String(id)
             const named = name !== String(id)
-            // A workspace whose id belongs to *another* monitor's block shows
-            // its real number. Unplug a screen and Hyprland moves its
-            // workspaces onto a survivor; if 11 were drawn as "1" there would
-            // be two pips claiming the same place, and clicking either would
-            // be a coin toss. Showing 11 says plainly "this one is not yours",
-            // which is the truth and needs nothing done to the user's windows.
+            // A workspace from *another* monitor's block (moved here after an unplug) shows its real number,
+            // so two pips never claim the same place.
             const mine = id > base && id <= base + perMonitorBlock
             return {
                 id: id,
@@ -93,38 +73,15 @@ function entries(workspaces, screen, activeId, offset, focusedId) {
 }
 
 // ---- Workspaces per monitor -------------------------------------------------
-//
-// Hyprland has one global set of workspaces and gives each of them a monitor.
-// That makes `Super+3` mean "go to whichever screen is holding 3", which is
-// the wrong question: with three monitors a workspace *is* a monitor.
-//
-// Per-monitor sets, always, without a plugin: give each monitor a block of ten ids and
-// let the keys act on the monitor under the focus. Monitor 1 keeps 1-10, so a
-// single-screen session is unchanged down to the numbers in `hyprctl`; monitor
-// 2 gets 11-20, monitor 3 gets 21-30. The bar keeps showing 1-9, because the
-// number a user cares about is which of *their* workspaces it is.
-//
-// Nothing here is a plugin's job: hyprsplit and split-monitor-workspaces do
-// the same arithmetic, and one would have to be built against this exact
-// Hyprland commit.
+// Hyprland has one global set of workspaces; here each monitor gets a block of ten ids and the keys act
+// on the focused monitor. Monitor 1 keeps 1-10 (a single screen is unchanged), monitor 2 gets 11-20,
+// monitor 3 21-30; the pips show 1-9 for each. No plugin: it would have to be built per Hyprland commit.
 var perMonitorBlock = 10
 
-// The order monitors are numbered in: left to right, then top to bottom, then
-// by name so two monitors at the same place still get a stable answer - with
-// a laptop panel after every other screen while one is on.
-//
-// By *position*, because that is the order the Displays page numbers its
-// rectangles in (`DisplayLogic.parseMonitors` sorts the same way). Monitor 1
-// has to be the same monitor everywhere or the numbers are worse than none.
-//
-// Except for the panel at a desk. It comes and goes with the lid, and
-// Hyprland's automatic layout puts it first (x 0), so numbered by its place it
-// took the first block whenever the lid was open: opening the lid moved every
-// block of workspaces, windows and all, one screen on, and closing it moved
-// them back. Last, the desk's screens keep their blocks with the lid open or
-// shut; a laptop on its own is unchanged. The Displays page still numbers by
-// place, so with the lid open at a desk the panel's number there is not its
-// block's.
+// The order monitors are numbered in: by position (left to right, top to bottom, then by name), as
+// the Displays page numbers them - except a laptop panel at a desk, which comes after every other
+// screen while one is on: it comes and goes with the lid, and first in order it would move every
+// block of workspaces one screen on.
 function monitorOrder(monitors) {
     const list = (Array.isArray(monitors) ? monitors : [])
         .filter(item => item && typeof item.name === "string" && item.name.length)
@@ -169,14 +126,9 @@ function offsetFor(monitors, name) {
     return monitorIndex(monitors, name) * perMonitorBlock
 }
 
-// What a workspace is called, on its pip and wherever else the shell names
-// one - the overview's cards, a window's row in the dock's menu, the
-// launcher, Alt+Tab: a name somebody
-// chose; else, in its own monitor's block (`mine`), the number of its pip
-// there - the one Super+N goes to -; else its real id. The pips and the
-// overview called the second screen's first workspace "1" while the dock's
-// menu and the launcher called it "11",
-// Hyprland's id, which nothing else on the screen shows.
+// What a workspace is called on its pip and wherever the shell names one (overview, dock menu,
+// launcher, Alt+Tab): a name somebody chose; else, in its own monitor's block (`mine`), its pip's number
+// (the one Super+N goes to); else its real id.
 function labelOf(id, name, mine) {
     const value = Math.round(Number(id))
     const text = name === undefined || name === null ? "" : String(name)
@@ -185,9 +137,8 @@ function labelOf(id, name, mine) {
     return String(mine === true ? localId(value) : value)
 }
 
-// The same from where the workspace is: `monitor` the name of the monitor it
-// is on, "" for one that does not exist now, which the blocks' rules create on its own block's monitor; `order` the
-// monitors in their blocks' order (`monitorOrder`), empty without blocks.
+// The same from where the workspace is: `monitor` the monitor it is on ("" for one that does not
+// exist now); `order` the monitors in their blocks' order (`monitorOrder`), empty without blocks.
 function label(id, name, monitor, order) {
     const value = Math.round(Number(id))
     const blocks = Array.isArray(order) ? order.map(String) : []
@@ -203,13 +154,9 @@ function title(id, name, monitor, order) {
     return text.length ? "Workspace " + text : ""
 }
 
-// The workspaces that sit on a monitor other than the one their block names,
-// as `[{ id, monitor }]` moves - the rule only binds a workspace *when it is
-// created*, and Hyprland creates one per monitor before the shell has said a
-// word: after every reboot, 3 stood on the second screen and 4 on the third,
-// "the workspaces are jumbled again". A workspace beyond the blocks (a
-// monitor that is gone) and the special ones (id < 1) are left where they
-// are; the rest are moved once the rules are in.
+// The workspaces on a monitor other than the one their block names, as `[{ id, monitor }]` moves:
+// the rule binds a workspace only when it is created, and Hyprland creates one per monitor before the
+// shell starts. Workspaces beyond the blocks and special ones are left where they are.
 function misplaced(order, workspaces) {
     const monitors = Array.isArray(order) ? order : []
     const moves = []
@@ -227,51 +174,21 @@ function misplaced(order, workspaces) {
     return moves.sort((a, b) => a.id - b.id)
 }
 
-// Which workspace each screen shows once the moves are done, as
-// `[{ monitor, id }]` for the screens that need telling. This is the half
-// `misplaced` cannot do. `actives` is `[{ monitor, id }]` as the screens
-// stand before the moves, `placed` the workspaces as `misplaced` takes them
-// (`windows`, their window count, where known) and `moves` its answer.
-// Unit tested.
-//
-// A screen whose workspace is moved away, or that shows another block's: the
-// one of its own that some screen was showing (the view follows the
-// workspace it was on - docking moved 5 to the new first screen, and that
-// screen was sent to 3, the lowest of its own), else the lowest of its own,
-// else its first. Moving a workspace off a monitor leaves it empty, and
-// Hyprland fills an empty monitor at once with the next free number - 2 on
-// the third screen after a reboot (2026-10-13) - which no monitor change ever
-// came back to look at.
-//
-// And a screen a workspace is moved *to*: Hyprland shows the moved one there
-// without a word to the shell (no `workspace` event), so at a login with
-// three monitors the first one was left on 3 while the shell and its pips
-// said 1. It goes back to its own - unless one of the arrivals has windows
-// and was on screen, which is somebody's work arriving. Its own only when
-// that one has windows or is its lowest: an empty one above it is a number
-// Hyprland handed out. Docked with the lid shut, Hyprland gave the panel 1
-// and the first desk screen 2; the panel went off, its 1 went to that screen
-// unseen, and every app clicked after the login opened on 2 (2026-11-03).
-//
-// A screen showing a workspace from beyond the blocks (a monitor that is
-// gone: undock, and Hyprland hands 11-20 to the laptop with their ids) is
-// left alone, the same rule `misplaced` keeps. Those are the stray pips
-// `entries` draws to be visited, and sending the screen home sent it away
-// 400 ms after the next workspace came or went - leaving an emptied one is
-// enough - so the undocked monitor's windows could not be stayed with.
-// Not an empty one on a screen its own workspaces are moved to, though:
-// that is the number Hyprland gave a screen coming back on. "External
-// only" ruled every block to the other screen, so the panel came back on
-// 21 after "Extend" and stayed there while its 1 was moved back to it.
-//
-// Except on a screen back from mirroring another (`back`, optional: { name:
-// the workspace it showed before, DisplayService.mirrorReturns }). Hyprland
-// gives such a screen the next free number, and the blocks' rules had given
-// every one up to the last block to the screens left while it mirrored - it
-// came back on 21, beyond the blocks. The same for a screen back from being
-// switched off: its workspaces had gone to the other screen, so Hyprland
-// made it a new one - an empty 12 instead of the 11 it showed. It shows the one it showed before where that is one of its
-// own, else as a screen whose view went away.
+// Which workspace each screen shows once the moves are done, as `[{ monitor, id }]` for the
+// screens that need telling (what `misplaced` cannot do). `actives`: `[{ monitor, id }]` before the
+// moves, `placed`: the workspaces as `misplaced` takes them (`windows` where known), `moves`: its answer.
+// A screen whose workspace moves away, or that shows another block's: the one of its own some screen
+// was showing, else its lowest own one, else its first (Hyprland fills an emptied monitor with the
+// next free number otherwise).
+// A screen a workspace moves *to* (Hyprland shows it there without a `workspace` event) goes back to
+// its own - unless an arrival has windows and was on screen. Its own only when that one has windows or
+// is its lowest.
+// A screen showing a workspace beyond the blocks (a gone monitor's) is left alone, as `misplaced` does,
+// so an undocked monitor's windows can be stayed with - but not an empty one on a screen its own
+// workspaces move to (the number Hyprland gives a screen coming back on).
+// `back` (optional: { name: the workspace it showed before, DisplayService.mirrorReturns }): a screen
+// back from mirroring or from being off shows that one again where it is its own, else as a screen
+// whose view went away.
 function views(order, placed, actives, moves, back) {
     const returning = back && typeof back === "object" ? back : {}
     const monitors = Array.isArray(order) ? order : []
@@ -330,14 +247,9 @@ function signatureTime(signature) {
     return isFinite(value) && value > 0 ? value : 0
 }
 
-// The first look after a login (round 23): every screen that shows an empty
-// workspace other than the first of its own block is shown that first one.
-// Hyprland makes a workspace per monitor before the shell is up - the laptop
-// screen took 1, was turned off, 1 went to the desk screen, which kept
-// showing 2 - and with nothing moving any more once the shell came,
-// `views` had nothing to correct: every app the user opened went to 2.
-// Only empty workspaces are left (a window already open is never hidden),
-// and only right after the compositor started (HyprlandService asks once).
+// The first look after a login: every screen showing an empty workspace other than the first of
+// its own block is shown that first one (Hyprland makes a workspace per monitor before the shell is
+// up). Only empty ones (an open window is never hidden), and only right after the compositor started.
 function loginViews(order, placed, actives) {
     const monitors = Array.isArray(order) ? order : []
     const workspaces = (Array.isArray(placed) ? placed : []).filter(Boolean)
@@ -358,17 +270,10 @@ function loginViews(order, placed, actives) {
 }
 
 // ---- The neighbouring workspace (Super+Page Up/Down, Super+wheel) ---------
-//
-// Where a step goes from `activeId` on one monitor: `pips` are that
-// monitor's `entries` - what its row shows, so a step
-// lands on the pip beside the lit one, the way the eye already went -
-// `direction` is +1 for the next and -1 for the previous one, and `base`
-// is where the monitor's block starts (`offsetFor`). Past the last pip there
-// is one new workspace, and only from one that has windows: GNOME's one
-// empty workspace at the end, never a march into nothing with a wheel that
-// keeps turning, and never out of the monitor's own block, which would land
-// on another screen's numbers. No wrap at either end, as on Windows and
-// GNOME. 0 for nowhere to go.
+// Where a step goes from `activeId` on one monitor: `pips` are its `entries` (a step lands on the pip
+// beside the lit one), `direction` +1 or -1, `base` where the block starts (`offsetFor`). Past the last
+// pip there is one new workspace, only from one with windows, and never out of the monitor's block.
+// No wrap. 0 for nowhere to go.
 function step(pips, activeId, direction, base) {
     const dir = Number(direction)
     const active = Math.round(Number(activeId))

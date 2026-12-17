@@ -3,30 +3,19 @@ import Quickshell
 import QtQuick
 import qs.theme
 
-// Widget catalogue: the widget files in shell/widgets that the notch's strip,
-// its band, the dock's pills and the panels' widget tiles load by type. An
-// entry is its file, its label and glyph, `options` the file is told apart
-// by (three types share SystemStatWidget) and `action`, the panel a click
-// opens: the clock opens the dashboard, most others their own popup
-// (shell/popups). An empty `action` is a widget that takes its own clicks:
-// the tray's icons (each its own app).
-//
-// `apps` and `start` are the dock's own pieces (shell/dock/Dock.qml).
-//
-// Until round 26 the entries also carried what the layout editor offered and
-// where a desktop widget went (category, sizes, defaults, the dock-only and
-// once flags, and `live`, which gave a desktop widget a window of its own).
+// Widget catalogue: the widget files in shell/widgets that the notch's strip, its band, the
+// dock and the panels' widget tiles load by type. An entry is its file, label and glyph,
+// `options` the file is told apart by (three types share SystemStatWidget) and `action`, the
+// panel a click opens; an empty `action` is a widget that takes its own clicks (the tray).
 Singleton {
     readonly property var types: ({
-        // The dock's own (shell/dock/Dock.qml): the pinned and running apps.
-        // Only the dock carries them - they need the dock's surface around
-        // them.
+        // The dock's own (shell/dock/Dock.qml): the pinned and running apps, which need the
+        // dock's surface around them.
         "apps": { label: "Apps", icon: Icons.window, file: "AppsWidget.qml", action: "",
                   available: true },
         "clock": { label: "Clock", icon: "󰥔", file: "ClockWidget.qml",
                    action: "dashboard", available: true },
-        // The battery lying down, as the drawn capsule is everywhere else
-        // (round 21); the upright one stood out in the editor's chips (round 22).
+        // The battery lying down, as the drawn capsule is everywhere else.
         "battery": { label: "Battery", icon: Icons.battery, file: "BatteryWidget.qml",
                      action: "batteryPopup", available: true },
         "network": { label: "Network", icon: "󰤨", file: "NetworkWidget.qml",
@@ -37,17 +26,15 @@ Singleton {
                     action: "volumePopup", available: true },
         "vpn": { label: "VPN", icon: "󰖂", file: "VpnWidget.qml",
                  action: "vpnPopup", available: true },
-        // A row of dots, as the workspaces are drawn on the island: the 2x2
-        // grid it had is Icons.arrange (the editor's glyph until round 26), and beside
-        // the control center's four squares the two read as one.
+        // A row of dots, as the workspaces are drawn on the island (Icons.arrange would read
+        // as one with the control center's four squares).
         "workspace": { label: "Workspace", icon: "\u{f01d8}", file: "WorkspaceWidget.qml",
                        action: "", available: true },
         "notificationIndicator": { label: "Notifications", icon: "󰂚", file: "NotificationIndicatorWidget.qml", action: "notifications", available: true },
         "privacy": { label: "Privacy", icon: "󰍬", file: "PrivacyWidget.qml",
                      action: "privacyPopup", available: true },
-        // The running countdown and the time left; hidden while none runs,
-        // a click stops it (TimerService). The notch's strip draws its own chip for this type, and the pill bar
-        // shows it on its own while one runs.
+        // The running countdown and the time left; hidden while none runs, a click stops it
+        // (TimerService). The notch's strip draws its own chip for this type.
         "timer": { label: "Timer", icon: "󰔛", file: "TimerWidget.qml",
                    action: "", available: true },
         "nowPlaying": { label: "Playback", icon: "󰎆", file: "NowPlayingWidget.qml",
@@ -62,13 +49,11 @@ Singleton {
                  action: "systemPopup", available: true, options: { metric: "ram" } },
         "disk": { label: "Disk", icon: "󰋊", file: "SystemStatWidget.qml",
                   action: "systemPopup", available: true, options: { metric: "disk" } },
-        // The background apps' icons (the control center's page of that name),
-        // a dot on the ones asking for attention; each icon takes its own
-        // clicks, its menu opening out of it (TrayService). One look only:
-        // the icons are what it is.
+        // The background apps' icons, a dot on the ones asking for attention; each icon takes
+        // its own clicks, its menu opening out of it (TrayService).
         "tray": { label: "Background apps", icon: "󰍜", file: "TrayWidget.qml", action: "", available: true },
-        // How hot the CPU is, with the GPU and the fan at large; a click
-        // opens the system popup with every sensor (SystemStatsService).
+        // How hot the CPU is, with the GPU and the fan at large; a click opens the system
+        // popup with every sensor (SystemStatsService).
         "temperature": { label: "Temperature", icon: "\u{f050f}", file: "TemperatureWidget.qml",
                          action: "systemPopup", available: true }
     })

@@ -4,33 +4,26 @@ import Quickshell.Io
 import QtQuick
 import "weather/WeatherLogic.js" as Logic
 
-// City search for the weather location (Open-Meteo geocoding), and the
-// approximate place by IP address (ipinfo.io). The chosen place is stored only
-// in the user's settings.json, rounded to ~1 km.
+// City search for the weather location (Open-Meteo geocoding) and the approximate place by IP
+// address (ipinfo.io). The chosen place is stored only in settings.json, rounded to ~1 km.
 Singleton {
     id: root
     property string query: ""
     property var results: []
-    // The query `results` answer, which lags `query` by the debounce and the
-    // request.
+    // The query `results` answer, which lags `query` by the debounce and the request.
     property string resultsQuery: ""
-    // Enter pressed before the current query's results were in: the first of
-    // them is taken when they come (acceptFirst).
+    // Enter pressed before the current query's results were in: the first of them is taken
+    // when they come (acceptFirst).
     property string acceptPending: ""
     // A place was chosen from the search (the field clears itself on it).
     signal placeChosen()
     property bool busy: false
     property string error: ""
 
-    // By IP: on request (Settings > Weather, the weather card's "Find my
-    // place"), and by itself while no place is set - never over one the user
-    // chose, and never in a nested test session, which must not reach the
-    // network for this. ipinfo.io sees the address it is asked from.
-    //
-    // Only once the network is up: the session starts before the Wi-Fi is
-    // connected, and a request at that moment failed and was never repeated.
-    // A failed automatic try is repeated when the network comes back, a few
-    // times at most; a successful one is the last.
+    // By IP: on request ("Find my place"), and by itself while no place is set - never over
+    // one the user chose, never in a nested test session. ipinfo.io sees the address it is
+    // asked from. Only once the network is up: the session starts before the Wi-Fi connects.
+    // A failed automatic try is repeated when the network comes back, a few times at most.
     readonly property bool nested: Quickshell.env("BUCHHWIN_NESTED") === "1"
     readonly property bool wantsAutoLocate: SettingsService.loaded && !nested
         && WeatherService.enabled && !WeatherService.hasLocation && NetworkService.connected
@@ -59,9 +52,7 @@ Singleton {
         ipProc.running = true
     }
 
-    // The answer, judged in one place once curl's output and exit are both
-    // in: stdout and the exit status used to set the error text in two
-    // handlers, and which one the user saw depended on which signal came last.
+    // The answer, judged in one place once curl's output and exit are both in.
     function finish(exitCode, text) {
         detecting = false
         if (exitCode !== 0) { detectError = "Location by IP unavailable"; return }
@@ -99,9 +90,8 @@ Singleton {
         return ok
     }
 
-    // Enter in the search field: the first place found for what it says now.
-    // While that search is still waiting or out, it runs at once and the
-    // place is taken when it lands.
+    // Enter in the search field: the first place found for what it says now. A search still
+    // waiting or out runs at once and the place is taken when it lands.
     function acceptFirst() {
         const first = Logic.firstResultFor(query, resultsQuery, results)
         if (first) return select(first)
@@ -117,9 +107,8 @@ Singleton {
         onTriggered: root.runSearch()
     }
 
-    // A search still out is stopped, and the next one starts once it has
-    // exited: stopped and started in the same turn, the new run could be
-    // lost, and the stopped one's failure was shown under the new query.
+    // A search still out is stopped, and the next one starts once it has exited (stopped and
+    // started in one turn, the new run could be lost).
     function runSearch() {
         if (searchProc.running) {
             searchProc.stale = true

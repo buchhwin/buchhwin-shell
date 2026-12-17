@@ -51,9 +51,8 @@ function loadAverage(text) {
     return values.length === 3 && values.every(value => !isNaN(value)) ? values : []
 }
 
-// top's %CPU is a share of one CPU (Irix mode: a process busy on four cores
-// says 400 %), while the meter above the list is the whole machine's: the
-// popup said "CPU 5 %" over "code 54.8 %". → percent of the whole machine.
+// top's %CPU is a share of one CPU (Irix mode: busy on four cores says 400 %), while the meter above
+// the list is the whole machine's. → percent of the whole machine.
 function processShare(percent, cpus) {
     const value = Number(percent)
     const count = Math.max(1, Math.floor(Number(cpus) || 1))

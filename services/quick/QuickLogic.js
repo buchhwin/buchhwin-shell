@@ -1,13 +1,9 @@
 .pragma library
 .import "../arrange/FitLogic.js" as Fit
 
-// The tiles the control center can show: what they are called and how big
-// they start. The tiles themselves live in
-// shell/controlcenter/pages/OverviewPage.qml, and which of them it
-// shows is the stored list (fixed since round 26; the picker and the edit
-// mode these names and glyphs were for went then).
-//
-// A tile that has nothing to show hides itself (no reader).
+// The tiles the control center can show: what they are called and how big they start. The tiles live
+// in shell/controlcenter/pages/OverviewPage.qml; which it shows is the stored list. A tile with nothing
+// to show hides itself (no reader).
 
 var catalogue = [
     { type: "wifi", label: "Wi-Fi", icon: "󰤨", w: 1, h: 2 },
@@ -44,9 +40,8 @@ function size(type) {
     return found ? { w: found.w, h: found.h } : { w: 1, h: 2 }
 }
 
-// The smallest cell this tile is drawn in. Most tiles have none and go down to
-// a single step; a slider, a player and a list do not - below their minimum
-// they are not a smaller version of themselves, they are nothing.
+// The smallest cell this tile is drawn in. Most go down to a single step; a slider, a player and a
+// list below their minimum are nothing.
 function minSize(type) {
     return Fit.minSize(entry(type))
 }
@@ -63,10 +58,8 @@ function audioParts(shape, rows) {
     return { tabs: shape === "tall" || shape === "large", device: Fit.step(rows, 1) >= 3 }
 }
 
-// The Settings page that belongs to a control-center page, for the header's
-// gear: on the Power page it opens Settings > Power, as the page's own button
-// does, rather than whatever Settings showed last. "" for the overview and
-// anything unknown, which leaves Settings where it was.
+// The Settings page that belongs to a control-center page, for the header's gear (Power opens
+// Settings > Power). "" for the overview and anything unknown, which leaves Settings where it was.
 var SETTINGS_PAGES = {
     network: "network", bluetooth: "bluetooth", audio: "audio", power: "power",
     dnd: "notifications"
