@@ -52,12 +52,10 @@ section() {
   return "$code"
 }
 
-# Arch: checkupdates syncs its own copy of pacman's database (no root, the
-# system's database untouched) and lists "name old -> new"; exit 2 means
-# nothing to update. An AUR helper's -Qua adds the AUR's, which pacman does not
-# know about. Both become dnf5's JSON, so nothing below this branch knows it
-# ran on Arch. --cache-only reads the copy as it
-# is; --refresh changes nothing, checkupdates always syncs otherwise.
+# Arch: checkupdates syncs its own copy of pacman's database (no root) and lists
+# "name old -> new"; exit 2 means nothing to update. An AUR helper's -Qua adds the
+# AUR's. Both become dnf5's JSON, so nothing below knows it ran on Arch.
+# --cache-only reads the copy as it is.
 pacman_converter=${BASH_SOURCE[0]%/*}/pacman-updates.py
 # pacman_json DB: $tmp/pacman.txt and $tmp/aur.txt as dnf5's JSON in
 # $tmp/out, each package's repository read from the synced copy DB.
@@ -82,8 +80,7 @@ pacman_updates() {
   for candidate in paru yay; do
     command -v "$candidate" >/dev/null 2>&1 && { helper=$candidate; break; }
   done
-  # Not in nested sessions (they never reach the network): the AUR is asked
-  # over the internet every time.
+  # Not in nested sessions: the AUR is asked over the internet every time.
   if (( code == 0 && !cache_only )) && [[ -n $helper ]]; then
     # Exits 1 when the AUR has nothing newer; only the lines count.
     LC_ALL=C.UTF-8 timeout 120 "$helper" -Qua --color=never >"$tmp/aur.txt" 2>/dev/null </dev/null || true
@@ -99,10 +96,8 @@ pacman_updates() {
   fi
   printf '\n'
   if (( code != 0 && !cache_only )) && [[ -d $db/sync ]]; then
-    # Offline (checkupdates then only says "Cannot fetch updates") or a broken
-    # mirror: the copy the last successful sync left behind still knows what
-    # was pending then - the cached list, as dnf's cache is on Fedora. Without
-    # the AUR, which is only ever asked online; not before a first sync.
+    # Offline or a broken mirror: the copy the last sync left still knows what was
+    # pending then, as dnf's cache does. Without the AUR; not before a first sync.
     : >"$tmp/aur.txt"
     CHECKUPDATES_DB=$db LC_ALL=C.UTF-8 timeout 60 checkupdates --nocolor --nosync \
       >"$tmp/pacman.txt" 2>/dev/null </dev/null
@@ -116,11 +111,9 @@ pacman_updates() {
   return "$code"
 }
 
-# Arch, or a derivative of it, by its os-release - not by which package
-# managers happen to be on PATH: Arch's extra packages dnf5 too, and with
-# it installed the check asked a package manager that manages nothing here. BUCHHWIN_OS_RELEASE
-# points at another file (tests), as in install/lib/distro.sh; then the
-# machine's /etc/arch-release does not count either.
+# Arch or a derivative by its os-release, not by the package managers on PATH
+# (Arch packages dnf5 too). BUCHHWIN_OS_RELEASE points at another file (tests);
+# then /etc/arch-release does not count either.
 os_release_arch() {
   local file=${BUCHHWIN_OS_RELEASE:-/etc/os-release} ids=""
   if [[ -r $file ]]; then

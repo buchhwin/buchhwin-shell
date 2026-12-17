@@ -132,11 +132,9 @@ def make(source, target, width):
         # Before draft(), which shrinks a JPEG's size to the drafted one.
         original = [image.width, image.height]
         size = scaled_size(image.size, width)
-        # A JPEG decodes straight from its DCT at 1/2, 1/4 or 1/8, kept at
-        # least twice the target (Pillow's own reducing gap) so the resample
-        # still has detail; PNG has no reduced decode and is decoded whole,
-        # once, here. Not thumbnail((W, big)): Pillow 12 drafts at the box it
-        # is given, and a box bounded by the width alone drafted nothing.
+        # A JPEG decodes straight from its DCT at 1/2, 1/4 or 1/8, kept at least twice
+        # the target so the resample has detail; PNG is decoded whole. Not
+        # thumbnail((W, big)): Pillow 12 drafts at the box, which would draft nothing.
         drafted = image.draft("RGB", (size[0] * 2, size[1] * 2))
         picture = image if image.mode == "RGB" else image.convert("RGB")
         if picture.size != size:
@@ -227,9 +225,8 @@ def main(argv):
     args = parser.parse_args(argv)
     if not 16 <= args.width <= 4096:
         parser.error("--width must be between 16 and 4096")
-    # Pillow warns about files it still reads (palette transparency, very
-    # large images); every line on stderr lands in the shell log as a warning
-    # (ErrorLog), and the smoke test fails on those.
+    # Pillow warns about files it still reads; every stderr line lands in the shell
+    # log as a warning, which the smoke test fails on.
     warnings.simplefilter("ignore")
     sizes = {}
     found = thumbnails(args.cache, args.width, args.paths, sizes=sizes)

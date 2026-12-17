@@ -46,12 +46,9 @@ TEXT_TARGETS = ("UTF8_STRING", "text/plain;charset=utf-8", "STRING")
 IMAGE_TARGETS = ("image/png", "image/jpeg", "image/bmp", "image/x-bmp", "image/tiff")
 TO_PNG = ("image/bmp", "image/x-bmp", "image/tiff")
 TEXT_MIME = "text/plain;charset=utf-8"
-# What a password manager offers beside the secret: KDE's hint (KeePassXC and
-# other Qt programs on X11 set it to "secret"), and the Windows format KeePass
-# and others register, in case a remote session hands that on. wl-paste --watch
-# turns the hint into "sensitive", which cliphist does not store; wl-copy offers
-# one type and cannot carry it, so a handed-over password would land in the
-# clipboard history and outlive the manager's own clear.
+# What a password manager offers beside the secret: KDE's hint and the Windows
+# format. wl-paste --watch turns the hint into "sensitive" (cliphist skips it),
+# but wl-copy cannot carry it, so a handed-over password would land in history.
 SECRET_TARGETS = ("x-kde-passwordManagerHint", "ExcludeClipboardContentFromMonitorProcessing")
 
 
@@ -149,10 +146,8 @@ class Bridge:
                 self.bridged = None
                 return "clear"
             return "skip"
-        # After every Wayland copy - this one's own wl-copy included - and at
-        # the next X11 focus. Its data is the Wayland clipboard's, so reading
-        # it only to find it equal pulled a picture through the compositor
-        # twice, and the source program had to serve it once more.
+        # After every Wayland copy (this one's own included) and at the next X11 focus:
+        # its data is the Wayland clipboard's, so it is not read just to compare.
         if self.mirror(owner):
             return "mirror"
         targets = self.x11("TARGETS", TIMEOUT)
@@ -235,11 +230,8 @@ def wait_forever():
     return 0
 
 
-# The libraries by their sonames first: ctypes.util.find_library runs
-# ldconfig (and gcc where that finds nothing) to look a name up, at every
-# start of the shell, for two libraries whose sonames have not changed in
-# decades. The lookup stays as the fallback for a system that names them
-# otherwise.
+# The libraries by their sonames first: find_library runs ldconfig (and gcc) at
+# every start; the lookup stays as the fallback.
 SONAMES = {"X11": "libX11.so.6", "Xfixes": "libXfixes.so.3"}
 
 
@@ -324,12 +316,10 @@ def main(argv=None):
     # XFixesSetSelectionOwnerNotifyMask | SelectionWindowDestroyNotifyMask | SelectionClientCloseNotifyMask
     libxfixes.XFixesSelectSelectionInput(display, root, clipboard, 1 | 2 | 4)
 
-    # Hyprland's window manager is one X11 client: the window it names in
-    # _NET_SUPPORTING_WM_CHECK and the one it holds the clipboard with for its
-    # mirror come from the same connection. The mask is the same for every
-    # client of a server, so this connection's own tells which bits to compare.
-    # Read once it is there (XWayland may start before its window manager);
-    # without it every owner is read and compared as before.
+    # Hyprland's window manager is one X11 client: its _NET_SUPPORTING_WM_CHECK
+    # window and its clipboard mirror window share a connection, told apart by the
+    # client mask (the same for every client). Read once it is there; without it every
+    # owner is read and compared.
     mask = ctypes.cast(display, ctypes.POINTER(DisplayHead)).contents.private4
     wm_check = libx11.XInternAtom(display, b"_NET_SUPPORTING_WM_CHECK", 0)
     wm_window = [0]

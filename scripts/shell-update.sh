@@ -21,14 +21,11 @@ set -euo pipefail
 #   @log      hash<TAB>subject of the commits behind, newest first, at most 50
 #   @end
 #
-# `apply` does for a clone that follows a remote what scripts/deploy.sh does
-# for the stable worktree on the development machine: ff-only, so nothing of
-# the user's is ever merged over - a checkout with local changes or local
-# commits is refused, and says so; install/install.sh --apply, which is
-# idempotent and backs up what it moves; then Hyprland is reloaded when hypr/
-# changed and the shell when anything it loads changed (scripts/lib/reload.sh).
-# The shell starts this through systemd-run, because the restart it ends in
-# would otherwise kill it halfway. A nested test session never gets here.
+# `apply` does for a clone what scripts/deploy.sh does for the stable worktree:
+# ff-only (local changes or commits are refused, and said), install.sh --apply
+# (idempotent, backs up what it moves), then reloads Hyprland if hypr/ changed and
+# the shell if anything it loads changed (scripts/lib/reload.sh). Started through
+# systemd-run, since the restart would otherwise kill it. Never nested.
 here=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
 # shellcheck source=lib/nested-guard.sh
 source "$here/lib/nested-guard.sh"
@@ -42,12 +39,9 @@ offline=0
 [[ ${2:-} == --offline ]] && offline=1
 section() { printf '@%s %s\n' "$1" "$2"; }
 g() { git -C "$dir" "$@"; }
-# The shell runs `check` on a timer, with no terminal and nobody at a prompt.
-# A remote that wants a password (an HTTPS remote without a stored credential,
-# an SSH key with a passphrase and no agent) must fail at once, not sit in a
-# prompt until the 60 s timeout - or for ever, with GIT_ASKPASS pointing at a
-# graphical helper. The user's own ssh command is kept and only made
-# non-interactive.
+# `check` runs on a timer with nobody at a prompt: a remote wanting a password or
+# passphrase must fail at once, not hang. The user's ssh command is kept, only
+# made non-interactive.
 fetch() {
   GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -oBatchMode=yes" \
     timeout 60 git -C "$dir" fetch --quiet "$@"
@@ -60,10 +54,8 @@ is_checkout() {
   [[ $(readlink -f -- "$top") == "$dir" ]]
 }
 upstream_of() { g rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true; }
-# `apply` runs inside systemd-run without --wait: nobody reads its status, and
-# the Updates page keeps saying "Updating the shell ..." whatever happened. A
-# refusal, or a fetch, merge or install that fails under set -e, is told the
-# way success is - a notification - with the place the reason went to.
+# `apply` runs in systemd-run without --wait, so nobody reads its status: a
+# failure is told the way success is, by a notification naming where to look.
 notify_failure() {
   local code=$1
   (( code != 0 )) || return 0
@@ -72,14 +64,9 @@ notify_failure() {
     "It stopped with exit $code; journalctl --user -u buchhwin-shell-update says why." 2>/dev/null || true
 }
 
-# What an update cannot do by itself, one line each, for the notification:
-# install.sh --apply links the user's side, but the packages a newer version
-# lists (install/packages/) need bootstrap.sh, and the system's copies of the
-# session entry and the lock screen's PAM files need their own installers
-# with root rights. An update used to bring none of it - the Citrix
-# clipboard bridge arrived without the xclip it reads with, a fixed PAM file
-# never reached /etc/pam.d. Only what the update changed is
-# named: a package the new version adds and this system does not have yet.
+# What an update cannot do by itself, one line each, for the notification: new
+# packages need bootstrap.sh, the session entry and the lock's PAM files their
+# root installers. Only what the update changed is named.
 update_notes() {
   local from=$1 to=$2 changed distro name joined count=0
   local -a missing=() names_from=() names_to=()
@@ -113,13 +100,10 @@ update_notes() {
     printf "The lock screen's PAM files changed: compare /etc/pam.d/buchhwin-lock* with session/pam/\n"
   fi
 }
-# Whether the update changed a PAM file this system has. system-install.sh
-# installs session/pam/<name> with the suffix of the PAM stack it finds -
-# by the distribution's name first, then by the files the stack has - and
-# the same rule picks it here: the note came for another distribution's file
-# on Arch too.
-# The fingerprint lid helper counts wherever it is, and with no known
-# distribution every file does, as before.
+# Whether the update changed a PAM file this system has, chosen by the same rule
+# system-install.sh installs with (distribution name, then the stack's files).
+# The fingerprint lid helper counts wherever it is; with no known distribution
+# every file does.
 pam_present() { [[ -e /etc/pam.d/$1 || -e /usr/lib/pam.d/$1 ]]; }
 pam_changed() {
   local changed=$1 distro=$2 suffix="" name
@@ -136,10 +120,8 @@ pam_changed() {
   done
   return 1
 }
-# The names a version of the distribution's list installs with every run of
-# bootstrap.sh (--minimal too): its bootstrap, core, package and font lists
-# (the fonts unless --skip-fonts). The
-# list is shell code of the repository's own; read in a subshell.
+# The names a version of the distribution's list installs on every bootstrap.sh
+# run: bootstrap, core, package and font lists. Read in a subshell.
 package_names() {
   (
     bootstrap_packages=() core=() packages=() font_packages=()

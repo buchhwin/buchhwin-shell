@@ -9,17 +9,11 @@ set -euo pipefail
 #   hypr-plugin.sh build    only build
 #   hypr-plugin.sh status   what is built, for which Hyprland, and whether it is loaded
 #
-# **Why a plugin, and why built here.** The fix was a patch on a self-built
-# Hyprland, and every upgrade of the package replaced that build - the
-# pointer in Citrix was too big again until somebody rebuilt Hyprland. A
-# plugin is compiled against the headers the package installs
-# (/usr/include/hyprland, `pkg-config hyprland`) in about five seconds, so
-# the login after an upgrade builds it anew and nobody has to. One build per
-# Hyprland and per source, kept in the cache (it can always be made again).
-#
-# Hyprland refuses a plugin built for another version (the API hash), so a
-# build that does not fit leaves the pointer big and nothing else; a build
-# that fails says why in the log and the session carries on.
+# Built here because a patched Hyprland was undone by every package upgrade: a
+# plugin compiles against the installed headers (`pkg-config hyprland`) in
+# seconds, so the login after an upgrade rebuilds it. One build per Hyprland and
+# source, cached. Hyprland refuses a build for another version (API hash), which
+# only leaves the pointer big; a failed build logs why and the session goes on.
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 name=xcursor-scale
@@ -70,8 +64,7 @@ build() {
   log "built $target"
 }
 
-# Captured first, then read: `| grep -q` under pipefail could see hyprctl's
-# SIGPIPE and call a loaded plugin missing (testing.md pitfall 15, round 22).
+# Captured first, then read: `| grep -q` under pipefail could see SIGPIPE.
 loaded() {
   local list
   list=$(hyprctl plugin list 2>/dev/null) || return 1

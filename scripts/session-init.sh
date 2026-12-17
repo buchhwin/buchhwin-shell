@@ -3,35 +3,27 @@ set -uo pipefail
 
 # Login session setup, started once by the Hyprland config:
 #   session-init.sh SHELL_PATH
-# Makes the compositor environment available to D-Bus/systemd activated KDE and
-# desktop services, starts the shell (scripts/start-shell.sh SHELL_PATH) as
-# soon as that is done, and then does the slow part: waits for the secret
-# service, restarts the portal, opens the wallet and starts the autostart
-# apps. The shell starts first on purpose - a slow portal used to keep the
-# screen black - so its Qt registration with the portal can be dropped by the
-# restart; it uses no portal, and a restarted portal ends every registration
-# anyway. Steps that fail are reported and skipped; the shell starts in any
-# case. Nested test sessions never run this script (they start
-# start-shell.sh directly).
+# Exports the compositor environment to systemd/D-Bus activated services, starts
+# the shell as soon as that is done (a slow portal must not keep the screen
+# black), then waits for the secret service, restarts the portal, opens the
+# wallet and starts the autostart apps. Failed steps are reported and skipped.
+# Nested sessions never run this (they start start-shell.sh directly).
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 shell_path=${1:-}
 shell_started=0
 
-# Login timeline, so a slow start can be told apart afterwards
-# (scripts/session-check.sh prints it). The previous login stays as .old.
+# Login timeline for a slow start (scripts/session-check.sh prints it); the
+# previous login stays as .old.
 startup_log="${XDG_STATE_HOME:-$HOME/.local/state}/buchhwin-shell/startup.log"
 mkdir -p -- "$(dirname -- "$startup_log")" 2>/dev/null || true
 [[ -e $startup_log ]] && mv -f -- "$startup_log" "$startup_log.old" 2>/dev/null
-# The clock from bash itself: two `date` processes per mark were thirty
-# forks in a login that is waiting for the shell. EPOCHREALTIME is seconds
-# and microseconds, with the locale's decimal point - only the digits count.
+# The clock from bash itself (no `date` forks); EPOCHREALTIME's digits only.
 start_us=${EPOCHREALTIME//[!0-9]/}
 mark() {
   local now=${EPOCHREALTIME//[!0-9]/}
   printf '%(%H:%M:%S)T +%5sms %s\n' -1 "$(( (${now:-0} - ${start_us:-0}) / 1000 ))" "$*" >> "$startup_log" 2>/dev/null || true
 }
-# The compositor by its signature, and its pid from the lock file beside its
-# socket (pid first, then its display).
+# The compositor's pid from the lock file beside its socket (pid, then display).
 hyprland_pid=""
 read -r hyprland_pid 2>/dev/null <"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/hyprland.lock" || true
 mark "session-init started (Hyprland ${HYPRLAND_INSTANCE_SIGNATURE:-unknown}${hyprland_pid:+, pid $hyprland_pid})"
@@ -59,13 +51,8 @@ fi
 
 # Cursor theme from the shell settings, before the environment is exported.
 settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
-# A broken settings file must not stop the session setup below - and "broken"
-# includes *empty*, which is what a crash during an atomic write leaves behind.
-# jq exits 0 on a zero-byte file and prints nothing, so the `||` never fired
-# and two empty variables went into the systemd user environment and the D-Bus
-# activation environment for the whole login. Truncated-but-nonempty JSON does
-# hit the `||`; only the empty case slipped through, so the value is checked
-# rather than the exit status.
+# A broken settings file must not stop the setup, and "broken" includes empty:
+# jq exits 0 on a zero-byte file, so the values are checked, not the status.
 XCURSOR_THEME=""
 XCURSOR_SIZE=""
 if command -v jq >/dev/null 2>&1 && [[ -s $settings ]]; then
@@ -75,39 +62,22 @@ fi
 [[ -n $XCURSOR_THEME && $XCURSOR_THEME != null ]] || XCURSOR_THEME=breeze_cursors
 [[ $XCURSOR_SIZE =~ ^[0-9]+$ ]] || XCURSOR_SIZE=24
 export XCURSOR_THEME XCURSOR_SIZE
-# Not waited for. Hyprland answers it from its main loop, which at this point
-# is still modesetting the outputs: ~150 ms of the 170 before "cursor set" on
-# 19.10., with the shell waiting behind it. Nothing below needs the answer
-# (the variables above are what the import hands on), and the shell sends the
-# same call itself once its settings are loaded (AppearanceService).
+# Not waited for: Hyprland is still modesetting and answers late; the shell sends
+# the same call itself once its settings are loaded.
 hyprctl setcursor "$XCURSOR_THEME" "$XCURSOR_SIZE" >/dev/null 2>&1 &
-# Marked on its own. The first two timelines put 1.1-2.2 s between "session-init
-# started" and "environment imported", and that gap held three things: jq,
-# the hyprctl call above and the systemd import below. The user manager was
-# idle through both logins (its startup had finished 2.3 s before
-# session-init began), so the import is not the obvious suspect it looked like;
-# this mark is what tells them apart.
 mark "cursor set"
 
-# X11 pointers at the right size while X11 is sharp: the project's Hyprland
-# plugin (scripts/hypr-plugin.sh), built anew after a Hyprland upgrade -
-# about five seconds - and loaded. Not waited for; it says how it went in a
-# log of its own, the last login's only.
+# X11 pointers at the right size: the project's Hyprland plugin
+# (scripts/hypr-plugin.sh), rebuilt after an upgrade and loaded. Not waited for;
+# it logs to a file of its own.
 setsid -f "$project_dir/scripts/hypr-plugin.sh" load </dev/null \
   >"$(dirname -- "$startup_log")/hypr-plugin.log" 2>&1
 mark "plugin started"
 
-# PAM_KWALLET5_LOGIN is what pam_kwallet_init (plasma-kwallet-pam.service, below)
-# reads to hand the session environment to the ksecretd that pam_kwallet5
-# started with the login password; without it in the user manager's
-# environment the unit does nothing and the wallet never comes up.
-#
-# XDG_SESSION_TYPE and QT_QPA_PLATFORM go with them because pam_kwallet_init
-# hands ksecretd *this* environment (`env | socat`), and ksecretd is a Qt
-# program: Plasma's user manager has both, this session's did not, and the
-# ksecretd of a buchhwin-shell login stayed alive but never reached the bus -
-# so kwalletd6 asked for the password later. The launcher exports
-# QT_QPA_PLATFORM; the session type is a Wayland one whatever SDDM said.
+# PAM_KWALLET5_LOGIN is what pam_kwallet_init (plasma-kwallet-pam.service) needs
+# to hand the session to the ksecretd pam_kwallet5 started. It passes *this*
+# environment on, and ksecretd is a Qt program: without XDG_SESSION_TYPE and
+# QT_QPA_PLATFORM it never reaches the bus.
 export XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-wayland}
 session_variables=(
   DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
@@ -115,36 +85,21 @@ session_variables=(
   QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE
   XDG_CONFIG_DIRS PAM_KWALLET5_LOGIN
 )
-# The prompt's copy in the accent (hypr/hyprland.lua sets it while the copy
-# exists), for terminals the user manager starts, Settings > Updates' among them.
+# The prompt's accent copy (set by hyprland.lua while it exists), for terminals
+# the user manager starts.
 if [[ -n ${STARSHIP_CONFIG:-} ]]; then session_variables+=(STARSHIP_CONFIG); fi
 step "environment imported" systemctl --user import-environment "${session_variables[@]}"
 step "D-Bus activation environment" dbus-update-activation-environment --systemd "${session_variables[@]}"
 
 step "session target" systemctl --user start buchhwin-shell-session.target
 
-# KWallet. pam_kwallet5 (directly in /etc/pam.d/sddm on Arch) started
-# `ksecretd --pam-login` with the hashed login password at the SDDM login;
-# that ksecretd waits on /run/user/$UID/kwallet5.socket for the session's
-# environment, and the thing that hands it over is pam_kwallet_init
-# (/usr/libexec on Fedora, /usr/lib on Arch), which Plasma runs
-# from plasma-kwallet-pam.service. The unit is `static` and only PartOf
-# graphical-session.target, so nothing pulls it in outside a Plasma session.
-# Started here, right after the environment import, because the ksecretd it
-# wakes is both the secret service and the Secret portal's backend.
-# Skipped without the unit or the socket.
-#
-# One daemon, one wallet: ksecretd owns org.kde.ksecretd, the portal backend
-# org.freedesktop.impl.portal.desktop.kwallet and, on Fedora,
-# org.freedesktop.secrets. On Arch gnome-keyring usually holds that last name
-# (pam_gnome_keyring in /etc/pam.d/sddm); it stays, for what keeps its
-# secrets there, and the wallet is reached through ksecretd's own name
-# (scripts/wallet-unlock.sh). kwalletd6 is a compatibility shim over the same
-# service (KF 6.16), not a second wallet with its own lock - whatever asks
-# org.kde.kwalletd6 ends up here.
-# Asked once, for the hand-over here and for the wait and the wallet step
-# below: each `systemctl --user cat` cost ~20 ms, the first of them before
-# the shell had started.
+# KWallet: pam_kwallet5 started `ksecretd --pam-login` with the login password;
+# pam_kwallet_init (plasma-kwallet-pam.service, static, only pulled in by Plasma)
+# hands it the session environment. Started right after the import, because
+# ksecretd is both the secret service and the Secret portal's backend. Skipped
+# without the unit or the socket. On Arch gnome-keyring may own
+# org.freedesktop.secrets; the wallet is reached through ksecretd's own name.
+# Asked once here for the steps below (each `systemctl cat` costs ~20 ms).
 pam_wallet=0
 if [[ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/kwallet5.socket" ]] \
    && systemctl --user cat plasma-kwallet-pam.service >/dev/null 2>&1; then
@@ -153,31 +108,20 @@ fi
 if (( pam_wallet )); then
   step "kwallet handed the login" systemctl --user start plasma-kwallet-pam.service
 fi
-# Citrix's daemons leave their pid locks behind when they are killed (a logout,
-# a shutdown), and a lock whose pid is gone or now another program's starts
-# no daemon: Citrix Workspace stays white. Before the shell, which can start
-# Citrix; locks of a running Citrix process stay (scripts/citrix-locks.py).
+# Citrix's daemons leave stale pid locks when killed, and Citrix Workspace then
+# stays white; cleared before the shell, which can start Citrix.
 if [[ -d $HOME/.ICAClient/.tmp ]]; then
   moved_locks=$(python3 "$project_dir/scripts/citrix-locks.py" 2>&1)
   mark "citrix locks checked${moved_locks:+: ${moved_locks//$'\n'/, }}"
 fi
-# The shell starts before the portal work: it only needs the environment above,
-# and waiting for portal units (which can take a long time on a cold boot) used
-# to leave the screen black until they were done.
+# The shell starts before the portal work, which can take long on a cold boot.
 start_shell
 
-# The portal restart below must find the Secret backend on the bus. On Fedora
-# the backend's name has no D-Bus service file, so a portal that
-# starts before ksecretd has registered has no Secret portal for the whole
-# session; on Arch it has one (Exec=/usr/bin/ksecretd), so the same early
-# restart could activate a second ksecretd that never got the password. Up to
-# three seconds, ten while the ksecretd PAM started is running but has not
-# registered yet, and the mark says how long it took. The bus driver's
-# NameHasOwner starts nothing; `status`, or any plain call to an activatable
-# name, would start a second ksecretd without the password
-# (org.kde.secretservicecompat has a service file). It costs ~2-4 ms where
-# `busctl list`, which looked up every name's process, took 10-25 ms - up to
-# three of them in each step of this wait.
+# The portal restart below must find the Secret backend on the bus: on Fedora its
+# name has no service file (an early portal has no Secret portal all session), on
+# Arch an early restart could activate a second ksecretd without the password.
+# Up to 3 s, 10 s while the PAM-started ksecretd runs. NameHasOwner starts
+# nothing, unlike `status` or a call to an activatable name.
 name_owned() {
   [[ $(busctl --user --auto-start=no --no-pager --timeout=3 call org.freedesktop.DBus /org/freedesktop/DBus \
          org.freedesktop.DBus NameHasOwner s "$1" 2>/dev/null) == "b true" ]]
@@ -202,25 +146,18 @@ wait_for_secrets() {
 }
 wait_for_secrets
 step "portal (Hyprland)" timeout 20 systemctl --user start xdg-desktop-portal-hyprland.service
-# A portal left over from an earlier session (or activated before the
-# environment import above) keeps its old desktop routing; restart it so Secret
-# requests reach KWallet like in Plasma.
+# A portal left from an earlier session keeps its old routing; restart it so
+# Secret requests reach KWallet.
 step "portal restarted" timeout 20 systemctl --user restart xdg-desktop-portal.service
-# The polkit agent needs neither the wallet nor the autostart entries below:
-# behind them it came up seconds into the session (behind a wallet prompt,
-# up to a minute and a half), and an admin prompt before that found no agent.
-# Its start is queued, not waited for.
+# The polkit agent needs neither the wallet nor autostart; queued, not waited for,
+# so an early admin prompt finds it.
 step "polkit agent" systemctl --user start --no-block plasma-polkit-agent.service
 
-# The wallet itself, after the shell is up and before anything that stores
-# secrets can start: the autostart entries below, and Brave through
-# scripts/launch-brave.sh. Handed the login password, ksecretd opens the
-# wallet by itself; when it has not, scripts/wallet-unlock.sh asks it to and
-# follows the prompt, so the one password dialog of this login appears now,
-# on a desktop, rather than later under whichever application asked first.
-# Chromium treats a wallet it cannot open as gone for good and encrypts with a
-# fallback key - a logout from everything on the next session switch - which
-# is why this waits, and why launch-brave.sh refuses a shut wallet.
+# The wallet, after the shell is up and before anything storing secrets starts
+# (autostart, Brave via launch-brave.sh). ksecretd opens it with the login
+# password; else wallet-unlock.sh asks and follows the prompt now, on a desktop.
+# Chromium treats a wallet it cannot open as gone and re-encrypts with a fallback
+# key (a logout from everything), hence this wait.
 wallet_step() {
   (( pam_wallet )) || return 0
   local tool="$project_dir/scripts/wallet-unlock.sh" result status
@@ -236,17 +173,10 @@ wallet_step() {
 }
 wallet_step
 
-# Standard XDG autostart (entries matching XDG_CURRENT_DESKTOP, e.g.
-# calendar reminders), always (its switch went in round 26).
-# Entries that are useless here (scripts/lib/autostart-skip.sh) are kept
-# out of this session. install/install.sh links a drop-in for each
-# (systemd/autostart-skip.conf: a condition on XDG_CURRENT_DESKTOP, so the
-# unit is skipped here and runs in Plasma), which needs nothing at login.
-# Without it the units are masked for this user manager run only, and the
-# session launcher unmasks them at logout - but a mask makes the user
-# manager reload (306 ms on 19.10., before any autostart app could start),
-# so only entries this system has are masked: three of the four names were
-# masked on Arch for entries that do not exist there.
+# Standard XDG autostart. Entries useless here (scripts/lib/autostart-skip.sh) are
+# kept out: by install.sh's drop-in (a condition on XDG_CURRENT_DESKTOP), else by
+# a runtime mask the session launcher undoes at logout. A mask reloads the user
+# manager, so only entries this system has are masked.
 # shellcheck source=lib/autostart-skip.sh
 source "$project_dir/scripts/lib/autostart-skip.sh"
 mapfile -t listed_units < <(autostart_skip_units)
@@ -272,7 +202,6 @@ fi
 # xdg-desktop-autostart.target refuses manual starts; this target wants it.
 step "XDG autostart" systemctl --user start buchhwin-shell-autostart.target
 
-# A previous desktop setup installs this generic Hyprland service globally via
-# graphical-session.target. It owns the old dwl-style bar. Stop it only for this
-# session; never disable or delete the user's legacy unit.
+# A legacy generic Hyprland service from an older setup: stop it for this session
+# only, never disable or delete it.
 systemctl --user stop buchhwin-shell.service 2>/dev/null || true

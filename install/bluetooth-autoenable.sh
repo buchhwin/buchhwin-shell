@@ -7,19 +7,13 @@ set -euo pipefail
 #
 #   bluetooth-autoenable.sh off|on|status [--root DIR]
 #
-# Reported as "Bluetooth was switched on again after the restart although I
-# turned it off before". It is not the shell - nothing in `services/` powers an
-# adapter on - it is BlueZ's own `[Policy] AutoEnable`, which defaults to
-# **true** and is commented out in the shipped `/etc/bluetooth/main.conf`.
-# Every boot therefore powers the adapter up, whatever the last session did.
-#
-# In main.conf itself, because that is the only file bluetoothd reads: it has
-# no main.conf.d/, and the drop-in an earlier version of this script wrote
-# there changed nothing (it is removed here). The package manager keeps an
-# edited main.conf over upgrades (pacman's .pacnew, rpm's %config). `off`
-# keeps a copy of the file as it was (main.conf.before-buchhwin), comments out
-# any AutoEnable line of its own in [Policy] and adds `AutoEnable=false` under
-# a marker line; `on` takes exactly that back.
+# BlueZ's own `[Policy] AutoEnable` defaults to true (commented out in the shipped
+# main.conf), so every boot powers the adapter up whatever the session did.
+# In main.conf itself: bluetoothd reads no main.conf.d/ (an old drop-in is
+# removed here), and package managers keep an edited main.conf over upgrades.
+# `off` keeps a copy (main.conf.before-buchhwin), comments out any AutoEnable in
+# [Policy] and adds `AutoEnable=false` under a marker line; `on` takes exactly
+# that back.
 #
 # --root DIR works below DIR without root rights (tests).
 
@@ -71,15 +65,13 @@ case "$action" in
   off)
     remove_stale_drop
     if [[ ! -e $target ]]; then
-      # Writing one would make the file the package installs later a
-      # conflict, so BlueZ has to be there first.
+      # Writing one would conflict with the file the package installs later.
       printf 'No %s: BlueZ is not installed. Nothing changed.\n' "$target" >&2
       exit 1
     fi
     [[ -e $backup ]] || cp -a -- "$target" "$backup"
-    # Our own lines from an earlier run go first (the marker and the line
-    # after it), then any active AutoEnable in [Policy] is commented out and
-    # ours goes right under the section's header - or a section is added.
+    # Our own lines from an earlier run go first, then an active AutoEnable in
+    # [Policy] is commented out and ours goes under the header (or a section is added).
     rewrite '
       skip { skip = 0; next }
       $0 == marker { skip = 1; next }

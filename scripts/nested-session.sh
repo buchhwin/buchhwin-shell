@@ -9,38 +9,24 @@ set -euo pipefail
 #
 #   scripts/nested-session.sh start [WIDTHxHEIGHT] [SCALE]   prints env lines
 #   scripts/nested-session.sh stop
-# BUCHHWIN_NESTED_FRESH=1 starts from an empty sandbox (see below; the deploy
-# does). It runs hypr/hyprland.lua, which reads the nested settings from the
-# environment.
+# BUCHHWIN_NESTED_FRESH=1 starts from an empty sandbox (see below). It runs
+# hypr/hyprland.lua, which reads the nested settings from the environment.
 
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
-# In the runtime directory (this user's, mode 0700) rather than a fixed name
-# in /tmp that anyone could create first and fill with symlinks.
+# In this user's runtime directory, not a fixed /tmp name anyone could pre-create.
 base=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-nested"}
 
-# The only process this ever kills is a Hyprland that was started here: the pid
-# in the file may have been reused by anything since it was written, and the
-# nested compositor is the one process on the machine whose environment says
-# BUCHHWIN_NESTED=1 (the same check scripts/lib/nested-guard.sh makes).
-#
-# Once it is gone, whatever of this sandbox is still running goes too: the
-# nested shell dies of the lost compositor without running a destructor, and
-# its helpers used to live on under PID 1 (13 pairs of `nmcli monitor` and
-# `udevadm monitor` after one day of smoke runs). A process belongs to the
-# sandbox when its environment says BUCHHWIN_NESTED=1, names this sandbox's
-# XDG_CONFIG_HOME and carries BUCHHWIN_NESTED_MODE. The first two are no
-# longer enough on their own: the testing recipe exports them, and a
-# terminal's children - a smoke run, an editor started from it - carry them
-# too. BUCHHWIN_NESTED_MODE is set on the compositor alone and printed for
-# nobody, so only what the compositor started (and start-shell.sh carries
-# from it) has it.
-#
-# Three greps over every environ at once: a tr and two greps per process took
-# 0.6 s for 350 processes, and a fresh start asks up to ten times.
+# The only process this ever kills is a Hyprland started here: the pid in the
+# file may have been reused, and only the nested compositor's environment says
+# BUCHHWIN_NESTED=1 (as scripts/lib/nested-guard.sh checks).
+# Once it is gone, what of the sandbox still runs goes too (a shell killed with
+# its compositor leaves its helpers under PID 1). A sandbox process has
+# BUCHHWIN_NESTED=1, this sandbox's XDG_CONFIG_HOME and BUCHHWIN_NESTED_MODE; the
+# last is set on the compositor alone, so terminals that export the first two
+# are not taken. Three greps over every environ at once: per-process it was slow.
 sandbox_pids() {
   local files file pid
-  # grep exits 2 for the environ files of other users it cannot read, and
-  # pipefail passes that on: the list is kept whatever the status says.
+  # grep exits 2 for other users' environ files: the list is kept anyway.
   files=$(grep -lzx 'BUCHHWIN_NESTED=1' /proc/[0-9]*/environ 2>/dev/null \
             | xargs -r grep -lzxF "XDG_CONFIG_HOME=$base/config" 2>/dev/null \
             | xargs -r grep -lz '^BUCHHWIN_NESTED_MODE=' 2>/dev/null) || true
@@ -50,22 +36,16 @@ sandbox_pids() {
   done
   return 0
 }
-# Whether the process still runs. One that has ended but was not reaped yet
-# (a zombie) holds no lock and no file any more, but its /proc entry stays
-# and `kill -0` still succeeds - for good under an init that never reaps,
-# like a CI container's `tail -f /dev/null`: the stop waited out its three
-# seconds there and then kept the instance directories of a compositor and
-# shells that were long gone.
+# Whether the process still runs: a zombie keeps its /proc entry and passes
+# `kill -0` (for good under an init that never reaps, a CI container).
 process_running() {
   local stat
   { stat=$(<"/proc/$1/stat"); } 2>/dev/null || return 1
   stat=${stat##*) }
   [[ ${stat%% *} != [ZX] ]]
 }
-# The instance directories Quickshell keeps in the runtime directory (tmpfs,
-# so memory) for each of the given pids, by its by-pid link: a nested shell
-# killed with its compositor never removes its own, and each one held 0.3-0.8
-# MB until logout.
+# Quickshell's instance directories (tmpfs) for the given pids, by their by-pid
+# link: a shell killed with its compositor never removes its own.
 quickshell_dirs() {
   local pid target root=${XDG_RUNTIME_DIR:-}/quickshell
   [[ -n ${XDG_RUNTIME_DIR:-} ]] || return 0
@@ -92,15 +72,13 @@ stop_nested() {
   local pid leftovers environment="" signature="" hypr_dir="" shells=""
   if [[ -r "$base/hyprland.pid" ]]; then
     pid=$(<"$base/hyprland.pid")
-    # Captured, then searched, as in sandbox_pids: `| grep -qx` would leave tr
-    # with SIGPIPE, and pipefail then reads the nested Hyprland as not nested.
+    # Captured, then searched (SIGPIPE under pipefail).
     if [[ $pid =~ ^[0-9]+$ ]]; then
       environment=$({ tr '\0' '\n' <"/proc/$pid/environ"; } 2>/dev/null) || environment=""
     fi
     if [[ $pid =~ ^[0-9]+$ ]] && grep -qx 'BUCHHWIN_NESTED=1' <<<"$environment"; then
-      # Its own directory under $XDG_RUNTIME_DIR/hypr stays behind as well
-      # (its log and a socket). Only the one whose lock file names this very
-      # compositor is ever touched.
+      # Its directory under $XDG_RUNTIME_DIR/hypr stays behind too; only the one whose
+      # lock file names this compositor is touched.
       [[ -r $base/instance ]] && signature=$(<"$base/instance")
       if [[ $signature =~ ^[A-Za-z0-9_]+$ && -n ${XDG_RUNTIME_DIR:-} ]] \
          && [[ $(sed -n 1p "$XDG_RUNTIME_DIR/hypr/$signature/hyprland.lock" 2>/dev/null) == "$pid" ]]; then
@@ -110,8 +88,7 @@ stop_nested() {
       shells=$(quickshell_dirs $(sandbox_pids))
       kill "$pid" 2>/dev/null || true
       for _ in {1..60}; do process_running "$pid" || break; sleep 0.05; done
-      # Gone, and so is its lock file: its log is kept in the sandbox, the
-      # rest goes. rmdir leaves a directory that holds anything else.
+      # Gone with its lock file: its log is kept in the sandbox, the rest goes.
       if [[ -n $hypr_dir ]] && ! process_running "$pid" && [[ ! -e $hypr_dir/hyprland.lock ]]; then
         if [[ -f $hypr_dir/hyprland.log ]]; then cp -f -- "$hypr_dir/hyprland.log" "$base/hyprland-instance.log" 2>/dev/null || true; fi
         rm -f -- "$hypr_dir/hyprland.log" "$hypr_dir/.socket.sock" "$hypr_dir/.socket2.sock"
@@ -129,8 +106,8 @@ stop_nested() {
     # shellcheck disable=SC2086 # one pid per word
     kill $leftovers 2>/dev/null || true
   fi
-  # The shells go with their compositor, or with the kill above, a moment
-  # later; their directories once they have.
+  # The shells go with their compositor or the kill above a moment later; their
+  # directories once they have.
   if [[ -n $shells ]]; then
     for _ in {1..20}; do
       remove_quickshell_dirs "$shells"
@@ -168,20 +145,15 @@ if [[ ! -O $base || -L $base ]]; then
   printf 'nested-session: %s is not a directory of this user; not using it\n' "$base" >&2
   exit 1
 fi
-# BUCHHWIN_NESTED_FRESH=1 starts from an empty sandbox: the config, state and
-# cache of the last run are removed first. They outlive the session (pitfall
-# 92) - a wallpaper path left behind failed a good deploy, a bar mode
-# a failed smoke run left switched carried into the next one - and a first
-# start (a fresh layout, the migrations) is otherwise never what a run tests.
-# Only a sandbox this script built before (its hyprland.log is there), and
-# only once nothing of it runs any more; else
-# it is kept, and said. settings.json is
-# seeded, so a run is no first start (pitfall 102: written before the start,
-# never under a running shell).
+# BUCHHWIN_NESTED_FRESH=1 starts from an empty sandbox: config, state and cache
+# outlive the session and would carry one run's leftovers into the next. Only a
+# sandbox this script built (its hyprland.log is there) and nothing of it runs;
+# else it is kept, and said. settings.json is seeded before the start, so a run
+# is no first start.
 if [[ ${BUCHHWIN_NESTED_FRESH:-0} == 1 ]]; then
   fresh=1
   if [[ -f $base/hyprland.log ]]; then
-    # stop_nested has just sent them TERM; a scan of /proc takes ~20 ms.
+    # stop_nested has just sent them TERM.
     running=""
     for _ in {1..10}; do
       running=$(sandbox_pids | grep -vx "$$" || true)
@@ -201,18 +173,15 @@ if [[ ${BUCHHWIN_NESTED_FRESH:-0} == 1 ]]; then
   fi
 fi
 mkdir -p -- "$base/config" "$base/state" "$base/cache"
-# Never share the host's Akonadi configuration with the sandbox: an Akonadi
-# client that cannot reach the server starts its own akonadi_control with the
-# sandboxed data dirs, which registered duplicate default resources in the
-# host's agentsrc and removed the real server's akonadiconnectionrc on exit.
-# Nested sessions keep the calendar in its "sandbox" state; use the synthetic
-# `calendar preview` data instead. Links left by older runs are removed.
+# Never share the host's Akonadi configuration: a sandboxed akonadi_control
+# corrupted the host's agentsrc. Nested sessions use the synthetic `calendar
+# preview` data. Links left by older runs are removed.
 if [[ -L "$base/config/akonadi" ]]; then
   rm -f -- "$base/config/akonadi"
 fi
 
-# hypr/hyprland.lua's nested branch places BUCHTEST in the configuration, so
-# a `hyprctl reload` keeps it (pitfall 120).
+# hyprland.lua's nested branch places BUCHTEST in the config, so it survives
+# `hyprctl reload`.
 config_file="$project_dir/hypr/hyprland.lua"
 BUCHHWIN_NESTED=1 BUCHHWIN_NESTED_MODE="$resolution" BUCHHWIN_NESTED_SCALE="$scale" BUCHHWIN_SHELL_PATH="$project_dir" \
 XDG_CONFIG_HOME="$base/config" XDG_STATE_HOME="$base/state" XDG_CACHE_HOME="$base/cache" \
@@ -220,10 +189,8 @@ XDG_CONFIG_HOME="$base/config" XDG_STATE_HOME="$base/state" XDG_CACHE_HOME="$bas
 hyprland_pid=$!
 printf '%s\n' "$hyprland_pid" > "$base/hyprland.pid"
 
-# The instance is the one `hyprctl instances` lists with this pid. It used to
-# be the lexically last new directory under $XDG_RUNTIME_DIR/hypr, which is a
-# guess as soon as anything else starts a Hyprland in the same second - and a
-# wrong guess here means every later call goes to somebody else's compositor.
+# The instance is the one `hyprctl instances` lists with this pid; a wrong guess
+# would send every later call to somebody else's compositor.
 signature=""
 for _ in {1..100}; do
   signature=$(hyprctl -j instances 2>/dev/null \
@@ -245,9 +212,8 @@ for _ in {1..50}; do
   [[ -n "$display" ]] && break
   sleep 0.1
 done
-# An empty wayland-display file is worse than no session: nested_guard reads
-# it, and an empty display can never be the one a caller exported, so every
-# tool refuses - while the compositor keeps running with nobody able to reach it.
+# An empty wayland-display file is worse than no session: every guarded tool
+# would refuse while the compositor keeps running.
 if [[ -z "$display" ]]; then
   printf 'nested-session: instance %s reports no Wayland socket; stopping it; see %s\n' "$signature" "$base/hyprland.log" >&2
   stop_nested
@@ -275,13 +241,10 @@ printf 'NESTED_WAYLAND_DISPLAY=%s\n' "$display"
 # nested signature with the session's display (or the other way round).
 printf 'WAYLAND_DISPLAY=%s\n' "$display"
 printf 'NESTED_DIR=%s\n' "$base"
-# The rest of what a terminal needs to act on the nested session, all of it
-# meant to be exported (docs/testing.md, "Nested session"): a shell reloaded
-# from there is a nested one, on the sandbox's XDG dirs (pitfall 121) and of
-# this checkout, and the guards find this sandbox when it is not the default.
-# With BUCHHWIN_NESTED exported, a reload, stop or deploy of the installed
-# shell is refused from that terminal. BUCHHWIN_NESTED_MODE is left out on
-# purpose: it marks what the compositor started (sandbox_pids).
+# The rest of what a terminal needs to act on the nested session, all meant to be
+# exported: a shell reloaded from there is nested, on the sandbox's XDG dirs and
+# of this checkout, and reload/stop/deploy of the installed shell are refused.
+# BUCHHWIN_NESTED_MODE is left out on purpose (it marks the compositor's children).
 printf 'BUCHHWIN_NESTED=1\n'
 printf 'BUCHHWIN_NESTED_DIR=%s\n' "$base"
 printf 'XDG_CONFIG_HOME=%s\n' "$base/config"

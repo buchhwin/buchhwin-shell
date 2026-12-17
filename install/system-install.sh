@@ -52,9 +52,7 @@ if [[ -n $bluetooth_action && ( -n $lid_action || -n $logind_action ) ]]; then
 fi
 
 # The PAM files differ (Fedora: system-auth/password-auth, Arch: system-auth
-# without a password-auth); BUCHHWIN_DISTRO
-# decides for tests below --root. Anything unknown gets Fedora's, as before
-# there was a choice.
+# only); BUCHHWIN_DISTRO decides for tests below --root, unknown gets Fedora's.
 # shellcheck source=install/lib/distro.sh
 . "$project_dir/install/lib/distro.sh"
 distro=$(distro_detect 2>/dev/null) || distro=fedora
@@ -92,15 +90,11 @@ sed 's|@SESSION_EXEC@|/usr/local/bin/buchhwin-shell-session|' \
   "$project_dir/session/buchhwin-shell.desktop.in" \
   > "$root/usr/share/wayland-sessions/buchhwin-shell.desktop"
 chmod 0644 "$root/usr/share/wayland-sessions/buchhwin-shell.desktop"
-# PAM services of the lock screen (with fingerprint and password only); existing
-# files are left alone.
-# By the file the PAM stack actually has, not only by the distribution's
-# name. Arch has system-auth like Fedora but no password-auth: Fedora's password
-# file would include a stack that is not there, and the lock would refuse
-# every password once it switched to it. So Arch is decided by name first,
-# and by that missing password-auth after it: `sudo` drops BUCHHWIN_DISTRO,
-# and a derivative (ID=endeavouros, ID_LIKE=arch) is no distribution
-# distro_detect names, so it arrives here as "fedora".
+# PAM services of the lock screen (fingerprint and password only); existing
+# files are left alone. Decided by the stack actually present, not only the name:
+# Fedora's password file on a system without password-auth would refuse every
+# password. `sudo` drops BUCHHWIN_DISTRO and a derivative arrives as "fedora", so
+# a missing password-auth picks Arch's too.
 pam_present() { [[ -e $root/etc/pam.d/$1 || -e $root/usr/lib/pam.d/$1 ]]; }
 pam_suffix=""
 if [[ $distro == arch ]]; then

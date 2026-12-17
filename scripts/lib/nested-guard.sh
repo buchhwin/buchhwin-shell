@@ -5,29 +5,21 @@
 # in the user's real session. Source this file.
 
 # True when the caller's environment points at a nested session started by
-# scripts/nested-session.sh. Quiet, and it asks nothing of hyprctl or jq: this
-# is for scripts that must *refuse* to touch the real session, not for tools
-# that must be certain they are driving the nested one (that is nested_guard).
-#
-# It is easy to be in this environment by accident. The testing recipe has you
-# export what scripts/nested-session.sh start prints - the nested
-# WAYLAND_DISPLAY, HYPRLAND_INSTANCE_SIGNATURE, BUCHHWIN_NESTED=1, the XDG
-# dirs and BUCHHWIN_SHELL_PATH - and an older recipe left the last one out:
-# reload-shell.sh then fell back to the installed copy and restarted the shell
-# on the user's own screen.
+# scripts/nested-session.sh. Quiet and without hyprctl or jq: for scripts that
+# must refuse to touch the real session (nested_guard is the strict check for
+# tools that drive the nested one). The testing recipe's exports make this easy
+# to be in by accident.
 nested_environment() {
   local base=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-nested"}
   local pid
   if [[ ${BUCHHWIN_NESTED:-0} == 1 ]]; then
     return 0
   fi
-  # Files of a nested Hyprland that is gone (crashed, never stopped) are
-  # stale: a later real session can get the same wayland-N, and then its
-  # suspend, reboot and lock fallback were skipped as "nested".
+  # Files of a nested Hyprland that is gone are stale: a later real session can get
+  # the same wayland-N.
   if [[ -r $base/hyprland.pid ]]; then
     pid=$(<"$base/hyprland.pid")
-    # /proc rather than kill -0, which says "no" for a living process of
-    # another user (EPERM).
+    # /proc rather than kill -0, which fails for another user's process (EPERM).
     if [[ ! $pid =~ ^[0-9]+$ || ! -d /proc/$pid ]]; then
       return 1
     fi
@@ -44,13 +36,9 @@ nested_environment() {
 }
 
 # True when the environment is half a nested session's: the nested signature
-# with another display, or the nested display with another signature.
-# reload-shell.sh and stop-shell.sh refuse it. The testing recipe once
-# exported the nested signature but not the nested WAYLAND_DISPLAY, and
-# quickshell finds its instances by display: a reload meant for the nested
-# development shell found none on the user's screen and started a second one
-# there, talking to the nested Hyprland (16.10.). Stale files (their Hyprland
-# gone) say nothing, as in nested_environment.
+# with another display or the reverse. reload-shell.sh and stop-shell.sh refuse
+# it (quickshell finds instances by display, so a reload would start a second
+# shell on the user's screen). Stale files say nothing.
 nested_mixed_environment() {
   local base=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-nested"} pid
   local nested_signature=0 nested_display=0
@@ -68,32 +56,22 @@ nested_mixed_environment() {
   (( nested_signature != nested_display ))
 }
 
-# True when the caller's XDG config, state and cache dirs are the nested
-# sandbox's. A shell started for the nested session with any others reads and
-# writes the user's own settings and layout, and its start moves the live
-# shell's log aside (testing.md, pitfall 121) - reload-shell.sh refuses it.
+# True when the caller's XDG config, state and cache dirs are the sandbox's; a
+# nested shell with any others would use the user's own settings and log.
 nested_sandbox_dirs() {
   local base=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-nested"}
   [[ ${XDG_CONFIG_HOME:-} == "$base/config" && ${XDG_STATE_HOME:-} == "$base/state" \
      && ${XDG_CACHE_HOME:-} == "$base/cache" ]]
 }
 
-# Prints the signature of the Hyprland session a shell started from here
-# would belong to, and fails when there is none: the caller's own signature
-# when its compositor socket is there, else the one instance hyprctl lists,
-# if it runs on the caller's display (or the caller has none). The same rule
-# start-shell.sh applies before it starts anything; reload-shell.sh and the
-# deploy's reload (scripts/lib/reload.sh) ask first, so a run from Plasma -
-# no Hyprland at all, or a signature the user manager kept from the last
-# Hyprland login - restarts nothing and says so. Two
-# instances are a nested test session beside the real one: no guess.
-#
-# A signature whose socket is there is not enough on its own either: with a
-# Hyprland still running on another VT, the user manager hands its live
-# signature to a Plasma terminal, next to KWin's WAYLAND_DISPLAY. Hyprland's
-# lock file names the display it runs (its pid, then its socket, what
-# `hyprctl instances` reads); one that names another display is no session
-# of this caller. No lock file, or no second line, says nothing.
+# Prints the signature of the Hyprland session a shell started from here would
+# belong to, or fails: the caller's own if its socket exists, else the one
+# instance hyprctl lists if it runs on the caller's display. Two instances are a
+# nested session beside the real one: no guess. The same rule start-shell.sh
+# applies; reload-shell.sh and reload.sh ask first, so a run from Plasma restarts
+# nothing. A live socket is not enough: Hyprland's lock file must name the
+# caller's display (a Hyprland on another VT hands its signature to Plasma
+# terminals). No lock file or no second line says nothing.
 hyprland_session() {
   local runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} signature=${HYPRLAND_INSTANCE_SIGNATURE:-} listed socket
   if [[ -z $signature ]]; then
@@ -128,9 +106,8 @@ nested_guard() {
     || { nested_guard_fail "WAYLAND_DISPLAY is not the nested one"; return 1; }
   [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null \
     || { nested_guard_fail "nested Hyprland (pid $pid) is not running"; return 1; }
-  # The process must really be the nested compositor, not a reused pid.
-  # Captured, then searched: `| grep -qx` quits at its match, tr gets SIGPIPE,
-  # and under a caller's pipefail the nested compositor read as not nested.
+  # The process must really be the nested compositor, not a reused pid. Captured,
+  # then searched (SIGPIPE under the caller's pipefail).
   environment=$({ tr '\0' '\n' <"/proc/$pid/environ"; } 2>/dev/null) || environment=""
   grep -qx 'BUCHHWIN_NESTED=1' <<<"$environment" \
     || { nested_guard_fail "pid $pid is not a nested buchhwin Hyprland"; return 1; }

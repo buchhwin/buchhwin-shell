@@ -9,10 +9,8 @@ set -euo pipefail
 # text: the text in a region, recognised (tesseract) and copied, no picture
 # kept. --delay takes the picture that many seconds later (after the
 # selection, where there is one): time to open a menu or a tooltip.
-# A nested test session keeps its screenshots in its own state directory: the
-# user's Pictures folder is the host's, and a test must not fill it.
-# The path as it was called, resolved only when this file itself is a link
-# (as in launch-default.sh).
+# A nested test session keeps its screenshots in its own state directory.
+# The path as called, resolved only when this file is a link.
 self=${BASH_SOURCE[0]}
 [[ $self == /* && ! -L $self ]] || self=$(readlink -f -- "$self")
 here=${self%/*}
@@ -22,10 +20,9 @@ usage() {
   printf 'Usage: %s [--delay SECONDS] {region|screen|window|text}\n' "$0" >&2
   exit 2
 }
-# A notice through notify-send - never from a nested test session, which
-# shares the user's session bus: its notices (the saved one with buttons
-# that wait ten minutes) went to the live shell's notification server. There
-# the summary and the text go to stderr. The last two arguments are those.
+# A notice through notify-send - never from a nested session, which shares the
+# user's bus (its notices would reach the live shell); there summary and text go
+# to stderr. The last two arguments are those.
 notice() {
   if nested_environment; then
     printf 'screenshot: %s - %s\n' "${@: -2:1}" "${@: -1}" >&2
@@ -45,9 +42,8 @@ case "$mode" in
   *) usage ;;
 esac
 
-# Text recognition needs tesseract and its English or German data (Arch
-# ships only "osd" with tesseract itself). Said before anything is selected,
-# with the command for this distribution (install/lib/distro.sh), never run.
+# Text recognition needs tesseract with English or German data (Arch ships only
+# "osd"): said before anything is selected, with this distribution's command.
 ocr_languages() {
   local list wanted=()
   command -v tesseract >/dev/null 2>&1 || return 1
@@ -87,25 +83,18 @@ if [[ $mode == text ]]; then
   ocr_langs=$(ocr_languages) || { ocr_missing; exit 0; }
 fi
 
-# One screenshot at a time: Super+S (or Print) pressed again while the
-# selection is up stacked another selection overlay on top of it, as often as
-# it was pressed (15.10.). A second press now does nothing. The lock is this
-# script's open file and goes with it; the notification below lets it go
-# before it waits for an answer, so the next screenshot never waits on it.
+# One screenshot at a time: a second press while the selection is up does
+# nothing. The lock is this script's open file; it is let go before the
+# notification waits for an answer.
 lock_file="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-screenshot.lock"
 exec 9>"$lock_file"
 flock -n 9 || exit 0
 
-# The windows on screen as slurp's predefined boxes ("x,y wxh"), so a click
-# picks the window under the pointer while a drag still picks a region
-# (slurp takes the smallest box under the click). On screen means on a
-# monitor's active workspace, or on the special workspace shown over it; not
-# a window hidden in a group, not the session's hidden helpers (their
-# workspace, services/hypr/HiddenWindows.js), and on a workspace with a
-# fullscreen or maximized window only that one - the windows under it are
-# not on screen to be clicked. Nothing at all when Hyprland does not answer:
-# the region works as before. One line per box, never an empty one (slurp
-# refuses the whole list over a line it cannot read).
+# The windows on screen as slurp's predefined boxes ("x,y wxh"), so a click picks
+# the window under the pointer and a drag a region. On screen: a monitor's active
+# (or shown special) workspace, not grouped-away windows or hidden helpers, and
+# only the fullscreen/maximized one where there is one. Nothing when Hyprland
+# does not answer. One line per box, never an empty one (slurp refuses the list).
 window_boxes() {
   command -v hyprctl >/dev/null 2>&1 || return 0
   local clients monitors
@@ -147,8 +136,7 @@ if [[ $mode == text ]]; then
   # A cancelled selection is not an error.
   geometry=$(select_region) || exit 0
   pause
-  # The picture lives as long as the recognition takes, in the runtime
-  # directory - it is a piece of the screen, and nothing to keep.
+  # In the runtime directory, only as long as the recognition takes.
   shot=$(mktemp "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/buchhwin-ocr.XXXXXX.png")
   trap 'rm -f -- "$shot"' EXIT
   grim -g "$geometry" "$shot"
@@ -163,8 +151,7 @@ if [[ $mode == text ]]; then
       "Nothing in the selection could be read as text"
     exit 0
   fi
-  # wl-copy stays behind to serve the clipboard; it must not keep anything
-  # of this script open.
+  # wl-copy stays behind to serve the clipboard: it must keep nothing of this open.
   printf '%s' "$text" | wl-copy
   # The notice shows the first line read, so a wrong selection shows at once.
   first=${text#"${text%%[![:space:]]*}"}
@@ -188,8 +175,7 @@ else
 fi
 mkdir -p -- "$target_dir"
 file="$target_dir/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
-# Two shots in the same second: the second gets a number instead of
-# replacing the first.
+# Two shots in the same second: the second gets a number.
 n=2
 while [[ -e $file ]]; do
   file="$target_dir/Screenshot_$(date +%Y-%m-%d_%H-%M-%S)-$n.png"
@@ -216,24 +202,16 @@ case "$mode" in
     ;;
 esac
 
-# Not handed to wl-copy: it stays behind to serve the clipboard and would
-# hold the lock until something else is copied.
+# Not handed to wl-copy: it stays behind and would hold the lock.
 wl-copy --type image/png < "$file" 9>&-
 # The picture is taken: the next one may start now.
 exec 9>&-
 
-# Actions are handled in the background so the key binding returns at once.
-# notify-send waits until its notice closes, and the shell keeps notices in
-# its history: unbounded, every screenshot left this subshell and its
-# notify-send behind for good (15.10.). Ten minutes is time enough to click;
-# after that the notice stays in the history and its buttons do nothing.
-#
-# The editor is an application, and this script also runs from the shell (the
-# launcher's "Screenshot: …"), whose environment is the shell's own
-# (scripts/lib/app-env.sh): swappy goes through launch-app.sh for the
-# session's environment and a unit of its own, like everything the launcher
-# starts. The folder already does: xdg-open is the session's
-# (session/bin/xdg-open, first on PATH), which ends in launch-app.sh too.
+# Actions in the background so the key binding returns at once; notify-send waits
+# until its notice closes, so ten minutes at most to click.
+# The editor goes through launch-app.sh for the session's environment and a unit
+# of its own (this script may run from the shell, scripts/lib/app-env.sh); the
+# folder goes through the session's xdg-open, which ends there too.
 if nested_environment; then
   notice "Screenshot saved" "${file##*/}"
   exit 0

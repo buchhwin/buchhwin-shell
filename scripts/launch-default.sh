@@ -8,19 +8,16 @@ set -euo pipefail
 # starts by its program, anything else through gtk-launch. Without a
 # default terminal, scripts/launch-terminal.sh decides, as it does for the
 # shell's own terminals.
-# The path as it was called, and no process for it unless this file itself
-# is a link: this is the start of every Super+Enter. The directory above may
-# be one (the session's link to the stable worktree) and works the same.
+# The path as called, resolved only when this file is a link (every Super+Enter
+# starts here).
 self=${BASH_SOURCE[0]}
 [[ $self == /* && ! -L $self ]] || self=$(readlink -f -- "$self")
 project_dir=${self%/*/*}
 category=${1:?usage: launch-default.sh browser|files|terminal}
 shift
 
-# Looked up in bash (scripts/lib/default-terminal.sh, the same rule as
-# default-apps.py, 20-85 ms faster): the terminal, and the browser and the
-# file manager this session's own list names (Settings > Default apps).
-# Anything it cannot answer for certain asks Python.
+# Looked up in bash (scripts/lib/default-terminal.sh, the rule of
+# default-apps.py, much faster); anything uncertain asks Python.
 desktop_id=""
 asked=false
 if [[ -r $project_dir/scripts/lib/default-terminal.sh ]]; then
@@ -42,8 +39,7 @@ case $desktop_id in
   google-chrome.desktop | com.google.Chrome.desktop) exec "$project_dir/scripts/launch-chrome.sh" "$@" ;;
   chromium-browser.desktop | chromium.desktop) exec "$project_dir/scripts/launch-chromium-browser.sh" "$@" ;;
   Alacritty.desktop) exec "$project_dir/scripts/launch-alacritty.sh" "$@" ;;
-  # Dolphin by its program: gtk-launch would load GTK and connect to the
-  # display only to start it.
+  # Dolphin by its program: gtk-launch would load GTK only to start it.
   org.kde.dolphin.desktop) exec "$project_dir/scripts/launch-app.sh" org.kde.dolphin dolphin "$@" ;;
   ?*) exec "$project_dir/scripts/launch-app.sh" "$desktop_id" gtk-launch "${desktop_id%.desktop}" "$@" ;;
 esac

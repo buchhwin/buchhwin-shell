@@ -77,9 +77,8 @@ RANGES = [
     (0x1F3F3, 0x1F3F4, "flags"),
 ]
 
-# The group tabs' icons. Airplane, heart and white flag are text characters
-# unless asked to be emoji: without U+FE0F their tabs drew a grey outline
-# from the text font beside seven coloured ones (tests/qml/EmojiTest.qml).
+# The group tabs' icons. Airplane, heart and white flag need U+FE0F, or they
+# draw as grey text glyphs (tests/qml/EmojiTest.qml).
 GROUPS = [
     {"key": "recent", "label": "Recent", "icon": "\U0001F552"},
     {"key": "smileys", "label": "Smileys", "icon": "\U0001F600"},

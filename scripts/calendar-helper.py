@@ -135,9 +135,8 @@ def drive(steps):
         except Failed as failure:
             state["raised"] = failure
         except Exception as error:  # noqa: BLE001
-            # Raised inside a Qt slot, anything else would only be printed by
-            # the bindings: the loop would run on with no job to end it and
-            # the helper would hang - main() is where it becomes an answer.
+            # Raised inside a Qt slot it would only be printed and the loop would hang;
+            # main() is where it becomes an answer.
             state["raised"] = error
         else:
             def finished(ready):
@@ -145,13 +144,9 @@ def drive(steps):
                 value = None if problem else (collect(ready) if collect else None)
                 QTimer.singleShot(0, lambda: advance(value, problem))
 
-            # The list is what keeps the job alive. Nothing else holds a
-            # Python reference once this function returns, and a collected
-            # wrapper takes the job with it - it then never starts, the event
-            # loop finds nothing to do and exec() comes back having done
-            # nothing at all. The wrappers are kept to the end on purpose:
-            # dropping one while its job is still running is the crash this
-            # replaced.
+            # The list keeps the job alive: a collected wrapper takes its job with it and
+            # exec() returns having done nothing. Kept to the end on purpose: dropping one
+            # while its job runs crashes.
             running.append(job)
             job.result.connect(finished)
             guard.start(TIMEOUT_MS)
@@ -276,16 +271,14 @@ def matches(row, request):
     if bool(event["all_day"]) != bool(request.get("allDay")):
         return False
     day = request.get("day", "")
-    # Local, not raw: a value stored in UTC names a different day and time than
-    # the dashboard is showing, so the raw parts never matched one.
+    # Local, not raw: a value stored in UTC names another day and time than shown.
     start_day, start_time = ical.local_parts(event["start"])
     if event["recurrence_id"]:
         return ical.local_parts(event["recurrence_id"])[0] == day or start_day == day
     if not event["rrule"]:
         return start_day == day
-    # A series: the dashboard already knows the occurrence falls on that day,
-    # so only the time of day and the fact that the series had started need to
-    # line up. Expanding the rule would say nothing new.
+    # A series: the dashboard already knows the occurrence falls on that day, so only
+    # the time of day and the series having started must match.
     if start_day > day:
         return False
     if event["all_day"]:
@@ -555,9 +548,7 @@ def main():
     except Failed as failure:
         return result(ok=False, error=str(failure))
     except (ValueError, TypeError, KeyError) as error:
-        # A field of the wrong shape (a count that is not a number, a missing
-        # key) is an answer the shell can show, not a traceback on stderr and
-        # an empty stdout it cannot parse.
+        # A field of the wrong shape is an answer the shell can show, not a traceback.
         return result(ok=False, error=f"The request could not be handled: {error}")
 
 

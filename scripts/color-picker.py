@@ -30,15 +30,11 @@ import sys
 
 from PIL import Image
 
-# The frames as PPM, which is what grim sends: the overlay's Qt reads it with
-# its own handler, and writing it costs a few milliseconds. As PNG every frame
-# was compressed first, one monitor after the other, before the overlay could
-# open - 240 ms for 1920x1200 and about a second per 4K screen. Raw frames
-# are larger (7 MB at 1920x1200, 25 MB at 4K) but live in tmpfs only while
-# the picker is open.
+# The frames as PPM, which is what grim sends and Qt reads directly; PNG
+# compression delayed the overlay by up to a second per 4K screen. Raw frames
+# live in tmpfs only while the picker is open.
 FRAME_SUFFIX = ".ppm"
-# What an earlier picker may have left of a monitor (one killed outright, or
-# one from before the frames were removed at the end).
+# What an earlier picker may have left of a monitor (killed outright).
 LEFTOVER_SUFFIXES = (".ppm", ".png")
 
 
@@ -193,9 +189,8 @@ def serve(frames):
 
 
 def terminate(_signum, _frame):
-    # The shell stops the helper with SIGTERM when the overlay closes, and
-    # Python's default for it ends the process on the spot - past every
-    # `finally`, frames and all. As SystemExit it runs the clean-up below.
+    # The shell stops the helper with SIGTERM, whose default skips every `finally`;
+    # as SystemExit the clean-up below runs.
     sys.exit(0)
 
 

@@ -2,13 +2,11 @@
 # was detected (install/lib/distro.sh). install/packages/arch.sh defines the
 # same names for Arch Linux.
 
-# `dnf copr` and `dnf config-manager` live here, and step 2 needs both - so
-# this cannot wait until the package step or the installer fails on its own
-# first command.
+# `dnf copr` and `dnf config-manager` live here, and step 2 needs both.
 bootstrap_packages=(dnf5-plugins)
 
 # Hyprland is not in Fedora's repositories; Quickshell is. Brave ships its own
-# repository, because the native build is wanted rather than the Flatpak.
+# repository (native build rather than the Flatpak).
 repos=(sachesi/hyprland)
 brave_repofile="https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo"
 
@@ -36,29 +34,22 @@ packages=(
   # the Notification portal the session's portals.conf names (gtk), and the
   # user directories the wallpaper folder uses
   qt6-qtimageformats xdg-desktop-portal-gtk xdg-user-dirs
-  # setpriv: the shell's long-running helpers die with it (--pdeathsig).
-  # util-linux requires util-linux-core, so setpriv is there whichever of the
-  # two carries it on this release.
+  # setpriv: the shell's long-running helpers die with it (--pdeathsig); util-linux
+  # requires util-linux-core, so setpriv is there whichever carries it.
   util-linux
   # the helper scripts in scripts/ are Python
   python3-dbus python3-gobject python3-pillow
   # KDE pieces the session reuses instead of carrying its own
   xdg-desktop-portal-kde polkit-kde kf6-kwallet
-  # The calendar (services/calendar/CalendarBackend.qml) imports
-  # org.kde.akonadi (akonadi-server ships it), org.kde.plasma.PimCalendars
-  # (kdepim-addons) and org.kde.plasma.workspace.calendar (plasma-workspace):
-  # nothing else here pulls them in. kdepim-runtime holds Akonadi's
-  # resources - the local calendar it makes on its first start, Google,
-  # CalDAV - and Fedora's merkuro does not require it: without it Akonadi ran
-  # with no calendar at all (round 24's Fedora VM). merkuro is where the
-  # shell sends you to set calendars up (Settings > Calendar, "Open in
-  # Merkuro"). Until round 24 a missing module took the whole shell down;
-  # now it costs the calendar alone, and they stay here because the
-  # dashboard's calendar is part of the shell, not an extra.
+  # The calendar (services/calendar/CalendarBackend.qml) imports org.kde.akonadi
+  # (akonadi-server), org.kde.plasma.PimCalendars (kdepim-addons) and
+  # org.kde.plasma.workspace.calendar (plasma-workspace). kdepim-runtime holds
+  # Akonadi's resources (Fedora's merkuro does not require it); merkuro is where
+  # Settings > Calendar sends you to set calendars up. A missing one costs the
+  # calendar alone.
   akonadi-server kdepim-addons plasma-workspace kdepim-runtime merkuro
-  # the power profiles' D-Bus service (net.hadess.PowerProfiles), which
-  # Fedora's tuned provides through tuned-ppd: without it the profile
-  # controls are hidden
+  # the power profiles' D-Bus service (net.hadess.PowerProfiles) through tuned-ppd;
+  # without it the profile controls are hidden
   tuned-ppd
   # what the font step itself needs: fc-cache/fc-list and an unpacker.
   # bsdtar is not on every Fedora, unzip is the fallback that must exist.
@@ -69,9 +60,8 @@ packages=(
 # font is fetched (bootstrap.sh, step 4). --skip-fonts leaves these out.
 font_packages=(rsms-inter-fonts jetbrains-mono-fonts google-noto-color-emoji-fonts)
 
-# Features that fail quietly rather than loudly when they are missing: the
-# fingerprint page has nothing to enrol. Installed by default because "everything works" is
-# the point; --minimal leaves them out.
+# Features that fail quietly when missing. Installed by default because
+# "everything works" is the point; --minimal leaves them out.
 extras=(
   fprintd                     # fingerprint on the lock screen
   hyprland-guiutils           # Hyprland's own dialogs

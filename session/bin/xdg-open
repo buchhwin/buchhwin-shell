@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
-# xdg-open for the buchhwin-shell session: the system's xdg-open, run inside a
-# systemd scope named after the handler's desktop entry (scripts/launch-app.sh),
-# so the handler is an application with a name towards the portals rather than
-# a process in the caller's cgroup (the generic xdg-open starts it right
-# there; Plasma's kde-open goes through KIO and systemd units). First on PATH
-# through session/buchhwin-shell-session.
-#
+# xdg-open for the buchhwin-shell session: the system's xdg-open run in a systemd
+# scope named after the handler's entry (scripts/launch-app.sh), so the handler
+# has a name towards the portals. First on PATH through
+# session/buchhwin-shell-session.
 # A web link for Brave, Chrome or Chromium goes through its session launcher
-# instead (scripts/launch-brave.sh, launch-chrome.sh, launch-chromium-
-# browser.sh, all of them scripts/launch-chromium.sh): a Chromium browser has
-# to start with Plasma's password store and only with the wallet open, or it
-# makes itself a new key and logs out of everything (see that script). A
-# running browser takes the link over its own socket either way. So does any
-# other target whose handler runs one of those browsers: a web app's entry
-# (Outlook's here is the mailto: handler) and a local page as a file:// URL.
+# (scripts/launch-chromium.sh): it must start with the KDE password store and an
+# open wallet. So does any target whose handler runs one of those browsers (web
+# app entries, a local page as a file:// URL).
 set -euo pipefail
 here=$(readlink -f -- "${BASH_SOURCE[0]}")
 project_dir=$(cd -- "$(dirname -- "$here")/../.." && pwd)
@@ -28,12 +21,9 @@ done
 [[ -n $real ]] || { printf 'xdg-open: the system xdg-open is missing\n' >&2; exit 3; }
 target=${1:-}
 handler=""
-# A local page as a URL (an HTML report from Python's webbrowser, an editor's
-# openExternal) is a file: file:// and an optional localhost dropped, the
-# query and the fragment cut, the rest percent-decoded. As a URL it asked
-# for x-scheme-handler/file, which nothing handles, and the system xdg-open
-# then found the page's browser itself and started it past its launcher.
-# The handler still gets the URL as it was given.
+# A local page as a URL is a file: file:// and localhost dropped, query and
+# fragment cut, the rest percent-decoded (x-scheme-handler/file has no handler).
+# The handler still gets the URL as given.
 path=$target
 if [[ $target == file://* ]]; then
   path=${target#file://}
@@ -62,15 +52,11 @@ case ${handler%.desktop} in
   chromium-browser|chromium) exec "$project_dir/scripts/launch-chromium-browser.sh" "$@" ;;
 esac
 
-# Any other handler may still run one of those browsers: a web app's entry
-# (brave-<app>-Default.desktop - Outlook, the mailto: handler here) runs
-# /opt/brave-bin/brave --profile-directory=Default --app-id=… %U, and the
-# system xdg-open runs that as written, so a browser that was not running
-# came up without Plasma's password store and without the wallet check
-# (testing.md pitfalls 32 and 98). Such an entry's program is known by name -
-# the same names as services/launcher/LaunchLogic.js's BROWSER_PROGRAMS,
-# which tests/launch-app-test.sh holds the two to - and its arguments, field
-# codes dropped, go to the browser's launcher ahead of the target.
+# Any other handler may still run one of those browsers (a web app entry, e.g.
+# the mailto: handler), which the system xdg-open would start past its launcher.
+# Known by program name, as LaunchLogic.js's BROWSER_PROGRAMS (kept in sync by
+# tests/launch-app-test.sh); its arguments, field codes dropped, go to the
+# browser's launcher ahead of the target.
 browser_launcher() {
   case ${1##*/} in
     brave|brave-browser|brave-browser-stable) printf 'launch-brave.sh' ;;
@@ -135,10 +121,8 @@ fi
 if [[ -n $handler ]]; then
   exec "$project_dir/scripts/launch-app.sh" "$handler" "$real" "$@"
 fi
-# No handler known: the system xdg-open finds one and starts it from here, so
-# it gets the session's environment back first, as launch-app.sh gives it
-# (scripts/lib/app-env.sh) - not the shell's malloc and Mesa settings, and
-# with the Plasma platform theme. Without the file it runs as it did.
+# No handler known: the system xdg-open starts one from here, so the session's
+# environment comes back first (scripts/lib/app-env.sh).
 if [[ -r $project_dir/scripts/lib/app-env.sh ]] && source "$project_dir/scripts/lib/app-env.sh" \
     && declare -F app_env_restore >/dev/null; then
   app_env_restore || true

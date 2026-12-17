@@ -10,18 +10,15 @@
 # shellcheck source=nested-guard.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/nested-guard.sh"
 
-# Hyprland watches its configuration and reloads by itself, and a checkout
-# replaces a file by removing and writing it - so it can read exactly while the
-# file is gone and leave "cannot open hyprland.lua" on screen although the
-# configuration is fine. An explicit reload afterwards clears that, which is
-# why this also runs when the caller was started from outside the session (no
-# HYPRLAND_INSTANCE_SIGNATURE) and why it checks the result.
+# Hyprland reloads its config by itself, and a checkout replaces files by
+# removing and writing them, so it may read while the file is gone and show
+# "cannot open hyprland.lua". An explicit reload afterwards clears that; the
+# result is checked.
 reload_hyprland() {
   command -v hyprctl >/dev/null 2>&1 || return 0
   local signature
-  # The caller's session when its socket is there, else the one instance
-  # (hyprland_session): more than one means a nested test session is
-  # running, and a signature without its socket is a Hyprland that is gone.
+  # The caller's session if its socket exists, else the one instance (more than one
+  # means a nested session; a signature without its socket is gone).
   signature=$(hyprland_session) || { printf 'Hyprland was not reloaded (no session found).\n'; return 0; }
   HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl reload >/dev/null 2>&1 || return 0
   if [[ -n $(HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl configerrors 2>/dev/null | tr -d '[:space:]') ]]; then
@@ -35,11 +32,8 @@ reload_hyprland() {
 reload_for_changes() {
   local dir=$1 from=$2 to=$3 changed
   changed=$(git -C "$dir" diff --name-only "$from" "$to")
-  # An empty diff is one empty line to a here-string, and `grep -v` matches it
-  # against nothing and succeeds - so a deploy that changed no file at all
-  # restarted the shell and said so. The same predicate is what keeps a
-  # docs-only deploy from restarting it, so it has to be right about nothing
-  # too.
+  # An empty diff is one empty line to a here-string, and `grep -v` succeeds on it:
+  # check for no change first, or a no-op deploy restarts the shell.
   if [[ -z $changed ]]; then
     printf 'No files changed; the shell keeps running.\n'
     return 0
@@ -47,34 +41,24 @@ reload_for_changes() {
   if grep -q '^hypr/' <<<"$changed"; then
     reload_hyprland
   fi
-  # The session's units are links into the checkout (install.sh); the user
-  # manager reads them again only when told. The shell itself never loads
-  # them.
+  # The session's units are links into the checkout; the user manager rereads them
+  # only when told.
   if grep -q '^systemd/' <<<"$changed"; then
     if systemctl --user daemon-reload >/dev/null 2>&1; then
       printf 'Reloaded the user units.\n'
     fi
   fi
-  # What the running shell never reads restarts nothing: the page's own files
-  # (.github/, LICENSE, the Markdown), the tests and installers, the zsh
-  # completion a terminal reads when it starts, and the units above.
-  # scripts/ stays: the Bluetooth agent, the clipboard bridge and the KDE
-  # Connect helper are started by the running shell from these files, and
-  # only a restart starts them from the new ones. Except the development
-  # tools (round 22): the smoke test, the suite, the deploy and update
-  # scripts, doctor and the session check (run anew for every call), the
-  # nested session's and the checks - a deploy of only smoke-session.sh
-  # restarted the shell on every screen for nothing. A new helper still
-  # restarts it by default. Nor does session/ (round 23): the launcher and
-  # its wrapper run at login, xdg-open anew per call, the PAM files and the
-  # portal's conf are installed elsewhere, and a restarted shell would not
-  # see a new session environment anyway.
+  # What the running shell never reads restarts nothing: .github/, LICENSE,
+  # Markdown, tests, installers, session/ (login-time or per-call), the zsh
+  # completion, the units above, and the development tools (smoke test, suite,
+  # deploy, update, doctor, session check, nested session, checks). Other scripts/
+  # stay: the running shell starts helpers from them. A new helper restarts it by
+  # default.
   if ! grep -qvE '^(hypr/|[^/]+\.md$|docs/|Promt$|tests/|install/|session/|\.gitignore$|\.github/|LICENSE$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\.sh$|scripts/nested-(keys|pointer)$|scripts/lib/(checks\.py|reload\.sh)$)' <<<"$changed"; then
     printf 'No shell files changed; the shell keeps running.\n'
   elif ! hyprland_session >/dev/null; then
-    # A deploy from Plasma (or from a terminal whose Hyprland has gone): no
-    # shell of this session to replace, and start-shell.sh would refuse a new
-    # one. The next Hyprland login starts it from the new files.
+    # No Hyprland session (Plasma, or a gone one): nothing to replace; the next login
+    # starts the new files.
     printf 'No Hyprland session found; the shell was not restarted and starts from the new files at the next login.\n'
   else
     "$dir/scripts/reload-shell.sh"

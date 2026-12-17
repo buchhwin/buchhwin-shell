@@ -18,16 +18,11 @@ config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
 session_link="$HOME/.local/share/buchhwin-shell"
 
-# The session may run from the stable worktree scripts/deploy.sh keeps (a
-# worktree of this same repository, on branch `stable`), so that edits reach
-# the desktop only through a deploy. Run from the development checkout - the
-# README's update line, or bootstrap.sh again to add a package - this used to
-# back that link up and point the session at the half-edited files of main
-# at its next start. The links now go where the session already runs from,
-# and the run says so; --relink (or BUCHHWIN_RELINK=1) moves the session to
-# this checkout on purpose, which is the way back from a deploy setup.
-# deploy.sh --init runs the stable worktree's own copy of this script, so
-# its link from the development checkout to the stable one is made as before.
+# The session may run from the stable worktree deploy.sh keeps, so edits reach
+# the desktop only through a deploy. Run from the development checkout, the links
+# stay where the session runs from, and the run says so; --relink (or
+# BUCHHWIN_RELINK=1) moves the session to this checkout on purpose. deploy.sh
+# --init runs the stable worktree's own copy of this script.
 link_dir=$project_dir
 if ! $relink && [[ -L $session_link ]] && command -v git >/dev/null 2>&1; then
   current=$(readlink -f -- "$session_link" 2>/dev/null) || current=""
@@ -45,12 +40,10 @@ if ! $relink && [[ -L $session_link ]] && command -v git >/dev/null 2>&1; then
   fi
 fi
 
-# What systemd, xdg-desktop-portal and the shell itself (services/Paths.qml)
-# read lives under XDG_CONFIG_HOME, and zsh's site-functions under
-# XDG_DATA_HOME, so the links go where those look. Two paths stay literal on
-# purpose: ~/.local/bin is where the session entry and PATH expect the
-# launchers, and ~/.local/share/buchhwin-shell is the name the session entry,
-# the systemd targets, hypr/ and every script use for the running copy.
+# What systemd, xdg-desktop-portal and the shell (services/Paths.qml) read lives
+# under XDG_CONFIG_HOME, zsh's site-functions under XDG_DATA_HOME. Two paths stay
+# literal: ~/.local/bin (the launchers on PATH) and ~/.local/share/buchhwin-shell
+# (the name every part uses for the running copy).
 links=(
   "$link_dir:$session_link"
   "$link_dir/session/buchhwin-shell-session:$HOME/.local/bin/buchhwin-shell-session"
@@ -61,11 +54,10 @@ links=(
   "$link_dir/session/xdg-desktop-portal/buchhwin-shell-portals.conf:$config_home/xdg-desktop-portal/buchhwin-shell-portals.conf"
   "$link_dir/systemd/citrix-stop.conf:$config_home/systemd/user/app-buchhwin-citrix\\x2dworkspace-.scope.d/buchhwin-shell.conf"
 )
-# The XDG autostart entries the session keeps out (scripts/lib/autostart-skip.sh)
-# get a drop-in each (systemd/autostart-skip.conf): skipped while
-# XDG_CURRENT_DESKTOP names buchhwin-shell, run as before in Plasma. The login
-# then masks nothing, which made the user manager reload before the autostart
-# apps could start (session-init.sh masks only an entry without one).
+# The XDG autostart entries the session keeps out get a drop-in each
+# (systemd/autostart-skip.conf): skipped while XDG_CURRENT_DESKTOP names
+# buchhwin-shell, run in Plasma. The login then needs no mask (which reloads
+# the user manager).
 if [[ -r $link_dir/scripts/lib/autostart-skip.sh ]] && command -v systemd-escape >/dev/null 2>&1; then
   # shellcheck source=../scripts/lib/autostart-skip.sh
   source "$link_dir/scripts/lib/autostart-skip.sh"
@@ -89,14 +81,13 @@ for entry in "${links[@]}"; do
   source_path=${entry%%:*}
   target_path=${entry#*:}
   mkdir -p -- "$(dirname -- "$target_path")"
-  # Both sides resolved: project_dir is physical, so a link that already points
-  # at this checkout is recognised even when the script was started through it.
+  # Both sides resolved, so a link already pointing here is recognised.
   if [[ -L "$target_path" && $(readlink -f -- "$target_path") == "$source_path" ]]; then
     printf 'Already installed %s\n' "$target_path"
     continue
   fi
-  # A link to itself is never what was meant: the working link would already be
-  # a backup by then and the session would have no shell at the next login.
+  # A link to itself is never meant: the working link would be backed up and the
+  # session left without a shell.
   if [[ "$target_path" == "$source_path" ]]; then
     printf 'Refusing to link %s onto itself.\n' "$target_path" >&2
     exit 1
@@ -110,10 +101,8 @@ for entry in "${links[@]}"; do
   printf 'Installed %s\n' "$target_path"
 done
 
-# Without a user manager to talk to (su or sudo -iu from another login, a
-# container) the links are all there is to do: systemd reads the targets at
-# the next login. Under set -e a failing reload ended the run here - and the
-# bootstrap with it.
+# Without a user manager (su, sudo -iu, a container) the links are all there is:
+# systemd reads the targets at the next login. A failing reload must not end the run.
 systemctl --user daemon-reload 2>/dev/null \
   || printf 'Note: no user manager reachable; the targets load at the next login.\n'
 
@@ -127,9 +116,8 @@ if ! grep -qx -- "$completion_dir" <<<"$zsh_fpath"; then
     "$completion_dir"
 fi
 
-# No layout.json: a missing file is a first start, with the shipped setup
-# (LayoutService.freshLayout). An empty v1 file was taken for a layout of
-# the user's (config/migrations/Migrations.js now reads it as missing).
+# No layout.json: a missing file is a first start with the shipped setup
+# (LayoutService.freshLayout).
 mkdir -p -- "$config_home/buchhwin-shell"
 
 printf 'The terminal is Alacritty with your own configuration; nothing of it was changed.\n'

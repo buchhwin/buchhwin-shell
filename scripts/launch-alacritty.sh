@@ -1,43 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Alacritty in this session: the account's own configuration - the file Plasma
-# reads too - with the shell's terminal transparency on top (0.8: a row on
-# Settings > Desktop extras chose it until round 23, never changed), so the
-# window is translucent here, where Hyprland blurs what lies behind it, and
-# stays as the file says under Plasma. Only window.opacity is overridden,
-# plus transparent_background_colors: without it the opacity reaches the
-# default background only, and anything that paints its cells black itself
-# (cmatrix, Arch's build has no use_default_colors) stays an opaque block. The
-# rest is the user's.
-#
-# One process for every window (terminal.alacrittyDaemon, on unless it says
-# false): the first window starts `alacritty --daemon` through
-# scripts/launch-app.sh - a scope of its own and the session's environment,
-# from the home directory and in a session of its own, so it outlives the
-# caller - and every window, the first too, is `alacritty msg create-window`
-# to it. A window that way took about 90 ms from the command to the window, a
-# new process 190 (16.10., nested, round11/launch). The window keeps what a
-# new process would have had: the caller's working directory, the title,
-# --hold and the command after -e. All
-# windows share the one process: should it end, they all close (switch it
-# off for a process each, from the next window on). The socket is named
-# after the display and the Hyprland instance, so a daemon from an earlier
-# login never gets this one's windows. A new process, as before, whenever the
-# daemon cannot take the window: --unit (the window must be that unit's
-# own), an option only a new process knows (another config file, verbosity,
-# an X11 embed), no runtime directory or display, or a daemon that did not
-# answer - one that is still alive is never replaced (its windows would go
-# with it), and one that never came up is not tried again in this login.
-# The path as it was called, and no process for it unless this file itself
-# is a link: this is on the path of every terminal (as in launch-default.sh).
+# Alacritty in this session: the account's own configuration with the shell's
+# terminal transparency on top (0.8), translucent here where Hyprland blurs and as
+# the file says under Plasma. Only window.opacity and
+# transparent_background_colors are overridden (without the latter apps that
+# paint their cells black, like cmatrix, stay opaque blocks).
+# One process for every window (terminal.alacrittyDaemon, on unless false): the
+# first window starts `alacritty --daemon` through launch-app.sh in a session of
+# its own, and every window is `alacritty msg create-window` to it (about half
+# the start time). A window keeps the caller's directory, title, --hold and
+# command. If the daemon ends, all its windows close. The socket is named after
+# the display and Hyprland instance. A new process instead when the daemon cannot
+# take the window: --unit, an option only a new process knows, no runtime
+# directory or display, or a daemon that did not answer (a living one is never
+# replaced; one that never came up is not retried this login).
+# The path as called, resolved only when this file is a link.
 self=${BASH_SOURCE[0]}
 [[ $self == /* && ! -L $self ]] || self=$(readlink -f -- "$self")
 project_dir=${self%/*/*}
-# `--unit NAME` first: the window runs as a transient user service of that
-# name, outside the caller's process tree (scripts/launch-app.sh) - the
-# terminals of Settings > Updates, through scripts/launch-terminal.sh, whose
-# pacman must outlive a shell restart.
+# `--unit NAME` first: the window runs as a transient user service of that name
+# outside the caller's tree (Settings > Updates' pacman must outlive a restart).
 unit_args=()
 if [[ ${1:-} == --unit ]]; then
   unit_args=(--unit "${2:?launch-alacritty: --unit needs a name}")
@@ -57,9 +40,8 @@ plain() {
   exec "$project_dir/scripts/launch-app.sh" "${unit_args[@]}" Alacritty alacritty "${options[@]}" "$@"
 }
 
-# The window as `alacritty msg create-window` takes it, in `window`, or
-# status 1 for anything only a new process understands. The daemon's working
-# directory is its own, so the caller's goes along, absolute.
+# The window as `alacritty msg create-window` takes it, in `window`, or status 1
+# for what only a new process understands. The caller's directory goes along.
 window_options() {
   local cwd="" given=false
   window=()
@@ -88,8 +70,8 @@ window_options() {
   window=(--working-directory "$cwd" "${options[@]}" "${window[@]}" "$@")
 }
 
-# The daemon's socket, in `socket`; status 1 without a runtime directory of
-# the user's or a display. A unix socket's path has room for 107 bytes.
+# The daemon's socket, in `socket`; status 1 without a writable runtime directory
+# or a display. A unix socket path has room for 107 bytes.
 daemon_socket() {
   local display=${WAYLAND_DISPLAY:-${DISPLAY:-}} instance=${HYPRLAND_INSTANCE_SIGNATURE:-}
   [[ -n $display && -n ${XDG_RUNTIME_DIR:-} && -d $XDG_RUNTIME_DIR && -w $XDG_RUNTIME_DIR ]] || return 1
@@ -103,8 +85,7 @@ open_window() {
   alacritty msg --socket "$socket" create-window "${window[@]}" </dev/null >/dev/null 2>&1
 }
 
-# A process that runs: not gone, and not a zombie its new parent has not
-# reaped yet (the daemon is nobody's child once this script has ended).
+# Running: not gone and not an unreaped zombie (the daemon is nobody's child).
 running() {
   local stat=""
   [[ $1 =~ ^[0-9]+$ ]] && read -r stat 2>/dev/null < "/proc/$1/stat" || return 1
@@ -119,8 +100,7 @@ daemon_alive() {
   running "$pid"
 }
 
-# Up to 3 s for its socket. The lock's descriptor stays here: the daemon
-# would otherwise hold it for as long as it runs.
+# Up to 3 s for its socket. The lock's descriptor stays here, not in the daemon.
 start_daemon() {
   local pid i
   rm -f -- "$socket" "$state.pid"
@@ -145,9 +125,8 @@ start_daemon() {
 if $daemon && (( ${#unit_args[@]} == 0 )) && window_options "$@" && daemon_socket; then
   if [[ -S $socket ]] && open_window; then exit 0; fi
   state=${socket%.sock}
-  # One start at a time: two keys before the first daemon is up get one. A
-  # file this cannot write (a full runtime directory) ends no start under
-  # set -e: the window is a process of its own then.
+  # One start at a time. A lock file this cannot write ends no start under set -e:
+  # the window is a process of its own then.
   if { exec {lock_fd}>>"$state.lock"; } 2>/dev/null; then
     if command -v flock >/dev/null 2>&1; then flock -w 5 "$lock_fd" || true; fi
     if [[ -S $socket ]] && open_window; then exit 0; fi

@@ -4,13 +4,11 @@
 #   . "$project_dir/install/lib/distro.sh"
 #   distro=$(distro_detect) || exit 2        # fedora | arch
 #
-# Supported are exactly the systems the package lists in install/packages/
-# were checked against: Fedora and Arch Linux. Arch's derivatives
-# (ID_LIKE=arch) are refused on purpose: they share the package names but not
-# always the repositories; BUCHHWIN_DISTRO=arch is the way in.
-# BUCHHWIN_DISTRO overrides the detection (CI, tests, --list-packages for the
-# other system); BUCHHWIN_OS_RELEASE points at another os-release (tests). The
-# running shell has the same knowledge in services/distro/DistroLogic.js.
+# Supported are the systems the package lists were checked against: Fedora and
+# Arch. Arch derivatives (ID_LIKE=arch) are refused (same names, not always the
+# same repositories); BUCHHWIN_DISTRO=arch is the way in. BUCHHWIN_DISTRO also
+# overrides the detection (CI, tests), BUCHHWIN_OS_RELEASE points at another
+# os-release (tests). The shell has the same logic in services/distro/DistroLogic.js.
 
 DISTROS=(fedora arch)
 
@@ -29,8 +27,7 @@ distro_detect() {
     printf 'Cannot read %s, so the distribution is unknown.\n' "$file" >&2
     return 1
   fi
-  # In a subshell: os-release is shell syntax, but it is not ours to let it
-  # set anything else in the caller.
+  # In a subshell: os-release is shell syntax, but must not set anything here.
   IFS='|' read -r ID VERSION_ID PRETTY_NAME < <(
     # shellcheck disable=SC1090
     . "$file" 2>/dev/null
@@ -51,27 +48,23 @@ distro_known() {
   return 1
 }
 
-# The commands below print what they would run when the caller's `run` is a
-# dry run; they never call the package manager themselves. `run` comes from
-# the caller (install/bootstrap.sh).
+# The commands below print what they would run when the caller's `run` is a dry
+# run; `run` comes from the caller (install/bootstrap.sh).
 
 # pkg_install DISTRO PACKAGE...
 pkg_install() {
   local distro=$1; shift
   case $distro in
     fedora) run sudo dnf -y install "$@" ;;
-    # --needed: what is installed already is left alone, so a second run
-    # reinstalls nothing. No --noconfirm: pacman lists the transaction and
-    # asks, and it asks again before it removes a conflicting package.
+    # --needed: a second run reinstalls nothing. No --noconfirm: pacman lists the
+    # transaction and asks, again before removing a conflicting package.
     arch) run sudo pacman -S --needed "$@" ;;
   esac
 }
 
-# pkg_install_preview DISTRO PACKAGE...: what the install would change,
-# without changing it. On Fedora dnf prints its transaction and asks anyway.
-# pacman's --print resolves the list against the local database without
-# root, which catches a name the repositories do not have before sudo is
-# asked for anything.
+# pkg_install_preview DISTRO PACKAGE...: what the install would change. dnf prints
+# its transaction and asks anyway; pacman's --print resolves the list without
+# root, catching an unknown name before sudo is asked for.
 pkg_install_preview() {
   local distro=$1; shift
   case $distro in
@@ -84,21 +77,17 @@ pkg_install_preview() {
 # own name, NAME|DEPENDENCY (install/packages/arch.sh fills it in).
 arch_provided_by=()
 
-# arch_needed PACKAGE...: the names no installed package satisfies yet, one
-# per line. --needed compares names only, so a quickshell-git from the AUR
-# did not count as quickshell: pacman then asked "Remove quickshell-git?",
-# and the default answer ended the bootstrap before the shell was installed.
-# `pacman -T` counts what installed packages provide. A name another
-# package satisfies is said on stderr and left alone. Without a pacman that
-# can answer (a dry run on another system), every name.
+# arch_needed PACKAGE...: the names no installed package satisfies yet, one per
+# line. --needed compares names only (a quickshell-git would be offered for
+# removal); `pacman -T` counts what installed packages provide. A name another
+# package satisfies is said on stderr. Without a usable pacman, every name.
 arch_needed() {
   local -A dependency_of=()
   local entry name
   for entry in "${arch_provided_by[@]}"; do dependency_of[${entry%%|*}]=${entry#*|}; done
   local dependencies=()
   for name in "$@"; do dependencies+=("${dependency_of[$name]:-$name}"); done
-  # No pacman at all exits 127 too, the status that means "some missing",
-  # but names none - which read as every name installed.
+  # No pacman exits 127 too ("some missing") but names none.
   if ! command -v pacman >/dev/null 2>&1; then
     printf '%s\n' "$@"
     return 0
@@ -116,7 +105,7 @@ arch_needed() {
       printf '%s\n' "$name"
       continue
     fi
-    # Captured, then cut: `| head -n1` could SIGPIPE pacman (pitfall 15).
+    # Captured, then cut: `| head -n1` could SIGPIPE pacman.
     owner=$(LC_ALL=C pacman -Qq "$dependency" 2>/dev/null) || owner=""
     owner=${owner%%$'\n'*}
     if [[ -n $owner && $owner != "$name" ]]; then
@@ -125,11 +114,10 @@ arch_needed() {
   done
 }
 
-# pkg_install_safe DISTRO PACKAGE...: pkg_install, but on Arch - this runs
-# next to a working desktop - only the names nothing installed satisfies yet
-# (arch_needed), and only after pacman resolved them, downgrades nothing,
-# and the system is not behind its own package database. Exits on refusal;
-# nothing is installed. Needs the caller's `apply` (true/false) besides `run`.
+# pkg_install_safe DISTRO PACKAGE...: pkg_install, but on Arch (next to a working
+# desktop) only the names arch_needed returns, only after pacman resolved them,
+# with no downgrade and no pending upgrade. Exits on refusal without installing.
+# Needs the caller's `apply` (true/false) besides `run`.
 pkg_install_safe() {
   local distro=$1; shift
   if [[ $distro == arch ]]; then
@@ -143,11 +131,9 @@ pkg_install_safe() {
     set -- "${needed[@]}"
   fi
   if $apply && [[ $distro == arch ]]; then
-    # Upgrades the local database already knows about: a new package built
-    # against those newer libraries, installed beside the old ones, is the
-    # partial upgrade Arch does not support. -Qu reads the database as it is
-    # (no -Sy here, ever); held-back packages (IgnorePkg) say "[ignored]" and
-    # stay held. Captured, then searched (pitfall 15).
+    # Pending upgrades the local database knows about: installing beside them is a
+    # partial upgrade. -Qu reads the database as it is (never -Sy); IgnorePkg entries
+    # say "[ignored]" and stay held. Captured, then searched.
     local upgrades pending
     upgrades=$(LC_ALL=C pacman -Qu 2>/dev/null) || upgrades=""
     pending=$(grep -v -e '\[ignored\]$' -e '^$' <<<"$upgrades") || pending=""
@@ -164,9 +150,8 @@ pkg_install_safe() {
       printf '  An old package database is the usual cause: sudo pacman -Syu first.\n' >&2
       exit 1
     }
-    # --needed still installs a package the repositories have older than the
-    # installed one (a build from the AUR or testing): pacman warns
-    # "downgrading package X (new => old)" and goes ahead.
+    # --needed still installs a repository package older than the installed one
+    # (AUR, testing): pacman only warns "downgrading package".
     if grep -q 'downgrading package' <<<"$preview"; then
       grep 'downgrading package' <<<"$preview" >&2
       printf '  That would downgrade installed packages. Nothing was installed.\n' >&2
@@ -176,9 +161,7 @@ pkg_install_safe() {
   pkg_install "$distro" "$@"
 }
 
-# repo_add DISTRO SPEC: a Copr name on Fedora ("owner/project"). Arch needs
-# no repository of its own (everything is in extra, Brave comes from the
-# AUR), so it has none.
+# repo_add DISTRO SPEC: a Copr name on Fedora ("owner/project"). Arch needs none.
 repo_add() {
   local distro=$1 spec=$2
   case $distro in
@@ -199,12 +182,10 @@ distro_install_hint() {
   esac
 }
 
-# distro_family: the distribution whose package names and commands a runtime
-# check should name - BUCHHWIN_DISTRO, then ID, then the first known word of
-# ID_LIKE. An Arch derivative is arch here.
-# Prints nothing and returns 1 when none is known, and the checks then name
-# only the package (scripts/doctor.sh, scripts/session-check.sh).
-# distro_detect stays strict for the installers.
+# distro_family: the distribution whose names and commands a runtime check should
+# name - BUCHHWIN_DISTRO, then ID, then the first known word of ID_LIKE (an Arch
+# derivative is arch). Returns 1 when none is known, and the checks then name only
+# the package. distro_detect stays strict for the installers.
 distro_family() {
   if [[ -n ${BUCHHWIN_DISTRO:-} ]]; then
     distro_known "$BUCHHWIN_DISTRO" || return 1

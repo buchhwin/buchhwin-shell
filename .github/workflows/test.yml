@@ -1,38 +1,18 @@
-# The repository's own checks, on a machine that is not the one they were
-# written on. `scripts/test.sh` runs whole here except the nested session,
-# which needs a compositor with an output; it names every section it had to
-# skip, and the summary at the end of a run says which.
-#
-# Three things this needed that a developer machine hides, all found by running
-# it in a `fedora:44` container before writing the file:
-#
-#   * Hyprland refuses to start with superuser privileges, and a container job
-#     is root. The suite runs as an unprivileged user.
+# The repository's own checks on a clean machine. `scripts/test.sh` runs whole
+# except the nested session (it needs a compositor with an output) and names
+# every section it skipped.
+# What a container needs that a developer machine hides:
+#   * Hyprland refuses to run as root: the suite runs as an unprivileged user.
 #   * Hyprland needs `XDG_RUNTIME_DIR`, even for `--verify-config`.
-#   * The QML tests load the services they test, and through ErrorLog
-#     `CalendarService`. Until round 24 it imported four KDE PIM QML modules,
-#     and this job installed them on their own - which hid that Fedora's
-#     package list lacked one (plasma-workspace) and the shell did not load
-#     on a fresh install. The calendar's KDE side is a file loaded on demand
-#     now (services/calendar/CalendarBackend.qml), and this job installs none
-#     of it: the suite here is also the proof that the shell loads without
-#     them. The Arch job installs the whole list and compiles that file.
-#     Every service at once is loaded by tests/ci-load-services.sh, after the
-#     suite; the panels under shell/ are not, because their windows need a
-#     compositor.
-#
-# The repositories installed below are the ones `install/bootstrap.sh` adds,
-# because the last step checks that every package name it hands out exists -
-# and the first run of that check found one, `starship`, that only resolved on
-# the machine the list was written on - and that the list installs as one
-# transaction. `downloads` fetches what the installers pin by checksum. The
-# suite runs twice: on Fedora, and on Arch (`test-arch`), the platform the shell is used
-# on - Arch's Qt is newer (6.12, with its own warnings and strict-mode
-# differences, testing.md pitfalls 59 and 94), and there the suite runs
-# against the package list bootstrap.sh hands out, installed rather than only
-# looked up. Once a week the whole run happens without a push, because the
-# repositories change under the lists (a Copr dropped, an Arch package
-# renamed) and the README promises a working one-liner.
+#   * The Fedora job installs none of the calendar's KDE modules, proving the
+#     shell loads without them (services/calendar/CalendarBackend.qml is loaded
+#     on demand); the Arch job installs the whole list and compiles it.
+#     tests/ci-load-services.sh loads every service after the suite.
+# The repositories below are the ones install/bootstrap.sh adds, so the package
+# check can verify every name exists and the list installs as one transaction.
+# `downloads` fetches what the installers pin by checksum. The suite runs on
+# Fedora and on Arch (`test-arch`, the platform in use, newer Qt). Weekly too,
+# since the repositories change under the lists.
 name: test
 
 on:
@@ -55,14 +35,12 @@ jobs:
       - name: Install what the checks need
         run: |
           set -eux
-          # `dnf copr` lives in dnf5-plugins, so it has to be its own step -
-          # the same order install/bootstrap.sh needs.
+          # `dnf copr` lives in dnf5-plugins, so it is its own step (as in bootstrap.sh).
           dnf -y install dnf5-plugins
           dnf -y copr enable sachesi/hyprland
           dnf -y config-manager addrepo --from-repofile=https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
           # dbus-daemon: dbus-run-session, for the services check.
-          # python3-dbus: the Bluetooth agent's test imports the agent; it came
-          # with plasma-workspace until round 24 dropped that from this job.
+          # python3-dbus: the Bluetooth agent's test imports the agent.
           dnf -y install \
             hyprland quickshell \
             git jq zsh python3 python3-pillow python3-dbus tar findutils diffutils which gzip procps-ng \
@@ -86,18 +64,14 @@ jobs:
             git config --global --add safe.directory "*"
             git config --global user.email ci@example.invalid
             git config --global user.name CI
-            # doctor.sh asks whether this machine can run the session - Alacritty,
-            # Brave, Dolphin. That is a fact about the machine, not about the
-            # code, so the run says it skipped it rather than installing a
-            # browser to satisfy a check.
+            # doctor.sh asks whether this machine can run the session: a fact about the
+            # machine, not the code, so it is skipped.
             BUCHHWIN_SKIP_ENVIRONMENT=1 scripts/test.sh
           '
 
       - name: Every service loads
-        # Fedora's Quickshell is its own snapshot (0.2.1 from February 2026),
-        # older than the 0.3 the shell is made on. What it cannot load is
-        # reported here without failing the run, until the step is known to
-        # pass on it; on Arch (test-arch) it fails the run.
+        # Fedora's Quickshell is a 0.2.1 snapshot, older than the 0.3 the shell is made
+        # on: reported without failing the run; on Arch it fails.
         continue-on-error: true
         shell: bash
         run: |
@@ -110,8 +84,7 @@ jobs:
           '
 
       - name: Versions
-        # Into the run's summary: which Quickshell and Hyprland the checks
-        # ran against. Never a reason to fail.
+        # Into the run's summary: which Quickshell and Hyprland. Never fails.
         if: always()
         shell: bash
         run: |
@@ -122,15 +95,13 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: The package list resolves on a fresh Fedora
-        # The first time install/bootstrap.sh --list-packages is read by a
-        # machine that is not the one it was written on: every name it hands
-        # out has to exist in the repositories enabled above.
+        # Every name install/bootstrap.sh --list-packages hands out must exist in the
+        # repositories enabled above.
         shell: bash
         run: |
           set -eu
-          # Captured first: a process substitution's failure is ignored, so a
-          # bootstrap.sh that crashed used to read as an empty list - and an
-          # empty list has every package in it.
+          # Captured first: a process substitution's failure is ignored, and an empty list
+          # would pass.
           list=$(install/bootstrap.sh --distro fedora --list-packages)
           [ -n "$list" ] || { echo "bootstrap.sh listed no packages" >&2; exit 1; }
           missing=0
@@ -146,9 +117,7 @@ jobs:
             exit 1
           fi
           printf 'every package in bootstrap.sh exists\n'
-          # Names are not a transaction: two that exist can still conflict,
-          # and that is where an install stops. dnf resolves the whole list
-          # and is told no; a list it cannot resolve says so before asking.
+          # Names are not a transaction: dnf resolves the whole list and is told no.
           mapfile -t wanted <<<"$list"
           transaction=$(dnf install --assumeno "${wanted[@]}" 2>&1) || true
           if grep -qE 'Failed to resolve the transaction|No match for argument|Problem( [0-9]+)?:' <<<"$transaction"; then
@@ -168,10 +137,8 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: The package list resolves on a current Arch
-        # Against the official repositories only: the AUR packages
-        # (aur_packages, Brave) are not in --list-packages on purpose.
-        # Captured first, so a failing script is a failure and not an empty,
-        # passing list.
+        # Official repositories only: AUR packages are not in --list-packages. Captured
+        # first, so a failing script is a failure.
         shell: bash
         run: |
           set -eu
@@ -206,11 +173,8 @@ jobs:
           fetch-depth: 0
 
       - name: Install the Arch package list and what the checks need
-        # The list itself (Hyprland, Quickshell, the KDE PIM QML modules the
-        # QML tests load the shell with ...), so the suite meets what users
-        # get; then qmllint (qt6-declarative) and what Arch's base leaves out.
-        # Captured first: a failing bootstrap.sh is a failure, not an empty
-        # list.
+        # The list itself, so the suite meets what users get; then qmllint
+        # (qt6-declarative) and what Arch's base leaves out. Captured first.
         shell: bash
         run: |
           set -eux
@@ -219,17 +183,15 @@ jobs:
           mapfile -t wanted <<<"$packages"
           pacman -S --noconfirm --needed "${wanted[@]}" \
             qt6-declarative which diffutils findutils tar gzip procps-ng
-          # What only Plasma brought before the list named it: the sound
-          # cards (pipewire-audio), WebP wallpapers (qt6-imageformats), the
-          # Notification portal, the secret agent and the 802.1X dialog.
+          # What only Plasma brought before the list named it: sound cards, WebP
+          # wallpapers, the Notification portal, the secret agent and the 802.1X dialog.
           pacman -Qo /usr/lib/spa-0.2/alsa/libspa-alsa.so \
             /usr/lib/qt6/plugins/imageformats/libqwebp.so \
             /usr/share/xdg-desktop-portal/portals/gtk.portal /usr/bin/nm-applet \
             /usr/lib/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_networkmanagement.so
 
       - name: Run the checks
-        # As on Fedora: an unprivileged user (Hyprland refuses root), a
-        # runtime directory, and doctor.sh skipped (it asks about the machine).
+        # As on Fedora: unprivileged user, a runtime directory, doctor.sh skipped.
         shell: bash
         run: |
           set -eux
@@ -247,8 +209,7 @@ jobs:
           '
 
       - name: Every service loads
-        # Quickshell 0.3.2, the one the shell is made on: a service that does
-        # not load here does not load in the session either.
+        # Quickshell 0.3.2, the one the shell is made on: a failure here is real.
         shell: bash
         run: |
           set -eux
@@ -261,10 +222,8 @@ jobs:
           '
 
       - name: What doctor.sh finds on the installed list
-        # The suite skips doctor.sh (it asks about a session host), but here
-        # the whole Arch list is installed: every miss is the list's. Strict,
-        # with Brave (the AUR) the one allowed miss, after the user's own
-        # setup. Not blocking until its first findings are triaged.
+        # The whole Arch list is installed, so every miss is the list's. Strict, with
+        # Brave (AUR) the one allowed miss. Not blocking until its findings are triaged.
         continue-on-error: true
         shell: bash
         run: |
@@ -285,8 +244,7 @@ jobs:
           shellcheck -S warning install/*.sh install/lib/*.sh install/packages/*.sh scripts/*.sh scripts/lib/*.sh
 
       - name: Versions
-        # Into the run's summary: which Quickshell and Hyprland the checks
-        # ran against. Never a reason to fail.
+        # Into the run's summary: which Quickshell and Hyprland. Never fails.
         if: always()
         shell: bash
         run: |
@@ -297,10 +255,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY" || true
 
   downloads:
-    # What the installers fetch rather than install, pinned by checksum, is
-    # otherwise only ever fetched on a user's --apply, where a mismatch stops
-    # the run halfway: the Nerd Fonts (Fedora), and any binary a package
-    # list fetches.
+    # What the installers fetch pinned by checksum is otherwise only fetched on a
+    # user's --apply, where a mismatch stops the run halfway.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

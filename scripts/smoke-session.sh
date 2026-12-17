@@ -7,39 +7,25 @@ set -euo pipefail
 #   BUCHHWIN_SMOKE_KEEP=1               keep the nested session running
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
-# read, nothing is called. tests/python/smoke_targets_test.py holds this list
-# to shell.qml in both directions.
+# read. tests/python/smoke_targets_test.py keeps this list in sync.
 expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio osd dock zoom window passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
-# Warnings from the environment or Quickshell itself rather than from this shell:
-# malformed desktop entries (swappy's Exec line), another owner of the
-# notification name (the live session's run only, see below), PipeWire nodes
-# without a channel map, the KDE calendar
-# plugin reading an empty settings key ("QSettings::value: Empty key passed":
-# KF6XmlGui's language override, KDEPrivate::initializeLanguages, which runs
-# once org.kde.akonadi is imported - CalendarService.qml - and loads
-# libKPim6AkonadiWidgets, which loads libKF6XmlGui), a running playerctld without players
-# (its MPRIS proxy answers with errors), Quickshell's own Wrapper* types
-# overriding implicitWidth (qt.qml.propertyCache.append), installed icons
-# Qt's SVG reader cannot parse (qt.svg; btop's, once the launcher opens), and
-# Qt 6.12's text-input plugin (Arch) noting that a field gave up a focus no
-# surface had any more, or that one surface's field asked for the text input
-# while another surface still held it - a search field handing over to the
-# dock's menu does that. Only
-# those two messages, not the category.
+# Warnings from the environment or Quickshell itself, not from this shell:
+# malformed desktop entries, another owner of the notification name (live run
+# only), PipeWire nodes without a channel map, KF6XmlGui's empty QSettings key
+# (pulled in by the Akonadi import), playerctld without players, Quickshell's
+# Wrapper* types, unparsable SVG icons, and two Qt 6.12 text-input focus notes
+# (only those two messages, not the category).
 known_warnings='quickshell\.desktopentry|Could not register notification server|Registration will be attempted again|channelVolumes and channelMap are not the same size|QSettings::value: Empty key passed|playerctld|qt\.qml\.propertyCache\.append|qt\.svg: |QWaylandTextInputv3::disableSurface.*but 0x0 is focused|QWaylandTextInputv3::(enable|disable)Surface.*Trying to (enable|disable) 0x[0-9a-f]+ but 0x[0-9a-f]+ (has focus|is focused)'
-# A nested shell never asks for the notification name (BUCHHWIN_NESTED=1,
-# NotificationService.serverWanted), so there those two lines mean the flag
-# was lost and the test shell queues for the host's notifications (pitfall
-# 121) - a defect, not noise. Unless the run turned the nested server on.
+# A nested shell never asks for the notification name, so there those lines
+# mean BUCHHWIN_NESTED was lost - a defect, unless the run turned the server on.
 if [[ ${1:-} == --nested && ${BUCHHWIN_NESTED_NOTIFICATIONS:-0} != 1 ]]; then
   known_warnings=${known_warnings//'|Could not register notification server|Registration will be attempted again'/}
 fi
 
 if [[ ${1:-} == --nested ]]; then
-  # The trap comes first: a start that fails half-way (set -e ends this script
-  # at once) has already written hyprland.pid, and `stop` reads that file.
+  # The trap first: a start that fails half-way has already written hyprland.pid.
   [[ ${BUCHHWIN_SMOKE_KEEP:-0} == 1 ]] || trap '"$project_dir/scripts/nested-session.sh" stop' EXIT
   env_lines=$("$project_dir/scripts/nested-session.sh" start "${BUCHHWIN_SMOKE_SIZE:-1920x1200}" "${BUCHHWIN_SMOKE_SCALE:-1}")
   base=$(sed -n 's/^NESTED_DIR=//p' <<<"$env_lines")
@@ -53,12 +39,8 @@ else
   [[ -e $config_path/shell.qml ]] || config_path=$project_dir
 fi
 
-# The shell's log is read by its instance id, once quickshell lists it as
-# running: `quickshell log --path` falls back to the log of an instance that
-# is gone while none runs, and the runtime directory keeps those for an hour
-# (scripts/lib/quickshell-dirs.sh). A run read "Configuration Loaded" from
-# an earlier shell of this path while the new one was still starting, and
-# the next request ended it without a word.
+# The log is read by instance id once quickshell lists it: `quickshell log
+# --path` falls back to a gone instance's log while none runs.
 instance=""
 running_instance() {
   local listed
@@ -89,9 +71,8 @@ sleep "${BUCHHWIN_SMOKE_SETTLE:-1}"
 log=$(instance_log)
 
 status=0
-# A step this machine cannot run (the pointer tool without its build tools)
-# is a skip, not a pass: the script exits 77 for it when nothing failed, and
-# scripts/test.sh names it in its summary.
+# A step this machine cannot run is a skip, not a pass: exit 77 when nothing
+# failed, and scripts/test.sh names it.
 skipped=0
 if ! targets=$(quickshell ipc --path "$config_path" show); then
   printf 'The shell did not answer for its IPC targets.\n' >&2
@@ -106,9 +87,7 @@ for target in "${expected_targets[@]}"; do
   fi
 done
 
-# The dashboard opens (nested only). It used to switch between three calendar
-# views here; it always shows the month now, so what is left to check is that it
-# opens at all - the log check below catches errors in its month grid.
+# The dashboard opens (nested only); the log check catches errors in its grid.
 if [[ ${1:-} == --nested ]]; then
   quickshell ipc --path "$config_path" call dashboard open >/dev/null
   opened=""
@@ -139,12 +118,10 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     monitor_x=$(jq '.x' <<<"$monitor") monitor_y=$(jq '.y' <<<"$monitor")
     expected="$(( monitor_x + 200 )),$(( monitor_y + 150 ))"
     bottom=$(jq '.height / .scale | floor - 20' <<<"$monitor")
-    # Poll instead of fixed sleeps: under load (parallel nested sessions) the
-    # open and close transitions can take longer than a few hundred ms.
+    # Poll instead of fixed sleeps: under load transitions take longer.
     popup_state() { quickshell ipc --path "$config_path" call popup get; }
-    # A panel's layer surface, mapped: PanelService names the panel the moment it
-    # opens, its surface takes a round trip more, and a key sent in between went
-    # nowhere (round 21: three deploys failed on Escape under load).
+    # A panel's layer surface, mapped: its surface comes a round trip after
+    # PanelService names it, and a key sent in between goes nowhere.
     layer_mapped() {
       local namespace=$1
       for _ in {1..30}; do
@@ -165,19 +142,10 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     }
     cursor_now() { hyprctl -j cursorpos 2>/dev/null | jq -r '"\(.x | floor),\(.y | floor)"' 2>/dev/null || true; }
 
-    # The pointer steps failed two deploys with the cursor at
-    # 960,600 - the exact centre of the nested window's output, as in both
-    # failures of pitfall 41: something warped it there, a hand would have
-    # left it anywhere. Two things do that. The nested shell moves the
-    # misplaced workspaces of its fresh two-output session right after its
-    # start (HyprlandService.applyWorkspaceRules, rounds 400 ms apart), and
-    # each focusmonitor of those warps the cursor to that monitor's centre;
-    # and the host can warp its own pointer into the middle of the nested
-    # window when that window gets the focus. So the pointer steps wait for
-    # the workspaces and monitors to stay the same for a second first, every
-    # move is read back and tried again (up to three times, each reading
-    # kept for the output), and a click is pressed only on a cursor that was
-    # read where it was sent.
+    # The cursor can be warped to an output's centre (the nested shell's workspace
+    # moves focus monitors after its start; the host warps into the nested window
+    # on focus). So wait for workspaces and monitors to settle, read every move back
+    # and retry, and press only on a cursor read where it was sent.
     compositor_settled() {
       local last="" now same=0
       for _ in {1..50}; do
@@ -193,9 +161,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       done
       return 1
     }
-    # pointer_at X Y: there on BUCHTEST, moved twice a few pixels apart (a
-    # surface under a still pointer gets no enter, pitfall 56) and read back.
-    # The readings go to $pointer_readings.
+    # pointer_at X Y: on BUCHTEST, moved twice a few pixels apart (a surface under a
+    # still pointer gets no enter) and read back into $pointer_readings.
     pointer_at() {
       local want="$(( monitor_x + $1 )),$(( monitor_y + $2 ))" got
       pointer_readings=""
@@ -209,12 +176,9 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       done
       return 1
     }
-    # click_away X Y: a click at X Y on BUCHTEST that should close the open
-    # panel. Pressed only once the cursor was read there; tried a second time
-    # only when the cursor was not where it was pressed afterwards either (a
-    # warp, not the panel's answer) or never got there. The panel's state just
-    # before the first press is $before_press, the one after the last try
-    # $closed, and what the cursor did is $click_readings.
+    # click_away X Y: a click on BUCHTEST that should close the open panel, pressed
+    # only once the cursor reads there; retried only if the cursor was warped. Sets
+    # $before_press, $closed and $click_readings.
     click_away() {
       local want="$(( monitor_x + $1 )),$(( monitor_y + $2 ))" after try pressed=0
       click_readings="" before_press="" closed=""
@@ -265,13 +229,10 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       status=1
       [[ -n $closed ]] && quickshell ipc --path "$config_path" call popup close >/dev/null 2>&1 || true
     fi
-    # A click on another monitor closes it too (cd1e136). The scrim covers
-    # only the panel's own screen, so that is HyprlandFocusGrab's doing, and
-    # Hyprland ignores the grab of a layer with exclusive keyboard focus
-    # (testing.md, pitfall 83) - a change back to Exclusive passed the click
-    # above. The virtual pointer only reaches BUCHTEST, so the dashboard opens
-    # on the nested window's own output and the click lands on BUCHTEST, away
-    # from both its card and its scrim.
+    # A click on another monitor closes it too. The scrim covers only the panel's
+    # screen, so that is HyprlandFocusGrab's doing (ignored for a layer with
+    # exclusive keyboard focus). The dashboard opens on the other output and the
+    # click lands on BUCHTEST, away from its card and scrim.
     other=$(hyprctl -j monitors | jq -r '[.[] | select(.name != "BUCHTEST") | .name][0] // empty')
     if [[ -z $other ]]; then
       printf 'failed   no second output for the click on another monitor\n'
@@ -291,12 +252,10 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         [[ $active == dashboard ]] && break
         sleep 0.1
       done
-      # Where it opened, from the compositor's layer list: on BUCHTEST the
-      # click below would land on its own scrim and prove nothing.
+      # Where it opened: on BUCHTEST the click would hit its own scrim and prove nothing.
       panel_output=$(hyprctl -j layers | jq -r '[to_entries[] | select([.value.levels[][]?.namespace] | index("buchhwin-dashboard")) | .key][0] // empty')
       sleep 0.3
-      # The focusmonitor above warped the cursor to the centre of $other;
-      # click_away moves it onto BUCHTEST and reads it back before it presses.
+      # focusmonitor warped the cursor; click_away moves it back and reads it first.
       click_away 200 150 || true
       if [[ $active == dashboard && $panel_output == "$other" && $before_press == dashboard && -z $closed ]]; then
         printf 'ok       a click on another monitor closes the dashboard\n'
@@ -307,9 +266,7 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         [[ -n $closed ]] && quickshell ipc --path "$config_path" call dashboard close >/dev/null 2>&1 || true
       fi
     fi
-    # A key: Super+D through Hyprland's bind - a global shortcut in the Lua
-    # dialect, the IPC client in the conf one - opens the launcher, and
-    # Escape closes it again.
+    # Super+D through Hyprland's bind opens the launcher, Escape closes it.
     if "$project_dir/scripts/nested-keys" --build 2>/dev/null; then
       hyprctl dispatch focusmonitor BUCHTEST >/dev/null 2>&1 || true
       hyprctl dispatch 'hl.dsp.focus({ monitor = "BUCHTEST" })' >/dev/null 2>&1 || true
@@ -369,11 +326,9 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       printf 'skip     keys (tool cannot build)\n'
       skipped=1
     fi
-    # The notch: a pointer resting on it opens nothing, a click opens it and
-    # a click elsewhere closes it again (it holds a focus grab meanwhile).
-    # Until the notch on the test output says it is there: a fixed 0.6 s was
-    # usually enough and sometimes not, and a pointer that arrives before the
-    # surface does hovers nothing - a failure of the test, not of the notch.
+    # The notch: a resting pointer opens nothing, a click opens it, a click
+    # elsewhere closes it (focus grab). Wait until the notch on the test output is
+    # shown: a pointer arriving before the surface hovers nothing.
     for _ in {1..50}; do
       [[ $(quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.shown') == true ]] && break
       sleep 0.1
@@ -381,9 +336,7 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     sleep 0.3
     centre=$(jq '.width / .scale / 2 | floor' <<<"$monitor")
     notch_state() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.expanded'; }
-    # What it *shows*, not only that it opened. A commit once filtered the whole
-    # overview away and left a black box; every step here was green, because
-    # nothing looked at the contents.
+    # What it shows, not only that it opened: an empty notch must fail.
     notch_rows() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.rows | length'; }
     pointer_at "$centre" 12 || true
     hover_readings=$pointer_readings
@@ -417,10 +370,9 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$rested" "$opened" "$clicked" "$hover_readings"
       status=1
     fi
-    # The open notch's pages (round 26): it opens on Start, `notch page`
-    # shows each page it lists (each is built as it is shown - a page that
-    # warns does so here, and the log check at the end sees it) and refuses
-    # a name it does not know; closed and opened again it is on Start.
+    # The open notch's pages: it opens on Start, `notch page` shows each listed page
+    # (built as shown, so warnings reach the log) and refuses unknown names; reopened
+    # it is on Start.
     notch_page() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.page'; }
     quickshell ipc --path "$config_path" call notch expand >/dev/null
     sleep 1
@@ -447,16 +399,12 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         "$first_page" "$notch_pages" "${missed:- none}" "$unknown" "$reopened"
       status=1
     fi
-    # The movable notch (round 25; ALT's since 16.12.): hyprland.lua's
-    # ALT+button bind finds the notch under the press and writes "start
-    # SCREEN X Y" into the file the shell watches, the overlay follows the
-    # pointer, the button's release writes "end" and it lands at the nearest
-    # edge; off home along the top the windows stay below it (NotchReserve).
-    # Dragged back to the middle it is home: nothing stored, its own band.
-    # The bind's two lines are written here: a nested virtual keyboard's
-    # SUPER does not reach Hyprland's mouse binds (probed round 26 - not even
-    # the window drag's), so the gesture's Lua half is the one part not
-    # walked; the shell's half is.
+    # The movable notch: hyprland.lua's ALT+button bind writes "start SCREEN X Y"
+    # into the file the shell watches, the overlay follows, "end" lands it at the
+    # nearest edge; off home along the top the windows stay below it, dragged back to
+    # the middle it is home. The bind's lines are written here: a nested virtual
+    # keyboard's modifiers do not reach Hyprland's mouse binds, so only the shell's
+    # half is walked.
     if [[ -x "$project_dir/scripts/nested-pointer" ]]; then
       notch_place() { quickshell ipc --path "$config_path" call notch get | jq -c '.places.BUCHTEST.offset // "home"'; }
       top_reserved() { hyprctl -j monitors | jq -r '.[] | select(.name == "BUCHTEST") | .reserved[1]'; }
@@ -483,8 +431,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         status=1
         quickshell ipc --path "$config_path" call notch home BUCHTEST >/dev/null 2>&1 || true
       fi
-      # On a side (stage 2): the top is free, a pointer resting on the tab
-      # does not open it, a click does, a click elsewhere closes it.
+      # On a side: the top is free, a resting pointer on the tab does not open it, a
+      # click does, a click elsewhere closes it.
       quickshell ipc --path "$config_path" call notch place BUCHTEST left 0.5 >/dev/null 2>&1 || true
       sleep 1
       side_reserve=$(top_reserved)
@@ -507,9 +455,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
           "$side_reserve" "$side_hover" "$side_open" "$side_shut"
         status=1
       fi
-      # Grown into a bar (round 26): SUPER+R on a notch moved along the top
-      # brings it home under a band across the top - the windows' band
-      # unchanged - and SUPER+R again gives it back its place.
+      # Grown into a bar: SUPER+R on a notch moved along the top brings it home under a
+      # band across the top, SUPER+R again gives it back its place.
       bar_layer() { hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch-bar")] | length'; }
       home_band=$(top_reserved)
       quickshell ipc --path "$config_path" call notch place BUCHTEST top 0.25 >/dev/null 2>&1 || true
@@ -538,9 +485,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
           "$bar_on" "$bar_stored" "$bar_band" "$home_band" "$bar_notch_x" "$home_x" "$bar_off" "$bar_back"
         status=1
       fi
-      # At home, the notch opens under the band as ever (the band goes in
-      # while it is busy), and a band closed there keeps its surface, empty,
-      # for the next SUPER+R.
+      # At home the notch opens under the band (the band goes in while it is busy), and
+      # a band closed there keeps its empty surface for the next SUPER+R.
       notch_busy() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.busy'; }
       "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
       sleep 1
@@ -566,17 +512,12 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
   fi
 fi
 
-# The dock (nested only, IPC only). It is not built while it is off - its
-# Variants model is empty - and the sandbox has it off, so a TypeError, a
-# binding loop or an "Unable to assign" in Dock, its apps Pill, the
-# apps or the dock's menu never reached the log read below, while the user
-# runs the dock. After the pointer steps, so a dock never sits under their
-# click outside. Nothing in it is clicked, and the dock is off again at the
-# end.
+# The dock (nested only, IPC only): the sandbox has it off and it is not built
+# while off, so it is turned on here to get its warnings into the log. After the
+# pointer steps, so it never sits under their clicks; off again at the end.
 if [[ ${1:-} == --nested ]]; then
   ipc_call() { quickshell ipc --path "$config_path" call "$@" 2>/dev/null || true; }
-  # Settings is a window, not the active panel (pitfall 202): `popup get`
-  # never names it, so it is asked for itself.
+  # Settings is a window, not the active panel: `popup get` never names it.
   settings_is() {
     local want=$1 state=""
     for _ in {1..30}; do
@@ -630,15 +571,10 @@ if [[ ${1:-} == --nested ]]; then
     [[ $(ipc_call dock get | jq -r '.enabled' 2>/dev/null) == false ]] && break
     sleep 0.1
   done
-  # Everything else that is built only when it opens: Settings builds the
-  # page it shows, the control center its page, a popup its body, and the
-  # panels below are opened by no step above - so a TypeError, a binding loop
-  # or an "Unable to assign" in any of them reached the user's session first.
-  # Each is opened and closed again over IPC, and the log read below covers
-  # them. Left out is what would start something on the host the nested shell
-  # shares: Network and Bluetooth scan with the real NetworkManager and BlueZ.
-  # The page ids are read from PAGES alone: the categories after it have ids
-  # of their own.
+  # Everything else built only when it opens (Settings pages, control center
+  # pages, popup bodies, panels no step above opens) is opened and closed once so
+  # its warnings reach the log. Not Network and Bluetooth: they would scan with the
+  # host's NetworkManager and BlueZ. Page ids come from PAGES alone.
   not_opened=()
   walked=0
   pages=$(sed -n '/^const PAGES/,/^]/s/^[[:space:]]*{ id: "\([A-Za-z]*\)".*/\1/p' "$project_dir/services/settings/SettingsNavLogic.js")
@@ -668,8 +604,7 @@ if [[ ${1:-} == --nested ]]; then
   done
   ipc_call controlCenter close >/dev/null
   [[ -z $(popup_is "") ]] || not_opened+=("controlCenter (did not close)")
-  # At a screen x like a pill click: a negative number would read as an
-  # option to the IPC client.
+  # At a screen x like a pill click: a negative number would read as an option.
   for popup in vpn media volume battery weather events privacy system; do
     if [[ $(ipc_call popup open "$popup" 600) != true || $(popup_is "${popup}Popup") != "${popup}Popup" ]]; then
       not_opened+=("popup $popup")
@@ -685,11 +620,8 @@ if [[ ${1:-} == --nested ]]; then
     ipc_call "$panel" close >/dev/null
     [[ -z $(popup_is "") ]] || not_opened+=("$panel (did not close)")
   done
-  # The lazy panels the walk above does not reach. shell.qml names them by
-  # file, so one is compiled on its first open and a fault in it shows only
-  # then, not at the start: each opens here once, in a way that sends
-  # nothing - the event editor's dry run, the Wi-Fi dialog unanswered, a
-  # sample pairing.
+  # The lazy panels the walk above misses, compiled on first open: each opens once
+  # without sending anything (event editor dry run, Wi-Fi dialog, sample pairing).
   for lazy in shortcutSheet eventEditor wifiPassword pairing; do
     case $lazy in
       shortcutSheet) ipc_call shortcuts openSheet >/dev/null ;;
@@ -710,10 +642,8 @@ if [[ ${1:-} == --nested ]]; then
     ipc_call popup close >/dev/null
   fi
 
-  # The test shell is a nested one, so it never asks for the host's
-  # notification name. Asking for it is what a lost BUCHHWIN_NESTED looks
-  # like (pitfall 121); the log check below reports it too, this asks the
-  # shell directly.
+  # A nested shell never asks for the host's notification name; asking is what a
+  # lost BUCHHWIN_NESTED looks like.
   if [[ ${BUCHHWIN_NESTED_NOTIFICATIONS:-0} != 1 ]]; then
     server=$(ipc_call notifications get)
     if [[ $(jq -r '.serverWanted == false and .server == false' <<<"$server" 2>/dev/null) == true ]]; then
@@ -724,11 +654,8 @@ if [[ ${1:-} == --nested ]]; then
     fi
   fi
 
-  # A configuration reload keeps every workspace on its monitor and BUCHTEST
-  # where it was. BUCHTEST's place used to be a runtime rule that a reload
-  # forgets: both outputs then sat at 0,0, and the per-monitor blocks swapped
-  # screens by connector name (pitfall 120). Every Settings > Shortcuts save
-  # and every deploy that touches hypr/ reloads the live session the same way.
+  # A configuration reload keeps every workspace on its monitor and BUCHTEST where
+  # it was (Settings > Shortcuts saves and deploys reload the live session alike).
   placement() {
     { hyprctl -j workspaces | jq -c '[.[] | select(.id > 0) | {id, monitor}] | sort_by(.id)'
       hyprctl -j monitors | jq -c '[.[] | {name, x, y}] | sort_by(.name)'
@@ -736,17 +663,15 @@ if [[ ${1:-} == --nested ]]; then
   }
   placed_before=$(placement)
   placed_after=""
-  # Only ever the nested compositor, by the signature nested-session.sh wrote
-  # for this sandbox: a reload of the session's own Hyprland would move the
-  # user's workspaces about on their screens.
+  # Only ever the nested compositor, by the signature nested-session.sh wrote.
   nested_signature=$(cat "$base/instance" 2>/dev/null) || nested_signature=""
   if [[ -z $nested_signature || ${HYPRLAND_INSTANCE_SIGNATURE:-} != "$nested_signature" ]]; then
     printf 'failed   no configuration reload: HYPRLAND_INSTANCE_SIGNATURE is not the nested session'"'"'s\n'
     status=1
   else
     hyprctl reload >/dev/null 2>&1 || true
-    # The shell re-plans 400 ms after the reload and restores a saved layout
-    # at 800 ms: read after both, and once more if it was still moving.
+    # The shell re-plans 400 ms after the reload and restores a saved layout at
+    # 800 ms: read after both, and once more if it was still moving.
     for _ in 1 2; do
       sleep 1.5
       placed_after=$(placement)
@@ -772,12 +697,9 @@ else
   printf 'ok       log has no shell warnings\n'
 fi
 
-# The way out (nested only, and not when the session is kept). The log read
-# above is over before the trap ends the session, so a binding loop or a
-# TypeError while the shell stops - every deploy and reload stops the live
-# one, and a live shell's log ended with one - was never read. The shell is
-# stopped over IPC as reload-shell.sh does it, and what its log file got from
-# then on is checked the same way.
+# The way out (nested only, unless kept): warnings while the shell stops are
+# otherwise never read. It is stopped over IPC as reload-shell.sh does, and its
+# log from then on is checked the same way.
 if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_KEEP:-0} != 1 ]]; then
   shell_log="$base/state/buchhwin-shell/quickshell.log"
   logged=$(wc -l 2>/dev/null <"$shell_log") || logged=0
@@ -802,10 +724,8 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_KEEP:-0} != 1 ]]; then
   else
     printf 'ok       the shell stops without warnings\n'
   fi
-  # Its instance directory is of no use once the run has passed (the
-  # sandbox keeps quickshell.log), and nested-session.sh stop only clears
-  # those of shells it ends itself: every run left one for the hourly sweep.
-  # A failed run keeps it for `quickshell log --id`.
+  # Its instance directory is no use once the run passed (the sandbox keeps the
+  # log); a failed run keeps it for `quickshell log --id`.
   if (( stopped && status == 0 )) && [[ -r "$project_dir/scripts/lib/quickshell-dirs.sh" ]]; then
     # shellcheck source=lib/quickshell-dirs.sh
     source "$project_dir/scripts/lib/quickshell-dirs.sh"

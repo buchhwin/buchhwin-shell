@@ -20,23 +20,17 @@ if [[ ! -f $config_file ]]; then
   exit 1
 fi
 
-# Session-scoped markers let services distinguish this desktop without changing
-# the user's global KDE, Hyprland or application configuration. hypr/ sets
-# XDG_CURRENT_DESKTOP to this same value for everything Hyprland starts
-# (hl.env in hyprland.lua; portals read buchhwin-shell first), so
-# this one only reaches start-hyprland and Hyprland's own process - where it
-# was a third value, "Hyprland", beside the session file's DesktopNames.
+# Session-scoped markers let services recognise this desktop without changing
+# the user's global configuration. hyprland.lua sets the same value for what
+# Hyprland starts; this one reaches start-hyprland and Hyprland itself.
 export XDG_CURRENT_DESKTOP=buchhwin-shell:Hyprland
 export XDG_SESSION_DESKTOP=buchhwin-shell
 export DESKTOP_SESSION=buchhwin-shell
 export QT_QPA_PLATFORM=wayland
 
-# Plasma keeps the look chosen in System Settings - the colour scheme's name,
-# the icon theme - in ~/.config/kdedefaults and puts that directory in front
-# of XDG_CONFIG_DIRS when it starts. kdeglobals itself only holds the colours,
-# so without it KDE applications here got Breeze Dark colours with the light
-# Breeze icons. Only KConfig's defaults come from there; the user's own files
-# still win.
+# Plasma's chosen look (colour scheme name, icon theme) lives in
+# ~/.config/kdedefaults, which Plasma puts in front of XDG_CONFIG_DIRS; without it
+# KDE apps mixed dark colours with light icons. The user's own files still win.
 kdedefaults="${XDG_CONFIG_HOME:-$HOME/.config}/kdedefaults"
 if [[ -d $kdedefaults && :${XDG_CONFIG_DIRS:-}: != *":$kdedefaults:"* ]]; then
   export XDG_CONFIG_DIRS="$kdedefaults:${XDG_CONFIG_DIRS:-/etc/xdg}"
@@ -47,20 +41,14 @@ start-hyprland -- --config "$config_file"
 session_status=$?
 set -e
 
-# The shell goes down with the compositor; the helpers it started (`nmcli
-# monitor`, the lid inhibitor, `udevadm monitor`, …) do not, and three of them
-# from the previous login were still running on 2026-10-13. start-shell.sh
-# knows them by their command lines and ends them once the shell's instance
-# is gone.
+# The shell goes down with the compositor, its helpers do not: start-shell.sh
+# knows them by command line and ends them once the shell's instance is gone.
 if [[ -x $project_dir/scripts/start-shell.sh ]]; then
   "$project_dir/scripts/start-shell.sh" --reap "$project_dir" 2>/dev/null || true
 fi
 
-# Autostart entries masked for this session by scripts/session-init.sh: only
-# the ones it did mask - the link `mask --runtime` leaves in the runtime unit
-# directory - since an unmask makes the user manager reload too, and with
-# the drop-ins (install/install.sh) or entries this system does not have
-# nothing was masked.
+# Unmask only the autostart entries session-init.sh did mask (the runtime links):
+# an unmask reloads the user manager too.
 if [[ -r $project_dir/scripts/lib/autostart-skip.sh ]]; then
   # shellcheck source=../scripts/lib/autostart-skip.sh
   source "$project_dir/scripts/lib/autostart-skip.sh"

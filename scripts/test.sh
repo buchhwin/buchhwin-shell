@@ -7,12 +7,9 @@ set -euo pipefail
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 strict_style=${BUCHHWIN_STRICT_STYLE:-1}
 
-# A section that needs a binary this machine does not have is **named**, here
-# and again at the end. Two of the thirteen need one (Hyprland and Quickshell)
-# and both are installable, so a skip is a fact about the machine, not about
-# the suite - and a run that skipped something must not read the same as one
-# that did not. The private-data check never skips: the one thing that must
-# never be wrong is not worth a "passed" that means "not looked at".
+# A section that needs a binary this machine lacks is named, here and at the end:
+# a run that skipped something must not read like one that did not. The
+# private-data check never skips.
 skipped=()
 note_skip() {
   skipped+=("$1")
@@ -23,12 +20,9 @@ printf '== JSON\n'
 python3 "$project_dir/scripts/lib/checks.py" json
 
 printf '== Shell scripts\n'
-# bash -n only parses its first file argument, so check each file. The ones
-# without a .sh name are listed by hand: the user's `buchhwin` command and
-# the nested key tool, whose parse error the smoke test would only report as
-# "tool cannot build" (a skip), and the session's xdg-open. The installers'
-# sourced parts (install/lib, install/packages) were parsed only when
-# bootstrap-test happened to source them.
+# bash -n only parses its first file argument, so check each file. Files without
+# a .sh name are listed by hand (`buchhwin`, the nested key tool, the session's
+# xdg-open), and the installers' sourced parts.
 for script in "$project_dir"/scripts/*.sh "$project_dir"/install/*.sh \
   "$project_dir"/install/lib/*.sh "$project_dir"/install/packages/*.sh \
   "$project_dir"/tests/*.sh "$project_dir/session/buchhwin-shell-session" \
@@ -43,9 +37,7 @@ sh -n "$project_dir/session/pam/buchhwin-lid-closed"
 
 printf '== Hyprland configuration\n'
 # The bindings and the shell's runtime copies of the config's numbers
-# (HyprAnimations.js, Metrics.windowGap): --verify-config only says the file
-# parses. That check is pure Python, so it runs whether or not Hyprland is
-# installed - only the parse needs the binary.
+# (HyprAnimations.js, Metrics.windowGap): pure Python, runs without Hyprland.
 python3 "$project_dir/scripts/lib/checks.py" binds
 python3 "$project_dir/scripts/lib/checks.py" hypr
 if command -v Hyprland >/dev/null; then
@@ -57,9 +49,8 @@ else
 fi
 
 printf '== Hyprland plugin\n'
-# The plugin compiles against the installed Hyprland's headers: an upgrade
-# that renames what it hooks shows here, not as a big pointer at the next
-# login. Built into a cache of its own (about five seconds).
+# The plugin compiles against the installed Hyprland's headers, so a renamed hook
+# shows here, not as a big pointer at login. Built into a cache of its own.
 if command -v g++ >/dev/null && pkg-config --exists hyprland 2>/dev/null; then
   plugin_cache=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-plugin.XXXXXX")
   plugin_status=0
@@ -86,8 +77,7 @@ python3 "$project_dir/scripts/lib/checks.py" plaintext
 python3 "$project_dir/scripts/lib/checks.py" digits
 
 printf '== QML lint\n'
-# The Qt 6 one, by name first: where `qmllint` is Qt 5's, it rejects
-# --max-warnings, and `|| true` turned the whole step into a no-op.
+# The Qt 6 one by name first: Qt 5's qmllint rejects --max-warnings.
 qmllint_bin=""
 for candidate in qmllint6 qmllint-qt6 /usr/lib64/qt6/bin/qmllint /usr/lib/qt6/bin/qmllint qmllint; do
   path=$(command -v "$candidate" 2>/dev/null) || continue
@@ -96,11 +86,8 @@ for candidate in qmllint6 qmllint-qt6 /usr/lib64/qt6/bin/qmllint /usr/lib/qt6/bi
 done
 if [[ -n $qmllint_bin ]]; then
   # Without Quickshell's qmltypes every `qs.*` name is unresolved, so the full
-  # report (tens of thousands of lines) goes to a file and only the kinds that
-  # mean something without them are shown. Warnings do not fail the run - a
-  # syntax error does: Quickshell compiles a file only when something uses
-  # it, so a broken panel no unit test loads passed here, and CI runs no
-  # smoke test that would load it.
+  # report goes to a file and only meaningful kinds are shown. Warnings do not fail
+  # the run, a syntax error does (Quickshell compiles a file only when used).
   lint_log=${XDG_CACHE_HOME:-$HOME/.cache}/buchhwin-shell/qmllint.log
   mkdir -p "${lint_log%/*}"
   "$qmllint_bin" --max-warnings -1 $(find "$project_dir/shell" "$project_dir/services" "$project_dir/theme" -name '*.qml' 2>/dev/null) >"$lint_log" 2>&1 || true
@@ -117,14 +104,11 @@ fi
 
 printf '== QML/JS unit tests\n'
 if command -v quickshell >/dev/null; then
-  # The runner first: a runner that lets a binding loop pass would pass
-  # every test below for the wrong reason.
+  # The runner first: one that lets a binding loop pass would pass every test.
   "$project_dir/tests/qml-runner-test.sh"
-  # Side by side - each runs in a sandbox of its own (run-qml-test.sh) - on
-  # half the cores and four at most, so the tests that wait on timers keep
-  # the time they expect: one after another they took ~3 of the suite's ~6
-  # minutes. Each one's output is kept and printed in order, and the first
-  # failure in that order ends the suite, as before.
+  # Side by side (each in its own sandbox) on half the cores, four at most, so
+  # timer-bound tests keep the time they expect. Output kept and printed in order;
+  # the first failure in that order ends the suite.
   qml_jobs=$(( $(nproc 2>/dev/null || echo 2) / 2 ))
   (( qml_jobs < 1 )) && qml_jobs=1
   (( qml_jobs > 4 )) && qml_jobs=4
@@ -147,9 +131,8 @@ fi
 
 printf '== Python helpers\n'
 python3 -m py_compile "$project_dir"/scripts/*.py
-# A test exits 77 (the autotools skip status) when this machine cannot run
-# it - pam_lid_test.py without a libpam that has pam_start_confdir - and says
-# why on its last line; that goes into the summary rather than into "passed".
+# A test exits 77 when this machine cannot run it, with the reason on its last
+# line; that goes into the summary as a skip.
 for test_file in "$project_dir"/tests/python/*_test.py; do
   test_status=0; test_output=$(python3 "$test_file" 2>&1) || test_status=$?
   printf '%s\n' "$test_output"
@@ -188,12 +171,9 @@ printf '== Lid installers\n'
 "$project_dir/tests/bluetooth-autoenable-test.sh"
 
 printf '== Environment\n'
-# doctor.sh asks whether **this machine** can run the session - Hyprland,
-# Quickshell, Alacritty, the QML modules. That is a fact about the machine, not
-# about the code, so a container that only builds and tests says so rather
-# than installing a desktop to satisfy a check. Brave, Dolphin and the
-# backends are said, not failed (tests/doctor-test.sh holds doctor.sh itself
-# to that, on any machine).
+# doctor.sh asks whether this machine can run the session: a fact about the
+# machine, not the code, so a build container skips it and says so
+# (tests/doctor-test.sh tests doctor.sh itself on any machine).
 if [[ ${BUCHHWIN_SKIP_ENVIRONMENT:-0} == 1 ]]; then
   note_skip 'Environment (doctor.sh checks a session host: Hyprland, Quickshell, Alacritty; BUCHHWIN_SKIP_ENVIRONMENT=1)'
 else
@@ -202,19 +182,16 @@ else
 fi
 
 printf '== Private data\n'
-# Places (side by side and under lat/lon keys), private keys, tokens, e-mail
-# addresses and this user's home, in every file Git would commit; the rules
-# and their allow-list are in checks.py. It used to be an rg pattern that only
-# knew "a, b" pairs - and without ripgrep it passed unlooked. Python is always
-# there; findings name the file and line, never the text.
+# Places, private keys, tokens, e-mail addresses and this user's home in every
+# file Git would commit (rules in checks.py). Findings name file and line, never
+# the text.
 if ! python3 "$project_dir/scripts/lib/checks.py" private; then
   printf 'Possible private data found. Refusing success.\n' >&2
   exit 1
 fi
 printf 'none found\n'
 
-# The smoke test exits 77 when it had to skip its pointer steps (the tool
-# cannot build here) and everything else passed; that is a skip to name.
+# The smoke test exits 77 when it skipped its pointer steps and all else passed.
 smoke() {
   local label=$1 smoke_status=0
   "$project_dir/scripts/smoke-session.sh" --nested || smoke_status=$?

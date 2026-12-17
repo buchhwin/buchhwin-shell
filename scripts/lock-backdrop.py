@@ -26,8 +26,7 @@ MAX_SIDE = 64
 
 def blur(image):
     """A tiny, blurred copy of `image` (RGB)."""
-    # grim's PPM is RGB already, and converting it anyway copied the whole
-    # frame once more (a third of the time the reduction takes).
+    # grim's PPM is RGB already; converting anyway copies the whole frame again.
     if image.mode != "RGB":
         image = image.convert("RGB")
     width, height = image.size
@@ -49,13 +48,9 @@ def safe_name(name):
 def capture(directory, timeout=5):
     directory = pathlib.Path(directory)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    # Every monitor's grim is started before the first frame is read: the
-    # lock waits for this script, and one capture after another put each
-    # further screen's capture and decode on top (a 4K frame is 25 MB of
-    # PPM). The frames are then read and reduced in turn, all within one
-    # `timeout` rather than one each - hyprctl's question included: the lock
-    # before sleep has only logind's 5 s for this and the lock screen's start
-    # together (session-action.sh lock_session).
+    # Every monitor's grim starts before the first frame is read, and all frames
+    # are read and reduced within one `timeout`, hyprctl included: the lock before
+    # sleep has only logind's 5 s for this and the lock screen's start together.
     deadline = time.monotonic() + timeout
     grims = []
     for name in monitors(max(0.1, deadline - time.monotonic())):

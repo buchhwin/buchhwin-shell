@@ -46,18 +46,13 @@ fi
 
 have_stable() { [[ -e $stable_dir/.git ]]; }
 
-# The reload itself is shared with scripts/shell-update.sh, which does for a
-# clone that follows its remote what this does for the stable worktree.
+# The reload is shared with scripts/shell-update.sh (a clone following its remote).
 # shellcheck source=lib/reload.sh
 source "$project_dir/scripts/lib/reload.sh"
 
-# Not from a terminal that points at a nested test session (its exports, or
-# half of them), whatever the action but --status: --no-test, --rollback and
-# --init moved stable and then reloaded the nested compositor instead of the
-# session's (the caller's signature is the one reload_hyprland trusts), the
-# shell's restart refused or went to the nested display, and the deploy still
-# said "Restarted the shell." Refused before stable is touched, as
-# scripts/shell-update.sh does.
+# Not from a terminal pointing at a nested test session (all or half of its
+# exports), except --status: the reload would go to the nested compositor.
+# Refused before stable is touched.
 if [[ $action != status ]] && { nested_environment || nested_mixed_environment; }; then
   printf 'deploy: the environment points at a nested session; refusing\n' >&2
   printf 'deploy: run it from a terminal without the nested exports (BUCHHWIN_NESTED, WAYLAND_DISPLAY, HYPRLAND_INSTANCE_SIGNATURE)\n' >&2
@@ -154,12 +149,9 @@ if [[ $ref == main && -n $(git_dev status --porcelain --untracked-files=no) ]]; 
   printf 'deploy: the development checkout has uncommitted changes; commit them first\n' >&2
   exit 1
 fi
-# Untracked files too, unless ignored. The suite below runs on the working
-# tree, but stable gets the commit: a new QML file that shell.qml already
-# uses and that was never added passes every test here and is missing in
-# stable, and the reload then brings up a shell that fails with "is not a
-# type" - the desktop without a shell, what the stable worktree is for.
-# docs/ and the like are in .git/info/exclude.
+# Untracked files too, unless ignored: the suite runs on the working tree but
+# stable gets the commit, so a QML file never added would pass here and break the
+# shell there. docs/ and the like are in .git/info/exclude.
 if [[ $ref == main ]] || $run_tests; then
   untracked=$(git_dev ls-files --others --exclude-standard --directory --no-empty-directory)
   if [[ -n $untracked ]]; then
@@ -174,21 +166,17 @@ if $run_tests; then
     printf 'deploy: tests run on the checked-out commit; check out %s or pass --no-test\n' "$ref" >&2
     exit 1
   fi
-  # The smoke test starts a nested session of its own. A second one - one
-  # started by hand, or an agent's - shares the runtime directory with it and
-  # poisons the run (docs/testing.md, Pitfalls): the failure then looks like a
-  # regression in the commit under test. Count first. One instance is the
-  # session itself; none is a terminal outside any session.
+  # The smoke test starts its own nested session; a second one shares the runtime
+  # directory and poisons the run. One instance is the session itself; none is a
+  # terminal outside any session.
   instances=$(hyprctl instances 2>/dev/null | grep -c '^instance ' || true)
   if (( instances > 1 )); then
     printf 'deploy: another nested session is running (%s Hyprland instances); stop it before deploying\n' "$instances" >&2
     exit 1
   fi
   printf 'Running scripts/test.sh --session …\n'
-  # From an empty sandbox (BUCHHWIN_NESTED_FRESH, scripts/nested-session.sh):
-  # the last run's settings.json and layout.json - a bar mode a failed smoke
-  # run left switched, a wallpaper path left behind (pitfall 92) -
-  # failed good commits, and a first start was never what the deploy tested.
+  # From an empty sandbox (BUCHHWIN_NESTED_FRESH): leftovers of the last run failed
+  # good commits, and a first start is part of what a deploy tests.
   # BUCHHWIN_NESTED_FRESH=0 keeps the sandbox.
   if ! BUCHHWIN_NESTED_DIR=${BUCHHWIN_NESTED_DIR:-"${XDG_RUNTIME_DIR:-/tmp}/buchhwin-nested-deploy"} \
        BUCHHWIN_NESTED_FRESH=${BUCHHWIN_NESTED_FRESH:-1} "$project_dir/scripts/test.sh" --session; then

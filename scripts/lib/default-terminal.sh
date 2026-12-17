@@ -1,9 +1,7 @@
 # shellcheck shell=bash
-# The session's terminal without starting Python: `default-apps.py get
-# terminal` answers the same question in about 85 ms, on the path of every
-# Super+Enter (16.10.: 340 ms from the key to the window, 88 of them that
-# answer). Source this file; scripts/launch-default.sh and
-# scripts/launch-terminal.sh do.
+# The session's terminal without starting Python: `default-apps.py get terminal`
+# answers the same but is slow on the path of every Super+Enter. Source this
+# file; scripts/launch-default.sh and scripts/launch-terminal.sh do.
 #
 # The rule is default-apps.py's (terminal_default, InstalledApps):
 #   - the first line of $XDG_CONFIG_HOME/buchhwin-shell-xdg-terminals.list
@@ -80,16 +78,13 @@ default_terminal() {
   esac
 }
 
-# The session's own browser or file manager the same way (Super+B, Super+E,
-# the launcher's web search): `default-apps.py get browser|files` asks
-# mimeapps.list files in order, and in this session the first of them is
-# $XDG_CONFIG_HOME/buchhwin-shell-mimeapps.list, where Settings > Default apps
-# and the bootstrap write. Its [Default Applications] entry for the MIME type
-# - the last one, as Python reads it, and its first installed id - is the
-# answer. Everything else is default-apps.py's (status 2): another desktop
-# first in XDG_CURRENT_DESKTOP, no entry or no installed id in this file (the
-# lists after it, the system's cache), an id bash cannot be sure of, and a
-# line with anything but printable ASCII, which Python may read otherwise.
+# The session's browser or file manager the same way: in this session the first
+# mimeapps.list default-apps.py asks is $XDG_CONFIG_HOME/buchhwin-shell-mimeapps.list
+# (written by Settings > Default apps and the bootstrap); its [Default
+# Applications] entry (the last one, its first installed id) is the answer.
+# Anything else returns status 2 for default-apps.py: another desktop first in
+# XDG_CURRENT_DESKTOP, no entry or installed id here, an uncertain id, or a line
+# that is not printable ASCII.
 default_session_app() {
   local mime=$1 list="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell-mimeapps.list"
   local LC_ALL=C desktop="" part line key value ids="" in_group=false found=false id state

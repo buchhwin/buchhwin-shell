@@ -6,42 +6,34 @@ source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/lib/nested-guard.s
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 installed_dir="$HOME/.local/share/buchhwin-shell"
-# The session's own shell is never a nested test's to touch. The environment
-# that makes this possible is the one docs/testing.md tells you to export - the
-# nested WAYLAND_DISPLAY, signature and XDG dirs - and BUCHHWIN_SHELL_PATH, the
-# only thing that otherwise keeps this script local, was missing from that
-# recipe for a long time. Without this guard, running it from a development
-# checkout inside a nested session stops the shell on the user's own screen
-# and starts a replacement pointed at the nested display. It is asked again
-# below, of the shell this copy will really act on.
+# The session's own shell is never a nested test's to touch: run from a checkout
+# with the nested environment exported, this would stop the shell on the user's
+# screen and start one on the nested display. Asked again below of the shell
+# this copy really acts on.
 if [[ $(readlink -f "${BUCHHWIN_SHELL_PATH:-$installed_dir}") == "$(readlink -f "$installed_dir")" ]] \
    && nested_environment; then
   printf 'reload-shell: the environment points at a nested session; refusing to act on %s\n' "$installed_dir" >&2
   printf 'reload-shell: set BUCHHWIN_SHELL_PATH to say which shell you mean\n' >&2
   exit 1
 fi
-# Half of a nested session's environment is refused too (see
-# nested_mixed_environment for the 16.10. case): a signature and a display of
-# two different sessions mean no shell at all.
+# Half of a nested session's environment is refused too: a signature and a
+# display of two different sessions mean no shell at all.
 if nested_mixed_environment; then
   printf 'reload-shell: HYPRLAND_INSTANCE_SIGNATURE and WAYLAND_DISPLAY belong to different sessions; refusing\n' >&2
   printf 'reload-shell: for the nested session export every line scripts/nested-session.sh start prints\n' >&2
   exit 1
 fi
-# No Hyprland session here - a reload or a deploy run from Plasma, or with a
-# signature of a Hyprland that has gone: there is no shell of this session to
-# restart, and start-shell.sh would refuse the new one anyway (it used to
-# start it on KWin's display, and end Plasma's kded6 first). Said, and nothing is stopped. Before the redirect below, so an
-# older session copy without the check is not reached either. Tests that run
-# stand-in shells outside any session say BUCHHWIN_START_WITHOUT_HYPRLAND=1.
+# No Hyprland session here (run from Plasma, or a gone signature): nothing to
+# restart, and start-shell.sh would refuse anyway. Said, nothing stopped; before
+# the redirect below. Tests with stand-in shells set
+# BUCHHWIN_START_WITHOUT_HYPRLAND=1.
 if [[ ${BUCHHWIN_START_WITHOUT_HYPRLAND:-0} != 1 ]] && ! hyprland_session >/dev/null; then
   printf 'reload-shell: no Hyprland session here (WAYLAND_DISPLAY %s); the shell is left alone and starts with the next Hyprland login\n' \
     "${WAYLAND_DISPLAY:-unset}" >&2
   exit 1
 fi
-# Called from another checkout (the development repository while the session
-# runs from the stable worktree, see scripts/deploy.sh): act on the session's
-# own copy instead of starting or stopping a shell from this checkout.
+# Called from another checkout (see scripts/deploy.sh): act on the session's own
+# copy instead.
 if [[ ${BUCHHWIN_SHELL_PATH:-$installed_dir} == "$installed_dir" && -x "$installed_dir/scripts/reload-shell.sh" \
       && $(readlink -f "$installed_dir") != "$(readlink -f "$project_dir")" ]]; then
   exec "$installed_dir/scripts/reload-shell.sh" "$@"
@@ -53,24 +45,16 @@ else
 fi
 # Absolute: the shell starts from the home directory below.
 [[ $config_dir == /* ]] || config_dir="$PWD/$config_dir"
-# The guard at the top asks about BUCHHWIN_SHELL_PATH, but the session's own
-# copy acts on itself whatever that says (the choice just above): run from
-# the stable worktree with the nested exports and BUCHHWIN_SHELL_PATH at a
-# checkout, it got past the guard, found no shell of its path on the nested
-# display and started a second installed shell in the nested compositor, on
-# the user's real configuration. So the shell that will really be acted on
-# is asked about too.
+# The session's own copy acts on itself whatever BUCHHWIN_SHELL_PATH says, so the
+# guard is asked again of the shell really acted on.
 if [[ $(readlink -f "$config_dir") == "$(readlink -f "$installed_dir")" ]] && nested_environment; then
   printf 'reload-shell: the environment points at a nested session; refusing to act on %s\n' "$installed_dir" >&2
   printf 'reload-shell: run the reload from the checkout the nested session runs\n' >&2
   exit 1
 fi
 # A shell for the nested session is a nested shell: BUCHHWIN_NESTED=1 keeps it
-# off the host's notifications, Bluetooth agent, autostart and idle, which a
-# reload from the recipe's terminal used to hand it (pitfall 121). And only
-# with the sandbox's XDG dirs: with the caller's own it would run on the
-# user's real settings and layout, and its start would move the live shell's
-# log aside.
+# off the host's notifications, Bluetooth agent, autostart and idle, and only the
+# sandbox's XDG dirs keep it off the user's real settings and log.
 if nested_environment; then
   if ! nested_sandbox_dirs; then
     printf 'reload-shell: the nested shell would run on XDG dirs outside its sandbox (%s); refusing\n' \
@@ -80,19 +64,13 @@ if nested_environment; then
   fi
   export BUCHHWIN_NESTED=1
 fi
-# pgrep -f takes a regular expression; the path is a literal, so every
-# character that means something to an ERE is escaped first (a checkout in a
-# directory such as `worktrees/x+y` used to match the wrong thing, or nothing).
+# pgrep -f takes an ERE; the literal path is escaped first.
 config_pattern=$(printf '%s' "$config_dir" | sed 's,[][\.*^$+?(){}|\\],\\&,g')
 shell_pids() { pgrep -u "$(id -u)" -f "^quickshell .*--path ${config_pattern}$" 2>/dev/null || true; }
 
-# Settings > Updates runs its terminals as user services of their own
-# (scripts/launch-app.sh --unit), which a restart leaves alone; it is said all
-# the same. A pacman below the running shell is another matter: a shell from
-# before that change (16.10.) has the terminal as its own child, and stopping
-# the shell ends the terminal and the transaction in it - pacman stops between
-# packages and skips its hooks, a new kernel without its initramfs. Refused,
-# and said where Super+Ctrl+R can see it.
+# Settings > Updates' terminals run as their own user services and survive a
+# restart; it is said anyway. A pacman below the running shell (an older shell
+# with the terminal as its child) would be killed mid-transaction: refused.
 for unit in buchhwin-upgrade buchhwin-flatpak-update; do
   if systemctl --user -q is-active "$unit" 2>/dev/null; then
     printf 'reload-shell: %s.service is running; it is not part of the shell and keeps running\n' "$unit" >&2
@@ -125,17 +103,10 @@ if upgrading=$(upgrade_below_shell); then
 fi
 
 quickshell kill --path "$config_dir" 2>/dev/null || true
-# Quickshell acknowledges the IPC request before the old process has fully
-# released its instance lock, and a busy shell can take several seconds to
-# exit. Wait for it (up to 10 s): a replacement started too early exits at
-# once because of --no-duplicate and leaves the session without a shell.
-# The list is captured before it is matched: `| grep -q` quits at the first
-# match and leaves quickshell with SIGPIPE, which pipefail reads as "gone"
-# (pitfall 15, as in start-shell.sh).
-#
-# A quickshell of the same path on another display is not this one: a nested
-# session runs the development checkout too, and a reload of the shell on the
-# user's screen waited the full 10 s for the nested one to go.
+# The IPC kill is acknowledged before the old process releases its instance lock,
+# and a busy shell can take seconds: wait up to 10 s, or the replacement exits at
+# once (--no-duplicate). Captured before matching (SIGPIPE under pipefail). A
+# quickshell of the same path on another display (nested) is not this one.
 instance_running() {
   local listed pid line display
   for pid in $(shell_pids); do
@@ -153,25 +124,13 @@ for _ in {1..200}; do
   sleep 0.05
 done
 # start-shell.sh rotates quickshell.log for the new instance.
-#
-# In a scope of its own: run from a terminal or an editor, the shell used to
-# land in that application's scope (`app-<its id>-….scope`) and to share its
-# fate when that scope is stopped. The restart key (Hyprland's
-# exec) and session-init.sh start it from the login session anyway. Without a
-# user manager to ask it starts as before.
-#
-# And without the caller's own environment. The shell keeps what it is started
-# with, and every application it starts inherits it: run from an editor or by
-# a coding agent, the live shell and everything opened from it carried the
-# caller's variables - an agent's session token among them,
-# ELECTRON_RUN_AS_NODE=1 and an editor's VSCODE_* - and an agent's CLI in a
-# terminal opened from the launcher took itself for a nested session and kept
-# no history. The names that belong to whoever ran this - an agent, an editor, a
-# terminal window, a systemd unit - are left out; everything else stays, so
-# nothing the session set is lost (the shell's own settings that a caller
-# from the shell carries are start-shell.sh's to undo). The working directory
-# is the home directory, as from Hyprland: it was the deploying checkout, and
-# a terminal opened from the launcher started there.
+# In a scope of its own, so it does not share the fate of a terminal's or
+# editor's scope (without a user manager it starts as before).
+# Without the caller's own environment: everything the shell is started with
+# reaches every application it starts (an agent's token, ELECTRON_RUN_AS_NODE,
+# VSCODE_*). Names that belong to the caller are left out, everything else stays;
+# start-shell.sh undoes the shell's own settings. Working directory = $HOME, as
+# from Hyprland.
 caller_only=()
 editor_only=()
 vscode=0
@@ -188,31 +147,22 @@ for name in $(compgen -e); do
       | ALACRITTY_WINDOW_ID | ALACRITTY_SOCKET | WINDOWID | TMUX | TMUX_PANE \
       | INVOCATION_ID | JOURNAL_STREAM | SYSTEMD_EXEC_PID | MANAGERPID | NOTIFY_SOCKET)
       caller_only+=(-u "$name") ;;
-    # What VS Code's extension host hands its agents and terminals: Copilot's
-    # and the agent's switches, Electron's GTK accessibility switch, and
-    # Chromium's own two for itself - EGL_PLATFORM=wayland (its Wayland
-    # backend) and FC_FONTATIONS. The first reached every application the
-    # shell started after a deploy from VS Code, and Citrix's session window,
-    # an X11 program, crashed on its first EGL call: the desktop "loaded" for
-    # two minutes and never came (20.10.).
+    # What VS Code's extension host hands its agents and terminals, Chromium's own
+    # EGL_PLATFORM and FC_FONTATIONS included (EGL_PLATFORM=wayland crashed Citrix's
+    # X11 window).
     COPILOT_* | MCP_CONNECTION_NONBLOCKING | APPLICATION_INSIGHTS_NO_STATSBEAT | MXC_BIN_DIR \
       | NoDefaultCurrentDirectoryInExePath | NO_AT_BRIDGE | EGL_PLATFORM | FC_FONTATIONS)
       editor_only+=(-u "$name") ;;
-    # Hyprland's own (its token places what it starts) stay whatever their
-    # names look like.
+    # Hyprland's own stay (its token places what it starts).
     HL_*) ;;
-    # Whatever else a caller keeps for itself: tokens, keys and passwords by
-    # their usual names, a cloud CLI's settings, an activated Python or Conda
-    # environment, a preloaded library. A list of known callers never ends -
-    # a GH_TOKEN exported for one push reached every application the shell
-    # started until the next login - so these go by their kind.
+    # Whatever else a caller keeps for itself, by kind: tokens, keys, passwords, cloud
+    # CLI settings, Python/Conda environments, preloaded libraries.
     *_TOKEN | *_API_KEY | *SECRET* | *PASSWORD* | AWS_* | VIRTUAL_ENV | VIRTUAL_ENV_PROMPT | CONDA_* \
       | PYTHONPATH | PYTHONHOME | NODE_OPTIONS | LD_PRELOAD)
       caller_only+=(-u "$name") ;;
   esac
 done
-# An activated environment's bin directory leaves PATH with it, or a terminal
-# opened from the launcher would find that python, pip or node first.
+# An activated environment's bin directory leaves PATH with it.
 path_without() {   # path_without PATH DIR
   local kept="" entry
   local IFS=:
@@ -228,18 +178,13 @@ for prefix in "${VIRTUAL_ENV:-}" "${CONDA_PREFIX:-}"; do
 done
 # Those go only when VS Code is the caller; a session may set one itself.
 if (( vscode )); then caller_only+=("${editor_only[@]}"); fi
-# VS Code's askpass helper is gone once VS Code is; git in a terminal opened
-# later asked it all the same. A GIT_ASKPASS of the session's own stays.
+# VS Code's askpass helper is gone once VS Code is; the session's own stays.
 if (( vscode_git )) && [[ -n ${GIT_ASKPASS+set} ]]; then caller_only+=(-u GIT_ASKPASS); fi
-# An agent's shell has no editor: GIT_EDITOR=true, and a `git commit` in a
-# terminal opened from the launcher then aborted for an empty message.
-# Nobody's session chooses `true` for an editor. An agent that sets
-# CLAUDECODE also turns corepack's pinning off; that stays unless such an
-# agent is the caller.
+# An agent's GIT_EDITOR=true (no session chooses it) made `git commit` abort in
+# launched terminals. CLAUDECODE agents also turn corepack's pinning off.
 if [[ ${GIT_EDITOR-} == true ]]; then caller_only+=(-u GIT_EDITOR); fi
 if [[ -n ${CLAUDECODE+set} && -n ${COREPACK_ENABLE_AUTO_PIN+set} ]]; then caller_only+=(-u COREPACK_ENABLE_AUTO_PIN); fi
-# The zsh profile VS Code's shell integration puts in front of the user's
-# (USER_ZDOTDIR): the window's, not the session's.
+# The zsh profile VS Code's shell integration puts in front of the user's.
 if [[ -n ${ZDOTDIR:-} && -n ${USER_ZDOTDIR:-} && $ZDOTDIR != "$USER_ZDOTDIR" ]]; then
   caller_only+=(-u ZDOTDIR)
 fi

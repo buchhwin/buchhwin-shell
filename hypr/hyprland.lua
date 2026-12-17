@@ -18,9 +18,8 @@ local ipc = "quickshell --path " .. projectPath .. " ipc call "
 -- Monitors ----------------------------------------------------------------
 if nested then
     hl.monitor({ output = "", mode = nestedMode, position = "0x0", scale = nestedScale })
-    -- The headless test output scripts/nested-session.sh creates, by name: a
-    -- rule here survives `hyprctl reload`, the one it sends at runtime does
-    -- not, and the catch-all then put BUCHTEST on 0x0 over the nested window.
+    -- The headless test output nested-session.sh creates: a rule here survives
+    -- `hyprctl reload`, a runtime one does not.
     hl.monitor({ output = "BUCHTEST", mode = nestedMode .. "@60", position = "4000x0", scale = nestedScale })
 else
     hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
@@ -48,12 +47,8 @@ hl.env("XDG_CURRENT_DESKTOP", "buchhwin-shell:Hyprland")
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("XDG_SESSION_DESKTOP", "buchhwin-shell")
 hl.env("DESKTOP_SESSION", "buchhwin-shell")
--- The prompt's symbols in the accent: services/PromptService.qml keeps a copy
--- of the user's starship.toml in the shell's config directory, and this
--- session's terminals read that copy - only while it is there, so without it
--- Starship reads the user's own file as everywhere else. A STARSHIP_CONFIG
--- the session already had stays the copy's source. Terminals started before
--- this was read keep what they had; Starship reads the file at every prompt.
+-- The prompt's symbols in the accent: PromptService keeps a copy of the user's
+-- starship.toml in the shell's config directory; terminals use it while it exists.
 do
     local configHome = os.getenv("XDG_CONFIG_HOME")
     if not configHome or configHome == "" then configHome = home .. "/.config" end
@@ -67,13 +62,9 @@ do
     end
 end
 
--- The keyboard layout until the shell is up (and for its fallback lock): the
--- one chosen in Settings > Input, else the system's - what localectl set,
--- in /etc/vconsole.conf (XKBLAYOUT) or /etc/X11/xorg.conf.d/00-keyboard.conf
--- (XkbLayout) - else "us". A fixed "de" here left a fresh US system with a
--- lock screen its password could not be typed into (round 24). The shell
--- applies the same choice again (services/InputService.qml); nothing here
--- may stop the configuration, so every read is guarded.
+-- The keyboard layout until the shell is up (and for its fallback lock): the one
+-- from Settings > Input, else the system's (vconsole.conf, 00-keyboard.conf),
+-- else "us". Every read is guarded: nothing here may stop the configuration.
 local keyboard = { layout = "us", variant = "" }
 do
     local function valid(value) return type(value) == "string" and value:match("^[%w_,%-]+$") ~= nil end
@@ -109,28 +100,13 @@ end
 
 -- Look and feel -------------------------------------------------------------
 hl.config({
-    -- Frame scheduling: the newer path decides when to start a frame from when
-    -- the last one finished rather than from the vblank alone. It was turned on
-    -- for an animation on an idle *laptop* - six panel animations left the GPU
-    -- at 16 % busy on its lowest clock while the motion still stepped.
-    --
-    -- Off again: it was never measured against more than one screen, and on a
-    -- three-monitor dock it decides when a frame starts for *which output*. The
-    -- reported symptom is that shape exactly - a video on the left monitor
-    -- nearly freezes when focus moves to the second one while its audio keeps
-    -- playing. If the laptop's own animations step again with one screen,
-    -- this is the line to look at first - and then it belongs behind a
-    -- condition, not on or off for both cases.
+    -- Off: on several monitors the newer frame scheduling stalled a video on one
+    -- output while focus was on another. If laptop animations stutter, look here.
     render = {
         new_render_scheduling = false,
-        -- A fullscreen window goes to the screen without being composed:
-        -- less graphics work for a video or a remote desktop. On for good
-        -- since round 26 (the user ran it on; the switch went).
+        -- A fullscreen window is scanned out without composing (video, remote desktop).
         direct_scanout = 1,
-        -- Colour management is a shader pass per surface, on every output,
-        -- and only HDR or wide-gamut screens need it; on SDR panels it is
-        -- work for nothing. Off since 2026-10-13; takes effect at the next
-        -- compositor start.
+        -- Colour management costs a shader pass per surface; only HDR/wide-gamut needs it.
         cm_enabled = false,
     },
     general = {
@@ -149,11 +125,7 @@ hl.config({
         rounding = 16,
         rounding_power = 2,
         active_opacity = 1.0,
-        -- Opaque, since 2026-10-13. At 0.96 every unfocused window was
-        -- translucent, so the compositor blended it and (blur ignores
-        -- opacity) blurred behind it, and with follow_mouse every hover
-        -- across windows animated `fade` over two windows at 4K. The focus
-        -- still shows in the border.
+        -- Opaque: a translucent unfocused window costs blending and blur on every hover.
         inactive_opacity = 1.0,
         shadow = {
             enabled = true,
@@ -167,34 +139,16 @@ hl.config({
             passes = 2,
             ignore_opacity = true,
             new_optimizations = true,
-            -- Off: blur shows the windows behind (its switch went in round
-            -- 26, at this, its default). On would sample the wallpaper only.
+            -- Off: blur shows the windows behind, not only the wallpaper.
             xray = false,
         },
     },
     animations = { enabled = true },
     dwindle = { preserve_split = true },
-    -- XWayland draws in real device pixels rather than being scaled up afterwards.
-    --
-    -- Without this, XWayland tells its clients the *logical* size of a scaled
-    -- monitor - `xrandr` reported 2560x1440 for a 3840x2160 screen at 1.5 - so an
-    -- X11 application renders 2560x1440 pixels and the compositor stretches them
-    -- over 3840x2160. Text in an X11 client (Citrix Workspace, say) then looks
-    -- pixelated on a scaled 4K screen and sharp on an unscaled Full HD one,
-    -- which is exactly the shape of it: at scale 1 logical and physical are
-    -- the same size and nothing is stretched.
-    --
-    -- The price is that an X11 application now draws at its own idea of 1x on a
-    -- 1.5x screen, which is a third smaller. So the shell tells X11 the real
-    -- scale through `Xft.dpi` (scripts/apply-x11-dpi.sh), which only X11 clients
-    -- read; a toolkit that ignores it still needs its own scale -
-    -- `GDK_SCALE`/`GDK_DPI_SCALE` for GTK, `QT_SCALE_FACTOR` for Qt - in the
-    -- launcher that starts it. Those cannot be set for the session as a whole,
-    -- because the same variables reach Wayland applications, which are already
-    -- scaled correctly and would double.
-    --
-    -- It only applies to surfaces created afterwards: an application already
-    -- running when this changes keeps the old scaling until it is restarted.
+    -- XWayland clients draw in real device pixels instead of being stretched (sharp
+    -- text on scaled screens). X11 apps then get the scale through Xft.dpi
+    -- (scripts/apply-x11-dpi.sh); GTK/Qt X11 apps need theirs in their launcher, not
+    -- session-wide, or Wayland apps would scale twice. Applies to new surfaces only.
     xwayland = { force_zero_scaling = false },
     misc = {
         disable_hyprland_logo = true,
@@ -206,18 +160,13 @@ hl.config({
         disable_xdg_env_checks = true,
         -- Shown until the shell paints the wallpaper.
         background_color = "rgb(0d0f14)",
-        -- A tiled window dragged with SUPER + left button swaps into the slot
-        -- under the pointer. Without this it changes place between one frame
-        -- and the next, which reads as teleporting; with it, it travels there,
-        -- at the cost of trailing the pointer slightly.
+        -- A dragged tiled window travels to its new slot instead of jumping there.
         animate_mouse_windowdragging = true,
         -- The same for a window resized by dragging its border or SUPER+right.
         animate_manual_resizes = true,
     },
-    -- A tiled window taken with SUPER + left button stays held where it was
-    -- grabbed. Hyprland's default centres it on the pointer as it lifts out,
-    -- so a window taken by its top edge jumped down and the drop landed in
-    -- another slot than the one aimed at (round 20).
+    -- A dragged tiled window stays held where it was grabbed (the default centres
+    -- it on the pointer, so drops landed in the wrong slot).
     binds = { drag_center_window = false },
     -- The workspaces follow the fingers, and a swipe past the last one makes
     -- no new one.
@@ -238,14 +187,9 @@ hl.config({
     },
 })
 
--- The compositor moves in the same rhythm as the shell (theme/Animations.qml):
--- springs for everything that travels, so a window lands where it is sent and
--- can be interrupted without a jump, and a timed curve for layers fading in
--- and out. Material 3 in spirit - a spatial family with a little overshoot,
--- an effects family that is critically damped - with values of this session's
--- own. services/hypr/HyprAnimations.js re-emits the same table, scaled, when
--- the animation speed changes (a spring ignores `speed`); checks.py holds the
--- two copies together.
+-- The same rhythm as the shell (theme/Animations.qml): springs for movement,
+-- timed curves for layer fades. services/hypr/HyprAnimations.js re-emits this
+-- table scaled for the animation speed; checks.py keeps both copies in sync.
 hl.curve("buchhwinSpatialFast", { type = "spring", mass = 1, stiffness = 700, dampening = 50 })
 hl.curve("buchhwinSpatial", { type = "spring", mass = 1, stiffness = 380, dampening = 34 })
 hl.curve("buchhwinSpatialSlow", { type = "spring", mass = 1, stiffness = 200, dampening = 26 })
@@ -261,10 +205,7 @@ hl.animation({ leaf = "windows", enabled = true, speed = 2.0, spring = "buchhwin
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.7, spring = "buchhwinSpatialFast", style = "popin 87%" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed = 2.0, spring = "buchhwinSpatial" })
 hl.animation({ leaf = "fade", enabled = true, speed = 1.7, spring = "buchhwinEffects" })
--- A new window's own fade-in, faster than every other fade: 90 % opaque after
--- ~70 ms instead of ~105 (16.10., computed from the springs), so a window that
--- has just started looks there sooner. Its popin is not what waits: the
--- window is drawn from the first frame at 87 %.
+-- A new window's own fade-in is faster than every other fade, so it shows sooner.
 hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.2, spring = "buchhwinEffectsFast" })
 hl.animation({ leaf = "layers", enabled = true, speed = 1.7, bezier = "buchhwinStandard", style = "fade" })
 hl.animation({ leaf = "layersOut", enabled = true, speed = 1.5, bezier = "buchhwinAccel", style = "fade" })
@@ -277,20 +218,16 @@ hl.animation({ leaf = "borderangle", enabled = false, speed = 1, bezier = "buchh
 -- Lua binds show up as `__lua` in `hyprctl binds`; the descriptions are the
 -- titles Settings > Shortcuts shows (services/shortcuts/ShortcutLogic.js).
 local function exec(command) return hl.dsp.exec_cmd(command) end
--- What the shell does on a key: a Hyprland global shortcut,
--- `buchhwin:<target>.<function>[.<argument>]`, which the running shell
--- registered (shell.qml, services/shortcuts/ShellShortcuts.js) and answers by
--- running the IPC function of the same name. Through `exec(ipc .. …)` every
--- press started `sh` and the Quickshell IPC client first - 30-40 ms before
--- the shell knew about it. `true` here is the way back to that.
+-- A shell action on a key: a Hyprland global shortcut `buchhwin:<target>.<function>[.<arg>]`
+-- the shell registered (ShellShortcuts.js); faster than starting the IPC client
+-- per press, which `true` here goes back to.
 local shortcutsOverIpc = false
 local function shell(action)
     if shortcutsOverIpc then return exec(ipc .. action) end
     return hl.dsp.global("buchhwin:" .. action:gsub("%s+", "."))
 end
--- The same, with Hyprland's own dispatcher when no shell is there to answer:
--- a workspace key has to work while the shell restarts. The shell is up when
--- its wallpaper surface is.
+-- The same, with Hyprland's own dispatcher while no shell answers (its wallpaper
+-- surface is missing), so workspace keys work during a restart.
 local function shellOr(action, fallback)
     if shortcutsOverIpc then return exec(ipc .. action) end
     local shortcut = hl.dsp.global("buchhwin:" .. action:gsub("%s+", "."))
@@ -300,8 +237,7 @@ local function shellOr(action, fallback)
     end
 end
 -- A shortcut's combination as written here: this file is the one place a
--- shortcut is set, and Settings > Shortcuts and the Super+F1 sheet only read
--- what the compositor reports.
+-- shortcut is set; Settings > Shortcuts and the Super+F1 sheet only read it.
 local function keyFor(combo) return combo end
 
 -- Applications and safe shell recovery.
@@ -309,7 +245,7 @@ hl.bind(keyFor("SUPER + RETURN"), exec(terminal), { description = "Terminal" })
 hl.bind(keyFor("SUPER + B"), exec(browser), { description = "Web browser" })
 hl.bind(keyFor("SUPER + E"), exec(fileManager), { description = "File manager" })
 hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
--- The notch grown into a band across the top and back (round 26).
+-- The notch grown into a band across the top.
 hl.bind(keyFor("SUPER + R"), shell("notch bar"), { description = "Notch as a bar" })
 -- F1, not ?: on a German layout ? is Shift+ss and unreliable as a binding.
 hl.bind(keyFor("SUPER + F1"), shell("shortcuts toggleSheet"), { description = "All keyboard shortcuts" })
@@ -342,13 +278,7 @@ hl.bind(keyFor("Print"), exec(projectPath .. "/scripts/screenshot.sh region"), {
 -- Window actions.
 hl.bind(keyFor("SUPER + Q"), hl.dsp.window.close(), { description = "Close window" })
 hl.bind(keyFor("SUPER + F"), hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Fullscreen" })
--- Floating on and off. There was no binding for this at all until somebody
--- asked how to do it: `hyprctl binds` found none, while the shortcut sheet has
--- known the title "Toggle floating" since it was written. A tiled window
--- floats at a size of its own, centred (HyprlandService.toggleFloating); the
--- tile's own size was the whole screen beside no other window. The fallback
--- names its toggle (round 22), as the conf's togglefloating and Hyprland's
--- own example config do.
+-- A tiled window floats centred at a size of its own (HyprlandService.toggleFloating).
 hl.bind(keyFor("SUPER + C"), shellOr("window toggleFloating", hl.dsp.window.float({ action = "toggle" })), { description = "Toggle floating" })
 
 -- SUPER + arrows resize repeatedly; in tiled dwindle layouts this moves the split.
@@ -371,21 +301,11 @@ hl.bind(keyFor("SUPER + CTRL + RIGHT"), hl.dsp.window.move({ direction = "right"
 hl.bind(keyFor("SUPER + CTRL + UP"), hl.dsp.window.move({ direction = "up" }), { description = "Move window up" })
 hl.bind(keyFor("SUPER + CTRL + DOWN"), hl.dsp.window.move({ direction = "down" }), { description = "Move window down" })
 
--- Workspaces 1-9, through the shell: with workspaces per monitor, `Super+3`
--- means "the third workspace of the monitor under the focus", and only the
--- shell knows which monitor that is. `shellOr` falls back to the old, global
--- behaviour (Hyprland's own dispatcher) while no shell is running.
--- Moving a window keeps the user on the current workspace.
--- `dont_inhibit`: these keys reach Hyprland even while a window holds the
--- keyboard. A VM console (virt-manager, SPICE) asks to inhibit shortcuts, and
--- Super+1 went to the guest: no way back to a workspace without the mouse.
---
--- Written out rather than in a loop, and each with its command spelled out:
--- these go through `keyFor` like every other bind, so Settings > Shortcuts
--- can move them; the shell reads the default combination out of this file
--- as the literal string `keyFor("SUPER + 1")` (ShortcutLogic.parseDefaults),
--- and scripts/lib/checks.py reads the action out of `shellOr("…")` the same
--- way, so a helper that built the string would hide it from the drift check.
+-- Workspaces 1-9 through the shell, which knows the monitor under the focus
+-- (workspaces are per monitor); `shellOr` falls back to Hyprland's own.
+-- `dont_inhibit`: the keys work even while a VM console inhibits shortcuts.
+-- Written out, not in a loop: ShortcutLogic.parseDefaults and checks.py read the
+-- literal combos and actions from this file.
 hl.bind(keyFor("SUPER + 1"), shellOr("workspaces switchTo 1", hl.dsp.focus({ workspace = 1 })), { dont_inhibit = true, description = "Go to workspace 1" })
 hl.bind(keyFor("SUPER + 2"), shellOr("workspaces switchTo 2", hl.dsp.focus({ workspace = 2 })), { dont_inhibit = true, description = "Go to workspace 2" })
 hl.bind(keyFor("SUPER + 3"), shellOr("workspaces switchTo 3", hl.dsp.focus({ workspace = 3 })), { dont_inhibit = true, description = "Go to workspace 3" })
@@ -405,14 +325,9 @@ hl.bind(keyFor("SUPER + SHIFT + 7"), shellOr("workspaces move 7", hl.dsp.window.
 hl.bind(keyFor("SUPER + SHIFT + 8"), shellOr("workspaces move 8", hl.dsp.window.move({ workspace = 8, follow = false })), { dont_inhibit = true, description = "Move window to workspace 8" })
 hl.bind(keyFor("SUPER + SHIFT + 9"), shellOr("workspaces move 9", hl.dsp.window.move({ workspace = 9, follow = false })), { dont_inhibit = true, description = "Move window to workspace 9" })
 
--- The neighbouring workspace of the monitor under the focus: the next or
--- previous pip of its row, one new one past the last (WorkspaceLogic.step),
--- by key and by Super and the wheel - Windows' Win+Ctrl+arrows, GNOME's
--- Super+Page Up/Down. With Shift the window goes along. Through the shell
--- like the numbers, so the per-monitor blocks and the held workspaces count;
--- without one, Hyprland's own `m+1`, the monitor's existing workspaces. One
--- wheel step per binds.scroll_event_delay (300 ms), so a touchpad swipe is a
--- step too, not ten.
+-- The neighbouring workspace of the monitor under the focus (WorkspaceLogic.step),
+-- by key or Super + wheel; with Shift the window goes along. One wheel step per
+-- binds.scroll_event_delay, so a touchpad swipe is one step.
 hl.bind(keyFor("SUPER + Next"), shellOr("workspaces next", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
 hl.bind(keyFor("SUPER + Prior"), shellOr("workspaces previous", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
 hl.bind(keyFor("SUPER + SHIFT + Next"), shellOr("workspaces moveNext", hl.dsp.window.move({ workspace = "m+1" })), { description = "Move window to the next workspace" })
@@ -420,55 +335,34 @@ hl.bind(keyFor("SUPER + SHIFT + Prior"), shellOr("workspaces movePrevious", hl.d
 hl.bind(keyFor("SUPER + mouse_down"), shellOr("workspaces scroll down", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
 hl.bind(keyFor("SUPER + mouse_up"), shellOr("workspaces scroll up", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
 
--- Touchpad gestures: three fingers sideways switch the workspace and follow
--- the fingers, three up open the overview, three down close the open panel,
--- four pinched in open the launcher. Panels open when the swipe ends.
+-- Touchpad: three fingers sideways switch workspaces, up opens the overview,
+-- down closes the open panel; a four-finger pinch opens the launcher.
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(shell("gestures overview")) end })
 hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(shell("gestures closePanel")) end })
 hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(shell("gestures launcher")) end })
 
--- Screen zoom around the pointer, Hyprland's cursor.zoom_factor, in the
--- shell's steps with the OSD (services/hypr/ScreenEffectsLogic.js): Super and
--- + / - / 0, beside each other on the German layout.
+-- Screen zoom around the pointer, in the shell's steps with the OSD.
 hl.bind(keyFor("SUPER + plus"), shell("zoom increase"), { description = "Zoom in" })
 hl.bind(keyFor("SUPER + minus"), shell("zoom decrease"), { description = "Zoom out" })
 hl.bind(keyFor("SUPER + 0"), shell("zoom reset"), { description = "Reset zoom" })
 
--- Keyboard passthrough: every key goes to the focused window - Alt+Tab, the
--- Windows key and Super+L reach a Citrix session or a virtual machine instead
--- of this session - until Super+Esc again. The submap holds nothing but that
--- way out, bound here in the compositor so it never waits for the shell; the
--- hardware keys below are bound for every submap (`submap_universal`) and keep
--- working. The shell shows a chip while it lasts and gives the keys back when
--- the focus goes to another window (services/hypr/PassthroughLogic.js). Both
--- binds go through the same keyFor, so moving the key moves the way out too.
+-- Keyboard passthrough: every key goes to the focused window (Citrix, a VM) until
+-- Super+Esc again, bound in the compositor so it never waits for the shell. The
+-- hardware keys below are `submap_universal` and keep working.
 hl.bind(keyFor("SUPER + Escape"), hl.dsp.submap("passthrough"), { description = "Pass the keys to the window" })
 hl.define_submap("passthrough", function()
     hl.bind(keyFor("SUPER + Escape"), hl.dsp.submap("reset"), { description = "Give the keys back" })
 end)
 
--- Pointer moving and resizing.
--- ALT and the left button on the notch move the notch (round 25's gesture;
--- the user, 16.12.: ALT rather than SUPER, a plain drag on the open notch
--- turns its pages): it floats with the pointer and
--- lands at the nearest edge when the button is let go (shell/notch/
--- NotchDrag.qml). On the notch is the shell's answer: it keeps the notch's
--- shapes in a file (NotchService.rectsPath, `screen x y w h` a line), read
--- here only at the press. A plain bind and its release, not a mouse bind: a
--- mouse bind's function is called at the press only, and beside it no
--- release bind fires (probed nested, round 25) - the window drag is
--- dispatched from the press here and ended from the release, as the mouse
--- bind did. One gesture at a time: only the first call of a press acts (a
--- press bind whose function dispatched runs twice, probed), the release ends
--- it. SUPER let go first, no release comes for the combo: its key event ends
--- a window's drag here. ALT may go as soon as the notch is held: the notch's
--- drag goes on to the button's release. ALT's bind takes nothing from anyone
--- (non_consuming): ALT and a click stay an app's own everywhere else (an
--- editor's second cursor), and the notch ignores a press made with ALT. The
--- shell hears of the notch's gesture through a file it watches
--- (NotchService.dragSignalPath): after a press bind that dispatched a global
--- shortcut its release bind never fired (probed nested).
+-- Pointer moving and resizing. SUPER + left button drags a window; ALT + left
+-- button on the notch moves the notch (shell/notch/NotchDrag.qml), its shapes
+-- read from NotchService.rectsPath at the press. Plain press/release binds, not a
+-- mouse bind: beside a mouse bind no release bind fires. Only the first call of a
+-- press acts (a dispatching press bind runs twice). The notch drag is told to the
+-- shell through a file (NotchService.dragSignalPath), since a release bind after a
+-- dispatched global shortcut never fires. ALT's bind is non_consuming, so ALT +
+-- click stays the apps' own elsewhere.
 local pointerDrag = "none"
 local notchSignals = 0
 local function notchFile(kind)
@@ -521,45 +415,31 @@ hl.bind(keyFor("SUPER + mouse:272"), function()
         pointerDrag = "none"
     end
 end, { release = true, description = "Drop the window" })
--- ALT let go during the notch's drag changes nothing (hold the button and
--- drag on); the button's release ends it whatever the keys are, from a
--- release bind that ignores them and takes nothing from anyone else - it is
--- asked at every left button release and does nothing but then.
+-- The button's release ends the notch drag whatever the modifiers are.
 hl.bind("mouse:272", function()
     if pointerDrag ~= "notch" then return end
     pointerDrag = "none"
     tellShell("end")
 end, { release = true, ignore_mods = true, non_consuming = true, description = "Drop the notch" })
--- A window drag ends with SUPER (the combo is gone, its release never
--- comes): left or right SUPER (evdev 125/126, +8) while one runs is that.
+-- A window drag also ends when SUPER is let go (evdev 125/126, +8): the combo's
+-- release never comes then.
 hl.on("input.keyboard.key", function(code)
     if pointerDrag == "window" and (code == 133 or code == 134) then pointerDrag = "none" end
 end)
 hl.bind(keyFor("SUPER + mouse:273"), hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 
--- Hardware keys talk to the system backends directly; the shell follows the
--- resulting PipeWire, backlight and MPRIS events. They are bound for every
--- submap: the keyboard passthrough above takes every other key, not these,
--- and not the lid.
---
--- Except the volume keys, which the shell answers in the PipeWire connection
--- it holds anyway (the same 5 % steps, up to 100 %): a held key repeats about
--- 25 times a second, and each repeat was a `wpctl` process connecting to
--- PipeWire. Without a shell they run wpctl.
+-- Hardware keys work in every submap (`submap_universal`). Volume goes through
+-- the shell's PipeWire connection (a held key repeats ~25/s; wpctl per repeat is
+-- costly); without a shell they run wpctl.
 hl.bind(keyFor("XF86AudioRaiseVolume"), shellOr("audio up", exec("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Volume up" })
 hl.bind(keyFor("XF86AudioLowerVolume"), shellOr("audio down", exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Volume down" })
 hl.bind(keyFor("XF86AudioMute"), shellOr("audio mute", exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")), { locked = true, submap_universal = true, description = "Mute audio" })
 hl.bind(keyFor("XF86AudioMicMute"), shellOr("audio micMute", exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")), { locked = true, submap_universal = true, description = "Mute microphone" })
--- The backlight keys go through the shell, which runs the same brightnessctl
--- step and then re-reads the backlight at once for the OSD (the udev monitor
--- sees the change too - amdgpu sends a change uevent per write - but only
--- after its debounce). As `exec("brightnessctl … && " .. ipc .. "brightness refresh")`
--- every repeat of a held key - about 25 a second - started sh, brightnessctl
--- and the Quickshell IPC client. Without a shell the key runs brightnessctl.
+-- Backlight through the shell, which steps with brightnessctl and re-reads at
+-- once for the OSD; without a shell the key runs brightnessctl.
 hl.bind(keyFor("XF86MonBrightnessUp"), shellOr("brightness up", exec("brightnessctl -e4 -n2 set 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Brightness up" })
 hl.bind(keyFor("XF86MonBrightnessDown"), shellOr("brightness down", exec("brightnessctl -e4 -n2 set 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Brightness down" })
--- The keyboard light: the LED's name carries its driver's prefix (tpacpi,
--- asus, dell), so brightnessctl finds it by the name's end.
+-- The keyboard LED's name carries its driver's prefix, so match by its end.
 local kbdLight = "brightnessctl -q -c leds -d '*kbd_backlight' "
 hl.bind(keyFor("XF86KbdBrightnessUp"), exec(kbdLight .. "set 1+"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light up" })
 hl.bind(keyFor("XF86KbdBrightnessDown"), exec(kbdLight .. "set 1-"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light down" })
@@ -568,80 +448,41 @@ hl.bind(keyFor("XF86AudioPlay"), exec("playerctl play-pause"), { locked = true, 
 hl.bind(keyFor("XF86AudioPause"), exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
 hl.bind(keyFor("XF86AudioNext"), exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })
 hl.bind(keyFor("XF86AudioPrev"), exec("playerctl previous"), { locked = true, submap_universal = true, description = "Previous track" })
--- Without a shell (gave up, still starting) `quickshell ipc` exits 255 and the
--- lid still locks the screen - and suspends as the shell would, undocked with
--- the lid setting "suspend" (session-action.sh lid-closed, round 22).
+-- Without a shell `quickshell ipc` fails and session-action.sh still locks (and
+-- suspends as the shell would).
 hl.bind(keyFor("switch:on:Lid Switch"), exec(ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
 hl.bind(keyFor("switch:off:Lid Switch"), exec(ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
 
 -- Rules ---------------------------------------------------------------------
--- Quickshell surfaces use their own transparent layer windows. Blur only goes
--- behind pixels more opaque than ignore_alpha: panels (at least 40 % opaque,
--- Settings > Appearance > Panels) keep their blur, scrims and shadows (theme/
--- Colors.qml, at most 35 %) stay sharp. The session menu's stronger scrim needs
--- the higher threshold; its card over that scrim stays above it.
+-- Blur only behind pixels more opaque than ignore_alpha: panels (at least 40 %
+-- opaque) keep their blur, scrims and shadows (at most 35 %) stay sharp. The
+-- session menu's stronger scrim needs the higher threshold.
 hl.layer_rule({ name = "buchhwin-layers", match = { namespace = "^(buchhwin-.*)$" }, blur = true, ignore_alpha = 0.35 })
 hl.layer_rule({ name = "buchhwin-session-menu", match = { namespace = "^(buchhwin-powerMenu)$" }, ignore_alpha = 0.5 })
--- Surfaces that can never show what is behind them, or that are mostly empty:
--- the wallpaper covers the screen, the notch is opaque black, and the screen
--- corners are two thin strips per screen, empty but for four small shapes
--- (shell/desktop/ScreenCorners.qml).
--- Blurring behind them buys nothing and costs a two-pass blur of their area on
--- every frame.
---
--- **The rule above is a catch-all, so every full-screen layer this shell adds
--- lands in it by default and has to be taken out again by hand.** That is how
--- `buchhwin-screencorners` came to blur the entire screen on every monitor,
--- every frame, behind four rounded corners: it was added after the other two
--- and nobody thought of this line. The user felt it as the notch and the
--- panels being sluggish at the dock, and turning blur off entirely was the
--- first thing that made it better. If a new layer covers a lot of screen and
--- shows little, put it here.
+-- No blur behind surfaces that cover a lot and show little (wallpaper, notch,
+-- screen corners, scrim): it costs a two-pass blur of their area every frame.
+-- The rule above is a catch-all, so a new large layer belongs here.
 hl.layer_rule({ name = "buchhwin-wallpaper", match = { namespace = "^(buchhwin-wallpaper)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-notch-noblur", match = { namespace = "^(buchhwin-notch|buchhwin-notch-bar)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-corners-noblur", match = { namespace = "^(buchhwin-screencorners)$" }, blur = false })
 hl.layer_rule({ name = "buchhwin-scrim-noblur", match = { namespace = "^(buchhwin-scrim)$" }, blur = false })
--- The scrim at the bottom of the Top layer, below the notch, the bar and the
--- dock (shell/components/ScrimLayer.qml): inside one layer Hyprland stacks by
--- creation, and the scrim is made anew on every open since round 22 - after
--- them, over them, dimming them and taking their clicks. A higher `order`
--- stands closer to the screen.
+-- The scrim at the bottom of the Top layer, below notch, bar and dock: it is
+-- re-created on every open and would otherwise stack over them. Higher `order`
+-- is closer to the screen.
 hl.layer_rule({ name = "buchhwin-scrim-below", match = { namespace = "^(buchhwin-scrim)$" }, order = 1 })
--- The lock screen's preview (Settings > Lock screen): every screen covered in
--- the opaque lock colour, so nothing behind it ever shows (round 22).
+-- The lock screen preview covers every screen opaquely.
 hl.layer_rule({ name = "buchhwin-lock-preview-noblur", match = { namespace = "^(buchhwin-lock-preview)$" }, blur = false })
--- The colour picker's frozen frame (shell/colorpicker/ColorPickerOverlay.qml):
--- every screen covered in an opaque still of itself while the loupe moves, so
--- a blur behind it would be redone at full size on every frame for nothing.
--- Its own namespace, apart from the picker's panel, which keeps its blur.
+-- The colour picker's frozen frame is opaque; its panel keeps its blur.
 hl.layer_rule({ name = "buchhwin-colorPicker-frame-noblur", match = { namespace = "^(buchhwin-colorPicker-frame)$" }, blur = false })
--- The notch's drag (shell/notch/NotchDrag.qml): a full-screen overlay that
--- draws one opaque notch and its shadow, a new frame for every move while
--- it is dragged. Under the catch-all it blurred the whole screen behind it
--- on each of those frames: measured nested at 4K x 1.5, the compositor's
--- GPU time for a 1.6 s drag 1.0-1.1 s with the blur and ~0.4 s without.
+-- The notch drag overlay redraws every move; blur behind it would triple the GPU time.
 hl.layer_rule({ name = "buchhwin-notch-drag-noblur", match = { namespace = "^(buchhwin-notch-drag)$" }, blur = false })
--- Surfaces that animate themselves: every ShellPanel and PopupPanel (the
--- card fades and morphs, and the surface stays mapped until that close has
--- finished - `closeTimer` in shell/components/ShellPanel.qml), the switcher
--- and the OSD, which unmap the same way. The compositor's `layers` fade on
--- top of that multiplied the card's own fade for the first frames of every
--- open, and after every close faded an already empty screen-sized buffer
--- out for another hundred milliseconds. The dock too: it never unmaps to
--- show or hide (its reveal is its own), but it grows while shown and maps
--- again on a zone, edge or thickness change, and every one of those got the
--- compositor's slide or stretch on top (pitfall 213). Not here: the
--- notification popups, which rely on the compositor's fade-out (and until
--- round 26 the desktop widgets' own windows, which showed and hid by
--- mapping). One regex without a comma: the conf parser in
--- scripts/lib/checks.py splits a layerrule at its first comma.
+-- Surfaces that animate themselves (ShellPanel/PopupPanel cards, switcher, OSD,
+-- dock): the compositor's layer animation on top doubled the fade and slid the
+-- dock on remaps. Notification popups keep the compositor's fade-out. One regex
+-- without a comma: checks.py's parser splits a rule at its first comma.
 hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|trayMenu|notch-bar))$" }, no_anim = true })
--- Citrix opens its own dialogs ("disconnect / log off", class Wfica, title
--- exactly "wfica") on a workspace of its choosing, such as 1 while the
--- session sits on 2, which looks like a hung session. Floating, centred and
--- pinned, the dialog shows on whatever workspace its monitor has in view, also
--- over a full-screen session. The session window carries its desktop's name as
--- its title ("RDS-... (SSL/TLS Secured, ...)") and is not matched.
+-- Citrix's own dialogs (class Wfica, title "wfica") open on a workspace of their
+-- choosing: floating, centred and pinned they show where the session is.
 hl.window_rule({
     name = "citrix-dialogs",
     match = { class = "^(Wfica)$", title = "^(wfica)$" },
@@ -649,33 +490,26 @@ hl.window_rule({
     center = true,
     pin = true,
 })
--- Citrix's media engine for Teams (HdxRtcEngine) lays a floating, see-through
--- window over the whole screen while the screen is shared - the frame round
--- what is shared. A see-through window is blurred behind, so the whole
--- session went blurred for as long as it was shared (live 09.12., only here,
--- not on Windows). It draws only its frame: no blur behind it, no shadow.
+-- Citrix's Teams media engine lays a see-through frame over a shared screen:
+-- no blur or shadow behind it, or the whole session blurs while sharing.
 hl.window_rule({
     name = "citrix-share-frame",
     match = { class = "^(HdxRtcEngine)$" },
     no_blur = true,
     no_shadow = true,
 })
--- The shell's Settings is a window of its own (round 20): floating and centred
--- when it opens, then moved and sized as any window.
+-- The shell's Settings window: floating and centred when it opens.
 hl.window_rule({
     name = "buchhwin-settings",
     match = { class = "^(org.quickshell|quickshell)$", title = "^(Settings)$" },
     float = true,
     center = true,
-    -- Opaque, without the blur behind it (round 22, measured nested: page
-    -- switches 15-16 of 284 frames over 16 ms and 30 % GPU translucent,
-    -- 3-4 and 17 % opaque; the user's window is nearly a whole 4K screen).
+    -- Opaque without blur: Settings covers much of a 4K screen and dropped frames.
     no_blur = true,
     opaque = true,
 })
--- Helper windows that must keep running but never show (list shared with the
--- shell in services/hypr/HiddenWindows.js). xwaylandvideobridge (KDE autostart)
--- otherwise opens a black, uncloseable window on workspace 1.
+-- Helper windows that must run but never show (list shared with
+-- services/hypr/HiddenWindows.js); xwaylandvideobridge otherwise opens a black window.
 hl.window_rule({
     name = "buchhwin-hidden-windows",
     match = { class = "^(xwaylandvideobridge)$" },
@@ -690,15 +524,9 @@ hl.window_rule({
     no_blur = true,
     no_shadow = true,
 })
--- A browser's picture-in-picture video (Brave and Chromium title it "Picture
--- in picture", Firefox "Picture-in-Picture"): floating, on every workspace,
--- a quarter of the screen's width at 16:9 in its bottom right corner, clear of
--- a dock, its shape kept when it is resized, and the focus left
--- where it was. Without this it tiled into the layout like any window and was
--- gone with the next workspace switch. The place is worked out from the size
--- the rule gives, not from window_w/window_h: those are the window's size
--- before the size rule (800x600 from the browser), and it landed 344 px from
--- the right edge.
+-- Browser picture-in-picture: floating on every workspace, a quarter of the
+-- screen's width at 16:9 bottom right, aspect kept, focus left alone. The place
+-- uses the rule's size, not window_w/window_h (those are pre-rule).
 hl.window_rule({
     name = "picture-in-picture",
     match = { title = "^(Picture[- ]in[- ][Pp]icture)$" },
@@ -709,11 +537,8 @@ hl.window_rule({
     size = "monitor_w*0.25 monitor_w*0.140625",
     move = "monitor_w*0.75-24 monitor_h-monitor_w*0.140625-88",
 })
--- Chromium's "... is sharing your screen" bar with its Stop and Hide buttons,
--- which a Teams call in Brave opens as a small window of its own: tiled, it
--- squeezed the windows beside it for the length of the call. Floating at the
--- bottom centre on every workspace, and it does not take the focus. English
--- and German titles; `[.]`, not a backslash (a Lua string would need two).
+-- Chromium's "... is sharing your screen" bar (Teams in Brave): floating at the
+-- bottom centre, no focus. English and German titles; `[.]` instead of a backslash.
 hl.window_rule({
     name = "screen-share-indicator",
     match = { title = "^(.* is sharing (your screen|a window|a tab)[.]|.* gibt (Ihren Bildschirm|ein Fenster|einen Tab) frei[.])$" },
@@ -722,10 +547,8 @@ hl.window_rule({
     no_initial_focus = true,
     move = "monitor_w*0.5-window_w*0.5 monitor_h-window_h-88",
 })
--- The password prompts of the session - the KDE polkit agent and the KDE
--- wallet's - in the middle of the screen over everything, on whatever
--- workspace is shown: a prompt that tiled beside the windows, or waited on
--- another workspace, looked like nothing was happening.
+-- The session's password prompts (polkit, KDE wallet) centred over everything on
+-- the visible workspace.
 hl.window_rule({
     name = "system-prompts",
     match = { class = "^(org[.]kde[.]polkit-kde-authentication-agent-1|polkit-kde-authentication-agent-1|org[.]kde[.]ksecretd|org[.]kde[.]kwalletd6)$" },

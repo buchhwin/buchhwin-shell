@@ -7,38 +7,16 @@ set -euo pipefail
 #
 #   logind-lid.sh install|remove|status [--root DIR]
 #
-# **Why this exists, in one boot's journal.** The machine had
-# `HandleLidSwitch=suspend` and `HandleLidSwitchExternalPower=suspend` in a
-# hand-written drop-in of the same name, and logind re-reads the lid whenever a
-# session appears. Logging in with the lid shut therefore went:
-#
-#   10:31:46  New session '2' of user 'buchhwin'
-#   10:31:47  systemd-logind: Suspending...
-#   10:31:48  session-2.scope: Unit now frozen-by-parent
-#   10:32:11  Lid opened  -> resume, amdgpu DMCUB error
-#   10:32:13  the session finally reaches its targets
-#
-# One second into starting, the whole session is frozen for as long as the lid
-# stays shut, and it thaws onto a GPU that has just come back. Everything that
-# was starting in that second - the compositor, the shell, autostarted apps -
-# comes up half initialised, which is what "after a restart there are so many
-# bugs" was. The shell's own `systemd-inhibit` cannot help: it does not exist
-# yet at 10:31:47.
-#
-# So logind hands the lid over entirely. `IdleService.lidClosed()` handles all
-# four settings itself, suspend included, and reads the lid at startup because
-# a switch is an edge and a session that begins shut never sees one.
-#
-# The price (round 22): nothing else suspends on the lid any more. A shell
-# that gave up or could not start leaves it to the Hyprland bind's fallback,
-# `scripts/session-action.sh lid-closed`, which locks and suspends as the
-# shell would (undocked, the lid setting "suspend"). At the greeter and on a
-# TTY no bind exists: there a shut lid does not suspend while this is
-# installed.
-#
-# The file is only written when it is this project's - a drop-in of the same
-# name that says something else is backed up beside it first. `remove` puts the
-# backup back, or deletes the file when there was none.
+# Why: logind re-reads the lid whenever a session appears, so with
+# HandleLidSwitch=suspend a login with the lid shut suspended one second into
+# the session's start, before the shell could inhibit anything, and everything
+# starting then came back half initialised. So logind hands the lid over:
+# IdleService handles all four lid settings itself and reads the lid at startup.
+# The price: nothing else suspends on the lid. A shell that gave up leaves it to
+# the bind's fallback (session-action.sh lid-closed); at the greeter and on a TTY
+# a shut lid does not suspend while this is installed.
+# Only this project's file is written: a foreign drop-in of the same name is
+# backed up first, and `remove` puts the backup back (or deletes the file).
 #
 # --root DIR works below DIR without root rights (tests).
 
@@ -79,10 +57,9 @@ CONF
 case "$action" in
   install)
     if [[ -e $target ]] && ! grep -qF "$marker" "$target"; then
-      # The backup is the file that was there before this project ever wrote
-      # the drop-in, and `remove` puts exactly that back. A foreign file found
-      # a second time - somebody replaced ours in between - must not overwrite
-      # it, so that one is kept beside it under its own name.
+      # The backup is the file from before this project wrote the drop-in, and
+      # `remove` puts exactly that back; a foreign file found a second time is kept
+      # beside it under its own name.
       if [[ -e $backup ]]; then
         aside="$backup-$(date +%Y%m%d%H%M%S)"
         cp -a -- "$target" "$aside"

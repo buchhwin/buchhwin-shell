@@ -17,39 +17,31 @@ packages=(
   # the terminal and the shell the completion is for (shell-completion/)
   alacritty zsh
   # the backends the shell drives; pipewire-audio carries the ALSA devices
-  # WirePlumber finds the sound cards through - without it a system that
-  # never had Plasma has an empty volume panel
+  # WirePlumber finds the sound cards through
   brightnessctl wireplumber pipewire pipewire-audio playerctl networkmanager
   # the alarm clock a timer rings with (pw-play)
   sound-theme-freedesktop
-  # PulseAudio clients (Brave, VLC) through PipeWire. Asked for as what it
-  # provides (arch_provided_by below), so a system that runs PulseAudio
-  # itself keeps it: the two conflict, and pacman would offer to remove it.
+  # PulseAudio clients through PipeWire, asked for as what it provides
+  # (arch_provided_by below), so a system running PulseAudio keeps it
   pipewire-pulse
-  # realtime priority for PipeWire's audio threads (D-Bus activated, nothing
-  # to enable): without it PipeWire and WirePlumber log "RTKit error:
-  # org.freedesktop.DBus.Error.ServiceUnknown" and run at normal priority
+  # realtime priority for PipeWire's audio threads (D-Bus activated)
   rtkit
   plocate jq curl grim slurp swappy wl-clipboard cliphist
   # xclip: reads what an X11 program (Citrix) copied, for the clipboard
   # bridge (scripts/x11-clipboard-bridge.py)
   xclip
   swaylock swayidle kdialog udisks2 wireguard-tools
-  # the Bluetooth daemon (Arch does not enable it: sudo systemctl enable
-  # --now bluetooth) and the power profiles behind the profile controls,
-  # which tuned-ppd provides as well; a system with it keeps it
+  # the Bluetooth daemon (Arch does not enable it) and the power profiles
+  # (tuned-ppd provides them as well; a system with it keeps it)
   bluez power-profiles-daemon
-  # nm-applet is the session's only NetworkManager secret agent - without it
-  # no VPN or saved-secret password is asked for - and plasma-nm the dialog
-  # an enterprise (802.1X) network is set up in (kcm_networkmanagement)
+  # nm-applet: the session's only NetworkManager secret agent (VPN and saved
+  # secrets); plasma-nm: the 802.1X setup dialog (kcm_networkmanagement)
   network-manager-applet plasma-nm
-  # WebP wallpapers (the picker offers them; Qt reads them through this),
-  # the Notification portal the session's portals.conf names (gtk), and the
+  # WebP wallpapers, the Notification portal portals.conf names (gtk), and the
   # user directories the wallpaper folder uses
   qt6-imageformats xdg-desktop-portal-gtk xdg-user-dirs
-  # checkupdates: the update check (scripts/updates-check.sh); it syncs its
-  # copy of the database through fakeroot and stops without it, which
-  # pacman-contrib does not pull in (base-devel does, not every system has it)
+  # checkupdates for scripts/updates-check.sh; it needs fakeroot, which
+  # pacman-contrib does not pull in
   pacman-contrib fakeroot
   # setpriv: the shell's long-running helpers die with it (--pdeathsig)
   util-linux
@@ -58,13 +50,10 @@ packages=(
   # KDE pieces the session reuses instead of carrying its own; kwallet-pam
   # opens the wallet at the SDDM login (scripts/session-init.sh hands it on)
   xdg-desktop-portal-kde polkit-kde-agent kwallet kwallet-pam
-  # The calendar (services/calendar/CalendarBackend.qml) imports
-  # org.kde.akonadi (akonadi, which merkuro pulls in, with kdepim-runtime's
-  # resources), org.kde.plasma.PimCalendars (kdepim-addons, which nothing
-  # here depends on) and org.kde.plasma.workspace.calendar (plasma-workspace,
-  # which plasma-nm and xdg-desktop-portal-kde pull in; named for the
-  # module). Until round 24 a missing one took the whole shell down; now it
-  # costs the calendar alone, which is part of the shell, not an extra.
+  # The calendar (services/calendar/CalendarBackend.qml) imports org.kde.akonadi
+  # (akonadi via merkuro, with kdepim-runtime's resources),
+  # org.kde.plasma.PimCalendars (kdepim-addons) and org.kde.plasma.workspace.calendar
+  # (plasma-workspace); a missing one costs the calendar alone.
   merkuro kdepim-addons plasma-workspace
   # what the font step itself needs: fc-cache/fc-list and an unpacker
   fontconfig unzip

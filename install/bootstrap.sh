@@ -50,9 +50,7 @@ while (( $# )); do
   esac
 done
 
-# `--list-packages` prints and exits, so it is the one thing here that is safe
-# as root - and a CI container is root. The check belongs to the run, not to
-# the reading of the list.
+# `--list-packages` only prints, so it is safe as root (a CI container).
 if (( EUID == 0 )) && ! $list_packages; then
   printf 'Run this as yourself, not as root: the user step installs into $HOME.\n' >&2
   printf 'It calls sudo for the parts that need it.\n' >&2
@@ -63,18 +61,15 @@ fi
 . "$project_dir/install/lib/distro.sh"
 distro=$(distro_detect) || exit 2
 # bootstrap_packages, repos, brave_repofile, core, packages, font_packages,
-# extras, app_packages, fetched_binaries; aur_packages and arch_provided_by
-# only on Arch
+# extras, app_packages, fetched_binaries; aur_packages and arch_provided_by on Arch
 aur_packages=()
 font_packages=()
 # shellcheck disable=SC1090
 . "$project_dir/install/packages/$distro.sh"
 
-# category:desktop-id, read off a working installation rather than guessed.
-# Set through scripts/default-apps.py, which writes a session-local
-# buchhwin-shell-mimeapps.list - Plasma's own defaults are untouched.
-# The file manager first: it is the one a session without a choice gets
-# wrong (step 7).
+# category:desktop-id, set through scripts/default-apps.py into a session-local
+# buchhwin-shell-mimeapps.list (Plasma's defaults untouched). The file manager
+# first: a session without a choice gets it wrong.
 app_defaults=(
   "files:org.kde.dolphin.desktop"
   "browser:brave-browser.desktop"
@@ -86,19 +81,13 @@ app_defaults=(
   "archives:org.kde.ark.desktop"
 )
 
-# Nerd Fonts Fedora does not package (Arch does; its list installs
-# them, and the font step below then finds them).
+# Nerd Fonts Fedora does not package (Arch's list installs them).
 # family|archive|faces|directory|sha256:
-# - "FiraCode Nerd Font Propo" is what the shell asks for by name
-#   (theme/Typography.qml); without it every glyph in the interface is an
-#   empty box, so this is not an extra.
-# - "JetBrainsMono Nerd Font" is the terminal face (Alacritty's, from the
-#   account's own configuration: the prompt's glyphs).
-# Only the faces named are extracted: each archive holds a few hundred files.
-# One release, pinned and checked like the fetched binaries: every program
-# parses these files, and "latest" changes under the list - a release that
-# renamed the faces would stop the run halfway. The sums are the ones GitHub
-# publishes for the release's assets.
+# - "FiraCode Nerd Font Propo" is the interface's font (theme/Typography.qml);
+#   without it every glyph is an empty box.
+# - "JetBrainsMono Nerd Font" is the terminal face.
+# Only the named faces are extracted. One release, pinned and checksummed (GitHub's
+# published sums): "latest" could rename the faces under the list.
 nerd_fonts_release="v3.5.1"
 nerd_fonts_url="https://github.com/ryanoasis/nerd-fonts/releases/download/$nerd_fonts_release"
 fonts_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
@@ -107,10 +96,8 @@ nerd_fonts=(
   "JetBrainsMono Nerd Font|JetBrainsMono.zip|JetBrainsMonoNerdFont-*.ttf|JetBrainsMono|fab782a66f7d3019da64f6572db9fc5d3a4bcb19f9fa13e2d8a62e3693d6396e"
 )
 
-# Not a pipeline: `grep -q` exits at the first match, `fc-list` then dies of
-# SIGPIPE, and with `set -o pipefail` the whole thing reports failure even
-# though the font was found. The dry run claimed it had to download a font that
-# was already installed.
+# Not a pipeline: `grep -q` exits early, fc-list dies of SIGPIPE, and pipefail
+# reports a found font as missing.
 font_present() {
   local list
   list=$(fc-list 2>/dev/null) || return 1
@@ -122,10 +109,8 @@ $fonts && to_install+=("${font_packages[@]}")
 $minimal || to_install+=("${extras[@]}")
 if $apps && ! $minimal; then to_install+=("${app_packages[@]}"); fi
 
-# The list, for whoever wants to check it against the repositories without
-# reading the script. Everything, regardless of --minimal, --skip-fonts and
-# --skip-apps: the question "does this name exist" is about the name, not
-# about this run.
+# Every package name regardless of --minimal/--skip-*: the question is whether
+# the names exist.
 if $list_packages; then
   printf '%s\n' "${bootstrap_packages[@]}" "${core[@]}" "${packages[@]}" \
     "${font_packages[@]}" "${extras[@]}" "${app_packages[@]}"
@@ -134,25 +119,16 @@ fi
 
 say() { printf '\n%s\n' "$1"; }
 
-# Step 7 for one category: the default it should have, unless it has one.
-# One that is not installed is skipped and said so: Brave comes from the AUR
-# on Arch (step 3b goes on without a helper or after a failed build), and
-# default-apps.py refuses an id it cannot find - under set -e that ended the
-# run at the browser, before the file manager was ever set (Super+E opened a
-# terminal, the bug this step is for).
+# Step 7 for one category: the default it should have, unless it has one. One that
+# is not installed is skipped and said (Brave may fail in the AUR step), since
+# default-apps.py refuses an unknown id and set -e would end the run there.
 app_default() {
   local category=$1 desktop_id=$2 current
-  # Only a choice counts (a mimeapps.list of the user's, the session's
-  # terminal list): what the system's mimeinfo.cache lists first is whatever
-  # registered the type - Brave for PDF documents and images on a fresh
-  # Fedora - and was kept as if someone had chosen it.
+  # Only a choice counts (a user's mimeapps.list, the session's terminal list), not
+  # whatever registered the type first in the system's mimeinfo.cache.
   current=$("$defaults_tool" chosen "$category" 2>/dev/null || true)
-  # kitty's package registers kitty-open.desktop for inode/directory, and
-  # without a choice of anyone's that system default won over Dolphin
-  # (mimeinfo.cache order): Super+E opened a terminal.
-  # It is kitty's "open here" helper, not a file manager. default-apps.py
-  # passes over it in the system's cache now; named in a mimeapps.list
-  # (Plasma's), it is still no file manager for this session.
+  # kitty-open.desktop (kitty's "open here" helper) registers inode/directory; it is
+  # no file manager for this session even when a mimeapps.list names it.
   [[ $category == files && $current == kitty-open.desktop ]] && current=""
   if [[ -n $current ]]; then
     printf '  %-9s keeps %s\n' "$category" "$current"
@@ -200,15 +176,13 @@ if $apps && ! $minimal; then
 fi
 
 say "3. Packages (${#to_install[@]} of them; already-installed ones are skipped)"
-# pacman installs against the database it has; one that is days old asks for
-# versions the mirrors no longer carry, and a refresh alone (-Sy) would be a
-# partial upgrade. The system is brought up to date first, by you.
+# pacman installs against the database it has, and -Sy alone would be a partial
+# upgrade: the system is brought up to date first, by you.
 [[ $distro == arch ]] && printf '  (run sudo pacman -Syu first if the system was not updated today)\n'
 pkg_install_safe "$distro" "${to_install[@]}"
 $minimal && printf '  (--minimal: fingerprint, phone, calendar writing and the apps are left out)\n'
 $fonts || printf '  (--skip-fonts: the font packages are left out)\n'
-# Arch installs BlueZ without starting it: the adapter stays invisible until
-# the service is enabled, which is yours to do (Fedora enables it).
+# Arch installs BlueZ without enabling it; that is yours to do (Fedora enables it).
 if [[ $distro == arch ]] && [[ $(systemctl is-enabled bluetooth.service 2>/dev/null) != enabled ]]; then
   printf '  Bluetooth needs its service: sudo systemctl enable --now bluetooth\n'
 fi
@@ -223,10 +197,8 @@ if (( ${#aur_packages[@]} )) && $apps && ! $minimal; then
     if pacman -Q "$package" >/dev/null 2>&1; then
       printf '  %s is already installed\n' "$package"
     elif [[ -n $aur_helper ]]; then
-      # As you, not through sudo: an AUR helper builds as the user and asks
-      # for sudo itself when it installs. A declined or failed build costs
-      # that one package, not the steps after it (fonts, the shell, the
-      # session entry), which set -e would otherwise skip.
+      # As you, not through sudo: an AUR helper builds as the user and asks for sudo
+      # itself. A failed build costs that package, not the steps after it.
       aur_status=0
       run "$aur_helper" -S --needed "$package" || aur_status=$?
       if (( aur_status )); then
@@ -256,8 +228,7 @@ for entry in "${nerd_fonts[@]}"; do
       exit 1
     fi
     mkdir -p -- "$font_dir"
-    # The faces are not an extra (above), so a release without them stops
-    # here - saying which, rather than with unzip's bare status.
+    # The faces are required (above): a release without them stops here, saying which.
     if ! unzip -o -j "$tmp/$archive" "$faces" -d "$font_dir" >/dev/null; then
       printf '  %s of Nerd Fonts %s has no %s faces; "%s" was not installed\n' \
         "$archive" "$nerd_fonts_release" "$faces" "$font_name" >&2
@@ -297,16 +268,12 @@ for entry in "${fetched_binaries[@]}"; do
 done
 
 say '5. The shell itself, into your home directory'
-# BUCHHWIN_BOOTSTRAP: install.sh run alone names step 6 as a step still to
-# do; here it is the next one.
+# BUCHHWIN_BOOTSTRAP: install.sh alone names step 6 as still to do; here it is next.
 run env BUCHHWIN_BOOTSTRAP=1 "$project_dir/install/install.sh" --apply
 
 say '6. The session entry, the launcher wrapper and the lock PAM services'
-# The distribution this run settled on, handed through: sudo starts with a
-# clean environment, and system-install.sh would detect again without a
-# --distro or BUCHHWIN_DISTRO given here (an Arch derivative then reads as
-# nothing it knows).
-#
+# The distribution this run settled on, handed through: sudo starts with a clean
+# environment, and an Arch derivative would not be detected again.
 # A display manager is left alone; without one the way in is said.
 dm_link=${BUCHHWIN_DISPLAY_MANAGER_LINK:-/etc/systemd/system/display-manager.service}
 dm=""
@@ -340,8 +307,7 @@ fi
 
 if $apply; then
   if (( ${#system_args[@]} )); then
-    # From a console there is nothing to log out to: the login screen comes
-    # with the next boot.
+    # From a console there is nothing to log out to: the login screen comes at boot.
     printf '\nDone. Reboot, and choose **buchhwin-shell** on the login screen.\n'
   else
     printf '\nDone. Log out and choose **buchhwin-shell** from the session list.\n'

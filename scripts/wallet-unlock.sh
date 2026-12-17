@@ -18,35 +18,23 @@
 #         locked (no prompt offered) | locked (prompt not followed)
 #         locked (prompt dismissed) | locked (timed out) | no service | unreadable
 #
-# Why one script: session-init.sh (at login), launch-chromium.sh (before
-# Brave, Chrome or Chromium) and session-check.sh ask the same question, and
-# the answer decides whether the browser may start. Chromium's FreedesktopSecretKeyProvider treats a wallet it
-# cannot open as permanently unavailable and encrypts new data with a fallback
-# key; that is how Brave ended up logged out of everything on every switch
-# between Plasma and this session. Nothing that stores secrets may start
-# before this says "open".
-#
-# Every call is `--auto-start=no`: `busctl status`, or a plain call to an
-# activatable name, would start a second ksecretd without the password
-# (org.kde.secretservicecompat has a D-Bus service file). Who owns a name is
-# asked of the bus itself (org.freedesktop.DBus), which starts nothing.
-#
-# Which name: on Fedora ksecretd owns org.freedesktop.secrets. On
-# Arch gnome-keyring usually does - pam_gnome_keyring in /etc/pam.d/sddm and a
-# socket unit start it at every login - and it has no kdewallet collection, so
-# the generic name would report a wallet that is not this one. ksecretd's own
-# name, org.kde.ksecretd, is the same connection and serves the same Secret
-# Service objects on every distribution; the generic name only counts when the
-# KDE daemon is the one holding it.
+# Why one script: session-init.sh, launch-chromium.sh and session-check.sh ask the
+# same question, and Chromium treats a wallet it cannot open as gone and encrypts
+# with a fallback key (a logout from everything). Nothing that stores secrets may
+# start before this says "open".
+# Every call is `--auto-start=no`: a plain call to an activatable name would start
+# a second ksecretd without the password. Name owners are asked of the bus itself.
+# Which name: on Fedora ksecretd owns org.freedesktop.secrets; on Arch
+# gnome-keyring usually does (no kdewallet collection). ksecretd's own name,
+# org.kde.ksecretd, serves the same objects everywhere; the generic name only
+# counts when the KDE daemon holds it.
 set -uo pipefail
 
 collection=/org/freedesktop/secrets/collection/kdewallet
 busctl_q() { busctl --user --auto-start=no --no-pager --timeout=3 "$@" 2>/dev/null; }
 
-# The bus driver's own questions. It is never activated and never activates
-# what it is asked about, and one question costs ~4 ms where `busctl list`,
-# which looks up every name's process and unit, took ~22 ms - before every
-# browser start and in each step of the login's wait.
+# The bus driver's own questions: never activates anything, and far cheaper than
+# `busctl list`.
 driver() { busctl_q call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus "$@"; }
 has_owner() { [[ $(driver NameHasOwner s "$1") == "b true" ]]; }
 # The process name of a name's owner (what `busctl list` shows as PROCESS),

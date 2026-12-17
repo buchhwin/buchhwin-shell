@@ -219,11 +219,9 @@ def nmcli():
     return os.environ.get("BUCHHWIN_NMCLI", "nmcli")
 
 
-# What the form shows of a tunnel's one server; the rest of the peer is kept
-# when the form is saved. The preshared key's flags go with the key: 0 with
-# one (settings), none without - NetworkManager's default for a peer is "not
-# required", and a 0 kept from a removed key made it wait for one that no
-# agent had ("No agents were available" on the next GetSecrets).
+# What the form shows of a tunnel's one server; the rest of the peer is kept on
+# save. The preshared key's flags go with the key: 0 with one, none without (a
+# kept 0 makes NetworkManager wait for a key no agent has).
 FORM_PEER = ("public-key", "preshared-key", "preshared-key-flags", "endpoint", "allowed-ips", "persistent-keepalive")
 # GetSettings hands out the old form of some properties next to the new one,
 # and NetworkManager reads the old one when both come back: new addresses

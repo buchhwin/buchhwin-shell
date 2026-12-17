@@ -228,10 +228,8 @@ class Agent(dbus.service.Object):
         except (ValueError, OverflowError):
             error(Rejected("Invalid input"))
             return
-        # A service allowed for a paired device is the device the user
-        # wants: without the trust BlueZ asks again on every reconnect (a pair
-        # made elsewhere, or a Just Works one that never came here). An
-        # unpaired device asking for a service is allowed this once only.
+        # A service allowed for a paired device is trusted, or BlueZ asks again on every
+        # reconnect; an unpaired device asking for a service is allowed this once only.
         if kind in ("confirm", "pin", "passkey", "authorize") or (kind == "service" and self.paired(device)):
             self.trust(device)
 
@@ -283,8 +281,7 @@ class Agent(dbus.service.Object):
 
 
 def bluez_object(bus, path):
-    # Not introspected: that was one more round trip per call, and every
-    # argument below carries its D-Bus type itself (an ObjectPath, a variant).
+    # Not introspected: one round trip less per call; every argument carries its type.
     return bus.get_object(BUS_NAME, path, introspect=False)
 
 
@@ -303,13 +300,9 @@ def unregister(bus):
         pass
 
 
-# The way out (SIGTERM from the shell, stdin closed). **Only while bluetoothd
-# is there:** dbus-python's get_object asks the bus to start a name that has
-# no owner (StartServiceByName), and org.bluez is activatable - after a
-# `systemctl stop bluetooth` the agent's goodbye started bluetoothd again, the
-# shell saw the adapter come back and started the agent, and the stop was
-# undone within a second (the same trap as testing.md pitfall 27). NameHasOwner
-# never starts anything, and a gone bluetoothd has no agent to forget.
+# The way out (SIGTERM, stdin closed), only while bluetoothd is there: get_object
+# would activate org.bluez and undo a `systemctl stop bluetooth`. NameHasOwner
+# starts nothing, and a gone bluetoothd has no agent to forget.
 def shutdown(agent, bus):
     agent.cancel_all()
     try:
@@ -320,9 +313,8 @@ def shutdown(agent, bus):
         unregister(bus)
 
 
-# Re-register when bluetoothd (re)starts. The bus filters by the name
-# (arg0): unfiltered, every client that joined or left the system bus -
-# each nmcli, systemctl or busctl - woke the agent twice for nothing.
+# Re-register when bluetoothd (re)starts, filtered by name (arg0) so other bus
+# clients do not wake the agent.
 def subscribe(bus, on_owner):
     def owner_changed(name, old, new):
         if name == BUS_NAME and new:

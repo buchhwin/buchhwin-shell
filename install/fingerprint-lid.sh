@@ -16,15 +16,12 @@ set -euo pipefail
 #
 #   auth [success=1 default=ignore] pam_exec.so quiet quiet_log /usr/local/bin/buchhwin-lid-closed
 #
-# pam.conf(5): success=1 jumps over the next module (pam_fprintd) and, for
-# pam_authenticate, has the effect of "ignore" (the line never grants access);
-# every other result (lid open, missing or blocked helper, errors) is ignored
-# and the normal stack runs. Before selecting the profile, `authselect test`
-# must show exactly that one added line compared with the active profile;
-# otherwise nothing is selected. After selecting, the live file is checked and
-# the previous profile is restored on any mismatch. authselect keeps a backup
-# (authselect backup-list). remove selects the previous profile with the
-# features enabled at that time and deletes the helper and the custom profile.
+# pam.conf(5): success=1 skips the next module (pam_fprintd) and never grants
+# access; any other result is ignored and the normal stack runs. Before
+# selecting, `authselect test` must show exactly that one added line; after
+# selecting, the live file is checked and the previous profile restored on a
+# mismatch. remove selects the previous profile with its features and deletes
+# the helper and the custom profile.
 #
 # --root DIR with --authselect CMD works below DIR with a stand-in authselect
 # (tests/fingerprint-lid-install-test.sh); otherwise root is needed.

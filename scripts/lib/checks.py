@@ -42,9 +42,7 @@ def check_json():
         if not isinstance(data, dict) or not isinstance(data.get("configVersion"), int):
             print(f"missing integer configVersion: {path.relative_to(ROOT)}")
             failed += 1
-    # Fixtures are parsed too - a test that reads one and gets a parse error
-    # fails for the fixture's sake, not its own - except the ones that are
-    # broken on purpose, which exist to prove the reader survives them.
+    # Fixtures are parsed too, except the ones broken on purpose.
     fixtures = sorted((ROOT / "tests" / "fixtures").glob("*.json"))
     for path in fixtures:
         if path.name in BROKEN_FIXTURES:
@@ -66,10 +64,8 @@ def normalize_combo(mods, key):
     return " ".join(sorted(parts)), key.strip().upper()
 
 
-# Two keys for one panel is how Super+C and Super+O both ended up toggling the
-# control center: the combos differ, so the duplicate check never saw it. Only a
-# binding whose whole command is the call counts - a key that adjusts the
-# backlight and then asks the shell to re-read it shares that tail on purpose.
+# Two keys for one action slip past the duplicate check (the combos differ).
+# Only a binding whose whole command is the call counts.
 IPC_CALL = re.compile(r"^\s*quickshell\s+--path\s+\S+\s+ipc\s+call\s+(.+?)\s*$")
 
 
@@ -83,12 +79,9 @@ def ipc_action_of(command):
 
 
 # ---- the bindings, as hyprland.lua writes them ------------------------------
-# `hl.bind(keyFor("SUPER + D"), exec(ipc .. "launcher toggle"), { ... })`, and
-# inside `for i = 1, 9 do ... end` a combo of `"SUPER + " .. i`. Every call is
-# read as text, never run: the first argument is the combo, the second is the
-# action when it is an `exec(...)` whose command concatenates literals, the
-# `ipc` prefix and the loop variable, and the options table says whether it is
-# a mouse binding.
+# `hl.bind(<combo>, exec(ipc .. "launcher toggle"), { ... })`, also inside
+# `for i = 1, 9 do ... end`. Read as text, never run: the combo, the action of an
+# `exec(...)` built from literals, `ipc` and the loop variable, and the options.
 LUA_FOR = re.compile(r"^[ \t]*for\s+(\w+)\s*=\s*(-?\d+)\s*,\s*(-?\d+)\s*do\b(.*?)^[ \t]*end\b", re.M | re.S)
 LUA_IPC_PREFIX = "quickshell --path $projectPath ipc call "
 
@@ -166,9 +159,8 @@ def lua_binds(text):
     source = _strip_lua_comments(text)
     loops = [(match.start(4), match.end(4), match.group(1), int(match.group(2)), int(match.group(3)))
              for match in LUA_FOR.finditer(source)]
-    # The binds made inside `hl.define_submap("NAME", function() ... end)`
-    # are that submap's, a key of its own: the keyboard passthrough's way
-    # out is the key that leads into it.
+    # Binds inside `hl.define_submap("NAME", ...)` belong to that submap: the
+    # passthrough's way out is the key that leads into it.
     submaps = []
     for match in re.finditer(r"\bhl\.define_submap\s*\(\s*\"([^\"]+)\"", source):
         start = source.index("(", match.start())
@@ -188,8 +180,7 @@ def lua_binds(text):
         # a global shortcut the shell answers with that IPC call.
         shell_call = re.match(r"(?:shell|shellOr)\s*\(\s*\"([^\"]+)\"", args[1])
         options = args[2] if len(args) > 2 else ""
-        # A release bind is a key of its own beside the press on the same
-        # combo (the notch's drag: SUPER+ALT+click starts it, letting go ends it).
+        # A release bind is a key of its own beside the press on the same combo.
         kind = ("mouse" if re.search(r"\bmouse\s*=\s*true\b", options)
                 else "release" if re.search(r"\brelease\s*=\s*true\b", options) else "key")
         rounds = [{}]
@@ -291,9 +282,8 @@ def shortcut_problems(lua_text):
         parts = action.split()
         if len(parts) < 2 or parts[1] not in functions.get(parts[0], set()):
             problems.append(f"hyprland.lua:{line}: shell(\"{action}\") names no IpcHandler function in shell.qml")
-        # The key reaches the shell as a global shortcut, which shell.qml
-        # answers through `shortcutTargets`: a handler that is not in it logs
-        # "unknown shortcut" and the key does nothing.
+        # The key reaches the shell as a global shortcut answered through
+        # `shortcutTargets`; a handler missing there does nothing.
         elif parts[0] not in ids or targets.get(parts[0]) != ids[parts[0]]:
             problems.append(f"hyprland.lua:{line}: shell(\"{action}\"): the IpcHandler \"{parts[0]}\" is not in "
                             "shell.qml's shortcutTargets under its id")
@@ -312,8 +302,6 @@ def check_binds():
 
 STYLE_PATTERNS = [
     ("color literal", re.compile(r"[\"']#[0-9a-fA-F]{3,8}[\"']")),
-    # Qt.rgba() is the most common way to write a colour in this repo and used
-    # to be invisible to this check.
     ("colour built at the call site", re.compile(r"Qt\.(rgba|hsla|hsva)\(")),
     ("named colour", re.compile(r":\s*[\"'](white|black|red|green|blue|yellow|gray|grey|transparent)[\"']")),
     ("font family literal", re.compile(r"font\.family:\s*\"")),
@@ -325,9 +313,8 @@ STYLE_PATTERNS = [
     ("numeric border width", re.compile(r"\bborder\.width:\s*\d*[1-9]")),
     ("shadow literal", re.compile(r"\b(shadowBlur|shadowVerticalOffset|shadowHorizontalOffset|blurMax):\s*[\d.]")),
     ("letter spacing literal", re.compile(r"font\.letterSpacing:\s*[\d.-]")),
-    # A size made from an unrelated token times a fraction (`iconXl * 1.5` as
-    # a column width): it belongs in Metrics under its own name. Doubling for
-    # a HiDPI decode and scaling by a widget's own factor are fine.
+    # A size made from an unrelated token times a fraction belongs in Metrics under
+    # its own name; HiDPI doubling and a widget's own scale are fine.
     ("size as a fraction of another token", re.compile(r"Metrics\.\w+ \* \d+\.\d+(?![\d.])(?!\s*\*\s*[\w.]*[Ss]cale)")),
     ("label width literal", re.compile(r"\blabelWidth:\s*\d")),
 ]
@@ -346,13 +333,10 @@ STYLE_ROOTS = ["shell", "services", "shell.qml", "lock.qml"]
 # This one is maths over colours, not a choice of them.
 STYLE_SKIP = ("services/appearance/ContrastLogic.js",)
 
-# The raw accent is for decoration. A fill that says a thing is on or that
-# carries a label - a popup header's tile, a primary button, today in a
-# month, a badge - takes Colors.accentFill, with Colors.accentFillText on it:
-# on a light panel the raw teal was 1.3:1 beside the 3.9:1 of the switch next
-# to it. The notch and the lock screen keep the raw accent, dark in both
-# themes (the layout editor's handles and frames did too, until round 26);
-# anywhere else a line that keeps it says why (`// style: ...`).
+# The raw accent is for decoration. A fill that says something is on or carries
+# a label takes Colors.accentFill with Colors.accentFillText (contrast on light
+# panels). The notch and the lock screen keep the raw accent; elsewhere a line
+# that keeps it says why (`// style: ...`).
 RAW_ACCENT = re.compile(r"\bColors\.accent(?![A-Za-z])")
 RAW_ACCENT_KEPT = ("shell/lock/", "shell/notch/")
 
@@ -382,14 +366,10 @@ def _style_files():
                 yield found
 
 
-# A glyph the theme has a name for must not be written out again. Banning every
-# glyph would be wrong - a weather condition or a battery level is data, and it
-# belongs with the service that knows what it describes - but "remove" once was
-# a cross in one half of a file and a trash can in the other, and that is what
-# theme/Icons.qml exists to stop.
+# A glyph the theme has a name for must not be written out again. Data glyphs
+# (weather, battery level) belong with their service.
 ICON_NAME = re.compile(r'readonly property string (\w+): "(.+?)"')
-# A glyph can be written out or as an escape (`"\u{f1888}"`, the dock's in
-# Icons.qml itself); both are the same glyph to this check.
+# A glyph written out or as an escape (`"\u{f1888}"`) is the same glyph.
 UNICODE_ESCAPE = re.compile(r"\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})")
 
 
@@ -405,11 +385,9 @@ def named_icons():
     return {unescape(match.group(2)): match.group(1) for match in ICON_NAME.finditer(text)}
 
 
-# A logic file cannot reach the Icons singleton (a `.pragma library` script
-# has no QML context), so a .js file that hands one of its glyphs to the UI
-# names it on the same line: `icon: "<glyph>", // Icons.settingsApp`. The
-# comment is held to the glyph, and a page that borrows another meaning's
-# glyph says so where it does.
+# A `.pragma library` script cannot reach the Icons singleton, so a .js file
+# that hands a glyph to the UI names it on the same line:
+# `icon: "<glyph>", // Icons.settingsApp`.
 ICON_COMMENT = re.compile(r"//.*?\bIcons\.(\w+)")
 
 
@@ -425,9 +403,8 @@ def icon_files():
     return found
 
 
-# A ShellButton that is only a glyph has no name unless it has a tip: the tip
-# is what the pointer shows and what a screen reader reads (ShellButton's
-# Accessible.name). Seventeen of them had neither on 2026-10-13.
+# An icon-only ShellButton needs a tip: it is its name for the pointer and a
+# screen reader (Accessible.name).
 SHELL_BUTTON = re.compile(r"\bShellButton\s*\{")
 
 
@@ -464,9 +441,7 @@ def check_icons():
     for path in icon_files():
         script = path.suffix == ".js"
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            # Only the allowed token is taken out, not the line around it:
-            # `x: 0; text: "<glyph>"` used to pass because the `: 0` made the
-            # whole line invisible.
+            # Only the allowed token is taken out, not the whole line.
             rest = unescape(STYLE_ALLOW.sub("", line))
             named = ICON_COMMENT.findall(line) if script else []
             for glyph, name in icons.items():
@@ -496,9 +471,7 @@ def check_style(strict):
             stripped = line.strip()
             if stripped.startswith("//") or STYLE_REASON.search(line):
                 continue
-            # Only the allowed value is taken out, not the line around it (as
-            # in the icons check): `radius: 8; x: 0` passed because of its
-            # `: 0`, and `opacity: 0.5` hid a font size beside it.
+            # Only the allowed value is taken out, not the whole line.
             rest = STYLE_ALLOW_VALUE.sub("", line)
             for label, pattern in STYLE_PATTERNS:
                 if pattern.search(rest):
@@ -590,16 +563,10 @@ def injected_parameter_uses(source):
 
 
 # ---- Connections against a singleton ---------------------------------------
-# `Connections { target: SomeService; function onFooChanged() {} }` is a no-op
-# when the singleton has no `foo`. Qt says so at runtime, in a warning nobody
-# reads, and the handler simply never fires - which is how renaming
-# LayoutService.mode to desktopMode left the layout editor's selection handler
-# orphaned. Only the session smoke test caught it, and only because it reads
-# the log.
-#
-# Deliberately narrow: a `target:` that is a bare name of a `pragma Singleton`
-# file under services/ or theme/, nothing else. An id, an expression or a type
-# this does not know about is skipped rather than guessed at.
+# `Connections { target: SomeService; function onFooChanged() {} }` silently
+# never fires when the singleton has no `foo`; Qt only warns at runtime.
+# Deliberately narrow: a bare `target:` naming a `pragma Singleton` file under
+# services/ or theme/; ids, expressions and unknown types are skipped.
 CONNECTIONS = re.compile(r"\bConnections\s*\{")
 TARGET = re.compile(r"\btarget:\s*([A-Z]\w*)\s*(?:\n|;|$)")
 CONNECTION_HANDLER = re.compile(r"\bfunction\s+(on[A-Z]\w*)\s*\(")
@@ -660,13 +627,9 @@ def orphan_connections(source, table):
 
 
 # ---- HyprCompat.commands: the table the shell reaches Hyprland through -----
-# `HyprCompat.commands` is a hand-written table of the functions in
-# services/hypr/HyprCommands.js the shell may call. A function added to the
-# .js and used through the table without an entry is a TypeError the smoke
-# test finds in the nested session's log, and nothing before that: the
-# workspace move of 2026-09-23 got that far. So every `HyprCompat.commands.x`
-# in QML must be a key of the table, and every key must name a function the
-# .js defines.
+# A function used through the table without an entry is a TypeError only the
+# nested smoke test finds. Every `HyprCompat.commands.x` must be a key of the
+# table, and every key a function services/hypr/HyprCommands.js defines.
 COMMAND_USE = re.compile(r"\bHyprCompat\.commands\.(\w+)")
 
 
@@ -678,10 +641,8 @@ def compat_table(compat_source, commands_source):
         return None, set()
     body = block_body(text, match.end() - 1)
     keys = dict(re.findall(r"(\w+)\s*:\s*Commands\.(\w+)", body))
-    # The .js is not run through strip_code: its regex literals hold quote
-    # characters (`/"/g`) that read as strings and swallow whole functions.
-    # A `.pragma library` file defines its functions at column 0, and that is
-    # enough to find them.
+    # Not run through strip_code: its regex literals hold quotes that swallow whole
+    # functions. A `.pragma library` file defines its functions at column 0.
     functions = set(re.findall(r"^function\s+(\w+)\s*\(", commands_source, re.M))
     return keys, functions
 
@@ -737,13 +698,9 @@ def check_handlers():
 
 
 # ---- IpcHandler: what shell.qml exports ------------------------------------
-# An IpcHandler exports every property it declares, and a QML `var` (a list,
-# an object) cannot cross IPC: Quickshell logs "Type QVariant cannot be used
-# across IPC" at load, once per property, and the smoke test reads that out of
-# the log while a unit test never would. shell.qml says so at the `popup`
-# handler and keeps a plain function there instead; this holds the rest to it.
-# The targets are also read here, for tests/python/smoke_targets_test.py,
-# which holds the smoke test's expected list to what shell.qml declares.
+# An IpcHandler exports every property, and a QML `var` cannot cross IPC
+# (a warning at load per property). The targets are also read for
+# tests/python/smoke_targets_test.py.
 IPC_HANDLER = re.compile(r"\bIpcHandler\s*\{")
 PROPERTY = re.compile(r"^[ \t]*(?:(?:readonly|required|default)\s+)*property\s+[\w.<>]+\s+(\w+)", re.M)
 
@@ -844,12 +801,9 @@ def check_ipc():
 
 
 # ---- Hyprland: the config and the shell's runtime copy of its numbers -------
-# services/hypr/HyprAnimations.js is a second copy of hyprland.lua's animation
-# table that the shell re-emits when the animation mode changes, and
-# Metrics.windowGap a copy of its outer gap. Nothing held them together:
-# `--verify-config` only says the file parses. Beside that, every panel's
-# place in the no_anim layer rule and the hidden helpers' window rule.
-#
+# services/hypr/HyprAnimations.js copies hyprland.lua's animation table and
+# Metrics.windowGap its outer gap; `--verify-config` only says the file parses.
+# Also every panel's place in the no_anim layer rule and the hidden helpers' rule.
 # The sections hyprland.lua's settings are read from (_hypr_lua).
 HYPR_SECTIONS = ("general", "decoration", "misc", "input", "dwindle", "xwayland", "render", "animations")
 def _hypr_number(text):
@@ -925,9 +879,8 @@ def _hypr_lua(source):
             continue
         numbers = re.findall(r"-?\d+(?:\.\d+)?", match.group(2))
         values["bezier:" + match.group(1)] = ",".join(_fmt(number) for number in numbers)
-    # The table is taken by brace count, not by a pattern that runs to the
-    # last `})` in the file - which is a window rule's, so the "config" used
-    # to be most of the file.
+    # The table is taken by brace count, not by a pattern that would run to the
+    # file's last `})`.
     config = re.search(r"hl\.config\(\s*\{", text)
     if config:
         table = _lua_block(text, config.end() - 1)
@@ -1022,11 +975,8 @@ def _lua_window_rules(source):
     return rules
 
 
-# Panels animate themselves (ShellPanel's card fade and morph); Hyprland's
-# layers fade on top of that doubled the first frames of every open and faded
-# an empty buffer out after every close, which is why their namespaces are in
-# a no_anim layer rule - and a new panel has to join it, or it gets both
-# silently.
+# Panels animate themselves; Hyprland's layer fade on top doubles it, so every
+# panel's namespace must be in the no_anim layer rule.
 PANEL_ID = re.compile(r'\bpanelId:\s*"(\w+)"')
 NO_ANIM_EXCEPT = set()
 
@@ -1057,10 +1007,8 @@ def _matches(pattern, text):
         return False
 
 
-# Helper windows the session keeps running but never shows: the shell skips
-# the classes in services/hypr/HiddenWindows.js, and the rule of this name
-# hides them. A class in one list and not in the other is a black window on
-# workspace 1, or one the shell counts.
+# Helper windows the session runs but never shows: the shell skips the classes in
+# services/hypr/HiddenWindows.js and this rule hides them; the lists must match.
 HIDDEN_RULE = "buchhwin-hidden-windows"
 
 
@@ -1091,16 +1039,13 @@ def check_hypr():
     hidden = hidden_window_classes((ROOT / "services" / "hypr" / "HiddenWindows.js").read_text())
     problems += hidden_window_problems(hidden, rules)
 
-    # The shell's own copy of the animation table, which it re-emits when the
-    # animation mode changes. A leaf that drifts here is a mode switch that
-    # silently changes the look.
+    # The shell's copy of the animation table: drift here changes the look on a
+    # mode switch.
     source = (ROOT / "services" / "hypr" / "HyprAnimations.js").read_text()
     problems += animation_drift(lua, source)
 
-    # The shell's own copy of the compositor's outer gap. A surface that wants
-    # room under itself reserves that much less, because Hyprland already
-    # leaves it - so the two drifting apart moves every panel by a few pixels
-    # and nothing says why.
+    # The shell's copy of the outer gap: reserved space is reduced by it, so drift
+    # moves every panel by a few pixels.
     metrics = (ROOT / "theme" / "Metrics.qml").read_text()
     match = re.search(r"readonly property int windowGap:\s*(\d+)", metrics)
     if not match:
@@ -1248,14 +1193,9 @@ def animation_drift(lua, source):
 
 
 # ---- Names an older QML parser refuses ------------------------------------
-# Qt 6.9 still treats ES3's "future reserved words" as
-# reserved in QML files: `const short = ...`, a parameter called `char` or a
-# `property bool short` fail the whole file with "Expected token
-# `identifier'", and a service that fails to load takes the shell with it.
-# Newer Qt (Fedora 44) accepts them, so nothing on Fedora would ever say so.
-# Reading them is fine - `item.short` is a member access - only naming
-# something with them is not. .js libraries are parsed differently and accept
-# them on both, so only .qml files are checked.
+# Qt 6.9 treats ES3's future reserved words as reserved in .qml files: naming a
+# const, parameter or property `short`/`char`/... fails the whole file (Fedora's
+# newer Qt accepts them). Member access is fine; .js files are not affected.
 RESERVED = ("abstract", "boolean", "byte", "char", "double", "final", "float", "goto", "int", "long",
             "native", "short", "synchronized", "throws", "transient", "volatile")
 _WORDS = "|".join(RESERVED)
@@ -1268,9 +1208,8 @@ RESERVED_NAMES = [
     # and neither is a signal's `(int index)`.
     re.compile(rf"[(,]\s*({_WORDS})\s*(?=[,)=])"),
 ]
-# Strict mode's reserved words are worse: Qt 6.9 refuses them even as a
-# member, so `answer.public` failed NetworkService.qml - and the whole shell -
-# where `item.short` is fine (2026-10-13). Read them as `answer["public"]`.
+# Strict mode's reserved words fail even as members on Qt 6.9 (`answer.public`);
+# read them as `answer["public"]`.
 STRICT = ("implements", "interface", "package", "private", "protected", "public", "static")
 _STRICT = "|".join(STRICT)
 RESERVED_NAMES += [
@@ -1304,19 +1243,12 @@ def check_reserved():
 
 
 # ---- plain text ---------------------------------------------------------------
-# Qt's default text format is AutoText: a string that looks like markup is
-# rendered as rich text, and an `<img src=...>` in it is fetched. A window
-# title, a track, an SSID or an event title then made the shell request
-# whatever address the string named (the review of 2026-10-16). `ShellText`
-# is plain; every `Text {` and `component X: Text` written by hand says its
-# format too, glyphs and digits included - it costs nothing and keeps the rule
-# one rule. tests/python/plain_text_test.py checks the scanner.
-#
-# Qt Quick Controls' Label is a Text, AutoText by default as well, and a
-# qualified `QtQuick.Text {` is the same element; both are read. Nothing in
-# shell/ imports the Controls, and a file that starts to has to say why on
-# the import line (`// plaintext: <reason>`), so a Label does not come in
-# unseen with it.
+# Qt's default AutoText renders markup-looking strings as rich text and fetches
+# an `<img src=...>` in them (window titles, tracks, SSIDs). `ShellText` is
+# plain; every hand-written `Text {` / `component X: Text` states its format.
+# tests/python/plain_text_test.py checks the scanner.
+# Controls' Label and `QtQuick.Text {` are read too; a file importing the
+# Controls says why on the import line (`// plaintext: <reason>`).
 TEXT_START = re.compile(r"(?:^|[\s:.])(?:Text|Label)\s*\{")
 CONTROLS_IMPORT = re.compile(r"^\s*import\s+QtQuick\.Controls\b")
 CONTROLS_REASON = re.compile(r"//\s*plaintext:\s*\S")
@@ -1373,21 +1305,18 @@ def controls_imports(source):
 
 
 # ---- digits ---------------------------------------------------------------------
-# One rule for numbers (shell/components/DigitText.qml): the reading of a
-# place is a DigitText, in tabular figures; a number inside words, in a list row or beside its own
-# level stays in the font, and says so on its line (`// digits: font - why`).
-# The scan looks for what a number on screen is made of - a "%" put after a
-# value, a rounded or fixed value with a unit - in the `text:` of any element
-# that is not a DigitText, so a new figure cannot slip into the font unseen.
+# One rule for numbers (shell/components/DigitText.qml): a reading is a
+# DigitText in tabular figures; a number inside words, in a list row or beside its
+# own level stays in the font and says so on its line (`// digits: font - why`).
+# The scan looks for a "%" after a value or a rounded/fixed value with a unit in
+# the `text:` of any non-DigitText element.
 DIGIT_ELEMENTS = {"DigitText", "NotchDigits", "LockDigits"}
 DIGIT_READING = re.compile(r'\+\s*"\s*%"|toFixed\(|Math\.round\([^\n]*\+\s*"\s*(%|°|px|ms| W)')
 DIGIT_REASON = re.compile(r"//\s*digits:\s*font\b")
 ELEMENT_OPEN = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\s*\{")
 
 
-# A `text:` at the start of a line, or after a `{` or `;` on it: a one-line
-# element (`ShellText { text: v + "%"; role: "small" }`) went unseen until
-# round 23, and five readings in the font had no reason on their line.
+# A `text:` at the start of a line or after a `{` or `;` (one-line elements).
 DIGIT_TEXT = re.compile(r"(?:^|[{;])\s*text:\s*(.*)")
 
 
@@ -1430,31 +1359,23 @@ def check_digits():
 
 
 # ---- private data -------------------------------------------------------------
-# What must never be committed (docs/testing.md, pitfall 17): where someone
-# lives, keys and tokens, an e-mail address, the developer's own home. The
-# suite used to look only for two numbers with four decimals written side by
-# side, while the shell keeps coordinates under lat/lon keys (settings.json,
-# Open-Meteo's answers): a fixture copied from a live file passed it.
-#
-# A pair side by side needs 4 decimals, because code is full of short decimal
-# pairs (Qt.rgba(0.075, 0.086, ...)); a lat/lon key needs 3, about 100 m - a
-# street. Invented places keep to 2 decimals. A public place that needs more
-# is listed in PUBLIC_COORDINATES, or its line carries "private-data: public"
-# (or "private-data: invented" for a made-up value that has to look real).
-# Findings name the file, the line and the kind, never the text: CI logs are
-# public.
+# ---- private data -------------------------------------------------------------
+# What must never be committed: where someone lives, keys and tokens, e-mail
+# addresses, the developer's own home.
+# A pair side by side needs 4 decimals (code is full of short decimal pairs); a
+# lat/lon key needs 3 (~100 m). Invented places keep to 2 decimals; a public place
+# is in PUBLIC_COORDINATES or its line says "private-data: public" (or
+# "private-data: invented"). Findings name file, line and kind, never the text:
+# CI logs are public.
 PRIVATE_PATTERNS = (
     ("coordinates", re.compile(r"[-+]?\d{1,3}\.\d{4,}\s*[,;]\s*[-+]?\d{1,3}\.\d{4,}")),
     ("a coordinate", re.compile(r"\b(?:lat|lon|lng|latitude|longitude)\b[\"']?\s*[:=]\s*[\"']?[-+]?\d{1,3}\.\d{3,}",
                                 re.IGNORECASE)),
     ("a private key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")),
     ("a GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})")),
-    # By its shape, whatever it is called: 32 bytes in base64 are 43 characters
-    # and a "=", the last of them one of the 16 that leave the two spare bits
-    # zero. `PrivateKey =` alone missed PresharedKey, the helper's own
-    # lower-case reading, NetworkManager's private-key= and the JSON the
-    # Settings form and wireguard-helper.py pass around. A public key has the
-    # same shape and is no secret (below); invented ones say so on the line.
+    # By its shape: 32 bytes in base64 (43 characters, the last one of the 16 that
+    # leave the spare bits zero, and "="), whatever the key is called. A public key
+    # has the same shape and is no secret (below); invented ones say so on the line.
     ("a WireGuard key", re.compile(r"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(?![A-Za-z0-9+/=])")),
     ("an e-mail address", re.compile(r"\b([A-Za-z0-9._%+-]+)@([A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b")),
 )

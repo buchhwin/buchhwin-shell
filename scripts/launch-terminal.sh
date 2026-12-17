@@ -6,33 +6,17 @@ set -euo pipefail
 #   launch-terminal.sh [--hold | --hold-on-error] [--unit NAME] [--title TITLE] [--] [COMMAND [ARGS...]]
 #
 # The shell's own terminals (Settings > Updates, the cursor install) and the
-# launcher's Terminal=true entries (htop, btop …) open here, in whichever
-# terminal the session uses: they were one fixed terminal whatever Default
-# apps said, and the launcher's ran with no terminal at all. Each terminal has
-# its own words for the same three things - the command, a window title, and keeping the
-# window open once the command has ended (--hold) - and one without a word for
-# holding gets a wrapper that waits for Enter. --hold-on-error keeps the
-# window only when the command failed: a finished upgrade closes its window,
-# a failed one stays with its exit status (Settings > Updates, 27.10.). It is
-# the wrapper in every terminal, since none has a word for it. Without a
-# command the terminal opens a shell, and either hold means nothing.
-#
-# The terminal stays in the foreground. Konsole without --nofork, GNOME
-# Terminal without --wait and WezTerm without --always-new-process hand the
-# window to a process that is already running and return at once; the unit
-# Settings > Updates watches (--unit) would then end with pacman still on
-# screen. Alacritty does that too, on purpose, for everything but --unit
-# (its daemon, scripts/launch-alacritty.sh): nothing else here waits for the
-# window. Everything starts through scripts/launch-app.sh - Alacritty through
-# its own launcher, which ends there - so the terminal
-# gets the session's environment rather than the shell's own settings
-# (scripts/lib/app-env.sh), and a scope named after its entry or, with
-# --unit, a user service of that name.
-#
-# Nothing set, or the chosen terminal not installed: Alacritty, the session's
-# terminal.
-# The path as it was called, resolved only when this file itself is a link
-# (as in launch-default.sh): two processes and two subshells less per start.
+# launcher's Terminal=true entries open in the session's terminal. Each terminal
+# has its own words for the command, a title and --hold; one without a hold word
+# gets a wrapper that waits for Enter. --hold-on-error keeps the window only when
+# the command failed (always the wrapper). Without a command it opens a shell.
+# The terminal stays in the foreground (Konsole --nofork, GNOME Terminal --wait,
+# WezTerm --always-new-process): otherwise the --unit Settings > Updates watches
+# would end with pacman still running. Alacritty uses its daemon except for
+# --unit (scripts/launch-alacritty.sh). Everything goes through launch-app.sh for
+# the session's environment and a scope (or with --unit a service of that name).
+# Nothing set, or the chosen terminal not installed: Alacritty.
+# The path as called, resolved only when this file is a link.
 self=${BASH_SOURCE[0]}
 [[ $self == /* && ! -L $self ]] || self=$(readlink -f -- "$self")
 project_dir=${self%/*/*}
@@ -60,9 +44,8 @@ while (( $# )); do
 done
 if (( $# == 0 )); then hold=false; hold_on_error=false; fi
 
-# The hold for terminals without one: the command, its exit status, and the
-# window waits for Enter. POSIX sh, so it runs wherever the terminal starts
-# it; the arguments are the command's, never part of the script.
+# The hold for terminals without one: run, print the exit status, wait for
+# Enter. POSIX sh; the arguments are the command's, never part of the script.
 hold_script='"$@"; status=$?; printf "\n[exit status %s] Press Enter to close this window." "$status"; read -r answer || :; exit "$status"'
 # The same, only when the command failed; it becomes the command itself.
 if $hold_on_error; then
@@ -71,8 +54,7 @@ if $hold_on_error; then
 fi
 
 # The program behind a desktop entry: the first word of its Exec= line in the
-# first data directory that has it (the XDG order default-apps.py looks it up
-# in), past an `env` and its VAR=value words.
+# first data directory that has it (XDG order), past `env` and VAR=value words.
 desktop_program() {
   local id=$1 dir line word in_entry
   local -a dirs words
@@ -107,11 +89,9 @@ sh_quote() {
   printf "'%s'" "$text"
 }
 
-# The command as a one-shot script, for terminals whose -e is not known to
-# take the rest of the arguments as they are: some take exactly one word
-# (xfce4-terminal, Terminator), some a line for the shell. The script's path
-# is the same single word for all of them. It lives in the runtime directory
-# (the user's alone) and removes itself as it starts.
+# The command as a one-shot script, for terminals whose -e takes one word or a
+# shell line: the script's path is one word for all. In the runtime directory;
+# it removes itself as it starts.
 command_script() {
   local dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}} file word words=""
   if [[ ! -d $dir || ! -w $dir || $dir == *[[:space:]]* ]]; then dir=/tmp; fi
@@ -126,10 +106,9 @@ command_script() {
   printf '%s\n' "$file"
 }
 
-# The terminal is looked up in bash (scripts/lib/default-terminal.sh, the
-# rule of default-apps.py, which takes 20-85 ms to start for the same answer);
-# Python only for what bash cannot answer for certain (status 2), or without
-# the library.
+# The terminal is looked up in bash (scripts/lib/default-terminal.sh, the rule of
+# default-apps.py, which is slow to start); Python only when bash cannot be sure
+# (status 2) or without the library.
 desktop_id=""
 asked=false
 if [[ -r $project_dir/scripts/lib/default-terminal.sh ]]; then
@@ -153,19 +132,16 @@ case $desktop_id in
   *) program=$(desktop_program "$desktop_id") || program="" ;;
 esac
 case ${program##*/} in
-  # A Flatpak's terminal sees neither the one-shot script nor the host's
-  # programs, and `flatpak run` takes no -e.
+  # A Flatpak terminal sees neither the one-shot script nor the host's programs.
   "" | flatpak) kind=alacritty ;;
   alacritty | konsole | ghostty | gnome-terminal) kind=${program##*/} ;;
-  # footclient needs a running server and returns while the window is
-  # still open: foot itself is the same terminal in a process of its own.
+  # footclient needs a server and returns early: foot is the same in its own process.
   foot | footclient) kind=foot; program=${program%client} ;;
   wezterm | wezterm-gui) kind=wezterm; program=${program%-gui} ;;
   xterm | uxterm) kind=xterm ;;
   *) kind=other ;;
 esac
-# Alacritty starts through its launcher, by name; any other terminal that is
-# not installed gives way to it.
+# Alacritty starts through its launcher; any other missing terminal gives way to it.
 if [[ $kind != alacritty ]] && ! command -v "$program" >/dev/null 2>&1; then
   kind=alacritty
 fi
@@ -198,8 +174,7 @@ case $kind in
     if $hold; then run+=(-- sh -c "$hold_script" sh "$@")
     elif (( $# )); then run+=(-- "$@"); fi ;;
   ghostty)
-    # Through the one-shot script, so its -e gets a single word whatever it
-    # does with more.
+    # Through the one-shot script, so its -e gets a single word.
     run=("${app[@]}" "$program")
     if [[ -n $title ]]; then run+=("--title=$title"); fi
     if (( $# )); then run+=(-e "$(command_script "$@")"); fi ;;
