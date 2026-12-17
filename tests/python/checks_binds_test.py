@@ -25,19 +25,19 @@ def check(condition, message):
 LUA = '''
 local ipc = "quickshell --path " .. projectPath .. " ipc call "
 local function exec(command) return hl.dsp.exec_cmd(command) end
--- hl.bind(keyFor("SUPER + X"), exec(ipc .. "commented out"), { description = "no" })
-hl.bind(keyFor("SUPER + RETURN"), exec(terminal), { description = "Terminal" })
-hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart" })
-hl.bind(keyFor("SUPER + D"), exec(ipc .. "launcher toggle"), { description = "Launcher" })
-hl.bind(keyFor("SUPER + Q"), hl.dsp.window.close(), { description = "Close window" })
-hl.bind(keyFor("ALT + ALT_L"), exec(ipc .. "switcher confirm"), { release = true, transparent = true, description = "Switch" })
-hl.bind(keyFor("Print"), exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot" })
+-- hl.bind("SUPER + X", exec(ipc .. "commented out"), { description = "no" })
+hl.bind("SUPER + RETURN", exec(terminal), { description = "Terminal" })
+hl.bind("SUPER + CTRL + R", exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart" })
+hl.bind("SUPER + D", exec(ipc .. "launcher toggle"), { description = "Launcher" })
+hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Close window" })
+hl.bind("ALT + ALT_L", exec(ipc .. "switcher confirm"), { release = true, transparent = true, description = "Switch" })
+hl.bind("Print", exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot" })
 for i = 1, 3 do
     hl.bind("SUPER + " .. i, exec(ipc .. "workspaces switchTo " .. i .. " || hyprctl dispatch workspace " .. i),
             { description = "Go to workspace " .. i })
 end
-hl.bind(keyFor("SUPER + mouse:272"), hl.dsp.window.drag(), { mouse = true, description = "Move window" })
-hl.bind(keyFor("switch:on:Lid Switch"), exec(ipc .. "power lidClosed"), { locked = true, description = "Lid closed" })
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move window" })
+hl.bind("switch:on:Lid Switch", exec(ipc .. "power lidClosed"), { locked = true, description = "Lid closed" })
 '''
 lua = checks.lua_binds(LUA)
 by_combo = {combo: (namespace, action, where) for namespace, combo, action, where in lua}
@@ -56,8 +56,8 @@ for round_ in (1, 2, 3):
           f"the loop's round {round_} is one binding with its own action, the fallback after || not part of it")
 
 # Global shortcuts: `shell("…")` and `shellOr("…", fallback)` carry the action.
-shortcuts = checks.lua_binds('hl.bind(keyFor("SUPER + O"), shell("controlCenter toggle"), { description = "CC" })\n'
-                             'hl.bind(keyFor("SUPER + 4"), shellOr("workspaces switchTo 4", hl.dsp.focus({ workspace = 4 })), { description = "W" })\n')
+shortcuts = checks.lua_binds('hl.bind("SUPER + O", shell("controlCenter toggle"), { description = "CC" })\n'
+                             'hl.bind("SUPER + 4", shellOr("workspaces switchTo 4", hl.dsp.focus({ workspace = 4 })), { description = "W" })\n')
 check([action for _, _, action, _ in shortcuts] == ["controlCenter toggle", "workspaces switchTo 4"],
       f"a global shortcut is the IPC call it names: {shortcuts}")
 check(checks.shortcut_problems('hl.bind("SUPER + Z", shell("launcher nonsense"))\n') != [],
@@ -80,11 +80,11 @@ check(problems == ["two bindings call the same action 'launcher toggle' at hyprl
 # A bind inside a submap is a key of that submap: the keyboard passthrough's
 # way out is the key that leads into it, and no duplicate of it.
 SUBMAP_LUA = '''
-hl.bind(keyFor("SUPER + Escape"), hl.dsp.submap("passthrough"), { description = "In" })
+hl.bind("SUPER + Escape", hl.dsp.submap("passthrough"), { description = "In" })
 hl.define_submap("passthrough", function()
-    hl.bind(keyFor("SUPER + Escape"), hl.dsp.submap("reset"), { description = "Out" })
+    hl.bind("SUPER + Escape", hl.dsp.submap("reset"), { description = "Out" })
 end)
-hl.bind(keyFor("SUPER + F"), hl.dsp.window.fullscreen(), { description = "After" })
+hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { description = "After" })
 '''
 SUBMAPPED = [("key", "SUPER", "ESCAPE"), ("key", "SUPER", "ESCAPE", "passthrough"), ("key", "SUPER", "F")]
 submapped = checks.lua_binds(SUBMAP_LUA)
@@ -117,8 +117,8 @@ with tempfile.TemporaryDirectory() as folder:
     (Path(folder) / "shell.qml").write_text(TARGETS_QML)
     root, checks.ROOT = checks.ROOT, Path(folder)
     try:
-        unreached = checks.shortcut_problems('hl.bind(keyFor("SUPER + A"), shell("alpha go"), {})\n'
-                                             'hl.bind(keyFor("SUPER + B"), shellOr("beta go", x), {})\n')
+        unreached = checks.shortcut_problems('hl.bind("SUPER + A", shell("alpha go"), {})\n'
+                                             'hl.bind("SUPER + B", shellOr("beta go", x), {})\n')
     finally:
         checks.ROOT = root
 check(len(unreached) == 1 and '"beta"' in unreached[0] and "shortcutTargets" in unreached[0],

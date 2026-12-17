@@ -24,7 +24,7 @@ ShellRoot {
         // Every combination a hint asks for is one hyprland.lua binds.
         const text = config.text()
         for (const combo of Object.keys(spaced).concat(Object.keys(compact)).concat(["SUPER + D", "SUPER + O"]))
-            T.ok(text.indexOf('keyFor("' + combo + '")') >= 0, combo + " is a built-in shortcut")
+            T.ok(text.indexOf('hl.bind("' + combo + '"') >= 0, combo + " is a built-in shortcut")
 
         T.finish("ShortcutKeysTest")
     }

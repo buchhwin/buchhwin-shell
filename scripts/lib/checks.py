@@ -172,9 +172,6 @@ def lua_binds(text):
             continue
         where = f"hyprland.lua:{source.count(chr(10), 0, match.start()) + 1}"
         combo_text = args[0]
-        wrapped = re.fullmatch(r"keyFor\s*\((.*)\)", combo_text, re.S)
-        if wrapped:
-            combo_text = wrapped.group(1)
         exec_call = re.fullmatch(r"exec\s*\((.*)\)", args[1], re.S)
         # `shell("launcher toggle")` and `shellOr("workspaces switchTo 1", …)`:
         # a global shortcut the shell answers with that IPC call.

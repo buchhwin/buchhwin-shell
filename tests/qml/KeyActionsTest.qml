@@ -15,7 +15,7 @@ ShellRoot {
     // one spelt with sorted modifiers, and its title.
     function parseDefaults(text) {
         const result = []
-        const pattern = /hl\.bind\(keyFor\("([^"]+)"\)[\s\S]*?description\s*=\s*"([^"]*)"/g
+        const pattern = /hl\.bind\("([^"]+)"[\s\S]*?description\s*=\s*"([^"]*)"/g
         let match
         while ((match = pattern.exec(text)) !== null) {
             const parts = match[1].split("+").map(part => part.trim().toUpperCase())
@@ -46,10 +46,10 @@ ShellRoot {
         // passthrough aside (it is the same key, in its own submap).
         const canons = defaults.map(item => item.canon)
         T.eq(canons.filter((canon, index) => canons.indexOf(canon) !== index), [], "every built-in combination once")
-        T.ok(/hl\.define_submap\("passthrough"[\s\S]*?keyFor\("SUPER \+ Escape"\), hl\.dsp\.submap\("reset"\)/.test(lua.text()),
-             "the Lua passthrough's way out is bound in the submap itself, through the same keyFor")
+        T.ok(/hl\.define_submap\("passthrough"[\s\S]*?hl\.bind\("SUPER \+ Escape", hl\.dsp\.submap\("reset"\)/.test(lua.text()),
+             "the Lua passthrough's way out is bound in the submap itself, with the same combination")
         // The hardware keys work in every submap.
-        const hardware = lua.text().split("\n").filter(line => /hl\.bind\(keyFor\("(XF86|switch:)/.test(line))
+        const hardware = lua.text().split("\n").filter(line => /hl\.bind\("(XF86|switch:)/.test(line))
         T.ok(hardware.length >= 15 && hardware.every(line => line.indexOf("submap_universal = true") >= 0),
              "every hardware key and the lid are bound for every submap in Lua")
 

@@ -236,104 +236,103 @@ local function shellOr(action, fallback)
         else hl.dispatch(fallback) end
     end
 end
--- A shortcut's combination as written here: this file is the one place a
--- shortcut is set; Settings > Shortcuts and the Super+F1 sheet only read it.
-local function keyFor(combo) return combo end
+-- This file is the one place a shortcut is set; Settings > Shortcuts and the
+-- Super+F1 sheet only read what the compositor reports.
 
 -- Applications and safe shell recovery.
-hl.bind(keyFor("SUPER + RETURN"), exec(terminal), { description = "Terminal" })
-hl.bind(keyFor("SUPER + B"), exec(browser), { description = "Web browser" })
-hl.bind(keyFor("SUPER + E"), exec(fileManager), { description = "File manager" })
-hl.bind(keyFor("SUPER + CTRL + R"), exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
+hl.bind("SUPER + RETURN", exec(terminal), { description = "Terminal" })
+hl.bind("SUPER + B", exec(browser), { description = "Web browser" })
+hl.bind("SUPER + E", exec(fileManager), { description = "File manager" })
+hl.bind("SUPER + CTRL + R", exec(projectPath .. "/scripts/reload-shell.sh"), { description = "Restart buchhwin-shell" })
 -- The notch grown into a band across the top.
-hl.bind(keyFor("SUPER + R"), shell("notch bar"), { description = "Notch as a bar" })
+hl.bind("SUPER + R", shell("notch bar"), { description = "Notch as a bar" })
 -- F1, not ?: on a German layout ? is Shift+ss and unreliable as a binding.
-hl.bind(keyFor("SUPER + F1"), shell("shortcuts toggleSheet"), { description = "All keyboard shortcuts" })
-hl.bind(keyFor("SUPER + D"), shell("launcher toggle"), { description = "Launcher" })
-hl.bind(keyFor("SUPER + O"), shell("controlCenter toggle"), { description = "Control center" })
-hl.bind(keyFor("SUPER + I"), shell("settings toggle"), { description = "Settings" })
-hl.bind(keyFor("SUPER + N"), shell("notifications toggle"), { description = "Notification center" })
-hl.bind(keyFor("SUPER + K"), shell("dashboard toggle"), { description = "Dashboard" })
-hl.bind(keyFor("SUPER + M"), shell("powerMenu toggle"), { description = "Session menu" })
-hl.bind(keyFor("SUPER + W"), shell("overview toggle"), { description = "Overview" })
-hl.bind(keyFor("SUPER + SHIFT + W"), shell("wallpaperPicker toggle"), { description = "Wallpaper picker" })
-hl.bind(keyFor("SUPER + SHIFT + D"), shell("dock toggle"), { description = "Dock" })
-hl.bind(keyFor("SUPER + SHIFT + C"), shell("colorPicker pick"), { description = "Pick a color off the screen" })
+hl.bind("SUPER + F1", shell("shortcuts toggleSheet"), { description = "All keyboard shortcuts" })
+hl.bind("SUPER + D", shell("launcher toggle"), { description = "Launcher" })
+hl.bind("SUPER + O", shell("controlCenter toggle"), { description = "Control center" })
+hl.bind("SUPER + I", shell("settings toggle"), { description = "Settings" })
+hl.bind("SUPER + N", shell("notifications toggle"), { description = "Notification center" })
+hl.bind("SUPER + K", shell("dashboard toggle"), { description = "Dashboard" })
+hl.bind("SUPER + M", shell("powerMenu toggle"), { description = "Session menu" })
+hl.bind("SUPER + W", shell("overview toggle"), { description = "Overview" })
+hl.bind("SUPER + SHIFT + W", shell("wallpaperPicker toggle"), { description = "Wallpaper picker" })
+hl.bind("SUPER + SHIFT + D", shell("dock toggle"), { description = "Dock" })
+hl.bind("SUPER + SHIFT + C", shell("colorPicker pick"), { description = "Pick a color off the screen" })
 -- Alt+Tab switcher: releasing Alt focuses the selection (transparent, so apps
 -- still see the release; a confirm without an open switcher does nothing).
-hl.bind(keyFor("ALT + TAB"), shell("switcher next"), { description = "Next window" })
-hl.bind(keyFor("ALT + SHIFT + TAB"), shell("switcher previous"), { description = "Previous window" })
-hl.bind(keyFor("ALT + ALT_L"), shell("switcher confirm"), { release = true, transparent = true, description = "Switch to selected window" })
-hl.bind(keyFor("SUPER + V"), shell("clipboard toggle"), { description = "Clipboard history" })
-hl.bind(keyFor("SUPER + PERIOD"), shell("emoji toggle"), { description = "Emoji picker" })
-hl.bind(keyFor("SUPER + L"), exec(projectPath .. "/scripts/session-action.sh lock"), { description = "Lock screen" })
+hl.bind("ALT + TAB", shell("switcher next"), { description = "Next window" })
+hl.bind("ALT + SHIFT + TAB", shell("switcher previous"), { description = "Previous window" })
+hl.bind("ALT + ALT_L", shell("switcher confirm"), { release = true, transparent = true, description = "Switch to selected window" })
+hl.bind("SUPER + V", shell("clipboard toggle"), { description = "Clipboard history" })
+hl.bind("SUPER + PERIOD", shell("emoji toggle"), { description = "Emoji picker" })
+hl.bind("SUPER + L", exec(projectPath .. "/scripts/session-action.sh lock"), { description = "Lock screen" })
 
 -- Screenshots.
-hl.bind(keyFor("SUPER + S"), exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot of a region" })
-hl.bind(keyFor("SUPER + SHIFT + S"), exec(projectPath .. "/scripts/screenshot.sh screen"), { description = "Screenshot of the screen" })
-hl.bind(keyFor("SUPER + ALT + S"), exec(projectPath .. "/scripts/screenshot.sh window"), { description = "Screenshot of a window" })
+hl.bind("SUPER + S", exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot of a region" })
+hl.bind("SUPER + SHIFT + S", exec(projectPath .. "/scripts/screenshot.sh screen"), { description = "Screenshot of the screen" })
+hl.bind("SUPER + ALT + S", exec(projectPath .. "/scripts/screenshot.sh window"), { description = "Screenshot of a window" })
 -- Text from a region of the screen (tesseract), on the clipboard.
-hl.bind(keyFor("SUPER + ALT + T"), exec(projectPath .. "/scripts/screenshot.sh text"), { description = "Copy text from the screen" })
-hl.bind(keyFor("Print"), exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot of a region" })
+hl.bind("SUPER + ALT + T", exec(projectPath .. "/scripts/screenshot.sh text"), { description = "Copy text from the screen" })
+hl.bind("Print", exec(projectPath .. "/scripts/screenshot.sh region"), { description = "Screenshot of a region" })
 -- Window actions.
-hl.bind(keyFor("SUPER + Q"), hl.dsp.window.close(), { description = "Close window" })
-hl.bind(keyFor("SUPER + F"), hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Fullscreen" })
+hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Close window" })
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Fullscreen" })
 -- A tiled window floats centred at a size of its own (HyprlandService.toggleFloating).
-hl.bind(keyFor("SUPER + C"), shellOr("window toggleFloating", hl.dsp.window.float({ action = "toggle" })), { description = "Toggle floating" })
+hl.bind("SUPER + C", shellOr("window toggleFloating", hl.dsp.window.float({ action = "toggle" })), { description = "Toggle floating" })
 
 -- SUPER + arrows resize repeatedly; in tiled dwindle layouts this moves the split.
-hl.bind(keyFor("SUPER + RIGHT"), hl.dsp.window.resize({ x = 30, y = 0, relative = true }), { repeating = true, description = "Resize window" })
-hl.bind(keyFor("SUPER + LEFT"), hl.dsp.window.resize({ x = -30, y = 0, relative = true }), { repeating = true, description = "Resize window" })
-hl.bind(keyFor("SUPER + DOWN"), hl.dsp.window.resize({ x = 0, y = 30, relative = true }), { repeating = true, description = "Resize window" })
-hl.bind(keyFor("SUPER + UP"), hl.dsp.window.resize({ x = 0, y = -30, relative = true }), { repeating = true, description = "Resize window" })
+hl.bind("SUPER + RIGHT", hl.dsp.window.resize({ x = 30, y = 0, relative = true }), { repeating = true, description = "Resize window" })
+hl.bind("SUPER + LEFT", hl.dsp.window.resize({ x = -30, y = 0, relative = true }), { repeating = true, description = "Resize window" })
+hl.bind("SUPER + DOWN", hl.dsp.window.resize({ x = 0, y = 30, relative = true }), { repeating = true, description = "Resize window" })
+hl.bind("SUPER + UP", hl.dsp.window.resize({ x = 0, y = -30, relative = true }), { repeating = true, description = "Resize window" })
 
 -- Conflict-free focus navigation.
-hl.bind(keyFor("SUPER + ALT + LEFT"), hl.dsp.focus({ direction = "left" }), { description = "Move focus left" })
-hl.bind(keyFor("SUPER + ALT + RIGHT"), hl.dsp.focus({ direction = "right" }), { description = "Move focus right" })
-hl.bind(keyFor("SUPER + ALT + UP"), hl.dsp.focus({ direction = "up" }), { description = "Move focus up" })
-hl.bind(keyFor("SUPER + ALT + DOWN"), hl.dsp.focus({ direction = "down" }), { description = "Move focus down" })
+hl.bind("SUPER + ALT + LEFT", hl.dsp.focus({ direction = "left" }), { description = "Move focus left" })
+hl.bind("SUPER + ALT + RIGHT", hl.dsp.focus({ direction = "right" }), { description = "Move focus right" })
+hl.bind("SUPER + ALT + UP", hl.dsp.focus({ direction = "up" }), { description = "Move focus up" })
+hl.bind("SUPER + ALT + DOWN", hl.dsp.focus({ direction = "down" }), { description = "Move focus down" })
 
 -- Arranging the windows of a workspace: the focused one moves the way the
 -- arrow points, taking its neighbour's place (dwindle puts it into that slot);
 -- at the screen's edge it goes on to the next monitor, as the focus does.
-hl.bind(keyFor("SUPER + CTRL + LEFT"), hl.dsp.window.move({ direction = "left" }), { description = "Move window left" })
-hl.bind(keyFor("SUPER + CTRL + RIGHT"), hl.dsp.window.move({ direction = "right" }), { description = "Move window right" })
-hl.bind(keyFor("SUPER + CTRL + UP"), hl.dsp.window.move({ direction = "up" }), { description = "Move window up" })
-hl.bind(keyFor("SUPER + CTRL + DOWN"), hl.dsp.window.move({ direction = "down" }), { description = "Move window down" })
+hl.bind("SUPER + CTRL + LEFT", hl.dsp.window.move({ direction = "left" }), { description = "Move window left" })
+hl.bind("SUPER + CTRL + RIGHT", hl.dsp.window.move({ direction = "right" }), { description = "Move window right" })
+hl.bind("SUPER + CTRL + UP", hl.dsp.window.move({ direction = "up" }), { description = "Move window up" })
+hl.bind("SUPER + CTRL + DOWN", hl.dsp.window.move({ direction = "down" }), { description = "Move window down" })
 
 -- Workspaces 1-9 through the shell, which knows the monitor under the focus
 -- (workspaces are per monitor); `shellOr` falls back to Hyprland's own.
 -- `dont_inhibit`: the keys work even while a VM console inhibits shortcuts.
 -- Written out, not in a loop: ShortcutLogic.parseDefaults and checks.py read the
 -- literal combos and actions from this file.
-hl.bind(keyFor("SUPER + 1"), shellOr("workspaces switchTo 1", hl.dsp.focus({ workspace = 1 })), { dont_inhibit = true, description = "Go to workspace 1" })
-hl.bind(keyFor("SUPER + 2"), shellOr("workspaces switchTo 2", hl.dsp.focus({ workspace = 2 })), { dont_inhibit = true, description = "Go to workspace 2" })
-hl.bind(keyFor("SUPER + 3"), shellOr("workspaces switchTo 3", hl.dsp.focus({ workspace = 3 })), { dont_inhibit = true, description = "Go to workspace 3" })
-hl.bind(keyFor("SUPER + 4"), shellOr("workspaces switchTo 4", hl.dsp.focus({ workspace = 4 })), { dont_inhibit = true, description = "Go to workspace 4" })
-hl.bind(keyFor("SUPER + 5"), shellOr("workspaces switchTo 5", hl.dsp.focus({ workspace = 5 })), { dont_inhibit = true, description = "Go to workspace 5" })
-hl.bind(keyFor("SUPER + 6"), shellOr("workspaces switchTo 6", hl.dsp.focus({ workspace = 6 })), { dont_inhibit = true, description = "Go to workspace 6" })
-hl.bind(keyFor("SUPER + 7"), shellOr("workspaces switchTo 7", hl.dsp.focus({ workspace = 7 })), { dont_inhibit = true, description = "Go to workspace 7" })
-hl.bind(keyFor("SUPER + 8"), shellOr("workspaces switchTo 8", hl.dsp.focus({ workspace = 8 })), { dont_inhibit = true, description = "Go to workspace 8" })
-hl.bind(keyFor("SUPER + 9"), shellOr("workspaces switchTo 9", hl.dsp.focus({ workspace = 9 })), { dont_inhibit = true, description = "Go to workspace 9" })
-hl.bind(keyFor("SUPER + SHIFT + 1"), shellOr("workspaces move 1", hl.dsp.window.move({ workspace = 1, follow = false })), { dont_inhibit = true, description = "Move window to workspace 1" })
-hl.bind(keyFor("SUPER + SHIFT + 2"), shellOr("workspaces move 2", hl.dsp.window.move({ workspace = 2, follow = false })), { dont_inhibit = true, description = "Move window to workspace 2" })
-hl.bind(keyFor("SUPER + SHIFT + 3"), shellOr("workspaces move 3", hl.dsp.window.move({ workspace = 3, follow = false })), { dont_inhibit = true, description = "Move window to workspace 3" })
-hl.bind(keyFor("SUPER + SHIFT + 4"), shellOr("workspaces move 4", hl.dsp.window.move({ workspace = 4, follow = false })), { dont_inhibit = true, description = "Move window to workspace 4" })
-hl.bind(keyFor("SUPER + SHIFT + 5"), shellOr("workspaces move 5", hl.dsp.window.move({ workspace = 5, follow = false })), { dont_inhibit = true, description = "Move window to workspace 5" })
-hl.bind(keyFor("SUPER + SHIFT + 6"), shellOr("workspaces move 6", hl.dsp.window.move({ workspace = 6, follow = false })), { dont_inhibit = true, description = "Move window to workspace 6" })
-hl.bind(keyFor("SUPER + SHIFT + 7"), shellOr("workspaces move 7", hl.dsp.window.move({ workspace = 7, follow = false })), { dont_inhibit = true, description = "Move window to workspace 7" })
-hl.bind(keyFor("SUPER + SHIFT + 8"), shellOr("workspaces move 8", hl.dsp.window.move({ workspace = 8, follow = false })), { dont_inhibit = true, description = "Move window to workspace 8" })
-hl.bind(keyFor("SUPER + SHIFT + 9"), shellOr("workspaces move 9", hl.dsp.window.move({ workspace = 9, follow = false })), { dont_inhibit = true, description = "Move window to workspace 9" })
+hl.bind("SUPER + 1", shellOr("workspaces switchTo 1", hl.dsp.focus({ workspace = 1 })), { dont_inhibit = true, description = "Go to workspace 1" })
+hl.bind("SUPER + 2", shellOr("workspaces switchTo 2", hl.dsp.focus({ workspace = 2 })), { dont_inhibit = true, description = "Go to workspace 2" })
+hl.bind("SUPER + 3", shellOr("workspaces switchTo 3", hl.dsp.focus({ workspace = 3 })), { dont_inhibit = true, description = "Go to workspace 3" })
+hl.bind("SUPER + 4", shellOr("workspaces switchTo 4", hl.dsp.focus({ workspace = 4 })), { dont_inhibit = true, description = "Go to workspace 4" })
+hl.bind("SUPER + 5", shellOr("workspaces switchTo 5", hl.dsp.focus({ workspace = 5 })), { dont_inhibit = true, description = "Go to workspace 5" })
+hl.bind("SUPER + 6", shellOr("workspaces switchTo 6", hl.dsp.focus({ workspace = 6 })), { dont_inhibit = true, description = "Go to workspace 6" })
+hl.bind("SUPER + 7", shellOr("workspaces switchTo 7", hl.dsp.focus({ workspace = 7 })), { dont_inhibit = true, description = "Go to workspace 7" })
+hl.bind("SUPER + 8", shellOr("workspaces switchTo 8", hl.dsp.focus({ workspace = 8 })), { dont_inhibit = true, description = "Go to workspace 8" })
+hl.bind("SUPER + 9", shellOr("workspaces switchTo 9", hl.dsp.focus({ workspace = 9 })), { dont_inhibit = true, description = "Go to workspace 9" })
+hl.bind("SUPER + SHIFT + 1", shellOr("workspaces move 1", hl.dsp.window.move({ workspace = 1, follow = false })), { dont_inhibit = true, description = "Move window to workspace 1" })
+hl.bind("SUPER + SHIFT + 2", shellOr("workspaces move 2", hl.dsp.window.move({ workspace = 2, follow = false })), { dont_inhibit = true, description = "Move window to workspace 2" })
+hl.bind("SUPER + SHIFT + 3", shellOr("workspaces move 3", hl.dsp.window.move({ workspace = 3, follow = false })), { dont_inhibit = true, description = "Move window to workspace 3" })
+hl.bind("SUPER + SHIFT + 4", shellOr("workspaces move 4", hl.dsp.window.move({ workspace = 4, follow = false })), { dont_inhibit = true, description = "Move window to workspace 4" })
+hl.bind("SUPER + SHIFT + 5", shellOr("workspaces move 5", hl.dsp.window.move({ workspace = 5, follow = false })), { dont_inhibit = true, description = "Move window to workspace 5" })
+hl.bind("SUPER + SHIFT + 6", shellOr("workspaces move 6", hl.dsp.window.move({ workspace = 6, follow = false })), { dont_inhibit = true, description = "Move window to workspace 6" })
+hl.bind("SUPER + SHIFT + 7", shellOr("workspaces move 7", hl.dsp.window.move({ workspace = 7, follow = false })), { dont_inhibit = true, description = "Move window to workspace 7" })
+hl.bind("SUPER + SHIFT + 8", shellOr("workspaces move 8", hl.dsp.window.move({ workspace = 8, follow = false })), { dont_inhibit = true, description = "Move window to workspace 8" })
+hl.bind("SUPER + SHIFT + 9", shellOr("workspaces move 9", hl.dsp.window.move({ workspace = 9, follow = false })), { dont_inhibit = true, description = "Move window to workspace 9" })
 
 -- The neighbouring workspace of the monitor under the focus (WorkspaceLogic.step),
 -- by key or Super + wheel; with Shift the window goes along. One wheel step per
 -- binds.scroll_event_delay, so a touchpad swipe is one step.
-hl.bind(keyFor("SUPER + Next"), shellOr("workspaces next", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
-hl.bind(keyFor("SUPER + Prior"), shellOr("workspaces previous", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
-hl.bind(keyFor("SUPER + SHIFT + Next"), shellOr("workspaces moveNext", hl.dsp.window.move({ workspace = "m+1" })), { description = "Move window to the next workspace" })
-hl.bind(keyFor("SUPER + SHIFT + Prior"), shellOr("workspaces movePrevious", hl.dsp.window.move({ workspace = "m-1" })), { description = "Move window to the previous workspace" })
-hl.bind(keyFor("SUPER + mouse_down"), shellOr("workspaces scroll down", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
-hl.bind(keyFor("SUPER + mouse_up"), shellOr("workspaces scroll up", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
+hl.bind("SUPER + Next", shellOr("workspaces next", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
+hl.bind("SUPER + Prior", shellOr("workspaces previous", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
+hl.bind("SUPER + SHIFT + Next", shellOr("workspaces moveNext", hl.dsp.window.move({ workspace = "m+1" })), { description = "Move window to the next workspace" })
+hl.bind("SUPER + SHIFT + Prior", shellOr("workspaces movePrevious", hl.dsp.window.move({ workspace = "m-1" })), { description = "Move window to the previous workspace" })
+hl.bind("SUPER + mouse_down", shellOr("workspaces scroll down", hl.dsp.focus({ workspace = "m+1" })), { description = "Next workspace" })
+hl.bind("SUPER + mouse_up", shellOr("workspaces scroll up", hl.dsp.focus({ workspace = "m-1" })), { description = "Previous workspace" })
 
 -- Touchpad: three fingers sideways switch workspaces, up opens the overview,
 -- down closes the open panel; a four-finger pinch opens the launcher.
@@ -343,16 +342,16 @@ hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(sh
 hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(shell("gestures launcher")) end })
 
 -- Screen zoom around the pointer, in the shell's steps with the OSD.
-hl.bind(keyFor("SUPER + plus"), shell("zoom increase"), { description = "Zoom in" })
-hl.bind(keyFor("SUPER + minus"), shell("zoom decrease"), { description = "Zoom out" })
-hl.bind(keyFor("SUPER + 0"), shell("zoom reset"), { description = "Reset zoom" })
+hl.bind("SUPER + plus", shell("zoom increase"), { description = "Zoom in" })
+hl.bind("SUPER + minus", shell("zoom decrease"), { description = "Zoom out" })
+hl.bind("SUPER + 0", shell("zoom reset"), { description = "Reset zoom" })
 
 -- Keyboard passthrough: every key goes to the focused window (Citrix, a VM) until
 -- Super+Esc again, bound in the compositor so it never waits for the shell. The
 -- hardware keys below are `submap_universal` and keep working.
-hl.bind(keyFor("SUPER + Escape"), hl.dsp.submap("passthrough"), { description = "Pass the keys to the window" })
+hl.bind("SUPER + Escape", hl.dsp.submap("passthrough"), { description = "Pass the keys to the window" })
 hl.define_submap("passthrough", function()
-    hl.bind(keyFor("SUPER + Escape"), hl.dsp.submap("reset"), { description = "Give the keys back" })
+    hl.bind("SUPER + Escape", hl.dsp.submap("reset"), { description = "Give the keys back" })
 end)
 
 -- Pointer moving and resizing. SUPER + left button drags a window; ALT + left
@@ -396,12 +395,12 @@ local function notchUnderCursor()
     file:close()
     return hit
 end
-hl.bind(keyFor("SUPER + mouse:272"), function()
+hl.bind("SUPER + mouse:272", function()
     if pointerDrag ~= "none" then return end
     pointerDrag = "window"
     hl.dispatch(hl.dsp.window.drag())
 end, { description = "Move window" })
-hl.bind(keyFor("ALT + mouse:272"), function()
+hl.bind("ALT + mouse:272", function()
     if pointerDrag ~= "none" then return end
     local notch = notchUnderCursor()
     if notch then
@@ -409,7 +408,7 @@ hl.bind(keyFor("ALT + mouse:272"), function()
         tellShell("start " .. notch)
     end
 end, { non_consuming = true, description = "Move the notch" })
-hl.bind(keyFor("SUPER + mouse:272"), function()
+hl.bind("SUPER + mouse:272", function()
     if pointerDrag == "window" then
         hl.dispatch(hl.dsp.window.drag())
         pointerDrag = "none"
@@ -426,32 +425,32 @@ end, { release = true, ignore_mods = true, non_consuming = true, description = "
 hl.on("input.keyboard.key", function(code)
     if pointerDrag == "window" and (code == 133 or code == 134) then pointerDrag = "none" end
 end)
-hl.bind(keyFor("SUPER + mouse:273"), hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 
 -- Hardware keys work in every submap (`submap_universal`). Volume goes through
 -- the shell's PipeWire connection (a held key repeats ~25/s; wpctl per repeat is
 -- costly); without a shell they run wpctl.
-hl.bind(keyFor("XF86AudioRaiseVolume"), shellOr("audio up", exec("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Volume up" })
-hl.bind(keyFor("XF86AudioLowerVolume"), shellOr("audio down", exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Volume down" })
-hl.bind(keyFor("XF86AudioMute"), shellOr("audio mute", exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")), { locked = true, submap_universal = true, description = "Mute audio" })
-hl.bind(keyFor("XF86AudioMicMute"), shellOr("audio micMute", exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")), { locked = true, submap_universal = true, description = "Mute microphone" })
+hl.bind("XF86AudioRaiseVolume", shellOr("audio up", exec("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Volume up" })
+hl.bind("XF86AudioLowerVolume", shellOr("audio down", exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Volume down" })
+hl.bind("XF86AudioMute", shellOr("audio mute", exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")), { locked = true, submap_universal = true, description = "Mute audio" })
+hl.bind("XF86AudioMicMute", shellOr("audio micMute", exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")), { locked = true, submap_universal = true, description = "Mute microphone" })
 -- Backlight through the shell, which steps with brightnessctl and re-reads at
 -- once for the OSD; without a shell the key runs brightnessctl.
-hl.bind(keyFor("XF86MonBrightnessUp"), shellOr("brightness up", exec("brightnessctl -e4 -n2 set 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Brightness up" })
-hl.bind(keyFor("XF86MonBrightnessDown"), shellOr("brightness down", exec("brightnessctl -e4 -n2 set 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Brightness down" })
+hl.bind("XF86MonBrightnessUp", shellOr("brightness up", exec("brightnessctl -e4 -n2 set 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Brightness up" })
+hl.bind("XF86MonBrightnessDown", shellOr("brightness down", exec("brightnessctl -e4 -n2 set 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Brightness down" })
 -- The keyboard LED's name carries its driver's prefix, so match by its end.
 local kbdLight = "brightnessctl -q -c leds -d '*kbd_backlight' "
-hl.bind(keyFor("XF86KbdBrightnessUp"), exec(kbdLight .. "set 1+"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light up" })
-hl.bind(keyFor("XF86KbdBrightnessDown"), exec(kbdLight .. "set 1-"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light down" })
-hl.bind(keyFor("XF86KbdLightOnOff"), exec("[ \"$(" .. kbdLight .. "get)\" -gt 0 ] && " .. kbdLight .. "set 0 || " .. kbdLight .. "set 100%"), { locked = true, submap_universal = true, description = "Keyboard light on or off" })
-hl.bind(keyFor("XF86AudioPlay"), exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
-hl.bind(keyFor("XF86AudioPause"), exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
-hl.bind(keyFor("XF86AudioNext"), exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })
-hl.bind(keyFor("XF86AudioPrev"), exec("playerctl previous"), { locked = true, submap_universal = true, description = "Previous track" })
+hl.bind("XF86KbdBrightnessUp", exec(kbdLight .. "set 1+"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light up" })
+hl.bind("XF86KbdBrightnessDown", exec(kbdLight .. "set 1-"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light down" })
+hl.bind("XF86KbdLightOnOff", exec("[ \"$(" .. kbdLight .. "get)\" -gt 0 ] && " .. kbdLight .. "set 0 || " .. kbdLight .. "set 100%"), { locked = true, submap_universal = true, description = "Keyboard light on or off" })
+hl.bind("XF86AudioPlay", exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
+hl.bind("XF86AudioPause", exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
+hl.bind("XF86AudioNext", exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })
+hl.bind("XF86AudioPrev", exec("playerctl previous"), { locked = true, submap_universal = true, description = "Previous track" })
 -- Without a shell `quickshell ipc` fails and session-action.sh still locks (and
 -- suspends as the shell would).
-hl.bind(keyFor("switch:on:Lid Switch"), exec(ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
-hl.bind(keyFor("switch:off:Lid Switch"), exec(ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
+hl.bind("switch:on:Lid Switch", exec(ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
+hl.bind("switch:off:Lid Switch", exec(ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
 
 -- Rules ---------------------------------------------------------------------
 -- Blur only behind pixels more opaque than ignore_alpha: panels (at least 40 %
