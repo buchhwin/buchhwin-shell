@@ -5,13 +5,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The notch, the clock and the small things on the desktop. Changes apply
-// live.
 ColumnLayout {
     id: page
-    spacing: Metrics.pageGap
-    // Formats: English in its two date orders and the system's own; a value
-    // set by hand in settings.json stays offered.
+    spacing: Metrics.settingsGroupGap
+    // A value set by hand in settings.json stays offered.
     readonly property var localeOptions: {
         const base = [{ value: "en_GB", label: "English (United Kingdom)" },
                       { value: "en_US", label: "English (United States)" },
@@ -23,29 +20,19 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Notch"
-        // Which of the notch's displays wins is said once: the newer one,
-        // because a key you just pressed must show what it did.
-        hint: "Where panels open and the room the notch keeps."
-            + "\n\nWhile the notch is open, what would show in it appears below it. When two ask at once the newer one wins."
 
         SettingRow {
-            Layout.fillWidth: true
             label: "Panels open"
-            hint: NotchService.panelsFromNotch ? "Out of the notch or the pill, which makes way for them"
-                                               : "Below the notch or the pill"
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 current: SettingsService.value("notch.panelOrigin")
                 options: [{ value: "below", label: "Below" }, { value: "notch", label: "Out of the notch" }]
                 onSelected: value => SettingsService.set("notch.panelOrigin", value)
             }
         }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
+        SettingToggle {
+            path: "notch.reserve"
             label: "Reserve space for windows"
-            hint: "Windows start below the notch instead of behind it"
-            ShellToggle { checked: SettingsService.value("notch.reserve"); onToggled: value => SettingsService.set("notch.reserve", value) }
+            description: "Windows start below the notch"
         }
     }
 
@@ -53,11 +40,8 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Clock"
         SettingRow {
-            Layout.fillWidth: true
             label: "Time format"
-            hint: "Automatic follows Formats below. Applies to the clock, the notch, the dashboard, the lock screen and the weather."
             SegmentedControl {
-                Layout.fillWidth: true
                 current: SettingsService.value("appearance.clockFormat")
                 options: [{ value: "locale", label: "Automatic" },
                           { value: "24", label: "24 hours" },
@@ -66,74 +50,54 @@ ColumnLayout {
             }
         }
         SettingRow {
-            Layout.fillWidth: true
             label: "Formats"
-            hint: "The names of days and months, the order of day and month, and what Automatic means for the time format."
+            description: "Day and month names and their order"
             ShellSelect {
-                Layout.fillWidth: true
                 options: page.localeOptions
                 current: SettingsService.localeName
                 onSelected: value => SettingsService.set("appearance.locale", value)
             }
         }
         SettingToggle {
-            Layout.fillWidth: true
             path: "desktop.clockIndicators"
             label: "Hints next to the clock"
-            // The battery's level is the one Settings > Power warns at.
-            hint: "Only when needed: screen sharing, upcoming event, microphone in use, unread notifications or Do Not Disturb, charging, battery at or below " + PowerService.lowBatteryLevel + "%"
+            description: "Sharing, events, microphone, charging, low battery"
         }
     }
 
-    // The hot corner (round 21, ScreenCorners): resting the pointer in the
-    // bottom right corner opens the control center there.
     SettingsSection {
         Layout.fillWidth: true
         title: "Screen corner"
         SettingToggle {
-            Layout.fillWidth: true
             path: "desktop.hotCorner"
             label: "Control center in the bottom right corner"
-            hint: "Rest the pointer in the corner for a moment and the control center opens there, in one column. A click beside it closes it."
+            description: "Rest the pointer there for a moment"
         }
     }
 
-    // The indicator at the bottom edge (Osd.qml), which also carries the
-    // short messages (a mode, the microphones). Its switch was a row of
-    // Clock, the one section it had nothing to do with.
     SettingsSection {
         Layout.fillWidth: true
         title: "Messages on screen"
         SettingToggle {
-            Layout.fillWidth: true
             path: "desktop.osd"
             label: "Volume and brightness indicator"
-            hint: "Brief overlay at the bottom edge on key presses and changes"
+            description: "At the bottom edge"
         }
     }
 
     SettingsSection {
         Layout.fillWidth: true
         title: "Clipboard"
-        hint: "History with " + ShortcutService.keyHint("SUPER + V", true) + ", the newest 200 entries."
+        hint: ShortcutService.keyHint("SUPER + V", true) + " opens the newest 200 entries."
+        actions: [
+            ShellButton { icon: Icons.copy; text: "Open"; compact: true; onClicked: PanelService.open("clipboard") },
+            // Everything at once, without a question.
+            ShellButton { icon: Icons.remove; text: "Clear"; compact: true; variant: "ghost"; onClicked: ClipboardService.wipe() }
+        ]
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Save history"
-            hint: "Entries that password managers mark as sensitive are not saved"
+            description: "Not what password managers mark sensitive"
             ShellToggle { checked: SettingsService.value("clipboard.history"); onToggled: value => SettingsService.set("clipboard.history", value) }
-        }
-        RowLayout {
-            spacing: Metrics.spaceSm
-            ShellButton { icon: Icons.copy; text: "Open history"; onClicked: PanelService.open("clipboard") }
-            ShellButton {
-                icon: Icons.remove
-                text: "Clear history"
-                variant: "ghost"
-                // Everything the clipboard remembers, at once and for good,
-                // without a question (the user, 16.12.).
-                onClicked: ClipboardService.wipe()
-            }
         }
     }
 }

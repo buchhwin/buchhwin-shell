@@ -296,13 +296,25 @@ Singleton {
     readonly property int timeFieldWidth: 84
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
-    // The circle behind a page's icon in Settings' sidebar.
+    // Settings' one spacing scale: the sidebar's rows, the content column,
+    // the gap between groups, a group's card and its rows.
     readonly property int settingsNavIcon: 28
+    readonly property int settingsNavRow: settingsNavIcon + spaceSm * 2
     readonly property int settingsHistory: 30
-    // A settings section folds (opens and closes by its title) from this many rows.
-    readonly property int settingsFoldFrom: 4
-    // A settings page sets two sections side by side from this width (Audio's output and input).
-    readonly property int settingsTwoColumns: Math.round(600 * Typography.scale)
+    // The content never stretches past a comfortable reading width.
+    readonly property int settingsContentMax: Math.round(760 * Typography.scale)
+    readonly property int settingsGroupGap: spaceXl
+    readonly property int settingsPageGap: spaceXxl
+    readonly property int settingsCardPadX: spaceLg
+    readonly property int settingsCardPadY: spaceXs
+    // Between two rows of a card, the hairline in its middle.
+    readonly property int settingsRowGap: spaceMd
+    readonly property int settingsRowIcon: iconMd
+    // A slider or a text field at a row's end.
+    readonly property int settingsWideControl: Math.round(300 * Typography.scale)
+    // A dropdown at a row's end: wide enough for its longest short label.
+    readonly property int selectMinWidth: Math.round(120 * Typography.scale)
+    readonly property int selectMaxWidth: Math.round(280 * Typography.scale)
     // The launcher's simple style (round 20): a fixed card, seven rows of an
     // icon tile, a name and what it is.
     readonly property int launcherSimpleWidth: 600
@@ -517,7 +529,6 @@ Singleton {
 
     // Sizes that were written as a multiple of an unrelated token where they
     // are used; named here so they can be found and changed in one place.
-    readonly property int settingLabelWidth: 150
     readonly property real clipboardThumbWidth: coverSize * 1.6
     readonly property real trayIconCell: tileHeight * 1.3
     readonly property real forecastNarrowWidth: iconXl * 11

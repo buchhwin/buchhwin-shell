@@ -6,16 +6,9 @@ import qs.services
 import qs.shell.components
 import "../../../services/network/WireguardLogic.js" as Logic
 
-// A WireGuard tunnel by hand (Settings > Network > VPN): the fields of a
-// wg-quick file, checked as they are typed (WireguardLogic.errors), and sent
-// to scripts/wireguard-helper.py as that file. "Generate" makes a key pair;
-// the public half is what the server needs, and it can be copied from here -
-// only while the field holds the private key it was made from. A generated key
-// stays with NetworkService until the tunnel is added or the form canceled, so
-// the form built again after Settings let the page go has it back.
-// The pencil on a tunnel's row opens the same form on that tunnel
-// (NetworkService.wgEditUuid): filled from the helper's show, saved with its
-// update, and Save waits for a change.
+// A wg-quick file's fields, checked as typed and sent to wireguard-helper.py.
+// A generated key stays with NetworkService until the tunnel is added or the
+// form canceled, so a rebuilt page has it back.
 ColumnLayout {
     id: form
     spacing: Metrics.spaceSm
@@ -53,8 +46,7 @@ ColumnLayout {
         if (editing) NetworkService.wgRead()
         else if (NetworkService.wgPrivate.length) privateField.text = NetworkService.wgPrivate
     }
-    // A key generated in this form before the page was let go replaces the
-    // stored one again.
+    // A key generated before the page was let go wins over the stored one.
     function fill(tunnel) {
         nameField.text = tunnel.name
         addressField.text = tunnel.address
@@ -71,28 +63,28 @@ ColumnLayout {
     }
 
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Name"
-        hint: form.problem("name", nameField)
+        description: form.problem("name", nameField)
             || ("Interface " + (form.editing ? form.ifname : Logic.interfaceName(nameField.text)))
         ShellTextField { id: nameField; Layout.fillWidth: true; placeholder: "Office" }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Address"
-        hint: form.problem("address", addressField) || "This side of the tunnel, from the server's admin"
+        description: form.problem("address", addressField) || "This side of the tunnel, from the server's admin"
         ShellTextField { id: addressField; Layout.fillWidth: true; placeholder: "10.0.0.2/32" }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "DNS"
-        hint: form.problem("dns", dnsField) || "Optional"
+        description: form.problem("dns", dnsField) || "Optional"
         ShellTextField { id: dnsField; Layout.fillWidth: true; placeholder: "10.0.0.1" }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Private key"
-        hint: form.problem("privateKey", privateField)
+        description: form.problem("privateKey", privateField)
             || (form.publicKey.length ? "Public key: " + form.publicKey
                 : Logic.isKey(privateField.text) ? "Press Enter for its public key" : "Stays on this computer")
         ShellTextField {
@@ -102,8 +94,7 @@ ColumnLayout {
             placeholder: "Generate one, or paste yours"
             onAccepted: if (Logic.isKey(text)) NetworkService.wgPublicOf(text.trim())
         }
-        // A key in the field may be the one whose public half the server's
-        // admin already has: replacing it asks first.
+        // The server may know the key in the field already.
         ShellButton {
             compact: true
             text: "Generate"
@@ -121,37 +112,36 @@ ColumnLayout {
         }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Server key"
-        hint: form.problem("peerKey", peerField) || "The server's public key"
+        description: form.problem("peerKey", peerField) || "The server's public key"
         ShellTextField { id: peerField; Layout.fillWidth: true }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Preshared key"
-        hint: form.problem("presharedKey", pskField) || "Optional"
+        description: form.problem("presharedKey", pskField) || "Optional"
         ShellTextField { id: pskField; Layout.fillWidth: true; echoMode: TextInput.Password }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Endpoint"
-        hint: form.problem("endpoint", endpointField) || "Where the server answers"
+        description: form.problem("endpoint", endpointField) || "Where the server answers"
         ShellTextField { id: endpointField; Layout.fillWidth: true; placeholder: "vpn.example.org:51820" }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Allowed IPs"
-        hint: form.problem("allowedIps", allowedField) || "0.0.0.0/0, ::/0 sends everything through the tunnel"
+        description: form.problem("allowedIps", allowedField) || "0.0.0.0/0, ::/0 sends everything through the tunnel"
         ShellTextField { id: allowedField; Layout.fillWidth: true; text: "0.0.0.0/0, ::/0" }
     }
     SettingRow {
-        Layout.fillWidth: true
+        wide: true
         label: "Keepalive"
-        hint: form.problem("keepalive", keepaliveField) || "Seconds; 25 keeps a tunnel behind NAT open"
+        description: form.problem("keepalive", keepaliveField) || "Seconds; 25 keeps a tunnel behind NAT open"
         ShellTextField { id: keepaliveField; Layout.fillWidth: true; text: "25" }
     }
-    // What still stands between the form and a tunnel, in words, so a
-    // disabled button is never the only answer.
+    // In words, so a disabled button is never the only answer.
     readonly property var labels: ({ name: "Name", address: "Address", dns: "DNS", privateKey: "Private key",
                                      peerKey: "Server key", presharedKey: "Preshared key", endpoint: "Endpoint",
                                      allowedIps: "Allowed IPs", keepalive: "Keepalive" })

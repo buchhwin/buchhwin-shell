@@ -4,7 +4,8 @@ import QtQuick.Window
 import qs.theme
 
 // One UI select: a filled capsule showing the current value that expands into
-// a filterable list.
+// a filterable list. At a row's end it takes the width of its longest label
+// (a long list, the fonts, its widest); a form stretches it with fillWidth.
 ColumnLayout {
     id: root
     property var options: []             // [{ value, label }]
@@ -22,6 +23,20 @@ ColumnLayout {
     property bool enabledState: true
     signal selected(string value)
     spacing: Metrics.spaceXs
+
+    // The header label's own font; read in the binding so a font loaded later measures again.
+    FontMetrics { id: labelMetrics; font: headerLabel.font }
+    readonly property real closedWidth: {
+        if (options.length > 12) return Metrics.selectMaxWidth
+        labelMetrics.font
+        labelMetrics.height
+        let most = labelMetrics.advanceWidth(placeholder)
+        for (const option of options) most = Math.max(most, labelMetrics.advanceWidth(option.label || ""))
+        return Math.max(Metrics.selectMinWidth, Math.min(Metrics.selectMaxWidth,
+            Math.ceil(most) + Metrics.spaceLg * 2 + Metrics.spaceSm + Metrics.iconSm))
+    }
+    // Open, the list gets room for its rows.
+    Layout.preferredWidth: expanded ? Math.max(closedWidth, Metrics.selectMaxWidth) : closedWidth
     opacity: enabledState ? 1 : Effects.disabledOpacity
 
     // Opening and closing, from the header, the filter and the rows alike.
@@ -173,7 +188,9 @@ ColumnLayout {
             anchors.fill: parent
             anchors.leftMargin: Metrics.spaceLg
             anchors.rightMargin: Metrics.spaceLg
+            spacing: Metrics.spaceSm
             ShellText {
+                id: headerLabel
                 Layout.fillWidth: true
                 text: root.currentOption ? root.currentOption.label : root.current.length ? root.current : root.placeholder
                 color: root.currentOption || root.current.length ? Colors.text : Colors.mutedText

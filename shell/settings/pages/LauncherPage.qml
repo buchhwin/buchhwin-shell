@@ -9,65 +9,36 @@ import "../../../services/launcher/WebSearch.js" as Web
 // Settings > Launcher: what the launcher does besides finding apps.
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
     readonly property string engine: SettingsService.value("launcher.searchEngine")
 
-    // Whether the file index holds anything from home is asked each time the
-    // page shows (a few ms), so the hint under the lists goes once it is fixed.
+    // Asked each time the page shows (a few ms), so a fixed problem's note goes.
     PageActivity {
         onOpened: {
             if (SettingsService.value("launcher.fileSearch")) LauncherService.checkFileIndex()
-            // Whether qalc is there, for the hint under the conversions.
             if (SettingsService.value("launcher.conversions")) LauncherService.checkQalc()
         }
     }
 
-    // What a typed search finds besides apps and commands, each a few rows
-    // after the best app (LauncherService). Off, a source is not asked at all.
+    // Each a few rows after the best app; off, a source is not asked at all.
     SettingsSection {
         Layout.fillWidth: true
         title: "Search results"
-        hint: "Besides apps and commands, a search lists what it finds of these, after the best app"
-
+        estimatedRows: 5
         keywords: "lists files plocate dateien open windows switch workspace recent files folders conversions conversion convert units currency exchange rates european central bank qalc fenster zuletzt ordner umrechnen umrechnung einheiten währung wechselkurse"
         lazyBody: ColumnLayout {
-            // One row of chips, each its own key. Exchange rates only go
-            // with conversions.
             SettingRow {
-                Layout.fillWidth: true
-                label: "Lists"
-                hint: "Files: type / and a name, with plocate; a result opens in the default app. Open windows: Enter switches to one, on whichever workspace it is. Recent files: what your applications opened lately; Ctrl+Enter opens the folder. Conversions: 10 km to mi, 20 C in F, 100 eur to usd, 255 to hex - with qalc; Enter copies the answer, Ctrl+Enter the number alone. Exchange rates: once a day, before a currency conversion, the European Central Bank's, over the network."
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: Metrics.spaceSm
-                    Repeater {
-                        model: [{ key: "launcher.fileSearch", label: "Files" },
-                                { key: "launcher.windows", label: "Open windows" },
-                                { key: "launcher.recentFiles", label: "Recent files" },
-                                { key: "launcher.conversions", label: "Conversions" },
-                                { key: "launcher.exchangeRates", label: "Exchange rates" }]
-                        ChipButton {
-                            // A control row's height; each chip is a switch of its own.
-                            compact: true
-                            toggle: true
-                            focusOnTab: true
-                            required property var modelData
-                            title: modelData.label
-                            enabledState: modelData.key !== "launcher.exchangeRates"
-                                || SettingsService.value("launcher.conversions") === true
-                            active: SettingsService.value(modelData.key) === true
-                            onClicked: {
-                                const on = !active
-                                SettingsService.set(modelData.key, on)
-                                if (on && modelData.key === "launcher.conversions") LauncherService.checkQalc()
-                                if (on && modelData.key === "launcher.fileSearch") LauncherService.checkFileIndex()
-                            }
-                        }
+                label: "Files"
+                description: "Type / and a name"
+                ShellToggle {
+                    checked: SettingsService.value("launcher.fileSearch") === true
+                    onToggled: value => {
+                        SettingsService.set("launcher.fileSearch", value)
+                        if (value) LauncherService.checkFileIndex()
                     }
                 }
             }
-            // Installing qalc and fixing the file index need root, so the
-            // page only says what to run.
+            // Fixing the index and installing qalc need root: the page only says what to run.
             ShellText {
                 Layout.fillWidth: true
                 visible: SettingsService.value("launcher.fileSearch") === true && LauncherService.fileIndexHint.length > 0
@@ -75,6 +46,19 @@ ColumnLayout {
                 role: "small"
                 color: Colors.warning
                 wrapMode: Text.Wrap
+            }
+            SettingToggle { path: "launcher.windows"; label: "Open windows" }
+            SettingToggle { path: "launcher.recentFiles"; label: "Recent files" }
+            SettingRow {
+                label: "Conversions"
+                description: "10 km to mi, 100 eur to usd"
+                ShellToggle {
+                    checked: SettingsService.value("launcher.conversions") === true
+                    onToggled: value => {
+                        SettingsService.set("launcher.conversions", value)
+                        if (value) LauncherService.checkQalc()
+                    }
+                }
             }
             ShellText {
                 Layout.fillWidth: true
@@ -84,33 +68,29 @@ ColumnLayout {
                 color: Colors.warning
                 wrapMode: Text.Wrap
             }
+            SettingToggle {
+                path: "launcher.exchangeRates"
+                label: "Exchange rates"
+                description: "The European Central Bank's, once a day"
+                enabledState: SettingsService.value("launcher.conversions") === true
+            }
         }
     }
 
     SettingsSection {
         Layout.fillWidth: true
         title: "Web search"
-        hint: "Type ? followed by what you are looking for. An address you type is offered as “Open” without a prefix."
-
+        estimatedRows: 1
         keywords: "search with engine duckduckgo google startpage wikipedia address url example suchmaschine adresse suche"
         lazyBody: ColumnLayout {
             SettingRow {
-                Layout.fillWidth: true
                 label: "Search with"
+                description: "Type ? and the words"
                 ShellSelect {
-                    Layout.fillWidth: true
                     options: Web.engines.map(entry => ({ value: entry.value, label: entry.label }))
                     current: root.engine
                     onSelected: value => SettingsService.set("launcher.searchEngine", value)
                 }
-            }
-
-            ShellText {
-                Layout.fillWidth: true
-                text: "Example: ?example opens " + Web.searchUrl("example", root.engine)
-                role: "small"
-                muted: true
-                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
         }
     }

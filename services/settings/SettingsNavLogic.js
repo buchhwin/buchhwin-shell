@@ -4,13 +4,10 @@
 // page list, categories, search filtering and keyboard navigation.
 
 // Page ids are used by IPC `settings open PAGE`, the launcher `@` entries and
-// the page file names (id "lockScreen" → pages/LockScreenPage.qml). The
-// subtitle belongs here with the rest of a page's metadata: it used to be a
-// hard-wired ternary chain in SettingsPanel, where 12 of 23 pages had none and
-// a new page silently got none.
+// the page file names (id "lockScreen" → pages/LockScreenPage.qml).
 const PAGES = [
-    { id: "theme", subtitle: "Dark or light, the accent, the fonts and the animations", title: "Theme", icon: "󰉼", keywords: "blur windows behind transparent durchsichtig small headings überschriften ink tinte theme look light dark mode accent color colour from wallpaper font fonts interface monospace text size animations animation style balanced snappy bouncy smooth preset presets windows workspaces pop in slide grow fade motion thema aussehen hell dunkel dunkelmodus hellmodus akzent farbe schrift schriftart textgröße schriftgröße größe animationen stil federnd fenster arbeitsflächen bewegung panel panels shell background opacity transparency blur corners border borders width gaps screen edge round dim behind effects cursor mouse theme size darstellung transparenz unschärfe ecken rahmen rahmenbreite abstand bildschirmrand abdunkeln effekte mauszeiger color colour filter filters grayscale greyscale colorblind color-blind protanopia deuteranopia tritanopia inverted red-green blue-yellow farbfilter graustufen farbenblind rot-grün invertiert" },
-    { id: "wallpaper", subtitle: "Choose a wallpaper or set up a slideshow", title: "Wallpaper", icon: "󰸉", keywords: "wallpaper slideshow folder background hintergrundbild diashow ordner current images interval favorites favourites aktuell bilder intervall favoriten" },
+    { id: "theme", subtitle: "Dark or light, the accent, the fonts and the animations", title: "Theme", icon: "󰉼", keywords: "colors preview blur windows behind transparent durchsichtig small headings überschriften ink tinte theme look light dark mode accent color colour from wallpaper font fonts interface monospace text size animations animation style balanced snappy bouncy smooth preset presets windows workspaces pop in slide grow fade motion thema aussehen hell dunkel dunkelmodus hellmodus akzent farbe schrift schriftart textgröße schriftgröße größe animationen stil federnd fenster arbeitsflächen bewegung panel panels shell background opacity transparency blur corners border borders width gaps screen edge round dim behind effects cursor mouse theme size darstellung transparenz unschärfe ecken rahmen rahmenbreite abstand bildschirmrand abdunkeln effekte mauszeiger color colour filter filters grayscale greyscale colorblind color-blind protanopia deuteranopia tritanopia inverted red-green blue-yellow farbfilter graustufen farbenblind rot-grün invertiert" },
+    { id: "wallpaper", subtitle: "Choose a wallpaper or set up a slideshow", title: "Wallpaper", icon: "󰸉", keywords: "display wallpaper slideshow folder background hintergrundbild diashow ordner current images interval favorites favourites aktuell bilder intervall favoriten" },
     { id: "lockScreen", subtitle: "The lock screen, fingerprint and security key unlock", title: "Lock screen", icon: "󰍁", keywords: "like shell security key yubikey fido fido2 u2f pam_u2f pin token hardware key sicherheitsschlüssel schlüssel lock screen password blur fingerprint fprintd reader enroll sperrbildschirm sperren passwort fingerabdruck polkit admin administrator dialogs prompts sudo pam passwortdialog" }, // Icons.lock
     { id: "desktop", icon: "󱂵", subtitle: "The notch, the clock, the screen corner, messages on screen and the clipboard", title: "Desktop", keywords: "bar notch panel top leiste oben kerbe panels open out of below reserve space windows exclusive platz reservieren screen corner hot corner bottom right rest control center one column ecke bildschirmecke unten rechts kontrollzentrum clock hints indicators osd volume brightness clipboard history uhr hinweise anzeige zwischenablage time format 12 hours 24 notify connected save microphone zeitformat uhrzeit benachrichtigen verbunden speichern messages meldungen formats locale formate sprache event events upcoming termin termine" },
     { id: "dock", subtitle: "Pinned and running apps at the edge of the screen", title: "Dock", icon: "\u{f1888}", keywords: "dock pinned pins running apps favorites favourites autohide auto-hide intellihide hide edge angeheftet laufende programme ausblenden rand behavior visibility verhalten sichtbarkeit" }, // Icons.dock
@@ -31,42 +28,23 @@ const PAGES = [
     { id: "about", subtitle: "This session, the system and the versions it runs on", title: "About", icon: "󰋼", keywords: "system fedora arch version info buchhwin-shell hyprland quickshell kernel health doctor session-check check fix problems warnings sudo command gesundheit prüfung probleme befehl" } // Icons.info
 ]
 
-// The sidebar's categories in display order (round 27, the user: twenty
-// pages under six headings were too many rows to find one's way in). A
-// category shows all of its pages stacked on the right, each under its own
-// title, and every page id belongs to exactly one category. The page ids
-// stay what IPC `settings open PAGE`, the deep links and the launcher name;
-// a category's own id opens it as well (`resolve`). The glyphs are written
-// out as on the pages, since a library cannot import the theme.
+// The sidebar's categories in display order. A category shows its pages
+// stacked on the right; every page id belongs to exactly one category. Page
+// ids stay what IPC `settings open PAGE`, the deep links and the launcher
+// name; a category's own id opens it as well (`resolve`). The glyphs are
+// written out, since a library cannot import the theme.
 const CATEGORIES = [
-    { id: "appearance", title: "Appearance", icon: "\u{f027c}", pages: ["theme", "wallpaper"] }, // the Theme page's
-    { id: "desktop", title: "Desktop", icon: "\u{f10b5}", pages: ["desktop", "dock", "launcher"] }, // its Desktop page's
-    { id: "notifications", title: "Notifications", icon: "\u{f009a}", pages: ["notifications", "calendar"] }, // its page's
-    { id: "connections", title: "Connections", icon: "\u{f0928}", pages: ["network", "bluetooth"] }, // Network's
-    { id: "devices", title: "Devices", icon: "\u{f07c0}", pages: ["displays", "audio", "input"] }, // Icons.computer
-    { id: "power", title: "Power & lock", icon: "\u{f240}", pages: ["power", "lockScreen"] }, // Icons.battery
+    { id: "appearance", title: "Appearance", icon: "\u{f027c}", pages: ["theme", "wallpaper"] },
+    { id: "desktop", title: "Desktop", icon: "\u{f10b5}", pages: ["desktop", "dock", "launcher"] },
+    { id: "notifications", title: "Notifications", icon: "\u{f009a}", pages: ["notifications", "calendar"] },
+    { id: "connections", title: "Connections", icon: "\u{f0928}", pages: ["network", "bluetooth"] },
+    { id: "displays", title: "Displays", icon: "\u{f0379}", pages: ["displays"] }, // Icons.monitor
+    { id: "devices", title: "Devices", icon: "\u{f030c}", pages: ["audio", "input"] },
+    { id: "power", title: "Power", icon: "\u{f240}", pages: ["power"] }, // Icons.battery
+    { id: "lockScreen", title: "Lock screen", icon: "\u{f0341}", pages: ["lockScreen"] }, // Icons.lock
     { id: "apps", title: "Apps & keys", icon: "\u{f003b}", pages: ["installed", "shortcuts"] }, // Icons.apps
     { id: "system", title: "System", icon: "\u{f0493}", pages: ["updates", "about"] } // Icons.settingsApp
 ]
-
-// The sections a page opens with (round 20): what most visits are for. Any
-// other section with much in it is a title to open; a page not named here
-// opens on its first.
-const OPEN_SECTIONS = {
-    theme: ["Theme", "Panels"], audio: ["Output", "Input"],
-    bluetooth: ["Bluetooth", "My devices", "Nearby devices"], network: ["Wi-Fi", "VPN"],
-    displays: ["Arrangement", "Display"], dock: ["Behavior"],
-    input: ["Keyboard", "Mouse and pointer", "Touchpad"], notifications: ["Do Not Disturb", "Popups"],
-    power: ["Battery", "Power profile", "Sleep"],
-    wallpaper: ["Current wallpaper", "Images"], updates: ["Software updates"], launcher: ["Search results"],
-    lockScreen: ["Lock screen"], desktop: ["Notch", "Clock"],
-    shortcuts: ["All shortcuts"],
-    about: ["buchhwin-shell", "Health"]
-}
-
-function openSections(id) {
-    return OPEN_SECTIONS[id] || []
-}
 
 function pageById(id, pages) {
     return (pages || PAGES).find(page => page.id === id) || null
@@ -74,11 +52,9 @@ function pageById(id, pages) {
 
 // A page matches when every word of the query appears in its title,
 // subtitle, keywords or its category's title (case-insensitive). An empty
-// query matches everything. The subtitle counts as well: Displays' says
-// "refresh rate", and it did not find its page. The
-// search never sees a page itself, so the keywords carry the words of its
-// sections and rows (tests/python/settings_nav_test.py fails on one they
-// miss).
+// query matches everything. The search never sees a page itself, so the
+// keywords carry the words of its sections and rows
+// (tests/python/settings_nav_test.py fails on one they miss).
 function matches(page, categoryTitle, query) {
     const words = String(query || "").toLowerCase().split(/\s+/).filter(word => word.length > 0)
     if (!words.length) return true
@@ -100,10 +76,9 @@ function categoryOf(id, categories, pages) {
 
 // What a name asked for opens (`settings open NAME`, a deep link): a page
 // id first - its category, scrolled to the page - and else a category's own
-// id, at its top. Where the two share a name (desktop, notifications, power)
-// the page is in the category of that name, so either reading opens the
-// same category. Null
-// for a name Settings does not have.
+// id, at its top. Where the two share a name the page is in the category of
+// that name, so either reading opens the same category. Null for a name
+// Settings does not have.
 function resolve(asked, categories, pages) {
     if (typeof asked !== "string" || !asked.length) return null
     const page = pageById(asked, pages)
@@ -131,11 +106,9 @@ function rows(query, categories, pages) {
         .map(category => ({ id: category.id, title: category.title, icon: category.icon }))
 }
 
-// The rows by their ids, for a sidebar delegate that has only its id. The
-// sidebar's Repeater runs over the id strings rather than over the rows:
-// `rows()` builds new objects for every query, and a Repeater over them
-// built every row again on each keystroke. Strings compare by value, so
-// narrowing the search only takes rows away (testing.md pitfall 76).
+// The rows by their ids, for a sidebar delegate that has only its id: the
+// sidebar's Repeater runs over the id strings, which compare by value, so a
+// keystroke only takes rows away instead of building them all again.
 function rowsById(rowList) {
     const byId = {}
     for (const row of rowList || []) byId[row.id] = row

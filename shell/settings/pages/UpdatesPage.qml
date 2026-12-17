@@ -5,12 +5,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Settings > Updates: how many updates there are, "Check now" and "Update",
-// which runs the whole upgrade in a terminal window; the shell's own update;
-// and the notice about new updates.
+// Upgrades run in a terminal window, which asks for the password.
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     // Keeps the "last checked" text ticking while the page is open.
     PageActivity {
@@ -21,15 +19,15 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Software updates"
-        hint: "System packages and Flatpaks. Update runs the upgrade in a terminal window, which asks for the administrator password."
+        description: "Packages and Flatpaks"
 
         ListRow {
             focusOnTab: false
             interactive: false
             Layout.fillWidth: true
-            // The check mark only for a check that found nothing: "Not
-            // checked yet" beside it read as "up to date". Before any
-            // answer the glyph is the one of the button beside it.
+            Layout.leftMargin: -Metrics.settingsCardPadX
+            Layout.rightMargin: -Metrics.settingsCardPadX
+            // The check mark only for a check that found nothing.
             icon: UpdatesService.checking ? Icons.refresh : UpdatesService.total > 0 ? "󰚰"
                 : UpdatesService.result.packagesKnown || UpdatesService.result.flatpaksKnown ? Icons.check : Icons.refresh
             active: UpdatesService.total > 0
@@ -68,11 +66,9 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Notify about new updates"
-            hint: "Looks once a day and installs nothing; a notice once per new set of updates"
-                + (UpdatesService.realSession ? "" : ". Only in the buchhwin-shell session")
+            description: "Once a day; installs nothing"
+                + (UpdatesService.realSession ? "" : " · only in the buchhwin-shell session")
             ShellToggle {
                 checked: UpdatesService.notifyEnabled
                 onToggled: value => SettingsService.set("updates.notify", value)
@@ -83,14 +79,14 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "The shell"
-        // A development checkout says so in its row ("follows no remote");
-        // what moves it forward instead of the button is said here.
-        hint: "buchhwin-shell itself, from its checkout's git remote. Updating fast-forwards the checkout, re-runs the installer and restarts the shell."
-            + (UpdatesService.shell.repo === "local" ? " Here scripts/deploy.sh moves the session forward instead." : "")
+        // A development checkout moves on with deploy.sh instead of the button.
+        hint: UpdatesService.shell.repo === "local" ? "Here scripts/deploy.sh moves the session forward." : ""
 
         ListRow {
             level: 1
             Layout.fillWidth: true
+            Layout.leftMargin: -Metrics.settingsCardPadX
+            Layout.rightMargin: -Metrics.settingsCardPadX
             icon: "󰊢"
             active: UpdatesService.shellUpdatable
             title: UpdatesService.shellChecking ? "Checking …" : UpdatesService.shellSummary
@@ -101,8 +97,7 @@ ColumnLayout {
                 text: UpdatesService.shellUpdating ? "Updating …" : "Update the shell"
                 compact: true
                 variant: UpdatesService.shellUpdatable ? "accent" : "surface"
-                // Not while the upgrade above runs in its terminal: the
-                // update restarts the shell.
+                // Not while the upgrade runs: the update restarts the shell.
                 enabledState: UpdatesService.actionsAllowed && UpdatesService.shellUpdatable && !UpdatesService.shellUpdating
                     && !UpdatesService.terminalBusy
                 toolTip: !UpdatesService.actionsAllowed ? "Only available in the buchhwin-shell session"
@@ -114,8 +109,9 @@ ColumnLayout {
         ShellText {
             Layout.fillWidth: true
             visible: UpdatesService.shell.repo === "ok" && (UpdatesService.shell.dirty || UpdatesService.shell.ahead > 0)
-            text: "Updating is refused while the checkout has local changes or commits the remote does not have. Commit or stash them, or push them, and check again."
-            role: "caption"
+            text: "Refused while the checkout has local changes or commits the remote does not have."
+            role: "small"
+            muted: true
             wrapMode: Text.Wrap
         }
     }

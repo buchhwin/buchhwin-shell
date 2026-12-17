@@ -5,98 +5,94 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-GridLayout {
+// The panels, the window effects and the cursor, under Theme's sections.
+ColumnLayout {
     id: root
-    // One column, as every page (round 20): sections of different heights,
-    // folding open and shut, side by side in a grid left gaps and jumps.
-    // Side by side only what pairs (Audio's output and input).
-    columns: 1
-    columnSpacing: Metrics.pageGap
-    rowSpacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     // Background colour and transparency of every shell surface; the window
     // groups come from PanelStyleService and sliders preview live.
     SettingsSection {
         id: panelSection
         Layout.fillWidth: true
-        Layout.columnSpan: root.columns
         title: "Panels"
-        hint: "Background color and transparency of panels, popups, pills and widgets"
 
         readonly property var choice: Colors.panelColorChoices.find(item => item.value === PanelStyleService.color)
         property string customError: ""
 
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            label: "Background color"
-            hint: "A light color switches to the light theme and a dark one to the dark theme, so the desktop and apps go along."
-            ShellText {
-                text: PanelStyleService.color === "auto" ? "Theme colors"
-                    : panelSection.choice ? panelSection.choice.label : "Custom " + PanelStyleService.color
-                role: "small"; muted: true
-            }
-        }
-        Flow {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            Repeater {
-                model: [{ value: "auto", label: "Theme colors" }].concat(Colors.panelColorChoices)
-                ColorSwatch {
-                    required property var modelData
-                    readonly property bool isAuto: modelData.value === "auto"
-                    fill: isAuto ? Colors.surface1 : modelData.value
-                    label: modelData.label
-                    outlined: true
-                    selected: PanelStyleService.color === modelData.value
-                    mark: isAuto ? "󰔎" : ""
-                    markColor: isAuto ? Colors.text : PanelStyleService.isLight(modelData.value) ? Colors.onLightSwatch : Colors.onDarkSwatch
-                    onActivated: PanelStyleService.setColor(modelData.value, Colors.dark)
-                }
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            ShellTextField {
-                id: customColor
-                Layout.fillWidth: true
-                icon: "󰏘"
-                placeholder: "Custom color, e.g. #1e2433"
-                onAccepted: panelSection.applyCustom()
-                onTextChanged: panelSection.customError = ""
-            }
-            Rectangle {
-                readonly property string hex: PanelStyleService.normalizeHex(customColor.text)
-                visible: hex.length > 0
-                implicitWidth: Metrics.controlHeight
-                implicitHeight: Metrics.controlHeight
-                radius: Metrics.radiusInner
-                color: visible ? hex : "transparent"
-                border.width: Metrics.borderWidth
-                border.color: Colors.borderStrong
-            }
-            ShellButton {
-                text: "Apply"
-                enabledState: customColor.text.trim().length > 0
-                onClicked: panelSection.applyCustom()
-            }
-        }
         function applyCustom() {
             if (PanelStyleService.setColor(customColor.text, Colors.dark)) customColor.text = ""
             else customError = "Enter a hex color like #1e2433 or #234."
         }
-        ShellText {
+        // The colour's row, its swatches and its field are one row of the card.
+        ColumnLayout {
             Layout.fillWidth: true
-            visible: panelSection.customError.length > 0
-            text: panelSection.customError
-            role: "small"; color: Colors.danger; wrapMode: Text.Wrap
+            spacing: Metrics.spaceSm
+            SettingRow {
+                label: "Background color"
+                description: "A light one switches to the light theme"
+                ShellText {
+                    text: PanelStyleService.color === "auto" ? "Theme colors"
+                        : panelSection.choice ? panelSection.choice.label : "Custom " + PanelStyleService.color
+                    role: "small"; muted: true
+                }
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Metrics.spaceSm
+                Repeater {
+                    model: [{ value: "auto", label: "Theme colors" }].concat(Colors.panelColorChoices)
+                    ColorSwatch {
+                        required property var modelData
+                        readonly property bool isAuto: modelData.value === "auto"
+                        fill: isAuto ? Colors.surface1 : modelData.value
+                        label: modelData.label
+                        outlined: true
+                        selected: PanelStyleService.color === modelData.value
+                        mark: isAuto ? "󰔎" : ""
+                        markColor: isAuto ? Colors.text : PanelStyleService.isLight(modelData.value) ? Colors.onLightSwatch : Colors.onDarkSwatch
+                        onActivated: PanelStyleService.setColor(modelData.value, Colors.dark)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Metrics.spaceXs
+                spacing: Metrics.spaceSm
+                ShellTextField {
+                    id: customColor
+                    Layout.fillWidth: true
+                    icon: "󰏘"
+                    placeholder: "Custom color, e.g. #1e2433"
+                    onAccepted: panelSection.applyCustom()
+                    onTextChanged: panelSection.customError = ""
+                }
+                Rectangle {
+                    readonly property string hex: PanelStyleService.normalizeHex(customColor.text)
+                    visible: hex.length > 0
+                    implicitWidth: Metrics.controlHeight
+                    implicitHeight: Metrics.controlHeight
+                    radius: Metrics.radiusInner
+                    color: visible ? hex : "transparent"
+                    border.width: Metrics.borderWidth
+                    border.color: Colors.borderStrong
+                }
+                ShellButton {
+                    text: "Apply"
+                    enabledState: customColor.text.trim().length > 0
+                    onClicked: panelSection.applyCustom()
+                }
+            }
+            ShellText {
+                Layout.fillWidth: true
+                visible: panelSection.customError.length > 0
+                text: panelSection.customError
+                role: "small"; color: Colors.danger; wrapMode: Text.Wrap
+            }
         }
-        // Choosing a colour switches the theme; a later theme change can
-        // disagree again. That is no warning any more: the panels' text
-        // follows the panel colour (Colors.surfaceDark), and only the desktop
-        // and the applications go by the theme - which the button offers to
-        // bring along.
+        // A panel colour against the theme: the panels stay readable
+        // (Colors.surfaceDark), and the button brings the desktop and the
+        // apps along.
         RowLayout {
             Layout.fillWidth: true
             visible: PanelStyleService.customColor && !PanelStyleService.matchesTheme(Colors.dark)
@@ -104,7 +100,7 @@ GridLayout {
             ShellIcon { glyph: Icons.info; size: Metrics.iconSm; color: Colors.mutedText }
             ShellText {
                 Layout.fillWidth: true
-                text: "Panels keep readable text in any color; the theme sets the desktop and apps."
+                text: "The desktop and apps follow the theme"
                 role: "small"; muted: true; wrapMode: Text.Wrap
             }
             ShellButton {
@@ -117,14 +113,12 @@ GridLayout {
         // One transparency for every panel (shown as transparency, stored
         // as opacity); the dock may have its own on the Dock page.
         SettingRow {
-            Layout.fillWidth: true
             label: "Transparency"
+            wide: true
             // A light panel has a floor (PanelStyleLogic.LIGHT_MIN_OPACITY),
-            // so a slider set further does less than it says; the hint says why.
-            hint: Colors.surfaceDark ? "For every panel"
-                : "For every panel. A light panel stays at most "
-                  + Math.round((1 - PanelStyleService.lightMinOpacity) * 100)
-                  + "% transparent, so its text keeps its contrast."
+            // so a slider set further does less than it says.
+            description: Colors.surfaceDark ? ""
+                : "At most " + Math.round((1 - PanelStyleService.lightMinOpacity) * 100) + "% on a light panel"
             ShellSlider {
                 slim: true
                 Layout.fillWidth: true
@@ -144,9 +138,8 @@ GridLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        Layout.alignment: Qt.AlignTop
         title: "Windows & effects"
-        hint: "Blur, corners, borders and gaps. The animations are on Theme."
+        estimatedRows: 8
 
         keywords: "dim behind panels darken blur translucent transparent shows the windows behind graphics window corners shell corners rounding round the screen corners bezel window borders border width gap gaps between windows screen edge abdunkeln unschärfe transparenz ecken rahmen rahmenbreite abstand bildschirmrand effekte"
         lazyBody: ColumnLayout {
@@ -154,10 +147,10 @@ GridLayout {
                 Layout.fillWidth: true
                 path: "appearance.panelScrim"
                 label: "Dim behind panels"
-                hint: "The rest of the screen darkens a little while a panel is open"
             }
             SettingRow {
                 label: "Blur"
+                wide: true
                 ShellSlider {
                     slim: true
                     Layout.fillWidth: true
@@ -171,7 +164,7 @@ GridLayout {
             // nowhere on Border width and unevenly on the gaps.
             SettingRow {
                 label: "Window corners"
-                hint: "App windows"
+                wide: true
                 IntegerSlider {
                     Layout.fillWidth: true
                     from: 0; to: 32
@@ -182,7 +175,8 @@ GridLayout {
             }
             SettingRow {
                 label: "Shell corners"
-                hint: "Panels, popups, cards and buttons"
+                description: "Panels, popups and cards"
+                wide: true
                 IntegerSlider {
                     Layout.fillWidth: true
                     from: 0; to: 32
@@ -192,10 +186,7 @@ GridLayout {
                 ShellText { text: SettingsService.value("appearance.shellRadius") + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
             }
             SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
                 label: "Round the screen corners"
-                hint: "The display itself takes the window rounding, like a laptop bezel."
                 ShellToggle {
                     checked: AppearanceService.screenCorners
                     onToggled: value => SettingsService.set("appearance.screenCorners", value)
@@ -205,6 +196,7 @@ GridLayout {
             // border, and the width a border had is kept while it is off.
             SettingRow {
                 label: "Window borders"
+                wide: true
                 IntegerSlider {
                     id: borderSlider
                     Layout.fillWidth: true
@@ -221,6 +213,7 @@ GridLayout {
             }
             SettingRow {
                 label: "Gap between windows"
+                wide: true
                 IntegerSlider {
                     Layout.fillWidth: true
                     from: 0; to: 30
@@ -231,6 +224,7 @@ GridLayout {
             }
             SettingRow {
                 label: "Gap to screen edge"
+                wide: true
                 IntegerSlider {
                     Layout.fillWidth: true
                     from: 0; to: 60
@@ -244,14 +238,12 @@ GridLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        Layout.alignment: Qt.AlignTop
         title: "Cursor"
-        hint: "Applies to Hyprland and apps started afterwards in this session"
+        hint: "For apps started afterwards."
 
         SettingRow {
             label: "Theme"
             ShellSelect {
-                Layout.fillWidth: true
                 options: AppearanceService.cursorThemes.map(theme => ({ value: theme.name, label: theme.label }))
                 current: SettingsService.cursorTheme
                 onSelected: value => SettingsService.set("appearance.cursorTheme", value)
@@ -260,7 +252,6 @@ GridLayout {
         SettingRow {
             label: "Size"
             SegmentedControl {
-                Layout.fillWidth: true
                 current: String(SettingsService.cursorSize)
                 options: [{ value: "24", label: "24" }, { value: "32", label: "32" }, { value: "48", label: "48" }]
                 onSelected: value => SettingsService.set("appearance.cursorSize", parseInt(value))

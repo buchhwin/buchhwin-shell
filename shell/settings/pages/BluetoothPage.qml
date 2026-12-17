@@ -5,11 +5,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Settings > Bluetooth: adapter, visibility, known and nearby devices. The
-// pairing dialog opened while this page is shown returns here.
+// The pairing dialog opened from here returns here.
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     readonly property var adapter: BluetoothService.adapter
     readonly property var known: BluetoothService.connected.concat(BluetoothService.paired)
@@ -26,8 +25,6 @@ ColumnLayout {
             : (root.adapter && root.adapter.name || "Bluetooth adapter") + " · " + BluetoothService.summary
 
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Use Bluetooth"
             ShellToggle {
                 checked: BluetoothService.enabled
@@ -36,11 +33,8 @@ ColumnLayout {
             }
         }
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             visible: BluetoothService.enabled
             label: "Visible to other devices"
-            hint: "Lets phones and computers find this device while it is on"
             ShellToggle {
                 checked: root.adapter !== null && root.adapter.discoverable
                 onToggled: value => BluetoothService.setDiscoverable(value)
@@ -49,8 +43,9 @@ ColumnLayout {
         ShellText {
             Layout.fillWidth: true
             visible: BluetoothService.agentStarting
-            text: "Pairing service is starting … Devices that need a confirmation code can be paired in a moment."
-            role: "caption"
+            text: "Pairing service is starting …"
+            role: "small"
+            muted: true
             wrapMode: Text.Wrap
         }
     }
@@ -59,22 +54,19 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: BluetoothService.enabled
         title: "My devices"
-        hint: "Paired devices. Connect, disconnect or remove them."
 
         EmptyState { Layout.fillWidth: true; visible: root.known.length === 0; row: true; icon: "󰂯"; title: "No paired devices" }
         Repeater {
-            // Kept rows (ScriptModel; BlueZ's device objects keep their
-            // identity): `known` and `nearby` are new lists whenever
-            // discovery finds a device or one connects, and every row was
-            // built again - the keyboard focus and an armed Remove went.
+            // Kept rows: a new list keeps the focus and an armed Remove.
             model: ScriptModel { values: root.known }
-            // Not a tab stop of its own: its button does what a click on the
-            // row does, and a stop for both made two or three per device.
+            // Not a tab stop: its button does the same.
             ListRow {
                 focusOnTab: false
                 level: 1
                 required property var modelData
                 Layout.fillWidth: true
+                Layout.leftMargin: -Metrics.settingsCardPadX
+                Layout.rightMargin: -Metrics.settingsCardPadX
                 icon: BluetoothService.deviceIcon(modelData)
                 title: modelData.name || modelData.address
                 subtitle: BluetoothService.deviceStatus(modelData) + " · " + modelData.address
@@ -86,8 +78,7 @@ ColumnLayout {
                         icon: Icons.remove
                         compact: true
                         variant: "ghost"
-                        // The pairing is gone; the device has to be paired
-                        // again from both ends.
+                        // Pairing again needs both ends.
                         confirm: true
                         confirmText: "Remove?"
                         toolTip: "Remove device"
@@ -108,10 +99,18 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: BluetoothService.enabled
         title: "Nearby devices"
-        // The search is state and stays in sight while it runs. An empty
-        // list says so itself, so the line is there only above devices.
+        // An empty list says so itself.
         description: BluetoothService.discovering && BluetoothService.nearby.length > 0 ? "Searching …" : ""
-        hint: "Put the device you want to pair into pairing mode, then search for it."
+        hint: "Put the device into pairing mode."
+        actions: ShellButton {
+            // Stopping is no refresh: it wears the glyph that closes.
+            icon: BluetoothService.discovering ? Icons.close : Icons.refresh
+            text: BluetoothService.discovering ? "Stop" : "Search"
+            toolTip: BluetoothService.discovering ? "Stop searching" : "Search again"
+            compact: true
+            variant: "ghost"
+            onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
+        }
 
         EmptyState {
             Layout.fillWidth: true
@@ -122,13 +121,14 @@ ColumnLayout {
         }
         Repeater {
             model: ScriptModel { values: BluetoothService.nearby }
-            // Not a tab stop of its own: its button does what a click on the
-            // row does, and a stop for both made two or three per device.
+            // Not a tab stop: its button does the same.
             ListRow {
                 focusOnTab: false
                 level: 1
                 required property var modelData
                 Layout.fillWidth: true
+                Layout.leftMargin: -Metrics.settingsCardPadX
+                Layout.rightMargin: -Metrics.settingsCardPadX
                 icon: BluetoothService.deviceIcon(modelData)
                 title: modelData.name || modelData.address
                 subtitle: BluetoothService.deviceStatus(modelData) + " · " + modelData.address
@@ -140,15 +140,6 @@ ColumnLayout {
                     enabledState: !modelData.pairing
                     onClicked: BluetoothService.toggleConnection(modelData)
                 }
-            }
-        }
-        RowLayout {
-            ShellButton {
-                // Stopping is no refresh: it wears the glyph that closes.
-                icon: BluetoothService.discovering ? Icons.close : Icons.refresh
-                text: BluetoothService.discovering ? "Stop searching" : "Search again"
-                compact: true
-                onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
             }
         }
     }

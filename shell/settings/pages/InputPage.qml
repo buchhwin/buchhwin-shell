@@ -5,7 +5,7 @@ import qs.services
 import qs.shell.components
 
 ColumnLayout {
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     SettingsSection {
         Layout.fillWidth: true
@@ -14,7 +14,6 @@ ColumnLayout {
         SettingRow {
             label: "Layout"
             ShellSelect {
-                Layout.fillWidth: true
                 // "" is the system's layout (localectl's), named by its code.
                 options: [{ value: "", label: "System (" + InputService.systemLayoutName + ")" }].concat(InputService.layouts)
                 current: SettingsService.value("input.kbLayout")
@@ -27,18 +26,15 @@ ColumnLayout {
         SettingRow {
             label: "Variant"
             ShellSelect {
-                Layout.fillWidth: true
                 options: InputService.variantsFor(SettingsService.value("input.kbLayout"))
                 current: SettingsService.value("input.kbVariant")
                 onSelected: value => SettingsService.set("input.kbVariant", value)
             }
         }
-        Divider {}
         SettingRow {
             label: "Repeat rate"
-            hint: "Characters per second"
-            SegmentedControl {
-                Layout.fillWidth: true
+            description: "Characters per second"
+            ShellSelect {
                 current: String(SettingsService.value("input.repeatRate"))
                 options: [{ value: "20", label: "20" }, { value: "25", label: "25" }, { value: "35", label: "35" }, { value: "50", label: "50" }]
                 onSelected: value => SettingsService.set("input.repeatRate", parseInt(value))
@@ -46,17 +42,15 @@ ColumnLayout {
         }
         SettingRow {
             label: "Delay"
-            hint: "Before repeating starts"
+            description: "Before repeating starts"
             SegmentedControl {
-                Layout.fillWidth: true
                 current: String(SettingsService.value("input.repeatDelay"))
                 options: [{ value: "250", label: "Short" }, { value: "400", label: "Medium" }, { value: "600", label: "Long" }]
                 onSelected: value => SettingsService.set("input.repeatDelay", parseInt(value))
             }
         }
         ShellTextField {
-            // A test line, not a value: what is typed here keeps no page
-            // loaded (SettingsPanel.pendingEdits).
+            // A test line, not a value (SettingsPanel.pendingEdits).
             property bool scratch: true
             Layout.fillWidth: true
             icon: "󰌌"
@@ -70,11 +64,9 @@ ColumnLayout {
 
         SettingRow {
             label: "Speed"
-            // Written on release like the Appearance sliders - every tick of a
-            // drag used to be a settings write and a Hyprland option apply.
-            // The number beside the slider follows the handle meanwhile.
-            // Slow through 0 to fast: the fill runs from the middle, which
-            // is libinput's own speed, to the knob on either side.
+            wide: true
+            // Written on release: a write per tick would apply a Hyprland option each time.
+            // The fill runs from the middle, libinput's own speed.
             ShellSlider {
                 slim: true
                 id: speedSlider
@@ -83,10 +75,7 @@ ColumnLayout {
                 value: (SettingsService.value("input.sensitivity") + 1) / 2
                 onReleased: value => SettingsService.set("input.sensitivity", Math.round((value * 2 - 1) * 20) / 20)
             }
-            // The middle is libinput's own speed: "0%" there read as no speed
-            // at all. It says Default, and the rest is signed, faster or
-            // slower than that. As wide as its widest reading, so the slider
-            // does not shift while the knob passes the middle.
+            // As wide as its widest reading, so the slider does not shift.
             ShellText {
                 readonly property int percent: Math.round((speedSlider.pressed ? speedSlider.liveValue * 2 - 1
                                                                                : SettingsService.value("input.sensitivity")) * 100)
@@ -98,8 +87,6 @@ ColumnLayout {
             }
         }
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Natural scrolling (mouse)"
             ShellToggle { checked: SettingsService.value("input.mouseNaturalScroll"); onToggled: value => SettingsService.set("input.mouseNaturalScroll", value) }
         }
@@ -110,14 +97,13 @@ ColumnLayout {
         title: "Touchpad"
 
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Natural scrolling"
             ShellToggle { checked: SettingsService.value("input.touchpadNaturalScroll"); onToggled: value => SettingsService.set("input.touchpadNaturalScroll", value) }
         }
         SettingRow {
             label: "Scroll speed"
-            hint: "How far two fingers scroll. Apps with their own scrolling, such as browsers, still differ."
+            description: "How far two fingers scroll"
+            wide: true
             ShellSlider {
                 slim: true
                 id: scrollSlider
@@ -133,14 +119,10 @@ ColumnLayout {
             }
         }
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Tap to click"
             ShellToggle { checked: SettingsService.value("input.tapToClick"); onToggled: value => SettingsService.set("input.tapToClick", value) }
         }
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Disable while typing"
             ShellToggle { checked: SettingsService.value("input.disableWhileTyping"); onToggled: value => SettingsService.set("input.disableWhileTyping", value) }
         }

@@ -57,7 +57,6 @@ ShellCard {
 
         SegmentedControl {
             focusOnTab: false
-            Layout.fillWidth: true
             visible: !root.tight
             style: "underline"
             current: root.tab

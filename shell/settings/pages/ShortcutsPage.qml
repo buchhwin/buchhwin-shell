@@ -5,20 +5,15 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Settings > Shortcuts: the keyboard passthrough and a searchable list of
-// every binding Hyprland knows, read-only (hypr/hyprland.lua sets them).
+// Read-only: hypr/hyprland.lua sets the bindings.
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     property string query: ""
 
     readonly property var groups: ShortcutService.grouped(query)
-    // The list is keyed by strings - the groups by id, the rows by
-    // ShortcutService.rowKeys - and each one reads its data from here. A
-    // Repeater on the groups themselves built every group and every row still
-    // shown again on each letter typed into the search (about 120 ms for 60
-    // rows), and on every fresh read of the binds when the page opens.
+    // Keyed by strings, so a letter typed into the search rebuilds no row.
     readonly property var groupById: {
         const table = {}
         for (const group of root.groups) table[group.id] = group
@@ -27,35 +22,28 @@ ColumnLayout {
 
     PageActivity { onOpened: ShortcutService.refresh() }
 
-    // The keyboard passthrough (hypr/, services/hypr/PassthroughLogic.js):
-    // what a remote desktop needs from the keys of this one.
+    // What a remote desktop needs from this one's keys (PassthroughLogic.js).
     SettingsSection {
         Layout.fillWidth: true
         title: "Keyboard passthrough"
-        hint: "Every key goes to the window in front - Alt+Tab, the Windows key and " + ShortcutService.keyHint("SUPER + L", true)
-            + " reach a Citrix session or a virtual machine - until the same key again. Volume, brightness, media keys and the lid stay here; a chip in the corner says the keys are away."
+        hint: "Every key goes to the window in front until the same key again; volume, brightness, media keys and the lid stay here."
 
-        // The key caps at the right, where every key cap of the list above
-        // stands.
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Key"
-            hint: "In and out again. A click on the chip, or another window taking the focus, gives the keys back too."
+            description: "A click on the corner chip gives the keys back too"
             KeyChips { keys: ShortcutService.keyHintParts("SUPER + Escape") }
         }
         SettingToggle {
-            Layout.fillWidth: true
             path: "input.passthroughCitrix"
             label: "On by itself while Citrix is in full screen"
-            hint: "Hand the keys over by itself while a Citrix session in full screen has the focus, and take them back when it leaves full screen or another window is in front."
+            description: "Back when it leaves full screen or loses the focus"
         }
     }
 
     SettingsSection {
         Layout.fillWidth: true
         title: "All shortcuts"
-        hint: "Every key binding Hyprland currently knows. They are set in hypr/hyprland.lua."
+        hint: "Set in hypr/hyprland.lua."
 
         ShellTextField {
             // A search: text left in it keeps no page loaded (pendingEdits).
@@ -88,7 +76,6 @@ ColumnLayout {
                     return table
                 }
                 Layout.fillWidth: true
-                Layout.topMargin: Metrics.spaceXs
                 spacing: Metrics.spaceXs
 
                 SectionLabel { text: groupColumn.group.title }

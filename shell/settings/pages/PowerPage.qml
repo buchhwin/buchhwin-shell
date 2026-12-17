@@ -8,7 +8,7 @@ import "../../../services/power/StayAwakeLogic.js" as StayAwakeLogic
 
 ColumnLayout {
     id: page
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     // Idle, lid and automatic profile settings exist once for battery and
     // once for the charger; the switch below picks the set these rows edit.
@@ -26,33 +26,18 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Battery"
-        description: PowerService.remainingLabel.length ? PowerService.remainingLabel : ""
-
-        SettingRow {
-            Layout.fillWidth: true
-            visible: PowerService.hasBattery
-            label: "In the bar and notch"
-            hint: "The battery's symbol with its number, or the symbol alone"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: SettingsService.value("appearance.batteryNumber") === false ? "symbol" : "number"
-                options: [{ value: "number", label: "With number" }, { value: "symbol", label: "Symbol only" }]
-                onSelected: value => SettingsService.set("appearance.batteryNumber", value === "number")
-            }
-        }
+        description: PowerService.remainingLabel
 
         // Charging, low or the page's ink, as in the control center's Power
         // page: a state colour only when there is a state to show.
         RowLayout {
+            Layout.fillWidth: true
             spacing: Metrics.spaceMd
             BatteryIcon { size: Metrics.iconXl }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                // The page's reading in the look's digits, as the control
-                // center's Power page draws the same row (round 22), beside
-                // the capsule by its rule (Typography.besideCapsule, round
-                // 23). "AC power" is words, so DigitText keeps it in the font.
+                // "AC power" is words, so DigitText keeps it in the font.
                 DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize }
                 ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
             }
@@ -62,25 +47,27 @@ ColumnLayout {
                 role: "small"; muted: true
             }
         }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: PowerService.hasBattery
-        title: "Low battery"
-        hint: "Warnings while running on battery; below 10% and 5% they stay until you close them"
-
+        SettingRow {
+            visible: PowerService.hasBattery
+            label: "In the bar and notch"
+            SegmentedControl {
+                current: SettingsService.value("appearance.batteryNumber") === false ? "symbol" : "number"
+                options: [{ value: "number", label: "With number" }, { value: "symbol", label: "Symbol only" }]
+                onSelected: value => SettingsService.set("appearance.batteryNumber", value === "number")
+            }
+        }
         SettingToggle {
-            Layout.fillWidth: true
+            visible: PowerService.hasBattery
             path: "power.lowBatteryWarning"
             label: "Low battery warnings"
+            description: "Below 10% and 5% they stay until closed"
         }
         SettingRow {
+            visible: PowerService.hasBattery
             label: "Warn at"
             enabled: SettingsService.value("power.lowBatteryWarning")
             opacity: enabled ? 1 : Effects.disabledOpacity
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 current: String(SettingsService.value("power.lowBatteryLevel"))
                 options: [{ value: "10", label: "10%" }, { value: "15", label: "15%" }, { value: "20", label: "20%" }, { value: "25", label: "25%" }]
                 onSelected: value => SettingsService.set("power.lowBatteryLevel", parseInt(value))
@@ -91,32 +78,31 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Power profile"
-        hint: "Balance performance against battery life and fan noise"
 
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: String(PowerService.profile)
-            options: [
-                { value: String(PowerProfile.PowerSaver), label: "Power saver", icon: "󰌪" },
-                { value: String(PowerProfile.Balanced), label: "Balanced", icon: "󰾅" }
-            ].concat(PowerService.hasPerformance ? [{ value: String(PowerProfile.Performance), label: "Performance", icon: "󰓅" }] : [])
-            onSelected: value => PowerService.setProfile(parseInt(value))
+        SettingRow {
+            label: "Profile"
+            SegmentedControl {
+                current: String(PowerService.profile)
+                options: [
+                    { value: String(PowerProfile.PowerSaver), label: "Power saver", icon: "󰌪" },
+                    { value: String(PowerProfile.Balanced), label: "Balanced", icon: "󰾅" }
+                ].concat(PowerService.hasPerformance ? [{ value: String(PowerProfile.Performance), label: "Performance", icon: "󰓅" }] : [])
+                onSelected: value => PowerService.setProfile(parseInt(value))
+            }
         }
     }
 
     SettingsSection {
         Layout.fillWidth: true
         title: "Sleep"
-        hint: PowerService.hasBattery ? "These apply on battery and when plugged in" : ""
 
         // How long, as on the control center's Power page; the battery
         // popup's switch and the control center's tile start the last choice
         // made here or there again.
         SettingRow {
             label: "Stay awake"
-            hint: "Pauses screen off, lock and sleep. The switch in the battery popup starts the last choice again; a restart of the shell ends it"
-            SegmentedControl {
-                Layout.fillWidth: true
+            description: IdleService.stayAwakeMode === "1h" ? IdleService.stayAwakeSubtitle : "Pauses screen off, lock and sleep"
+            ShellSelect {
                 current: IdleService.stayAwakeMode
                 // The control center's words (StayAwakeLogic.title).
                 options: StayAwakeLogic.MODES.filter(mode => mode === "off" || mode === "1h" || mode === "manual"
@@ -125,14 +111,7 @@ ColumnLayout {
                 onSelected: value => IdleService.chooseStayAwake(value)
             }
         }
-        ShellText {
-            Layout.fillWidth: true
-            visible: IdleService.stayAwakeMode === "1h"
-            text: IdleService.stayAwakeSubtitle
-            role: "small"; muted: true
-        }
         SettingToggle {
-            Layout.fillWidth: true
             path: "power.lockBeforeSleep"
             label: "Lock before sleep"
         }
@@ -140,32 +119,25 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        visible: PowerService.hasBattery
-        title: "Battery and charger"
-        hint: "The settings below are kept separately for each; plugging in or unplugging switches between them right away."
-
-        SegmentedControl {
-            Layout.fillWidth: true
+        title: "Idle and lid"
+        hint: "Apps playing video keep the screen on."
+        // The rows below are kept for the battery and the charger each, and
+        // plugging in or unplugging switches between them: the switch says
+        // which set they edit.
+        actions: SegmentedControl {
+            visible: PowerService.hasBattery
+            accessibleName: "Settings for"
             current: page.source
             options: [
-                { value: "battery", label: "On battery", icon: Icons.battery, badge: PowerService.source === "battery" ? "Current" : "" },
-                { value: "ac", label: "Plugged in", icon: "󰚥", badge: PowerService.source === "ac" ? "Current" : "" }
+                { value: "battery", label: "On battery", icon: Icons.battery, badge: PowerService.source === "battery" ? "Now" : "" },
+                { value: "ac", label: "Plugged in", icon: "󰚥", badge: PowerService.source === "ac" ? "Now" : "" }
             ]
             onSelected: value => PowerService.pageSource = value
         }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: "When idle"
-        // Which set the rows edit stays in sight, as on the lid's section.
-        description: PowerService.hasBattery ? page.sourceLabel : ""
-        hint: "Apps that are playing video prevent this automatically."
 
         SettingRow {
             label: "Screen off"
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 current: String(page.sourceValue("screenOffMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "5", label: "5 min" }, { value: "10", label: "10 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }]
                 onSelected: value => page.setSourceValue("screenOffMinutes", parseInt(value))
@@ -173,8 +145,7 @@ ColumnLayout {
         }
         SettingRow {
             label: "Lock"
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 current: String(page.sourceValue("lockMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "5", label: "5 min" }, { value: "10", label: "10 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }]
                 onSelected: value => page.setSourceValue("lockMinutes", parseInt(value))
@@ -182,8 +153,7 @@ ColumnLayout {
         }
         SettingRow {
             label: "Screen off when locked"
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 current: String(page.sourceValue("lockedScreenOffMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "1", label: "1 min" }, { value: "2", label: "2 min" }, { value: "5", label: "5 min" }]
                 onSelected: value => page.setSourceValue("lockedScreenOffMinutes", parseInt(value))
@@ -191,27 +161,17 @@ ColumnLayout {
         }
         SettingRow {
             label: "Sleep"
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 current: String(page.sourceValue("suspendMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
                 onSelected: value => page.setSourceValue("suspendMinutes", parseInt(value))
             }
         }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
-        title: PowerService.hasBattery ? "Lid and power profile" : "Lid"
-        description: PowerService.hasBattery ? page.sourceLabel : ""
-
         SettingRow {
             label: "When the lid closes"
-            hint: page.sourceValue("lidAction") === "screenOff"
-                ? "Everything keeps running and only the laptop screen turns off; on a docking station the windows move to the external display"
-                : "With an external display connected the laptop stays awake and its screen turns off"
-            SegmentedControl {
-                Layout.fillWidth: true
+            description: page.sourceValue("lidAction") === "screenOff" ? "Only the laptop screen turns off"
+                : "Stays awake with an external display"
+            ShellSelect {
                 current: page.sourceValue("lidAction")
                 options: [{ value: "suspend", label: "Sleep" }, { value: "lock", label: "Lock only" }, { value: "screenOff", label: "Screen off" }, { value: "nothing", label: "Nothing" }]
                 onSelected: value => page.setSourceValue("lidAction", value)
@@ -220,9 +180,8 @@ ColumnLayout {
         SettingRow {
             visible: PowerService.hasBattery
             label: "Power profile"
-            hint: page.source === "battery" ? "Set when you unplug" : "Set when you plug in"
-            SegmentedControl {
-                Layout.fillWidth: true
+            description: page.source === "battery" ? "Set when you unplug" : "Set when you plug in"
+            ShellSelect {
                 current: page.sourceValue("profile")
                 options: [{ value: "keep", label: "Don't change" }, { value: "powerSaver", label: "Power saver" },
                           { value: "balanced", label: "Balanced" }]

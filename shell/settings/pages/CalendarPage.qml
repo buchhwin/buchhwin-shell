@@ -8,7 +8,7 @@ import qs.shell.components
 ColumnLayout {
     id: page
     readonly property CalendarDemand calendarDemand: CalendarDemand {}
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     Repeater {
         model: CalendarService.status === "ok" ? CalendarService.calendarGroups : []
@@ -17,7 +17,6 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             title: modelData.name
-            hint: modelData.id === -1 ? "Calendars on this computer" : "The calendars of this account"
 
             Repeater {
                 model: groupSection.modelData.calendars
@@ -26,15 +25,15 @@ ColumnLayout {
                     required property var modelData
                     readonly property bool shown: CalendarService.hiddenIds.indexOf(modelData.id) < 0
                     Layout.fillWidth: true
+                    Layout.leftMargin: -Metrics.settingsCardPadX
+                    Layout.rightMargin: -Metrics.settingsCardPadX
                     compact: true
                     level: 1
                     icon: modelData.icon === "view-pim-tasks" ? "󰄲" : modelData.icon === "view-calendar-birthday" ? "󰃩" : "󰃭"
                     title: modelData.name
                     active: shown
                     onClicked: CalendarService.setCalendarVisible(modelData.id, !shown)
-                    // The row is the one tab stop (Space and Return toggle it
-                    // through onClicked); the toggle keeps its click and takes
-                    // its name from the row's title (ListRow.nameTrailing).
+                    // The row is the one tab stop; the toggle keeps its click.
                     ShellToggle {
                         focusOnTab: false
                         checked: calendarRow.shown
@@ -45,8 +44,5 @@ ColumnLayout {
         }
     }
 
-    // The weather: its place and how it shows, beside the calendar it shares
-    // the dashboard and the clock's hints with.
     WeatherSection { Layout.fillWidth: true }
-
 }

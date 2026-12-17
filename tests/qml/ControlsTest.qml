@@ -154,7 +154,7 @@ ShellRoot {
             T.eq(labels.filter(label => label.truncated).map(label => label.text), [],
                  "at its own width a pill control cuts no label (the trough's inset is asked for)")
             const row = root.find(fiveModes, child => child instanceof RowLayout)
-            T.eq(fiveModes.implicitWidth, row.implicitWidth + Metrics.spaceXs * 2, "the inset on both sides")
+            T.eq(fiveModes.implicitWidth, row.implicitWidth + (Metrics.spaceXxs + Metrics.borderWidth) * 2, "the inset on both sides")
 
             // ---- field: no passphrase kept past the focus ----------------
             const secretInput = root.find(secret, child => child instanceof TextInput)
@@ -304,9 +304,9 @@ ShellRoot {
 
         const tabSegs = root.findAll(tabs, child => child.iconOnly !== undefined)
         T.eq(tabSegs.map(segment => segment.iconOnly), [false, false], "full width draws every label")
-        const line = root.findAll(tabs, child => child instanceof Rectangle && child.parent === tabs)[2]
+        const line = root.findAll(tabs, child => child instanceof Rectangle && child.parent === tabs)[0]
         T.ok(Qt.colorEqual(line.color, Colors.accentLine), "the underline is the readable accent line")
-        const capsule = root.findAll(segments, child => child instanceof Rectangle && child.parent === segments)[2]
+        const capsule = root.findAll(segments, child => child instanceof Rectangle && child.parent === segments)[0]
         T.ok(Qt.colorEqual(capsule.border.color, Colors.segmentBorder), "the selected capsule has the segment's own edge")
 
         // ---- slider -----------------------------------------------------

@@ -10,15 +10,12 @@ import "../../../services/settings/LoginLogic.js" as LoginLogic
 
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
-    // Read once per session and kept by the service: the page is built
-    // again on every visit, the versions are not.
+    spacing: Metrics.settingsGroupGap
+    // Kept by the service: the page is built again, the versions are not.
     readonly property var info: SystemInfoService.info
     Component.onCompleted: SystemInfoService.load()
 
-    // The shell's own version: one `git log -1` of the checkout it runs
-    // from, each time the page is shown (a deploy moves it under a page kept
-    // open). Health runs its checks at most once a minute.
+    // Read each time the page shows: a deploy moves it under a kept page.
     property var commits: []
     readonly property string version: Updates.versionLine(commits, Date.now())
     PageActivity {
@@ -39,10 +36,10 @@ ColumnLayout {
         hint: "A desktop shell on Hyprland and Quickshell, for Fedora and Arch Linux."
 
         SettingRow {
-            Layout.fillWidth: true
             visible: root.version.length > 0
             label: "Version"
-            ShellText { Layout.fillWidth: true; text: root.version; muted: true; wrapMode: Text.Wrap }
+            wide: true
+            ShellText { Layout.fillWidth: true; text: root.version; muted: true; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignRight }
         }
 
         Repeater {
@@ -52,23 +49,23 @@ ColumnLayout {
             ]
             SettingRow {
                 required property var modelData
-                Layout.fillWidth: true
                 label: modelData.label
-                ShellText { Layout.fillWidth: true; text: root.info[modelData.key] || " …"; muted: true; wrapMode: Text.Wrap }
+                wide: true
+                ShellText { Layout.fillWidth: true; text: root.info[modelData.key] || " …"; muted: true; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignRight }
             }
         }
     }
 
-    // What the session still needs (HealthService): the read-only checks of
-    // session-check.sh and doctor.sh, and the shell's own, each with its fix.
+    // session-check.sh's, doctor.sh's and the shell's own checks, each with its fix.
     SettingsSection {
         Layout.fillWidth: true
         title: "Health"
-        hint: "What this session and its packages still need"
 
         ListRow {
             focusOnTab: false
             Layout.fillWidth: true
+            Layout.leftMargin: -Metrics.settingsCardPadX
+            Layout.rightMargin: -Metrics.settingsCardPadX
             interactive: false
             icon: HealthService.running ? Icons.busy : HealthService.healthy ? Icons.check : Icons.warning
             active: HealthService.healthy
@@ -83,8 +80,7 @@ ColumnLayout {
             }
         }
 
-        // Keyed by the finding's id (pitfall 76): a run again keeps the rows
-        // that are still there.
+        // Keyed by id: a new run keeps the rows still there.
         Repeater {
             model: ScriptModel { values: HealthService.items.map(item => item.id) }
             ColumnLayout {
@@ -94,16 +90,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceXxs
 
-                // The row of a finding: its glyph in the level's own ink (an
-                // error and a warning shared one muted triangle), the text over
-                // up to three lines (one elided line lost the reason), the
-                // level and where it is under it, and its button.
+                // Up to three lines: one elided line lost the reason.
                 readonly property string level: finding ? finding.level : "note"
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Metrics.spaceLg
-                    Layout.rightMargin: Metrics.spaceLg
-                    Layout.topMargin: Metrics.spaceXs
                     spacing: Metrics.spaceMd
                     ShellIcon {
                         Layout.alignment: Qt.AlignTop
@@ -140,14 +130,10 @@ ColumnLayout {
                         onClicked: if (findingItem.finding) HealthService.act(findingItem.finding.action)
                     }
                 }
-                // The command is what the finding is for: in the text's ink and
-                // under the text, breaking at a path's folders (LoginLogic.shown),
-                // the copy button at its top.
+                // Breaks at a path's folders (LoginLogic.shown).
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Metrics.spaceLg + Metrics.iconLg + Metrics.spaceMd
-                    Layout.rightMargin: Metrics.spaceLg
-                    Layout.bottomMargin: Metrics.spaceXs
+                    Layout.leftMargin: Metrics.iconLg + Metrics.spaceMd
                     visible: !!findingItem.finding && findingItem.finding.command.length > 0
                     spacing: Metrics.spaceSm
                     ShellText {

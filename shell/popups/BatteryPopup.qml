@@ -86,7 +86,6 @@ PopupPanel {
             // Compact: three full labels do not fit the popup's width. The chosen profile
             // keeps its name, the others their glyph and their name as a tooltip.
             SegmentedControl {
-                Layout.fillWidth: true
                 compact: true
                 current: String(PowerService.profile)
                 options: [
@@ -107,7 +106,6 @@ PopupPanel {
             spacing: Metrics.spaceXs
             SettingRow {
                 Layout.fillWidth: true
-                labelFills: true
                 label: "Stay awake"
                 hint: "Pauses screen off, lock and sleep"
                 ShellToggle {

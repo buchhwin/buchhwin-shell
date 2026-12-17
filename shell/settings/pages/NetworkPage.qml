@@ -5,18 +5,13 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Settings > Network: Wi-Fi networks and VPN.
 // Dialogs opened here return to this page.
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     readonly property var back: ({ page: "network" })
-    // VPN rows are keyed by the connection's uuid and read it here: turning
-    // one on or off (or any Wi-Fi switch) gives NetworkService a new list,
-    // and a Repeater on the list itself built every row again - the
-    // keyboard lost the switch it had just pressed, and an armed Delete on
-    // another tunnel was disarmed.
+    // Rows keyed by uuid, so a new list keeps them (and the focus, an armed Delete).
     readonly property var vpnByUuid: {
         const table = {}
         for (const item of NetworkService.vpns) table[item.uuid] = item
@@ -32,13 +27,27 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Wi-Fi"
         description: NetworkService.summary + (NetworkService.address.length ? " · IP " + NetworkService.address : "")
+        actions: [
+            ShellButton {
+                visible: NetworkService.wifiUsable
+                icon: "󰤨"
+                variant: "ghost"
+                compact: true
+                toolTip: "Hidden network …"
+                onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, root.back)
+            },
+            ShellButton {
+                icon: Icons.settings
+                variant: "ghost"
+                compact: true
+                toolTip: "Edit VPN and connections"
+                onClicked: NetworkService.openSystemDialog()
+            }
+        ]
 
         SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
             label: "Use Wi-Fi"
-            // Without an adapter it is off and cannot be turned on, rather
-            // than on and grayed out beside "No Wi-Fi adapter found".
+            // Without an adapter it is off, not on and grayed out.
             ShellToggle {
                 checked: NetworkService.wifiUsable
                 enabledState: NetworkService.wifiAvailable
@@ -68,19 +77,18 @@ ColumnLayout {
         Repeater {
             // Kept rows, not rebuilt ones; see NetworkPopup.
             model: ScriptModel { values: NetworkService.wifiUsable ? NetworkService.networks : [] }
-            // Not a tab stop of its own: its Connect button does what a click
-            // on the row does, and a stop for both made two or three per
-            // network on the way down the page.
+            // Not a tab stop: its Connect button does the same.
             ListRow {
                 focusOnTab: false
                 level: 1
                 required property var modelData
                 Layout.fillWidth: true
+                Layout.leftMargin: -Metrics.settingsCardPadX
+                Layout.rightMargin: -Metrics.settingsCardPadX
                 icon: NetworkService.signalIcon(modelData.signalStrength)
                 title: modelData.name
                 active: modelData.connected
-                // Only a state there is (round 24): the bars are the strength,
-                // the padlock the security, the button the connection.
+                // Only a state: bars, padlock and button say the rest.
                 subtitle: modelData.stateChanging ? "Connecting …"
                     : modelData.connected ? "Connected" : modelData.known ? "Saved" : ""
                 onClicked: NetworkService.activate(modelData, root.back)
@@ -96,16 +104,13 @@ ColumnLayout {
                         icon: Icons.remove
                         compact: true
                         variant: "ghost"
-                        // The saved password goes with it and nothing can bring
-                        // it back, so it takes two clicks.
+                        // The saved password goes for good.
                         confirm: true
                         confirmText: "Forget?"
                         toolTip: "Forget network"
                         onClicked: NetworkService.forget(modelData)
                     }
-                    // Plain, not the accent: with every network in range
-                    // wearing one, the accent marked nothing, and the row
-                    // connects on a click by itself.
+                    // Plain: an accent on every network marks nothing.
                     ShellButton {
                         text: modelData.connected ? "Disconnect" : "Connect"
                         compact: true
@@ -115,37 +120,41 @@ ColumnLayout {
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            visible: NetworkService.wifiEnabled
-            spacing: Metrics.spaceSm
-            ShellButton {
-                visible: NetworkService.wifiUsable
-                icon: "󰤨"
-                text: "Hidden network …"
-                compact: true
-                onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, root.back)
-            }
-            Item { Layout.fillWidth: true }
-            ShellButton {
-                icon: Icons.settings
-                text: "Edit VPN and connections"
-                compact: true
-                variant: "ghost"
-                onClicked: NetworkService.openSystemDialog()
-            }
-        }
     }
 
     SettingsSection {
         Layout.fillWidth: true
         title: "VPN"
-        hint: "NetworkManager's VPN connections, so Plasma lists the same ones. WireGuard tunnels can be added here."
+        actions: [
+            ShellButton {
+                icon: Icons.add
+                text: "WireGuard"
+                variant: "ghost"
+                compact: true
+                toolTip: "New WireGuard tunnel"
+                visible: !wireguardForm.active
+                onClicked: { NetworkService.wgNotice = ""; NetworkService.wgError = ""; wireguardForm.active = true }
+            },
+            ShellButton {
+                icon: Icons.folder
+                variant: "ghost"
+                compact: true
+                toolTip: "Import file …"
+                onClicked: NetworkService.wgImport()
+            },
+            ShellButton {
+                icon: Icons.settings
+                variant: "ghost"
+                compact: true
+                toolTip: "Edit VPN and connections"
+                onClicked: NetworkService.openSystemDialog()
+            }
+        ]
 
         EmptyState { Layout.fillWidth: true; visible: NetworkService.vpns.length === 0; row: true; icon: "󰖂"; title: "No VPN connections set up yet" }
         Repeater {
             model: ScriptModel { values: NetworkService.vpns.map(item => item.uuid) }
-            // Not a tab stop either: the switch in it is the same action.
+            // Not a tab stop either: its switch is the same action.
             ListRow {
                 focusOnTab: false
                 id: vpnRow
@@ -155,19 +164,18 @@ ColumnLayout {
                 readonly property var vpn: root.vpnByUuid[modelData]
                     || ({ name: "", uuid: modelData, type: "", active: false, device: "" })
                 Layout.fillWidth: true
+                Layout.leftMargin: -Metrics.settingsCardPadX
+                Layout.rightMargin: -Metrics.settingsCardPadX
                 icon: "󰖂"
                 title: vpnRow.vpn.name
                 // "Connecting …" while a switch is under way (NetworkService.vpnPending).
                 subtitle: NetworkService.vpnStatus(vpnRow.vpn) + " · " + (vpnRow.vpn.type === "wireguard" ? "WireGuard" : "VPN")
                 active: vpnRow.vpn.active
                 onClicked: NetworkService.setVpn(vpnRow.vpn.uuid, !NetworkService.vpnChecked(vpnRow.vpn))
-                // One item in the row's trailing slot, as the Wi-Fi rows have:
-                // the slot is a plain Item, and two children of it both sat
-                // at its origin, the switch on top of the delete button.
+                // One item: the trailing slot is a plain Item.
                 Row {
                     spacing: Metrics.spaceSm
-                    // The form below, on this tunnel (WireguardForm); not
-                    // while the form is open on another or a new one.
+                    // Not while the form is open on another tunnel.
                     ShellButton {
                         visible: vpnRow.vpn.type === "wireguard" && !wireguardForm.active
                         compact: true
@@ -177,8 +185,7 @@ ColumnLayout {
                         enabledState: NetworkService.wgState.length === 0
                         onClicked: { NetworkService.wgEdit(vpnRow.vpn.uuid); wireguardForm.active = true }
                     }
-                    // A tunnel goes for good, so the button asks twice; not
-                    // the one open in the form.
+                    // A tunnel goes for good; not the one open in the form.
                     ShellButton {
                         visible: vpnRow.vpn.type === "wireguard" && vpnRow.vpn.uuid !== NetworkService.wgEditUuid
                         compact: true
@@ -209,35 +216,11 @@ ColumnLayout {
         Loader {
             id: wireguardForm
             Layout.fillWidth: true
-            // A key generated and not yet used, or a tunnel being edited,
-            // brings the form back with it when the page is built again
-            // (NetworkService.wgPrivate, wgEditUuid).
+            // An unused key or a tunnel being edited brings the form back.
             active: false
             Component.onCompleted: if (NetworkService.wgPrivate.length || NetworkService.wgEditUuid.length) active = true
             visible: active
             sourceComponent: WireguardForm { onDone: wireguardForm.active = false }
-        }
-        RowLayout {
-            spacing: Metrics.spaceSm
-            ShellButton {
-                icon: Icons.add
-                text: "New WireGuard tunnel"
-                compact: true
-                visible: !wireguardForm.active
-                onClicked: { NetworkService.wgNotice = ""; NetworkService.wgError = ""; wireguardForm.active = true }
-            }
-            ShellButton {
-                icon: Icons.folder
-                text: "Import file …"
-                compact: true
-                onClicked: NetworkService.wgImport()
-            }
-            ShellButton {
-                icon: Icons.settings
-                text: "Edit VPN and connections"
-                compact: true
-                onClicked: NetworkService.openSystemDialog()
-            }
         }
     }
 }

@@ -6,9 +6,9 @@ import qs.shell.components
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings > Theme in the runner's sandbox: no look cards, the accent's
-// swatches and the Ink one choose, and the Font section is built only once
-// it is opened.
+// Settings > Theme in the runner's sandbox: no look cards since the Nothing
+// look went (16.12.), the accent's swatches and the Ink one choose, and the
+// Font section is built only once it is opened.
 ShellRoot {
     id: root
     property int waits: 0
@@ -27,8 +27,8 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
-    // The accent's swatches: Ink and the colours. The page holds Appearance too,
-    // whose panel colours are swatches as well.
+    // The accent's swatches: Ink and the colours. The page holds Appearance
+    // since round 20, whose panel colours are swatches too.
     function swatches() {
         return walk(loader.item, item => item.hasOwnProperty("fill") && item.hasOwnProperty("enabledState") && item.hasOwnProperty("selected"), [])
             .filter(swatch => swatch.label === "Ink" || Colors.accentSwatches.indexOf(String(swatch.fill)) >= 0)
@@ -58,17 +58,11 @@ ShellRoot {
         shown.filter(swatch => swatch.label !== "Ink")[0].choose()
         T.eq([Colors.accentInk, SettingsService.accent], [false, Colors.accentSwatches[0]], "a colour swatch is the accent again")
 
-        // A folded section (Font) holds no rows until first opened, then keeps them
-        // while folded again.
+        // Font is a lazy section; outside Settings' page blocks it is built at once.
         const font = walk(loader.item, item => item.title === "Font" && item.lazyBody !== undefined, [])[0]
-        const rows = () => walk(font, item => item.label !== undefined && item.labelFills !== undefined, []).length
-        T.ok(font && font.lazyBody !== null && !font.expanded && font.collapsible, "Font is a lazy section, folded")
-        T.eq(rows(), 0, "and holds no rows while never opened")
-        font.expanded = true
-        const opened = rows()
-        T.ok(opened >= 3, "opened, it builds its rows (" + opened + ")")
-        font.expanded = false
-        T.eq(rows(), opened, "and keeps them folded again")
+        const rows = walk(font, item => item.label !== undefined && item.wide !== undefined, []).length
+        T.ok(font && font.lazyBody !== null && font.built, "Font is a lazy section, built outside Settings")
+        T.ok(rows >= 3, "with its rows (" + rows + ")")
 
         SettingsService.setAll({ "appearance.accentInk": false, "appearance.accent": "#4f8ff7" })
         loader.active = false

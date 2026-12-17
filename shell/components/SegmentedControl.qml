@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// One UI tabs: a soft trough with a solid capsule that slides to the selected
-// segment. style "underline" (control-center tabs) slides an accent line
-// instead. "pill" is the settings choice control.
+// Two or three short choices: a soft trough with a capsule that slides to
+// the chosen segment, sized to its labels and never stretched - given more
+// room, the segments keep their width at the control's end (`alignment`).
+// Four or more choices, or long labels, are a ShellSelect instead. style
+// "underline" (tabs) slides an accent line instead of the capsule.
 //
 // A segment that draws only its icon (compact) still has its label: it is the
 // segment's name for a screen reader and the tooltip under the pointer.
@@ -15,11 +17,10 @@ Item {
     property string style: "pill"
     // Compact: only the active segment shows its label, the others their icon.
     property bool compact: false
-    // The widest segment's own width, which every segment takes: read from
-    // the segments' implicit widths (which do not follow it), and measured
-    // afresh when the options or the text size change (round 21: it only
-    // ever grew, so a row whose options got shorter kept wide segments and
-    // stacked under its label).
+    // Where the segments stand when the control is wider than they are.
+    property int alignment: Qt.AlignRight
+    // The widest segment's own width, which every segment takes, measured
+    // afresh when the options or the text size change.
     property real widest: 0
     function measureWidest() {
         let most = 0
@@ -72,34 +73,40 @@ Item {
     property real activeWidth: 0
     property bool indicatorReady: false
     function syncIndicator(segment) {
-        activeX = segment.x + row.x
+        activeX = segment.x
         activeWidth = segment.width
         indicatorReady = activeWidth > 0
     }
 
-    implicitHeight: style === "underline" ? Metrics.controlHeight + Metrics.spaceXs : Metrics.controlHeightLg
-    // The row sits inside the trough's inset, so the control asks for the
-    // inset as well: without it the row got 8 px less than its labels, and
-    // the widest one gave them up ("Mini…", "Widg…" in the editor's toolbar,
-    // which leaves both controls at their own width).
+    implicitHeight: style === "underline" ? Metrics.controlHeight + Metrics.spaceXs : Metrics.controlHeight
+    // The row sits inside the trough's inset, so the control asks for it too.
     implicitWidth: row.implicitWidth + row.anchors.leftMargin + row.anchors.rightMargin
 
-    Rectangle {
-        anchors.fill: parent
-        visible: root.style === "pill"
-        radius: root.backgroundRadius
-        color: Colors.sunken
-        border.width: Metrics.borderWidth
-        border.color: Colors.border
-    }
+    // The trough and the segments at their own width.
+    Item {
+        id: frame
+        width: Math.min(root.width, root.implicitWidth)
+        height: root.height
+        x: root.alignment & Qt.AlignHCenter ? (root.width - width) / 2
+            : root.alignment & Qt.AlignLeft ? 0 : root.width - width
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Metrics.borderWidth
-        visible: root.style === "underline"
-        color: Colors.border
+        Rectangle {
+            anchors.fill: parent
+            visible: root.style === "pill"
+            radius: root.backgroundRadius
+            color: Colors.sunken
+            border.width: Metrics.borderWidth
+            border.color: Colors.border
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: Metrics.borderWidth
+            visible: root.style === "underline"
+            color: Colors.border
+        }
     }
 
     // Sliding selection: a capsule for "pill", a line for "underline".
@@ -111,15 +118,14 @@ Item {
         // wherever it last was: a blank grey pill floating between two
         // glyphs.
         visible: root.indicatorReady && root.currentIndex >= 0
-        x: root.activeX + (root.style === "underline" ? Metrics.spaceLg : 0)
+        x: row.x + root.activeX + (root.style === "underline" ? Metrics.spaceLg : 0)
         width: Math.max(0, root.activeWidth - (root.style === "underline" ? Metrics.spaceLg * 2 : 0))
-        y: root.style === "underline" ? parent.height - height : Metrics.spaceXs
-        height: root.style === "underline" ? Metrics.focusBorderWidth : parent.height - Metrics.spaceXs * 2
+        y: root.style === "underline" ? parent.height - height : Metrics.spaceXxs + Metrics.borderWidth
+        height: root.style === "underline" ? Metrics.focusBorderWidth : parent.height - (Metrics.spaceXxs + Metrics.borderWidth) * 2
         radius: root.style === "underline" ? height : Metrics.pillRadius(height)
         // The line is a mark, not a fill: the accent made readable against
-        // the surface (3:1), as every other accent line is.
-        // The chosen segment a light capsule (the user, round 20: the accent
-        // fill was too loud); the equal widths stay.
+        // the surface (3:1). The chosen segment is a light capsule, not the
+        // accent fill, which was too loud.
         color: root.style === "underline" ? Colors.accentLine : Colors.segmentSelected
         border.width: root.style === "underline" ? 0 : Metrics.borderWidth
         border.color: Colors.segmentBorder
@@ -129,9 +135,9 @@ Item {
 
     RowLayout {
         id: row
-        anchors.fill: parent
-        anchors.margins: root.style === "pill" ? Metrics.spaceXs : 0
-        spacing: root.style === "pill" ? Metrics.spaceXs : 0
+        anchors.fill: frame
+        anchors.margins: root.style === "pill" ? Metrics.spaceXxs + Metrics.borderWidth : 0
+        spacing: root.style === "pill" ? Metrics.spaceXxs : 0
 
         Repeater {
             id: segmentRepeater
@@ -144,16 +150,13 @@ Item {
                 readonly property bool iconOnly: root.compact && !segment.active
                     && (segment.modelData.icon || "").length > 0
                 readonly property bool hovered: segmentMouse.containsMouse && root.enabledState
-                Layout.fillWidth: !root.compact
                 Layout.fillHeight: true
-                // Every segment as wide as the widest (round 20: each took its
-                // label's width plus a share, so no two rows looked alike).
-                Layout.preferredWidth: root.compact ? implicitWidth : root.widest
+                // Every segment as wide as the widest, so the choices read as equals.
+                Layout.preferredWidth: root.compact ? implicitWidth : Math.max(implicitWidth, root.widest)
                 onImplicitWidthChanged: Qt.callLater(root.measureWidest)
-                implicitWidth: segmentRow.implicitWidth + (root.compact ? Metrics.controlPaddingSm : Metrics.controlPadding) * 2
-                // Never shrink below the label: with a wide font the segments
-                // used to overlap ("5 min15 min30 min") instead of asking the
-                // row for more width.
+                implicitWidth: segmentRow.implicitWidth + Metrics.controlPaddingSm * 2
+                // Never below the label: with a wide font the segments
+                // overlapped instead of asking the row for more width.
                 Layout.minimumWidth: Math.min(implicitWidth, root.width / Math.max(1, root.options.length))
 
                 onActiveChanged: if (active) root.syncIndicator(segment)
@@ -195,12 +198,9 @@ Item {
                     anchors.centerIn: parent
                     // Never wider than the segment: the row narrows and the
                     // label elides. The segment's width is read here and fed
-                    // back into nothing - a Layout.maximumWidth on the label
-                    // made from segment.width was a recursive rearrange in
-                    // compact mode, because the label's cap is part of this
-                    // row's implicit width, which is what the segment's own
-                    // width comes from when it does not fill.
-                    width: Math.min(implicitWidth, Math.max(0, segment.width - (root.compact ? Metrics.controlPaddingSm : Metrics.controlPadding) * 2))
+                    // back into nothing (a cap on the label made from it was a
+                    // recursive rearrange).
+                    width: Math.min(implicitWidth, Math.max(0, segment.width - Metrics.controlPaddingSm * 2))
                     spacing: Metrics.spaceSm
                     ShellIcon {
                         visible: (segment.modelData.icon || "").length > 0

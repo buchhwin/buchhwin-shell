@@ -49,12 +49,6 @@ ShellRoot {
         const end = Math.max(0, view.contentHeight - view.height)
         return Math.abs(view.contentY - Math.min(end, top)) <= Metrics.spaceLg + 1
     }
-    function expandedSection(item, title) {
-        if (!item) return false
-        if (item.title === title && item.keywords !== undefined) return item.expanded === true
-        for (const child of item.children) if (expandedSection(child, title)) return true
-        return false
-    }
     function findSection(item, title) {
         if (!item) return null
         if (item.title === title && item.keywords !== undefined) return item
@@ -115,7 +109,7 @@ ShellRoot {
         if (at === 4) {
             T.eq(panel.category, "devices", "a page id opens its category")
             T.ok(block("input").page !== null && atTop(block("input")), "built at once and scrolled to, wherever it stands")
-            T.ok(panel.footer !== null, "Displays' footer stands under the Devices category")
+            T.eq(panel.footer, null, "Displays' footer stays with the Displays category")
             T.ok(!block("audio").seen, "Audio above it, loaded or not, is not seen")
             PanelService.open("settings", { page: "connections" })
             return true
@@ -131,7 +125,7 @@ ShellRoot {
             if (panel.askedSection.length) return false
             T.eq(panel.category, "apps", "a page with a section opens the page's category")
             const section = findSection(block("installed").page, "Default apps")
-            T.ok(section !== null && section.expanded && atTop(section), "and the section, inside a page placed in it, opened and scrolled to")
+            T.ok(section !== null && section.built && atTop(section), "and the section, inside a page placed in it, built and scrolled to")
             panel.goBack()
             return true
         }
@@ -146,10 +140,11 @@ ShellRoot {
         if (at === 8) {
             T.eq(panel.rows.map(row => row.id), ["connections"], "the search lists the categories with a matching page")
             T.eq(panel.category, "connections", "the first becomes the category")
-            T.ok(block("bluetooth").page !== null && atTop(block("bluetooth")), "scrolled to its first matching page, built for it")
+            T.ok(block("bluetooth").page !== null && atTop(findSection(block("bluetooth").page, "Nearby devices")),
+                 "scrolled to the matching section of its first matching page, built for it")
             panel.search = ""
             panel.stepCategory(1, false)
-            T.eq(panel.category, "devices", "Down walks to the next category")
+            T.eq(panel.category, "displays", "Down walks to the next category")
             panel.stepCategory(-1, false)
             T.eq(panel.category, "connections", "and Up back")
             PanelService.open("settings", { page: "nowhere" })

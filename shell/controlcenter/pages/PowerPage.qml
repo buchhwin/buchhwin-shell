@@ -53,7 +53,6 @@ ColumnLayout {
         title: "Power profile"
         SegmentedControl {
             focusOnTab: false
-            Layout.fillWidth: true
             accessibleName: "Power profile"
             current: String(PowerService.profile)
             options: [

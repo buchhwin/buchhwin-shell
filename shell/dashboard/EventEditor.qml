@@ -439,10 +439,11 @@ ShellPanel {
                 visible: !root.draft.allDay && !root.locked
                 spacing: Metrics.spaceSm
                 FieldLabel { text: "Duration" }
-                SegmentedControl {
-                    Layout.fillWidth: true
+                ShellSelect {
                     options: Draft.durations.map(minutes => ({ value: String(minutes), label: Draft.durationLabel(minutes) }))
-                    current: String(root.currentDuration)
+                    // Another length shows as the placeholder, chosen by none.
+                    current: Draft.durations.indexOf(root.currentDuration) >= 0 ? String(root.currentDuration) : ""
+                    placeholder: root.currentDuration > 0 ? Draft.durationLabel(root.currentDuration) : ""
                     onSelected: value => endField.text = Draft.endAfter(startField.text, Number(value))
                 }
             }
@@ -665,8 +666,7 @@ ShellPanel {
                 role: "small"
                 muted: true
             }
-            SegmentedControl {
-                Layout.fillWidth: true
+            ShellSelect {
                 options: [{ value: "single", label: "This event" },
                           { value: "series", label: "All events in the series" }]
                 current: root.scope

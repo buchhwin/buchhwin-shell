@@ -5,11 +5,12 @@ import "Harness.js" as T
 import "../../shell/settings/pages"
 import "../../services/display/DisplayLogic.js" as D
 
-// Settings pages whose lists come anew from a service keep their rows (and the
-// keyboard's row) when the list changes. Loaded for real, offscreen, one
-// after the other: Displays (a key step on Scale), Default apps (a new list
-// after a read), Desktop (its Notch section's Panels open row stores where
-// panels open and shows it).
+// Settings pages whose lists come anew from a service keep their rows - and
+// the row the keyboard is on - when the list changes: a Repeater over the
+// list itself built every row again, and the focus went with the row.
+// Loaded for real, offscreen, one after the other: Displays (a key step on
+// Scale), Default apps (a new list after a read), Desktop (its Notch
+// section's Panels open row stores where panels open and shows it).
 ShellRoot {
     id: root
     readonly property var sample: [
@@ -46,9 +47,8 @@ ShellRoot {
         loader.active = false
         loader.sourceComponent = component
         loader.active = true
-        // The sections built once opened (CardSection.lazyBody) opened, as Settings
-        // opens them for a link or a search.
-        walk(loader.item, item => { if (item.lazyBody) item.expanded = true; return false }, [])
+        // Lazy sections built, as Settings builds them near its view.
+        walk(loader.item, item => { if (item.lazyBody) item.built = true; return false }, [])
     }
 
     // Displays: Right on the chosen monitor's Scale control changes the
@@ -77,13 +77,14 @@ ShellRoot {
             const scale = root.scaleControl(section)
             T.ok(section !== null && scale !== null, "the chosen display's section and its Scale control")
             if (!scale) { root.done(); return }
-            scale.forceActiveFocus()
-            T.ok(scale.activeFocus, "the keyboard is on Scale")
-            scale.Keys.rightPressed(null)
+            const held = item => root.walk(item, inner => inner.activeFocus === true, []).length > 0
+            scale.focusInput()
+            T.ok(held(scale), "the keyboard is on Scale")
+            scale.step(1)
             T.eq(DisplayService.draft.find(monitor => monitor.name === "eDP-1").scale, 1.25, "Right took the next scale into the draft")
             T.ok(root.displaysSection() === section, "the section is the same one")
-            T.ok(root.scaleControl(section) === scale && scale.activeFocus, "and Scale still has the keyboard")
-            scale.Keys.rightPressed(null)
+            T.ok(root.scaleControl(section) === scale && held(scale), "and Scale still has the keyboard")
+            scale.step(1)
             T.eq(DisplayService.draft.find(monitor => monitor.name === "eDP-1").scale, 1.5, "so the next press goes on from there")
             DisplayService.draft = DisplayService.monitors.slice()
             root.load(defaultAppsPage)
@@ -138,15 +139,15 @@ ShellRoot {
             // A pick stores where panels open, and the control reads the
             // stored one back.
             const originRow = root.find(item => item.label === "Panels open" && typeof item.hint === "string")
-            const origin = originRow ? root.walk(originRow, item => typeof item.choose === "function", [])[0] || null : null
+            const origin = originRow ? root.walk(originRow, item => typeof item.step === "function" && item.options !== undefined, [])[0] || null : null
             T.ok(origin !== null, "the Notch section's Panels open row and its control")
             if (origin) {
                 const was = SettingsService.value("notch.panelOrigin")
                 const other = was === "below" ? "notch" : "below"
-                origin.choose(other)
+                origin.selected(other)
                 T.eq([SettingsService.value("notch.panelOrigin"), origin.current], [other, other],
                      "a pick stores where panels open, the control shows it")
-                origin.choose(was)
+                origin.selected(was)
                 T.eq([SettingsService.value("notch.panelOrigin"), origin.current], [was, was], "and back")
             }
             root.done()

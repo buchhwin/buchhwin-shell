@@ -2,9 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// Settings > Apps: the default apps. The page keeps its id ("installed"), which
-// links and `settings open` use.
+// Keeps the id "installed", which links and `settings open` use.
 ColumnLayout {
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
     DefaultAppsPage { Layout.fillWidth: true }
 }

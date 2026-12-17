@@ -5,24 +5,17 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Monitor arrangement and per-monitor modes. Changes form a draft; "Apply"
-// applies it and asks to keep it, otherwise it reverts after 15 seconds.
+// Changes form a draft; Apply asks to keep it, else it reverts after 15 s.
 ColumnLayout {
     id: root
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     readonly property var monitors: DisplayService.draft
-    // The monitors with a place on the canvas: on, and not a mirror - a
-    // mirror stands where its source stands and has no rectangle of its own.
+    // On and not a mirror: a mirror stands where its source stands.
     readonly property var enabledMonitors: monitors.filter(monitor => !monitor.disabled && !(monitor.mirror && monitor.mirror.length))
 
-    // One monitor's settings at a time. Three screens meant three stacked
-    // copies of resolution, refresh rate, scale and rotation, and the page was
-    // mostly a wall of the same four rows.
-    //
-    // `chosen` rather than `selected` alone: a name can point at a monitor that
-    // has just been unplugged, so the page falls back to the focused screen and
-    // then to the first rather than showing nothing.
+    // One monitor's settings at a time; an unplugged choice falls back to the
+    // focused screen, then the first.
     property string selected: ""
     readonly property string chosen: {
         const names = monitors.map(monitor => monitor.name)
@@ -55,14 +48,16 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Arrangement"
-        hint: "Drag displays to arrange them. Edges snap together."
+        hint: "Drag to arrange; edges snap together."
 
         Rectangle {
             id: canvas
             Layout.fillWidth: true
+            Layout.topMargin: Metrics.spaceXs
+            Layout.bottomMargin: Metrics.spaceXs
             implicitHeight: Metrics.tileHeight * 3
-            radius: Metrics.radiusCard
-            color: Colors.surface1
+            radius: Metrics.radiusInner
+            color: Colors.sunken
             clip: true
 
             readonly property var layoutBox: root.box()
@@ -71,25 +66,14 @@ ColumnLayout {
             readonly property real offsetY: (height - layoutBox.spanY * factor) / 2
 
             Repeater {
-                // **A count, not the array.** `enabledMonitors` is a fresh JS
-                // array on every draft change, so a Repeater bound to it threw
-                // its delegates away and built new ones after every nudge -
-                // and the rectangle holding the keyboard went with them. Only
-                // the first arrow key after a click ever did anything, which
-                // nobody noticed because the test asked whether the draft
-                // turned dirty and one press is enough for that.
-                //
-                // Bound to the length, the delegates are only rebuilt when a
-                // monitor really appears or disappears; everything else is a
-                // binding that updates in place, and the focus stays put.
+                // A count, not the array: a new array each nudge would rebuild
+                // the tiles and drop the keyboard focus.
                 model: root.enabledMonitors.length
                 Rectangle {
                     id: monitorRect
                     required property int index
                     readonly property var modelData: root.enabledMonitors[index] || null
-                    // Guarded: when a monitor is unplugged the count drops a
-                    // frame before the delegate goes, and a binding error here
-                    // lands in the log the smoke test reads.
+                    // Guarded for the frame between an unplug and the delegate going.
                     readonly property var size: modelData ? DisplayService.logicalSize(modelData)
                                                           : ({ width: 0, height: 0 })
                     readonly property real homeX: modelData
@@ -101,27 +85,16 @@ ColumnLayout {
                     width: size.width * canvas.factor
                     height: size.height * canvas.factor
                     radius: Metrics.radiusInner
-                    // The accent belongs to the **selection** now. It used to
-                    // mark the screen Hyprland had focused, and two markings
-                    // competing for one colour means neither can be read.
+                    // The accent marks the chosen display only.
                     readonly property bool chosen: modelData !== null && modelData.name === root.chosen
                     color: chosen ? Colors.accentSoft : Colors.surface2
                     border.width: dragArea.drag.active || chosen ? Metrics.focusBorderWidth : Metrics.borderWidth
                     border.color: dragArea.drag.active || chosen ? Colors.accentLine : Colors.border
                     z: dragArea.drag.active ? 2 : 1
 
-                    // One tab stop per monitor, and the arrows move it. The
-                    // handler sits here and not on the panel: the settings
-                    // search field owns Up and Down for walking the page list,
-                    // and a nudge forwarded from there would fight it.
-                    //
-                    // Shift is the fine step. Dragging is fine for a rough
-                    // arrangement and useless for "this one is twelve pixels
-                    // low", which is the whole reason the keys are here.
+                    // One tab stop per monitor; the arrows nudge it, Shift finer.
                     activeFocusOnTab: !DisplayService.confirming
-                    // Tab selects too, so the keyboard and the pointer mean
-                    // the same thing: whatever you land on is what the
-                    // settings below are about.
+                    // Tab chooses too, like a click.
                     onActiveFocusChanged: if (activeFocus && modelData) root.selected = modelData.name
                     Keys.onLeftPressed: event => monitorRect.nudge(-1, 0, event)
                     Keys.onRightPressed: event => monitorRect.nudge(1, 0, event)
@@ -151,8 +124,7 @@ ColumnLayout {
                         cursorShape: enabled ? (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
                         drag.target: monitorRect
                         drag.threshold: Metrics.dragThreshold
-                        // Clicking a monitor hands it the keyboard, so the
-                        // arrows act on the one you just pointed at.
+                        // A click hands it the keyboard.
                         onPressed: {
                             if (!monitorRect.modelData) return
                             monitorRect.forceActiveFocus()
@@ -182,39 +154,12 @@ ColumnLayout {
         }
     }
 
-    // A disabled monitor has no rectangle on the canvas - it is not in
-    // `enabledMonitors` and has no position to draw. With the canvas as the
-    // only way to choose, it could never be switched back on, so this row
-    // carries **every** monitor.
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: root.monitors.length > 1
-        title: "Display"
-        hint: "The settings below apply to the display you choose here."
-
-        SegmentedControl {
-            Layout.fillWidth: true
-            compact: true
-            current: root.chosen
-            options: root.monitors.map((monitor, index) => ({
-                value: monitor.name,
-                label: (index + 1) + " · " + monitor.name + (monitor.disabled ? " (off)"
-                    : monitor.mirror && monitor.mirror.length ? " (mirror)" : "")
-            }))
-            onSelected: value => root.selected = value
-        }
-    }
-
-    // What a section reads in the frame between a monitor going and its
-    // section going with it.
+    // Read in the frame between a monitor going and its section going.
     readonly property var noMonitor: ({ name: "", description: "", make: "", model: "", width: 0, height: 0, refresh: 0,
                                         scale: 1, transform: 0, vrr: 0, x: 0, y: 0, disabled: true, focused: false, mirror: "", modes: [] })
 
     Repeater {
-        // A count, like the canvas above and for the same reason: the draft
-        // is a new array after every change, and a Repeater over it built
-        // every section again - the Scale or Refresh control the keyboard was
-        // on went with it, and the next arrow press did nothing.
+        // A count, like the canvas, so the focused control survives a change.
         model: root.monitors.length
         SettingsSection {
             id: monitorSection
@@ -222,37 +167,42 @@ ColumnLayout {
             readonly property var monitor: root.monitors[index] || root.noMonitor
             readonly property bool isMirror: !!monitor.mirror && monitor.mirror.length > 0
             readonly property var mirrorSources: DisplayService.mirrorChoices(monitor.name)
-            // One at a time. An invisible item is left out of the layout, so
-            // the others cost nothing but their own bindings.
+            readonly property bool on: !monitor.disabled
+            // One at a time; a hidden section is left out of the layout.
             visible: monitor.name.length > 0 && monitor.name === root.chosen
             Layout.fillWidth: true
             title: "Display " + (index + 1) + " · " + monitor.name
             description: [monitor.make, monitor.model].filter(value => value && value.length).join(" ")
 
+            // Every monitor, a disabled one too: it has no tile to click.
             SettingRow {
-                Layout.fillWidth: true
-                labelFills: true
+                visible: root.monitors.length > 1
+                label: "Display"
+                ShellSelect {
+                    current: root.chosen
+                    options: root.monitors.map((monitor, index) => ({
+                        value: monitor.name,
+                        label: (index + 1) + " · " + monitor.name + (monitor.disabled ? " (off)"
+                            : monitor.mirror && monitor.mirror.length ? " (mirror)" : "")
+                    }))
+                    onSelected: value => root.selected = value
+                }
+            }
+            SettingRow {
                 label: "Enabled"
                 ShellToggle {
                     checked: !monitorSection.monitor.disabled
-                    // The last screen with a place of its own stays on; a
-                    // mirror can always go.
+                    // The last screen with a place of its own stays on.
                     enabledState: !DisplayService.confirming && (monitorSection.monitor.disabled || monitorSection.isMirror
                                                                 || root.enabledMonitors.length > 1)
                     onToggled: value => DisplayService.setEnabled(monitorSection.monitor.name, value)
                 }
             }
 
-            // The same picture as another screen (Hyprland's `mirror`): a
-            // projector showing the laptop's screen. Part of the draft like
-            // everything here, and kept with Keep.
             SettingRow {
-                Layout.fillWidth: true
-                visible: !monitorSection.monitor.disabled && (monitorSection.isMirror || monitorSection.mirrorSources.length > 0)
+                visible: monitorSection.on && (monitorSection.isMirror || monitorSection.mirrorSources.length > 0)
                 label: "Mirror"
-                hint: "Show the same picture as another display"
                 ShellSelect {
-                    Layout.fillWidth: true
                     enabledState: !DisplayService.confirming
                     current: monitorSection.monitor.mirror || ""
                     options: [{ value: "", label: "Off" }].concat(monitorSection.mirrorSources
@@ -263,75 +213,64 @@ ColumnLayout {
                 }
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: !monitorSection.monitor.disabled
-                spacing: Metrics.spaceMd
-
-                SettingRow {
-                    label: "Resolution"
-                    ShellSelect {
-                        Layout.fillWidth: true
-                        options: DisplayService.resolutions(monitorSection.monitor.name)
-                        current: monitorSection.monitor.width + "x" + monitorSection.monitor.height
-                        onSelected: value => DisplayService.setResolution(monitorSection.monitor.name, value)
-                    }
+            SettingRow {
+                visible: monitorSection.on
+                label: "Resolution"
+                ShellSelect {
+                    options: DisplayService.resolutions(monitorSection.monitor.name)
+                    current: monitorSection.monitor.width + "x" + monitorSection.monitor.height
+                    onSelected: value => DisplayService.setResolution(monitorSection.monitor.name, value)
                 }
-                SettingRow {
-                    label: "Refresh rate"
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        options: DisplayService.refreshRates(monitorSection.monitor.name)
-                        current: monitorSection.monitor.refresh.toFixed(2)
-                        onSelected: value => DisplayService.setRefresh(monitorSection.monitor.name, value)
-                    }
+            }
+            SettingRow {
+                visible: monitorSection.on
+                label: "Refresh rate"
+                ShellSelect {
+                    options: DisplayService.refreshRates(monitorSection.monitor.name)
+                    current: monitorSection.monitor.refresh.toFixed(2)
+                    onSelected: value => DisplayService.setRefresh(monitorSection.monitor.name, value)
                 }
-                SettingRow {
-                    label: "Scale"
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        options: DisplayService.scaleChoices(monitorSection.monitor.name)
-                            .map(scale => ({ value: String(scale), label: Math.round(scale * 100) + "%" }))
-                        current: String(monitorSection.monitor.scale)
-                        onSelected: value => DisplayService.setScale(monitorSection.monitor.name, value)
-                    }
+            }
+            SettingRow {
+                visible: monitorSection.on
+                label: "Scale"
+                ShellSelect {
+                    options: DisplayService.scaleChoices(monitorSection.monitor.name)
+                        .map(scale => ({ value: String(scale), label: Math.round(scale * 100) + "%" }))
+                    current: String(monitorSection.monitor.scale)
+                    onSelected: value => DisplayService.setScale(monitorSection.monitor.name, value)
                 }
-                SettingRow {
-                    label: "Orientation"
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        options: DisplayService.transforms.map(item => ({ value: String(item.value), label: item.label }))
-                        current: String(monitorSection.monitor.transform)
-                        onSelected: value => DisplayService.setTransform(monitorSection.monitor.name, value)
-                    }
+            }
+            SettingRow {
+                visible: monitorSection.on
+                label: "Orientation"
+                ShellSelect {
+                    options: DisplayService.transforms.map(item => ({ value: String(item.value), label: item.label }))
+                    current: String(monitorSection.monitor.transform)
+                    onSelected: value => DisplayService.setTransform(monitorSection.monitor.name, value)
                 }
-                SettingRow {
-                    label: "Adaptive sync"
-                    hint: "VRR / FreeSync"
-                    SegmentedControl {
-                        Layout.fillWidth: true
-                        options: DisplayService.vrrModes.map(item => ({ value: String(item.value), label: item.label }))
-                        current: String(monitorSection.monitor.vrr)
-                        onSelected: value => DisplayService.setVrr(monitorSection.monitor.name, value)
-                    }
+            }
+            SettingRow {
+                visible: monitorSection.on
+                label: "Adaptive sync"
+                description: "VRR / FreeSync"
+                ShellSelect {
+                    options: DisplayService.vrrModes.map(item => ({ value: String(item.value), label: item.label }))
+                    current: String(monitorSection.monitor.vrr)
+                    onSelected: value => DisplayService.setVrr(monitorSection.monitor.name, value)
                 }
-                SettingRow {
-                    // A mirror stands where its source stands.
-                    visible: !monitorSection.isMirror
-                    label: "Position"
-                    ShellText { text: monitorSection.monitor.x + ", " + monitorSection.monitor.y; muted: true }
-                }
+            }
+            SettingRow {
+                // A mirror stands where its source stands.
+                visible: monitorSection.on && !monitorSection.isMirror
+                label: "Position"
+                ShellText { text: monitorSection.monitor.x + ", " + monitorSection.monitor.y; muted: true }
             }
         }
     }
 
-    // Kept in view by SettingsPanel instead of scrolling with the page: a
-    // resolution changed at the top of a long page used to need a scroll to
-    // the very end before it could be applied.
-    //
-    // It names nothing inside this page on purpose. A Component is created by
-    // whatever Loader takes it, and the safest thing to hand over is one that
-    // only reaches singletons and shared components.
+    // Kept in view by SettingsPanel. Names nothing inside this page: the
+    // Loader that takes it creates it elsewhere.
     property Component footer: Component {
         ShellCard {
             highlighted: DisplayService.confirming
@@ -351,9 +290,7 @@ ColumnLayout {
                 ShellText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    // A draft the displays changed under (one plugged in or
-                    // taken away) cannot be kept, and it goes with a word
-                    // instead of the footer just saying "No changes".
+                    // A draft the displays changed under goes with a word.
                     text: DisplayService.confirming ? "Keep these display settings? Reverting in " + DisplayService.countdown + " s"
                         : DisplayService.dirty ? "Unsaved changes"
                         : DisplayService.draftDropped === true ? "The displays changed, so the unsaved changes were discarded"
@@ -376,34 +313,18 @@ ColumnLayout {
         }
     }
 
-    // Off by default, and it changes nothing at all while every screen is at
-    // scale 1 - logical and physical are the same size there, so XWayland
-    // reports the same either way. It only means something with fractional
-    // scaling. There, X11 windows stop being stretched, and X11 is told the
-    // real scale through `Xft.dpi` (AppearanceService.applyX11Scale), which
-    // only X11 clients read - a toolkit that honours it comes up the right
-    // size, one that does not is a third smaller and needs its own scale in
-    // whatever launches it. Shown wherever there is a scaled screen, so the
-    // question is only asked of the people it can answer.
-    //
-    // Why: XWayland is told the scaled size of a display rather than its
-    // real one, so on a screen at 1.5 an X11 window renders 2560x1440 pixels
-    // and the compositor stretches them over 3840x2160. Citrix showed it as
-    // an almost unreadable font on a 4K screen and a sharp one on a Full HD
-    // screen beside it.
+    // Only with fractional scaling: XWayland gets the scaled size and the
+    // compositor stretches X11 windows, so they blur.
     SettingsSection {
         Layout.fillWidth: true
         visible: root.monitors.some(monitor => Number(monitor.scale) !== 1)
         title: "X11 applications"
-        hint: "Apps that do not speak Wayland are stretched onto a scaled screen, which makes them blurry."
+        hint: "For apps started afterwards. One that ignores Xft.dpi comes up smaller and needs GDK_SCALE or QT_SCALE_FACTOR."
 
         SettingToggle {
-            Layout.fillWidth: true
             path: "display.xwaylandSharp"
             label: "Sharp X11 applications"
-            // X11 is told the real scale of the largest screen through
-            // Xft.dpi, which only X11 applications read.
-            hint: "They draw in real pixels instead. An app that ignores X11's scale comes up a third smaller and needs GDK_SCALE or QT_SCALE_FACTOR in its launcher. For apps started afterwards."
+            description: "Real pixels instead of a stretched picture"
         }
     }
 }

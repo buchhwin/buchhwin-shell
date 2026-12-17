@@ -4,22 +4,28 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Settings > Calendar > Weather: the place the weather is read for and how it
-// shows. Two sections placed on the calendar's page: both feed the dashboard,
-// the notch, the widgets and the clock's hints, and are set once.
 ColumnLayout {
-    spacing: Metrics.pageGap
+    spacing: Metrics.settingsGroupGap
 
     SettingsSection {
         Layout.fillWidth: true
         title: "Weather"
-        hint: "Only the location, rounded to about 1 km, is sent to Open-Meteo, and it is stored only locally. "
-            + "Without one it is detected automatically: ipinfo.io is asked once and sees this connection's IP address."
+        hint: "Open-Meteo gets the location rounded to 1 km; Detect asks ipinfo.io once."
+        actions: ShellButton {
+            icon: Icons.location
+            text: LocationService.detecting ? "Detecting …" : "Detect"
+            compact: true
+            variant: "ghost"
+            enabledState: !LocationService.detecting
+            onClicked: LocationService.detectByIp()
+        }
 
         ListRow {
             focusOnTab: false
             interactive: false
             Layout.fillWidth: true
+            Layout.leftMargin: -Metrics.settingsCardPadX
+            Layout.rightMargin: -Metrics.settingsCardPadX
             icon: Icons.location
             active: WeatherService.hasLocation
             title: WeatherService.hasLocation ? WeatherService.locationName : "No location set"
@@ -40,16 +46,14 @@ ColumnLayout {
 
         ShellTextField {
             id: searchField
-            // A search, not a value: text left in it does not keep the page
-            // from being let go (SettingsPanel.pendingEdits).
+            // A search, not a value: left text does not hold the page (SettingsPanel.pendingEdits).
             property bool scratch: true
             Layout.fillWidth: true
             icon: Icons.search
             placeholder: "Search city …"
             busy: LocationService.busy
             onTextChanged: LocationService.search(text)
-            // The first place found for what the field says now - waiting for
-            // that search if it is still out, never the previous one's.
+            // Waits for the search of what the field says now.
             onAccepted: LocationService.acceptFirst()
         }
         Connections {
@@ -64,24 +68,13 @@ ColumnLayout {
             color: Colors.warning
         }
 
-        RowLayout {
+        ShellText {
             Layout.fillWidth: true
-            spacing: Metrics.spaceSm
-            ShellButton {
-                icon: Icons.location
-                text: LocationService.detecting ? "Detecting …" : "Detect automatically"
-                compact: true
-                enabledState: !LocationService.detecting
-                onClicked: LocationService.detectByIp()
-            }
-            ShellText {
-                Layout.fillWidth: true
-                visible: LocationService.detectError.length > 0 && !LocationService.detecting
-                text: LocationService.detectError
-                role: "small"
-                color: Colors.warning
-                wrapMode: Text.Wrap
-            }
+            visible: LocationService.detectError.length > 0 && !LocationService.detecting
+            text: LocationService.detectError
+            role: "small"
+            color: Colors.warning
+            wrapMode: Text.Wrap
         }
 
         Repeater {
@@ -89,6 +82,8 @@ ColumnLayout {
             ListRow {
                 required property var modelData
                 Layout.fillWidth: true
+                Layout.leftMargin: -Metrics.settingsCardPadX
+                Layout.rightMargin: -Metrics.settingsCardPadX
                 icon: Icons.location
                 title: modelData.name
                 subtitle: modelData.region
@@ -106,27 +101,25 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Weather display"
+        actions: ShellButton {
+            icon: Icons.refresh
+            text: "Refresh"
+            compact: true
+            variant: "ghost"
+            enabledState: WeatherService.hasLocation && WeatherService.enabled
+            onClicked: WeatherService.refresh()
+        }
 
         SettingToggle {
-            Layout.fillWidth: true
             path: "weather.enabled"
             label: "Show weather"
         }
         SettingRow {
             label: "Unit"
             SegmentedControl {
-                Layout.fillWidth: true
                 current: SettingsService.value("weather.unit")
                 options: [{ value: "celsius", label: "°C" }, { value: "fahrenheit", label: "°F" }]
                 onSelected: value => SettingsService.set("weather.unit", value)
-            }
-        }
-        RowLayout {
-            ShellButton {
-                icon: Icons.refresh
-                text: "Refresh now"
-                enabledState: WeatherService.hasLocation && WeatherService.enabled
-                onClicked: WeatherService.refresh()
             }
         }
     }
