@@ -289,7 +289,8 @@ Singleton {
             // How a quick Stay awake ends (IdleService): the last way chosen
             // from a list, "1h", "unplug" or "manual".
             "stayAwakeLimit": "1h",
-            // Per power source (services/power/PowerSourceLogic.js).
+            // The idle and lid values, on battery and plugged in alike
+            // (PowerService.idleValue), and the profile set on unplugging.
             "battery": {
                 "screenOffMinutes": 5,
                 "lockMinutes": 0,
@@ -300,13 +301,8 @@ Singleton {
                 "lidAction": "suspend",
                 "profile": "powerSaver"
             },
+            // The profile set on plugging in (PowerSourceLogic).
             "ac": {
-                "screenOffMinutes": 10,
-                "lockMinutes": 0,
-                "lockedScreenOffMinutes": 0,
-                "suspendMinutes": 0,
-                "dimBeforeScreenOff": true,
-                "lidAction": "suspend",
                 "profile": "balanced"
             }
         },
@@ -392,7 +388,6 @@ Singleton {
         "lock.fingerprint": ["auto", "on", "off"],
         "lock.securityKey": ["auto", "off"],
         "power.battery.lidAction": ["suspend", "lock", "screenOff", "nothing"],
-        "power.ac.lidAction": ["suspend", "lock", "screenOff", "nothing"],
         "power.battery.profile": ["keep", "powerSaver", "balanced", "performance"],
         "power.ac.profile": ["keep", "powerSaver", "balanced", "performance"],
         "power.stayAwakeLimit": ["1h", "unplug", "manual"],

@@ -768,9 +768,6 @@ ShellRoot {
         // The battery popup's switch and the control center's tile.
         function toggleStayAwake(): bool { return IdleService.toggleStayAwake() }
         function get(): string {
-            const settings = name => ({ screenOff: PowerService.sourceValue(name, "screenOffMinutes"), lock: PowerService.sourceValue(name, "lockMinutes"),
-                                        suspend: PowerService.sourceValue(name, "suspendMinutes"), dim: PowerService.sourceValue(name, "dimBeforeScreenOff"),
-                                        lid: PowerService.sourceValue(name, "lidAction"), profile: PowerService.sourceValue(name, "profile") })
             return JSON.stringify({ source: PowerService.source, hasBattery: PowerService.hasBattery,
                                     screenOff: IdleService.screenOffMinutes, lock: IdleService.lockMinutes, suspend: IdleService.suspendMinutes,
                                     dim: IdleService.dimBeforeScreenOff, lid: IdleService.lidAction, profileChoice: PowerService.profileChoice,
@@ -780,7 +777,7 @@ ShellRoot {
                                     stateLabel: PowerService.stateLabel,
                                     animationMode: Animations.mode,
                                     realSession: IdleService.realSession,
-                                    battery: settings("battery"), ac: settings("ac") })
+                                    profiles: { battery: PowerService.profileFor("battery"), ac: PowerService.profileFor("ac") } })
         }
     }
 

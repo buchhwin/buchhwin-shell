@@ -10,18 +10,10 @@ ColumnLayout {
     id: page
     spacing: Metrics.pageGap
 
-    // Idle, lid and automatic profile settings exist once for battery and
-    // once for the charger; the switch below picks the set these rows edit.
-    // Machines without a battery only have the "ac" set.
-    readonly property string source: !PowerService.hasBattery ? "ac"
-        : PowerService.pageSource.length ? PowerService.pageSource : PowerService.source
-    readonly property string sourceLabel: source === "battery" ? "On battery" : "Plugged in"
-    function sourceValue(key) { return PowerService.sourceValue(source, key) }
-    function setSourceValue(key, value) { PowerService.setSourceValue(source, key, value) }
-    // The page opens on the active source again next time.
-    PageActivity {
-        onClosed: PowerService.pageSource = ""
-    }
+    // The idle and lid rows are one set, on battery and plugged in alike;
+    // only the profile set on plugging in or unplugging is per source.
+    function idleValue(key) { return PowerService.idleValue(key) }
+    function setIdleValue(key, value) { PowerService.setIdleValue(key, value) }
 
     SettingsSection {
         Layout.fillWidth: true
@@ -102,6 +94,23 @@ ColumnLayout {
             ].concat(PowerService.hasPerformance ? [{ value: String(PowerProfile.Performance), label: "Performance", icon: "󰓅" }] : [])
             onSelected: value => PowerService.setProfile(parseInt(value))
         }
+        Repeater {
+            model: PowerService.hasBattery ? [{ source: "battery", label: "When you unplug" }, { source: "ac", label: "When you plug in" }] : []
+            SettingRow {
+                id: profileRow
+                required property var modelData
+                Layout.fillWidth: true
+                label: profileRow.modelData.label
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    current: PowerService.profileFor(profileRow.modelData.source)
+                    options: [{ value: "keep", label: "Don't change" }, { value: "powerSaver", label: "Power saver" },
+                              { value: "balanced", label: "Balanced" }]
+                        .concat(PowerService.hasPerformance || PowerService.profileFor(profileRow.modelData.source) === "performance" ? [{ value: "performance", label: "Performance" }] : [])
+                    onSelected: value => PowerService.setProfileFor(profileRow.modelData.source, value)
+                }
+            }
+        }
     }
 
     SettingsSection {
@@ -140,94 +149,61 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        visible: PowerService.hasBattery
-        title: "Battery and charger"
-        hint: "The settings below are kept separately for each; plugging in or unplugging switches between them right away."
-
-        SegmentedControl {
-            Layout.fillWidth: true
-            current: page.source
-            options: [
-                { value: "battery", label: "On battery", icon: Icons.battery, badge: PowerService.source === "battery" ? "Current" : "" },
-                { value: "ac", label: "Plugged in", icon: "󰚥", badge: PowerService.source === "ac" ? "Current" : "" }
-            ]
-            onSelected: value => PowerService.pageSource = value
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
         title: "When idle"
-        // Which set the rows edit stays in sight, as on the lid's section.
-        description: PowerService.hasBattery ? page.sourceLabel : ""
-        hint: "Apps that are playing video prevent this automatically."
+        hint: "On battery and plugged in alike. Apps that are playing video prevent this automatically."
 
         SettingRow {
             label: "Screen off"
             SegmentedControl {
                 Layout.fillWidth: true
-                current: String(page.sourceValue("screenOffMinutes"))
+                current: String(page.idleValue("screenOffMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "5", label: "5 min" }, { value: "10", label: "10 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }]
-                onSelected: value => page.setSourceValue("screenOffMinutes", parseInt(value))
+                onSelected: value => page.setIdleValue("screenOffMinutes", parseInt(value))
             }
         }
         SettingRow {
             label: "Lock"
             SegmentedControl {
                 Layout.fillWidth: true
-                current: String(page.sourceValue("lockMinutes"))
+                current: String(page.idleValue("lockMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "5", label: "5 min" }, { value: "10", label: "10 min" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }]
-                onSelected: value => page.setSourceValue("lockMinutes", parseInt(value))
+                onSelected: value => page.setIdleValue("lockMinutes", parseInt(value))
             }
         }
         SettingRow {
             label: "Screen off when locked"
             SegmentedControl {
                 Layout.fillWidth: true
-                current: String(page.sourceValue("lockedScreenOffMinutes"))
+                current: String(page.idleValue("lockedScreenOffMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "1", label: "1 min" }, { value: "2", label: "2 min" }, { value: "5", label: "5 min" }]
-                onSelected: value => page.setSourceValue("lockedScreenOffMinutes", parseInt(value))
+                onSelected: value => page.setIdleValue("lockedScreenOffMinutes", parseInt(value))
             }
         }
         SettingRow {
             label: "Sleep"
             SegmentedControl {
                 Layout.fillWidth: true
-                current: String(page.sourceValue("suspendMinutes"))
+                current: String(page.idleValue("suspendMinutes"))
                 options: [{ value: "0", label: "Never" }, { value: "15", label: "15 min" }, { value: "30", label: "30 min" }, { value: "60", label: "1 h" }]
-                onSelected: value => page.setSourceValue("suspendMinutes", parseInt(value))
+                onSelected: value => page.setIdleValue("suspendMinutes", parseInt(value))
             }
         }
     }
 
     SettingsSection {
         Layout.fillWidth: true
-        title: PowerService.hasBattery ? "Lid and power profile" : "Lid"
-        description: PowerService.hasBattery ? page.sourceLabel : ""
+        title: "Lid"
 
         SettingRow {
             label: "When the lid closes"
-            hint: page.sourceValue("lidAction") === "screenOff"
+            hint: page.idleValue("lidAction") === "screenOff"
                 ? "Everything keeps running and only the laptop screen turns off; on a docking station the windows move to the external display"
                 : "With an external display connected the laptop stays awake and its screen turns off"
             SegmentedControl {
                 Layout.fillWidth: true
-                current: page.sourceValue("lidAction")
+                current: page.idleValue("lidAction")
                 options: [{ value: "suspend", label: "Sleep" }, { value: "lock", label: "Lock only" }, { value: "screenOff", label: "Screen off" }, { value: "nothing", label: "Nothing" }]
-                onSelected: value => page.setSourceValue("lidAction", value)
-            }
-        }
-        SettingRow {
-            visible: PowerService.hasBattery
-            label: "Power profile"
-            hint: page.source === "battery" ? "Set when you unplug" : "Set when you plug in"
-            SegmentedControl {
-                Layout.fillWidth: true
-                current: page.sourceValue("profile")
-                options: [{ value: "keep", label: "Don't change" }, { value: "powerSaver", label: "Power saver" },
-                          { value: "balanced", label: "Balanced" }]
-                    .concat(PowerService.hasPerformance || page.sourceValue("profile") === "performance" ? [{ value: "performance", label: "Performance" }] : [])
-                onSelected: value => page.setSourceValue("profile", value)
+                onSelected: value => page.setIdleValue("lidAction", value)
             }
         }
     }

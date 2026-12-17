@@ -70,7 +70,7 @@ ShellRoot {
         T.eq(SettingsService.set("dock.runningOn", "nowhere"), false, "and nothing but that or its own screen's")
         T.eq(SettingsService.value("notch.screens"), "", "the notch is on every screen")
         T.eq([SettingsService.value("power.battery.lockedScreenOffMinutes"), SettingsService.value("power.ac.lockedScreenOffMinutes")],
-             [0, 0], "and a locked screen stays on until the idle times say otherwise")
+             [0, undefined], "a locked screen stays on until the idle times say otherwise, one set for both sources")
         T.eq(SettingsService.value("terminal.alacrittyDaemon"), true, "new Alacritty windows come from one Alacritty")
         // The Taskbar's own settings went with it (16.12.).
         T.eq(["notch.dockDuplicates", "dock.span", "dock.margin", "dock.activeClick", "launcher.pinned"].map(key => SettingsService.value(key)),

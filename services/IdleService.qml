@@ -19,11 +19,11 @@ Singleton {
 
     // Times, dimming and the lid action come from the active power source
     // (battery or charger) and change as soon as it is plugged or unplugged.
-    readonly property int screenOffMinutes: PowerService.current("screenOffMinutes")
-    readonly property int lockMinutes: PowerService.current("lockMinutes")
-    readonly property int suspendMinutes: PowerService.current("suspendMinutes")
+    readonly property int screenOffMinutes: PowerService.idleValue("screenOffMinutes")
+    readonly property int lockMinutes: PowerService.idleValue("lockMinutes")
+    readonly property int suspendMinutes: PowerService.idleValue("suspendMinutes")
     readonly property bool lockBeforeSleep: SettingsService.value("power.lockBeforeSleep")
-    readonly property string lidAction: PowerService.current("lidAction")
+    readonly property string lidAction: PowerService.idleValue("lidAction")
     property bool screenOff: false
 
     // ---- Stay awake --------------------------------------------------------
@@ -153,7 +153,7 @@ Singleton {
     // value; the exact raw value comes back on activity, when the screen turns
     // on again or when dimming is switched off. Real session only, so nested
     // tests never touch the host backlight.
-    readonly property bool dimBeforeScreenOff: PowerService.current("dimBeforeScreenOff")
+    readonly property bool dimBeforeScreenOff: PowerService.idleValue("dimBeforeScreenOff")
     readonly property bool dimAllowed: realSession && dimBeforeScreenOff && !stayAwake && screenOffMinutes > 0
         && BrightnessService.available
     property var dimState: ({ dimmed: false, saved: 0 })
@@ -335,7 +335,7 @@ Singleton {
     // idle monitor starts counting when it is enabled, and this one is
     // enabled while the session is locked (LockStateService, the lock
     // screen's marker).
-    readonly property int lockedScreenOffMinutes: Math.max(0, Number(PowerService.current("lockedScreenOffMinutes")) || 0)
+    readonly property int lockedScreenOffMinutes: Math.max(0, Number(PowerService.idleValue("lockedScreenOffMinutes")) || 0)
     readonly property bool locked: LockStateService.locked
     property bool lockedOff: false
     IdleMonitor {
