@@ -114,8 +114,10 @@ Variants {
         readonly property real left: Math.min(edgeLeft.value, innerLeft)
         readonly property real right: Math.max(edgeRight.value, innerRight)
         readonly property bool drawn: active && known && innerLeft - left > 0.5
-        // The ends' round corners, never rounder than a half is wide.
-        readonly property real endRadius: Math.max(0, Math.min(cornerRadius, innerLeft - left))
+        // The ends' round corners, never rounder than a half is wide. Attached, a half
+        // reaches under the notch's own corner, so its end stays that round all the
+        // way in (clamped at the notch's side, a closing band ended square).
+        readonly property real endRadius: Math.max(0, Math.min(cornerRadius, innerLeft - left + (pill ? 0 : cornerRadius)))
 
         function goOut() {
             closeTimer.stop()
