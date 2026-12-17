@@ -78,3 +78,14 @@ function stateLabel(state) {
     if (!s.pendingCharge) return "Plugged in"
     return "Not charging"
 }
+
+// Seconds until the battery stops at its charge limit (`limit` percent, from the kernel's
+// charge_control_end_threshold): UPower's time to full counts to 100 %, and the rate is the
+// same either way, so the time scales with the share of the way left. Unit tested.
+function secondsToLimit(timeToFull, percent, limit) {
+    const seconds = Number(timeToFull) || 0
+    const stop = Number(limit) || 0
+    if (seconds <= 0 || stop <= 0 || stop >= 100 || percent >= 100) return seconds
+    if (percent >= stop) return 0
+    return seconds * (stop - percent) / (100 - percent)
+}

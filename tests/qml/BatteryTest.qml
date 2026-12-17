@@ -59,6 +59,13 @@ ShellRoot {
         T.eq(label({ full: true, pendingCharge: true }), "Fully charged", "full wins")
         T.eq(label({ hasBattery: false, charging: true }), "AC power", "no battery")
         T.eq(B.stateLabel(undefined), "AC power", "nothing known yet")
+
+        // The time to full stops at the charge limit.
+        T.eq(B.secondsToLimit(6000, 20, 80), 4500, "20 % to 80 % is three quarters of the way to 100 %")
+        T.eq([B.secondsToLimit(6000, 20, 100), B.secondsToLimit(6000, 20, 0), B.secondsToLimit(6000, 20, undefined)],
+             [6000, 6000, 6000], "no limit: UPower's time")
+        T.eq(B.secondsToLimit(600, 80, 80), 0, "at the limit nothing is left")
+        T.eq(B.secondsToLimit(0, 20, 80), 0, "no estimate stays none")
         T.finish("BatteryTest")
     }
 }

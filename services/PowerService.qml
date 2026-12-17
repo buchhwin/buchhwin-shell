@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Services.UPower
+import Quickshell.Io
 import QtQuick
 import "power/BatteryLogic.js" as BatteryLogic
 import "power/PowerSourceLogic.js" as PowerSourceLogic
@@ -25,7 +26,18 @@ Singleton {
     readonly property bool pendingCharge: device !== null && device.state === UPowerDeviceState.PendingCharge
     readonly property bool full: device !== null && device.state === UPowerDeviceState.FullyCharged
     readonly property bool discharging: device !== null && device.state === UPowerDeviceState.Discharging
-    readonly property real secondsRemaining: device ? (charging ? device.timeToFull : device.timeToEmpty) : 0
+    readonly property real secondsRemaining: !device ? 0 : charging
+        ? BatteryLogic.secondsToLimit(device.timeToFull, device.percentage * 100, chargeLimit)
+        : device.timeToEmpty
+    // The kernel's charge stop (a ThinkPad keeps it in its firmware), read when charging starts:
+    // the time to full counts to it, not to 100 %. 0 = none known.
+    property int chargeLimit: 0
+    onChargingChanged: if (charging && hasBattery) limitProc.running = true
+    Process {
+        id: limitProc
+        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/charge_control_end_threshold 2>/dev/null | head -n 1"]
+        stdout: StdioCollector { onStreamFinished: root.chargeLimit = parseInt(text, 10) || 0 }
+    }
 
     readonly property int profile: PowerProfiles.profile
     readonly property bool hasPerformance: PowerProfiles.hasPerformanceProfile
@@ -77,6 +89,7 @@ Singleton {
     onBatteryInputChanged: batteryCheck.restart()
     Component.onCompleted: {
         batteryCheck.restart()
+        if (charging && hasBattery) limitProc.running = true
         if (lockProcess || !IdleService.realSession) login = 0
         else loginCheck.check()
         sourceCheck.restart()
