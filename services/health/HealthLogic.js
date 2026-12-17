@@ -11,7 +11,6 @@ var LEVEL_RANK = { "error": 0, "warn": 1, "note": 2 }
 // What a button does, and what it says. The page maps each to a call.
 var ACTIONS = {
     "restartShell": "Restart shell",
-    "enrollFinger": "Enroll finger",
     "defaultApps": "Default apps",
     "lockScreen": "Lock screen"
 }
@@ -81,7 +80,7 @@ function shellItems(state) {
     const items = []
     const reader = state && state.reader
     if (reader && reader.available && reader.fingers === 0)
-        items.push(item("note", "A fingerprint reader without a finger: enroll one to unlock the lock screen with it", "", "enrollFinger", "Fingerprint", "shell:finger"))
+        items.push(item("note", "A fingerprint reader without a finger: enroll one to unlock the lock screen with it", "fprintd-enroll", "", "Fingerprint", "shell:finger"))
     if (reader && reader.available && reader.fingers > 0 && reader.pamMissing)
         items.push(item("warn", "A finger is enrolled, but the reader is not in the lock screen's PAM file yet, so the lock asks for the password only",
                         reader.onCommand, "lockScreen", "Fingerprint", "shell:pam"))

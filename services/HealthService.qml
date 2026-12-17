@@ -45,7 +45,7 @@ Singleton {
 
     function act(action) {
         if (action === "restartShell") SessionService.restartShell()
-        else if (action === "enrollFinger" || action === "lockScreen") PanelService.open("settings", { page: "lockScreen" })
+        else if (action === "lockScreen") PanelService.open("settings", { page: "lockScreen" })
         else if (action === "defaultApps") PanelService.open("settings", { page: "installed", section: "Default apps" })
     }
 

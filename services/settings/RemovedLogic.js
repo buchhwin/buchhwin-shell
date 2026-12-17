@@ -1,17 +1,13 @@
 .pragma library
 
-// Settings of features the shell no longer has (round 26 on: the arranged
-// launcher, the arranged notch and its swipe, stage D's rows, the looks, the
-// taskbar's options) are dropped from settings.json as it is read
-// (SettingsService.load); SettingsService drops an unknown key on its next
-// write anyway. A whole group goes by its name, a key inside a kept group by
-// its path. The document read is left as it was: a copy is made along the
-// way to a dropped key, and nothing else is touched. (Keys removed before
-// round 26 went from this list in round 28: every file has been written
-// without them since.)
+// Settings of features the shell no longer has are dropped from
+// settings.json as it is read (SettingsService.load); SettingsService drops
+// an unknown key on its next write anyway, and value() never reads one. A
+// whole group goes by its name, a key inside a kept group by its path. The
+// document read is left as it was: a copy is made along the way to a dropped
+// key, and nothing else is touched. A key stays here while a settings file
+// written before its removal may still hold it.
 var REMOVED = [
-               // Notification sounds and the history kept across restarts.
-               "notifications.sounds", "notifications.keepHistory",
                // Popups held back while a game is in front or the screen is
                // shared, and the timer's alarm as a choice (it always rings).
                "notifications.suppressGames", "notifications.suppressSharing", "timer",
@@ -24,63 +20,9 @@ var REMOVED = [
                // The calendar is always read, and updates are looked for
                // once a day.
                "calendar.enabled", "updates.checkHours",
-               // The external monitors' brightness over DDC/CI.
-               "display.ddc",
-               // The battery's charge limit and its "charge to 100% once".
-               "power.chargeOnce",
-               // Night Light.
-               "nightLight",
-               // The theme's automatic switching by the clock or the sun.
-               "appearance.autoTheme",
                // The lock screen's corner options: the power buttons always,
                // the battery and keyboard layout never.
-               "lock.showStatus", "lock.showPowerButtons",
-               // Round 26: the arranged launcher is gone - its style, its
-               // dragged size, the order of its mode switch and the switch
-               // for its row of pinned apps with it.
-               "desktop.launcherStyle", "desktop.launcherWidth", "desktop.launcherHeight", "launcher.modeOrder",
-               "launcher.showPinned",
-               // Round 26: the notch is no longer arranged or dragged to a
-               // size - the open notch is the simple one, as wide as it is.
-               "notch.overviewStyle", "notch.collapsedWidth", "notch.expandedWidth", "notch.expandedHeight",
-               // Round 26: the collapsed notch's swipe pages are gone - the
-               // open notch is paged instead, one way of paging.
-               "notch.swipe",
-               // Round 26, stage D: whole areas out - the phone (KDE
-               // Connect), the PIM accounts, the login screen's section and
-               // the colour filter.
-               "login", "display.colorFilter", "display.colorFilterOn",
-               // Round 26, stage D: rows out, one way for good - blur behind
-               // windows on, direct scanout on, the X11 scale automatic, the
-               // event hint 15 minutes before, no toasts, a clipboard kept as
-               // it was, the dock without magnification,
-               // badges or the wheel's volume and its start-menu button,
-               // flat pointer acceleration, natural swipes, the
-               // built-in search engines alone, captive portals always
-               // announced, Citrix's full screen always let through, the
-               // weather finding its place, the status colours, no automatic
-               // shell update, the wallpaper strip, in order, over the folder.
-               "appearance.blurWindowsBehind", "display.directScanout", "display.x11Scale",
-               "calendar.hintMinutes", "toasts", "clipboard.forgetAtLogout", "clipboard.maxAgeHours",
-               "dock.magnification", "dock.badges", "dock.wheelVolume", "dock.startOpens",
-               "input.accelProfile", "gestures.naturalSwipe", "launcher.searchUrl", "network",
-               "notifications.fullscreenExceptions", "weather.autoLocate", "appearance.statusColors",
-               "updates.shellAuto", "wallpaper.pickerStyle", "wallpaper.order", "wallpaper.slideshowSource",
-               "wallpaper.slideshowFolder",
-               // The panels' heights follow their content since round 26.
-               "desktop.quickHeight", "desktop.dashboardHeight",
-               // The Nothing look is gone (16.12.): one palette, and the
-               // small caps always in the interface font.
-               "appearance.look", "appearance.labelFont",
-               // The taskbar went (16.12.), and with it what only it used:
-               // the dock along the whole edge and flush on it, the click
-               // that minimizes, the notch leaving out what it showed, and
-               // the launcher's pins (the start menu's grid).
-               "dock.span", "dock.margin", "dock.activeClick", "notch.dockDuplicates", "launcher.pinned",
-               // Cut later: the welcome tour, the world clock card, VS Code's
-               // folders in the launcher, the shell's own autostart list and
-               // the removable drives with the low disk space warning.
-               "onboarding", "desktop.worldClocks", "launcher.codeFolders", "autostart", "drives"]
+               "lock.showStatus", "lock.showPowerButtons"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

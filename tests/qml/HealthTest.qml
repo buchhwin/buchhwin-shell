@@ -41,7 +41,8 @@ ShellRoot {
                                             { id: "files", label: "File manager", current: "gone.desktop", currentName: "" },
                                             { id: "video", label: "Video", current: "" }] })
         T.eq(shell.map(item => item.id), ["shell:finger", "shell:app:browser", "shell:app:files"], "reader and default apps")
-        T.eq(shell.map(item => item.action), ["enrollFinger", "defaultApps", "defaultApps"], "each with its button")
+        T.eq(shell.map(item => item.action), ["", "defaultApps", "defaultApps"], "the apps with their button")
+        T.eq(shell[0].command, "fprintd-enroll", "the reader with the command that enrolls a finger")
         T.eq(shell[1].text, "No default web browser - the keys that open one do nothing", "an app's words")
         const enrolled = H.shellItems({ reader: { available: true, fingers: 1, pamMissing: true, onCommand: "sudo sed x" }, apps: [] })
         T.eq(enrolled.map(item => [item.id, item.command, item.action]), [["shell:pam", "sudo sed x", "lockScreen"]], "a finger without the PAM line")
