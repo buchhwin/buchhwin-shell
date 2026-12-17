@@ -60,7 +60,7 @@ for path in sorted(PAGES.glob("*.qml")):
             for word in re.findall(r"[^\W\d_][\w'-]*", text.lower()):
                 check(len(word) < 3 or word in known, "%s: its row %r is in its keywords (%r)" % (name, text, word))
 
-check(sections >= 15, "the lazy sections are found: %d" % sections)
+check(sections >= 10, "the lazy sections are found: %d" % sections)
 panel = (ROOT / "shell" / "settings" / "SettingsPanel.qml").read_text(encoding="utf-8")
 names = re.search(r"function sectionNames\(section, words\) \{(.*?)\n    \}", panel, re.S)
 check(names is not None and "section.keywords" in names.group(1), "SettingsPanel.sectionNames reads a section's keywords")

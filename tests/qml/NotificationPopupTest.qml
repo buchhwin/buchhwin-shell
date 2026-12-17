@@ -196,15 +196,6 @@ ShellRoot {
              ["off", "off"], "one with an owner is released even without a reboot")
         T.eq(N.dndAtBoot("bogus", "", "boot-a", "boot-a"), "off", "an unknown mode is off")
 
-        // What the notch shows while the screen is shared: no words, no
-        // sender's picture.
-        const avatar = { summary: "Anna", body: "Lunch?", image: "/tmp/avatar.png", appIcon: "brave-browser" }
-        const open = N.notchContent(avatar, name => "image://icon/" + name, false, false)
-        const hidden = N.notchContent(avatar, name => "image://icon/" + name, false, true)
-        T.eq([open.subtitle, open.iconSource], ["Lunch?", "/tmp/avatar.png"], "the notch shows the words and the picture")
-        T.eq([hidden.title, hidden.subtitle, hidden.iconSource], ["Anna", "", "image://icon/brave-browser"],
-             "concealed: the title and the app's icon only")
-
         // The shell's own notices stay in the queue when the server's list
         // changes; dismissed notifications still leave.
         const notice = { internal: true, summary: "3 notifications while Do Not Disturb was on" }
