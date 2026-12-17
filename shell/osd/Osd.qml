@@ -10,8 +10,8 @@ import "../components/PanelPlaceLogic.js" as Place
 import "OsdLogic.js" as Logic
 import "../../services/audio/MicLogic.js" as MicLogic
 
-// On-screen display for volume, microphone mute, screen brightness and the
-// keyboard backlight, and for a short message such as the new desktop mode. It
+// On-screen display for volume, microphone mute and screen brightness, and
+// for a short message such as the new desktop mode. It
 // reacts to value changes from any source (hardware keys, other apps) and
 // stays hidden for a kind while a panel that shows the same control is open:
 // the volume popup, or the control center with that tile (OsdLogic.suppressed).
@@ -22,30 +22,20 @@ import "../../services/audio/MicLogic.js" as MicLogic
 // film still appears where it always did rather than over the film's top edge.
 PanelWindow {
     id: window
-    property string kind: ""           // volume | mic | brightness | kbdBacklight | message
+    property string kind: ""           // volume | mic | brightness | message
     readonly property bool isMessage: kind === "message"
     property string message: ""
     property string messageIcon: ""
     property bool armed: false
-    readonly property real level: kind === "brightness" ? BrightnessService.osdLevel
-        : kind === "kbdBacklight" ? KbdBacklightService.value
+    readonly property real level: kind === "brightness" ? BrightnessService.value
         : kind === "mic" ? AudioService.micVolume : AudioService.volume
     readonly property bool mutedState: kind === "mic" ? AudioService.micMuted
-        : kind === "kbdBacklight" ? KbdBacklightService.current === 0
         : kind === "volume" && AudioService.muted
     readonly property string icon: isMessage ? messageIcon
         : kind === "brightness" ? (level > 0.66 ? "󰃠" : level > 0.33 ? "󰃟" : "󰃞")
-        : kind === "kbdBacklight" ? "󰌌"
         : kind === "mic" ? (AudioService.micMuted ? "󰍭" : "󰍬")
         : AudioService.volumeIcon(AudioService.volume, AudioService.muted)
-    // A stepped light shows its steps. `maximum` decides how many, so three is
-    // this machine's answer and not the shell's; 0 means a plain track, which
-    // is every other kind.
-    readonly property int segments: kind === "kbdBacklight" ? KbdBacklightService.segments : 0
-    // The keyboard light says which step it is on. "0% / 50% / 100%" on a
-    // track that looks like a hundred promises a fineness it does not have.
-    readonly property string valueText: kind === "kbdBacklight" ? KbdBacklightService.label
-        : mutedState ? "Muted" : Math.round(level * 100) + "%"
+    readonly property string valueText: mutedState ? "Muted" : Math.round(level * 100) + "%"
     property bool showing: false
 
     function show(nextKind) {
@@ -229,13 +219,6 @@ PanelWindow {
     Connections {
         target: BrightnessService
         function onValueChanged() { if (Date.now() >= BrightnessService.quietUntil) window.show("brightness") }
-        // A brightness key on an external screen (DDC/CI): its level, not the
-        // backlight's (BrightnessService.osdLevel).
-        function onDdcStepped() { window.show("brightness") }
-    }
-    Connections {
-        target: KbdBacklightService
-        function onCurrentChanged() { window.show("kbdBacklight") }
     }
 
     Rectangle {
@@ -288,10 +271,8 @@ PanelWindow {
                 // The sliders' capsule (round 20: the 5 px line was too thin).
                 implicitHeight: Metrics.sliderTrackCompact
 
-                // A continuous track for a value that is continuous.
                 Rectangle {
                     anchors.fill: parent
-                    visible: window.segments === 0
                     // Flattened with the shell's corners, as the sliders (round 22).
                     radius: Metrics.pillRadius(height)
                     color: Colors.track
@@ -303,34 +284,13 @@ PanelWindow {
                         Behavior on width { NumberAnimation { duration: Animations.move(Animations.control); easing.type: Animations.easing } }
                     }
                 }
-
-                // One box per step for a light that has steps. The width is
-                // read from the row rather than constrained into it: reading
-                // feeds nothing back.
-                Row {
-                    anchors.fill: parent
-                    visible: window.segments > 0
-                    spacing: Metrics.spaceXs
-                    Repeater {
-                        model: window.segments
-                        Rectangle {
-                            required property int index
-                            width: window.segments > 0
-                                ? (track.width - (window.segments - 1) * Metrics.spaceXs) / window.segments : 0
-                            height: track.height
-                            radius: Metrics.pillRadius(height)
-                            color: index < KbdBacklightService.current ? Colors.accentFill : Colors.track
-                            Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                        }
-                    }
-                }
             }
 
             // The card's reading, as the notch's OSD and the overview's
             // level draw it: the look's digits (round 22), in bold dots as
             // every label-sized number (round 23: thin beside the notch's
-            // bold figure for the same key). "Muted" and the keyboard
-            // light's words stay the font: DigitText takes only a reading.
+            // bold figure for the same key). "Muted" stays the font:
+            // DigitText takes only a reading.
             DigitText {
                 visible: !window.isMessage
                 Layout.minimumWidth: Metrics.iconXl

@@ -18,10 +18,8 @@ ColumnLayout {
     readonly property string sourceLabel: source === "battery" ? "On battery" : "Plugged in"
     function sourceValue(key) { return PowerService.sourceValue(source, key) }
     function setSourceValue(key, value) { PowerService.setSourceValue(source, key, value) }
-    // The page opens on the active source again next time. The charge limit
-    // is read each time the page is shown, and only then.
+    // The page opens on the active source again next time.
     PageActivity {
-        onOpened: PowerService.refreshChargeLimit()
         onClosed: PowerService.pageSource = ""
     }
 
@@ -47,7 +45,7 @@ ColumnLayout {
         // page: a state colour only when there is a state to show.
         RowLayout {
             spacing: Metrics.spaceMd
-            BatteryIcon { size: Metrics.iconXl; showLimit: true }
+            BatteryIcon { size: Metrics.iconXl }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
@@ -56,8 +54,7 @@ ColumnLayout {
                 // the capsule by its rule (Typography.besideCapsule, round
                 // 23). "AC power" is words, so DigitText keeps it in the font.
                 DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize }
-                // Held at the limit: the tick in the capsule says it.
-                ShellText { visible: !PowerService.limitReached; text: PowerService.stateLabel; role: "small"; muted: true }
+                ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
             }
             ShellText {
                 visible: PowerService.device !== null && PowerService.device.healthPercentage > 0
@@ -65,57 +62,6 @@ ColumnLayout {
                 role: "small"; muted: true
             }
         }
-
-        // The charge limit, shown from the kernel and changed through UPower
-        // (PowerService, ChargeLimitLogic). A limit UPower cannot change -
-        // set in the firmware or by another tool on an older UPower - is
-        // still named, so "Not charging" at 80% has its reason.
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: PowerService.hasBattery && PowerService.chargeLimit.supported
-            label: "Limit charging"
-            // A test session never writes the limit (chargeWritable).
-            hint: PowerService.chargeLimitHint
-                + (PowerService.chargeLimit.supported && !PowerService.chargeWritable ? ". A test session leaves the battery's limit alone" : "")
-            ShellToggle {
-                checked: PowerService.chargeLimit.active && !PowerService.chargeOnceActive
-                enabledState: PowerService.chargeWritable && !PowerService.chargeBusy
-                onToggled: value => PowerService.setChargeLimit(value)
-            }
-        }
-        SettingRow {
-            Layout.fillWidth: true
-            labelFills: true
-            visible: PowerService.hasBattery && PowerService.chargeLimit.supported
-                && (PowerService.chargeLimit.active || PowerService.chargeOnceActive)
-            label: "Charge to 100% once"
-            hint: PowerService.chargeOnceHint
-            ShellButton {
-                compact: true
-                // The verb, not the label beside it again.
-                text: PowerService.chargeOnceActive ? "Keep the limit" : "Charge once"
-                enabledState: PowerService.chargeWritable && !PowerService.chargeBusy
-                onClicked: PowerService.chargeOnceActive ? PowerService.cancelChargeOnce() : PowerService.chargeOnce()
-            }
-        }
-        // What the limit is doing that the switches do not show: a refusal,
-        // a charge to full under way, a limit set outside the shell. What
-        // "once" means is in its row's hint.
-        ShellText {
-            Layout.fillWidth: true
-            visible: text.length > 0
-            wrapMode: Text.Wrap
-            role: "small"
-            color: PowerService.chargeLimitError.length ? Colors.warning : Colors.mutedText
-            text: !PowerService.hasBattery ? ""
-                : PowerService.chargeLimitError.length ? "UPower refused the change: " + PowerService.chargeLimitError
-                : PowerService.chargeOnceActive ? "Charging to 100% once"
-                : PowerService.chargeLimit.active && !PowerService.chargeLimit.supported
-                    ? PowerService.chargeLimitLabel + ", set outside the shell (UPower cannot change it here)"
-                : ""
-        }
-
     }
 
     SettingsSection {

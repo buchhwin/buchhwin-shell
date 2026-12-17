@@ -664,21 +664,15 @@ ShellRoot {
         // (BrightnessService), after its debounce; this is the read at once.
         function refresh(): void { BrightnessService.refresh() }
         // Shows a level (0-1) without writing it, so the OSD can be seen in a
-        // nested session: the backlight belongs to the host, as the keyboard
-        // light does (kbdBacklight preview), and a test must never drive it.
+        // nested session: the backlight belongs to the host, and a test must
+        // never drive it.
         // `refresh` puts the truth back.
         function preview(value: real): void {
             if (!BrightnessService.available || !isFinite(value)) return
             BrightnessService.current = Math.round(Math.max(0, Math.min(1, value)) * BrightnessService.maximum)
         }
-        // The external screens' brightness over DDC/CI (BrightnessService): ask
-        // them now, or set one by its connector name (0-1). A nested shell runs
-        // ddcutil only as the stand-in BUCHHWIN_DDCUTIL names.
-        function detect(): void { BrightnessService.ddcDetect() }
-        function setDisplay(name: string, value: real): bool { return BrightnessService.setDdc(name, value) }
         function get(): string {
-            return JSON.stringify({ available: BrightnessService.available, value: BrightnessService.value,
-                                    ddc: BrightnessService.ddcState, displays: BrightnessService.ddcSummary() })
+            return JSON.stringify({ available: BrightnessService.available, value: BrightnessService.value })
         }
     }
 
@@ -803,30 +797,6 @@ ShellRoot {
     }
 
     IpcHandler {
-        id: kbdBacklightIpc
-        target: "kbdBacklight"
-        // The keyboard-light keys come here rather than running brightnessctl
-        // themselves, because the LED's name carries its driver's prefix
-        // (tpacpi, asus, dell, smc) and a key binding cannot know it. The
-        // service finds the device; this only says which way.
-        function up(): void { KbdBacklightService.nudge(1) }
-        function down(): void { KbdBacklightService.nudge(-1) }
-        function toggle(): void { KbdBacklightService.nudge(0) }
-        // The LED class sends no udev event, so anything that changes the
-        // light behind the shell's back has to say so.
-        function refresh(): void { KbdBacklightService.refresh() }
-        // Shows a step without writing it, so the OSD can be seen in a nested
-        // session: the LED belongs to the host and a test must never drive it.
-        // `refresh` puts the truth back.
-        function preview(level: int): void { KbdBacklightService.current = level }
-        function get(): string {
-            return JSON.stringify({ available: KbdBacklightService.available, device: KbdBacklightService.device,
-                                    current: KbdBacklightService.current, maximum: KbdBacklightService.maximum,
-                                    label: KbdBacklightService.label, segments: KbdBacklightService.segments })
-        }
-    }
-
-    IpcHandler {
         target: "power"
         function lidClosed(): void { IdleService.lidClosed() }
         function lidOpened(): void { IdleService.lidOpened() }
@@ -835,12 +805,6 @@ ShellRoot {
         function stayAwake(mode: string): bool { return IdleService.holdAwake(mode) }
         // The battery popup's switch and the control center's tile.
         function toggleStayAwake(): bool { return IdleService.toggleStayAwake() }
-        // The charge limit through UPower, real session only (false when
-        // refused: no UPower support, a nested session, a change running).
-        function setChargeLimit(on: bool): bool { return PowerService.setChargeLimit(on) }
-        function chargeOnce(): bool { return PowerService.chargeOnce() }
-        function cancelChargeOnce(): bool { return PowerService.cancelChargeOnce() }
-        function refreshChargeLimit(): void { PowerService.refreshChargeLimit() }
         function get(): string {
             const settings = name => ({ screenOff: PowerService.sourceValue(name, "screenOffMinutes"), lock: PowerService.sourceValue(name, "lockMinutes"),
                                         suspend: PowerService.sourceValue(name, "suspendMinutes"), dim: PowerService.sourceValue(name, "dimBeforeScreenOff"),
@@ -851,9 +815,7 @@ ShellRoot {
                                     lockBeforeSleep: IdleService.lockBeforeSleep, lidClosed: DisplayService.lidClosed,
                                     stayAwake: IdleService.stayAwake, stayAwakeMode: IdleService.stayAwakeMode,
                                     stayAwakeLeft: IdleService.stayAwakeSubtitle, stayAwakeLimit: IdleService.stayAwakeLimit,
-                                    chargeLimit: PowerService.chargeLimit, chargeLimitLabel: PowerService.chargeLimitLabel,
-                                    chargeOnce: PowerService.chargeOnceActive, chargeWritable: PowerService.chargeWritable,
-                                    chargeError: PowerService.chargeLimitError, stateLabel: PowerService.stateLabel,
+                                    stateLabel: PowerService.stateLabel,
                                     animationMode: Animations.mode,
                                     realSession: IdleService.realSession,
                                     battery: settings("battery"), ac: settings("ac") })
@@ -1119,7 +1081,7 @@ ShellRoot {
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
-        workspaces: workspacesIpc, kbdBacklight: kbdBacklightIpc, brightness: brightnessIpc, audio: audioIpc,
+        workspaces: workspacesIpc, brightness: brightnessIpc, audio: audioIpc,
         gestures: gesturesIpc, dock: dockIpc, displays: displaysIpc,
         zoom: zoomIpc, window: windowIpc, dropdown: dropdownIpc,
         notch: notchIpc

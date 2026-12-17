@@ -20,9 +20,6 @@ Item {
     property bool stateColors: true
     property color chargingColor: Colors.success
     property color lowColor: Colors.danger
-    // The charge limit as a tick in the case (BatteryCapsule.mark), on the
-    // power pages; the bar's and the notch's small capsule stay plain.
-    property bool showLimit: false
     readonly property color ink: !stateColors ? color
         : PowerService.charging ? chargingColor : PowerService.low ? lowColor : color
 
@@ -38,7 +35,6 @@ Item {
         fillColor: root.ink
         outlineColor: root.outlineColor
         scaleFactor: root.size / Metrics.iconMd
-        mark: root.showLimit && PowerService.chargeLimit.active ? PowerService.chargeLimit.end / 100 : -1
     }
     ShellIcon {
         id: plug

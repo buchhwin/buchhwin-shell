@@ -344,14 +344,6 @@ for extra in cmatrix cava xclip; do
     missing "$extra" "$extra (optional; $(distro_install_hint "$distro" "$extra"))"
   fi
 done
-# The external monitors' brightness (Settings > Displays) needs ddcutil and
-# its udev rule's access to the display buses: a note, not a miss - without it
-# the monitors keep their own buttons.
-if command -v ddcutil >/dev/null 2>&1; then
-  printf 'ok       ddcutil: %s\n' "$(command -v ddcutil)"
-else
-  printf 'note     ddcutil is not installed, so external monitors have no brightness slider (%s)\n' "$(distro_install_hint "$distro" ddcutil)"
-fi
 # A timer's alarm (on by default) plays the freedesktop theme through
 # pw-play: a note, not a miss - without it it stays silent and nothing else
 # changes.

@@ -182,8 +182,6 @@ function describeExec(arg) {
     if (match) {
         if (match[1] === "switcher") return titleOf(match[2] === "next" ? "Next window" : match[2] === "previous" ? "Previous window" : "Switch to selected window")
         if (match[1] === "power") return titleOf(match[2] === "lidClosed" ? "Lid closed" : "Lid opened")
-        if (match[1] === "kbdBacklight") return titleOf(match[2] === "up" ? "Keyboard light up"
-            : match[2] === "down" ? "Keyboard light down" : "Keyboard light on or off")
         if (match[1] === "colorPicker") return titleOf("Pick a color off the screen")
         if (panelTitles[match[1]]) return titleOf(panelTitles[match[1]])
     }

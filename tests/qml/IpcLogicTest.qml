@@ -32,7 +32,7 @@ ShellRoot {
         T.ok(I.privateSetting("weather") && I.privateSetting("calendar") && I.privateSetting("wallpaper"),
              "a group that holds one: its whole object would carry it")
         T.ok(I.privateSetting("") && I.privateSetting(undefined) && I.privateSetting("  "), "and the whole file")
-        T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("display.ddc"), "a key inside a private group")
+        T.ok(I.privateSetting("power.battery.lidAction") && I.privateSetting("input.kbLayout"), "a key inside a private group")
         T.ok(["input.kbLayout", "power", "clipboard", "updates"].every(path => I.privateSetting(path)),
              "this machine's and this person's settings")
         T.eq(["appearance.theme", "appearance", "dock.position", "weather.enabled", "weatherly", "launcher.searchEngine"]
@@ -86,8 +86,8 @@ ShellRoot {
 
         // ---- brightness preview ----------------------------------------------------------------
         const brightness = handler(shellEntry.text(), "brightness")
-        T.ok(brightness.indexOf("function preview(") >= 0 && handler(shellEntry.text(), "kbdBacklight").indexOf("function preview(") >= 0,
-             "the screen's backlight can be previewed like the keyboard's, without writing the host's")
+        T.ok(brightness.indexOf("function preview(") >= 0,
+             "the screen's backlight can be previewed without writing the host's")
         T.finish("IpcLogicTest")
     }
 }

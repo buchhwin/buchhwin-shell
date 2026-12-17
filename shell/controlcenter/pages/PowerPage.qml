@@ -8,8 +8,6 @@ import qs.shell.power
 
 ColumnLayout {
     spacing: Metrics.pageGap
-    // The charge limit is read when the page is built, which is each visit.
-    Component.onCompleted: PowerService.refreshChargeLimit()
 
     ShellCard {
         Layout.fillWidth: true
@@ -29,7 +27,7 @@ ColumnLayout {
                 spacing: Metrics.spaceMd
                 // The Wi-Fi page's box (NetworkPage), so the figure beside
                 // it starts where the Wi-Fi and Bluetooth titles do.
-                BatteryIcon { Layout.preferredWidth: Metrics.iconXl; size: Metrics.iconXl; showLimit: true }
+                BatteryIcon { Layout.preferredWidth: Metrics.iconXl; size: Metrics.iconXl }
                 ColumnLayout {
                     spacing: 0
                     // The figure beside the capsule, by the capsule's rule
@@ -37,21 +35,13 @@ ColumnLayout {
                     // as the bar's and the notch's, round 23). "AC power" is
                     // words, so DigitText keeps it in the font.
                     DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
-                    // Held at the limit: the tick in the capsule says it.
-                    ShellText { visible: !PowerService.limitReached; text: PowerService.stateLabel; role: "small"; muted: true }
+                    ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
                 }
             }
             ShellText { visible: PowerService.remainingLabel.length > 0; text: PowerService.remainingLabel; muted: true }
             ShellText {
                 visible: PowerService.device !== null && PowerService.device.healthPercentage > 0
                 text: PowerService.device ? "Battery health " + Math.round(PowerService.device.healthPercentage) + "%" : ""  // digits: font - inside words
-                role: "small"; muted: true
-            }
-            // The limit itself is the tick in the capsule (round 24); only
-            // a full charge this once is said.
-            ShellText {
-                visible: PowerService.chargeOnceActive
-                text: "Charging to 100% this once"
                 role: "small"; muted: true
             }
         }

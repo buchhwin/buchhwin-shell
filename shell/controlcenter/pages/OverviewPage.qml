@@ -378,7 +378,7 @@ ColumnLayout {
             Keys.onSpacePressed: root.openPage("power")
             Accessible.role: Accessible.Button
             Accessible.name: PowerService.hasBattery ? "Battery" : "Power supply"
-            Accessible.description: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateShort
+            Accessible.description: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateLabel
             Accessible.onPressAction: root.openPage("power")
             FocusRing { active: batteryCard.activeFocus; controlRadius: batteryCard.radius }
             // The sliders' bar beside them, shown only: the level is the
@@ -398,8 +398,6 @@ ColumnLayout {
                     large: true
                     glyph: PowerService.icon
                     level: PowerService.percent / 100
-                    // The charge limit as a tick (round 24).
-                    mark: PowerService.chargeLimit.active ? PowerService.chargeLimit.end / 100 : -1
                     fillColor: PowerService.charging ? Colors.success
                         : PowerService.low ? Colors.danger : Colors.accentFill
                 }
@@ -411,7 +409,7 @@ ColumnLayout {
                 }
                 ShellText {
                     Layout.fillWidth: !PowerService.hasBattery
-                    text: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateShort  // digits: font - beside its own level
+                    text: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateLabel  // digits: font - beside its own level
                     role: "small"; muted: true
                     elide: Text.ElideRight
                     font.features: { "tnum": 1 }

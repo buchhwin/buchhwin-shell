@@ -5,12 +5,10 @@
 // Whether the OSD for `kind` stays hidden because the panel that is open
 // (`active`, PanelService.active) already shows that control. Per kind, not
 // per panel: with the volume popup open the brightness keys changed the
-// screen and nothing said by how much, and with the control center open the
-// keyboard light's key said nothing at all - neither has a control for them.
-// The control center shows what its tiles are (`quickTypes`,
-// LayoutService.quickTypes): the volume with an audio tile, the microphone
-// with a microphone tile, the brightness with a brightness tile. The
-// keyboard light has no slider anywhere, so its OSD always shows.
+// screen and nothing said by how much. The control center shows what its
+// tiles are (`quickTypes`, LayoutService.quickTypes): the volume with an
+// audio tile, the microphone with a microphone tile, the brightness with a
+// brightness tile.
 function suppressed(kind, active, quickTypes) {
     const types = quickTypes || []
     if (active === "volumePopup") return kind === "volume" || kind === "mic"

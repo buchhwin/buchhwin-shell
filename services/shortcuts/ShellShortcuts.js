@@ -18,7 +18,7 @@ var ACTIONS = [
     "dashboard toggle", "powerMenu toggle", "overview toggle", "wallpaperPicker toggle",
     "colorPicker pick", "switcher next", "switcher previous", "switcher confirm",
     "clipboard toggle", "emoji toggle",
-    "kbdBacklight up", "kbdBacklight down", "kbdBacklight toggle", "brightness up", "brightness down",
+    "brightness up", "brightness down",
     "audio up", "audio down", "audio mute", "audio micMute", "audio talk",
     "dock toggle", "displays toggleSwitcher", "displays key",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",

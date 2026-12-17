@@ -600,12 +600,12 @@ hl.bind(keyFor("SUPER + T"), shell("audio talk"), { description = "Push to talk 
 -- and the Quickshell IPC client. Without a shell the key runs brightnessctl.
 hl.bind(keyFor("XF86MonBrightnessUp"), shellOr("brightness up", exec("brightnessctl -e4 -n2 set 5%+")), { locked = true, submap_universal = true, repeating = true, description = "Brightness up" })
 hl.bind(keyFor("XF86MonBrightnessDown"), shellOr("brightness down", exec("brightnessctl -e4 -n2 set 5%-")), { locked = true, submap_universal = true, repeating = true, description = "Brightness down" })
--- The keyboard light goes through the shell rather than running brightnessctl
--- here: the LED's name carries its driver's prefix (tpacpi on ThinkPads,
--- asus or dell elsewhere) and a key binding cannot know it.
-hl.bind(keyFor("XF86KbdBrightnessUp"), shell("kbdBacklight up"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light up" })
-hl.bind(keyFor("XF86KbdBrightnessDown"), shell("kbdBacklight down"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light down" })
-hl.bind(keyFor("XF86KbdLightOnOff"), shell("kbdBacklight toggle"), { locked = true, submap_universal = true, description = "Keyboard light on or off" })
+-- The keyboard light: the LED's name carries its driver's prefix (tpacpi,
+-- asus, dell), so brightnessctl finds it by the name's end.
+local kbdLight = "brightnessctl -q -c leds -d '*kbd_backlight' "
+hl.bind(keyFor("XF86KbdBrightnessUp"), exec(kbdLight .. "set 1+"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light up" })
+hl.bind(keyFor("XF86KbdBrightnessDown"), exec(kbdLight .. "set 1-"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light down" })
+hl.bind(keyFor("XF86KbdLightOnOff"), exec("[ \"$(" .. kbdLight .. "get)\" -gt 0 ] && " .. kbdLight .. "set 0 || " .. kbdLight .. "set 100%"), { locked = true, submap_universal = true, description = "Keyboard light on or off" })
 hl.bind(keyFor("XF86AudioPlay"), exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
 hl.bind(keyFor("XF86AudioPause"), exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
 hl.bind(keyFor("XF86AudioNext"), exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })

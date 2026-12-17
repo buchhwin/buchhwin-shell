@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
-import "../../../services/display/DisplayLogic.js" as Display
 
 // Monitor arrangement and per-monitor modes. Changes form a draft; "Apply"
 // applies it and asks to keep it, otherwise it reverts after 15 seconds.
@@ -16,9 +15,6 @@ ColumnLayout {
     // The monitors with a place on the canvas: on, and not a mirror - a
     // mirror stands where its source stands and has no rectangle of its own.
     readonly property var enabledMonitors: monitors.filter(monitor => !monitor.disabled && !(monitor.mirror && monitor.mirror.length))
-    // An external screen is connected: what the brightness section is for.
-    readonly property bool hasExternal: DisplayService.monitors.some(monitor => !Display.isPanel(monitor.name, DisplayService.internalName)
-                                                                     && !Display.isInternal(monitor.name))
 
     // One monitor's settings at a time. Three screens meant three stacked
     // copies of resolution, refresh rate, scale and rotation, and the page was
@@ -37,15 +33,9 @@ ColumnLayout {
     property string dragging: ""
     property var frozen: null          // layout box frozen while dragging
 
-    // Monitors may have come or gone since the page was last on screen. And
-    // an external screen not asked for its brightness (DDC/CI) yet is asked
-    // now rather than after the pause that follows a hotplug: the sliders
-    // below are what it is for.
+    // Monitors may have come or gone since the page was last on screen.
     PageActivity {
-        onOpened: {
-            DisplayService.refresh()
-            BrightnessService.ddcDemand()
-        }
+        onOpened: DisplayService.refresh()
     }
 
     function box() {
@@ -257,7 +247,6 @@ ColumnLayout {
             readonly property var monitor: root.monitors[index] || root.noMonitor
             readonly property bool isMirror: !!monitor.mirror && monitor.mirror.length > 0
             readonly property var mirrorSources: DisplayService.mirrorChoices(monitor.name)
-            readonly property string ddcStatus: BrightnessService.ddcStatus(monitor.name)
             // One at a time. An invisible item is left out of the layout, so
             // the others cost nothing but their own bindings.
             visible: monitor.name.length > 0 && monitor.name === root.chosen
@@ -297,38 +286,6 @@ ColumnLayout {
                                 ? [monitorSection.monitor.mirror] : [])
                         .map(name => ({ value: name, label: "Same as " + DisplayService.displayNumber(name) + " · " + name })))
                     onSelected: value => DisplayService.setMirror(monitorSection.monitor.name, value)
-                }
-            }
-
-            // The screen's own brightness over DDC/CI, for an external screen
-            // that answered (BrightnessService). Written as it moves, the
-            // newest value first; never part of the draft.
-            SettingRow {
-                Layout.fillWidth: true
-                visible: monitorSection.ddcStatus.length > 0 && monitorSection.ddcStatus !== "off"
-                label: "Brightness"
-                hint: monitorSection.ddcStatus === "checking" ? "Asking the display…"
-                    : monitorSection.ddcStatus === "none" ? "This display does not take its brightness over DDC/CI"
-                    : monitorSection.ddcStatus === "missing" ? "Needs ddcutil, which is not installed"
-                    : ""
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: monitorSection.ddcStatus === "ready"
-                    spacing: Metrics.spaceMd
-                    ShellSlider {
-                        slim: true
-                        Layout.fillWidth: true
-                        accessibleName: "Brightness of " + monitorSection.monitor.name
-                        value: BrightnessService.ddcLevel(monitorSection.monitor.name)
-                        onMoved: value => BrightnessService.setDdc(monitorSection.monitor.name, value)
-                    }
-                    ShellText {
-                        Layout.minimumWidth: Metrics.iconXl
-                        horizontalAlignment: Text.AlignRight
-                        text: Math.round(BrightnessService.ddcLevel(monitorSection.monitor.name) * 100) + "%"  // digits: font - beside its own level
-                        role: "small"; muted: true
-                        font.features: { "tnum": 1 }
-                    }
                 }
             }
 
@@ -479,22 +436,6 @@ ColumnLayout {
             // X11 is told the real scale of the largest screen through
             // Xft.dpi, which only X11 applications read.
             hint: "They draw in real pixels instead. An app that ignores X11's scale comes up a third smaller and needs GDK_SCALE or QT_SCALE_FACTOR in its launcher. For apps started afterwards."
-        }
-    }
-
-    // The external screens' own brightness (DDC/CI, BrightnessService): on
-    // its own section because it is about the machine, not a monitor, and
-    // shown only while an external screen is there to ask.
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: root.hasExternal
-        title: "External displays"
-
-        SettingToggle {
-            Layout.fillWidth: true
-            path: "display.ddc"
-            label: "Brightness of external displays"
-            hint: "Over DDC/CI, with ddcutil: a slider for each display that answers, and the brightness keys act on the display with the focus"
         }
     }
 }

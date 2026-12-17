@@ -192,12 +192,7 @@ Singleton {
         // and X11 has one DPI, so the number is the user's (see Settings >
         // Displays).
         "display": {
-            "xwaylandSharp": false,
-            // The external monitors' own brightness over DDC/CI (ddcutil):
-            // sliders on Settings > Displays and the brightness keys on the
-            // focused external screen. Asked once per hotplug, and only once
-            // something wants it (BrightnessService).
-            "ddc": true
+            "xwaylandSharp": false
         },
         "launcher": {
             "fileSearch": true,
@@ -322,9 +317,6 @@ Singleton {
             // How a quick Stay awake ends (IdleService): the last way chosen
             // from a list, "1h", "unplug" or "manual".
             "stayAwakeLimit": "1h",
-            // "Charge to 100% once" is under way: the limit comes back when the
-            // battery is full or the charger is unplugged (PowerService).
-            "chargeOnce": false,
             // Per power source (services/power/PowerSourceLogic.js).
             "battery": {
                 "screenOffMinutes": 5,

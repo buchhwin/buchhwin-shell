@@ -84,11 +84,6 @@ ShellRoot {
         T.eq(S.describeExec("/opt/b/scripts/launch-alacritty.sh").title, "Alacritty", "the terminal's own launcher by name")
         T.eq(S.describeExec("/opt/b/scripts/launch-default.sh terminal").title, "Terminal", "Super+Enter is still the terminal")
 
-        T.eq([S.describeExec("quickshell --path /opt/b ipc call kbdBacklight up").title,
-              S.describeExec("quickshell --path /opt/b ipc call kbdBacklight down").title,
-              S.describeExec("quickshell --path /opt/b ipc call kbdBacklight toggle").title],
-             ["Keyboard light up", "Keyboard light down", "Keyboard light on or off"],
-             "the keyboard light keys are named, not shown as the call they make")
         T.eq(row(legacyRows, "Volume up").title, "Volume up", "volume key")
         T.eq(row(legacyRows, "Mute").title, "Mute audio", "mute key")
         T.eq(row(legacyRows, "Lid closed").group, "system", "lid switch group")

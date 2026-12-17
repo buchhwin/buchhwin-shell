@@ -16,9 +16,6 @@ Item {
     property color outlineColor: Colors.mutedText
     property bool charging: false
     property real scaleFactor: 1
-    // A tick in the case at this level (0..1), -1 for none: the charge
-    // limit where a page has the room to show it (round 24).
-    property real mark: -1
 
     readonly property real caseWidth: Metrics.batteryCapsuleWidth * scaleFactor
     readonly property real caseHeight: Metrics.batteryCapsuleHeight * scaleFactor
@@ -49,17 +46,6 @@ Item {
             width: root.level > 0 ? Math.max(height, room * Math.min(1, root.level)) : 0
             radius: Math.max(0, root.caseRadius - inset)
             color: root.fillColor
-        }
-        // Through the case and a little past it, so it still reads when
-        // the fill ends at it (held at the limit).
-        Rectangle {
-            visible: root.mark > 0 && root.mark < 1
-            width: root.line * 2
-            height: parent.height + root.line * 4
-            radius: width / 2
-            x: Math.round(fill.inset + fill.room * root.mark - width / 2)
-            anchors.verticalCenter: parent.verticalCenter
-            color: Colors.text
         }
         // The bolt, over the fill and the empty part alike: the ink that
         // reads on the fill where the fill reaches the middle, the fill's own

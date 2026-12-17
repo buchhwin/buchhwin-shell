@@ -12,6 +12,10 @@
 var REMOVED = [
                // Notification sounds and the history kept across restarts.
                "notifications.sounds", "notifications.keepHistory",
+               // The external monitors' brightness over DDC/CI.
+               "display.ddc",
+               // The battery's charge limit and its "charge to 100% once".
+               "power.chargeOnce",
                // Round 26: the arranged launcher is gone - its style, its
                // dragged size, the order of its mode switch and the switch
                // for its row of pinned apps with it.

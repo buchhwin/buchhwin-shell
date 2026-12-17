@@ -17,8 +17,6 @@ PopupPanel {
     glyphIsBattery: true
     footerText: "Power settings"
     onFooterClicked: PanelService.open("settings", { page: "power" })
-    // The charge limit is read when the popup opens, and only then.
-    onShownChanged: if (shown) PowerService.refreshChargeLimit()
 
     body: ColumnLayout {
         spacing: Metrics.pageGap
@@ -66,20 +64,6 @@ PopupPanel {
                 ShellText { Layout.fillWidth: true; text: "Battery health"; role: "small"; muted: true }
                 ShellText {
                     text: PowerService.device ? Math.round(PowerService.device.healthPercentage) + "%" : ""  // digits: font - a row of a list
-                    role: "small"
-                    font.features: { "tnum": 1 }
-                }
-            }
-            // Beside the health, the other number that says how this battery
-            // is kept: why it stops at 80% on the charger, or that it is on
-            // its way to 100% this once. Not while the header says "Charge
-            // limit 80% reached" already.
-            RowLayout {
-                visible: (PowerService.chargeLimit.active || PowerService.chargeOnceActive) && !PowerService.limitReached
-                Layout.fillWidth: true
-                ShellText { Layout.fillWidth: true; text: "Charge limit"; role: "small"; muted: true }
-                ShellText {
-                    text: PowerService.chargeOnceActive ? "100% this once" : PowerService.chargeLimit.end + "%"  // digits: font - a row of a list
                     role: "small"
                     font.features: { "tnum": 1 }
                 }
