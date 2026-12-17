@@ -138,28 +138,7 @@ Scope {
             // the edge of a hidden one long enough. Set by the pointer's own
             // events, never from `shown` - that is decided from this.
             property bool armed: false
-            // A bar on the dock's edge stands between it and the screen edge: the
-            // bar says when the pointer rests at its outer edge (DockService.
-            // edgePointer), and that counts as the dock's own strip. Leaving it on
-            // the way up to the dock keeps the dock a moment, so it is still there
-            // when the pointer has crossed the bar.
-            readonly property bool edgeHeld: DockService.edgePointerScreen === screenName
-            readonly property bool pointerHolds: (hover.hovered || edgeHeld || edgeLeave.running) && armed
-            onEdgeHeldChanged: {
-                if (edgeHeld) {
-                    edgeLeave.stop()
-                    if (shown) armed = true
-                    else revealTimer.restart()
-                } else if (!hover.hovered) {
-                    revealTimer.stop()
-                    if (armed) edgeLeave.restart()
-                }
-            }
-            Timer {
-                id: edgeLeave
-                interval: Animations.dockHideDelay
-                onTriggered: if (!hover.hovered && !window.edgeHeld) window.armed = false
-            }
+            readonly property bool pointerHolds: hover.hovered && armed
             readonly property bool dragging: DockService.dragKey.length > 0 && DockService.dragScreen === screenName
             readonly property bool covered: DockService.covered(screenName)
             readonly property bool want: Logic.wantRevealed({
@@ -210,7 +189,7 @@ Scope {
             Timer {
                 id: revealTimer
                 interval: Animations.dockRevealDelay
-                onTriggered: if (hover.hovered || window.edgeHeld) window.armed = true
+                onTriggered: if (hover.hovered) window.armed = true
             }
             onShownChanged: report()
             onActiveChanged: report()

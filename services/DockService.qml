@@ -390,7 +390,6 @@ Singleton {
         reportPlace(name, null)
         reportOrigin(name, null)
         reportAppsRoom(name, null)
-        edgePointer(name, false)
         endKeyboard(name)
         endDrag(name)
         if (previewScreen === name) dropPreview()
@@ -434,14 +433,6 @@ Singleton {
         else next[name] = room
         appsRoomOn = next
     }
-    // The pointer at the outer edge of a bar that shares the dock's edge: the bar says so
-    // here, and the hidden dock comes as from its own strip.
-    property string edgePointerScreen: ""
-    function edgePointer(name, on) {
-        if (on) edgePointerScreen = name
-        else if (edgePointerScreen === name) edgePointerScreen = ""
-    }
-
     // ---- the key and the keyboard ----------------------------------------------------
     // The screen the key showed the dock on, "" for none, and the screen whose
     // dock has the keyboard.
