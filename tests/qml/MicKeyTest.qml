@@ -67,6 +67,14 @@ ShellRoot {
         T.eq(M.talkStep(null, false, true), { state: { talking: false, restore: false }, set: null }, "no state")
         T.eq(M.TALK_LIMIT_MS, 300000, "five minutes at most")
 
+        // What counts as a microphone in use.
+        T.eq([M.isMonitorCapture({ "stream.capture.sink": "true" }), M.isMonitorCapture({ "stream.capture.sink": true }),
+              M.isMonitorCapture({ "target.object": "alsa_output.pci.analog-stereo.monitor" }),
+              M.isMonitorCapture({ "node.target": "test_null_sink.monitor" })],
+             [true, true, true, true], "a recording of an output is no microphone")
+        T.eq([M.isMonitorCapture({ "stream.capture.sink": "false", "target.object": "alsa_input.usb-headset" }),
+              M.isMonitorCapture({}), M.isMonitorCapture(undefined), M.isMonitorCapture({ "target.object": "monitorish" })],
+             [false, false, false, false], "a microphone, and a stream not bound yet, are")
         T.finish("MicKeyTest")
     }
 }

@@ -1023,26 +1023,13 @@ ShellRoot {
         // is down, back the way it was when it is let go. The shortcut passes
         // the key's edge (ShellShortcuts.HOLD).
         function talk(down: bool): void { AudioService.pushToTalk(down) }
-        // Route an app stream (node id) to a sink, by its id (as `get` lists
-        // them) or its node.name; "default" resets.
-        function route(stream: string, sink: string): bool {
-            const node = AudioService.playbackStreams.find(item => String(item.id) === stream)
-            const target = sink === "default" ? null : IpcLogic.sinkFor(sink, AudioService.sinkInfo)
-            if (!node || (sink !== "default" && !target)) return false
-            AudioService.routeStream(node, target ? target.name : "")
-            return true
-        }
-        // Stream and sink ids, a stream's target as its sink's id: no app
-        // names, and no node names - a Bluetooth sink's carries the
-        // headphones' address (IpcLogic.sinkIds).
+        // Stream and sink ids: no app names, and no node names - a Bluetooth
+        // sink's carries the headphones' address (IpcLogic.sinkIds).
         function get(): string {
-            const sinks = AudioService.sinkInfo
+            const sinks = AudioService.sinks
             return JSON.stringify({ ready: AudioService.ready, sinkCount: sinks.length, sinks: IpcLogic.sinkIds(sinks),
-                                    streams: AudioService.playbackStreams.map(item => ({
-                                        id: item.id, target: IpcLogic.sinkIdOf(AudioService.streamTarget(item), sinks) })),
-                                    routingTrackers: AudioService.routingTrackers, meterTrackers: AudioService.meterTrackers,
-                                    meterRunning: AudioService.meterRunning, micInUse: AudioService.micInUse,
-                                    level: AudioService.inputLevel, talking: AudioService.talking,
+                                    streams: AudioService.playbackStreams.map(item => ({ id: item.id })),
+                                    micInUse: AudioService.micInUse, talking: AudioService.talking,
                                     sources: AudioService.sources.length, micMuted: AudioService.micMuted })
         }
     }

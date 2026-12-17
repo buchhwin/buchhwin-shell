@@ -16,10 +16,9 @@ core=(hyprland quickshell xdg-desktop-portal-hyprland)
 packages=(
   # the terminal and the shell the completion is for (shell-completion/)
   alacritty zsh
-  # the backends the shell drives; pw-metadata is in pipewire, pw-record (the
-  # level meter in Settings > Audio) in pipewire-audio, which also carries
-  # the ALSA devices WirePlumber finds the sound cards through - without it a
-  # system that never had Plasma has an empty volume panel
+  # the backends the shell drives; pipewire-audio carries the ALSA devices
+  # WirePlumber finds the sound cards through - without it a system that
+  # never had Plasma has an empty volume panel
   brightnessctl wireplumber pipewire pipewire-audio playerctl networkmanager
   # the alarm clock a timer rings with (pw-play)
   sound-theme-freedesktop

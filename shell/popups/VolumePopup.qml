@@ -109,7 +109,6 @@ PopupPanel {
                 StreamRow {
                     required property var modelData
                     node: modelData
-                    showOutput: false
                     x: Metrics.spaceLg
                     width: parent.width - Metrics.spaceLg * 2
                 }

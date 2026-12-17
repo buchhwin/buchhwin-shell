@@ -98,7 +98,7 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
         (bin_dir / name).write_text("#!/bin/sh\n%s\n" % body)
         (bin_dir / name).chmod(0o755)
 
-    for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl pw-metadata pw-record playerctl nmcli "
+    for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl nmcli "
                  "udevadm jq swaylock curl gammastep checkupdates flatpak hyprland-dialog gtk-launch cmatrix cava "
                  "xclip brave dolphin qalc ddcutil").split():
         stub(name)

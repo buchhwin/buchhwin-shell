@@ -28,7 +28,7 @@ stub() { for name in "$@"; do printf '#!/bin/sh\nexit 0\n' > "$bin/$name"; chmod
 # python3 is only asked for the Akonadi bindings, and the real one would
 # answer for this machine (a Fedora with them installed): none here.
 printf '#!/bin/sh\nexit 1\n' > "$bin/python3"; chmod +x "$bin/python3"
-stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl pw-metadata playerctl nmcli udevadm \
+stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl udevadm \
   jq swaylock curl gammastep checkupdates dnf5 flatpak plasma-discover hyprland-dialog gtk-launch \
   cmatrix cava xclip qalc
 # tesseract with the data $TESS_LANGS names (English by default): the
@@ -84,11 +84,11 @@ doctor() {
 }
 has() { grep -qF -- "$1" <<<"$out"; }
 
-# Arch, everything there but pw-record, Brave and Dolphin: the run passes,
+# Arch, everything there but nmcli, Brave and Dolphin: the run passes,
 # the backend names its package, and the applications are optional.
 doctor arch
-check 'Arch without pw-record, Brave and Dolphin passes' '[[ $rc -eq 0 ]]'
-check 'and names pw-record'"'"'s package' 'has "missing  pw-record (some shell features stay unavailable; sudo pacman -S pipewire-audio)"'
+check 'Arch without nmcli, Brave and Dolphin passes' '[[ $rc -eq 0 ]]'
+check 'and names nmcli'"'"'s package' 'has "missing  nmcli (some shell features stay unavailable; sudo pacman -S networkmanager)"'
 check 'Brave and Dolphin are optional applications' 'has "Applications (optional)" && has "missing  brave-browser (optional; paru -S brave-bin (from the AUR))" && has "missing  dolphin (optional; sudo pacman -S dolphin)"'
 check 'Arch looks for checkupdates, not dnf5' 'has "ok       checkupdates" && ! has dnf5'
 check 'Arch does not look for Discover (Updates upgrades in a terminal there)' '! has plasma-discover'
@@ -144,13 +144,13 @@ tesseract_stub
 
 # An Arch derivative is Arch here (the installers still refuse it).
 doctor cachyos
-check 'CachyOS gets Arch'"'"'s checks and hints' 'has "ok       checkupdates" && has "sudo pacman -S pipewire-audio"'
+check 'CachyOS gets Arch'"'"'s checks and hints' 'has "ok       checkupdates" && has "sudo pacman -S networkmanager"'
 check 'and nothing of Fedora'"'"'s' '! grep -qiE "dnf|python3-akonadi" <<<"$out"'
 
 # Fedora: its own update tools and package names.
 doctor fedora
 check 'Fedora looks for dnf5 and Discover' 'has "ok       dnf5" && has "ok       plasma-discover"'
-check 'and names its pipewire package' 'has "sudo dnf install pipewire-utils"'
+check 'and names its NetworkManager package' 'has "sudo dnf install NetworkManager"'
 check 'and the Akonadi Python bindings it packages' \
   'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-akonadi-server python3-akonadi-calendar)"'
 check 'and finds the calendar resources' 'has "ok       Akonadi calendar resources (kdepim-runtime)"'
@@ -163,7 +163,7 @@ check 'Akonadi without its resources is said, with kdepim-runtime' \
 # A system nobody knows: no other system's commands, only package names.
 doctor gentoo
 check 'an unknown system passes' '[[ $rc -eq 0 ]]'
-check 'and is told no dnf or pacman' '! grep -qE "dnf|pacman" <<<"$out" && has "package pipewire-audio"'
+check 'and is told no dnf or pacman' '! grep -qE "dnf|pacman" <<<"$out" && has "package networkmanager"'
 
 # NetworkManager installed but never enabled, BlueZ not running: said, with
 # the command that starts them; a power profiles daemon that can be started
@@ -200,7 +200,7 @@ doctor arch BUCHHWIN_DOCTOR_STRICT=1
 check 'strict fails on a missing backend' '[[ $rc -ne 0 ]]'
 doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin"
 check 'and still with the applications allowed' '[[ $rc -ne 0 ]]'
-doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin pw-record kwallet-portal"
+doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli kwallet-portal"
 check 'and passes once every miss is allowed' '[[ $rc -eq 0 ]] || { printf "%s\n" "$out" | grep "^missing"; false; }'
 
 # A user icon folder without a current icon-theme.cache: said, with the command.

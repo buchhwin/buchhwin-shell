@@ -146,7 +146,7 @@ ShellCard {
                 // sound, a browser tab), and a rebuilt row ended the drag of
                 // its slider under the hand. The nodes keep their identity.
                 model: ScriptModel { values: AudioService.playbackStreams.slice(0, 3) }
-                StreamRow { required property var modelData; node: modelData; showOutput: false; Layout.fillWidth: true }
+                StreamRow { required property var modelData; node: modelData; Layout.fillWidth: true }
             }
         }
     }

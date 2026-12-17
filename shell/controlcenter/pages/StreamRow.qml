@@ -5,35 +5,14 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// One app stream: volume, mute and (optionally) the output it plays on.
+// One app stream: volume and mute.
 ColumnLayout {
     id: root
     required property var node
-    // Output selector ("Default output" + every sink); off in the compact
-    // overview card.
-    property bool showOutput: true
     spacing: Metrics.spaceXxs
 
-    // Panels hide instead of destroying their pages: read the routing
-    // metadata only while the row is on screen. In Settings also only while
-    // its window is in sight (PageActivity); the control center's layer
-    // window has no `inSight` and says nothing against it.
-    readonly property bool routingWanted: showOutput && QsWindow.window !== null && QsWindow.window.visible
-        && QsWindow.window.inSight !== false
-    property bool routingTracked: false
-    onRoutingWantedChanged: syncRouting()
-    Component.onCompleted: syncRouting()
-    Component.onDestruction: if (routingTracked) AudioService.untrackRouting()
-
-    function syncRouting() {
-        if (routingWanted === routingTracked) return
-        routingTracked = routingWanted
-        if (routingTracked) AudioService.trackRouting()
-        else AudioService.untrackRouting()
-    }
-
-    // One column for the three glyphs: the app's icon, the mute button under
-    // it and the output glyph under that, each centred in the button's width,
+    // One column for the glyphs: the app's icon and the mute button under
+    // it, each centred in the button's width,
     // with the name starting where the slider does. The icon used to sit in a
     // slot of its own size and vanish with the picture, so a stream without
     // one (pw-cat) put its name left of the mute glyph below it.
@@ -84,25 +63,6 @@ ColumnLayout {
             accessibleName: AudioService.streamLabel(root.node)
             value: root.node.audio ? root.node.audio.volume : 0
             onMoved: value => AudioService.setVolume(root.node, value)
-        }
-    }
-    RowLayout {
-        visible: root.showOutput
-        Layout.fillWidth: true
-        spacing: Metrics.spaceXs
-        ShellIcon {
-            Layout.preferredWidth: Metrics.controlHeightSm
-            Layout.preferredHeight: Metrics.controlHeight
-            Layout.alignment: Qt.AlignTop
-            glyph: "󰓃"; size: Metrics.iconSm; color: Colors.mutedText
-        }
-        ShellSelect {
-            focusOnTab: false
-            Layout.fillWidth: true
-            options: AudioService.outputOptions
-            current: AudioService.streamTarget(root.node)
-            listHeight: Metrics.rowHeight * 4
-            onSelected: value => AudioService.routeStream(root.node, value)
         }
     }
 }

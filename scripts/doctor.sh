@@ -78,9 +78,6 @@ missing() {
 package_of() {
   case ${distro:-arch}:$1 in
     *:wpctl) printf 'wireplumber' ;;
-    arch:pw-metadata) printf 'pipewire' ;;
-    arch:pw-record) printf 'pipewire-audio' ;;
-    fedora:pw-metadata | fedora:pw-record) printf 'pipewire-utils' ;;
     arch:nmcli) printf 'networkmanager' ;;
     *:nmcli) printf 'NetworkManager' ;;
     arch:udevadm) printf 'systemd' ;;
@@ -207,7 +204,7 @@ for config_path in \
 done
 
 printf '\nShell backends\n'
-backends=(brightnessctl wpctl pw-metadata pw-record playerctl nmcli udevadm plocate jq swaylock curl gammastep)
+backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl gammastep)
 [[ -n $package_tool ]] && backends+=("$package_tool")
 backends+=(flatpak)
 # Discover is the Updates page's way to upgrade, except on Arch, where the

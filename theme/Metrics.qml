@@ -194,9 +194,8 @@ Singleton {
     // number. The bar widget's meter is WidgetBase's, shared with volume and
     // the system meters, and stays theirs.
     readonly property int progressTrack: 5
-    // Microphone level bar in Settings > Audio.
+    // A thin level bar (the system meters, the dashboard's rows).
     readonly property int meterHeight: 6
-    readonly property int meterPeakWidth: 2
 
     // What the compositor leaves between a window and whatever is reserved
     // above it: Hyprland's `general:gaps_out`. A surface that wants a gap

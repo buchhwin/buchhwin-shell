@@ -49,11 +49,6 @@ ShellRoot {
                        { id: 77, name: "bluez_output.00_11_22_33_44_55.1" }, null]
         T.eq(I.sinkIds(sinks), [51, 77], "sinks by id")
         T.ok(JSON.stringify(I.sinkIds(sinks)).indexOf("bluez") < 0, "no node name, no address")
-        T.eq([I.sinkIdOf("bluez_output.00_11_22_33_44_55.1", sinks), I.sinkIdOf("", sinks), I.sinkIdOf("gone", sinks)],
-             [77, "", ""], "a stream's target as its sink's id, the default as \"\"")
-        T.eq([I.sinkFor("77", sinks).id, I.sinkFor("alsa_output.pci-0000_00_1f.3.analog-stereo", sinks).id], [77, 51],
-             "route takes an id or a name")
-        T.eq([I.sinkFor("99", sinks), I.sinkFor("", sinks), I.sinkFor("default", sinks)], [null, null, null], "nothing else")
 
         // ---- popup openAt ----------------------------------------------------------------
         T.eq(I.originArgs(100, 0, 40, 30), { anchorX: 120, anchorTop: 30, originX: 100, originY: 0, originWidth: 40, originHeight: 30 },

@@ -219,11 +219,10 @@ jobs:
           mapfile -t wanted <<<"$packages"
           pacman -S --noconfirm --needed "${wanted[@]}" \
             qt6-declarative which diffutils findutils tar gzip procps-ng
-          # What only Plasma brought before the list named it: the level
-          # meter's pw-record and the sound cards (pipewire-audio), WebP
-          # wallpapers (qt6-imageformats), the Notification portal, the
-          # secret agent and the 802.1X dialog.
-          pacman -Qo /usr/bin/pw-record /usr/lib/spa-0.2/alsa/libspa-alsa.so \
+          # What only Plasma brought before the list named it: the sound
+          # cards (pipewire-audio), WebP wallpapers (qt6-imageformats), the
+          # Notification portal, the secret agent and the 802.1X dialog.
+          pacman -Qo /usr/lib/spa-0.2/alsa/libspa-alsa.so \
             /usr/lib/qt6/plugins/imageformats/libqwebp.so \
             /usr/share/xdg-desktop-portal/portals/gtk.portal /usr/bin/nm-applet \
             /usr/lib/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_networkmanagement.so

@@ -88,10 +88,6 @@ Singleton {
     // that runs with it and lands after it (WallpaperLayer).
     readonly property int wallpaperFade: workspace * 3
     readonly property int wallpaperSettle: workspace * 4
-    // Level meter updates arrive every 50 ms; glide between them. Longer than
-    // the gap on purpose, so the bar is always travelling rather than landing
-    // and waiting - that stutter is what a four-frame glide looks like.
-    readonly property int meter: Math.round(110 * factor)
     // One turn of a busy indicator; only runs while motion is enabled.
     readonly property int spinner: 900
     // A quick Alt+Tab switches without flashing the switcher; not scaled.

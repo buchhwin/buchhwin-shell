@@ -43,26 +43,9 @@ function withheldAnswer(value, fallback) {
 // ---- audio get ---------------------------------------------------------------------
 // A sink's node.name carries a Bluetooth device's address
 // (bluez_output.XX_XX_XX_XX_XX_XX.1), a stable name for the user's own
-// headphones: `audio get` lists the sinks by their PipeWire id, and a stream's
-// target the same way ("" for the default output). `audio route` takes either.
+// headphones: `audio get` lists the sinks by their PipeWire id.
 function sinkIds(sinks) {
     return Array.prototype.slice.call(sinks || []).filter(sink => sink && sink.id !== undefined).map(sink => sink.id)
-}
-
-function sinkIdOf(name, sinks) {
-    const text = String(name || "")
-    if (!text.length) return ""
-    const found = Array.prototype.slice.call(sinks || []).find(sink => sink && sink.name === text)
-    return found ? found.id : ""
-}
-
-// The sink `audio route STREAM SINK` means: by id or by node.name; null for
-// one that is not there. "default" is the caller's own word, not a sink.
-function sinkFor(wanted, sinks) {
-    const text = String(wanted === undefined || wanted === null ? "" : wanted)
-    if (!text.length) return null
-    const list = Array.prototype.slice.call(sinks || []).filter(Boolean)
-    return list.find(sink => String(sink.id) === text) || list.find(sink => sink.name === text) || null
 }
 
 // ---- popup openAt, controlCenter openPage, workspaces setWorkspaces ---------------------

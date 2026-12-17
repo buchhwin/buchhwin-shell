@@ -72,3 +72,16 @@ function talkStep(state, down, muted) {
     if (!talking) return { state: { talking: false, restore: false }, set: null }
     return { state: { talking: false, restore: false }, set: state.restore === true ? true : null }
 }
+
+// A capture stream that records an output, not a microphone: pavucontrol's
+// peak meters on a sink, OBS's desktop audio, a browser sharing a tab's
+// sound. A native stream says so with stream.capture.sink, and
+// pipewire-pulse sets the same for a recording of a ".monitor" source; a
+// target that names a monitor is one too. `properties`: a bound node's (an
+// unbound one has none yet and counts as a microphone, so the indicator errs
+// towards "in use").
+function isMonitorCapture(properties) {
+    const props = properties || {}
+    if (String(props["stream.capture.sink"]) === "true") return true
+    return [props["target.object"], props["node.target"]].some(value => /\.monitor$/.test(String(value || "")))
+}

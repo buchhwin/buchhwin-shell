@@ -6,22 +6,17 @@ import qs.services
 import qs.shell.components
 import qs.shell.controlcenter.pages
 
-// Settings > Audio: output and input devices with volume, a live input level
-// while the page is open, per-app volume and output, and device details.
+// Settings > Audio: output and input devices with volume, per-app volume and
+// device details.
 ColumnLayout {
     id: root
     spacing: Metrics.pageGap
 
-    // The level meter runs only while this page is on screen (the Settings
-    // panel hides instead of destroying the page) - seen, not only shown, as
-    // PageActivity has it (round 22): left on another workspace, Settings
-    // kept the microphone open and recording. Since round 27 the page shares
-    // a scroll with Displays and Input, and PageActivity also asks whether
-    // the page has been scrolled into view: a link to Input loads Audio
-    // above it, and the microphone recorded for a page nobody looked at.
+    // The devices and streams are bound only while this page is in sight
+    // (PageActivity): the Settings panel hides instead of destroying it.
     PageActivity {
-        onOpened: AudioService.trackMeter()
-        onClosed: AudioService.untrackMeter()
+        onOpened: AudioService.trackNodes()
+        onClosed: AudioService.untrackNodes()
     }
 
     // Output and input side by side where the page is wide (round 20).
@@ -120,60 +115,13 @@ ColumnLayout {
                 }
                 ShellText { text: Math.round(AudioService.micVolume * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
-            SettingRow {
-                label: "Level"
-                hint: AudioService.meterBlocked
-                    ? "Off for a Bluetooth microphone: listening to it would switch the headset to its call mode, and the music to call quality."
-                    : "Listens only while this page is open. Nothing is recorded, and it does not count as an app using the microphone."
-                Item {
-                    // Same horizontal inset as the slider track above, which runs
-                    // the slider's whole width.
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Metrics.controlHeightSm + Metrics.spaceSm
-                    implicitHeight: Metrics.controlHeightSm
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Metrics.meterHeight
-                        radius: Metrics.pillRadius(height)
-                        color: Colors.track
-
-                        Rectangle {
-                            width: parent.width * AudioService.inputLevel
-                            height: parent.height
-                            radius: parent.radius
-                            color: AudioService.inputPeak >= 0.98 ? Colors.warning : Colors.accentFill
-                            // Linear on purpose: a new level arrives halfway through
-                            // every glide, and an ease-out would land each step in
-                            // its first frames and then wait - the stutter
-                            // Animations.meter is longer than the gap to avoid.
-                            Behavior on width { NumberAnimation { duration: Animations.move(Animations.meter) } }
-                        }
-                        Rectangle {
-                            visible: AudioService.inputPeak > 0
-                            x: (parent.width - width) * AudioService.inputPeak
-                            width: Metrics.meterPeakWidth
-                            height: parent.height
-                            color: Colors.text
-                            opacity: Effects.disabledOpacity
-                        }
-                    }
-                }
-                ShellText {
-                    Layout.minimumWidth: Metrics.iconXl
-                    text: AudioService.micMuted ? "Muted" : AudioService.meterRunning ? "" : "Off"
-                    role: "small"; muted: true
-                }
-            }
         }
     }
 
     SettingsSection {
         Layout.fillWidth: true
         title: "Applications"
-        hint: "Apps that are playing sound right now. The output is remembered for each app."
+        hint: "Apps that are playing sound right now."
 
         EmptyState { Layout.fillWidth: true; row: true; visible: AudioService.playbackStreams.length === 0; icon: "󰝛"; title: "No app is playing audio" }
         Repeater {

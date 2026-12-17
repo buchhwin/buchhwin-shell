@@ -680,18 +680,15 @@ if [[ ${1:-} == --nested ]]; then
   # or an "Unable to assign" in any of them reached the user's session first.
   # Each is opened and closed again over IPC, and the log read below covers
   # them. Left out is what would start something on the host the nested shell
-  # shares: Network and Bluetooth scan with the real NetworkManager and BlueZ,
-  # and Settings > Audio's level meter records the real microphone. Since
-  # round 27 a page opens its whole category, and Displays and Input show
-  # Audio between them: a nested shell runs no meter (AudioService's
-  # meterAllowed). The page ids are read from PAGES alone: the categories
-  # after it have ids of their own.
+  # shares: Network and Bluetooth scan with the real NetworkManager and BlueZ.
+  # The page ids are read from PAGES alone: the categories after it have ids
+  # of their own.
   not_opened=()
   walked=0
   pages=$(sed -n '/^const PAGES/,/^]/s/^[[:space:]]*{ id: "\([A-Za-z]*\)".*/\1/p' "$project_dir/services/settings/SettingsNavLogic.js")
   first=1
   for page in $pages; do
-    case $page in network | bluetooth | audio) continue ;; esac
+    case $page in network | bluetooth) continue ;; esac
     if [[ $(ipc_call settings open "$page") != true ]]; then not_opened+=("settings $page"); continue; fi
     if (( first )); then
       [[ $(settings_is true) == true ]] || not_opened+=("settings")
