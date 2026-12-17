@@ -3,11 +3,9 @@ import Quickshell
 import QtQuick
 import qs.services
 import "Harness.js" as T
-import "../../services/notifications/NotificationLogic.js" as Logic
 
 // NotificationService's own notices (postNotice: what came while it was
-// quiet, IPC `notifications notice`) and what a card asks the service of a
-// notification (describe, opensSource), beside the server's popups. Under
+// quiet, IPC `notifications notice`), beside the server's popups. Under
 // the lock screen's shell id, so no notification server runs (pitfall 82):
 // a notice needs none, and the queue is the service's own.
 ShellRoot {
@@ -72,25 +70,11 @@ ShellRoot {
         for (const item of NotificationService.popups.slice()) item.dismiss()
         T.eq(NotificationService.popups.length, 0, "dismissed one by one")
 
-        // What a card asks of a notification that is no web app's.
-        T.eq(NotificationService.describe({ appName: "Signal", appIcon: "signal-desktop", hints: {} }),
-             { name: "Signal", icon: "signal-desktop", note: "" }, "a plain sender is itself")
-        T.eq(NotificationService.describe(null), { name: "", icon: "", note: "" }, "nothing is nothing")
-        T.eq(NotificationService.opensSource({ appName: "Signal" }), false, "and opens nothing of its own")
-        // Handed on as a function, as the centre and Settings do.
-        T.eq(Logic.group([{ id: 1, appName: "Signal", appIcon: "signal-desktop", hints: {} }], NotificationService.describe)
-                 .map(entry => [entry.key, entry.name, entry.icon]), [["signal", "Signal", "signal-desktop"]],
-             "the centre's groups are named through describe")
-        T.eq(NotificationService.ruleRows().length, 0, "Settings lists no app in an empty sandbox")
-        T.eq(NotificationService.opensSource({ appName: "Brave", desktopEntry: "brave-browser",
-                                                hints: { "x-kde-origin-name": "github.com" } }), false,
-             "nor does a site without a listed web app")
-
-        // Nothing quiet in the sandbox, nothing kept, no sound.
+        // Nothing quiet in the sandbox.
         const report = NotificationService.report()
-        T.eq([report.screenShares, report.quietReason, report.popupScreen, report.keepHistory, report.earlier, report.sounds],
-             [0, "", "", false, 0, false], "the lock process watches no share and keeps nothing")
-        T.eq(NotificationService.listed, 0, "the centre has nothing to list")
+        T.eq([report.screenShares, report.quietReason, report.popupScreen], [0, "", ""],
+             "the lock process watches no share")
+        T.eq(NotificationService.history.length, 0, "the centre has nothing to list")
 
         // The retired objects go a moment later.
         destroyed.start()

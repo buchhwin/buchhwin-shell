@@ -6,8 +6,8 @@ import "Harness.js" as T
 import "../../shell/settings/pages"
 
 // Settings > Notifications with the automatic muting's chips (fullscreen, a
-// game, sharing the screen), the fullscreen exceptions, sounds and the
-// history kept across restarts, over the sandboxed settings: the page loads, says
+// game, sharing the screen) and the popups' duration, over the sandboxed
+// settings: the page loads, says
 // what the defaults are, and a row writes its setting. Under the lock
 // screen's shell id, so the page's NotificationService runs no server and
 // watches no share (pitfall 82).
@@ -54,12 +54,11 @@ ShellRoot {
         onTriggered: {
             T.ok(loader.item !== null, "the page loads")
             const words = texts()
-            for (const label of ["Mute automatically", "Play a sound",
-                                 "Keep notifications across restarts"])
+            for (const label of ["Mute automatically", "Duration"])
                 T.ok(words.indexOf(label) >= 0, "the page has \"" + label + "\"")
-            T.eq([SettingsService.value("notifications.suppressSharing"), SettingsService.value("notifications.sounds"),
-                  SettingsService.value("notifications.keepHistory")],
-                 [true, false, false], "the fix on, sounds and the kept history off")
+            for (const label of ["Play a sound", "Keep notifications across restarts", "Apps"])
+                T.ok(words.indexOf(label) < 0, "and no \"" + label + "\"")
+            T.eq(SettingsService.value("notifications.suppressSharing"), true, "the fix on")
             // One row of chips for the three mutings (round 23), each its own key.
             const chips = walk(loader.item, item => item.toString().indexOf("ChipButton") >= 0
                                && ["Fullscreen", "Games", "Screen sharing"].indexOf(item.title) >= 0, [])
@@ -70,8 +69,6 @@ ShellRoot {
                   SettingsService.value("notifications.suppressSharing")], [true, false, true], "a chip turns its own key off")
             T.eq(walk(loader.item, item => item.storedText !== undefined && item.commit !== undefined, []).length, 0,
                  "no text field: Citrix's fullscreen desktop is never muted, without a list to keep")
-            T.eq(SettingsService.set("notifications.keepHistory", true), true, "the kept history is a setting")
-            T.eq(SettingsService.set("notifications.sounds", true), true, "and the sounds")
             T.finish("NotificationsPageTest")
         }
     }

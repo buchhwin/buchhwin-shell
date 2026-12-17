@@ -26,14 +26,12 @@ ShellRoot {
         width: 400; height: 1200
         NotificationCard { id: sms; width: 400; notification: root.message(true); onClosed: root.closedCount += 1 }
         NotificationCard { id: plain; y: 300; width: 400; notification: root.message(false) }
-        NotificationCard { id: kept; y: 600; width: 400; notification: root.message(true, { earlier: true }) }
     }
 
     Component.onCompleted: {
         T.ok(sms.replyShown && sms.replyField !== null, "a text message's card has a reply field")
         T.eq(sms.replyField.placeholder, "Answer Anna", "named as the sender names it")
         T.eq([plain.replyShown, plain.replyField], [false, null], "any other card builds none")
-        T.eq([kept.replyShown, kept.replyField], [false, null], "nor does one kept from before a restart")
         T.eq(sms.replying, false, "nothing is typed yet")
 
         sms.replyField.text = "   "

@@ -50,7 +50,7 @@ ShellRoot {
     // a singleton is made when something names it, and this list names them.
     // The notification server; the look sent to Hyprland; idle handling and
     // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the wallpaper's accent and Focus; night light; the custom
+    // history; the wallpaper's accent; night light; the custom
     // shortcuts and the touchpad gestures; the update check; the weather
     // place by IP; the terminal prompt's copy in the accent.
     // Every other service waits for the panel or the key that asks for it
@@ -166,7 +166,7 @@ ShellRoot {
         function clear(): void { NotificationService.clearAll() }
         // Counts and flags only: no notification titles, bodies or app names
         // (NotificationService.report: shares, why it is quiet, the popups'
-        // screen, held back, notices, kept, sounds).
+        // screen, notices).
         function get(): string {
             return JSON.stringify(Object.assign({ serverWanted: NotificationService.serverWanted,
                                     server: NotificationService.server !== null,
@@ -174,7 +174,6 @@ ShellRoot {
                                     popups: NotificationService.popups.length,
                                     unread: NotificationService.unread,
                                     dndMode: NotificationService.dndMode,
-                                    dndBy: NotificationService.dndBy,
                                     dndActive: NotificationService.dndActive,
                                     autoSuppressed: NotificationService.autoSuppressed,
                                     suppressed: NotificationService.suppressed,
@@ -529,24 +528,6 @@ ShellRoot {
         function get(): string {
             return JSON.stringify({ mode: NightLightService.mode, active: NightLightService.active, running: NightLightService.running,
                                     summary: NightLightService.summary })
-        }
-    }
-
-    IpcHandler {
-        target: "focus"
-        function toggle(): void { AdaptiveService.setFocus(!AdaptiveService.focusActive) }
-        function set(active: bool): void { AdaptiveService.setFocus(active) }
-        function get(): bool { return AdaptiveService.focusActive }
-        // A Focus session: Focus now, and off again with a ring after the
-        // time ("25m", "1h", "45" minutes) - `buchhwin focus start 25m`.
-        function start(duration: string): bool { return AdaptiveService.focusForText(duration) }
-        // Whether Focus is on, whether a session runs, its seconds left and
-        // what the control center's tile says.
-        function session(): string {
-            const ends = AdaptiveService.focusEndsAt
-            return JSON.stringify({ active: AdaptiveService.focusActive, session: AdaptiveService.focusSession,
-                                    remaining: ends > 0 ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : 0,
-                                    label: AdaptiveService.focusLabel })
         }
     }
 
@@ -1026,11 +1007,9 @@ ShellRoot {
         target: "timer"
         // A countdown in the notch: "5m", "90s", "1h30m", "1:30" or minutes.
         function start(duration: string): bool { return TimerService.startText(duration) }
-        // The timer, and a Focus session only when no timer runs.
         function stop(): void { TimerService.stopTimer() }
-        // Running, and the seconds left of the one shown; what it counts
-        // ("timer" or "focus") and every run with its seconds left. No label,
-        // there is none.
+        // Running, the seconds left, what it counts ("timer") and every run
+        // with its seconds left. No label, there is none.
         function get(): string {
             return JSON.stringify({ running: TimerService.running, remaining: Math.ceil(TimerService.remaining / 1000),
                                     kind: TimerService.kind, runs: TimerService.describe() })

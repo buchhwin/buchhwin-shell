@@ -6,11 +6,10 @@ import qs.shell.components
 
 // The running countdown (TimerService) wherever the notch's own chip is not:
 // a bar in work mode showed nothing at all while a timer ran, so its end came
-// as a surprise. The glyph says what it counts - a timer, or a Focus session
-// (AdaptiveService.focusFor) - and the time left beside it; medium names it,
+// as a surprise. The glyph and the time left beside it; medium names it,
 // large adds how much is left as a bar. Hidden while nothing runs. A click
-// stops it (the glyph turns into a stop symbol on
-// hover), as the notch chip's does; a Focus session ends with it.
+// stops it (the glyph turns into a stop symbol on hover), as the notch
+// chip's does.
 Item {
     id: root
     property var instance: null
@@ -30,7 +29,6 @@ Item {
     property bool onDark: false
     property real availableWidth: -1
     readonly property bool hasData: TimerService.running
-    readonly property bool focusRun: TimerService.kind === "focus"
 
     implicitWidth: content.implicitWidth
     implicitHeight: content.implicitHeight
@@ -50,12 +48,12 @@ Item {
         availableWidth: root.availableWidth
         // On hover the stop it will do, in the text's ink: the muted one
         // read as a disabled glyph rather than as the click's action.
-        icon: stopMouse.containsMouse ? Icons.stop : root.focusRun ? Icons.focus : "󰔛"
+        icon: stopMouse.containsMouse ? Icons.stop : "󰔛"
         iconColor: stopMouse.containsMouse ? root.textColor : content.accentInk
         label: TimerService.remainingText
         digitLabel: true
         maxLabelWidth: 90
-        name: root.focusRun ? "Focus" : "Timer"
+        name: "Timer"
         meter: TimerService.running ? TimerService.fraction : -1
     }
 
@@ -77,6 +75,6 @@ Item {
     ToolTipHost {
         id: stopTip
         anchorItem: root
-        text: root.focusRun ? "End Focus" : "Stop the timer"
+        text: "Stop the timer"
     }
 }

@@ -10,6 +10,8 @@
 // round 26 went from this list in round 28: every file has been written
 // without them since.)
 var REMOVED = [
+               // Notification sounds and the history kept across restarts.
+               "notifications.sounds", "notifications.keepHistory",
                // Round 26: the arranged launcher is gone - its style, its
                // dragged size, the order of its mode switch and the switch
                // for its row of pinned apps with it.

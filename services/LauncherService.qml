@@ -114,9 +114,7 @@ Singleton {
     })
 
     // Sentence case, and what follows a colon is a value, so it starts small
-    // too: "Timer: stop", "Screenshot: region". Half of them had said
-    // "Screenshot: Region" and "Toggle Dark Mode" beside "Focus: on". Names
-    // keep their capitals: Do Not Disturb and Night Light, as every panel
+    // too: "Timer: stop", "Screenshot: region". Names keep their capitals: Do Not Disturb and Night Light, as every panel
     // writes them.
     readonly property var commands: [
         { title: "Control center", keywords: "control center audio wifi bluetooth kontrollzentrum wlan", icon: Icons.controlCenter, run: () => PanelService.open("controlCenter") },
@@ -151,10 +149,6 @@ Singleton {
         { title: "Animations: bouncy", keywords: "animation style bouncy spring preset animationen federnd", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "bouncy") },
         { title: "Animations: smooth", keywords: "animation style smooth slow preset animationen sanft", icon: "󰓅", run: () => SettingsService.set("appearance.animationPreset", "smooth") },
         { title: "Toggle Night Light", keywords: "night light blue light warm nachtlicht nachtmodus blaulicht", icon: Icons.nightLight, run: () => NightLightService.toggle() },
-        { title: "Focus: on", keywords: "focus concentration quiet widgets fokus konzentration ruhe", icon: Icons.focus, run: () => AdaptiveService.setFocus(true) },
-        { title: "Focus: off", keywords: "focus concentration fokus konzentration", icon: Icons.focus, run: () => AdaptiveService.setFocus(false) },
-        // Focus with an end: off again after 25 minutes, with a ring.
-        { title: "Focus: 25 minutes", keywords: "focus session pomodoro 25 minutes timer concentration quiet fokus sitzung konzentration ruhe minuten", icon: Icons.focus, run: () => AdaptiveService.focusFor(1500) },
         { title: "Overview", keywords: "overview windows workspaces expose übersicht fenster", icon: Icons.arrange, run: () => PanelService.open("overview") },
         { title: "Clipboard", keywords: "clipboard history copy zwischenablage verlauf kopieren", icon: Icons.copy, run: () => PanelService.open("clipboard") },
         // A click on a window takes that window, a drag a region

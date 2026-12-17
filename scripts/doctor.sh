@@ -355,12 +355,11 @@ if command -v ddcutil >/dev/null 2>&1; then
 else
   printf 'note     ddcutil is not installed, so external monitors have no brightness slider (%s)\n' "$(distro_install_hint "$distro" ddcutil)"
 fi
-# A timer's alarm (on by default) and the notification sounds (off by
-# default) play the freedesktop theme through pw-play: a note, not a miss -
-# without it they stay silent and nothing else changes.
-if [[ ! -r /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga \
-      || ! -r /usr/share/sounds/freedesktop/stereo/message-new-instant.oga ]]; then
-  printf 'note     no freedesktop sound theme, so a timer'"'"'s alarm and notification sounds stay silent (%s)\n' \
+# A timer's alarm (on by default) plays the freedesktop theme through
+# pw-play: a note, not a miss - without it it stays silent and nothing else
+# changes.
+if [[ ! -r /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga ]]; then
+  printf 'note     no freedesktop sound theme, so a timer'"'"'s alarm stays silent (%s)\n' \
     "$(distro_install_hint "$distro" sound-theme-freedesktop)"
 fi
 

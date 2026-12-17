@@ -105,23 +105,6 @@ ShellRoot {
         T.ok(index.brave === groups[0], "the very group, not a copy")
         T.eq(N.groupIndex(null), {}, "no groups at all")
 
-        // The bell over a group: Normal and Muted, and an always-urgent app
-        // back to normal - never on to "Always urgent", which made un-muting
-        // an app break through Do Not Disturb.
-        T.eq([N.nextAppRule("default"), N.nextAppRule("mute"), N.nextAppRule("critical"), N.nextAppRule(undefined)],
-             ["mute", "default", "default", "mute"], "the bell toggles between normal and muted")
-
-        // Settings' list of apps: the ones with a rule, history or not, and
-        // the ones in the history.
-        const rows = N.ruleRows({ signal: "mute", thunderbird: "critical", stale: "nonsense" },
-                                [{ appName: "Brave" }, { appName: "Signal" }, { appName: "" }, { appName: "brave" }])
-        T.eq(rows.map(row => [row.key, row.name, row.rule]),
-             [["brave", "Brave", "default"], ["signal", "Signal", "mute"], ["__system", "System", "default"],
-              ["thunderbird", "Thunderbird", "critical"]],
-             "rules and history apps, by name, the history's spelling first")
-        T.eq(N.ruleRows({ __system: "mute" }, []).map(row => row.name), ["System"], "the system's rule without a notification")
-        T.eq(N.ruleRows(null, null), [], "nothing at all")
-
         // The list itself. A hundred notifications of ten apps.
         const list = []
         for (let id = 1; id <= 100; ++id) list.push(make(id, (id - 1) % 10))

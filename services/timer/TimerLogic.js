@@ -63,18 +63,14 @@ function label(seconds) {
     return s + (s === 1 ? " second" : " seconds")
 }
 
-// ---- the countdowns that run --------------------------------------------------
-// Two at most, one of each kind: a timer ("timer", the launcher's "Timer: 5
-// minutes", `buchhwin timer start`) and a Focus session ("focus",
-// AdaptiveService.focusFor), each with an end of its own. One countdown for
-// both made a tea timer started during a Focus session end that session's
-// countdown, and Focus then never ended. A run is { kind, endsAt (ms since
-// the epoch), total (seconds) }; a list of runs is ordered by its ends, the
-// first to end first.
-var KINDS = ["timer", "focus"]
+// ---- the countdown that runs ---------------------------------------------------
+// One timer (the launcher's "Timer: 5 minutes", `buchhwin timer start`). A run
+// is { kind, endsAt (ms since the epoch), total (seconds) }, kept in a list
+// as timer.json stores it; a new one replaces the one there was.
+var KINDS = ["timer"]
 
 function kindOf(kind) {
-    return kind === "focus" ? "focus" : "timer"
+    return "timer"
 }
 
 // A run, or null for one that is no run (no end, a length past MAX_SECONDS).
@@ -117,10 +113,9 @@ function due(runs, now) {
 
 // ---- across a shell restart ----------------------------------------------------
 // The runs are kept in the state directory (timer.json), so a deploy, a crash
-// restart or Super+Ctrl+R no longer drops a running timer - or a Focus session
-// halfway through, whose Focus came back from state.json without the end that
-// was to turn it off. Kept with the boot they were started in: a reboot ends
-// them, as it ends a manual Do Not Disturb.
+// restart or Super+Ctrl+R no longer drops a running timer. Kept with the boot
+// they were started in: a reboot ends them, as it ends a manual Do Not
+// Disturb.
 //
 // One that ran out while the shell was away rings at the next start, unless
 // that start is more than STALE_MS after its end: a timer from before an
@@ -153,41 +148,34 @@ function restored(text, boot, now) {
 }
 
 // ---- the end ------------------------------------------------------------------
-// The name the end's notification carries (`notify-send --app-name`), and so
-// the app Settings > Notifications keeps a rule for.
+// The name the end's notification carries (`notify-send --app-name`).
 var APP_NAME = "Timer"
 var ALARM_SOUND = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
 
-// What the end says, by kind.
+// What the end says. "Your timer of 25 minutes": "The 25 minutes timer"
+// took the unit's plural for an adjective.
 function endTexts(kind, total) {
-    if (kindOf(kind) === "focus")
-        return { summary: "Focus session done", body: "The Focus session of " + label(total) + " has ended" }
-    // "Your timer of 25 minutes", as the Focus line has it: "The 25
-    // minutes timer" took the unit's plural for an adjective.
     return { summary: "Timer done", body: "Your timer of " + label(total) + " has run out" }
 }
 
 // What the end of a run does. The notification goes to the history as it
 // always did (`send`, in a session shell). A timer the user started must be
-// seen and heard in Do Not Disturb too: a manual Do Not Disturb - the user's,
-// or before it was owned gaming's and Focus's - held even an urgent one back,
-// and the notch's chip had gone with the end, so the timer turned up in the
+// seen and heard in Do Not Disturb too: a manual Do Not Disturb held even an
+// urgent one back, and the notch's chip had gone with the end, so the timer turned up in the
 // history later. When the notification will not pop up (`popsUp`, what
 // NotificationService decides for an urgent one from APP_NAME), the shell's
 // own notice says it instead, through any Do Not Disturb (`notice`; a nested
 // shell sends nothing, and the notice stands in). The alarm (`sound`, the
 // setting) plays in either case, only in a session shell - a nested one would
-// play on the host's speakers. An app rule of "mute" for the timer is the
-// user's word against all of it but the history.
-// `state`: real, popsUp, rule, sound, canNotice.
+// play on the host's speakers.
+// `state`: real, popsUp, sound, canNotice.
 function endActions(state) {
     const it = state || {}
-    const muted = it.rule === "mute"
     const real = it.real === true
     return {
         send: real,
-        notice: !muted && it.canNotice === true && (!real || it.popsUp !== true),
-        sound: real && !muted && it.sound === true
+        notice: it.canNotice === true && (!real || it.popsUp !== true),
+        sound: real && it.sound === true
     }
 }
 
@@ -202,14 +190,11 @@ function announceStep(sessionSide, stateLoaded) {
     return stateLoaded === true ? "now" : "wait"
 }
 
-// The notification the end sends (`texts`: endTexts). With the alarm playing
-// (`alarm`) it asks for no sound of its own: with Settings > Notifications'
-// sounds on, the urgent one's sound came on top of the alarm clock.
-function notifyCommand(texts, alarm) {
+// The notification the end sends (`texts`: endTexts).
+function notifyCommand(texts) {
     const it = texts || {}
-    return ["notify-send", "--app-name=" + APP_NAME, "--icon=alarm-symbolic", "--urgency=critical"]
-        .concat(alarm === true ? ["--hint=boolean:suppress-sound:true"] : [])
-        .concat(["--", String(it.summary || ""), String(it.body || "")])
+    return ["notify-send", "--app-name=" + APP_NAME, "--icon=alarm-symbolic", "--urgency=critical",
+            "--", String(it.summary || ""), String(it.body || "")]
 }
 
 // The command that plays the alarm, bounded so a stuck output never leaves it

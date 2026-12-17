@@ -103,8 +103,6 @@ Singleton {
     readonly property string nightLight: "\u{f1a4c}"
     // Quiet until the sun is up: Do Not Disturb until tomorrow morning.
     readonly property string untilMorning: "\u{f059c}"
-    // Focus mode: a viewfinder's centre, nothing else around it.
-    readonly property string focus: "\u{f02f1}"
 
     // Leaving the session, and what is locked: the power menu, the lock
     // screen's buttons and the launcher's commands drew these five each on

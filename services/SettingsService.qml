@@ -174,18 +174,12 @@ Singleton {
             // While a screen, a window or a region is shared through the
             // portal (NotificationService.screenShares): popups wait in the
             // history, an urgent one shows its title without its text.
-            "suppressSharing": true,
-            // A short sound for a popup that is shown (pw-play, the
-            // freedesktop sound theme).
-            "sounds": false,
-            // The newest 50 kept in a file only the user can read, across a
-            // restart.
-            "keepHistory": false
+            "suppressSharing": true
         },
         "emoji": {
             "tone": 0
         },
-        // A timer's or a Focus session's end rings (TimerService: the
+        // A timer's end rings (TimerService: the
         // freedesktop alarm clock through pw-play), in Do Not Disturb too -
         // the user started it.
         "timer": {
@@ -375,12 +369,6 @@ Singleton {
     readonly property string animationPreset: value("appearance.animationPreset")
     readonly property string windowAnimation: value("appearance.windowAnimation")
     readonly property string workspaceAnimation: value("appearance.workspaceAnimation")
-    // Focus's quieter motion (AdaptiveService, round 21): Full runs as
-    // Reduced while Focus is on (services/appearance/FocusMotionLogic.js). A value of
-    // the running shell, never written to the file - Focus used to write
-    // Reduced into the settings, where a restart during Focus kept it for
-    // good.
-    property bool focusMotion: false
     // Named here rather than read through `value()` at the point of use,
     // because `AppearanceService` pushes Hyprland's options on the *signals*
     // of these properties: a setting with no property of its own changes
@@ -771,8 +759,7 @@ Singleton {
     // The shell's three directories are the user's alone too, once a start.
     // Only some files in them are made private one by one (this one,
     // layout.json, the clipboard's database, the weather's cache); the rest -
-    // state.json with the apps whose notifications are muted, launcher.json
-    // with what was started when, the covers of what was played,
+    // launcher.json with what was started when, the covers of what was played,
     // shortcuts.json with commands that may hold a token - was there for
     // every account to read in a home that is not 0700. `install -d` makes a
     // missing one at 0700 and sets an existing one to it. Nobody else needs

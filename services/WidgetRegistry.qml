@@ -46,9 +46,8 @@ Singleton {
         "notificationIndicator": { label: "Notifications", icon: "󰂚", file: "NotificationIndicatorWidget.qml", action: "notifications", available: true },
         "privacy": { label: "Privacy", icon: "󰍬", file: "PrivacyWidget.qml",
                      action: "privacyPopup", available: true },
-        // The running countdown - a timer or a Focus session - and the time
-        // left; hidden while none runs, a click stops it (TimerService). The
-        // notch's strip draws its own chip for this type, and the pill bar
+        // The running countdown and the time left; hidden while none runs,
+        // a click stops it (TimerService). The notch's strip draws its own chip for this type, and the pill bar
         // shows it on its own while one runs.
         "timer": { label: "Timer", icon: "󰔛", file: "TimerWidget.qml",
                    action: "", available: true },

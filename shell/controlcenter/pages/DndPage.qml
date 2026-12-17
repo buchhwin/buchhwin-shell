@@ -27,14 +27,8 @@ ColumnLayout {
                 icon: modelData.icon
                 selected: (modelData.mode === "off" && !NotificationService.dndActive)
                     || (NotificationService.dndActive && NotificationService.dndMode === modelData.mode)
-                // A Do Not Disturb that Focus turned on ends with Focus, not
-                // when the user turns it off: the selected row
-                // says so in its title, rather than "Until I turn it off"
-                // over a line that said otherwise. A click makes it the
-                // user's own, which that title then names.
-                readonly property bool owned: selected && modelData.mode === "manual" && NotificationService.dndBy.length > 0
-                title: owned ? NotificationService.dndLabel : modelData.label
-                subtitle: selected && NotificationService.dndActive && !owned ? NotificationService.dndLabel : ""
+                title: modelData.label
+                subtitle: selected && NotificationService.dndActive ? NotificationService.dndLabel : ""
                 onClicked: NotificationService.setDnd(modelData.mode)
             }
         }

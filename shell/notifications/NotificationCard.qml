@@ -8,8 +8,7 @@ import qs.shell.components
 import "../../services/notifications/NotificationLogic.js" as NotificationLogic
 
 // One notification with icon, text, actions and close button. Also one of
-// the shell's own notices (NotificationService.postNotice) and one kept
-// from before a restart (`earlier`), which has nothing to act on.
+// the shell's own notices (NotificationService.postNotice).
 ShellCard {
     id: root
     required property var notification
@@ -18,16 +17,12 @@ ShellCard {
     readonly property var actions: notification && notification.actions ? notification.actions : []
     readonly property var defaultAction: actions.find(action => action.identifier === "default") || null
     readonly property var visibleActions: actions.filter(action => action.identifier !== "default").slice(0, 3)
-    // What it is from: a browser's site as its installed web app ("Microsoft
-    // Teams (PWA)" and its icon, not "Brave"), the origin another sender
-    // named beside its name (NotificationService.describe).
-    readonly property var source: NotificationService.describe(notification)
-    readonly property bool earlier: notification && notification.earlier === true
+    readonly property string appName: notification ? String(notification.appName || "") : ""
     // A popup while the screen is shared shows who and what, not the words
     // or the sender's picture (NotificationService.concealed).
     readonly property bool concealed: popup && NotificationService.concealed
     // KDE Connect's text messages take the answer here.
-    readonly property bool replyShown: !concealed && !earlier && notification && notification.hasInlineReply === true
+    readonly property bool replyShown: !concealed && notification && notification.hasInlineReply === true
     // The reply field while there is one (`replyShown`), and whether it has
     // the keys: the popup's timer waits then, as it does under the pointer.
     readonly property var replyField: replyRow.item ? replyRow.item.field : null
@@ -42,10 +37,9 @@ ShellCard {
     signal closed()
 
     // A card with a default action is a button-shaped card and takes the
-    // One UI feedback like the control center's tiles; so is a web app's,
-    // which opens the web app. One without either still closes on a click,
-    // but keeps the hand cursor off and the dip too.
-    interactive: defaultAction !== null || NotificationService.opensSource(notification)
+    // One UI feedback like the control center's tiles. One without still
+    // closes on a click, but keeps the hand cursor off and the dip too.
+    interactive: defaultAction !== null
     hovered: hover.hovered
     pressed: mouse.pressed && mouse.containsMouse
 
@@ -76,25 +70,23 @@ ShellCard {
     }
 
     // The ×, a right-click: a notification leaves the history (its sender
-    // hears it closed), a kept one from before leaves the file. Dismissing
-    // can retire this card before the next statement runs (pitfall 20).
+    // hears it closed). Dismissing can retire this card before the next
+    // statement runs (pitfall 20).
     function dismiss() {
         const card = root
         const notification = root.notification
-        if (root.earlier) NotificationService.forgetEarlier(notification)
-        else if (notification) notification.dismiss()
+        if (notification) notification.dismiss()
         if (card) card.closed()
     }
 
-    // The default action, from the pointer or the keys - or a web app's
-    // window to the front (NotificationService.activate). Invoking an action
+    // The default action, from the pointer or the keys. Invoking an action
     // can retire the notification, and this card with it, before the next
     // statement runs ("ReferenceError: root is not defined"): what is needed
     // afterwards is taken first.
     function activate() {
         const card = root
         const action = root.defaultAction
-        NotificationService.activate(root.notification, action)
+        if (action) action.invoke()
         if (card) card.closed()
     }
 
@@ -143,17 +135,16 @@ ShellCard {
                 Keys.onSpacePressed: root.activate()
                 Accessible.role: Accessible.Button
                 Accessible.ignored: !available
-                Accessible.name: root.notification.summary || root.source.name || "Notification"
+                Accessible.name: root.notification.summary || root.appName || "Notification"
                 Accessible.description: root.concealed ? "" : root.notification.body
                 Accessible.onPressAction: if (available) root.activate()
                 Image {
                     id: image
                     anchors.fill: parent
-                    // The sender's own picture (an avatar) else the app's -
-                    // the web app's for a browser's site; only the app's
-                    // while the screen is shared.
+                    // The sender's own picture (an avatar) else the app's;
+                    // only the app's while the screen is shared.
                     source: NotificationLogic.picture({ image: root.concealed ? "" : root.notification.image,
-                                                        appIcon: root.source.icon },
+                                                        appIcon: root.notification.appIcon },
                                                       name => Quickshell.iconPath(name, true))
                     sourceSize.width: Metrics.notificationImageSize
                     sourceSize.height: Metrics.notificationImageSize
@@ -176,7 +167,7 @@ ShellCard {
                     Layout.fillWidth: true
                     ShellText {
                         Layout.fillWidth: true
-                        text: [root.source.name || "Notification", root.source.note, root.age]
+                        text: [root.appName || "Notification", root.age]
                             .filter(part => part && part.length).join(" · ")
                         role: "caption"
                         elide: Text.ElideRight

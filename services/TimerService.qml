@@ -6,12 +6,11 @@ import "timer/TimerLogic.js" as Logic
 import "notifications/NotificationLogic.js" as NotificationLogic
 import "lock/LockLogic.js" as LockLogic
 
-// The countdowns: a timer and a Focus session at most, one of each kind
-// (TimerLogic's runs). The one to end first is shown in the notch strip's
-// timer chip and the bar's timer item while it runs, and its end is
-// announced by a notification, seen and heard through Do Not Disturb.
-// Started from the launcher ("Timer: 5 minutes", "Focus: 25 minutes") or over
-// IPC (`buchhwin timer start 5m`, `buchhwin focus start 25m`). The clock ticks
+// The countdown (TimerLogic's runs). It is shown in the notch strip's timer
+// chip and the bar's timer item while it runs, and its end is announced by a
+// notification, seen and heard through Do Not Disturb. Started from the
+// launcher ("Timer: 5 minutes") or over IPC (`buchhwin timer start 5m`). The
+// clock ticks
 // once a second, and only while something runs; the runs are kept in
 // timer.json, so a shell restart keeps them.
 Singleton {
@@ -21,7 +20,7 @@ Singleton {
     readonly property var shown: Logic.shown(runs)
     property real now: Date.now()
     readonly property bool running: shown !== null
-    // "timer" or "focus": what the shown countdown is for; "" with none.
+    // "timer" while one runs, "" with none.
     readonly property string kind: shown ? shown.kind : ""
     readonly property real endsAt: shown ? shown.endsAt : 0
     readonly property int total: shown ? shown.total : 0
@@ -34,12 +33,6 @@ Singleton {
     // a second writer of timer.json must never come of it.
     readonly property bool sessionSide: !LockLogic.lockProcess(Quickshell)
 
-    // A run ran out (AdaptiveService ends a Focus session on it), or was
-    // stopped by hand - the chip, `timer stop`. `cancel` says nothing: that
-    // is the caller ending what it started.
-    signal ended(string kind, int seconds)
-    signal stopped(string kind)
-
     function has(kind) { return Logic.find(runs, kind) !== null }
     // Each run's kind and seconds left, for `timer get`.
     function describe() { return Logic.describe(runs, Date.now()) }
@@ -49,8 +42,7 @@ Singleton {
         return item ? item.endsAt : 0
     }
 
-    // A countdown of `seconds`, of `kind` ("timer" when left out); it
-    // replaces a running one of the same kind, never the other.
+    // A countdown of `seconds`; it replaces a running one.
     function start(seconds, kind) {
         const s = Math.round(Number(seconds) || 0)
         if (s <= 0 || s > Logic.MAX_SECONDS) return false
@@ -61,25 +53,16 @@ Singleton {
     }
     // A typed duration ("5m", "1:30", "25"), as the launcher and IPC take it.
     function startText(text, kind) { return start(Logic.parseDuration(text), kind) }
-    // Stop the countdown that is shown, or the one of `kind`.
+    // Stop the countdown.
     function stop(kind) {
         const which = kind === undefined || kind === null || kind === "" ? root.kind : Logic.kindOf(kind)
         if (!which.length || !has(which)) return false
         runs = Logic.withoutRun(runs, which)
         save()
-        stopped(which)
         return true
     }
-    // What "Timer: stop" and `timer stop` mean: the timer, and the Focus
-    // session only when no timer runs - not a session that is shown because
-    // it ends first. The chip stops what it shows (`stop`).
-    function stopTimer() { return stop(has("timer") ? "timer" : "") }
-    function cancel(kind) {
-        const next = Logic.withoutRun(runs, kind)
-        if (next === runs) return
-        runs = next
-        save()
-    }
+    // What "Timer: stop" and `timer stop` mean.
+    function stopTimer() { return stop() }
 
     // ---- the stopwatch (round 26) ---------------------------------------------
     // The open notch's timer page starts, stops and resets it. In memory
@@ -99,10 +82,6 @@ Singleton {
     function finish(item) {
         runs = Logic.withoutRun(runs, item.kind)
         save()
-        // First what the end does - a Focus session's turns Focus off, and
-        // with it the Do Not Disturb it owned - and then the word, into the
-        // state that leaves.
-        ended(item.kind, item.total)
         announce(item)
     }
 
@@ -126,17 +105,14 @@ Singleton {
         if (step === "wait") pendingEnds = pendingEnds.concat([item])
         if (step !== "now") return
         const texts = Logic.endTexts(item.kind, item.total)
-        const rule = NotificationLogic.ruleFor(NotificationService.appRules, { appName: Logic.APP_NAME, hints: {} })
-        const state = { suppressed: NotificationService.suppressed, dndMode: NotificationService.dndMode,
-                        dndBy: NotificationService.dndBy }
+        const state = { suppressed: NotificationService.suppressed, dndMode: NotificationService.dndMode }
         const plan = Logic.endActions({
             real: realSession,
-            popsUp: NotificationLogic.shouldPopup(state, true, rule),
-            rule: rule,
+            popsUp: NotificationLogic.shouldPopup(state, true),
             sound: SettingsService.value("timer.sound") === true,
             canNotice: typeof NotificationService.postNotice === "function"
         })
-        if (plan.send) Quickshell.execDetached(Logic.notifyCommand(texts, plan.sound))
+        if (plan.send) Quickshell.execDetached(Logic.notifyCommand(texts))
         else console.info("buchhwin-shell: timer: notification (nested, not sent):", texts.body)
         // Urgent, so it stays until it is closed, and forced through every
         // Do Not Disturb: the user started this one.

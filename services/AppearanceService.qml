@@ -8,7 +8,6 @@ import "appearance/ContrastLogic.js" as Contrast
 import "hypr/HyprAnimations.js" as Anim
 import "display/DisplayLogic.js" as DisplayLogic
 import "lock/LockLogic.js" as LockLogic
-import "appearance/FocusMotionLogic.js" as FocusMotion
 
 // Applies appearance settings that live outside QML: Hyprland blur, window
 // rounding, borders and gaps, and the cursor theme. Session environment
@@ -82,7 +81,7 @@ Singleton {
     // two configuration files are checked against.
     function applyAnimations() {
         if (lockProcess) return
-        const mode = FocusMotion.animationMode(SettingsService.animationMode, SettingsService.focusMotion === true)
+        const mode = SettingsService.animationMode
         const pace = Anim.pace()
         const preset = SettingsService.animationPreset
         const styles = { windows: SettingsService.windowAnimation, workspaces: SettingsService.workspaceAnimation }
@@ -144,7 +143,6 @@ Singleton {
         function onAnimationPresetChanged() { debounce.restart() }
         function onWindowAnimationChanged() { debounce.restart() }
         function onWorkspaceAnimationChanged() { debounce.restart() }
-        function onFocusMotionChanged() { debounce.restart() }
         function onXwaylandSharpChanged() { debounce.restart(); root.announceX11Sizes(true) }
         function onCursorThemeChanged() { root.applyCursor() }
         function onCursorSizeChanged() { root.applyCursor() }

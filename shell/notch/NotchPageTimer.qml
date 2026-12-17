@@ -12,11 +12,10 @@ import "../../services/timer/TimerLogic.js" as TimerLogic
 // goes round once a minute, the time large inside it, and beside it start
 // or hold and back to nothing. Glyphs and numbers, no words.
 //
-// The timer is TimerService's (the strip's chip, its end announced); a
-// Focus session it may run beside is not this page's. The stopwatch is
-// TimerService's too, in memory and without a clock of its own: this page
-// reads it ten times a second while it runs and the page shows, and nothing
-// at all otherwise.
+// The timer is TimerService's (the strip's chip, its end announced). The
+// stopwatch is TimerService's too, in memory and without a clock of its own:
+// this page reads it ten times a second while it runs and the page shows,
+// and nothing at all otherwise.
 //
 // A time of its own (16.12., the user): a click on the timer's ring turns
 // its number into a field - minutes, or m:ss (TimerLogic.fieldSeconds) -

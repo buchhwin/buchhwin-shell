@@ -1,15 +1,11 @@
 pragma Singleton
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import QtQuick
 import "notifications/NotificationLogic.js" as Logic
-import "notifications/SourceLogic.js" as Source
 import "notifications/QuietLogic.js" as Quiet
-import "notifications/SavedLogic.js" as Saved
-import "notifications/SoundLogic.js" as Sound
 import "lock/LockLogic.js" as LockLogic
 
 // Session notification server, popup queue and Do Not Disturb. DND modes:
@@ -40,17 +36,14 @@ Singleton {
     readonly property var history: server ? server.trackedNotifications.values : []
     property var popups: []
     // The notifications that came while the centre was closed, by id
-    // (id -> true), and the count of them still in the history. A muted
-    // app's are never marked: it was silenced, so it does not light the bell
-    // either. Opening the centre clears the marks.
+    // (id -> true), and the count of them still in the history. Opening the
+    // centre clears the marks.
     property var unseen: ({})
     readonly property int unread: Logic.unreadCount(history, unseen)
     // When each notification came, by id (ms since the epoch), for the
-    // centre's cards. One carried over a shell restart has none, unless the
-    // kept history (`keepsHistory`) remembers it.
+    // centre's cards. One carried over a shell restart has none.
     property var arrivals: ({})
     function arrivalOf(notification) {
-        if (notification && notification.earlier === true) return notification.time > 0 ? notification.time : 0
         const stamp = notification ? arrivals[notification.id] : undefined
         return stamp > 0 ? stamp : 0
     }
@@ -59,17 +52,6 @@ Singleton {
     property bool clearing: false
     property string dndMode: "off"
     property real dndUntil: 0
-    // Whose Do Not Disturb this is: "focus" while Focus turned it on
-    // (FocusLogic), which turns it off again when it ends. "" for the user's
-    // own - any change made anywhere else.
-    property string dndBy: ""
-    // Per-app rules ({ "<app key>": "mute" | "critical" | "always" }). They
-    // live in state.json beside DND rather than in settings.json, which holds
-    // only primitives per key.
-    property var appRules: ({})
-    // Which version of the keys the rules are stored by: 2 since a browser's
-    // sites are apps of their own (Source.migrateRules).
-    property int rulesVersion: 0
     property real now: Date.now()
     readonly property bool dndActive: Logic.dndActive(dndMode, dndUntil, now)
     readonly property bool dndTimed: Logic.TIMED_DND.indexOf(dndMode) >= 0
@@ -83,8 +65,7 @@ Singleton {
     // Under the session lock nobody sees a popup, and each one that came
     // used to be built, mapped and animated behind it - a chat left open
     // overnight, a playlist's track notices. While locked a notification
-    // goes to the history and counts as unread, and plays its sound, as
-    // before; only its popup is not queued (Logic.popsUnderLock: an urgent
+    // goes to the history and counts as unread, as before; only its popup is not queued (Logic.popsUnderLock: an urgent
     // one is, and waits unseen for the unlock, as it would wait on screen).
     // The popups up when the lock comes go with it, an urgent one excepted,
     // so the unlock brings back no burst of stale ones; the stack and the
@@ -104,8 +85,8 @@ Singleton {
     // A screen that mirrors another (the display switcher's Duplicate, a
     // projector) shows the room what is on it, as a share does.
     readonly property int screenShares: sharingWatched ? Quiet.shareCount(Pipewire.nodes.values) + (DisplayService.mirroring ? 1 : 0) : 0
-    // A popup that gets through a share anyway (an urgent one, an app set to
-    // "always") says what it is and from whom, never what it says.
+    // A popup that gets through a share anyway (an urgent one) says what it
+    // is and from whom, never what it says.
     readonly property bool concealed: screenShares > 0
     // With more than one screen, a fullscreen window on the focused one sends
     // the popups to another screen that has none, instead of holding them
@@ -137,12 +118,9 @@ Singleton {
 
     // "Until 06:00 (tomorrow)" and the rest (Logic.dndLabel), the time as the
     // clock shows it.
-    readonly property string dndLabel: Logic.dndLabel(dndMode, dndUntil, dndBy, now, SettingsService.twelveHourClock)
+    readonly property string dndLabel: Logic.dndLabel(dndMode, dndUntil, now, SettingsService.twelveHourClock)
 
-    // `by` only from Focus (AdaptiveService.setFocus); every other caller -
-    // the tiles, the launcher, IPC - leaves it out, and the Do Not Disturb set
-    // is the user's.
-    function setDnd(mode, by) {
+    function setDnd(mode) {
         const current = Date.now()
         let until = 0
         if (mode === "1h") until = current + 3600000
@@ -151,7 +129,6 @@ Singleton {
         else if (mode !== "manual") mode = "off"
         dndMode = mode
         dndUntil = until
-        dndBy = Logic.dndOwner(mode, by)
         now = Date.now()
         saveState()
         scheduleExpiry()
@@ -169,10 +146,6 @@ Singleton {
         }
         popups = popups.filter(item => item && item.internal === true)
         unseen = ({})
-        if (earlierRecords.length) {
-            earlierRecords = []
-            saveSoon()
-        }
     }
 
     // The oldest beyond `maxHistory` expire: they leave the history, and the
@@ -204,9 +177,9 @@ Singleton {
     }
 
     // Counted as unread unless the centre is open, where it is seen as it
-    // comes, or the app is muted.
-    function markUnseen(notification, rule) {
-        if (!notification || rule === "mute" || PanelService.isOpen("notifications")) return
+    // comes.
+    function markUnseen(notification) {
+        if (!notification || PanelService.isOpen("notifications")) return
         if (unseen[notification.id] === true) return
         const marks = Object.assign({}, unseen)
         marks[notification.id] = true
@@ -214,19 +187,13 @@ Singleton {
     }
 
     // A notification came (or came again, replaced): a popup when it may be
-    // one, else held back in the history, and its sound when it is shown.
-    // One still up that its sender changed shows the new words where it is:
-    // no second sound - a progress notification replaced every second would
-    // ring every time - and nothing held back.
-    function arrived(notification, rule) {
+    // one, else held back in the history. One still up that its sender
+    // changed shows the new words where it is.
+    function arrived(notification) {
         const critical = isCritical(notification)
-        const state = { suppressed: suppressed, dndMode: dndMode, dndBy: dndBy }
-        const show = Logic.shouldPopup(state, critical, rule)
-        const up = popups.indexOf(notification) >= 0
+        const show = Logic.shouldPopup({ suppressed: suppressed, dndMode: dndMode }, critical)
         const next = Logic.requeue(popups, notification, show && Logic.popsUnderLock(sessionLocked, critical), maxPopups)
         if (next !== popups) popups = next
-        if (up) return
-        playFor(notification, show)
     }
 
     // A sender replaced one of its notifications (replaces_id): Quickshell
@@ -242,10 +209,8 @@ Singleton {
         const stamps = Object.assign({}, arrivals)
         stamps[notification.id] = now
         arrivals = stamps
-        const rule = Logic.ruleFor(appRules, notification)
-        markUnseen(notification, rule)
-        arrived(notification, rule)
-        saveSoon()
+        markUnseen(notification)
+        arrived(notification)
     }
 
     function isCritical(notification) {
@@ -259,13 +224,11 @@ Singleton {
     // popup does. `options`: summary, body, icon (a theme name), appName
     // (what the card's head says; "Notifications" when left out), urgent,
     // actionText with run (the button and the click), force (through every
-    // Do Not Disturb, like an app set to "always"). IPC `notifications
-    // notice` is one. Returns the notice,
+    // Do Not Disturb). IPC `notifications notice` is one. Returns the notice,
     // or null when it may not pop up now.
     function postNotice(options) {
         const it = options || {}
-        const state = { suppressed: suppressed, dndMode: dndMode, dndBy: dndBy }
-        if (!Logic.shouldPopup(state, it.urgent === true, it.force === true ? "always" : "default")) return null
+        if (it.force !== true && !Logic.shouldPopup({ suppressed: suppressed, dndMode: dndMode }, it.urgent === true)) return null
         if (!Logic.popsUnderLock(sessionLocked, it.urgent === true)) return null
         const notice = noticeComponent.createObject(root, {
             summary: String(it.summary || ""),
@@ -334,60 +297,6 @@ Singleton {
         }
     }
 
-    // ---- where a notification comes from ---------------------------------------
-    //
-    // A browser's site by the installed web app it belongs to (SourceLogic):
-    // { name, icon, note } for a card and a group - "Microsoft Teams (PWA)"
-    // and its icon instead of "Brave" - and `note`, the origin another sender
-    // named, beside its name. Desktop entries are looked up for a listed web
-    // app only, in the launcher's settled copy, and kept until the next copy
-    // (`entryCache`, changed in place so a binding that asks takes no
-    // dependency on it; the revision it reads is what brings the binding
-    // back once the entries are in - a start asks before they are).
-    property var entryCache: ({})
-    function webEntry(notification) {
-        const app = Source.webAppById(Source.site(notification))
-        if (!app) return null
-        const browser = String(notification.appName || notification.desktopEntry || "").trim().toLowerCase()
-        const slot = app.id + ":" + browser
-        const revision = LauncherService.entriesRevision
-        const cached = entryCache[slot]
-        if (cached && cached.revision === revision) return cached.entry
-        const entry = Source.findEntry(LauncherService.entries, app, browser)
-        entryCache[slot] = { revision: revision, entry: entry }
-        return entry
-    }
-    function describe(notification) {
-        if (!notification) return { name: "", icon: "", note: "" }
-        const entry = notification.internal === true ? null : webEntry(notification)
-        return {
-            name: Source.label(notification, entry ? entry.name : ""),
-            icon: entry && entry.icon ? String(entry.icon) : String(notification.appIcon || ""),
-            note: Source.originNote(notification)
-        }
-    }
-    // Whether a click on a card without an action of its own still does
-    // something: a web app's notification opens the web app.
-    function opensSource(notification) {
-        return !!notification && notification.internal !== true && webEntry(notification) !== null
-    }
-    // A card's click. A web app's notification brings its window to the
-    // front after the site has had its click (Chromium cannot raise a window
-    // on Wayland by itself), or - with no window open - starts the web app
-    // rather than letting the browser open the site in a tab. Anything else
-    // takes its default action as before. The action can retire the
-    // notification; nothing of it is read afterwards.
-    function activate(notification, action) {
-        if (!notification) return
-        const entry = notification.internal === true ? null : webEntry(notification)
-        const address = entry ? Source.windowFor(Hyprland.toplevels.values.map(toplevel => ({
-            address: toplevel.address, appId: toplevel.wayland ? toplevel.wayland.appId : "" })), entry) : ""
-        if (action && (!entry || address.length)) action.invoke()
-        if (!entry) return
-        if (address.length) HyprCompat.dispatch(HyprCompat.commands.focusWindow(address))
-        else LauncherService.launchApp(entry, false)
-    }
-
     function scheduleExpiry() {
         if (dndTimed && dndUntil > Date.now()) {
             expiry.interval = Math.min(2147483000, Math.max(1000, dndUntil - Date.now() + 500))
@@ -403,38 +312,16 @@ Singleton {
     readonly property string bootId: bootFile.text().trim()
 
     // A change that comes before the file has been read (Do Not Disturb over
-    // IPC at startup) is held and applied over what the file says, instead
-    // of writing `appRules: {}` over the stored rules.
+    // IPC at startup) is held and applied over what the file says.
     property bool stateLoaded: false
     property var earlyState: null
     function saveState() {
         if (!stateLoaded) {
-            earlyState = { mode: dndMode, until: dndUntil, by: dndBy, rules: Object.assign({}, appRules),
-                           sounds: Object.assign({}, appSounds) }
+            earlyState = { mode: dndMode, until: dndUntil }
             return
         }
-        stateFile.setText(JSON.stringify({ dnd: { mode: dndMode, until: dndUntil, boot: bootId, by: dndBy },
-                                           appRules: appRules, rulesVersion: rulesVersion,
-                                           appSounds: appSounds }, null, 2) + "\n")
+        stateFile.setText(JSON.stringify({ dnd: { mode: dndMode, until: dndUntil, boot: bootId } }, null, 2) + "\n")
     }
-
-    // "default" removes the rule again.
-    function setAppRule(key, rule) {
-        const next = Object.assign({}, appRules)
-        if (Logic.isRule(rule)) next[key] = rule
-        else delete next[key]
-        appRules = next
-        saveState()
-    }
-    function appRule(key) {
-        const rule = appRules[key]
-        return Logic.isRule(rule) ? rule : "default"
-    }
-    // The apps Settings > Notifications offers a rule for: every one with a
-    // rule stored, and every one in the history (Logic.ruleRows), named as
-    // the centre names them. A function, so only a page that shows them
-    // works them out.
-    function ruleRows() { return Logic.ruleRows(appRules, history, root.describe) }
 
     function loadState() {
         let migratedNow = false
@@ -448,40 +335,19 @@ Singleton {
             // after a restart. A *timed* one is a promise about the clock
             // instead - "until six tomorrow" means six tomorrow whether or not
             // the machine slept in between - so those two are left alone.
-            // One a mode owned (gaming's, before round 20) is released
-            // (Logic.dndAtBoot) and written back off.
+            // One that names an owner is released (Logic.dndAtBoot) and
+            // written back off.
             const restored = Logic.dndAtBoot(dnd.mode, dnd.by, dnd.boot, bootId)
-            dndMode = restored.mode
+            dndMode = restored
             dndUntil = Number(dnd.until) || 0
-            dndBy = restored.by
-            if (String(dnd.by || "").length && restored.by !== dnd.by && restored.mode === "off") migratedNow = true
-            const rules = parsed.appRules || {}
-            const clean = {}
-            for (const key in rules) if (Logic.isRule(rules[key])) clean[key] = rules[key]
-            // A browser's rule from before its sites were apps of their own
-            // goes to Teams and Outlook as well, once (Source.migrateRules).
-            const migrated = Source.migrateRules(clean, parsed.rulesVersion)
-            migratedNow = migratedNow || migrated.version !== (Number(parsed.rulesVersion) || 0)
-            appRules = migrated.rules
-            rulesVersion = migrated.version
-            const sounds = parsed.appSounds || {}
-            const quiet = {}
-            for (const key in sounds) if (sounds[key] === false) quiet[key] = false
-            appSounds = quiet
+            if (String(dnd.by || "").length && restored === "off") migratedNow = true
         } catch (error) {
             dndMode = "off"
-            dndBy = ""
-            appRules = ({})
-            rulesVersion = Source.RULES_VERSION
-            appSounds = ({})
         }
         stateLoaded = true
         if (earlyState) {
             dndMode = earlyState.mode
             dndUntil = earlyState.until
-            dndBy = earlyState.by || ""
-            appRules = Object.assign({}, appRules, earlyState.rules)
-            appSounds = Object.assign({}, appSounds, earlyState.sounds || {})
             earlyState = null
             migratedNow = true
         }
@@ -504,7 +370,6 @@ Singleton {
         const next = Logic.dndAfter(dndMode, dndUntil, now)
         if (next !== dndMode) {
             dndMode = next
-            dndBy = Logic.dndOwner(next, dndBy)
             saveState()
         }
         scheduleExpiry()
@@ -520,143 +385,6 @@ Singleton {
         function onJumped() { root.checkDnd() }
     }
 
-    // ---- sounds -----------------------------------------------------------------
-    //
-    // One short sound for a popup that is shown (Settings > Notifications,
-    // off by default; SoundLogic says when and which). Per app: `appSounds`
-    // ({ "<app key>": false }) in state.json beside the rules, for the apps
-    // that play their own (a Teams call rings in the browser).
-    readonly property bool soundsOn: serverWanted && SettingsService.value("notifications.sounds") === true
-    property var appSounds: ({})
-    property real lastSound: 0
-    function appSound(key) { return appSounds[key] !== false }
-    function setAppSound(key, on) {
-        const next = Object.assign({}, appSounds)
-        if (on === false) next[key] = false
-        else delete next[key]
-        appSounds = next
-        saveState()
-    }
-    function playFor(notification, shown) {
-        if (!soundsOn || !notification) return
-        const stamp = Date.now()
-        if (!Sound.wantsSound({ enabled: true, shown: shown, suppressed: suppressed, hints: notification.hints,
-                                appSound: appSound(Logic.appKey(notification)), now: stamp, last: lastSound })) return
-        lastSound = stamp
-        Quickshell.execDetached(Sound.command(Sound.soundFile(notification.hints, isCritical(notification))))
-    }
-
-    // ---- the history across a restart --------------------------------------------
-    //
-    // keepOnReload carries the history over a reload, not over a restart -
-    // a deploy, Super+Ctrl+R, a crash - and this shell restarts more often
-    // than most. With Settings > Notifications "Keep notifications across
-    // restarts" (a machine setting, off by default: the words of every
-    // notification on disk) the newest 50 are written to a file only its
-    // owner can read, and a start shows them under "Earlier" (SavedLogic:
-    // what is kept and what is not). Nothing runs, reads or writes while it
-    // is off; turning it off removes the file.
-    readonly property bool keepsHistory: serverWanted && SettingsService.value("notifications.keepHistory") === true
-    readonly property string savedPath: Paths.stateDir + "/notifications.json"
-    // Oldest first, as the file keeps them; `earlier` is the centre's, newest
-    // first.
-    property var earlierRecords: []
-    readonly property var earlier: Saved.earlierItems(earlierRecords).reverse()
-    // What the centre lists: the history and the earlier ones.
-    readonly property int listed: history.length + earlierRecords.length
-    // The file exists with mode 0600 (FileView's atomic writes keep the mode
-    // of a file that is there, and make a new one 0644), and has been read.
-    property bool savedReady: false
-    property bool savedRead: false
-    onKeepsHistoryChanged: keepsHistory ? prepareSaved() : forgetSaved()
-    Component.onCompleted: if (keepsHistory) prepareSaved()
-    // Not while the file of a moment ago is still being removed: the removal
-    // could come after the new file and leave a later write to make one
-    // readable by everyone. It asks again once it is done.
-    function prepareSaved() {
-        if (savedReady || savedPrepare.running || savedForget.running) return
-        savedPrepare.running = true
-    }
-    function forgetSaved() {
-        savedReady = false
-        savedRead = false
-        saveTimer.stop()
-        if (earlierRecords.length) earlierRecords = []
-        savedForget.running = true
-    }
-    function forgetEarlier(item) {
-        if (!item || item.earlier !== true) return
-        earlierRecords = Saved.without(earlierRecords, item.source)
-        saveSoon()
-    }
-    function loadSaved() {
-        if (!keepsHistory) return
-        const parts = Saved.split(Saved.parse(savedFile.text()), history)
-        earlierRecords = parts.earlier
-        let stamps = null
-        for (const id in parts.times) {
-            if (arrivals[id] > 0) continue
-            if (!stamps) stamps = Object.assign({}, arrivals)
-            stamps[id] = parts.times[id]
-        }
-        if (stamps) arrivals = stamps
-        savedRead = true
-        // Written back through the timer, not from inside the read (pitfall 3).
-        saveSoon()
-    }
-    function saveSoon() {
-        if (keepsHistory && savedRead) saveTimer.restart()
-    }
-    function writeSaved() {
-        if (!keepsHistory || !savedReady || !savedRead || !server) return
-        const live = history.filter(notification => notification && notification.transient !== true)
-            .map(notification => Saved.record(notification, arrivalOf(notification),
-                                              Source.originHost(Source.hint(notification, Source.ORIGIN_HINT))))
-        savedFile.setText(Saved.serialize(Saved.merge(earlierRecords, live)))
-    }
-    Timer {
-        id: saveTimer
-        interval: 2000
-        onTriggered: root.writeSaved()
-    }
-    Process {
-        id: savedPrepare
-        // Made for its owner alone before anything is written into it, and
-        // an older one set right.
-        command: ["sh", "-c", "umask 077 && mkdir -p -- \"$1\" && { [ -e \"$2\" ] || : > \"$2\"; } && chmod 600 -- \"$2\"",
-                  "sh", Paths.stateDir, root.savedPath]
-        onExited: code => {
-            if (code !== 0) {
-                console.warn("buchhwin-shell: the notification history file could not be made private; it is not kept")
-                return
-            }
-            // Turned off meanwhile: the file it has just made goes too.
-            if (!root.keepsHistory) {
-                if (!savedForget.running) savedForget.running = true
-                return
-            }
-            root.savedReady = true
-            if (savedFile.preload) savedFile.reload()
-            else savedFile.preload = true
-        }
-    }
-    Process {
-        id: savedForget
-        command: ["rm", "-f", "--", root.savedPath]
-        onExited: if (root.keepsHistory) root.prepareSaved()
-    }
-    FileView {
-        id: savedFile
-        path: root.savedPath
-        // Read once the file is private (savedPrepare); never watched - the
-        // only writer is this service.
-        preload: false
-        atomicWrites: true
-        printErrors: false
-        onLoaded: root.loadSaved()
-        onLoadFailed: root.loadSaved()
-    }
-
     // ---- for `notifications get` --------------------------------------------------
     // Counts and flags only, like the rest of that answer.
     function report() {
@@ -665,11 +393,7 @@ Singleton {
             concealed: concealed,
             quietReason: quietReason,
             popupScreen: popupScreenName,
-            notices: popups.filter(item => item && item.internal === true).length,
-            keepHistory: keepsHistory,
-            earlier: earlierRecords.length,
-            sounds: soundsOn,
-            rulesVersion: rulesVersion
+            notices: popups.filter(item => item && item.internal === true).length
         }
     }
 
@@ -702,7 +426,6 @@ Singleton {
             // The list changes for every arrival too, and most arrivals take
             // nothing out of the queue: the same queue is left alone.
             if (!Logic.sameSequence(root.popups, next)) root.popups = next
-            root.saveSoon()
         }
     }
 
@@ -720,13 +443,6 @@ Singleton {
             // (NotificationCard's reply field) instead of a dialog of its own.
             inlineReplySupported: true
             keepOnReload: true
-            // Kept by Quickshell (and offered to senders as capabilities):
-            // the site a browser speaks for, which Chromium then sends as a
-            // hint instead of the first line of every body
-            // (SourceLogic), and - while sounds are on - what a sender says
-            // about its sound.
-            extraHints: root.soundsOn ? [Source.ORIGIN_HINT, "suppress-sound", "sound-file", "sound-name"]
-                                      : [Source.ORIGIN_HINT]
 
             onNotification: notification => {
                 root.now = Date.now()
@@ -740,9 +456,8 @@ Singleton {
                 // After this arrival has been queued as a popup or not, and
                 // not from inside the server's own signal.
                 Qt.callLater(root.trimHistory)
-                const rule = Logic.ruleFor(root.appRules, notification)
-                root.markUnseen(notification, rule)
-                root.arrived(notification, rule)
+                root.markUnseen(notification)
+                root.arrived(notification)
             }
         }
     }

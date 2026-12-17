@@ -256,9 +256,9 @@ ColumnLayout {
             readonly property bool shown: true
             icon: NotificationService.dndActive ? "󰂛" : "󰂚"
             title: "Do Not Disturb"
-            // Its end, when it has one ("Until 14:00", "Until Focus ends");
-            // "Until turned off" is what the lit circle says already.
-            subtitle: NotificationService.dndActive && (NotificationService.dndTimed || NotificationService.dndBy === "focus")
+            // Its end, when it has one ("Until 14:00"); "Until turned off"
+            // is what the lit circle says already.
+            subtitle: NotificationService.dndActive && NotificationService.dndTimed
                 ? NotificationService.dndLabel : ""
             checked: NotificationService.dndActive
             showChevron: true
@@ -507,7 +507,7 @@ ColumnLayout {
         Item {
             readonly property bool shown: true
 
-            // The only tile with no card of its own: four round buttons,
+            // The only tile with no card of its own: three round buttons,
             // shared evenly across the cell and centred in it.
             RowLayout {
                 id: chipRow
@@ -547,17 +547,6 @@ ColumnLayout {
                     title: "Displays"
                     subtitle: Quickshell.screens.length + " connected"
                     onClicked: PanelService.open("settings", { page: "displays" })
-                }
-                RoundChip {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    compact: chipRow.tight
-                    icon: Icons.focus
-                    title: "Focus"
-                    // "→ 14:25" during a Focus session (FocusLogic.focusLabel).
-                    subtitle: AdaptiveService.focusActive && AdaptiveService.focusLabel !== "On" ? AdaptiveService.focusLabel : ""
-                    active: AdaptiveService.focusActive
-                    onClicked: AdaptiveService.setFocus(!AdaptiveService.focusActive)
                 }
             }
         }

@@ -18,30 +18,10 @@ ShellRoot {
         T.eq(N.shouldPopup(auto, false), false, "fullscreen or game suppression hides a normal one")
         T.eq(N.shouldPopup(auto, true), true, "fullscreen or game suppression lets a critical one through")
 
-        // Per-app rules decide before the suppression state does.
-        T.eq(N.shouldPopup(free, false, "mute"), false, "a muted app never pops up")
-        T.eq(N.shouldPopup(free, true, "mute"), false, "not even when the sender marks it critical")
-        T.eq(N.shouldPopup(timed, false, "critical"), true, "an always-urgent app gets through timed DND")
-        T.eq(N.shouldPopup(manual, false, "critical"), false, "manual DND still silences everything")
-        T.eq(N.shouldPopup(auto, false, "critical"), true, "and through fullscreen or game suppression")
-        T.eq(N.shouldPopup(free, false, "default"), true, "no rule behaves as before")
-
-        // A mode's (or Focus's) own manual Do Not Disturb is not the user's
-        // "silence everything": "Battery very low" and "Timer done" still
-        // come through it, as they do through a timed one.
-        const gaming = { suppressed: true, dndMode: "manual", dndBy: "gaming" }
-        T.eq(N.shouldPopup(gaming, true), true, "gaming's Do Not Disturb lets a critical one through")
-        T.eq(N.shouldPopup(gaming, false), false, "and still hides a normal one")
-        T.eq(N.shouldPopup(gaming, false, "critical"), true, "an always-urgent app gets through it too")
-        T.eq(N.shouldPopup(gaming, true, "mute"), false, "a muted app stays muted")
-        T.eq(N.shouldPopup({ suppressed: true, dndMode: "manual", dndBy: "" }, true), false,
-             "the user's own manual one still silences a critical one")
-
         T.eq(N.appKey({ appName: "  Signal " }), "signal", "an app key is the trimmed lower-case name")
         T.eq(N.appKey({}), "__system", "a notification without an app is the system")
-        T.eq(N.ruleFor({ signal: "mute" }, { appName: "Signal" }), "mute", "a rule is found by app key")
-        T.eq(N.ruleFor({ signal: "nonsense" }, { appName: "Signal" }), "default", "an unknown rule falls back")
-        T.eq(N.ruleFor(null, { appName: "Signal" }), "default", "no rules at all falls back")
+        T.eq(N.appKey({ appName: "Brave", hints: { "x-kde-origin-name": "teams.microsoft.com" } }), "brave",
+             "a browser's notifications are the browser's, whatever site they name")
 
         const history = [{ appName: "Signal", summary: "Anna", body: "see you at six" },
                          { appName: "Updates", summary: "12 packages", body: "" }]
@@ -186,15 +166,6 @@ ShellRoot {
         T.eq([N.dndActive("off", seven, evening), N.dndAfter("off", seven, evening)], [false, "off"], "off stays off")
         T.eq(N.dndActive("bogus", seven, evening), false, "an unknown mode is not on")
 
-        // Whose it is: Focus's while it is on (Focus turned it on and turns
-        // it off as it ends), "" for the user's own. A mode owned it until
-        // round 20; its name is no owner any more.
-        T.eq(N.dndOwner("manual", "focus"), "focus", "Focus's own Do Not Disturb names Focus")
-        T.eq(N.dndOwner("off", "focus"), "", "one that is off has no owner")
-        T.eq([N.dndOwner("manual", undefined), N.dndOwner("manual", "")], ["", ""], "a change without one is the user's")
-        T.eq([N.dndOwner("manual", "gaming"), N.dndOwner("manual", 3), N.dndOwner("manual", "Focus")], ["", "", ""],
-             "a mode's name, or anything else, is not an owner")
-
         // "Until tomorrow morning" ends at the next `hour` o'clock: set after
         // midnight that is this morning, not the morning after next.
         const at = (day, hour, minute) => new Date(2026, 9, day, hour, minute).getTime()
@@ -207,31 +178,40 @@ ShellRoot {
 
         // What it says it does.
         const eleven = at(19, 23, 0)
-        T.eq(N.dndLabel("off", 0, "", eleven, false), "Off", "off")
-        T.eq(N.dndLabel("manual", 0, "", eleven, false), "Until turned off", "the user's own")
-        T.eq(N.dndLabel("manual", 0, "gaming", eleven, false), "Until turned off", "a mode's name says nothing any more")
-        T.eq(N.dndLabel("manual", 0, "focus", eleven, false), "Until Focus ends", "Focus's, which ends rather than is left")
-        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), "", eleven, false), "Until 06:00 (tomorrow)", "until tomorrow, set the evening before")
-        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), "", at(20, 0, 30), false), "Until 06:00",
+        T.eq(N.dndLabel("off", 0, eleven, false), "Off", "off")
+        T.eq(N.dndLabel("manual", 0, eleven, false), "Until turned off", "manual")
+        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), eleven, false), "Until 06:00 (tomorrow)", "until tomorrow, set the evening before")
+        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), at(20, 0, 30), false), "Until 06:00",
              "after midnight the same end is today's")
-        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), "", eleven, true), "Until 6:00 AM (tomorrow)", "on the 12-hour clock")
-        T.eq(N.dndLabel("1h", at(19, 23, 30), "", eleven, false), "Until 23:30", "an hour")
-        T.eq(N.dndLabel("1h", at(19, 22, 0), "", eleven, false), "Off", "one that has run out is off")
+        T.eq(N.dndLabel("tomorrow", at(20, 6, 0), eleven, true), "Until 6:00 AM (tomorrow)", "on the 12-hour clock")
+        T.eq(N.dndLabel("1h", at(19, 23, 30), eleven, false), "Until 23:30", "an hour")
+        T.eq(N.dndLabel("1h", at(19, 22, 0), eleven, false), "Off", "one that has run out is off")
 
         // What a start reads back from state.json: a reboot ends a manual
-        // one, and one a mode owned (stored before round 20) is released.
-        T.eq(N.dndAtBoot("manual", "focus", "boot-a", "boot-a"), { mode: "manual", by: "focus" },
-             "a shell restart keeps Focus's own")
-        T.eq(N.dndAtBoot("manual", "focus", "boot-a", "boot-b"), { mode: "off", by: "" }, "a reboot ends it")
-        T.eq(N.dndAtBoot("manual", "gaming", "boot-a", "boot-a"), { mode: "off", by: "" },
-             "gaming's own is released even without a reboot: nothing would leave gaming to end it")
-        T.eq(N.dndAtBoot("1h", "gaming", "boot-a", "boot-a"), { mode: "off", by: "" }, "a timed one of a mode's too")
-        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-b"), { mode: "off", by: "" },
-             "a reboot ends the user's own for good")
-        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-a"), { mode: "manual", by: "" }, "a restart keeps it")
-        T.eq(N.dndAtBoot("tomorrow", "", "boot-a", "boot-b"), { mode: "tomorrow", by: "" },
-             "a timed one keeps its clock time")
-        T.eq(N.dndAtBoot("bogus", "gaming", "boot-a", "boot-a"), { mode: "off", by: "" }, "an unknown mode is off")
+        // one, and one that names an owner is released.
+        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-b"), "off", "a reboot ends a manual one for good")
+        T.eq(N.dndAtBoot("manual", "", "boot-a", "boot-a"), "manual", "a restart keeps it")
+        T.eq(N.dndAtBoot("tomorrow", "", "boot-a", "boot-b"), "tomorrow", "a timed one keeps its clock time")
+        T.eq([N.dndAtBoot("manual", "focus", "boot-a", "boot-a"), N.dndAtBoot("1h", "gaming", "boot-a", "boot-a")],
+             ["off", "off"], "one with an owner is released even without a reboot")
+        T.eq(N.dndAtBoot("bogus", "", "boot-a", "boot-a"), "off", "an unknown mode is off")
+
+        // What the notch shows while the screen is shared: no words, no
+        // sender's picture.
+        const avatar = { summary: "Anna", body: "Lunch?", image: "/tmp/avatar.png", appIcon: "brave-browser" }
+        const open = N.notchContent(avatar, name => "image://icon/" + name, false, false)
+        const hidden = N.notchContent(avatar, name => "image://icon/" + name, false, true)
+        T.eq([open.subtitle, open.iconSource], ["Lunch?", "/tmp/avatar.png"], "the notch shows the words and the picture")
+        T.eq([hidden.title, hidden.subtitle, hidden.iconSource], ["Anna", "", "image://icon/brave-browser"],
+             "concealed: the title and the app's icon only")
+
+        // The shell's own notices stay in the queue when the server's list
+        // changes; dismissed notifications still leave.
+        const notice = { internal: true, summary: "3 notifications while Do Not Disturb was on" }
+        const mail = { id: 2, appName: "Thunderbird", summary: "Mail" }
+        const chat = { id: 1, appName: "Signal", summary: "Anna" }
+        T.eq(N.livePopups([chat, notice, mail], [mail]).map(item => item.summary),
+             ["3 notifications while Do Not Disturb was on", "Mail"], "a notice is in no server's list and stays")
 
         T.finish("NotificationPopupTest")
     }

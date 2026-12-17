@@ -3,16 +3,13 @@ import Quickshell
 import QtQuick
 import qs.services
 import "../services/appearance/AnimationLogic.js" as Logic
-import "../services/appearance/FocusMotionLogic.js" as FocusMotion
 
 // Durations follow Promt §11. Animation Mode scales them: Full (default),
 // Reduced (shorter, no movement) and Off. The pace inside Full is the speed
 // setting's job - see AnimationLogic for why there is no longer a Fast and a
 // Normal to choose between.
 Singleton {
-    // Full runs as Reduced while Focus is on (SettingsService.focusMotion);
-    // the stored mode stays the user's.
-    readonly property string mode: FocusMotion.animationMode(SettingsService.animationMode, SettingsService.focusMotion === true)
+    readonly property string mode: SettingsService.animationMode
     // The mode decides the rhythm, the speed setting scales it. `factor` is a
     // *duration* multiplier, so a faster speed divides it: at 2x an animation
     // takes half as long.

@@ -23,7 +23,6 @@ var PRIVATE_SETTINGS = ["configVersion",
                         "desktop.settingsWidth", "desktop.settingsHeight",
                         "power", "lock.fingerprint", "lock.securityKey",
                         "clipboard", "updates", "terminal.alacrittyDaemon",
-                        "notifications.keepHistory",
                         "wallpaper.path", "wallpaper.folder"]
 
 // Whether `settings get` keeps a path to itself: one of those settings, a
