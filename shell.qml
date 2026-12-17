@@ -386,12 +386,9 @@ ShellRoot {
         target: "bluetooth"
         // Sample dialog for tests and screenshots; answers never reach BlueZ.
         function previewPairing(kind: string): void { BluetoothService.previewPairing(kind) }
-        // What a low battery warning says, logged and not sent (no device needed).
-        function previewBatteryWarning(): string { return BluetoothService.previewBatteryWarning() }
         function get(): string {
             return JSON.stringify({ available: BluetoothService.available, enabled: BluetoothService.enabled,
-                                    agentAllowed: BluetoothService.agentAllowed, agentReady: BluetoothService.agentReady,
-                                    batteryWarning: BluetoothService.batteryWarning, lowBattery: BluetoothService.lowDevices })
+                                    agentAllowed: BluetoothService.agentAllowed, agentReady: BluetoothService.agentReady })
         }
     }
 

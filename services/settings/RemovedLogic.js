@@ -15,6 +15,8 @@ var REMOVED = [
                // Popups held back while a game is in front or the screen is
                // shared, and the timer's alarm as a choice (it always rings).
                "notifications.suppressGames", "notifications.suppressSharing", "timer",
+               // The low battery notice for Bluetooth devices.
+               "bluetooth",
                // The external monitors' brightness over DDC/CI.
                "display.ddc",
                // The battery's charge limit and its "charge to 100% once".

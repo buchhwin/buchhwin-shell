@@ -168,3 +168,10 @@ function displayStep(display, states) {
     if (state.pairing && !display.pairing) return { done: false, display: Object.assign({}, display, { pairing: true }) }
     return { done: false, display: display }
 }
+
+// Whether a device's battery is low, for its line: 15 %, where most
+// headsets start to announce it themselves. Unit tested.
+function lowBattery(percent) {
+    const value = Number(percent)
+    return isFinite(value) && value <= 15
+}

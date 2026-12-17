@@ -129,6 +129,8 @@ ShellRoot {
         T.eq(B.displayStep({ name: "Example device", passkey: "482913", preview: true }, [device({ paired: true })]).done,
              false, "a code without a device (the preview) waits for the user")
 
+        T.eq([B.lowBattery(15), B.lowBattery(16), B.lowBattery(NaN), B.lowBattery(undefined)], [true, false, false, false],
+             "a device is low at 15 % and below")
         T.finish("BluetoothTest")
     }
 }

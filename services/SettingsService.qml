@@ -243,11 +243,6 @@ Singleton {
         "clipboard": {
             "history": true
         },
-        // Low batteries of connected Bluetooth devices (BluetoothService,
-        // DeviceBatteryLogic): a notice at 15 % and again at 5 %.
-        "bluetooth": {
-            "batteryWarning": true
-        },
         "weather": {
             "enabled": true,
             "locationName": "",
