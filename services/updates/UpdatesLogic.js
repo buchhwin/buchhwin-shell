@@ -371,9 +371,8 @@ function unitWatchCommand(unit) {
             + "while systemctl --user -q is-active \"$1\"; do sleep 2; done", "sh", unit]
 }
 
-
 // ---- the shell's own version (Settings > About) ----------------------------------
-// `git log -10 --format=%h%x09%cs%x09%s` of the checkout the shell runs from:
+// `git log -1 --format=%h%x09%cs%x09%s` of the checkout the shell runs from:
 // [{ hash, date, subject }], the newest first.
 function parseLog(text) {
     return String(text || "").split("\n").map(line => line.split("\t")).filter(parts => parts.length >= 3
@@ -401,5 +400,5 @@ function versionLine(commits, now) {
 }
 
 function logCommand(dir) {
-    return ["git", "-C", String(dir || "."), "log", "-10", "--format=%h%x09%cs%x09%s"]
+    return ["git", "-C", String(dir || "."), "log", "-1", "--format=%h%x09%cs%x09%s"]
 }

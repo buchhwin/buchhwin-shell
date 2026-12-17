@@ -12,13 +12,13 @@ ColumnLayout {
     id: root
     spacing: Metrics.pageGap
     // Read once per session and kept by the service: the page is built
-    // again on every visit, the versions and the hardware are not.
+    // again on every visit, the versions are not.
     readonly property var info: SystemInfoService.info
     Component.onCompleted: SystemInfoService.load()
 
-    // The shell's own version and its newest changes: one `git log` of the
-    // checkout it runs from, each time the page is shown (a deploy moves it
-    // under a page kept open). Health runs its checks at most once a minute.
+    // The shell's own version: one `git log -1` of the checkout it runs
+    // from, each time the page is shown (a deploy moves it under a page kept
+    // open). Health runs its checks at most once a minute.
     property var commits: []
     readonly property string version: Updates.versionLine(commits, Date.now())
     PageActivity {
@@ -48,8 +48,7 @@ ColumnLayout {
         Repeater {
             model: [
                 { key: "os", label: "System" }, { key: "hyprland", label: "Hyprland" }, { key: "quickshell", label: "Quickshell" },
-                { key: "kernel", label: "Kernel" }, { key: "cpu", label: "Processor" }, { key: "gpu", label: "Graphics" },
-                { key: "ram", label: "Memory" }, { key: "host", label: "Device name" }, { key: "session", label: "Session" }
+                { key: "kernel", label: "Kernel" }
             ]
             SettingRow {
                 required property var modelData
@@ -168,30 +167,6 @@ ColumnLayout {
                         onClicked: if (findingItem.finding) Quickshell.clipboardText = findingItem.finding.command
                     }
                 }
-            }
-        }
-    }
-
-    // The newest commits of the checkout the shell runs from - their subjects
-    // are written as sentences about what changed.
-    SettingsSection {
-        Layout.fillWidth: true
-        visible: root.commits.length > 0
-        title: "Recent changes"
-        hint: "The newest changes of the checkout this shell runs from."
-
-        Repeater {
-            model: ScriptModel { values: root.commits.map(commit => commit.hash) }
-            ListRow {
-                focusOnTab: false
-                id: commitRow
-                required property string modelData
-                readonly property var commit: root.commits.find(item => item.hash === modelData) || null
-                Layout.fillWidth: true
-                interactive: false
-                icon: "󰜘"
-                title: commitRow.commit ? commitRow.commit.subject : ""
-                subtitle: commitRow.commit ? commitRow.commit.hash + " · " + Updates.shortDate(commitRow.commit.date, Date.now()) : ""
             }
         }
     }
