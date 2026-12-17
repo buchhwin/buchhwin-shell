@@ -3,9 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import qs.theme
 
-// One UI select: a filled capsule showing the current value that expands into
-// a filterable list. At a row's end it takes the width of its longest label
-// (a long list, the fonts, its widest); a form stretches it with fillWidth.
+// A capsule showing the value that opens into a filterable list; at its longest label's width unless a form stretches it.
 ColumnLayout {
     id: root
     property var options: []             // [{ value, label }]
@@ -18,8 +16,7 @@ ColumnLayout {
     property string placeholder: ""
     property bool focusOnTab: true
     property string accessibleName: ""
-    // Dimmed, and then it neither opens nor steps, by key, click or screen
-    // reader - the pattern of ShellButton's and ShellToggle's `enabledState`.
+    // Dimmed, it neither opens nor steps.
     property bool enabledState: true
     signal selected(string value)
     spacing: Metrics.spaceXs
@@ -39,22 +36,7 @@ ColumnLayout {
     Layout.preferredWidth: expanded ? Math.max(closedWidth, Metrics.selectMaxWidth) : closedWidth
     opacity: enabledState ? 1 : Effects.disabledOpacity
 
-    // Opening and closing, from the header, the filter and the rows alike.
-    //
-    // A list with a filter hands the focus to the filter as it opens, so
-    // typing filters at once. Space used to open the font list and leave the
-    // focus on the header, where "jet" walked nothing and filtered nothing.
-    // Opened by a click, the filter takes the focus quietly - no ring, the way
-    // a panel's search field takes it as the panel opens (ShellTextField): the
-    // open list already marks the control. Closing hands the focus back to
-    // where it came from: the header for the keyboard, whatever held it before
-    // for the mouse, so a click on a row does not leave a ring on the header
-    // nobody tabbed to, nor the focus nowhere.
-    //
-    // A list without a filter opened by a click gives the header the focus,
-    // just as quietly: the arrows, Enter and Escape are the header's, and the
-    // focus used to stay wherever it was - in Settings the search field, so
-    // Escape went on from there and closed Settings with the list still open.
+    // A filter takes the focus as the list opens, so typing filters at once; after a click quietly, without a ring. Closing hands the focus back where it came from, so Escape does not close Settings with the list still open.
     property Item returnFocus: null
     property bool quietFilter: false
     property bool quietHeader: false
@@ -81,10 +63,7 @@ ColumnLayout {
         root.returnFocus = null
         if (back && back.visible) back.forceActiveFocus(Qt.OtherFocusReason)
     }
-    // An open list goes with the window it is in. A panel that closes takes
-    // its window away (Quickshell destroys a hidden one) and Settings keeps
-    // its page for a minute, so the list was still open when Settings came
-    // back.
+    // An open list goes with its window: Settings keeps its page and the list was still open when it came back.
     Window.onWindowChanged: if (!Window.window) root.closeList()
     Window.onVisibilityChanged: if (Window.visibility === Window.Hidden) root.closeList()
     function toggleList(fromKeyboard) {
@@ -93,15 +72,11 @@ ColumnLayout {
     }
     onEnabledStateChanged: if (!enabledState) root.closeList()
 
-    // The keys and the ring live on the header, not on this column, and a
-    // panel that walks its controls (NavLogic) focuses the column it finds:
-    // the focus landed where nothing drew it and nothing read a key. A panel
-    // calls focusInput() when a control has one (ShellPanel.navigateKey).
+    // The keys live on the header; a panel walking its controls calls focusInput() (ShellPanel.navigateKey).
     function focusInput(reason) {
         header.forceActiveFocus(reason === undefined ? Qt.OtherFocusReason : reason)
     }
-    // The closed control's height: the line a row's label centres on, while
-    // the open list below it grows the select (SettingRow).
+    // The line a row's label centres on while the open list grows the select.
     readonly property real firstLineHeight: header.height
 
     readonly property int currentIndex: options.findIndex(option => option.value === root.current)
@@ -112,10 +87,7 @@ ColumnLayout {
         if (options[next].value !== root.current) root.selected(options[next].value)
     }
 
-    // Which row the keyboard is standing on while the list is open. -1 means
-    // "wherever the value is", so opening the list starts there. Without this
-    // the arrows were swallowed by an open list: the handler ran, did nothing
-    // and accepted the key, so the list could be opened and then not walked.
+    // The row the keyboard is on while open; -1 starts at the value.
     property int walked: -1
     readonly property int walkIndex: {
         if (!expanded || !visibleOptions.length) return -1
@@ -142,13 +114,8 @@ ColumnLayout {
 
     Rectangle {
         id: header
-        // The whole select is one tab stop; the arrows walk its values and
-        // Space opens the list, like every other closed dropdown.
+        // One tab stop: the arrows walk the values (or the open list), Space opens it; dimmed, the arrows go on to the panel.
         activeFocusOnTab: root.focusOnTab && root.enabledState
-        // Open, the arrows walk the list and Enter takes the row they are on;
-        // closed, they walk the value itself, like every other dropdown.
-        // Disabled, the arrows go on to the panel: a select dimmed while it
-        // held the focus must not trap the walk between controls.
         Keys.onUpPressed: event => {
             if (!root.enabledState) event.accepted = false
             else if (root.expanded) root.walk(-1)
@@ -163,8 +130,7 @@ ColumnLayout {
         Keys.onEnterPressed: event => { if (root.expanded) root.takeWalked(); else event.accepted = false }
         Keys.onSpacePressed: root.toggleList(true)
         Keys.onEscapePressed: event => { if (root.expanded) root.closeList(); else event.accepted = false }
-        // No ring for the focus a click handed over (see openList); a key
-        // walked with it is the keyboard's, and the ring comes back.
+        // No ring for a focus a click handed over; a key brings it back.
         FocusRing { active: header.activeFocus && !root.quietHeader; controlRadius: header.radius }
         onActiveFocusChanged: if (!activeFocus) root.quietHeader = false
         Accessible.role: Accessible.ComboBox
@@ -173,7 +139,6 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: Metrics.controlHeight
         radius: Metrics.pillRadius(height)
-        // A dimmed select does not light up under the pointer either.
         readonly property bool hovered: headerMouse.containsMouse && root.enabledState
         readonly property bool down: headerMouse.pressed && hovered
         color: down ? Colors.controlFillPressed
@@ -236,8 +201,7 @@ ColumnLayout {
                 implicitHeight: Metrics.controlHeightSm + Metrics.spaceXs
                 radius: Metrics.pillRadius(height)
                 color: Colors.controlFill
-                // The ring every other field shows, once the focus is in here
-                // from the keyboard (quiet after a click, see openList).
+                // The ring once the focus came from the keyboard.
                 FocusRing { active: filterInput.activeFocus && !root.quietFilter; controlRadius: filterBox.radius }
                 TextInput {
                     id: filterInput
@@ -245,8 +209,6 @@ ColumnLayout {
                     anchors.leftMargin: Metrics.spaceMd
                     anchors.rightMargin: Metrics.spaceMd
                     verticalAlignment: TextInput.AlignVCenter
-                    // A long filter scrolls inside the capsule instead of
-                    // running out of it.
                     clip: true
                     color: Colors.text
                     font.family: Typography.family
@@ -254,11 +216,7 @@ ColumnLayout {
                     font.pixelSize: Typography.smallSize
                     onTextChanged: root.filter = text
                     onActiveFocusChanged: if (!activeFocus) root.quietFilter = false
-                    // The header's keys, from where the typing is: the arrows
-                    // walk what is left, Enter takes it, Escape closes the list
-                    // and hands the focus back (to the header, when the list
-                    // was opened from it). Enter with nothing left keeps the
-                    // list open, so the filter can be corrected.
+                    // Up, Down, Enter and Escape from the filter; Enter with nothing left keeps the list open to correct it.
                     Keys.onUpPressed: root.walk(-1)
                     Keys.onDownPressed: root.walk(1)
                     Keys.onReturnPressed: if (root.visibleOptions.length) root.takeWalked()
@@ -266,13 +224,12 @@ ColumnLayout {
                     Keys.onEscapePressed: root.closeList()
                     Accessible.role: Accessible.EditableText
                     Accessible.name: "Filter"
-                    // Read like text (4.5:1); subtleText is for marks, not words.
+                    // Text contrast (4.5:1).
                     ShellText { visible: parent.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: "Filter …"; role: "small"; color: Colors.mutedText }
                 }
             }
 
-            // A filter nothing matches says so, instead of an empty box under
-            // the field that reads as a list still loading.
+            // An empty box would read as still loading.
             ShellText {
                 Layout.fillWidth: true
                 Layout.leftMargin: Metrics.spaceMd
@@ -284,8 +241,7 @@ ColumnLayout {
                 muted: true
             }
 
-            // Created only while expanded: long option lists (fonts) would
-            // otherwise build delegates for every page load.
+            // Built only while open: a font list is long.
             Loader {
                 Layout.fillWidth: true
                 active: root.expanded
@@ -295,32 +251,23 @@ ColumnLayout {
                     clip: true
                     model: root.visibleOptions
                     boundsBehavior: Flickable.StopAtBounds
-                    // The walk is one card that glides to the row it is on
-                    // (the launcher's), moved by its own binding, never by the
-                    // view: the pointer walks this list too, and a view that
-                    // follows its current item pulls a half-shown row into
-                    // sight under a resting pointer (pitfall 97). A walk by
-                    // the keys or the filter, and the opening, bring the row
-                    // into view from here; the pointer's never does.
+                    // A glide moved by its own binding, never by the view: a view following its current item pulled rows under a resting pointer.
                     currentIndex: root.walkIndex
                     highlightFollowsCurrentItem: false
                     highlight: GlideHighlight { target: list.currentItem; level: 1 }
                     property bool pointerWalks: false
-                    // Made with the list, so every opening starts afresh.
                     PointerMotion { id: motion }
                     function reveal() {
                         forceLayout()
                         if (root.walkIndex >= 0 && count > 0) positionViewAtIndex(Math.min(root.walkIndex, count - 1), ListView.Contain)
                     }
-                    // After the change has been taken: a filter changes the
-                    // rows and the walk together.
+                    // After the change is taken: a filter changes the rows and the walk together.
                     Component.onCompleted: reveal()
                     Connections {
                         target: root
                         function onWalkIndexChanged() { if (!list.pointerWalks) Qt.callLater(list.reveal) }
                     }
-                    // Its own wheel while it has rows to scroll, the page's
-                    // once it is at an end.
+                    // Its own wheel while it can scroll, the page's at an end.
                     ScrollFeel { view: list }
                     delegate: ListRow {
                         id: optionRow
@@ -329,9 +276,7 @@ ColumnLayout {
                         width: list.width
                         implicitHeight: Metrics.controlHeight
                         title: modelData.label
-                        // The walk is the glide under the row; the value it
-                        // has now a check in the accent (a mark, 3:1 on the glide
-                        // too - the accent's words are not 4.5:1 there).
+                        // The value has a check in the accent (3:1 on the glide too).
                         glided: true
                         pointerMotion: motion
                         onPointed: if (root.walkIndex !== optionRow.index) {

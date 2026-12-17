@@ -9,8 +9,7 @@ Item {
     property alias fillMode: image.fillMode
     property real radius
     property int sourceWidth: 128
-    // A mask of the same size and radius another item already draws (a
-    // view's tiles all share one): this one then draws none of its own.
+    // A mask another item already draws (a view's tiles share one): this one then draws none.
     property Item sharedMask: null
     readonly property int status: image.status
 

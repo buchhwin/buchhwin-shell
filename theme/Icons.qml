@@ -1,11 +1,8 @@
 pragma Singleton
 import Quickshell
 
-// Names for the glyphs that mean an *action* or a *direction*, so the same
-// meaning cannot end up with two glyphs again: "remove" was once a close cross
-// in one half of a file and a trash can in the other. Icons that describe data
-// - a weather condition, a battery level, a volume - stay with the service that
-// knows what they describe.
+// One glyph per action or direction, so a meaning never gets two glyphs. Data
+// icons (weather, battery level, volume) stay with the service that knows them.
 Singleton {
     // Doing something
     readonly property string add: "󰐕"
@@ -15,34 +12,23 @@ Singleton {
     readonly property string refresh: "󰑐"
     readonly property string copy: "󰅌"
     readonly property string search: "󰍉"
-    // Outlined, as the power glyph beside it in every footer and header is
-    // (the control center's): a filled cog and padlock
-    // next to a thin power ring were three weights in one row.
+    // Outlined, to match the power ring beside it in headers.
     readonly property string settings: "󰢻"
-    // Settings as an app, not as a button: the filled cog on its accent tile
-    // on the dock, where it stands among app icons.
+    // Settings as an app: the filled cog on its dock tile, among app icons.
     readonly property string settingsApp: "󰒓"
     readonly property string location: "󰍎"
     readonly property string folder: "󰉋"
-    // Arranging tiles, cards and widgets: the 2x2 grid of the arrange button
-    // in the control center's and the launcher's header. (It was `edit`,
-    // which also stood for renaming and changing things; those are `modify`.)
-    // Outlined, like the cog and the power ring it stands beside in those
-    // headers: the filled squares were the one solid glyph in the row.
+    // Arranging tiles, cards and widgets; renaming or editing is `modify`.
     readonly property string arrange: "\u{f11d9}"
-    // Changing something that is already there - renaming a preset, editing
-    // an event, another folder or wallpaper: a pencil. The grid stood for
-    // these too and read as "layout" there.
-    // The control center, wherever something opens it: the dashboard tiles
-    // of its widget (the launcher had the settings cog, the tour a speaker).
+    // The control center, wherever something opens it.
     readonly property string controlCenter: "\u{f056e}"
+    // Changing something that is already there (renaming, editing an event): a pencil.
     readonly property string modify: "󰏫"
     // Showing a password and hiding it again: the open eye and the closed one.
     readonly property string reveal: "󰈈"
     readonly property string conceal: "󰈉"
 
-    // Playing something. The media popup, the media card, the lock screen and
-    // the phone page all drew the same four glyphs.
+    // Playing something
     readonly property string play: "󰐊"
     readonly property string pause: "󰏤"
     readonly property string previous: "󰒮"
@@ -52,9 +38,7 @@ Singleton {
     readonly property string check: "󰄬"
     readonly property string warning: "󰀦"
     readonly property string busy: "󰔟"
-    // The small mark after a name that has more to say. It never acts - it is
-    // a place to rest the pointer, not a button - so it gets the outlined
-    // glyph rather than the filled one.
+    // The mark after a name that has more to say: outlined, since it is a hover target, not a button.
     readonly property string info: "󰋼"
 
     // Going somewhere
@@ -64,55 +48,36 @@ Singleton {
     readonly property string raise: "\u{f0143}"        // the other way from collapse
     readonly property string leavesPanel: "󰏌"     // opens Settings instead
 
-    // Things. A window that stands for any window (no preview yet, none
-    // open, the per-window transparency row): the switcher and the overview
-    // drew two different ones and Settings > Appearance a third.
+    // Things. A generic window (no preview yet, none open).
     readonly property string window: "󰖲"
     // The launcher's own: its "All" category.
     readonly property string apps: "󰀻"
     // A computer, as a Bluetooth device that is one.
     readonly property string computer: "\u{f07c0}"
-    // A screen: the Displays page, and a wired connection where it is a
-    // glyph (Windows draws a wired network as a screen; the bar and the
-    // notch draw it themselves, NetworkWidget).
+    // A screen: the Displays page, and a wired connection shown as a glyph.
     readonly property string monitor: "\u{f0379}"
-    // The dock: its Settings page, its OSD line. A row of apps on a base.
+    // The dock: a row of apps on a base.
     readonly property string dock: "\u{f1888}"
     // Pinning an app to the dock and the launcher.
     readonly property string pin: "󰐃"
     readonly property string unpin: "󰐄"
-    // Sending what was written (a notification's reply) and stopping what
-    // runs (a timer).
+    // Sending a reply, and stopping what runs (a timer).
     readonly property string send: "\u{f048a}"
     readonly property string stop: "\u{f04db}"
-    // Joining a meeting: the event list, the clock's hint, the notch. A
-    // camera with a person - the plain camera is the videos' (Default apps).
+    // Joining a meeting: a camera with a person, since the plain camera means videos.
     readonly property string join: "\u{f0919}"
 
-    // Leaving the session, and what is locked: the power menu, the lock
-    // screen's buttons and the launcher's commands drew these five each on
-    // their own. `lock` is also the padlock on a secured network
-    // or an encrypted drive - the same thing, shut. Outlined like `settings`
-    // and `poweroff`, the line glyph they sit beside; `unlock` is its open
-    // twin (a phone to unlock).
+    // Leaving the session, and what is locked (also a secured network or encrypted drive).
     readonly property string lock: "󰍁"
     readonly property string unlock: "󰍀"
-    // A security key (a YubiKey, FIDO2): the lock screen's key unlock and its
-    // section in Settings > Lock Screen. The shield with a key, not the bare
-    // key the pairing and drive dialogs draw for a passkey or a passphrase.
+    // A security key (FIDO2): a shield with a key, unlike the bare key of a passphrase.
     readonly property string securityKey: "\u{f0bc4}"
-    // A crescent drawn in a line, like the padlock, the door and the power
-    // ring around it in the session menu; mdi has only a filled moon for
-    // sleeping, so this one is Font Awesome's, which the font carries too.
+    // Font Awesome's outlined crescent: mdi has only a filled moon, which clashes with the line glyphs.
     readonly property string suspend: "\u{f186}"
     readonly property string logout: "󰍃"
     readonly property string reboot: "󰜉"
     readonly property string poweroff: "󰐥"
-    // The battery as a subject - Settings' Power page, the battery's tile,
-    // card and widget in the pickers - lying down, as the drawn capsule is
-    // everywhere else (round 21). Not a level: PowerService's glyphs say how
-    // full it is and whether it charges. Font Awesome's, which the font
-    // carries; mdi's batteries stand upright (round 23: the upright one was
-    // left in the nav, a segment and two catalogues).
+    // The battery as a subject, not a level (PowerService has those). Font Awesome's,
+    // lying down like the drawn capsule; mdi's stand upright.
     readonly property string battery: "\u{f240}"
 }

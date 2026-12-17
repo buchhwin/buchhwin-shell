@@ -1,14 +1,7 @@
 .pragma library
 
-// Names for the colour swatches in Settings (ColorSwatch.qml): the accent
-// choices (theme/Colors.qml). A swatch used to be a coloured circle
-// and nothing else: the pointer could tell them apart, a screen reader found
-// nine unnamed rectangles. The panel colours bring their own labels
-// (Colors.panelColorChoices).
-//
-// Keyed without the "#", so the table is names, not colour literals the style
-// check would have to excuse line by line. A colour not in it is named by its
-// hex value, which is still something a person can read out.
+// Screen-reader names for the accent swatches. Keyed without the "#", so the style check does not
+// see colour literals; an unknown colour is named by its hex value.
 const NAMES = {
     "4f8ff7": "Blue",
     "6ea8fe": "Light blue",

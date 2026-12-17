@@ -2,28 +2,19 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// A card with an optional title, an optional description and padded content:
-// the control center's pages, the dashboard's blocks and the popups group
-// their controls with it, so a card looks the same wherever it appears. A
-// Rectangle does not clip its children to its radius, so the content is
-// inset rather than filling the card.
+// A card with an optional title and description; the content is inset because a Rectangle does not clip to its radius.
 ShellCard {
     id: root
     property string title: ""
     property string description: ""
-    // The card's explanation, behind a small "i" after the title (InfoTip);
-    // `description` is for a state (a battery's time left) and is shown.
+    // Behind a small "i" (InfoTip); `description` is a state and is shown.
     property string hint: ""
     readonly property string hintText: hint
     property real padding: Metrics.spaceLg
     property real spacing: Metrics.spaceMd
-    // Where the title sits from the card's edges: one inset for every titled
-    // card, whatever its content padding (a card of ListRows pads less, as
-    // the rows bring their own inset).
+    // One title inset for every card, whatever its content padding.
     property real titleInset: padding < Metrics.spaceMd ? Metrics.spaceLg : padding
-    // The body takes the card's whole height when a layout makes the card
-    // taller than its content (cards standing equally tall); the content says
-    // how it spreads (its Layout.fillHeight).
+    // For cards standing equally tall; the content says how it spreads.
     property bool fillBody: false
     default property alias content: body.data
     implicitHeight: column.implicitHeight + root.padding * 2
@@ -51,8 +42,7 @@ ShellCard {
                 role: "title"
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                // After the title's last word, as SettingRow places its mark
-                // after a label, and centred on the first line.
+                // After the title's last word, centred on the first line.
                 InfoTip {
                     text: root.hintText
                     x: Math.max(0, Math.min(titleText.contentWidth + Metrics.spaceXs, titleText.width - implicitWidth))

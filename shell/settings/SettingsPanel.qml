@@ -10,12 +10,7 @@ import "pages"
 import "../../services/settings/SettingsNavLogic.js" as Nav
 import "../../services/settings/SettingsFieldLogic.js" as Fields
 
-// Settings app (Super+I): a sidebar of categories with search, and on the
-// right the chosen category's pages, one under the other, as calm cards.
-// A window of its own: Hyprland moves it with Super + left button and sizes
-// it with Super + right, as any window. It opens floating and centred (the
-// "buchhwin-settings" window rule), sized as it was last closed; Escape or
-// the window's close shuts it (PanelService.settingsOpen).
+// Settings (Super+I): categories with search on the left, the chosen category's pages as cards on the right; a floating window of its own.
 FloatingWindow {
     id: root
     title: "Settings"
@@ -26,12 +21,10 @@ FloatingWindow {
     implicitWidth: SettingsService.value("desktop.settingsWidth") > 0 ? SettingsService.value("desktop.settingsWidth") : Metrics.settingsWidth
     implicitHeight: SettingsService.value("desktop.settingsHeight") > 0 ? SettingsService.value("desktop.settingsHeight") : Metrics.settingsHeight
     minimumSize: Qt.size(Metrics.settingsMinWidth, Metrics.settingsMinHeight)
-    // What the page code reads from the panel it used to be.
+    // What the page code reads from the panel.
     readonly property bool wanted: PanelService.settingsOpen
     readonly property bool shown: visible
-    // The size it was left at is where it opens next time - its floating
-    // size only: closed fullscreen or tiled, that size came back as the next
-    // floating window.
+    // Only the floating size is kept: a fullscreen or tiled one would come back as the next floating size.
     onVisibleChanged: if (!visible && width > 0 && height > 0 && freeSized(toplevel()))
         SettingsService.setAll({ "desktop.settingsWidth": Math.round(width), "desktop.settingsHeight": Math.round(height) })
     // This window as Hyprland lists it (as shell.qml's Super+I finds it).
@@ -44,12 +37,7 @@ FloatingWindow {
         if (window.wayland && (window.wayland.fullscreen || window.wayland.maximized)) return false
         return (window.lastIpcObject || {}).floating !== false
     }
-    // Whether the window is seen: its workspace is the one a screen shows.
-    // A window left open on another workspace stays "visible", and the
-    // pages' scans and polls would run on for it (PageActivity reads this).
-    // Let go ten seconds after it went out of sight, so a glance at another
-    // workspace does not restart a scan; back at once when it is seen again.
-    // Unknown (no Hyprland, no record yet, a special workspace) is seen.
+    // Seen = its workspace is shown; let go ten seconds after it went out of sight, so the pages' scans stop (PageActivity).
     readonly property var hyprWindow: visible ? toplevel() : null
     readonly property bool workspaceShown: {
         const workspace = hyprWindow ? hyprWindow.workspace : null
@@ -64,21 +52,15 @@ FloatingWindow {
     Timer { id: sightTimer; interval: 10000; onTriggered: root.inSight = root.workspaceShown }
     // Closed by the compositor (Super + Q, the window's close).
     onClosed: PanelService.close("settings")
-    // The panels' colour, opaque: Hyprland rounds and borders the window,
-    // and a translucent one this large was blurred on every frame.
+    // Opaque: a translucent window this large was blurred on every frame.
     Rectangle {
         anchors.fill: parent
         color: Colors.panelHex
     }
-    // The category shown. Page ids stay the public names - `settings open
-    // PAGE` opens the page's category scrolled to it (openPage).
+    // Page ids stay the public names: `settings open PAGE` opens the page's category scrolled to it.
     property string category: Nav.CATEGORIES[0].id
     property string search: ""
-    // Once a page has been shown it stays while the window comes and goes
-    // (see the page blocks below). A minute after it closed for good the
-    // pages are let go, unless one still holds something the user typed and
-    // did not hand on (a field with a draft, a display change waiting for its
-    // answer) - for half an hour at most (SettingsFieldLogic).
+    // Shown pages are kept; a minute after closing they go, unless one holds an unsent edit (at most half an hour, SettingsFieldLogic).
     property bool pageKept: false
     property real closedAt: 0
     onShownChanged: {
@@ -97,9 +79,7 @@ FloatingWindow {
             stop()
         }
     }
-    // The kept pages go first when the window does: a window hides without
-    // destroying what it holds, and rows re-running their bindings in
-    // contexts already let go at the shell's exit logged "Unable to assign".
+    // The kept pages go first: rows re-binding in contexts already let go logged "Unable to assign".
     Component.onDestruction: pageKept = false
     function pendingEdits(item) {
         if (!item) return false
@@ -107,13 +87,11 @@ FloatingWindow {
         for (const child of item.children) if (pendingEdits(child)) return true
         return false
     }
-    // Sidebar rows (the categories the search leaves) and their ids, which is
-    // what the sidebar's Repeater runs over (Nav.rowsById).
+    // The rows the search leaves, keyed by id (Nav.rowsById).
     readonly property var rows: Nav.rows(search)
     readonly property var rowIds: rows.map(row => row.id)
     readonly property var rowById: Nav.rowsById(rows)
-    // What a delegate reads in the moment between its id leaving the list
-    // and the delegate going with it.
+    // Read between an id leaving the list and its delegate going.
     readonly property var blankRow: ({ id: "", title: "", icon: "" })
     readonly property var current: Nav.categoryById(category) || Nav.CATEGORIES[0]
     // The content column's width: the pages, their title and the footer.
@@ -137,10 +115,7 @@ FloatingWindow {
         return blocks().filter(block => block.page !== null).map(block => block.page)
     }
 
-    // Up and Down in the search field walk the categories. While a key
-    // repeats, only the sidebar's selection walks, and the pages follow once
-    // the key has rested: every step built the category it landed on, only
-    // for the next to throw it away. A single press shows its category at once.
+    // While a key repeats only the sidebar walks; the pages follow once it rests.
     property string steppedTo: ""
     readonly property string selectedCategory: steppedTo.length ? steppedTo : category
     function stepCategory(delta, repeating) {
@@ -153,8 +128,7 @@ FloatingWindow {
             chooseCategory(next)
         }
     }
-    // The categories visited, for the back and forward arrows over the pages
-    // (and Alt+Left/Right, the mouse's side buttons), as a browser keeps them.
+    // The categories visited, for back and forward (Alt+Left/Right, the mouse's side buttons).
     property var backCategories: []
     property var forwardCategories: []
     function chooseCategory(id, fromHistory) {
@@ -183,8 +157,7 @@ FloatingWindow {
     Timer { id: stepRest; interval: 150; onTriggered: if (root.steppedTo.length) root.chooseCategory(root.steppedTo) }
     onSteppedToChanged: Qt.callLater(revealRow)
 
-    // The search starts empty on every open, as in the other searchable
-    // panels; the category stays.
+    // The search starts empty on every open; the category stays.
     onWantedChanged: if (wanted) {
         if (searchInput.text.length) {
             searchInput.text = ""
@@ -192,26 +165,16 @@ FloatingWindow {
         }
         openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section)
         Qt.callLater(revealRow)
-        // The window takes the keys, not the search field: a field with the
-        // focus blinks its cursor and redrew the whole window twice a second.
-        // Typing still searches: the first character hands over (keyScope).
+        // The window takes the keys: a focused field's blinking cursor redrew the window twice a second.
         Qt.callLater(() => keyScope.forceActiveFocus())
     }
-    // A page asked for by name (`buchhwin settings open PAGE`, a link from
-    // another panel): its category, scrolled to the page's block (and to the
-    // section, if one is named); a category's own id opens it at its top.
-    // A name Settings does not have changes nothing.
+    // `settings open PAGE [section]`: its category, scrolled to the page (and section); an unknown name changes nothing.
     function openPage(asked, section) {
         const target = Nav.resolve(asked)
         if (target) chooseCategory(target.category)
         revealTarget(target ? target.page : "", typeof section === "string" ? section : "", [])
     }
-    // A page, and a section of it by title or by the words a search asked
-    // for: the page's block is loaded at once, whatever its place in the
-    // category, and scrolled to the top of the view once it is laid out -
-    // and the section once the page has laid that out. Tried for a moment
-    // while the page loads; a section the page does not have is let go,
-    // with the page itself in view.
+    // Retried while the page loads and lays out; a missing section leaves the page in view.
     property string askedPage: ""
     property string askedSection: ""
     property var askedWords: []
@@ -238,7 +201,6 @@ FloatingWindow {
             }
         }
     }
-    // A section is a SettingsSection: a title and its search words.
     function isSection(item) {
         return typeof item.title === "string" && item.keywords !== undefined && item.lazyBody !== undefined
     }
@@ -261,8 +223,7 @@ FloatingWindow {
         }
         return null
     }
-    // Every search word is in the section's own words or in a row it has
-    // built. A lazy one not built yet names its rows in `keywords`.
+    // A lazy section not built yet names its rows in `keywords`.
     function sectionNames(section, words) {
         const parts = [section.title, section.description, section.hint, section.keywords || ""]
         const walk = item => {
@@ -276,10 +237,7 @@ FloatingWindow {
         const text = parts.join(" ").toLowerCase()
         return words.every(word => text.indexOf(word) >= 0)
     }
-    // Brings `item` (a page block or a section) to the top of the view, with
-    // `air` above it. False while the content below is too short to bring it
-    // there: what is under it is built only once the view has moved, and the
-    // next try scrolls on.
+    // False while the content is too short to bring `item` to the top: the next try scrolls on.
     function scrollTo(item, air) {
         const top = item.mapToItem(contentFlick.contentItem, 0, 0).y - air
         const maxY = Math.max(0, contentFlick.contentHeight - contentFlick.height)
@@ -314,8 +272,7 @@ FloatingWindow {
         Qt.callLater(revealRow)
     }
 
-    // The first category the search leaves becomes the category, scrolled to
-    // the first section of its first matching page that names the words.
+    // The first listed category becomes the category, scrolled to the first section naming the words.
     function selectFirstMatch() {
         selectTimer.stop()
         if (!rowIds.length) return
@@ -378,8 +335,7 @@ FloatingWindow {
     // Throttled, not debounced: a long fling still builds ahead while it runs.
     Timer { id: nearTimer; interval: 50; onTriggered: root.buildNear(1) }
 
-    // Scroll the sidebar so the selected category's row is visible (the one
-    // the arrow keys are on while they repeat).
+    // Keeps the selected row in view while the arrow keys repeat.
     function revealRow() {
         const index = rowIds.indexOf(root.selectedCategory)
         const row = index >= 0 ? sidebarRepeater.itemAt(index) : null
@@ -391,8 +347,7 @@ FloatingWindow {
         else if (bottom > sidebarFlick.contentY + sidebarFlick.height)
             sidebarFlick.contentY = Math.min(maxY, bottom - sidebarFlick.height)
     }
-    // Whatever takes the focus inside a page is scrolled into view, with a
-    // little air around it: Tab walked to controls below the fold.
+    // Tab walked to controls below the fold.
     function revealFocus(item) {
         let inside = false
         for (let walk = item; walk; walk = walk.parent)
@@ -412,11 +367,7 @@ FloatingWindow {
         function onSettingsSerialChanged() { if (root.wanted) root.openPage(PanelService.settingsArgs.page, PanelService.settingsArgs.section) }
     }
 
-    // A page may keep an action bar in view by declaring `property Component
-    // footer` (Displays' Apply bar): the first one a loaded page of the
-    // category has, whichever page is in view, since it holds the answer a
-    // display change waits for. Counted up as blocks come and go: the
-    // Repeater's itemAt is no property a binding can follow.
+    // A page's `footer` (Displays' Apply bar) stays in view; counted by serial, as itemAt is no property a binding can follow.
     property int blockSerial: 0
     readonly property Component footer: {
         blockSerial
@@ -427,8 +378,7 @@ FloatingWindow {
         return null
     }
 
-    // The window's own tooltip layer, and Escape taken here, after it has
-    // passed the focused control (a select's open list, a field's draft).
+    // Escape reaches here after the focused control (an open list, a field's draft).
     ToolTipLayer { id: tips; z: 100 }
     FocusScope {
         id: keyScope
@@ -436,8 +386,7 @@ FloatingWindow {
         focus: true
         readonly property Item toolTipLayer: tips
         Keys.onEscapePressed: PanelService.close("settings")
-        // Type to search: a character nothing focused took goes to the search
-        // field, which takes the focus from there.
+        // A character nothing focused took starts the search.
         Keys.onPressed: event => {
             if (searchInput.inputActiveFocus || event.text.length !== 1 || event.text.trim().length === 0
                 || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
@@ -469,15 +418,13 @@ FloatingWindow {
                         Layout.fillWidth: true
                         icon: Icons.search
                         placeholder: "Search"
-                        // The list filters on every keystroke; the pages follow
-                        // after a pause, or a page was built again per letter.
+                        // The pages follow after a pause, or a page was built per letter.
                         onTextChanged: {
                             root.search = text
                             selectTimer.restart()
                         }
                         onAccepted: root.selectFirstMatch()
-                        // Up/Down walk the listed categories, from a selection
-                        // still waiting on the timer.
+                        // From a selection still waiting on the timer.
                         Keys.onUpPressed: event => root.stepCategory(-1, event.isAutoRepeat)
                         Keys.onPressed: event => {
                             if (!(event.modifiers & Qt.AltModifier)) return
@@ -488,10 +435,7 @@ FloatingWindow {
                         Timer { id: selectTimer; interval: 200; onTriggered: root.selectFirstMatch() }
                     }
 
-                    // The list scrolls when it is taller than the sidebar; its
-                    // rows fade out at an edge it goes on past. The fade's layer
-                    // stays on while the list overflows: switching it as the list
-                    // reached an end built a new effect in that frame.
+                    // The fade's layer stays on while the list overflows: toggling it built a new effect.
                     Flickable {
                         id: sidebarFlick
                         Layout.fillWidth: true
@@ -519,12 +463,8 @@ FloatingWindow {
 
                             Repeater {
                                 id: sidebarRepeater
-                                // Keyed by strings (the category ids): a row stays
-                                // while its id does, and a keystroke builds nothing.
+                                // Keyed by id: a keystroke builds no row.
                                 model: ScriptModel { values: root.rowIds }
-                                // A category: its icon in a circle and its name,
-                                // the chosen one on the accent's tint with its
-                                // circle in the accent.
                                 Rectangle {
                                     id: categoryRow
                                     required property string modelData
@@ -571,8 +511,7 @@ FloatingWindow {
                                 }
                             }
 
-                            // Where the list would be: an empty sidebar under a
-                            // search reads as broken, not as no match.
+                            // An empty sidebar under a search reads as broken.
                             EmptyState {
                                 Layout.fillWidth: true
                                 Layout.topMargin: Metrics.spaceLg
@@ -583,8 +522,7 @@ FloatingWindow {
                         }
                     }
 
-                    // The sidebar's mask: opaque, with a ramp to nothing along an
-                    // edge that has more beyond it. Never drawn itself.
+                    // Never drawn itself.
                     Rectangle {
                         id: sidebarFade
                         visible: false
@@ -660,22 +598,10 @@ FloatingWindow {
                         x: (contentFlick.width - width) / 2
                         y: Metrics.spaceMd
                         spacing: Metrics.settingsPageGap
-                        // A category chosen while Settings is open fades in
-                        // instead of swapping in one frame (Full motion only).
+                        // Fades in instead of swapping in one frame (Full motion only).
                         PageFade { target: pageColumn; key: root.category; live: root.visible }
 
-                        // The category's pages, one under the other.
-                        //
-                        // The pages stay with the window while it hides: built
-                        // again on every open, each paid its first layout and
-                        // render again. What a page starts - scans, discovery,
-                        // trackers - it stops through PageActivity, which follows
-                        // the window and the page's place in the scroll.
-                        //
-                        // Built lazily: a category's first page at once, each
-                        // other one when it scrolls within a view's height of the
-                        // view (or is asked for by a link or a search), then kept
-                        // for as long as Settings keeps its pages.
+                        // Pages stay with the hiding window; what they start they stop through PageActivity. A category's first page loads at once, the rest when they near the view.
                         Repeater {
                             id: pageRepeater
                             model: root.current.pages
@@ -696,26 +622,17 @@ FloatingWindow {
                                 Layout.fillWidth: true
                                 spacing: Metrics.spaceMd
 
-                                // Where the block stands against the view. Before
-                                // the column has placed it every block is at 0,
-                                // which is no place yet for any but the first.
+                                // Before the column places it every block is at 0.
                                 readonly property bool placed: index === 0 || y > 0
                                 readonly property real viewTop: contentFlick.contentY
                                 readonly property real viewHeight: contentFlick.height
-                                // Ahead of the scroll only once the category has
-                                // been scrolled: at the open only what is in sight
-                                // is built.
+                                // At the open only what is in sight is built.
                                 readonly property bool near: placed && viewHeight > 0 && (viewTop > 0
                                     ? y + height >= viewTop - viewHeight && y <= viewTop + viewHeight * 2
                                     : y < viewHeight)
                                 readonly property bool inView: placed && viewHeight > 0
                                     && y + height > viewTop && y < viewTop + viewHeight
-                                // Loaded once wanted, and kept from then on: the
-                                // category's first page and one asked for at once,
-                                // any other once it has stayed near for a moment -
-                                // the pages above settle over a few frames as they
-                                // first lay out. Timers of the block's own, which
-                                // go with it.
+                                // Loaded once wanted and kept; timers of the block's own go with it.
                                 property bool wanted: false
                                 readonly property bool asked: root.askedPage === pageId
                                 function want() {
@@ -729,10 +646,7 @@ FloatingWindow {
                                 }
                                 Timer { id: wantLater; interval: 100; onTriggered: if (root.pageKept && block.near) block.wanted = true }
                                 onAskedChanged: want()
-                                // Seen once it has stayed in view for a moment,
-                                // until it is a view's height away again
-                                // (PageActivity): a page scrolled past and back
-                                // does not restart its scans at every pass.
+                                // Seen after a moment in view, until a view's height away (PageActivity).
                                 property bool seen: false
                                 onInViewChanged: if (inView) seenLater.restart(); else seenLater.stop()
                                 Timer { id: seenLater; interval: 100; onTriggered: if (block.inView) block.seen = true }
@@ -747,9 +661,7 @@ FloatingWindow {
                                         else block.want()
                                     }
                                 }
-                                // A block above the view that grows (a page
-                                // loading there) moves what is read by as much:
-                                // the view follows it.
+                                // A block above the view that grows moves the view by as much.
                                 property real laidHeight: 0
                                 onHeightChanged: {
                                     const grown = height - laidHeight
@@ -772,7 +684,6 @@ FloatingWindow {
                                     id: pageLoader
                                     Layout.fillWidth: true
                                     active: root.pageKept && block.wanted
-                                    // A page of the category, never a raw name:
                                     // `current` is always one of Nav.CATEGORIES.
                                     source: "pages/" + block.pageId.charAt(0).toUpperCase() + block.pageId.slice(1) + "Page.qml"
                                     onLoaded: {
@@ -785,10 +696,7 @@ FloatingWindow {
                     }
                 }
 
-                // A page's action bar (root.footer), outside the Flickable so
-                // it never covers the content and never scrolls away. Hidden
-                // while it holds nothing: a Loader keeps the height of the
-                // item it last held.
+                // Outside the Flickable, so it never covers the content; hidden while empty, as a Loader keeps the last height.
                 Loader {
                     Layout.preferredWidth: root.contentWidth
                     Layout.alignment: Qt.AlignHCenter
@@ -800,8 +708,7 @@ FloatingWindow {
         }
     }
 
-    // The mouse's side buttons walk the categories' history; every other click
-    // passes through.
+    // The mouse's side buttons walk the history; every other click passes through.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.BackButton | Qt.ForwardButton

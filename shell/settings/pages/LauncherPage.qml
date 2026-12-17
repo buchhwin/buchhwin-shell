@@ -6,7 +6,6 @@ import qs.services
 import qs.shell.components
 import "../../../services/launcher/WebSearch.js" as Web
 
-// Settings > Launcher: what the launcher does besides finding apps.
 ColumnLayout {
     id: root
     spacing: Metrics.settingsGroupGap

@@ -1,8 +1,8 @@
 import QtQuick
 import qs.theme
 
-// Text with theme defaults. role: body, caption, small, label (upper-case
-// section label), title, headline, pageTitle, display.
+// Text with theme defaults. role: body, caption, small, label (upper-case section label), title,
+// headline, pageTitle, display.
 Text {
     property string role: "body"
     property bool muted: false
@@ -17,9 +17,7 @@ Text {
         : role === "pageTitle" ? Typography.pageTitleSize
         : role === "display" ? Typography.displaySize
         : Typography.bodySize
-    // A card's title in medium: at regular a list's name ("Networks",
-    // "Output") was the rows' own text a few pixels bigger and read as one
-    // more row. Headlines stay regular; they lead on size alone.
+    // A card's title in medium so it does not read as one more row; headlines lead on size alone.
     font.weight: role === "headline" || role === "pageTitle" ? Typography.regular
         : role === "display" ? Typography.light
         : role === "title" || role === "label" ? Typography.medium

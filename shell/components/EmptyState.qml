@@ -3,26 +3,17 @@ import QtQuick.Layouts
 import QtQuick.Window
 import qs.theme
 
-// The one way a surface says it has nothing to show. `icon` and `description`
-// are optional, so the same component covers a bare line in a small popup and
-// the centred block of a whole panel. Messages are written without a full stop:
-// they are labels, not sentences.
+// The one way a surface says it has nothing to show. Messages have no full stop: they are labels.
 ColumnLayout {
     id: root
     property string icon: ""
     property string title: ""
     property string description: ""
-    // A row (an icon beside the text) fits a card inside a page; the column is
-    // for an empty panel, where the block sits in the middle of the free space.
+    // A row fits a card inside a page; the column centres in an empty panel.
     property bool row: false
     default property alias action: actionSlot.data
-    // Waiting rather than empty - a scan, a list still loading: the glyph
-    // turns, as a busy field's does, and a ten-second Wi-Fi scan no longer
-    // sits under a still hourglass that reads as frozen. Every waiting state
-    // already shows the hourglass (Icons.busy), so that is what turns it on.
-    // Turning is Full's, as every endless animation is; Reduced and Off keep
-    // the hourglass. And only while its window is on screen: a page kept in
-    // a closed panel would turn for nobody.
+    // Waiting states show Icons.busy, which turns (Full motion only, only while on screen) so a long
+    // scan does not read as frozen.
     property bool busy: icon === Icons.busy
     readonly property bool spinning: busy && Animations.motionEnabled && visible
         && Window.visibility !== Window.Hidden
@@ -59,7 +50,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: root.row ? Qt.AlignLeft : Qt.AlignHCenter
                 horizontalAlignment: root.row ? Text.AlignLeft : Text.AlignHCenter
-                // A dim glyph alone is an empty state too (round 24).
+                // A dim glyph alone is an empty state too.
                 visible: text.length > 0
                 text: root.title
                 role: root.row ? "bodyLarge" : "body"

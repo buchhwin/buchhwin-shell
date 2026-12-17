@@ -3,24 +3,17 @@ import QtQuick.Layouts
 import QtQuick.Window
 import qs.theme
 
-// One setting: an optional icon and the label, with a short muted line under
-// it, on the left; the control at the row's right end at its own width. A
-// slider or a field (`wide`) takes the end up to Metrics.settingsWideControl.
-// A control that does not fit beside the label moves under it instead of
-// squeezing the two together.
+// One setting: label and an optional short line on the left, the control at the right end; a control that does not fit moves under the label.
 GridLayout {
     id: root
     property string label: ""
     property string description: ""
     property string icon: ""
-    // A longer explanation behind a small "i" after the label (InfoTip): the
-    // bubble is drawn on the overlay and moves nothing.
+    // A longer explanation behind a small "i" (InfoTip), drawn on the overlay.
     property string hint: ""
     readonly property string hintText: hint
     property bool wide: false
-    // The explanation shows when the row's control takes the focus, so the
-    // keyboard reaches it without a tab stop of its own. Walked from
-    // `Window.activeFocusItem`: the control is a grandchild of the slot.
+    // Shown when the control takes the focus, so the keyboard reaches it without a tab stop.
     readonly property bool controlFocused: {
         let item = Window.activeFocusItem
         while (item) {
@@ -29,7 +22,7 @@ GridLayout {
         }
         return false
     }
-    // `arm`, not `show`: tabbing past a row does not flash its bubble.
+    // `arm`, not `show`: tabbing past does not flash the bubble.
     onControlFocusedChanged: if (hintText.length) controlFocused ? mark.arm() : mark.hide()
 
     readonly property real labelNeed: Math.min(name.implicitWidth, Metrics.selectMinWidth)
@@ -43,9 +36,7 @@ GridLayout {
     columnSpacing: Metrics.spaceLg
     rowSpacing: Metrics.spaceSm
 
-    // The height the label centres on: the control's first line, not the
-    // whole slot - a select that opens inline grows the slot by its list
-    // (`firstLineHeight`, ShellSelect).
+    // The control's first line: an inline select grows the slot by its list.
     readonly property bool controlGrown: !stacked && controlLine < slot.height
     readonly property real controlLine: {
         const kids = slot.children
@@ -63,8 +54,7 @@ GridLayout {
         return grows ? line : slot.height
     }
 
-    // The row's label is the control's name for a screen reader: every
-    // control that has an `accessibleName` and was not given one gets it.
+    // The label names every control that has no name of its own.
     property string namedAs: ""
     function nameControls() {
         const kids = slot.children
@@ -104,9 +94,7 @@ GridLayout {
                 text: root.label
                 wrapMode: Text.Wrap
 
-                // Placed inside the name, after its last word, and positioned
-                // rather than laid out: a sibling capped against the row's
-                // width is a recursive rearrange.
+                // Positioned, not laid out: a sibling capped against the row's width is a recursive rearrange.
                 InfoTip {
                     id: mark
                     text: root.hintText
@@ -130,7 +118,6 @@ GridLayout {
         Layout.preferredWidth: root.wide && !root.stacked ? root.controlWidth : -1
         Layout.alignment: (root.stacked ? Qt.AlignLeft : Qt.AlignRight) | (root.controlGrown ? Qt.AlignTop : Qt.AlignVCenter)
         spacing: Metrics.spaceSm
-        // A control added later (a Repeater, a Loader) is named too.
         onChildrenChanged: root.nameControls()
     }
 }

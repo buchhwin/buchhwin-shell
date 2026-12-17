@@ -12,8 +12,7 @@ Singleton {
     readonly property int spaceXl: 20
     readonly property int spaceXxl: 28
 
-    // How far a rejected password field swings sideways. A distance, not a
-    // spacing: the space tokens must stay free to change without touching it.
+    // How far a rejected password field shakes; a distance, so the space ladder can change without it.
     readonly property int shakeOffset: 10
 
     // Corner radii scale with Settings > Appearance > Shell corners (20 = default).
@@ -23,43 +22,19 @@ Singleton {
     readonly property int radiusMd: Math.round(12 * cornerScale)
     readonly property int radiusLg: Math.round(16 * cornerScale)
     readonly property int radiusPill: 999
-    // Semantic radii. Every surface picks one of these, so a hover highlight
-    // can never end up rounder or squarer than the thing it sits in, and a
-    // change to the shell corner setting moves all of them together.
-    // A floating panel card. **Derived, not picked off the ladder**: a card
-    // inside a panel sits `panelPadding` in from its edge, and the two corners
-    // only run parallel when the outer radius is the inset plus the inner one.
-    // At the old 20 with a 20 px inset and a 16 px card the gap between the
-    // two edges was 20 px down the straight sides and **26.6** into the
-    // corner - `20 + 0.414 * cardRadius` - which is the swell visible at
-    // the bottom right of the launcher's result list. 36 makes it 20 all the
-    // way round.
-    //
-    // The inset is scaled on the way *down* although the real `panelPadding` is
-    // not: a corner slider that changed how much content fits would be a
-    // different control, but a panel that stayed round while the slider asked
-    // for square would be a broken one. Above the designed setting the scaling
-    // stops, because there the inset is all the room there is and a rounder
-    // panel would only pull its corner away from the card again. So: exact at
-    // the designed setting and above it, approximate below, and square is
-    // square.
+    // Semantic radii: every surface picks one, so a highlight never gets rounder than what holds it.
+    // A panel's corner is its card's plus the inset, so the two run parallel. The inset
+    // scales down with the corner setting (square stays square) but not above the default.
     readonly property int radiusPanel:
         radiusCard + Math.min(panelPadding, Math.round(panelPadding * cornerScale))
-    // The same derivation for a panel that insets its cards by something
-    // other than `panelPadding` (the switcher strip, which is a dense row of
-    // cards): the outer corner is the inner one plus the inset, scaled the
-    // same way, so `radiusPanel` is `panelRadius(panelPadding)`. Picking
-    // `radiusPanel` for a tighter inset put the corner 8 px off the card's.
+    // The same derivation for a panel that insets its cards by something other than panelPadding.
     function panelRadius(inset) {
         return radiusCard + Math.min(inset, Math.round(inset * cornerScale))
     }
     readonly property int radiusCard: radiusLg      // a card, tile, row, field or highlight on a panel
     readonly property int radiusInner: radiusSm     // a thumbnail, bar or swatch inside a card
     readonly property int radiusTiny: radiusXs      // the smallest marks
-    // One UI controls are capsules. The shell-corner setting only flattens
-    // them: at the default 20 (cornerScale 1) they stay fully round, at 4 they
-    // become the same gentle rounding as the panels.
-    // Capsules up to the designed corners, squarer below (every look alike).
+    // Controls are capsules up to the default corners and flatten below it.
     readonly property real controlRoundness: Math.min(1, cornerScale)
     function pillRadius(size) { return size / 2 * controlRoundness }
 
@@ -69,72 +44,39 @@ Singleton {
     readonly property int focusRingWidth: 2
     readonly property int focusRingGap: 2
     readonly property int controlHeight: 40
-    // A control that is a trough around 40-high parts (the segmented control):
-    // the trough is this tall so what sits in it stays a full control.
+    // A trough around full-height parts (the segmented control).
     readonly property int controlHeightLg: controlHeight + spaceSm
-    // The widest a button's words or a row's trailing note may get before
-    // they are cut with an ellipsis instead of pushing the row apart.
+    // Past these widths a button's words or a row's trailing note elide instead of widening the row.
     readonly property int buttonTextMax: 260
     readonly property int trailingTextMax: 160
-    // The widest a tooltip bubble gets before its words wrap: a hint is a
-    // sentence or two, and one line of it ran past the window's edge.
     readonly property int toolTipMaxWidth: 320
-    // The widest a named workspace's capsule gets before its name elides:
-    // a word ("web", "mail") fits, a sentence does not push the strip apart.
+    // A named workspace's capsule elides past this, so a long name cannot push the strip apart.
     readonly property int workspaceLabelMax: 96
     readonly property int controlHeightSm: 30
     readonly property int rowHeight: 48
     readonly property int tileHeight: 72
-    // The control center's tiles (round 24, after the user's reference): one
-    // rounding for every tile, the pill's at a standard tile's height, and on
-    // a switch tile the state is a filled circle around its glyph, as tall as
-    // the tile less the gap the pill's round end leaves around it.
+    // Control center tiles: one rounding for all; a switch tile's state circle fills the pill's end.
     readonly property real tileRadius: pillRadius(tileHeight)
     readonly property int tileCircle: tileHeight - spaceMd * 2
-    // The colour picker's loupe: a circle of magnified screen with the pixel
-    // under the crosshair in its middle. The zoom is also the size one pixel
-    // is drawn at, which is what the outline in the middle measures.
+    // The colour picker's loupe; the zoom is also the drawn size of one pixel.
     readonly property int colorLoupeSize: 132
     readonly property int colorLoupeZoom: 12
     readonly property int colorSwatch: 40
-    // The little usage bar a widget draws once it has been made big enough to
-    // show one (WidgetBase.meter).
+    // The usage bar a widget shows once it is big enough (WidgetBase.meter).
     readonly property int widgetMeterWidth: 56
-    // One row of the control center's grid. A standard tile is two of them
-    // (2 x 30 + one 12 gap = the 72 it always was), so the panel looks exactly
-    // as it did until a corner is dragged.
+    // One row of the control center's grid; a standard tile is two rows plus one gap (72).
     readonly property int quickGridUnit: 30
-    // The width one column of the control center's grid is worth. The column
-    // count follows the panel's width through this, so dragging it wider adds
-    // a column instead of stretching the tiles - the notch does the same.
-    //
-    // It is measured against the panel's *content* width, which is the card
-    // minus panelPadding twice. At 320 the count was rounded rather than
-    // floored, so two columns came out 254 wide - narrower than the metric
-    // claimed a column was worth - and the fourth column could never be
-    // reached at all, because the widest panel divided by 320 rounds to three.
+    // Content width one grid column is worth; the column count is floored, so 4 stays reachable.
     readonly property int quickGridCell: 210
     readonly property int quickGridColumns: 4
     // The hint that a list has more below it.
     readonly property int scrollHintWidth: 3
-    // How far the shell's lists scroll (ScrollFeel): a browser's distances,
-    // not Qt's. Measured 16.10. with the same virtual input to each client:
-    // one wheel notch moved Qt's Flickable 72 px (three lines of 24), Chrome
-    // 120 and Firefox 132; a 300-unit two-finger swipe moved the Flickable
-    // 510-611 px and both browsers 2100-2640.
+    // One wheel notch scrolls a browser's distance (Chrome 120, Firefox 132), not Qt's 72.
     readonly property int scrollNotch: 120
-    // A touchpad's pixels are multiplied by this (after the compositor's own
-    // scroll factor, Settings > Input > Touchpad). Real swipes on this kind of
-    // touchpad send 180-350 px in 100-280 ms (recorded live 16.10.): one to one
-    // that moved Settings a fifth of a page; doubled, with the short fling
-    // below, a swipe lands at 800-1300 px, where a browser's kinetic scroll
-    // does. Four - read from a virtual pointer without phases - threw a page.
+    // Touchpad pixels are multiplied by this so a swipe travels as far as in a browser.
     readonly property real scrollFingerFactor: 2
-    // The fastest a fling after the fingers lift may start, in px/s. It keeps
-    // a hard throw at a fling of a page or so (with Animations.scrollFling)
-    // instead of flinging the list to its end.
+    // Fastest fling start in px/s: a hard throw moves about a page, not to the list's end.
     readonly property int scrollFlingMax: 4800
-    // One UI buttons carry a lot of air around their label.
     readonly property int controlPadding: 20
     readonly property int controlPaddingSm: 14
 
@@ -143,147 +85,91 @@ Singleton {
     readonly property int iconMd: 20
     readonly property int iconLg: 26
     readonly property int iconXl: 36
-    // The lock screen's grid: a row and a column step for the items above the
-    // login block. A taller row than the control center's, because what sits
-    // there is read from across a room.
+    // The lock screen's grid: taller rows than the control center's, read from across a room.
     readonly property int lockGridUnit: 44
-    // Two columns, not four: the grid is centred on the screen and its items
-    // start two wide, so a four-column grid left everything hugging its left
-    // edge instead of sitting under the middle of the screen - which is where
-    // a lock screen puts its clock. Half a row is still reachable by pulling a
-    // corner in.
+    // Two columns so the centred grid's two-wide items sit under the screen's middle.
     readonly property int lockGridCell: 340
     readonly property int lockGridColumns: 2
     readonly property int lockGridWidth: 720
     readonly property int lockFieldWidth: 260
-    // The password's dots in the lock notch: their size, their gap and how
-    // many are drawn at most (a longer password stays at that many). Size and
-    // step land on whole device pixels at 1, 1.5 and 2 (8 + 6 = 14).
+    // The password dots: size and gap land on whole device pixels at 1, 1.5 and 2.
     readonly property int lockDot: 8
     readonly property int lockDotGap: 6
     readonly property int lockDotLimit: 18
     readonly property int lockClockTop: 72
     readonly property int coverSize: 72
 
-    // One UI switch: a large soft capsule with a big round knob.
     readonly property int toggleWidth: 46
     readonly property int toggleHeight: 26
     readonly property int toggleKnob: 20
-    // One slider everywhere (round 20, after Nothing OS): a thick capsule
-    // whose fill is the value, its end marked by a short stroke - no knob.
-    // `compact` (Settings rows) is the thinner one. The pointer's target is
-    // never under sliderHit tall.
+    // A knobless capsule slider whose fill is the value; the hit target is never under sliderHit.
     readonly property int sliderTrack: 24
     readonly property int sliderTrackCompact: 16
-    // The control center's sliders: a bar thick enough to carry its glyph
-    // inside, so no title or figure is needed beside it.
+    // The control center's sliders: thick enough to carry their glyph inside.
     readonly property int sliderTrackLarge: controlHeight
     readonly property int sliderStroke: 3
     readonly property int sliderHit: 24
-    // A bar widget's level meter (volume, the system meters): thin, and not
-    // the slider's capsule.
+    // A bar widget's level meter (volume, the system meters).
     readonly property int widgetMeterHeight: 8
     // What a slider is worth when nothing tells it to fill its row.
     readonly property int sliderWidth: 160
-    // Progress bars that are not sliders (battery, rain, OSD level). The
-    // battery's level bar is this in the popup and on the control center's
-    // tile alike; they were 6 and 8 px (meterHeight, sliderTrack) for the same
-    // number. The bar widget's meter is WidgetBase's, shared with volume and
-    // the system meters, and stays theirs.
+    // Progress bars that are not sliders (battery, rain, OSD level).
     readonly property int progressTrack: 5
     // A thin level bar (the system meters, the dashboard's rows).
     readonly property int meterHeight: 6
 
-    // What the compositor leaves between a window and whatever is reserved
-    // above it: Hyprland's `general:gaps_out`. A surface that wants a gap
-    // under itself reserves that much less, because this one is already
-    // there. `checks.py hypr` holds the two to the same number. That is what
-    // the config files ship; the surfaces reserve with the live gap, the
-    // mode's SettingsService.gapsOut (DockLogic.reserveZone,
-    // NotchLogic.reserveHeight).
+    // Hyprland's gaps_out (checks.py hypr keeps them equal); surfaces reserve that much less.
     readonly property int windowGap: 12
     readonly property int screenMargin: 16
     readonly property int panelTopOffset: 92
     readonly property int panelPadding: 20
-    // The gap between the blocks of a panel. Same step as spaceMd; the name
-    // says where it belongs, so a panel root column uses this one.
     readonly property int panelGap: spaceMd
-    // The gap between the cards and sections of a page: a control center
-    // page, a popup's body, a settings page. Settings had 16 for it and the
-    // panels 12, so the same two cards sat further apart on Settings > Network
-    // than on the control center's Network page. The panels' step, because
-    // the control center's grid is measured in it (quickGridUnit) and the
-    // pages behind its tiles should not open looser than the grid itself.
+    // Between a page's cards and sections; the control center grid's step, so pages match it.
     readonly property int pageGap: spaceMd
-    // The gap between the cards of a grid of cards: the control center's
-    // tiles, the dashboard's cards, the session menu's buttons. They had 12,
-    // 16 and 8, so the same kind of card sat at three distances. The control
-    // center's, because its grid unit is measured in it (quickGridUnit) and
-    // because it is the panels' one step (panelGap, pageGap).
+    // Between the cards of a card grid (control center, dashboard, session menu).
     readonly property int cardGridGap: spaceMd
     readonly property int controlCenterWidth: 640
     // How narrow and how wide the control center may be dragged.
     readonly property int controlCenterMinWidth: 360
     readonly property int controlCenterMaxWidth: 900
-    // Emoji picker: wide enough for ten cells, tall enough that the grid is
-    // worth scrolling rather than a strip.
+    // Emoji picker: ten cells wide.
     readonly property int emojiWidth: 560
     readonly property int emojiHeight: 520
     readonly property int emojiCell: 52
     readonly property int dotSize: 6
     readonly property int toneSelectWidth: 150
-    // The arranged launcher's measures until round 26; the clipboard panel's
-    // and the overview's search field's now.
+    // The clipboard panel and the overview's search field.
     readonly property int launcherWidth: 880
     readonly property int launcherHeight: 600
-    // The width the wallpaper picker's (Super+Shift+W) pictures are decoded
-    // at; their cached thumbnails are twice it (WallpaperService.thumbWidth).
+    // Decode width of the wallpaper picker's pictures; thumbnails are cached at twice it.
     readonly property int wallpaperPickerTile: 260
-    // A picture of the picker's strip at rest (the middle one is drawn
-    // Effects.pickerCentreScale larger).
+    // A strip picture at rest (the middle one is drawn Effects.pickerCentreScale larger).
     readonly property int wallpaperStripTile: 240
     readonly property int wallpaperStripWidth: 1240
-    // One cell of the image grid on Settings > Wallpaper; the column count
-    // follows the card's width through this.
+    // One cell of Settings > Wallpaper's grid; the column count follows the card's width.
     readonly property int wallpaperGridCell: 170
     readonly property int notificationWidth: 380
     readonly property int notificationCenterWidth: 430
-    // The notification centre itself (round 20): wider than the dialogs that
-    // share the width above, and only as tall as its list up to this, then
-    // it scrolls - it ran to the screen's bottom edge for one notification.
+    // The notification centre grows with its list up to the max height, then scrolls.
     readonly property int notificationListWidth: 520
     readonly property int notificationListMaxHeight: 720
-    // The session menu (Super+M). Wider and its tiles taller than a panel's,
-    // because it is read at a glance and clicked once, and getting it wrong
-    // costs a session.
+    // The session menu is large because a wrong click costs a session.
     readonly property int powerMenuWidth: 780
     readonly property int powerMenuTileHeight: 128
     readonly property int powerMenuIcon: 40
-    // The settings window and its sidebar follow the interface font: at a
-    // larger size the window grows rather than the content being squeezed.
+    // Settings grows with the interface font rather than squeezing its content.
     readonly property int settingsWidth: Math.round(980 * Typography.scale)
     readonly property int settingsHeight: Math.round(680 * Typography.scale)
     // The least Settings may be pulled to by its grip.
     readonly property int settingsMinWidth: Math.round(720 * Typography.scale)
     readonly property int settingsMinHeight: Math.round(460 * Typography.scale)
     readonly property int settingsSidebarWidth: Math.round(230 * Typography.scale)
-    // The Super+F1 sheet. Wider and taller than the settings window because it
-    // is a wall of 69 short rows and nothing else: the width buys a third
-    // column and the height buys eleven more rows before anybody scrolls.
-    // `ShellPanel` clamps both to the screen, so a small display simply gets
-    // fewer columns.
+    // The shortcut sheet is wide for a third column; ShellPanel clamps it to the screen.
     readonly property int shortcutSheetWidth: Math.round(1320 * Typography.scale)
     readonly property int shortcutSheetHeight: Math.round(760 * Typography.scale)
-    // What one column of the sheet needs before a third one is worth having:
-    // a title, its longest row and its keys without wrapping.
+    // What one sheet column needs before a third column is worth having.
     readonly property int shortcutColumnWidth: Math.round(380 * Typography.scale)
-    // What the dashboard is worth before anybody drags it, and what it may be
-    // dragged to. The grid is the same idea as the control center's, several
-    // steps coarser, because a layout file clamps every cell to six rows
-    // (LayoutLogic.GRID_MAX_H) and a dashboard card is a whole block rather
-    // than a tile: at 64 a row, the clock card is two rows, the month grid
-    // five and the day's events three, which is where they sat when the two
-    // columns were hard-coded.
+    // The dashboard's grid is coarser than the control center's: a layout caps a cell at six rows.
     readonly property int dashboardWidth: 900
     readonly property int dashboardMinWidth: 420
     readonly property int dashboardMaxWidth: 1600
@@ -296,12 +182,10 @@ Singleton {
     readonly property int timeFieldWidth: 84
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
-    // Settings' one spacing scale: the sidebar's rows, the content column,
-    // the gap between groups, a group's card and its rows.
+    // Settings' spacing scale.
     readonly property int settingsNavIcon: 28
     readonly property int settingsNavRow: settingsNavIcon + spaceSm * 2
     readonly property int settingsHistory: 30
-    // The content never stretches past a comfortable reading width.
     readonly property int settingsContentMax: Math.round(760 * Typography.scale)
     readonly property int settingsGroupGap: spaceXl
     readonly property int settingsPageGap: spaceXxl
@@ -312,22 +196,19 @@ Singleton {
     readonly property int settingsRowIcon: iconMd
     // A slider or a text field at a row's end.
     readonly property int settingsWideControl: Math.round(300 * Typography.scale)
-    // A dropdown at a row's end: wide enough for its longest short label.
+    // A dropdown at a row's end.
     readonly property int selectMinWidth: Math.round(120 * Typography.scale)
     readonly property int selectMaxWidth: Math.round(280 * Typography.scale)
-    // The launcher's simple style (round 20): a fixed card, seven rows of an
-    // icon tile, a name and what it is.
+    // The launcher's simple style.
     readonly property int launcherSimpleWidth: 600
     readonly property int launcherSimpleRows: 7
     readonly property int launcherSimpleEmptyRows: 2
     readonly property int launcherSimpleRow: 62
     readonly property int launcherSimpleTile: 46
     readonly property int launcherSimpleMark: 3
-    // A popup whose list is the point (Wi-Fi, Bluetooth): wide, the list in
-    // two columns, rather than a tall narrow card (round 20).
+    // A popup whose list is the point (Wi-Fi, Bluetooth): wide, the list in two columns.
     readonly property int popupWideWidth: 620
-    // The system popup, its three cards side by side (round 21: the user
-    // liked it and wanted it across rather than down).
+    // The system popup, its three cards side by side.
     readonly property int popupSystemWidth: 980
     // A popup that puts two columns side by side (weather).
     readonly property int popupSplitWidth: 660
@@ -341,45 +222,30 @@ Singleton {
     // Content-width breakpoints for responsive panel layouts.
     readonly property int compactWidth: 520
 
-    // How near a dragged display snaps to another (Settings > Displays), and
-    // how far a press moves before it is a drag (until round 26 also the
-    // layout editor's scale, grid and handles).
+    // Snap distance for a dragged display, and how far a press moves before it is a drag.
     readonly property int snapThreshold: 12
     readonly property int dragThreshold: 3
 
-    // Pill bar (desktop mode "pills"): small floating capsules at the top edge.
-    // The gaps *along* the bar and the dock are steps of the space ladder
-    // (they were 9, 10, 3 and 6 beside its 4, 8 and 12); what lies *across*
-    // them - the margin to the screen edge, the dock's padding, a vertical
-    // bar's padding - sizes the room windows keep free and stays as it is.
+    // Gaps along the bar and dock follow the space ladder; sizes across them keep window room fixed.
     readonly property int pillHeight: 32
     readonly property int pillPadding: 12
     readonly property int pillItemGap: spaceSm
     // Gap between a round cover and the pill edge, equal on all sides.
     readonly property int pillCoverInset: 4
-    // Bar style "bar": one continuous bar with flat item segments; the hover
-    // highlight is inset from the bar edge.
+    // Bar style "bar": the hover highlight is inset from the bar edge.
     readonly property int barHighlightInset: spaceXs
     readonly property int barSegmentPadding: spaceSm
     readonly property int barSegmentGap: 2
     readonly property int barGroupGap: spaceSm
     readonly property int barSeparatorWidth: 1
     readonly property int barSeparatorHeight: 14
-    // One arrow-key press on the display arrangement, in logical pixels, and
-    // the same number as the snap threshold for it: an edge closer than one
-    // press catches the monitor instead of letting it stop short.
+    // One arrow-key press on the display arrangement; also its snap distance, so a press never stops short.
     readonly property int nudgeStep: 10
     readonly property int nudgeFineStep: 1
-    // How wide the overview decodes a wallpaper for one workspace card. There
-    // is one card per workspace and a wallpaper can be 5120 px across.
+    // Decode width of an overview card's wallpaper; a wallpaper can be 5120 px across.
     readonly property int overviewCardSourceWidth: 480
 
-    // Notch (desktop mode "notch"): collapsed like a MacBook notch, expanded
-    // on hover into a small overview. The surface is sized for the expanded
-    // shape; input only reaches the shape.
-    // The collapsed body: 32 px tall, its bottom corners round at about two
-    // fifths of the height (notchRadius), and the strip keeps a clear margin
-    // at both ends.
+    // Notch: the surface is sized for the expanded shape; input only reaches the drawn shape.
     readonly property int notchHeight: 32
     readonly property int notchMinWidth: 164
     readonly property int notchPadding: 16
@@ -389,16 +255,10 @@ Singleton {
     readonly property int notchTimerRing: 16
     // How much room a track title in the open notch gets before it elides.
     readonly property int notchDisplayTextWidth: 260
-    // The ears follow Settings > Appearance > Shell corners like every other
-    // corner (7 and 14 at the designed 20): a square shell with a round notch
-    // read as two themes. The collapsed body's radius is scaled the same way
-    // on its way to the screen (NotchService.drawnBodyRadius), and drawn at
-    // no more than half the body's height.
+    // The ears follow the shell-corner setting, so a square shell gets a square notch.
     readonly property int notchEar: Math.round(7 * cornerScale)
     readonly property int notchRadius: 11
-    // The workspaces' bars (after the user's reference): small round dots, the
-    // active one a lying capsule a little taller, its neighbours closer to it
-    // than the dots are to each other - the capsule takes some of their air.
+    // Workspace dots; the active capsule's neighbours sit closer, it takes some of their air.
     readonly property int workspaceBarWidth: 9
     readonly property int workspaceBarActiveWidth: 26
     readonly property int workspaceBarHeight: 13
@@ -406,8 +266,7 @@ Singleton {
     readonly property int workspaceBarActiveGap: 5
     // The active capsule's halo: how far its blur reaches.
     readonly property int workspaceGlowRadius: 10
-    // The island's drawn glyphs (WidgetBase.glyph): four rising signal bars,
-    // and a battery lying down with its nub. Sized to the notch's clock.
+    // The island's drawn glyphs (WidgetBase.glyph), sized to the notch's clock.
     readonly property int signalBarWidth: 3
     readonly property int signalBarMin: 4
     readonly property int signalBarStep: 2
@@ -420,25 +279,13 @@ Singleton {
     readonly property int wiredGlyphHeight: 14
     // A status widget's switch (WidgetSwitch): the settings' toggle at this share.
     readonly property real widgetSwitchScale: 0.7
-    // The simple overview (round 24, after the user's reference: larger, its
-    // clock and cover filling the pill): its width, the least its hairline is
-    // long, its cover and the air at its ends.
+    // The simple overview.
     readonly property int notchSimpleWidth: 640
     readonly property int notchSimpleRule: 240
     readonly property int notchSimpleCover: 56
     readonly property int notchSimpleSide: spaceMd
-    // The open notch's pages (round 26): Start is as tall as its own line,
-    // every other page one larger size - as wide as Start, as tall as the
-    // month with its six weeks needs - so turning from Start grows the
-    // notch and back on Start it is what it was (the user, 16.12.). The dots
-    // that say which page shows (the shown one a short bar), the pages'
-    // round buttons (the play button larger), a day of the month, a bar.
-    // Their second look (16.12., the user: large and visual): the media
-    // page's cover and how far its glow reaches; a ring and its line (the
-    // system page's), the timer's larger ones; the weather page's column of
-    // now, its glyph, a day's name and a day's figure; the calendar page's
-    // column of today and an event's card; the Notes page's checklist rows,
-    // their ring and its line; the system page's process name at most.
+    // The open notch's pages share one size (tall enough for a six-week month),
+    // so turning pages never resizes the notch.
     readonly property int notchPageWidth: notchSimpleWidth
     readonly property int notchPageHeight: 236
     readonly property int notchPageDot: 5
@@ -462,52 +309,32 @@ Singleton {
     readonly property int notchPageCheckBorder: 2
     readonly property int notchPageStatName: 120
     readonly property int notchWideWidth: 700
-    // The widest the open notch may be, and therefore the width the surface
-    // must be able to hold (until round 26 the widest the arranged overview
-    // could be dragged).
+    // The widest the open notch may be, so the width the surface must hold.
     readonly property int notchMaxExpandedWidth: notchWideWidth
     readonly property int notchExpandedEar: Math.round(14 * cornerScale)
-    // The expanded body follows its fields the way a panel follows its cards
-    // (radiusPanel): the fields' radius plus the 18 the notch has always had
-    // over it, so 34 at the designed setting, square at square, and above it
-    // only the fields' part grows instead of pulling the corner away from them.
+    // Follows its fields the way a panel follows its cards (34 at the default corners).
     readonly property int notchExpandedRadius: panelRadius(18)
-    // How far below the top edge a pill sits, and how far above the windows.
-    // Kept small on purpose: the space over it and the space under it are the
-    // same, so every pixel counts twice.
+    // Kept small: it counts twice, above the pill and below it.
     readonly property int notchPillMargin: 6
-    // How near the top centre a dragged notch snaps home (round 25; the user
-    // wants it easy to find again: a generous anchor, shown while dragging).
+    // A generous home anchor, so a dragged notch is easy to put back.
     readonly property int notchHomeSnap: 100
-    // How far past its drawn edge a SUPER press still takes the notch
-    // (NotchService.rectsPath): a side's tab is narrow.
+    // How far past its drawn edge a SUPER press still takes the notch: a side's tab is narrow.
     readonly property int notchGrabReach: 8
     // How far a press on the open notch moves up or down to turn a page.
     readonly property int notchSwipeStep: 28
-    // The notch on a side: how far at least it keeps from the screen's ends
-    // (down into the corners - so only the corner rounding more), its dot,
-    // and how wide its open card may grow.
+    // A side notch: its least distance from the screen's ends, and its dot.
     readonly property int notchSideMargin: 8
     readonly property int notchEdgeDot: 6
-    // How far from the side its closed tab takes a press - more than the
-    // drawn 19 px, so a drag inward begins before the pointer has left it
-    // (live 02.12.: it only ever caught the window beside it).
+    // Wider than the drawn tab, so a drag inward starts before the pointer leaves it.
     readonly property int notchSideGrab: 32
     readonly property int notchSideMinWidth: 220
     readonly property int notchSideMaxWidth: 360
     readonly property int notchExpandedPadding: panelPadding
-    // The room the expanded notch may use. It was 300, which the wide layout
-    // with three or four events already outgrew: the body was clamped to
-    // 300 - spaceXl and everything past that was cut off with no scroll and no
-    // hint. The surface is transparent and its input mask follows the notch
-    // shape, so a taller one costs nothing.
+    // Generous: the surface is transparent and masked to the shape, so height costs nothing.
     readonly property int notchSurfaceHeight: 600
 
     readonly property int overviewCardWidth: 420
-    // The narrowest a workspace card may be squeezed to so a monitor's whole
-    // row - its workspaces and its "New workspace" card - fits on one line.
-    // Below this a preview stops showing anything and wrapping is the lesser
-    // evil.
+    // Narrowest a workspace card gets so a monitor's row fits one line; below it, wrap.
     readonly property int overviewCardMinWidth: 210
     // The workspaces of one monitor in sight at once; a row with more scrolls.
     readonly property int overviewColumns: 4
@@ -519,16 +346,14 @@ Singleton {
 
     // On-screen display for volume and brightness.
     readonly property int osdWidth: 300
-    // A message (the Citrix span's, a mode's, the microphones') grows with
-    // its words up to this, rather than being cut off at the levels' width.
+    // A message OSD grows with its words up to this instead of cutting them off.
     readonly property int osdMessageMaxWidth: 480
     readonly property int osdBottomMargin: 96
     readonly property int osdTimeout: 1400
     // Widget content inside a pill is drawn slightly smaller than on the desktop.
     readonly property real pillContentScale: 0.88
 
-    // Sizes that were written as a multiple of an unrelated token where they
-    // are used; named here so they can be found and changed in one place.
+    // Sizes derived from unrelated tokens, named so they can be changed in one place.
     readonly property real clipboardThumbWidth: coverSize * 1.6
     readonly property real trayIconCell: tileHeight * 1.3
     readonly property real forecastNarrowWidth: iconXl * 11
@@ -541,30 +366,22 @@ Singleton {
     readonly property real statColumnWidth: iconXl * 1.5
     readonly property real overviewSearchWidth: launcherWidth * 0.7
 
-    // Shared controls.
-    // How tall an open select's list grows before it scrolls (ShellSelect):
-    // five rows and part of a sixth, so a list that scrolls looks like one.
+    // An open select's list: five rows and part of a sixth, so it visibly scrolls.
     readonly property int selectListHeight: 220
 
-    // The dock (shell/dock/Dock.qml): its icons' size, the padding inside the
-    // body around them, and the gap between two.
+    // The dock: icon size, body padding, gap between icons.
     readonly property int dockIconSize: 48
     readonly property int dockPadding: 6
     readonly property int dockGap: spaceSm
-    // The room before the first running app that is not pinned, where the
-    // separator line stands.
+    // Room before the first unpinned running app, where the separator stands.
     readonly property int dockSeparatorRoom: 10
     readonly property int dockSeparatorLength: 28
-    // The strip at the screen edge that still takes the pointer while the
-    // dock is hidden.
+    // The strip at the screen edge that still takes the pointer while the dock is hidden.
     readonly property int dockEdgeStrip: 2
-    // The hot corner's square at the bottom right that takes the pointer
-    // (ScreenCorners), and the control center's width when it opens there:
-    // its narrowest, which is one column of tiles (ArrangeLogic.columnsFor).
+    // The hot corner's pointer square, and the control center's one-column width when it opens there.
     readonly property int hotCornerSize: 4
     readonly property int quickCornerWidth: controlCenterMinWidth
-    // The name above an icon: its line and the gap to the body. The surface
-    // is this much thicker so the label never resizes it (pitfall 57).
+    // The name above an icon; the surface includes it so a label never resizes it.
     readonly property int dockLabelHeight: 28
     readonly property int dockLabelGap: 8
     readonly property int dockLabelMaxWidth: 260
@@ -573,39 +390,27 @@ Singleton {
     readonly property int dockDotActive: 12
     readonly property int dockDotGap: spaceXs
     readonly property int dockMaxDots: 3
-    // How much of its slot an app's icon fills: the rest is air to the
-    // dock's border (an icon drawn edge to edge stood on it), and the glyph
-    // on the shell's own Settings tile.
+    // An icon edge to edge stands on the dock's border, so it fills only part of its slot.
     readonly property real dockIconFill: 0.78
     readonly property real dockGlyphFill: 0.6
-    // Widgets on the dock: drawn in proportion to its thickness (this much of
-    // it), never above the ceiling.
+    // Dock widgets scale with its thickness, up to the ceiling.
     readonly property real dockWidgetFill: 0.62
     readonly property real dockWidgetScaleMax: 1.3
-    // How near a window may come before it counts as touching the dock.
-    // A floating dock's distance from the screen edge.
+    // A floating dock's distance from the screen edge, and how near a window
+    // may come before it counts as touching the dock.
     readonly property int dockMargin: 8
     readonly property int dockCoverSlack: 4
     // The app menu.
     readonly property int dockMenuWidth: 300
     readonly property int dockMenuWindows: 6
-    // A panel out of the dock (an app's menu, a pill's popup) stands this
-    // far off the dock's body: as far as a panel keeps from the screen's
-    // side, so a menu out of the dock's first app has the same gap below it
-    // as beside it (DockLogic.panelAnchor).
+    // A panel opened from the dock keeps the screen margin off its body, so its gaps match.
     readonly property int dockPanelGap: screenMargin
-    // A pinned app pulled this many icon sizes off the dock is unpinned when
-    // it is let go.
+    // A pinned app dropped this many icon sizes off the dock is unpinned.
     readonly property real dockUnpinReach: 1.5
 
-    // Wallpaper thumbnails.
-    // The marks in a thumbnail's corners - the tick on the one that is
-    // shown, the star, the slideshow tick - in Settings > Wallpaper and in the
-    // picker alike. Written as `iconMd + spaceXs` five times over two files.
+    // The marks in a wallpaper thumbnail's corners (current tick, star, slideshow tick).
     readonly property int thumbBadge: iconMd + spaceXs
 
-    // How far a scrolling list fades out at an edge it continues past (the
-    // Settings sidebar): its rows dissolve rather than end in a straight
-    // cut under the search field.
+    // A list fades out at an edge it continues past instead of ending in a hard cut.
     readonly property int listEdgeFade: spaceLg
 }

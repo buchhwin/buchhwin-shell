@@ -14,8 +14,7 @@ ColumnLayout {
     // On and not a mirror: a mirror stands where its source stands.
     readonly property var enabledMonitors: monitors.filter(monitor => !monitor.disabled && !(monitor.mirror && monitor.mirror.length))
 
-    // One monitor's settings at a time; an unplugged choice falls back to the
-    // focused screen, then the first.
+    // One monitor's settings at a time; an unplugged choice falls back to the focused screen, then the first.
     property string selected: ""
     readonly property string chosen: {
         const names = monitors.map(monitor => monitor.name)
@@ -66,8 +65,7 @@ ColumnLayout {
             readonly property real offsetY: (height - layoutBox.spanY * factor) / 2
 
             Repeater {
-                // A count, not the array: a new array each nudge would rebuild
-                // the tiles and drop the keyboard focus.
+                // A count, not the array: a new array each nudge would rebuild the tiles and drop the focus.
                 model: root.enabledMonitors.length
                 Rectangle {
                     id: monitorRect
@@ -269,8 +267,7 @@ ColumnLayout {
         }
     }
 
-    // Kept in view by SettingsPanel. Names nothing inside this page: the
-    // Loader that takes it creates it elsewhere.
+    // Kept in view by SettingsPanel; names nothing inside this page, since another Loader creates it.
     property Component footer: Component {
         ShellCard {
             highlighted: DisplayService.confirming
@@ -313,8 +310,7 @@ ColumnLayout {
         }
     }
 
-    // Only with fractional scaling: XWayland gets the scaled size and the
-    // compositor stretches X11 windows, so they blur.
+    // Only with fractional scaling: XWayland gets the scaled size and the compositor stretches X11 windows.
     SettingsSection {
         Layout.fillWidth: true
         visible: root.monitors.some(monitor => Number(monitor.scale) !== 1)

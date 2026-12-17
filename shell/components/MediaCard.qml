@@ -4,39 +4,21 @@ import qs.theme
 import qs.services
 import "../../services/media/MediaLogic.js" as MediaLogic
 
-// What is playing, as a card sized by the cell it is given: the control
-// center's media tile and the dashboard's "Playing" card are this file at two
-// different start sizes. It lived beside the control center's own pages until
-// the dashboard wanted it too - a card two surfaces draw is shared vocabulary,
-// and reaching into another surface's folder for it is how a folder stops
-// meaning anything.
+// What is playing, as a card sized by its cell: the control center's media
+// tile and the dashboard's "Playing" card.
 ShellCard {
     id: root
     implicitHeight: coreHeight + (chipsWanted ? chipsHeight : 0) + (seekWanted ? seekHeight : 0)
         + Metrics.spaceLg * 2
 
-    // The shape of the cell it was given, as FitLogic names it. Four blocks
-    // stacked need five rows of the grid; below that the card keeps the one
-    // block that is the point - the cover, what is playing, and a way to stop
-    // it - and puts the controls into that row instead of under it. The seek
-    // bar and the player chips are what a short card does without.
+    // The cell's shape as FitLogic names it; below five rows only the cover,
+    // the title and play/pause stay, with the controls in the same row.
     property string shape: "small"
     readonly property bool tight: shape !== "tall" && shape !== "large"
-    // Three transport buttons only fit beside the text when the cell has
-    // columns to spare; one column gets play and pause alone.
     readonly property bool roomForTransport: shape === "wide" || shape === "large"
 
-    // What fits, in the height the cell really has. The shape is a step of
-    // the grid, and a tall cell is not tall enough for everything: the
-    // control center's five-row tile is 198 px, and with two players the
-    // cover, the seek bar, the transport and a second row of chips needed
-    // 230 - centred, the cover and the chips were cut at both edges.
-    // So each optional part asks for its room, and the seek bar is the first
-    // to give it up: with several players, which one this card is about is
-    // the question a small card has to answer; where in the track can wait
-    // for the popup. Measured from the parts' own implicit heights, which do
-    // not change with whether they are shown, so none of this depends on
-    // itself - and the card's natural height is all of it at once.
+    // What fits in the cell's real height: the seek bar gives way first, then
+    // the chips. Implicit heights do not change with visibility, so no loop.
     readonly property real coreHeight: idle ? idleState.implicitHeight
         : topRow.implicitHeight + (tight ? 0 : column.spacing + transport.implicitHeight)
     readonly property real seekHeight: column.spacing + seek.implicitHeight
@@ -49,27 +31,17 @@ ShellCard {
     readonly property bool seekShown: seekWanted
         && coreHeight + seekHeight + (chipsShown ? chipsHeight : 0) <= room
 
-    // A click anywhere the card is not already a control. The transport
-    // buttons, the seek bar and the player chips are declared after this, so
-    // they are above it and keep their own clicks - pressing play must not
-    // also open a window.
+    // The controls are declared after the card's MouseArea, so they keep their own clicks.
     signal clicked()
     property bool clickOpens: false
 
-    // The cover in a short card keeps the air every other tile has around
-    // its glyph rather than filling the card from edge to edge (a one-row
-    // control center tile is 72 px, the cover's own size).
+    // A short card's cover keeps the air other tiles have around their glyph.
     readonly property real coverSide: tight ? Math.min(Metrics.coverSize, Metrics.tileCircle, Math.max(Metrics.iconXl, height - Metrics.spaceMd * 2))
         : Metrics.coverSize
 
-    // Nothing playing: the empty state the media popup shows, in the middle
-    // of the card, rather than a grey cover, "Nothing playing" and three
-    // transport buttons that cannot do anything.
     readonly property bool idle: !MprisService.hasPlayer
 
-    // Each transport button says for itself whether it can act, as the media
-    // popup's do. The row used to fade as a whole with no player while its
-    // buttons still hovered, took the focus and clicked.
+        // Each button says for itself whether it can act.
     readonly property bool canPrevious: MprisService.hasPlayer && MprisService.active.canGoPrevious
     readonly property bool canNext: MprisService.hasPlayer && MprisService.active.canGoNext
 
@@ -83,25 +55,17 @@ ShellCard {
 
     ColumnLayout {
         id: column
-        // Centred in the cell rather than stretched across it. The cell decides
-        // the height now, and a layout that fills it hands every spare pixel to
-        // whichever child happens to be a layout itself - which is how a tall
-        // tile ended up with its text pinned to the top and a growing empty
-        // band under it. Centred, a cell that is too short overflows instead,
-        // and TileSlot clips that to the cell's own edge.
+        // Centred, not filled: a filling layout hands spare height to a nested
+        // layout and pins the text to the top; TileSlot clips any overflow.
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        // A short card's cover sits as a switch tile's circle does: as far
-        // from the left as from the top and the bottom.
+        // A short card's cover sits as far from the left as from top and bottom.
         anchors.leftMargin: root.tight && !root.idle ? Math.max(Metrics.spaceSm, (Math.min(root.height, Metrics.tileHeight) - root.coverSide) / 2) : Metrics.spaceLg
         anchors.rightMargin: root.tight ? Metrics.spaceSm : Metrics.spaceLg
         spacing: Metrics.spaceMd
 
-        // The same stop for the keys as what is playing below: the card's
-        // click opens the media popup with nothing playing too.
-        // Nothing playing is the note, dim, and no words (round 24: as little
-        // text as possible; the popup it opens says the rest).
+        // A keyboard stop too, since the click opens the media popup.
         EmptyState {
             id: idleState
             Layout.fillWidth: true
@@ -125,10 +89,7 @@ ShellCard {
             visible: !root.idle
             spacing: Metrics.spaceMd
 
-            // The cover is masked rather than clipped: `clip` on a Rectangle
-            // cuts the bounding box, not the radius, so a square-cornered
-            // picture sat inside a rounded frame. This card is drawn on two
-            // surfaces, so it was the same corner wrong twice.
+            // Masked, not clipped: `clip` cuts the bounding box, not the radius.
             Rectangle {
                 Layout.preferredWidth: root.coverSide
                 Layout.preferredHeight: root.coverSide
@@ -149,12 +110,8 @@ ShellCard {
                 id: nowPlaying
                 Layout.fillWidth: true
                 spacing: Metrics.spaceXxs
-                // The card's click from the keys: a stop for the panel's keys
-                // (NavLogic stops on `focusOnTab`), Return or Space opens what
-                // the click opens. On what is playing rather than on the card,
-                // because NavLogic does not look inside a stop and the
-                // transport buttons in the card have to stay reachable; the
-                // ring goes round the card, which is what opens.
+                // The keyboard stop sits here, not on the card, because NavLogic
+                // does not look inside a stop and the transport must stay reachable.
                 property bool focusOnTab: false
                 readonly property bool available: root.clickOpens
                 activeFocusOnTab: focusOnTab && root.clickOpens
@@ -168,15 +125,11 @@ ShellCard {
                 Accessible.onPressAction: if (root.clickOpens) root.clicked()
                 ShellText { Layout.fillWidth: true; text: MprisService.hasPlayer ? MprisService.title : "Nothing playing"; role: "bodyLarge" }
                 ShellText { Layout.fillWidth: true; text: MprisService.artist; role: "small"; muted: true; visible: text.length > 0 }
-                // The album is the third line, and the first to go: a short
-                // card has room for what is playing and who by, not for where
-                // it came from.
+                // The album is the first line a short card drops.
                 ShellText { Layout.fillWidth: true; text: MprisService.album; role: "caption"
                             visible: text.length > 0 && !root.tight }
             }
 
-            // The transport comes up into this row when there is no room for
-            // a row of its own.
             ShellButton {
                 focusOnTab: false
                 toolTip: "Previous"
@@ -208,11 +161,9 @@ ShellCard {
             focusOnTab: false
             id: seek
             Layout.fillWidth: true
-            // Named on the slider, as everywhere outside a SettingRow: the
-            // times beside it are siblings, and a screen reader said "slider".
+            // Named here: the times beside it are siblings, not a label.
             accessibleName: "Position"
-            // The position moves on by a second's worth every second; a spring
-            // on that redrew the open control center for a sixth of each one.
+            // The position ticks every second; a spring on it redraws the panel constantly.
             glide: false
             visible: root.seekShown
             enabledState: MprisService.active !== null && MprisService.active.canSeek
@@ -233,11 +184,7 @@ ShellCard {
             Item { Layout.fillWidth: true }
         }
 
-        // The players, in one row. A Flow wrapped them onto a second row the
-        // cell had no room for; now the chips that fit are shown and the rest
-        // fold into a "+N" chip, which picks the next of them on each press
-        // (and is lit while the playing one is among them). The media popup,
-        // which the card opens, lists every player.
+        // The chips that fit, the rest folded into a "+N" chip that cycles them.
         Item {
             id: chips
             Layout.fillWidth: true
@@ -245,12 +192,8 @@ ShellCard {
             visible: root.chipsShown
             readonly property var players: MprisService.players
             readonly property int activeIndex: players.indexOf(MprisService.active)
-            // From each chip's implicit width, which a hidden chip keeps, and
-            // the "+N" chip at its widest count (`moreProbe`), so the answer
-            // cannot change what it was measured from. Against the column's
-            // width rather than this row's own: a layout leaves a hidden
-            // child's width where it was, and the row's first frame would
-            // have been measured against nothing.
+            // From implicit widths, which hidden chips keep, so hiding a chip
+            // cannot change the answer; against the column, as a hidden row has no width.
             readonly property int fitting: {
                 const widths = []
                 for (let index = 0; index < chipRepeater.count; ++index) {

@@ -1,29 +1,19 @@
 import QtQuick
 import qs.theme
 
-// Vertical list area that grows with its content up to maxHeight. It sits on
-// the panel as a card, like every other group of rows, and insets its content
-// because a Rectangle does not clip its children to its radius. `card: false`
-// is for a list whose own children are already cards.
-//
-// A `title` belongs to the card rather than floating above it: a label outside
-// and a card below it read as two things, and the whole point of the card is
-// that the label and the rows are one.
+// A list card that grows with its content up to maxHeight. It insets its content because a
+// Rectangle does not clip children to its radius; `card: false` is for rows that are cards already.
 Item {
     id: root
     default property alias content: column.data
-    // The list itself, for an arrange surface inside it: a drag near the edge
-    // has to be able to scroll what it is sitting in.
+    // Exposed so a drag near the edge can scroll the list it sits in.
     readonly property alias view: flick
     property string title: ""
     property real maxHeight: 360
     property bool card: true
     property real padding: card ? Metrics.spaceXs : 0
-    // The title at the inset every titled card has (CardSection), not at the
-    // rows' padding plus a bit: it sat at 12/8 here and 16/16 there. The rows
-    // keep their place across and start right under the title - a row
-    // carries its own air above its text, and a gap on top of it would cost
-    // the lists sized in rows (the volume popup's outputs) a row's last pixels.
+    // The inset every titled card has (CardSection). Rows start right under the title: a row carries
+    // its own air, and an extra gap would cut the last row of lists sized in rows.
     readonly property real titleInset: card ? Metrics.spaceLg : 0
     readonly property real headHeight: title.length > 0
         ? Math.max(0, titleInset - padding) + head.implicitHeight : 0
@@ -64,9 +54,7 @@ Item {
         }
     }
 
-    // A hint that there is more below. While the height followed its content
-    // there was never anything hidden; with a height the user chose there is,
-    // and a bare Flickable says nothing about it.
+    // A hint that there is more below: a bare Flickable says nothing about it.
     Rectangle {
         id: hint
         visible: flick.contentHeight > flick.height + 1

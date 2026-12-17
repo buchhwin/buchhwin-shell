@@ -1,16 +1,9 @@
 .pragma library
 
-// Whole-number settings on a slider: a border in pixels, a gap, a corner
-// radius, a count. ShellSlider steps a twentieth of its range per arrow key or
-// wheel notch, which is less than one on a short range: Border width (1 to 8)
-// stepped 0.35, the page rounded it back, and Right never moved it; Gap
-// between windows (0 to 30) stepped 1.5 and went up two on Right but down one
-// on Left. shell/settings/pages/IntegerSlider.qml hands its gestures here.
+// Whole-number settings on a slider (IntegerSlider.qml): ShellSlider steps a twentieth of its
+// range, which is under one on a short range and never moved, or moved unevenly.
 
-// The whole value a gesture ends on. A drag lands on the nearest whole
-// number. A key or a wheel notch moves at least one in its direction, and as
-// many as its share of the range rounds to - the same number either way.
-// Home and End reach the ends, the page keys go further than the arrows.
+// A drag lands on the nearest whole number; a key or notch moves at least one, the same either way.
 function whole(stored, value, dragged, from, to) {
     const low = Math.ceil(Number(from))
     const high = Math.floor(Number(to))

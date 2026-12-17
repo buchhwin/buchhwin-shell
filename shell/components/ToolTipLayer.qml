@@ -1,42 +1,22 @@
 import QtQuick
 import qs.theme
 
-// One tooltip bubble per window, shown for whichever control asked last.
-//
-// A layer per window rather than a popup per control. Two earlier attempts went
-// the other way and were both taken out again: a PopupWindow per button never
-// appeared and took the shell down when several existed at once, and a Loader
-// reparented onto a window found `QsWindow.window` still null at
-// Component.onCompleted. A control finds this layer by walking up its own
-// parents when the pointer arrives, by which time every window is long built.
-//
-// The window puts one of these on an unclipped layer above its content and
-// points an ancestor of that content at it (`property Item toolTipLayer`), so
-// the walk has something to find. A window without one simply shows no
-// tooltips, which is what every window did before.
+// One tooltip bubble per window. Controls find it by walking up their parents, which an ancestor
+// points here (`toolTipLayer`); a PopupWindow per control crashed the shell when several existed.
 Item {
     id: layer
     anchors.fill: parent
-    // Decoration: it must never take the pointer away from the control it is
-    // describing, and a tooltip under the cursor would flicker forever.
+    // Never takes the pointer: a bubble under the cursor would flicker forever.
     visible: bubble.opacity > 0
 
-    // The control the bubble belongs to, and what it says. Held rather than
-    // bound, because the control is what knows when the pointer arrived.
+    // Held rather than bound: the control knows when the pointer arrived.
     property Item target: null
     property string label: ""
-    // What the bubble shows, kept while it fades out: `hide` clears `target`
-    // and `label` at once, and the fading bubble used to fall back to the
-    // window's corner as an empty plate for the whole fade. Only `show`
-    // writes these.
+    // Kept while the bubble fades out, since `hide` clears `target` and `label` at once.
     property var shownSpot: null
     property string shownLabel: ""
-    // The part of this layer the window really shows, in the layer's own
-    // coordinates. A panel's layer is the size of the screen while its
-    // surface is the card and a little room around it (ShellPanel's
-    // `compactSurface`), so a long bubble kept inside the screen could
-    // still run past the surface's edge and be cut off. Read at `show`:
-    // a panel's surface holds still while it is open.
+    // A panel's layer is screen-sized but its surface is only the card and a margin, so bubbles are
+    // kept inside the surface. Read at `show`: an open panel's surface holds still.
     property var shownBounds: ({ x: 0, y: 0, width: 0, height: 0 })
 
     function show(item, text) {
@@ -47,20 +27,15 @@ Item {
         layer.shownBounds = layer.windowBounds()
     }
 
-    // Only the control that is showing may take the bubble away, or a control
-    // the pointer has already left would close the one that replaced it.
+    // Only the showing control may hide it, or one the pointer already left would close its successor.
     function hide(item) {
         if (item !== null && item !== layer.target) return
         layer.target = null
         layer.label = ""
     }
 
-    // The wait before a bubble appears: one for the whole window, which the
-    // control under the pointer starts (`ToolTipHost.arm`) and every way out
-    // stops, rather than a Timer built into each of the hundreds of controls
-    // that may show a bubble. Started and stopped by hand: a Timer that does
-    // not repeat clears its own `running` when it fires, so a binding on it
-    // is torn down at the very moment it matters.
+    // One wait per window rather than a Timer in each of hundreds of controls. Started and stopped by
+    // hand: a one-shot Timer clears `running` when it fires, tearing down any binding on it.
     property ToolTipHost pending: null
     function arm(host) {
         if (!host) return
@@ -82,9 +57,7 @@ Item {
         }
     }
 
-    // The window's visible part: from where the window starts in this
-    // layer to where it ends, inside the layer. Outside a window (a test
-    // that lays the layer out on its own) the layer itself.
+    // Outside a window (a test laying out the layer alone) the layer itself.
     function windowBounds() {
         const w = layer.Window.width, h = layer.Window.height
         if (!(w > 0) || !(h > 0)) return { x: 0, y: 0, width: layer.width, height: layer.height }
@@ -94,9 +67,7 @@ Item {
         return { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) }
     }
 
-    // Where the control is in this layer's coordinates. Read once, when the
-    // target changes: a control does not move while the pointer rests on it,
-    // and a position that animated would drag the bubble around with it.
+    // Read once per target: an animated position would drag the bubble along.
     readonly property var spot: {
         if (!target || !target.width) return null
         const point = layer.mapFromItem(target, 0, 0)
@@ -104,10 +75,8 @@ Item {
     }
     onSpotChanged: if (spot !== null) shownSpot = spot
 
-    // Where the bubble goes: centred on the control and below it, flipped above
-    // when there is no room, and always kept inside what the window shows - a
-    // bubble half off the edge says less than none at all. Worked out here
-    // rather than in the rectangle so it can be held to account by a test.
+    // Below the control, flipped above without room, always inside what the window shows; computed
+    // here so a test can check it.
     readonly property bool above: shownSpot !== null
         && shownSpot.y + shownSpot.height + bubble.height + Metrics.spaceXs > shownBounds.y + shownBounds.height
     readonly property real bubbleX: shownSpot === null ? 0
@@ -122,21 +91,17 @@ Item {
 
     Rectangle {
         id: bubble
-        // Shown while a control holds it; on the way out it fades where it
-        // was, with what it said (`shownSpot`, `shownLabel`).
+        // On the way out it fades where it was, with what it said.
         opacity: layer.spot !== null && layer.label.length > 0 ? 1 : 0
         Behavior on opacity {
             NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
         }
         x: layer.bubbleX
         y: layer.bubbleY
-        // As wide as the words, up to a cap and never wider than the window;
-        // past that they wrap. One unbroken line had no limit at all.
+        // Capped width, never wider than the window; longer text wraps.
         width: label.width + Metrics.spaceSm * 2
         height: label.height + Metrics.spaceXs * 2
-        // A semantic radius like every other surface, so the corner setting
-        // moves it with the rest: a bubble of one line of small print is the
-        // size of a thumbnail or a swatch, not of a card.
+        // A semantic radius so the corner setting moves it too; one line of small print is thumbnail-sized.
         radius: Metrics.radiusInner
         color: Colors.solidSurface
         border.width: Metrics.borderWidth

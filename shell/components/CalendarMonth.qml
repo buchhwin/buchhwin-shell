@@ -4,8 +4,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 
-// Month grid (Monday first) with navigation, today highlighted, optional
-// event dots and a selectable day.
+// Month grid (Monday first) with navigation, today highlighted, optional event dots and a selectable day.
 ColumnLayout {
     id: root
     property date today: new Date()
@@ -17,9 +16,7 @@ ColumnLayout {
     property bool selectable: false
     signal daySelected(date day)
     spacing: Metrics.spaceMd
-    // The surface's inks and the size of a day (round 26: the open notch's
-    // calendar page draws the month on its black, smaller, without the
-    // month's name and its arrows - the page shows this month alone).
+    // The open notch's calendar draws the month without its header, on black, smaller.
     property bool showHeader: true
     property int dayHeight: Metrics.controlHeight
     property string dayRole: "body"
@@ -42,11 +39,8 @@ ColumnLayout {
         selectedDate = today
     }
 
-    // A day chosen with the keys or the pointer. Choosing rebuilds the cells
-    // and destroys the delegate that did it, so everything is read first and
-    // the panel notified before that. A day chosen from the keyboard hands
-    // the focus on to the new cell of the same day; it would go with the old
-    // one, and the next arrow would start over at the panel's first control.
+    // Choosing rebuilds the cells and destroys this delegate, so everything is read first. Keyboard
+    // focus moves to the new cell, or the next arrow would start at the panel's first control.
     function choose(cell, refocus) {
         const date = cell.modelData.date
         const inMonth = cell.modelData.inMonth
@@ -108,9 +102,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             text: SettingsService.locale.toString(new Date(root.year, root.month, 1), "MMMM yyyy")
             role: "title"
-            // A click on the month goes back to today. It had no key at all,
-            // so it is a stop for the panel's keys too (NavLogic stops on
-            // `focusOnTab` and asks `available`), and says what it does.
+            // A click goes back to today; a stop for the panel's keys too.
             property bool focusOnTab: false
             readonly property bool available: root.selectable
             activeFocusOnTab: focusOnTab && root.selectable
@@ -132,11 +124,8 @@ ColumnLayout {
         ShellButton { focusOnTab: false; toolTip: "Next month"; icon: Icons.forward; variant: "ghost"; compact: true; onClicked: root.shift(1) }
     }
 
-    // Seven equal columns. Every cell asks for the same token width and
-    // fills the rest: with no width of its own a day cell left the weekday
-    // names to share the row out, and "Wed" took more than "Fri" and "Sat",
-    // which ended up squeezed together (column steps of 63/62/64/51/45/55
-    // px).
+    // Every cell asks for the same token width: without one the weekday names shared the row out
+    // unevenly and squeezed some columns together.
     GridLayout {
         Layout.fillWidth: true
         columns: 7
@@ -150,7 +139,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 horizontalAlignment: Text.AlignHCenter
-                // One letter (round 24): the column says which day it is.
+                // One letter: the column says which day it is.
                 text: SettingsService.locale.dayName((index + 1) % 7, Locale.NarrowFormat)
                 role: "small"
                 color: root.mutedTextColor
@@ -166,9 +155,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 implicitHeight: root.dayHeight
-                // A stop for the panel's keys like a ListRow, only where a day
-                // can be chosen: the arrows walk the grid, Return or Space
-                // chooses the day as the click does.
+                // A key stop only where a day can be chosen; Return or Space chooses it like a click.
                 property bool focusOnTab: false
                 readonly property bool available: root.selectable
                 activeFocusOnTab: focusOnTab && root.selectable
@@ -195,8 +182,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     role: root.dayRole
                     text: cell.modelData.day
-                    // A day of the next or last month is still a number to read:
-                    // mutedText, not subtleText, which is for marks.
+                    // A day of another month is still a number to read: mutedText, not subtleText (for marks).
                     color: cell.modelData.today ? root.todayText : cell.modelData.inMonth ? root.textColor : root.mutedTextColor
                 }
                 Rectangle {
@@ -207,8 +193,7 @@ ColumnLayout {
                     width: Metrics.spaceXs
                     height: width
                     radius: width / 2
-                    // A mark: the accent's 3:1 line when no calendar names a
-                    // colour (the raw teal was 1.2:1 on a light card).
+                    // The accent's 3:1 line when no calendar names a colour (raw teal was 1.2:1 on a light card).
                     color: cell.modelData.today ? root.todayText
                         : !cell.modelData.inMonth ? root.subtleColor
                         : cell.modelData.eventColor.length ? cell.modelData.eventColor : root.markColor

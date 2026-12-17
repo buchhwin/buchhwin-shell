@@ -2,14 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// Two or three short choices: a soft trough with a capsule that slides to
-// the chosen segment, sized to its labels and never stretched - given more
-// room, the segments keep their width at the control's end (`alignment`).
-// Four or more choices, or long labels, are a ShellSelect instead. style
-// "underline" (tabs) slides an accent line instead of the capsule.
-//
-// A segment that draws only its icon (compact) still has its label: it is the
-// segment's name for a screen reader and the tooltip under the pointer.
+// Two or three short choices at their own width (never stretched); more, or long labels, are a ShellSelect. "underline" slides an accent line instead of the capsule.
 Item {
     id: root
     property var options: []          // [{ value, label, icon, badge }]
@@ -19,8 +12,7 @@ Item {
     property bool compact: false
     // Where the segments stand when the control is wider than they are.
     property int alignment: Qt.AlignRight
-    // The widest segment's own width, which every segment takes, measured
-    // afresh when the options or the text size change.
+    // Every segment takes the widest one's width.
     property real widest: 0
     function measureWidest() {
         let most = 0
@@ -34,8 +26,7 @@ Item {
     // Background corner radius; embedded controls match their container.
     property real backgroundRadius: Metrics.pillRadius(implicitHeight)
     property bool focusOnTab: true
-    // Dimmed, and then no segment lights up or answers - not the mouse, not
-    // the arrows, not a screen reader - like ShellButton's `enabledState`.
+    // Dimmed, nothing answers: mouse, arrows or screen reader.
     property bool enabledState: true
     signal selected(string value)
 
@@ -51,24 +42,18 @@ Item {
 
     activeFocusOnTab: focusOnTab && enabledState
     opacity: enabledState ? 1 : Effects.disabledOpacity
-    // One tab stop for the whole control; Left and Right move inside it. Up
-    // and Down are left to the panel, as on the slider: a panel that walks
-    // its controls with the arrows (NavLogic) stepped into the control and
-    // the next Down switched the desktop mode or the power profile.
+    // One tab stop; Left and Right move inside. Up and Down stay with the panel's walk between controls.
     Keys.onLeftPressed: root.step(-1)
     Keys.onRightPressed: root.step(1)
     Keys.onUpPressed: event => event.accepted = false
     Keys.onDownPressed: event => event.accepted = false
     FocusRing { active: root.activeFocus; controlRadius: root.backgroundRadius }
 
-    // Named by its row (SettingRow) or the caller; the chosen segment is the
-    // description.
     property string accessibleName: ""
     Accessible.role: root.style === "underline" ? Accessible.PageTabList : Accessible.ComboBox
     Accessible.name: root.accessibleName
     Accessible.description: root.currentIndex >= 0 ? (root.options[root.currentIndex].label || "") : ""
 
-    // Geometry of the active segment, kept for the sliding indicator.
     property real activeX: 0
     property real activeWidth: 0
     property bool indicatorReady: false
@@ -112,20 +97,14 @@ Item {
     // Sliding selection: a capsule for "pill", a line for "underline".
     Rectangle {
         id: indicator
-        // Nothing selected, nothing drawn. `indicatorReady` only says the
-        // capsule has been given a width at some point; it stays true when
-        // `current` later matches no option, and the capsule then sits empty
-        // wherever it last was: a blank grey pill floating between two
-        // glyphs.
+        // Nothing selected, nothing drawn: the capsule would sit empty where it last was.
         visible: root.indicatorReady && root.currentIndex >= 0
         x: row.x + root.activeX + (root.style === "underline" ? Metrics.spaceLg : 0)
         width: Math.max(0, root.activeWidth - (root.style === "underline" ? Metrics.spaceLg * 2 : 0))
         y: root.style === "underline" ? parent.height - height : Metrics.spaceXxs + Metrics.borderWidth
         height: root.style === "underline" ? Metrics.focusBorderWidth : parent.height - (Metrics.spaceXxs + Metrics.borderWidth) * 2
         radius: root.style === "underline" ? height : Metrics.pillRadius(height)
-        // The line is a mark, not a fill: the accent made readable against
-        // the surface (3:1). The chosen segment is a light capsule, not the
-        // accent fill, which was too loud.
+        // A mark, not a fill: the accent made readable on the surface (3:1).
         color: root.style === "underline" ? Colors.accentLine : Colors.segmentSelected
         border.width: root.style === "underline" ? 0 : Metrics.borderWidth
         border.color: Colors.segmentBorder
@@ -146,17 +125,14 @@ Item {
                 id: segment
                 required property var modelData
                 readonly property bool active: modelData.value === root.current
-                // Compact and not chosen: the glyph is all that is drawn.
                 readonly property bool iconOnly: root.compact && !segment.active
                     && (segment.modelData.icon || "").length > 0
                 readonly property bool hovered: segmentMouse.containsMouse && root.enabledState
                 Layout.fillHeight: true
-                // Every segment as wide as the widest, so the choices read as equals.
                 Layout.preferredWidth: root.compact ? implicitWidth : Math.max(implicitWidth, root.widest)
                 onImplicitWidthChanged: Qt.callLater(root.measureWidest)
                 implicitWidth: segmentRow.implicitWidth + Metrics.controlPaddingSm * 2
-                // Never below the label: with a wide font the segments
-                // overlapped instead of asking the row for more width.
+                // Never below the label: a wide font would overlap segments.
                 Layout.minimumWidth: Math.min(implicitWidth, root.width / Math.max(1, root.options.length))
 
                 onActiveChanged: if (active) root.syncIndicator(segment)
@@ -164,16 +140,13 @@ Item {
                 onWidthChanged: if (active) root.syncIndicator(segment)
                 Component.onCompleted: if (active) root.syncIndicator(segment)
 
-                // Named by its label whether the label is drawn or not.
                 Accessible.role: root.style === "underline" ? Accessible.PageTab : Accessible.RadioButton
                 Accessible.name: segment.modelData.label || ""
                 Accessible.checkable: true
                 Accessible.checked: segment.active
                 Accessible.onPressAction: root.choose(segment.modelData.value)
 
-                // The label a glyph stands for, or the option's own tip, under a
-                // resting pointer; a segment that draws its label and has no
-                // tip of its own has nothing to add.
+                // A tooltip only where it adds something: a glyph's label or the option's own tip.
                 ToolTipHost {
                     id: tip
                     anchorItem: segment
@@ -196,10 +169,7 @@ Item {
                 RowLayout {
                     id: segmentRow
                     anchors.centerIn: parent
-                    // Never wider than the segment: the row narrows and the
-                    // label elides. The segment's width is read here and fed
-                    // back into nothing (a cap on the label made from it was a
-                    // recursive rearrange).
+                    // Never wider than the segment; a cap read from the segment's width was a recursive rearrange.
                     width: Math.min(implicitWidth, Math.max(0, segment.width - Metrics.controlPaddingSm * 2))
                     spacing: Metrics.spaceSm
                     ShellIcon {
@@ -212,13 +182,10 @@ Item {
                         visible: !segment.iconOnly
                         text: segment.modelData.label
                         color: segment.active ? (root.style === "pill" ? Colors.text : Colors.accentForeground) : Colors.mutedText
-                        // Cut the label rather than paint it over the
-                        // neighbour: the label is what gives way when the
-                        // row above is narrower than its content.
+                        // The label gives way when the row is narrower than its content.
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                     }
-                    // Small tag after the label, e.g. "Current".
                     Rectangle {
                         visible: (segment.modelData.badge || "").length > 0 && (!root.compact || segment.active)
                         Layout.preferredWidth: badgeText.implicitWidth + Metrics.spaceSm * 2

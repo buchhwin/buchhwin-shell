@@ -1,10 +1,8 @@
 .pragma library
 
-// Pure helpers for the settings sidebar (shell/settings/SettingsPanel.qml):
-// page list, categories, search filtering and keyboard navigation.
+// The settings sidebar's categories, search and keyboard walk (SettingsPanel.qml).
 
-// Page ids are used by IPC `settings open PAGE`, the launcher `@` entries and
-// the page file names (id "lockScreen" → pages/LockScreenPage.qml).
+// Page ids are public: `settings open PAGE`, the launcher's `@` entries, the page files (lockScreen → pages/LockScreenPage.qml).
 const PAGES = [
     { id: "theme", subtitle: "Dark or light, the accent, the fonts and the animations", title: "Theme", icon: "󰉼", keywords: "colors preview blur windows behind transparent durchsichtig small headings überschriften ink tinte theme look light dark mode accent color colour from wallpaper font fonts interface monospace text size animations animation style balanced snappy bouncy smooth preset presets windows workspaces pop in slide grow fade motion thema aussehen hell dunkel dunkelmodus hellmodus akzent farbe schrift schriftart textgröße schriftgröße größe animationen stil federnd fenster arbeitsflächen bewegung panel panels shell background opacity transparency blur corners border borders width gaps screen edge round dim behind effects cursor mouse theme size darstellung transparenz unschärfe ecken rahmen rahmenbreite abstand bildschirmrand abdunkeln effekte mauszeiger color colour filter filters grayscale greyscale colorblind color-blind protanopia deuteranopia tritanopia inverted red-green blue-yellow farbfilter graustufen farbenblind rot-grün invertiert" },
     { id: "wallpaper", subtitle: "Choose a wallpaper or set up a slideshow", title: "Wallpaper", icon: "󰸉", keywords: "display wallpaper slideshow folder background hintergrundbild diashow ordner current images interval favorites favourites aktuell bilder intervall favoriten" },
@@ -21,18 +19,13 @@ const PAGES = [
     { id: "audio", subtitle: "Output, input and the volume of each app", title: "Audio", icon: "󰕾", keywords: "sound volume microphone ton lautstärke mikrofon applications apps channels details pipewire name anwendungen kanäle mute stummschalten" },
     { id: "input", subtitle: "Keyboard, touchpad and mouse", title: "Input", icon: "󰌌", keywords: "keyboard layout touchpad mouse pointer scrolling repeat rate eingabe tastatur maus zeiger scrollen wiederholrate speed sensitivity variant delay natural tap click disable typing geschwindigkeit empfindlichkeit variante verzögerung natürliches antippen klicken deaktivieren" },
     { id: "power", subtitle: "Battery and mains behavior, idle, sleep and the lid", title: "Power", icon: "\u{f240}", keywords: "bar notch number zahl symbol battery charger plugged in ac profile screen off lock sleep lid close stay awake caffeine hour unplugged turned health energie akku netzteil profil bildschirm aus sperren bereitschaft deckel zuklappen wach charging laden low warnings warn dim closes suspend idle hibernate performance balanced power saver schwach warnung abdunkeln ruhezustand leerlauf leistung locked gesperrt" }, // Icons.battery
-    // The default apps. Not "dock", "menu" or "pinned", and not "work":
-    // those words find exactly the pages that have them (SettingsNavTest).
+    // Not "dock", "menu", "pinned" or "work": those find exactly their own pages.
     { id: "installed", subtitle: "Which app opens links and files", title: "Apps", icon: "󰏗", keywords: "apps applications default applications browser email file manager terminal text editor images pdf video music archives open with mime standard anwendungen standardprogramme öffnen mit xdg" },
     { id: "updates", subtitle: "System packages and Flatpaks that can be updated", title: "Updates", icon: "󰚰", keywords: "updates upgrade update software packages dnf pacman aur paru flatpak terminal check now notify about new updates the shell aktualisierungen pakete aktualisieren benachrichtigen" },
     { id: "about", subtitle: "This session, the system and the versions it runs on", title: "About", icon: "󰋼", keywords: "system fedora arch version info buchhwin-shell hyprland quickshell kernel health doctor session-check check fix problems warnings sudo command gesundheit prüfung probleme befehl" } // Icons.info
 ]
 
-// The sidebar's categories in display order. A category shows its pages
-// stacked on the right; every page id belongs to exactly one category. Page
-// ids stay what IPC `settings open PAGE`, the deep links and the launcher
-// name; a category's own id opens it as well (`resolve`). The glyphs are
-// written out, since a library cannot import the theme.
+// Every page id is in exactly one category; the glyphs are written out because a library cannot import the theme.
 const CATEGORIES = [
     { id: "appearance", title: "Appearance", icon: "\u{f027c}", pages: ["theme", "wallpaper"] },
     { id: "desktop", title: "Desktop", icon: "\u{f10b5}", pages: ["desktop", "dock", "launcher"] },
@@ -50,11 +43,7 @@ function pageById(id, pages) {
     return (pages || PAGES).find(page => page.id === id) || null
 }
 
-// A page matches when every word of the query appears in its title,
-// subtitle, keywords or its category's title (case-insensitive). An empty
-// query matches everything. The search never sees a page itself, so the
-// keywords carry the words of its sections and rows
-// (tests/python/settings_nav_test.py fails on one they miss).
+// Every query word in the page's title, subtitle, keywords or category title; the keywords carry its rows' words (settings_nav_test.py).
 function matches(page, categoryTitle, query) {
     const words = String(query || "").toLowerCase().split(/\s+/).filter(word => word.length > 0)
     if (!words.length) return true
@@ -62,23 +51,17 @@ function matches(page, categoryTitle, query) {
     return words.every(word => haystack.includes(word))
 }
 
-// The category with this id, or null.
 function categoryById(id, categories) {
     return (categories || CATEGORIES).find(category => category.id === id) || null
 }
 
-// The category that holds the page `id`, or null.
 function categoryOf(id, categories, pages) {
     const page = pageById(id, pages)
     if (!page) return null
     return (categories || CATEGORIES).find(category => category.pages.indexOf(page.id) >= 0) || null
 }
 
-// What a name asked for opens (`settings open NAME`, a deep link): a page
-// id first - its category, scrolled to the page - and else a category's own
-// id, at its top. Where the two share a name the page is in the category of
-// that name, so either reading opens the same category. Null for a name
-// Settings does not have.
+// A page id first (its category, at the page), else a category id (at its top); null for an unknown name.
 function resolve(asked, categories, pages) {
     if (typeof asked !== "string" || !asked.length) return null
     const page = pageById(asked, pages)
@@ -88,8 +71,7 @@ function resolve(asked, categories, pages) {
     return category ? { category: category.id, page: "" } : null
 }
 
-// The ids of a category's pages the query finds, in the category's order
-// (all of them for an empty query); unknown page ids are skipped.
+// Unknown page ids are skipped.
 function matchingPages(category, query, pages) {
     if (!category) return []
     return category.pages
@@ -98,25 +80,21 @@ function matchingPages(category, query, pages) {
         .map(page => page.id)
 }
 
-// The sidebar's rows: the categories the search leaves, { id, title, icon }
-// each in display order. A category matches when any of its pages does.
+// A category matches when any of its pages does.
 function rows(query, categories, pages) {
     return (categories || CATEGORIES)
         .filter(category => matchingPages(category, query, pages).length > 0)
         .map(category => ({ id: category.id, title: category.title, icon: category.icon }))
 }
 
-// The rows by their ids, for a sidebar delegate that has only its id: the
-// sidebar's Repeater runs over the id strings, which compare by value, so a
-// keystroke only takes rows away instead of building them all again.
+// Keyed by id strings, so a keystroke only takes rows away instead of rebuilding them.
 function rowsById(rowList) {
     const byId = {}
     for (const row of rowList || []) byId[row.id] = row
     return byId
 }
 
-// The id `delta` steps from `current` among the listed rows, clamped to the
-// ends. An unknown current one starts at the first (down) or last (up) row.
+// Clamped to the ends; an unknown current starts at the first (down) or last (up) row.
 function step(rowList, current, delta) {
     const ids = (rowList || []).map(row => row.id)
     if (!ids.length) return ""
@@ -125,7 +103,7 @@ function step(rowList, current, delta) {
     return ids[Math.max(0, Math.min(ids.length - 1, index + delta))]
 }
 
-// Page ids that are in no category or in more than one (for the unit test).
+// For the unit test.
 function uncategorizedPages(categories, pages) {
     const counts = {}
     for (const category of categories || CATEGORIES)

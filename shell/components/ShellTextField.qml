@@ -7,15 +7,10 @@ import qs.theme
 Rectangle {
     id: root
     property alias text: input.text
-    // Typed into since the last Return: a value the field has not handed on
-    // yet. Settings keeps a page loaded while one of its fields says so.
+    // Typed into since the last Return; Settings keeps a page loaded while set.
     property bool edited: false
-    // What Escape goes back to while the field has the focus: the text it
-    // had when it got it, or when Return last handed it on. A search field
-    // gets the focus empty, so Escape still clears it; a settings field gets
-    // its stored value back. Escape used to clear every field, and a field
-    // that writes as it changes (the custom search address) or as it loses
-    // the focus (the recordings folder) stored the empty text.
+    // What Escape goes back to: the text on focus or at the last Return, so a
+    // field that writes as it changes is not stored empty.
     property string savedText: ""
     objectName: "shellTextField"
     property alias echoMode: input.echoMode
@@ -26,35 +21,24 @@ Rectangle {
     // Tab / Shift+Tab move between fields that opt in (forms).
     property bool focusOnTab: true
     property bool selectAllOnFocus: false
-    // The hero field of a panel (the emoji picker's search; the launcher's
-    // is the plain field): taller, card-shaped and set in the title size,
-    // but the same material as every other field.
+    // The hero field of a panel: taller, card-shaped, in the title size.
     property bool large: false
-    // Whether keyboard focus draws the accent outline. Off for a field that
-    // is the only input on its surface and holds the focus for as long as the
-    // surface is open (the launcher): an outline that never goes away marks
-    // nothing and reads as a stuck border. The fill still lightens on focus.
+    // Off for a surface's only field that holds the focus while it is open:
+    // an outline that never goes away reads as a stuck border.
     property bool focusOutline: true
-    // What is typed is not a value the field can take (a date that is not
-    // one): a danger outline, and focus still draws the ring every field
-    // draws. The forms used to set the border by hand, each with its own
-    // copy of the focus colours and a grey outline no other field has.
+    // An invalid value: a danger outline, the focus ring still drawn on focus.
     property bool error: false
-    // Dimmed, and then it takes neither the focus nor a key nor a click, like
-    // ShellButton's and ShellToggle's `enabledState`.
+    // Disabled, it takes neither the focus nor a key nor a click.
     property bool enabledState: true
     property string accessibleName: ""
     signal accepted()
     signal escapePressed()
     // Delete with an empty field (TextInput would swallow the key otherwise).
     signal deleteOnEmpty()
-    // First refusal on every key, before the field itself handles it. A panel
-    // that drives a list from its search field (the launcher) needs Return and
-    // the arrows before TextInput takes them.
+    // First refusal on every key, so a panel can drive a list from its search field.
     signal keyPressed(var event)
 
-    // Back to `savedText`; false when the text is there already, and the
-    // Escape is then the owner's.
+    // Returns false when the text is already saved, leaving Escape to the owner.
     function revert() {
         if (input.text === root.savedText) return false
         input.text = root.savedText
@@ -62,11 +46,10 @@ Rectangle {
         return true
     }
 
-    // Focus a panel hands the field as it opens is quiet: no ring (below).
+    // Focus a panel hands the field as it opens is quiet: no ring.
     property bool quietFocus: false
     function focusInput(reason) {
-        // Or the quiet flag outlived a focus that never came, and the next
-        // Tab into the field drew no ring.
+        // Or the quiet flag outlives a focus that never comes.
         if (!root.enabledState) return
         quietFocus = reason === undefined
         input.forceActiveFocus(reason === undefined ? Qt.OtherFocusReason : reason)
@@ -80,9 +63,8 @@ Rectangle {
     border.color: error ? Colors.danger : large ? Colors.border : "transparent"
     Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
 
-    // Not for the focus a panel hands its search field as it opens: the field
-    // holds it all along, and a ring there marks nothing (it was reported as
-    // a stuck border on the launcher). Tabbed or clicked into, it shows.
+    // Not for the focus a panel hands its field on open: the field holds it
+    // all along, so the ring would mark nothing.
     FocusRing { active: input.activeFocus && root.focusOutline && !root.quietFocus; controlRadius: root.radius }
 
     RowLayout {
@@ -106,21 +88,14 @@ Rectangle {
             font.pixelSize: root.large ? Typography.titleSize : Typography.bodySize
             selectedTextColor: Colors.text
             clip: true
-            // A disabled item gives up the focus and is given none: no key,
-            // no click, no caret.
             enabled: root.enabledState
             activeFocusOnTab: root.focusOnTab
-            // The field is named by its row (SettingRow), by the caller, or
-            // by what its placeholder asks for.
             Accessible.role: Accessible.EditableText
             Accessible.name: root.accessibleName || root.placeholder
             onActiveFocusChanged: {
                 if (!activeFocus) {
                     root.quietFocus = false
-                    // Escape only comes with the focus, so the copy goes with
-                    // it: the field may hold a passphrase, and the dialogs that
-                    // empty theirs as they close (drive unlock, Wi-Fi) would
-                    // otherwise leave it here.
+                    // The copy goes with the focus: the field may hold a passphrase.
                     root.savedText = ""
                     return
                 }
@@ -128,24 +103,17 @@ Rectangle {
                 if (root.selectAllOnFocus) selectAll()
             }
             onAccepted: {
-                // Taken first: the owner's handler can close the panel and
-                // the field with it (pitfall 20).
+                // Taken first: the owner's handler can close the panel and the field with it.
                 const field = root
                 field.edited = false
                 field.accepted()
                 // After the handler, which may have emptied the field for the
-                // next entry (Add shortcut): Escape keeps what is there now.
-                // Not when the handler took the focus away (above).
+                // next entry, and only if it kept the focus.
                 if (field && field.inputActiveFocus) field.savedText = field.text
             }
             onTextEdited: root.edited = true
-            // A caret that stands still (round 21). Qt's blinks twice a
-            // second, and every blink redrew the whole window - Settings is a
-            // window the size of half a 4K screen, and Hyprland blurred behind
-            // it again each time: 44 wakeups a second with the pointer still,
-            // which the user felt as everything lagging while Settings was
-            // open, typing or not. Its own caret is cut at once (TextInput
-            // turns it on with every focus), and this one is drawn instead.
+            // A caret that stands still: each blink of Qt's redraws the whole
+            // window and its blur, so this one is drawn instead.
             onCursorVisibleChanged: if (cursorVisible) cursorVisible = false
             Rectangle {
                 visible: input.activeFocus && !input.readOnly
@@ -160,10 +128,8 @@ Rectangle {
                 if (text.length) { event.accepted = false; return }
                 root.deleteOnEmpty()
             }
-            // Escape puts back what was there (savedText); only an Escape
-            // with nothing to put back is the field's owner's, and goes on.
-            // Both used to happen in one press, so a dialog that closes "when
-            // the field is empty" closed on the draft it had just cleared.
+            // Escape restores savedText; only an Escape with nothing to restore
+            // goes on to the owner, so one press never does both.
             Keys.onEscapePressed: event => {
                 if (root.revert()) return
                 event.accepted = false
@@ -173,8 +139,7 @@ Rectangle {
                 visible: parent.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.placeholder
-                // The size of what is typed in its place, or the text grew
-                // on the first keystroke (the emoji field: 15 px, then 17).
+                // The size of what is typed in its place, or the text jumps on the first key.
                 font.pixelSize: input.font.pixelSize
                 // Read like text (4.5:1); subtleText is for marks, not words.
                 color: Colors.mutedText

@@ -7,15 +7,11 @@ import qs.shell.components
 import "../../../services/appearance/AnimationLogic.js" as AnimationLogic
 import "../../../services/settings/SwatchLogic.js" as Swatch
 
-// Settings > Theme: dark or light, the accent, the fonts and the motion;
-// then the panels, the window effects and the cursor (AppearancePage).
 ColumnLayout {
     id: root
     spacing: Metrics.settingsGroupGap
 
-    // The choices, and the accent in use after them when it is none of them
-    // (Colors.accentSwatches), so there is always a chosen swatch. The ink
-    // as the accent has its own swatch, never one of these.
+    // The accent in use is added when it is none of these, so a swatch is always chosen.
     readonly property var accents: Colors.accentSwatches
     readonly property var fontFamilies: {
         const seen = {}
@@ -39,7 +35,6 @@ ColumnLayout {
             }
         }
 
-        // The accent's row and its swatches are one row of the card.
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
@@ -58,8 +53,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.bottomMargin: Metrics.spaceXs
                 spacing: Metrics.spaceSm
-                // The ink itself as the accent: white on dark panels, black on
-                // light ones.
+                // White on dark panels, black on light ones.
                 ColorSwatch {
                     fill: Colors.text
                     label: "Ink"
@@ -147,9 +141,7 @@ ColumnLayout {
                     onSelected: value => SettingsService.set("appearance.animationPreset", value)
                 }
             }
-            // The style, seen: a knob that runs from one end of its track to the
-            // other on the shell's own spring whenever the style changes, and
-            // again on a click.
+            // The knob runs its track on the shell's spring when the style changes, and on a click.
             SettingRow {
                 label: "Preview"
                 wide: true

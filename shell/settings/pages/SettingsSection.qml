@@ -3,10 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.shell.components
 
-// A group on a settings page: its title small and muted above a flat card,
-// the group's actions (Add, Pair, ...) at the title's right end, the card's
-// rows one under the other with a hairline between them, and an optional
-// short note under the card. Everything is shown; nothing folds.
+// A settings group: a small muted title with its actions at the right, a flat card of rows with hairlines between them, an optional note under it. Nothing folds.
 ColumnLayout {
     id: section
     property string title: ""
@@ -14,22 +11,17 @@ ColumnLayout {
     property string description: ""
     // One short note under the card.
     property string hint: ""
-    // The words of a lazy body's rows, which a search finds before the rows
-    // are built (SettingsPanel.sectionNames; settings_keywords_test.py).
+    // The lazy rows' words, found by a search before they are built (settings_keywords_test.py).
     property string keywords: ""
-    // Rows built only once the section comes within a view's height of
-    // Settings' view (SettingsPanel.buildNear) and kept from then on: one
-    // item (`lazyBody: ColumnLayout { ... }`). Outside Settings at once.
+    // Built once near Settings' view (SettingsPanel.buildNear) and kept; outside Settings at once.
     property Component lazyBody: null
-    // The page block of Settings this section stands in, if any.
     readonly property Item block: {
         for (let item = parent; item; item = item.parent)
             if (item.settingsPageBlock === true) return item
         return null
     }
     property bool built: lazyBody === null || block === null
-    // How tall an unbuilt body stands meanwhile, so the page below it does
-    // not jump much when it is built.
+    // So the page below does not jump much when the body is built.
     property int estimatedRows: 3
     default property alias content: body.data
     property alias actions: actionRow.data
@@ -105,8 +97,7 @@ ColumnLayout {
             }
         }
 
-        // The hairlines between the rows: one above every shown row but the
-        // first, in the middle of the gap.
+        // One hairline above every shown row but the first, in the middle of the gap.
         readonly property var dividers: {
             const rows = lazyLoader.item && section.built ? lazyLoader.item : body
             const top = column.y + (rows === body ? body.y : lazyLoader.y + rows.y)

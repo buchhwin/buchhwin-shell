@@ -10,9 +10,7 @@ ColumnLayout {
     id: page
     spacing: Metrics.settingsGroupGap
 
-    // Idle, lid and automatic profile settings exist once for battery and
-    // once for the charger; the switch below picks the set these rows edit.
-    // Machines without a battery only have the "ac" set.
+    // Battery and charger each have their own idle, lid and profile set; the switch picks the one these rows edit. Without a battery only "ac".
     readonly property string source: !PowerService.hasBattery ? "ac"
         : PowerService.pageSource.length ? PowerService.pageSource : PowerService.source
     readonly property string sourceLabel: source === "battery" ? "On battery" : "Plugged in"
@@ -28,8 +26,7 @@ ColumnLayout {
         title: "Battery"
         description: PowerService.remainingLabel
 
-        // Charging, low or the page's ink, as in the control center's Power
-        // page: a state colour only when there is a state to show.
+        // A state colour only when there is a state.
         RowLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceMd
@@ -96,9 +93,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Sleep"
 
-        // How long, as on the control center's Power page; the battery
-        // popup's switch and the control center's tile start the last choice
-        // made here or there again.
+        // The popup's switch and the control center's tile start the last choice again.
         SettingRow {
             label: "Stay awake"
             description: IdleService.stayAwakeMode === "1h" ? IdleService.stayAwakeSubtitle : "Pauses screen off, lock and sleep"
@@ -121,9 +116,6 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Idle and lid"
         hint: "Apps playing video keep the screen on."
-        // The rows below are kept for the battery and the charger each, and
-        // plugging in or unplugging switches between them: the switch says
-        // which set they edit.
         actions: SegmentedControl {
             visible: PowerService.hasBattery
             accessibleName: "Settings for"

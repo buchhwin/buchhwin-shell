@@ -1,17 +1,14 @@
 import QtQuick
 import qs.theme
 
-// A card on a panel. `level` picks its step on the depth ladder: 1 sits on a
-// panel, 2 sits inside another card. Interactive cards (tiles, chips) take the
-// One UI press feedback: a step darker and a small dip.
+// A card on a panel. Interactive cards (tiles, chips) take the One UI press feedback.
 Rectangle {
     id: root
     property bool interactive: false
     property bool hovered: false
     property bool pressed: false
     property bool highlighted: false
-    // Highlighted as a solid accent fill rather than a tint - a tile that is
-    // on, where the look asks for it (Colors.solidOn); what sits on it then
+    // A solid accent fill rather than a tint, where the look asks for it (Colors.solidOn); content then
     // takes Colors.accentFillText.
     property bool solid: false
     // 1 = on a panel, 2 = inside a card.

@@ -1,14 +1,8 @@
 import QtQuick
 import qs.theme
 
-// A number on screen - a time, a level, a temperature - in the interface
-// font with tabular figures, so a clock does not jitter as it ticks. Takes
-// what a Text takes.
-//
-// Which numbers are one: a number that is the reading of its place - a
-// clock, a level, a temperature, a count on a badge, the figure heading a
-// popup or a page, the notch's, the lock's, an OSD's - is a DigitText. A
-// number inside words or in a row of a list stays a plain text.
+// A reading (a time, a level, a temperature) in tabular figures, so a clock does not jitter as it
+// ticks. A number inside words or in a list row stays plain text.
 Item {
     id: root
     property string text: ""
@@ -20,8 +14,7 @@ Item {
     property int horizontalAlignment: Text.AlignLeft
     property real lineHeight: 1
     property int elide: Text.ElideNone
-    // Always plain, as its Text is: markup in a string is never rendered
-    // (and a check that holds every text of a widget to it can ask).
+    // Always plain: markup is never rendered, and the text checks can ask.
     readonly property int textFormat: Text.PlainText
 
     // What a Text calls contentWidth: the drawn width, whatever `width` is.

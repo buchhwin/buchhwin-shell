@@ -2,16 +2,11 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// Selectable list row with icon, title, subtitle and a trailing item.
-// One UI: strongly rounded, a calm fill on hover and a short press dip.
 Rectangle {
     id: root
-    // The surface the row sits on, so hover and press stay visible on it:
-    // 0 = straight on a panel, 1 = on a card, 2 = in a card inside a card.
-    // Colors.hover is 0.06 and Colors.surface1 is 0.07, so a level-0 hover on
-    // a card would be all but invisible.
+    // The surface the row sits on (0 panel, 1 card, 2 card in a card): a level-0 hover (0.06) on a
+    // card (0.07) would be all but invisible.
     property int level: 0
-    // A row in a dense list (menus, the launcher, the editor's pickers).
     property bool compact: false
     property string icon: ""
     property string iconSource: ""
@@ -19,33 +14,22 @@ Rectangle {
     property string subtitle: ""
     property string trailingText: ""
     property bool selected: false
-    // The row the keyboard is standing on, which is not the same thing as the
-    // one that is chosen: an open list has both at once.
+    // The keyboard's row, not the chosen one: an open list has both at once.
     property bool highlighted: false
-    // A row of a list whose selection is a gliding card (GlideHighlight):
-    // no fill of its own, not even under the pointer, only the press dip, so
-    // there is one card, not two - a hovered row beside the glide was the
-    // brighter of the two and read as the selected one. The pointer moves
-    // the glide instead (`pointed`). The plain inks stay - the glide is a
-    // neutral fill.
+    // Under a gliding selection (GlideHighlight) the row draws no fill of its own, or a hovered row
+    // would read as a second, brighter selection; the pointer moves the glide instead (`pointed`).
     property bool glided: false
-    // With one, the row says `pointed()` when the pointer really moved over
-    // it - not when the row moved under a resting pointer (PointerMotion,
-    // pitfall 97) - and the list moves its selection there.
+    // Says `pointed()` only when the pointer really moved over the row, not when the row moved under
+    // a resting pointer.
     property PointerMotion pointerMotion: null
     property bool active: false
     property bool chevron: false
-    // Opt-in keyboard focus. Most lists in the shell are driven by the arrow
-    // keys of the field above them, and those must not gain a tab stop per row.
+    // Lists driven by a field's arrow keys turn this off so they do not gain a tab stop per row.
     property bool focusOnTab: true
-    // A row that says something rather than does something (a status, a
-    // device, an enrolled finger) sets this to false: no pointer hand, no
-    // hover fill, no press dip, no key and no button role. Every row drew
-    // all four and twenty-odd of them did nothing when clicked. Its trailing
-    // controls stay controls.
+    // False for a row that only informs (a status, a device): no hand, hover, press, key or button
+    // role. Its trailing controls stay controls.
     property bool interactive: true
-    // NavLogic asks `available` before it stops on a control; a row that is
-    // not one is walked through to the controls inside it.
+    // A non-interactive row is walked through to the controls inside it.
     readonly property bool available: interactive
     default property alias trailing: trailingSlot.data
     signal clicked()
@@ -53,9 +37,7 @@ Rectangle {
     signal pointed()
 
     function activate() { if (root.interactive) root.clicked() }
-    // The row's title names a trailing switch or slider that has no name of
-    // its own, as SettingRow's label does: "Microphone" for the microphone's
-    // switch rather than an unnamed check box.
+    // Names a trailing switch or slider that has no name of its own, as SettingRow's label does.
     property string namedAs: ""
     function nameTrailing() {
         const kids = trailingSlot.children
@@ -80,7 +62,6 @@ Rectangle {
     FocusRing { active: root.activeFocus; controlRadius: root.radius }
 
     readonly property bool down: interactive && rowMouse.pressed && rowMouse.containsMouse
-    // The pointer is on it (a menu whose glide follows the pointer).
     readonly property bool pointerOver: interactive && rowMouse.containsMouse
     readonly property color hoverColor: level >= 2 ? Colors.surface2Hover
         : level === 1 ? Colors.surface1Hover : Colors.hover
@@ -113,9 +94,7 @@ Rectangle {
         anchors.rightMargin: root.compact ? Metrics.spaceMd : Metrics.spaceLg
         spacing: Metrics.spaceMd
 
-        // A selected row sits on the accent tint, which takes contrast from
-        // the accent and the muted inks made for cards: the ones made for
-        // the tint instead (Colors.accentOnSoft, mutedOnSoft).
+        // The accent tint takes the inks made for it (Colors.accentOnSoft, mutedOnSoft).
         TileContent {
             Layout.fillWidth: true
             icon: root.icon

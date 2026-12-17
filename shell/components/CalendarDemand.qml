@@ -1,12 +1,8 @@
 import QtQuick
 import qs.services
 
-// Says that something on screen needs the calendar while `active`: the
-// backend (Akonadi) starts on the first such need and stops a while after
-// the last one (CalendarService.trackers). The clock widget's event hint asks
-// with `hint` (round 23): it needs only the next start and a meeting, which
-// the service reads now and then and keeps, without holding the backend
-// (CalendarService.hintTrackers). Set `hint` before the demand is made.
+// Keeps the calendar backend (Akonadi) running while `active`. With `hint` it asks only for the next
+// start and meeting, which the service caches without holding the backend; set it before `active`.
 QtObject {
     id: demand
     property bool active: true

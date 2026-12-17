@@ -1,22 +1,16 @@
 .pragma library
 
-// Settings > Dock (shell/settings/pages/DockPage.qml): the dock's pins as
-// the rows of its list.
+// Settings > Dock: the dock's pins as the rows of its list.
 
-// The defaults a pin can stand for (Settings > Default apps), and what a row
-// says about one.
+// The defaults a pin can stand for (Settings > Default apps), and what a row says about one.
 var DEFAULTS = {
     "@files": { name: "Files", role: "Default file manager" },
     "@terminal": { name: "Terminal", role: "Default terminal" },
     "@browser": { name: "Browser", role: "Default browser" }
 }
 
-// One row of the pin list. `entry` is the desktop entry the pin resolves to
-// now ({ name, icon }, null when there is none: an app uninstalled, a
-// default not set). Such a pin still holds one of the dock's places and
-// draws nothing on the dock, so the row says so, and the row is where it can
-// be taken off. `defaultsKnown`: Settings > Default apps' list has been read
-// (until then a default is not missing, only not looked up yet).
+// `entry` is null for an uninstalled app or an unset default: such a pin still holds a dock place
+// but draws nothing, so the row says so. Until `defaultsKnown` a default is only not looked up yet.
 function pinRow(pin, entry, defaultsKnown) {
     const id = String(pin || "")
     if (id === "@settings")
@@ -32,8 +26,7 @@ function pinRow(pin, entry, defaultsKnown) {
     return { pin: id, name: entry.name || id, subtitle: "", icon: entry.icon || "", settings: false, missing: false }
 }
 
-// Where the pin at `index` goes one step earlier (-1) or later (+1); -1
-// when it is at that end already.
+// -1 when the pin is at that end already.
 function stepTarget(index, delta, count) {
     const next = index + (delta < 0 ? -1 : 1)
     return index < 0 || index >= count || next < 0 || next >= count ? -1 : next

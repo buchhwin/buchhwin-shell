@@ -2,23 +2,15 @@ import QtQuick
 import qs.theme
 import qs.shell.components
 
-// One round colour swatch on a settings page: the accent, the panel colour and
-// the terminal's prompt and error colours. Those were a Rectangle with a
-// MouseArea in four places, which Tab walked past and a screen reader found no
-// name for. This one is a stop for Tab like every other control on the page,
-// Return or Space chooses it as a click does, and it says what it is - in a
-// tooltip and to a screen reader - which the circle alone never did.
+// A round colour swatch: a Tab stop that Return or Space chooses, named in a tooltip and to a screen reader.
 Rectangle {
     id: root
     property color fill: "transparent"
     property string label: ""
     property bool selected: false
-    // A mark while not selected (the shell's accent, the theme's colours);
-    // the selected one shows the check.
     property string mark: ""
     property color markColor: Colors.textOn(root.fill)
-    // Always a hairline, and the accent line when selected: for the panel
-    // colours, some of which are the panel's own colour and vanish without.
+    // A hairline always: some panel colours vanish on the panel without one.
     property bool outlined: false
     property bool focusOnTab: true
     // Off: seen but not chosen (the accent while a look fixes its own).

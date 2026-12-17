@@ -1,18 +1,9 @@
 import QtQuick
 import qs.theme
 
-// One UI focus ring: an accent outline just outside the control with a soft
-// halo around it, so keyboard focus stays visible on dark and light surfaces
-// and on top of a translucent panel. `controlRadius` is the radius of the
-// control it surrounds.
-//
-// Drawn only while the control has the keyboard focus, and built only then:
-// every button, row, toggle, field and slider carries one, nearly all of
-// them in panels that are built at start and in controls that never see a
-// key, and the rings were a tenth of the shell's objects at start (a measurement
-// counted 268 of them, 804 objects) for an outline that is almost never on
-// screen. The Loader is synchronous, so the ring is there in the frame the
-// focus arrives in.
+// One UI focus ring, visible on dark, light and translucent surfaces. Built only while the control
+// has focus: rings were a tenth of the shell's objects at start. The Loader is synchronous, so the
+// ring is there in the frame focus arrives.
 Item {
     id: root
     property bool active: false

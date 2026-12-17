@@ -4,23 +4,17 @@ import QtQuick
 import qs.services
 import "../../services/dashboard/NotesLogic.js" as Logic
 
-// The notes file behind a text field (round 26: the dashboard's notes card
-// and the open notch's Notes page show the same note): one plain text file
-// in the state directory (notes.txt, the user's alone), saved a moment after
-// the typing stops and at once on `save()` - a card's dashboard closing, a
-// page turned away. `load()` reads it, the first time by switching
-// `preload` on (a FileView that never read does nothing on reload(),
-// pitfall 34) and later again unless the field still holds typing of its
-// own, which is newer - so a note changed elsewhere meanwhile is the one
-// shown. NotesLogic has the rules.
+// One plain notes file shared by the dashboard card and the notch's Notes page, saved shortly after
+// typing stops. The first `load()` switches `preload` on (a FileView that never read ignores reload());
+// later loads skip a field still holding newer typing. NotesLogic has the rules.
 Scope {
     id: root
-    // The field it fills and saves: a TextEdit or anything with `text`.
+    // A TextEdit or anything with `text`.
     required property Item editor
     // What the file held at the last read or write, newline and all.
     property string savedText: ""
     property bool read: false
-    // A file that is there and cannot be read is not written over.
+    // A file that is there but unreadable is not written over.
     property bool unreadable: false
 
     function save() {
@@ -55,8 +49,7 @@ Scope {
             }
             root.read = true
         }
-        // Not there yet is an empty note; anything else is a file that is
-        // there and is left alone (pitfall 132).
+        // Missing is an empty note; any other failure leaves the file alone.
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) root.read = true
             else root.unreadable = true

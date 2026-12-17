@@ -1,18 +1,9 @@
 .pragma library
 
-// What a panel and a notification popup keep clear of: the bar and, beyond
-// it, the dock. Panels and popups are Overlay surfaces that ignore every
-// reserved zone, so the dock's own zone does nothing for them. Pure numbers, so ShellPanel and the popup stack cannot
-// disagree, and "a bottom bar with the dock beyond it" is a test rather than
-// a screenshot.
-//
-// `dock` is { position, shown, reach, from, to } for the screen in question,
-// or null while the dock is off: the callers never ask DockService then
-// (pitfall 101). `from`/`to` are where its body runs along its edge, in the
-// screen's own coordinates (`dockSpan`); without them it is the whole edge.
+// What panels and notification popups keep clear of: they are Overlay surfaces that ignore every
+// reserved zone. `dock` is { position, shown, reach, from, to }, or null while the dock is off.
 
-// Where a dock's body (DockService.bodies, in global coordinates) runs along
-// its edge on a screen at `screenX`, `screenY`: { from, to }, or null.
+// Where a dock's body (global coordinates) runs along its edge on this screen: { from, to } or null.
 function dockSpan(body, position, screenX, screenY) {
     if (!body || !isFinite(body.x) || !isFinite(body.y) || !(body.width > 0) || !(body.height > 0)) return null
     if (position === "left" || position === "right")
@@ -20,13 +11,8 @@ function dockSpan(body, position, screenX, screenY) {
     return { from: body.x - (Number(screenX) || 0), to: body.x - (Number(screenX) || 0) + body.width }
 }
 
-// How far a shown dock on `edge` reaches into its screen, else 0. Its reach
-// is measured from its own surface's edge, which stands beyond a bar on the
-// same edge (Dock.qml), so a bar's inset comes on top of it. `low`/`high`,
-// when given, are where the thing that keeps clear of it runs along that
-// edge: a dock that does not come up beside it (a floating dock in the
-// middle, a panel in the corner) takes nothing - the panels would get
-// shorter for a dock they never meet.
+// Reach is measured from the dock surface's edge, beyond any bar, so a bar's inset adds to it.
+// A dock that does not run beside [low, high] takes nothing, or panels would shrink for it.
 function dockReach(dock, edge, low, high) {
     if (!dock || dock.position !== edge || dock.shown !== true) return 0
     if (isFinite(low) && isFinite(high) && isFinite(dock.from) && isFinite(dock.to)
@@ -34,10 +20,7 @@ function dockReach(dock, edge, low, high) {
     return Math.max(0, Number(dock.reach) || 0)
 }
 
-// What a panel stays clear of along one edge: the bar on that edge, the dock
-// beyond it and `gap`; with neither, the screen margin every panel keeps.
-// `barInset` below zero is no bar on that edge. A bar alone gives what it
-// always gave (its inset and the gap), so nothing moves without a dock.
+// `barInset` below zero is no bar on that edge; with neither bar nor dock only `margin` applies.
 function edgeClear(barInset, dockDepth, gap, margin) {
     const bar = Number(barInset)
     const dock = Math.max(0, Number(dockDepth) || 0)
@@ -48,12 +31,8 @@ function edgeClear(barInset, dockDepth, gap, margin) {
     return edge
 }
 
-// A popup's place `{ x, y }` (its size `width` x `height`) kept off a dock:
-// on the dock's edge it stays `gap` beyond the dock and a bar on that edge.
-// Only the dock's edge is touched - the bar and the notch already decided
-// the rest - and a place that is clear already stays as it is. A bottom dock
-// only moves a stack that grows up from a bottom bar: a stack hanging from
-// the top would be pushed into the bar or the notch instead.
+// Only the dock's edge moves the popup. A bottom dock only moves a stack growing up from a bottom
+// bar: a stack hanging from the top would be pushed into the bar or the notch.
 function clearOfDock(place, width, height, screenWidth, screenHeight, dock, barEdge, barInset, gap) {
     if (!place || !dock) return place
     const w = Math.max(0, Number(width) || 0)
@@ -76,21 +55,13 @@ function clearOfDock(place, width, height, screenWidth, screenHeight, dock, barE
 }
 
 // ---- the surface -------------------------------------------------------------
-// What a panel's layer surface covers (ShellPanel's `compactSurface`): the
-// card and what it grows out of, not the screen. `full` is when it has to be
-// the whole screen after all - a panel without a card (the overview draws
-// the screen itself). (A card dragged by its title was another, until
-// Settings became a window, round 20/21, and a card resized by its grip,
-// until round 26.)
+// The layer surface covers the card and its origin, not the screen; only a cardless panel (the
+// overview) needs all of it.
 function fullSurface(compact) {
     return compact !== true
 }
 
-// The compact surface for a card at `card` ({ x, y, width, height }, where it
-// settles) that grows out of `origin` (the same, or null): both, with `pad`
-// around them for the shadow and the tooltips, inside the screen.
-// `fullHeight` keeps the screen's whole height (a card that changes height
-// while it is open). Whole pixels, never empty.
+// `pad` leaves room for the shadow and tooltips; `fullHeight` is for a card that changes height.
 function cardSurface(card, origin, pad, screenWidth, screenHeight, fullHeight) {
     let x0 = card.x, y0 = card.y
     let x1 = card.x + card.width, y1 = card.y + card.height
@@ -107,14 +78,8 @@ function cardSurface(card, origin, pad, screenWidth, screenHeight, fullHeight) {
 }
 
 // ---- out of a bar's pill ---------------------------------------------------------
-// How far in from one side edge a panel that comes out of something may
-// stand: `clear` (edgeClear's answer for that side), or less when it is only
-// the screen `margin` and what the panel comes out of stands further out -
-// the bar's last pill sits at the bar's own inset, a few pixels nearer the
-// edge than the screen margin, and the panel out of it ended that much short
-// of it, so no two edges lined up. A bar or a dock on that side is kept
-// clear of whatever opened the panel. `originNear` is how far the origin is
-// from that edge (negative: no origin).
+// The bar's last pill sits nearer the edge than the screen margin, so a panel out of it may stand
+// that far out to line up. `originNear` below zero is no origin.
 function outerClear(clear, margin, originNear) {
     const near = Number(originNear)
     if (!isFinite(near) || near < 0 || clear > margin) return clear

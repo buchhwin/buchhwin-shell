@@ -1,10 +1,7 @@
 .pragma library
 
-// A command as Settings shows it (About's health findings): a break allowed
-// after each "/" inside a path (a zero-width space), so an absolute path
-// wraps at a folder: without one in the ~85 characters, the monospace line
-// broke in the middle of a name. Shown only: what is copied is the command
-// itself.
+// A zero-width space after each "/" lets a long path wrap at a folder; only the display changes,
+// what is copied is the command itself.
 function shown(command) {
     return String(command === undefined || command === null ? "" : command).replace(/(\S)\/(?=[^\s\/])/g, "$1/\u200B")
 }

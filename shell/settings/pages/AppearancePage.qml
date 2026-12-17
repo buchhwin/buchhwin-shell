@@ -10,8 +10,7 @@ ColumnLayout {
     id: root
     spacing: Metrics.settingsGroupGap
 
-    // Background colour and transparency of every shell surface; the window
-    // groups come from PanelStyleService and sliders preview live.
+    // Every shell surface's colour and transparency; sliders preview live.
     SettingsSection {
         id: panelSection
         Layout.fillWidth: true
@@ -24,7 +23,6 @@ ColumnLayout {
             if (PanelStyleService.setColor(customColor.text, Colors.dark)) customColor.text = ""
             else customError = "Enter a hex color like #1e2433 or #234."
         }
-        // The colour's row, its swatches and its field are one row of the card.
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
@@ -90,9 +88,7 @@ ColumnLayout {
                 role: "small"; color: Colors.danger; wrapMode: Text.Wrap
             }
         }
-        // A panel colour against the theme: the panels stay readable
-        // (Colors.surfaceDark), and the button brings the desktop and the
-        // apps along.
+        // The panels stay readable against the theme; the button brings the desktop and apps along.
         RowLayout {
             Layout.fillWidth: true
             visible: PanelStyleService.customColor && !PanelStyleService.matchesTheme(Colors.dark)
@@ -110,13 +106,11 @@ ColumnLayout {
             }
         }
 
-        // One transparency for every panel (shown as transparency, stored
-        // as opacity); the dock may have its own on the Dock page.
+        // Shown as transparency, stored as opacity; the dock may have its own.
         SettingRow {
             label: "Transparency"
             wide: true
-            // A light panel has a floor (PanelStyleLogic.LIGHT_MIN_OPACITY),
-            // so a slider set further does less than it says.
+            // A light panel has a floor (PanelStyleLogic.LIGHT_MIN_OPACITY).
             description: Colors.surfaceDark ? ""
                 : "At most " + Math.round((1 - PanelStyleService.lightMinOpacity) * 100) + "% on a light panel"
             ShellSlider {
@@ -159,9 +153,7 @@ ColumnLayout {
                 }
                 ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
-            // The pixel sliders below take whole steps (IntegerSlider): the
-            // slider's own step is a twentieth of the range, and rounded it went
-            // nowhere on Border width and unevenly on the gaps.
+            // Whole steps (IntegerSlider): rounded, the slider's own step went nowhere on short ranges.
             SettingRow {
                 label: "Window corners"
                 wide: true
@@ -192,8 +184,7 @@ ColumnLayout {
                     onToggled: value => SettingsService.set("appearance.screenCorners", value)
                 }
             }
-            // One slider (round 21: a switch and a width beside it): 0 is no
-            // border, and the width a border had is kept while it is off.
+            // 0 is no border; the width is kept while it is off.
             SettingRow {
                 label: "Window borders"
                 wide: true
@@ -206,7 +197,6 @@ ColumnLayout {
                         : SettingsService.setAll({ "appearance.borderEnabled": true, "appearance.borderSize": value })
                 }
                 ShellText {
-                    // The figure follows the drag, whole numbers only.
                     text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"  // digits: font - beside its own level
                     role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
                 }

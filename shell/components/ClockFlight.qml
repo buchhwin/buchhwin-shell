@@ -2,23 +2,9 @@ import QtQuick
 import qs.theme
 import "../../services/appearance/FlightLogic.js" as Flight
 
-// The one clock between two places (round 24, the user: "damit sich alles
-// rund anfühlt"): the notch strip's time, the open notch's large one and a
-// panel's clock (the control center's header, the dashboard's) are the same
-// clock, so going from one to the next it travels - place, size, ink and
-// weight - instead of one fading out and the other in. Both real clocks are
-// hidden while it flies; this is drawn in their place, on the surface that
-// is on top for the move (the notch's own between its strip and its open
-// look, the panel's over the notch).
-//
-// Only while it flies: its owners make it in a Loader for the flight, and
-// no frame callback runs at rest. The owner says where the clock is
-// (`source`, `target`: functions that return { x, y, size, color, weight,
-// alpha } in this item's parent's coordinates, or null while a place is not
-// laid out yet) and how far the move is (`progress`, 0 at the source and 1
-// at the target, past 1 with a spring's overshoot); both places are asked
-// again on every frame, so a clock whose card or notch is still growing is
-// followed where it is.
+// One clock travelling between the notch strip, the open notch and a panel header while both real
+// clocks are hidden. Made in a Loader only for the flight; `source` and `target` are asked again
+// every frame so a still-growing card or notch is followed.
 Item {
     id: root
     property bool flying: true
@@ -31,11 +17,9 @@ Item {
     property var from: null
     property var to: null
     readonly property var at: Flight.between(from, to, progress)
-    // Drawn at the larger end's size and scaled down from it, so the digits
-    // are never blown up from a small rendering.
+    // Drawn at the larger end's size and scaled down, so digits are never blown up.
     readonly property real drawSize: Math.max(1, from ? from.size : 0, to ? to.size : 0)
-    // One weight, or two crossing over (the notch's bold time into the
-    // dashboard's light one).
+    // Two weights cross over (the notch's bold time into the dashboard's light one).
     readonly property bool twoWeights: !!at && at.fromWeight !== undefined && at.fromWeight !== at.toWeight
 
     visible: flying && at !== null
@@ -48,8 +32,7 @@ Item {
         if (s) from = s
         if (t) to = t
     }
-    // Where it stands now, for a flight that turns round half-way: the new
-    // one starts here, not at the place the old one left.
+    // A flight that turns round half-way starts from here, not from where the old one left.
     function place() {
         if (!at) return null
         return { x: at.x, y: at.y, size: at.size, color: at.color, alpha: at.alpha,
@@ -58,11 +41,8 @@ Item {
     onFlyingChanged: if (flying) sample()
     Component.onCompleted: sample()
 
-    // A frame is asked for on every refresh while it flies (the move is
-    // the shapes', not an animation of this item), and the places are read
-    // after the layouts have been polished for that frame: read before, a
-    // clock just loaded into a growing notch stood at its layout's corner
-    // for one frame.
+    // Places are read after the layouts are polished for the frame; read before, a freshly loaded
+    // clock stood at its layout's corner for one frame.
     signal stepped()
     FrameAnimation {
         running: root.flying

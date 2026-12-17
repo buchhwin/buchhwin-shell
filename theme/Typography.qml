@@ -5,31 +5,21 @@ import qs.services
 import "FontLogic.js" as FontLogic
 
 Singleton {
-    // A battery level beside the battery capsule - the bar's, the notch's,
-    // the lock's - and on its own, with its "%".
+    // A battery level beside the battery capsule or on its own.
     function besideCapsule(percent) {
         return Math.round(Number(percent) || 0) + "%"
     }
-    // Font families are user settings (Settings > Appearance). The interface
-    // family is resolved once against the system's families (FontLogic): a
-    // name with a weight in it ("Inter Medium") is its family at that base
-    // weight, so semibold and bold stay real faces; a missing one falls back
-    // to Inter, then Inter Variable, never to fontconfig's pick.
+    // Resolved against the installed families (FontLogic), so "Inter Medium" keeps real bold faces.
     readonly property var installedFamilies: FontLogic.familySet(Qt.fontFamilies())
     readonly property var interfaceFont: FontLogic.resolve(SettingsService.fontFamily, installedFamilies)
     readonly property string family: interfaceFont.family
     readonly property int baseWeight: interfaceFont.weight
     readonly property string monoFamily: SettingsService.monoFontFamily.length ? SettingsService.monoFontFamily : "JetBrains Mono"
     readonly property string iconFamily: "FiraCode Nerd Font Propo"
-    // Native glyph rendering snaps to whole pixels and looks uneven at
-    // fractional scales (1.25, 1.5) and during scale animations; Qt's own
-    // renderer stays evenly spaced.
+    // Native rendering snaps to whole pixels and looks uneven at fractional scales and in scale animations.
     readonly property int renderType: Text.QtRendering
 
-    // Interface text size (Settings > Appearance). Every size below is derived
-    // from it, and Metrics.settingsWidth and its sidebar follow, so a larger
-    // font widens the window instead of squeezing what is in it - that was the
-    // cause behind the overflow that used to be patched page by page.
+    // Interface text size; every size below derives from it, and Settings' window grows with it.
     readonly property real scale: Math.max(0.9, Math.min(1.25, SettingsService.value("appearance.fontScale")))
     function size(base) { return Math.round(base * scale) }
 
@@ -39,33 +29,29 @@ Singleton {
     readonly property int bodyLargeSize: size(15)
     readonly property int titleSize: size(17)
     readonly property int headlineSize: size(22)
-    // The title of a page inside a panel (Settings), one step above the panel
-    // titles themselves.
+    // The title of a page inside a panel (Settings), one step above panel titles.
     readonly property int pageTitleSize: size(26)
     readonly property int displaySize: size(56)
-    // The charge in the battery popup: bigger than a headline, smaller than
-    // the display size a clock takes.
+    // The charge in the battery popup: between a headline and a clock.
     readonly property int batteryPercentSize: size(33)
-    // The pairing code in the Bluetooth dialog, read across the room and
-    // compared digit by digit with the other device.
+    // The Bluetooth pairing code, compared digit by digit with the other device.
     readonly property int pairingCodeSize: size(39)
     // One emoji in the picker's grid.
     readonly property int emojiSize: size(28)
     // A group's emoji on the picker's tabs: an icon's size, not a label's.
     readonly property int emojiTabSize: size(20)
-    // Lock screen (macOS style: date above a very large, heavy clock).
+    // Lock screen: date above a very large clock.
     readonly property int lockDateSize: size(22)
     readonly property int lockClockSize: size(118)
 
-    // Clock sizes per widget size class; the clock is thin like the mockups.
+    // Clock sizes per widget size class.
     readonly property int clockSmall: size(54)
     readonly property int clockMedium: size(64)
     readonly property int clockLarge: size(88)
     // The dashboard's own clock, between the desktop widget's sizes.
     readonly property int dashboardClockSize: size(84)
 
-    // Never lighter than the interface font's base weight (above): under
-    // "Inter Medium" light and regular text is Medium, as that name drew it.
+    // Never lighter than the font's base weight: under "Inter Medium" regular text is Medium.
     readonly property int light: FontLogic.weight(Font.Light, baseWeight)
     readonly property int regular: FontLogic.weight(Font.Normal, baseWeight)
     readonly property int medium: FontLogic.weight(Font.Medium, baseWeight)

@@ -13,7 +13,7 @@ Item {
     implicitWidth: Metrics.popupMediaCover
     implicitHeight: Metrics.popupMediaCover
 
-    // Path of a disc with a centred hole (odd-even fill leaves the hole empty).
+    // Odd-even fill leaves the hole empty.
     function ring(ctx, centre, outer, inner) {
         ctx.fillRule = Qt.OddEvenFill
         ctx.beginPath()
@@ -29,7 +29,6 @@ Item {
         id: disc
         anchors.fill: parent
 
-        // Vinyl with grooves; the spindle hole stays transparent.
         Canvas {
             anchors.fill: parent
             onWidthChanged: requestPaint()
@@ -52,7 +51,6 @@ Item {
             }
         }
 
-        // The cover as the label, with the hole cut out.
         Item {
             id: label
             anchors.centerIn: parent
@@ -104,7 +102,7 @@ Item {
         }
     }
 
-    // Light reflection that does not turn with the record.
+    // A light reflection that does not turn with the record.
     Canvas {
         anchors.fill: parent
         onWidthChanged: requestPaint()

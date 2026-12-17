@@ -2,21 +2,14 @@ import QtQuick
 import qs.theme
 import qs.services
 
-// The battery as one drawing wherever it is shown (round 21, the user: "das
-// Akkusymbol überall einheitlich"): the bar's and the notch's capsule
-// (BatteryCapsule) also in the control center, the power pages, the lock
-// screen, the notch overview and the battery popup, which drew the font's
-// upright battery beside it. `size` is the glyph size it stands in for:
-// at Metrics.iconMd it is the bar's capsule. Without a battery the power
-// glyph stays, as in the bar.
+// The battery as one drawing everywhere (BatteryCapsule). `size` is the glyph size it stands in for;
+// without a battery the power glyph stays.
 Item {
     id: root
     property real size: Metrics.iconMd
-    // The ink with no state to show, and the case's.
     property color color: Colors.text
     property color outlineColor: Colors.mutedText
-    // Charging green and low red, as everywhere; off where
-    // the battery sits on a tile that already says its state.
+    // Off where the battery sits on a tile that already says its state.
     property bool stateColors: true
     property color chargingColor: Colors.success
     property color lowColor: Colors.danger

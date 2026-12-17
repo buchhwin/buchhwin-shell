@@ -2,12 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 
-// A battery drawn, not a font glyph, and the one battery of the whole shell
-// (BatteryIcon, BatteryWidget). Round 21, the user's choice: square like a
-// phone's - a case with small rounded corners in the muted ink, its contact
-// on the right, filled from the left to the level in the state's colour, and
-// a bolt in the middle while it charges (in the ink that reads on the fill).
-// Round 20's pill read as a switch. The fill keeps a sliver down to the lowest
+// The shell's one battery, drawn rather than a font glyph. The fill keeps a sliver at the lowest
 // level, so an almost empty battery is a small red bar, not nothing.
 Item {
     id: root
@@ -19,8 +14,7 @@ Item {
 
     readonly property real caseWidth: Metrics.batteryCapsuleWidth * scaleFactor
     readonly property real caseHeight: Metrics.batteryCapsuleHeight * scaleFactor
-    // The case's line grows with the battery: drawn large on the power pages
-    // a hairline round a slab read as a switch (round 21).
+    // The case's line grows with the battery: a hairline round a large slab read as a switch.
     readonly property real line: Math.max(Metrics.borderWidth, Metrics.borderWidth * scaleFactor)
     // Rounded, not round: about a quarter of its height.
     readonly property real caseRadius: Math.max(Metrics.borderWidth * 2, caseHeight * 0.28)
@@ -47,9 +41,7 @@ Item {
             radius: Math.max(0, root.caseRadius - inset)
             color: root.fillColor
         }
-        // The bolt, over the fill and the empty part alike: the ink that
-        // reads on the fill where the fill reaches the middle, the fill's own
-        // colour where it does not.
+        // The bolt takes the ink that reads on the fill where the fill reaches it, the fill's colour elsewhere.
         Shape {
             id: bolt
             visible: root.charging
@@ -72,7 +64,6 @@ Item {
             }
         }
     }
-    // The contact on the right: a short tab with rounded outer corners.
     Rectangle {
         anchors.left: batteryCase.right
         anchors.leftMargin: root.line

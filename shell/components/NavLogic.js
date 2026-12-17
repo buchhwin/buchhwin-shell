@@ -1,12 +1,7 @@
 .pragma library
 
-// Keyboard navigation inside a panel that has no form of its own (control
-// center, dashboard, notification center, popups). Tab walks the controls in
-// the order they are declared, the arrow keys move to the nearest control in
-// that direction. A control is anything of ours that offers `focusOnTab`
-// (ShellButton, ShellToggle, ListRow, QuickTile, ChipButton, the selects,
-// sliders and fields) and can be seen and used; it does not have to have
-// asked for Tab focus, because a panel that navigates wants all of them.
+// Keyboard navigation for panels without a form: Tab in declaration order, arrows to the nearest
+// control. Any usable item offering `focusOnTab` counts, whether or not it asked for Tab focus.
 
 function usable(item) {
     if (!item || !item.visible || item.width <= 0 || item.height <= 0) return false
@@ -14,18 +9,15 @@ function usable(item) {
     return item.activeFocusOnTab === true || item.focusOnTab !== undefined
 }
 
-// Every usable control under `root`, in declaration (tree) order. Hidden
-// branches are skipped whole: a page that is not shown is not in the walk.
+// Hidden branches are skipped whole.
 function focusables(root) {
     const found = []
     function walk(item) {
         if (!item || item.visible === false) return
         if (item !== root && usable(item)) {
             found.push(item)
-            // A row's own controls sit inside the row, which is a stop
-            // itself (ListRow's `trailing`: a Remove beside a device, a
-            // volume's Unmount and Lock): they are stops after it. Anything
-            // else a stop holds is part of it.
+            // A row's trailing controls (ListRow's `trailing`) are stops after the row; anything else inside
+            // a stop is part of it.
             const trailing = item.trailing
             if (trailing && trailing.length !== undefined)
                 for (let i = 0; i < trailing.length; ++i) walk(trailing[i])
@@ -38,8 +30,7 @@ function focusables(root) {
     return found
 }
 
-// The control `current` sits in, if any: focus can rest on a part of a
-// control (a field's text input) rather than on the control itself.
+// Focus can rest on a part of a control (a field's text input) rather than the control itself.
 function owner(list, current) {
     for (let item = current; item; item = item.parent)
         if (list.indexOf(item) >= 0) return item
@@ -59,9 +50,8 @@ function centre(root, item) {
     return { x: point.x, y: point.y }
 }
 
-// dx/dy: the direction (-1, 0 or 1 each). The nearest control whose centre
-// lies that way (inside a cone) wins, a sideways offset counting double, so
-// Down from a tile picks the one under it rather than one diagonally beside it.
+// The nearest control inside a cone that way wins; a sideways offset counts double, so Down picks
+// the tile below rather than one diagonally beside it.
 function arrowStep(root, current, dx, dy) {
     const list = focusables(root)
     if (!list.length) return null
@@ -75,8 +65,7 @@ function arrowStep(root, current, dx, dy) {
         const along = (c.x - origin.x) * dx + (c.y - origin.y) * dy
         if (along <= 1) continue
         const across = Math.abs((c.x - origin.x) * dy) + Math.abs((c.y - origin.y) * dx)
-        // Only what lies roughly that way: Right from the last tile of a row
-        // must not climb to a header button above and beside it.
+        // Right from a row's last tile must not climb to a header button above it.
         if (across > along * 1.5) continue
         const score = along + across * 2
         if (score < bestScore) { best = item; bestScore = score }
@@ -84,12 +73,8 @@ function arrowStep(root, current, dx, dy) {
     return best
 }
 
-// Brings `item` into view in the lists around it. The walk focuses controls
-// wherever they are, scrolled out of sight or not, and the ring of a card
-// below the fold of the notification center was drawn where nobody could
-// see it. Each Flickable it sits in, from the nearest out, is moved just
-// enough to show it with `air` around it (as far as the list goes); one the
-// item is already shown in stays where it is. Returns how many moved.
+// The walk can focus controls scrolled out of sight; each enclosing Flickable moves just enough to
+// show the item with `air` around it. Returns how many moved.
 function reveal(item, air) {
     const pad = Math.max(0, Number(air) || 0)
     let moved = 0
@@ -104,9 +89,7 @@ function reveal(item, air) {
     return moved
 }
 
-// One axis of `reveal`: the content position that shows [start, start +
-// size), inside the list's own bounds (its origin and margins, as a
-// ListView keeps them).
+// Clamped to the list's own bounds (origin and margins, as a ListView keeps them).
 function reveals(view, axis, start, size) {
     const vertical = axis === "y"
     const here = vertical ? view.contentY : view.contentX
