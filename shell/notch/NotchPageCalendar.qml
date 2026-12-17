@@ -4,15 +4,12 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The open notch's calendar page (round 26; its second look, 16.12. - the
-// user: large and visual). Today at the left as a leaf off a wall
-// calendar: the weekday, the day's number large in the accent, the month.
-// At the right today's events as cards - their calendar's colour, when,
-// what, Join for a meeting about to start; the ones over dimmed - or, on a
-// day without any, the month with the days that have events marked.
-// Nothing is edited here (the dashboard and the events popup do that).
-// The calendar is asked for while the page shows (CalendarDemand), as
-// every events view does.
+// The open notch's calendar page. Today at the left as a leaf off a wall calendar: the
+// weekday, the day's number large in the accent, the month. At the right today's events as
+// cards - their calendar's colour, when, what, Join for a meeting about to start; the ones
+// over dimmed - or, on a day without any, the month with the days that have events marked.
+// Nothing is edited here. The calendar is asked for while the page shows (CalendarDemand),
+// as every events view does.
 Item {
     id: root
     required property var notch

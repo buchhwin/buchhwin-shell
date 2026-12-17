@@ -10,16 +10,13 @@ import "../components/PanelPlaceLogic.js" as Place
 import "OsdLogic.js" as Logic
 import "../../services/audio/MicLogic.js" as MicLogic
 
-// On-screen display for volume, microphone mute and screen brightness, and
-// for a short message such as the new desktop mode. It
-// reacts to value changes from any source (hardware keys, other apps) and
-// stays hidden for a kind while a panel that shows the same control is open:
-// the volume popup, or the control center with that tile (OsdLogic.suppressed).
-//
-// It comes out of the notch when there is one, because that is what a notch is
-// for, and sits at the bottom of the screen when there is not. A notch hidden
-// behind a fullscreen window reports no rectangle, so an OSD raised over a
-// film still appears where it always did rather than over the film's top edge.
+// On-screen display for volume, microphone mute and screen brightness, and for a short
+// message. It reacts to value changes from any source (hardware keys, other apps) and stays
+// hidden for a kind while a panel that shows the same control is open: the volume popup, or
+// the control center with that tile (OsdLogic.suppressed).
+// It comes out of the notch when there is one and sits at the bottom of the screen when
+// there is not. A notch hidden behind a fullscreen window reports no rectangle, so an OSD
+// over a film appears at the bottom rather than over its top edge.
 PanelWindow {
     id: window
     property string kind: ""           // volume | mic | brightness | message
@@ -63,10 +60,9 @@ PanelWindow {
     readonly property string notchEdge: LayoutService.notchEdge(screenName)
     readonly property bool notchVertical: notchEdge === "left" || notchEdge === "right"
     readonly property var notch: LayoutService.notchRect(screenName)
-    // A message is as wide as its words, up to Metrics.osdMessageMaxWidth: at
-    // the levels' width the one that says what to do was cut off ("Leave
-    // full screen in the Citrix toolba…"). Read from the text's natural width,
-    // which does not wrap and so does not follow the box (no loop).
+    // A message is as wide as its words, up to Metrics.osdMessageMaxWidth, so a longer one
+    // is not cut off. Read from the text's natural width, which does not wrap and so does
+    // not follow the box (no loop).
     readonly property real boxWidth: isMessage
         ? Math.min(Metrics.osdMessageMaxWidth, Math.max(Metrics.osdWidth, messageText.implicitWidth + Metrics.iconMd
                                                                               + Metrics.spaceMd + Metrics.spaceLg * 2))
@@ -77,14 +73,10 @@ PanelWindow {
     // PanelPlaceLogic.outerClear).
     readonly property real sideMargin: Logic.sideMargin(notch, targetScreen ? targetScreen.width : 0, Metrics.screenMargin)
     readonly property real boxHeight: Metrics.pillHeight + Metrics.spaceMd * 2
-    // Out of the notch when there is one, at the bottom of the screen when
-    // there is not - and nothing at all until the screen is known, because a
-    // place computed from a width of zero is the left-hand margin, which is
-    // what put the volume bar in the top left corner.
-    // Out of the notch, downwards from the top edge, and sideways out of its
-    // tab on a side: coming out *downwards* from a spot halfway down the
-    // left edge would put it over the middle of the screen, which is neither
-    // where it came from nor out of the way.
+    // Out of the notch when there is one, at the bottom of the screen when there is not -
+    // and nothing at all until the screen is known: a place computed from a width of zero
+    // is the left-hand margin. Out of the notch downwards from the top edge, and sideways
+    // out of its tab on a side, so it never ends up over the middle of the screen.
     readonly property var fromNotch: notchVertical
         ? Origin.beside(notch, boxWidth, boxHeight,
                         targetScreen ? targetScreen.width : 0,
@@ -141,14 +133,12 @@ PanelWindow {
     }
     // Ignore the initial values reported while services start.
     Timer { interval: Animations.startupQuiet; running: true; onTriggered: window.armed = true }
-    // A new output - headphones connecting over Bluetooth, a dock - comes
-    // with its own volume, and the jump to it is not something the user did.
-    // Two seconds of quiet after the default sink changes, so the OSD only
-    // answers a key. The sink is compared rather than its own signal waited
-    // for: which of "sink" and "volume" is notified first is not promised.
-    // The same for the input: a headset unplugged leaves no source or the
-    // built-in microphone, whose mute state differs (no source reads as
-    // muted), and that raised "Microphone muted" with no key pressed.
+    // A new output (headphones over Bluetooth, a dock) comes with its own volume, and the
+    // jump to it is not something the user did: two seconds of quiet after the default sink
+    // changes, so the OSD only answers a key. The sink is compared rather than its own
+    // signal waited for: which of "sink" and "volume" is notified first is not promised.
+    // The same for the input: a headset unplugged leaves no source or another microphone,
+    // whose mute state differs.
     Timer { id: sinkSettling; interval: Animations.sinkSettle }
     Timer { id: sourceSettling; interval: Animations.sinkSettle }
     property var lastSink: null
@@ -208,8 +198,7 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
-        // Flattened with the shell's corners, as its track (round 23: a
-        // round card around a square bar under square corners).
+        // Flattened with the shell's corners, as its track.
         radius: Metrics.pillRadius(height)
         color: Colors.pillFor("osd")
         border.width: Metrics.borderWidth
@@ -252,12 +241,12 @@ PanelWindow {
                 id: track
                 visible: !window.isMessage
                 Layout.fillWidth: true
-                // The sliders' capsule (round 20: the 5 px line was too thin).
+                // The sliders' capsule.
                 implicitHeight: Metrics.sliderTrackCompact
 
                 Rectangle {
                     anchors.fill: parent
-                    // Flattened with the shell's corners, as the sliders (round 22).
+                    // Flattened with the shell's corners, as the sliders.
                     radius: Metrics.pillRadius(height)
                     color: Colors.track
                     Rectangle {
@@ -270,11 +259,9 @@ PanelWindow {
                 }
             }
 
-            // The card's reading, as the notch's OSD and the overview's
-            // level draw it: the look's digits (round 22), in bold dots as
-            // every label-sized number (round 23: thin beside the notch's
-            // bold figure for the same key). "Muted" stays the font:
-            // DigitText takes only a reading.
+            // The card's reading, as the notch's OSD and the overview's level draw it: the
+            // look's digits, in bold dots as every label-sized number. "Muted" stays the
+            // font: DigitText takes only a reading.
             DigitText {
                 visible: !window.isMessage
                 Layout.minimumWidth: Metrics.iconXl

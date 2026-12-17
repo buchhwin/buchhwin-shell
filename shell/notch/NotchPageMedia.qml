@@ -4,12 +4,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The open notch's media page (round 26; its second look, 16.12. - the
-// user: large and visual): the cover large, on its own (its glow went,
-// the user 16.12.), what plays in large type and by whom, where in the track
-// it is (a bar to seek along), and back, play or pause, on. In the notch's inks on its black - the media card (MediaCard)
-// is the panels' card in their theme. Left out of the paging without a
-// player (Notch.qml `pageList`).
+// The open notch's media page: the cover large, what plays in large type and by whom, where
+// in the track it is (a bar to seek along), and back, play or pause, on. In the notch's
+// inks on its black - the media card (MediaCard) is the panels' card in their theme. Left
+// out of the paging without a player (Notch.qml `pageList`).
 Item {
     id: root
     required property var notch

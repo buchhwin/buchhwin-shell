@@ -3,10 +3,9 @@ import qs.shell.widgets
 import qs.shell.components
 import qs.theme
 import qs.services
-// Bluetooth: its glyph and, beside it, a switch that says and sets whether it
-// is on (round 20: "On" in words was read as a label of something else, and
-// Network and Bluetooth are drawn alike now). A glyph-only cell keeps the
-// glyph; a group shows how many devices are connected.
+// Bluetooth: its glyph and, beside it, a switch that says and sets whether it is on, drawn
+// like Network. A glyph-only cell keeps the glyph; a group shows how many devices are
+// connected.
 WidgetBase {
     id: root
     icon: BluetoothService.icon

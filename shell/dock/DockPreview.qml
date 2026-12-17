@@ -7,21 +7,17 @@ import qs.services
 import qs.shell.components
 import "../../services/dock/PreviewLogic.js" as Preview
 
-// An app's windows over the dock (Settings > Dock > Window previews): the
-// pointer resting on a running app shows a capture of each of its windows
-// (live under the pointer) with its title, where its name would show. A
-// click brings the window to the front, a middle click closes it. DockService says which app and where its icon is
-// (`previewScreen`, `previewKey`, `previewIcon`); this only draws.
-//
-// Its own surface, made by Dock.qml's LazyLoader while a strip is up and let
-// go after its fade, so the captures - a texture about each window's size -
-// exist only then. One size for as long as it is up (PreviewLogic.js and
-// testing.md pitfall 57: the widest strip; the strip itself moves inside it
-// from app to app), against the dock's body with the strip a bridge off it,
-// and the input mask is the strip and the bridge. It never takes the
-// keyboard: the window under the dock keeps the focus. The pointer on it is
-// told to the service from the window itself (pitfall 100: hover stays with
-// ancestors), which keeps the strip and the dock up meanwhile.
+// An app's windows over the dock (Settings > Dock > Window previews): the pointer resting
+// on a running app shows a capture of each of its windows (live under the pointer) with its
+// title. A click brings the window to the front, a middle click closes it. DockService says
+// which app and where its icon is (`previewScreen`, `previewKey`, `previewIcon`); this only
+// draws.
+// Its own surface, made by Dock.qml's LazyLoader while a strip is up and let go after its
+// fade, so the captures exist only then. One size for as long as it is up (PreviewLogic.js:
+// the widest strip, since a resized layer surface shows stale frames; the strip moves
+// inside it from app to app), and the input mask is the strip and the bridge to the dock.
+// It never takes the keyboard. The pointer on it is told to the service from the window
+// itself (hover stays with ancestors), which keeps the strip and the dock up meanwhile.
 PanelWindow {
     id: window
 
@@ -91,8 +87,8 @@ PanelWindow {
             spacing: Metrics.spaceSm
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            // Keyed by address: the dock hands its windows on as the same
-            // objects while they stay (testing.md pitfall 76).
+            // Keyed by address: the dock hands its windows on as the same objects while
+            // they stay.
             model: ScriptModel { values: window.windows; objectProp: "address" }
             ScrollFeel { view: list }
 
@@ -125,33 +121,27 @@ PanelWindow {
                     border.color: Colors.border
                     clip: true
 
-                    // Inside the frame's rounding: a Rectangle does not clip to
-                    // its radius (pitfall 4).
+                    // Inside the frame's rounding: a Rectangle does not clip to its radius.
                     QsWidgets.ClippingRectangle {
                         anchors.fill: parent
                         anchors.margins: Metrics.borderWidth
                         radius: Math.max(0, shot.radius - Metrics.borderWidth)
                         color: "transparent"
 
-                        // A capture of its own per app and window, made anew
-                        // when the pointer moves to another app (round 20):
-                        // a ScreencopyView handed another source kept the
-                        // last frame of the one before until its next frame,
-                        // and every app showed the previous app's window.
+                        // A capture of its own per app and window, made anew when the
+                        // pointer moves to another app: a ScreencopyView handed another
+                        // source kept the previous one's last frame until its next frame.
                         Loader {
                             id: captureLoader
                             anchors.fill: parent
                             readonly property string key: DockService.previewKey + "/" + cardItem.modelData.address
                             onKeyChanged: { active = false; active = true }
-                            // Live only under the pointer (round 22, as
-                            // Super+W since round 21): every window of the
-                            // app streamed while the strip was up. The
-                            // others are the frame a view takes as its
-                            // capture starts, taken again as the strip
-                            // shows again - only once a frame has come: a
-                            // captureFrame() before that logs "no recording
-                            // context". One the pointer leaves keeps its
-                            // last frame.
+                            // Live only under the pointer (as in the overview): otherwise
+                            // every window of the app streams while the strip is up. The
+                            // others are the frame a view takes as its capture starts,
+                            // taken again as the strip shows again - only once a frame has
+                            // come: a captureFrame() before that logs "no recording
+                            // context". One the pointer leaves keeps its last frame.
                             sourceComponent: ScreencopyView {
                                 id: capture
                                 captureSource: cardItem.capture

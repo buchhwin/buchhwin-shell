@@ -5,25 +5,17 @@ import qs.services
 import qs.shell.components
 import "../../services/timer/TimerLogic.js" as TimerLogic
 
-// The open notch's timer page (round 26; its second look, 16.12. - the
-// user: large and visual). Two rings side by side. The timer's empties as
-// its time runs out, the time left large inside it, and beside it 5, 10
-// and 25 minutes to start one and the square to stop it. The stopwatch's
-// goes round once a minute, the time large inside it, and beside it start
-// or hold and back to nothing. Glyphs and numbers, no words.
-//
-// The timer is TimerService's (the strip's chip, its end announced). The
-// stopwatch is TimerService's too, in memory and without a clock of its own:
-// this page reads it ten times a second while it runs and the page shows,
-// and nothing at all otherwise.
-//
-// A time of its own (16.12., the user): a click on the timer's ring turns
-// its number into a field - minutes, or m:ss (TimerLogic.fieldSeconds) -
-// and Enter starts it, in place of a running one; a time that is none
-// shakes. The keys are the notch's on that click as on the Notes page
-// (Notch.qml `takesKeys`), `typing` while the field has them; Escape closes
-// the notch, as anywhere on it, and a preset, the square or the keys going
-// elsewhere end the field without starting anything.
+// The open notch's timer page: two rings side by side. The timer's empties as its time runs
+// out, the time left large inside it, and beside it 5, 10 and 25 minutes to start one and
+// the square to stop it. The stopwatch's goes round once a minute, the time large inside
+// it, and beside it start or hold and back to nothing. Glyphs and numbers, no words.
+// Both are TimerService's (the stopwatch in memory, without a clock of its own): this page
+// reads it ten times a second while it runs and the page shows, and nothing otherwise.
+// A click on the timer's ring turns its number into a field - minutes, or m:ss
+// (TimerLogic.fieldSeconds) - and Enter starts it, in place of a running one; a time that
+// is none shakes. The keys are the notch's on that click as on the Notes page (Notch.qml
+// `takesKeys`), `typing` while the field has them; Escape closes the notch, and a preset,
+// the square or the keys going elsewhere end the field without starting anything.
 Item {
     id: root
     required property var notch

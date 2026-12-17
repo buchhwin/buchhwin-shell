@@ -11,14 +11,12 @@ import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/LayoutLogic.js" as LayoutLogic
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// One pill of the dock or of the band the notch grows into (round 26: the
-// top bar it was made for went) with one or more widget items. Items reuse the
-// desktop widget files in their compact form (inGroup, sizeClass "small" or
-// "icon"). A click runs the item's registry action and opens the panel below.
-// The pill hides while none of its items has data.
-// Style "pills": a capsule; a click opens the panel below the pill's centre.
-// Style "bar" (`flat`): no own background; every item is a segment with its
-// own hover highlight, a click opens the panel centred below that item, and a
+// One pill of the dock or of the band the notch grows into, with one or more widget items.
+// Items reuse the desktop widget files in their compact form (inGroup, sizeClass "small" or
+// "icon"). A click runs the item's registry action and opens the panel below. The pill
+// hides while none of its items has data. Style "pills": a capsule; a click opens the panel
+// below the pill's centre. Style "bar" (`flat`): no own background; every item is a segment
+// with its own hover highlight, a click opens the panel centred below that item, and a
 // separator line precedes the group when `separator` is set.
 Rectangle {
     id: root
@@ -35,9 +33,8 @@ Rectangle {
     // How thick the bar is, for a highlight that has to span it.
     property real barThickness: 0
     readonly property bool hovered: hover.hovered
-    // A pill made only of items that do nothing when clicked (workspaces, the
-    // active window, the recording chip) used to light up like a button. The
-    // flat bar style already gated its highlight on this.
+    // A pill made only of items that do nothing when clicked (workspaces, the active
+    // window, the recording chip) does not light up like a button.
     readonly property bool clickable: pill.items.some(item => {
         const entry = WidgetRegistry.type(item.type)
         return entry !== null && entry.action.length > 0
@@ -45,17 +42,13 @@ Rectangle {
     readonly property bool iconsOnly: pill.items.every(item => item.display === "icon")
     property int showingCount: 0
     readonly property bool hasContent: showingCount > 0
-    // Which surface holds this pill: the dock (shell/dock/Dock.qml), whose
-    // pills open their panels beside the dock on `dockEdge`, or the band the
-    // notch grows into (shell/notch/NotchBar.qml, round 26): on the notch's
-    // black, its panels below it under the item. Until round 26 the dock's
-    // pills were arranged in the layout editor too, leaning like a desktop
-    // tile and reporting their frames for it.
+    // Which surface holds this pill: the dock (shell/dock/Dock.qml), whose pills open their
+    // panels beside the dock on `dockEdge`, or the band the notch grows into
+    // (shell/notch/NotchBar.qml): on the notch's black, its panels below it under the item.
     property string surface: "dock"
     property string dockEdge: "bottom"
-    // The notch's band is the notch's black in both themes, so its widgets
-    // take the notch's inks as the notch's strip hands them (NotchStrip): the
-    // light theme's dark text, track and state colours disappeared into it.
+    // The notch's band is the notch's black in both themes, so its widgets take the notch's
+    // inks as the notch's strip hands them (NotchStrip).
     property bool darkInk: false
 
     // Where the pill's surface sits on the screen. Mapping to `null` maps to
@@ -116,21 +109,12 @@ Rectangle {
         return segment !== null && segment.coverAt(rightEnd)
     }
 
-    // The thickness is the bar's; the length is what the items need. Which of
-    // width and height is which turns with the bar.
-    // A pill is a pill thick whichever way the bar runs, and its length is
-    // what its items need.
-    //
-    // On a vertical bar the items do not turn and the bar does not grow: the
-    // icons stay the right way up and a readout that is short enough sits
-    // straight on the bar, like a horizontal one. What changes is the ones
-    // that are too wide for a strip - the clock stacks its hours over its
-    // minutes rather than being rotated on its side or making the bar a fat
-    // column. `vertical` is how a widget is told which it is.
-    //
-    // Both of the other two were tried first and both were worse: growing the
-    // bar to its widest item took a tenth of the screen, and a quarter turn
-    // put the Wi-Fi arc on its side and asked the reader to tilt their head.
+    // The thickness is the bar's; the length is what the items need. Which of width and
+    // height is which turns with the bar.
+    // On a vertical bar the items do not turn and the bar does not grow: the icons stay the
+    // right way up and a short readout sits straight on the bar; only the ones too wide for
+    // a strip change shape (the clock stacks its hours over its minutes). `vertical` is how
+    // a widget is told which it is.
     readonly property real thickness: Metrics.pillHeight * scaleFactor
     readonly property real contentLength: vertical ? content.implicitHeight : content.implicitWidth
     // On the dock: whether the apps are among the items, and the pill's
@@ -160,19 +144,11 @@ Rectangle {
     border.color: Colors.pillBorder
     visible: hasContent
     Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-    // A spring rather than a duration: a pill whose text changes again
-    // half-way (a clock) is redirected from where it is instead of
-    // restarting a fixed-length glide from there.
-    //
-    // Not for every pill. One that holds the workspaces changes length with
-    // every pip that comes or goes (with numbered pips, every switch), and
-    // each spring redrew the whole
-    // bar for ~22 frames, during the compositor's workspace slide too - the
-    // cost the pips themselves gave their spring up for (WorkspaceWidget,
-    // testing.md pitfall 40). And on the dock the apps' pill is the length
-    // the dock's body and its centring follow: the icons are placed at once,
-    // so a springing pill let a new icon stand outside the
-    // body, and the whole row slid back while the body caught up.
+    // A spring rather than a duration: a pill whose text changes again half-way (a clock)
+    // is redirected from where it is instead of restarting a fixed-length glide.
+    // Not on the dock's apps pill: the dock's body and its centring follow its length and
+    // the icons are placed at once, so a springing pill let a new icon stand outside the
+    // body.
     readonly property bool snapsLength: (surface === "dock" && holdsApps)
         || pill.items.some(item => item.type === "workspace")
     Behavior on implicitWidth {
@@ -186,11 +162,9 @@ Rectangle {
 
     HoverHandler { id: hover }
 
-    // The capsule lights up as a whole, so all of it answers a click: the
-    // padding at its round ends and across it lies outside every item's own
-    // area, and a click there - inside the highlight - did nothing. It goes to
-    // the nearest item that opens something. Below the items, which take
-    // their own clicks first.
+    // The capsule lights up as a whole, so all of it answers a click: the padding at its
+    // round ends and across it lies outside every item's own area. It goes to the nearest
+    // item that opens something. Below the items, which take their own clicks first.
     MouseArea {
         anchors.fill: parent
         enabled: !root.flat && root.clickable
@@ -223,10 +197,9 @@ Rectangle {
         color: root.darkInk ? Colors.notchButton : Colors.barSeparator
     }
 
-    // A ColumnLayout when the bar is vertical and a RowLayout when it is not.
-    // Two Loaders would mean the items are built twice and the widget states
-    // thrown away on every change of edge, so it is one GridLayout instead -
-    // one column stacks, one row does not.
+    // A ColumnLayout when the bar is vertical and a RowLayout when it is not: one
+    // GridLayout, so the items are not built twice and their state is not thrown away on a
+    // change of edge.
     GridLayout {
         id: content
         readonly property real along: root.flat ? 0
@@ -279,11 +252,9 @@ Rectangle {
                 }
 
                 visible: showing
-                // The padding is at the two ends *along* the bar; across it
-                // the segment is as thick as the bar.
-                // Across the bar a segment is its widget; along it, the
-                // widget plus the padding at the two ends. Which of width and
-                // height is which turns with the bar, and nothing else does.
+                // The padding is at the two ends *along* the bar; across it the segment is
+                // as thick as the bar. Which of width and height is which turns with the
+                // bar, and nothing else does.
                 implicitWidth: root.vertical
                     ? (root.flat ? root.width : loader.implicitWidth)
                     : loader.implicitWidth + (root.flat ? pads.start + pads.end : 0)
@@ -297,11 +268,9 @@ Rectangle {
 
                 Rectangle {
                     visible: root.flat && segment.clickable
-                    // Across the bar the highlight spans the bar, not the
-                    // segment - the segment is only as wide as its widget, and
-                    // a highlight that hugged a glyph would read as a chip
-                    // rather than as the row being pointed at.
-                    // Inset across the bar, full length along it.
+                    // Across the bar the highlight spans the bar, not the segment: a
+                    // highlight that hugged a glyph would read as a chip rather than as the
+                    // row being pointed at. Inset across the bar, full length along it.
                     x: root.vertical ? Math.round((segment.width - width) / 2) : 0
                     y: root.vertical ? 0 : root.highlightInset
                     width: root.vertical ? Math.max(0, root.barThickness - root.highlightInset * 2) : segment.width
@@ -359,11 +328,10 @@ Rectangle {
                     }, segment.entry.actionArgs || {}))
                 }
 
-                // Each item carries its own size on top of the bar's scale, so
-                // one tile can be bigger than the ones beside it. It scales the
-                // item, not the capsule: the bar is a layer surface of a fixed
-                // height, so a taller pill would be clipped - and one tile must
-                // not change the space reserved for every window.
+                // Each item carries its own size on top of the bar's scale. It scales the
+                // item, not the capsule: the bar is a layer surface of a fixed height, so a
+                // taller pill would be clipped, and one tile must not change the space
+                // reserved for every window.
                 readonly property real itemScale: root.scaleFactor * LayoutLogic.sizeScale(segment.modelData.size)
 
                 Loader {
@@ -392,11 +360,9 @@ Rectangle {
                         // hours over its minutes. A widget that has nothing
                         // to change simply ignores it.
                         if (item.vertical !== undefined) item.vertical = Qt.binding(() => root.vertical)
-                        // The inks of the surface it is on: bound, since the
-                        // dock's shape can change under a loaded widget. Only
-                        // on the dock - a bar is never black in both themes,
-                        // and its widgets keep their own defaults. The glyph
-                        // ink follows the text by itself (WidgetBase).
+                        // The inks of the surface it is on: bound, since the dock's shape
+                        // can change under a loaded widget. Only on the dock and the band.
+                        // The glyph ink follows the text by itself (WidgetBase).
                         if (root.surface === "dock" || root.surface === "notchBar") {
                             if (item.textColor !== undefined) item.textColor = Qt.binding(() => root.darkInk ? Colors.notchText : Colors.text)
                             if (item.mutedTextColor !== undefined) item.mutedTextColor = Qt.binding(() => root.darkInk ? Colors.notchMutedText : Colors.mutedText)

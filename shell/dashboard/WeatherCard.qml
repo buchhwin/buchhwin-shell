@@ -13,38 +13,30 @@ ColumnLayout {
 
     // Location and update time below the forecast (the popup shows them in its header).
     property bool showLocation: true
-    // Two columns: current conditions and the hourly strip on the left, the
-    // seven days beside them instead of underneath. A stack of four blocks
-    // makes the weather popup very tall; the width is there, so use it.
+    // Two columns: current conditions and the hourly strip on the left, the seven days
+    // beside them instead of underneath, so the popup does not grow very tall.
     property bool wide: false
     readonly property real columnWidth: wide ? (width - Metrics.spaceLg) / 2 : width
-    // How much of the forecast the card has room for, largest first. The
-    // popup that has always shown all of it says nothing and keeps it; a card
-    // in a grid cell says how tall it was pulled to, and gives up the seven
-    // days before the next hours, and the next hours before the conditions
-    // that are the point of the card.
+    // How much of the forecast the card has room for, largest first. The popup shows all of
+    // it; a card in a grid cell gives up the seven days before the next hours, and the next
+    // hours before the conditions that are the point of the card.
     property bool showHourly: true
     property bool showDaily: true
-    // The dashboard sizes the card to its cell; the last card of it then
-    // runs to the cell's bottom edge (the empty state's, or the seven days),
-    // so the cards beside it do not end on a ragged line. The popup grows
-    // with its content and leaves this off. Something always takes the spare
-    // height - the spacer at the end when no card can - or the column spread
-    // it between its blocks and the conditions slid down the cell.
+    // The dashboard sizes the card to its cell; the last block then runs to the cell's
+    // bottom edge (the empty state's, or the seven days), so the cards beside it end level.
+    // The popup grows with its content and leaves this off. Something always takes the
+    // spare height - the spacer at the end when no block can - or the column would spread
+    // it between its blocks.
     property bool fillsCell: false
     // How many grid rows the dashboard's cell is tall, 0 outside a grid.
     property int rows: 0
-    // The cell's height in pixels, 0 outside a grid. The grid rows above
-    // are the first guess at what fits; the pixels decide, since the
-    // conditions beside the current weather (and a larger type) make the
-    // top taller than the rows assume: a dashboard's card
-    // showed two of the seven days and lost its bottom edge to the cell.
+    // The cell's height in pixels, 0 outside a grid. The grid rows above are the first
+    // guess at what fits; the pixels decide, since the conditions beside the current
+    // weather (and a larger type) make the top taller than the rows assume.
     property real cellHeight: 0
-    // The days that fit under (or, wide, beside) the current weather, the
-    // place line taken off; -1 outside a grid, all of them; 0 when not even
-    // today's does. The days that fit are shown from one up: with fewer than
-    // three hidden, nothing took the room, and a dashboard's card
-    // ended in a blank band two days tall under the hourly strip.
+    // The days that fit under (or, wide, beside) the current weather, the place line taken
+    // off; -1 outside a grid, all of them; 0 when not even today's does. The days that fit
+    // are shown from one up, so no blank band is left under the hourly strip.
     readonly property real dailyRoom: cellHeight - (wide ? 0 : nowColumn.implicitHeight + Metrics.spaceLg)
         - (showLocation ? placeRow.implicitHeight + Metrics.spaceLg : 0) - daily.padding * 2
     readonly property int dailyRows: cellHeight <= 0 || daily.rowPitch <= 0 ? -1
@@ -57,10 +49,8 @@ ColumnLayout {
     // forecastUrl), so the label follows the same setting.
     readonly property string windUnit: WeatherService.unit === "fahrenheit" ? "mph" : "km/h"
 
-    // An empty state in a cell the size of a panel - the Default dashboard's
-    // weather is 4 rows, 440 px - is a panel's: the column, in the middle of
-    // the card. The row beside the icon is for the small cells and the
-    // popup; at the top of a tall card it left ~380 px of nothing under it.
+    // An empty state in a cell the size of a panel is a panel's: the column, in the middle
+    // of the card. The row beside the icon is for the small cells and the popup.
     readonly property bool centred: fillsCell && rows > 3
     // Asked from this card, so a failure is this card's to show.
     property bool locating: false
@@ -84,12 +74,10 @@ ColumnLayout {
                 : Metrics.spaceLg
             row: !root.centred
             icon: root.status === "error" ? Icons.warning : "󰖐"
-            // The state is the title, as in every other empty state; the card's
-            // name is not news. The description is only where there is more to
-            // say than the buttons under it already do.
-            // No place: the cloud and the two ways to one say it (round 24);
-            // what "Find my place" asks is its tooltip, Settings > Weather
-            // keeps the whole text.
+            // The state is the title, as in every other empty state; the card's name is not
+            // news. The description is only where there is more to say than the buttons
+            // under it already do. No place: the cloud and the two ways to one say it; what
+            // "Find my place" asks is its tooltip, Settings > Weather keeps the whole text.
             title: root.status === "disabled" ? "Weather is turned off"
                 : root.status === "noLocation" ? ""
                 : root.status === "error" ? "Weather is unavailable"

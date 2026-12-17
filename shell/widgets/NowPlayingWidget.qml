@@ -4,13 +4,11 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Desktop: small shows play state and "title – artist"; medium shows cover,
-// title, artist and a play button.
-// Groups and pills use a round cover that fills the pill height:
-//   icon (Compact)     cover only, the title slides in on hover
-//   small (Title)      cover and "title – artist"
-//   expanded (Expanded) cover, title and artist on two lines, previous,
-//                     play/pause and next
+// small shows play state and "title – artist"; medium shows cover, title, artist and a play
+// button. Groups and pills use a round cover that fills the pill height:
+// icon (Compact)      cover only, the title slides in on hover
+// small (Title)       cover and "title – artist"
+// expanded (Expanded) cover, title and artist on two lines, previous, play/pause and next
 // On a bar that runs down the screen this stacks: the cover above the title.
 GridLayout {
     id: root

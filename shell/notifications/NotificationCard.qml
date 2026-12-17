@@ -24,10 +24,8 @@ ShellCard {
     // the keys: the popup's timer waits then, as it does under the pointer.
     readonly property var replyField: replyRow.item ? replyRow.item.field : null
     readonly property bool replying: replyField !== null && replyField.inputActiveFocus
-    // When it came (ms since the epoch, 0 unknown) and the clock it is read
-    // against, for the centre's cards: "Build finished" from this morning
-    // and one from a minute ago looked the same. A popup has just come and
-    // says nothing.
+    // When it came (ms since the epoch, 0 unknown) and the clock it is read against, for
+    // the centre's cards ("5 min"). A popup has just come and says nothing.
     property real receivedAt: 0
     property real now: 0
     readonly property string age: popup ? "" : NotificationLogic.ageLabel(receivedAt, now, SettingsService.twelveHourClock)
@@ -66,9 +64,8 @@ ShellCard {
         }
     }
 
-    // The ×, a right-click: a notification leaves the history (its sender
-    // hears it closed). Dismissing can retire this card before the next
-    // statement runs (pitfall 20).
+    // The ×, a right-click: a notification leaves the history (its sender hears it closed).
+    // Dismissing can retire this card before the next statement runs.
     function dismiss() {
         const card = root
         const notification = root.notification
@@ -171,10 +168,8 @@ ShellCard {
                     ShellButton {
                         focusOnTab: false
                         toolTip: "Dismiss"
-                        // The compact size the notification centre's group
-                        // buttons have, not a step under it: a 26 px close on
-                        // each card below a 30 px "Dismiss all" read as two
-                        // sizes of the same button.
+                        // The compact size the notification centre's group buttons have, so
+                        // the two read as one size of button.
                         icon: Icons.close; variant: "ghost"; compact: true
                         onClicked: root.dismiss()
                     }

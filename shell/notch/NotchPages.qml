@@ -2,20 +2,16 @@ import QtQuick
 import qs.theme
 import qs.services
 
-// The open notch's pages (round 26): Start - the simple notch, the time,
-// the day, what plays, the workspaces and the day's next event - and under
-// it what is playing, the weather, the month, the timer and the stopwatch,
-// a note and a checklist, the system's load. Start is as tall as its own line - the open notch it
-// always was - and every other page is one larger size (Metrics.notchPage*):
-// turning from Start the notch grows, back on Start it is what it was (the
-// user, 16.12.); the notch decides which page shows
-// (Notch.qml `page`, paged by the wheel, two fingers or the dots here).
-//
-// Only the page shown is built: each is a file loaded by its path when it
-// is turned to (none of them is compiled with the notch at the start) and
-// let go once it has turned away. A turn is a short slide with a fade -
-// the page leaving and the one coming, for that moment both - at the
-// notch's content pace; a fade alone in reduced motion, nothing in Off.
+// The open notch's pages: Start - the time, the day, what plays, the workspaces and the
+// day's next event - and under it what is playing, the weather, the month, the timer and
+// the stopwatch, a note and a checklist, the system's load. Start is as tall as its own
+// line, and every other page is one larger size (Metrics.notchPage*): turning from Start
+// the notch grows. The notch decides which page shows (Notch.qml `page`, paged by the
+// wheel, two fingers or the dots here).
+// Only the page shown is built: each is a file loaded by its path when it is turned to
+// (none is compiled with the notch at the start) and let go once it has turned away. A turn
+// is a short slide with a fade at the notch's content pace; a fade alone in reduced motion,
+// nothing in Off.
 Item {
     id: root
     required property var notch

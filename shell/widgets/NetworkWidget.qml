@@ -7,22 +7,21 @@ import qs.services
 WidgetBase {
     id: root
     icon: NetworkService.icon
-    // No words (round 20: "Wired" beside a Wi-Fi glyph read wrong): a wired
-    // connection is its drawn screen, Wi-Fi its glyph and a switch, as the
-    // Bluetooth widget; the network's name is the detail of a large cell.
+    // No words: a wired connection is its drawn screen, Wi-Fi its glyph and a switch, as
+    // the Bluetooth widget; the network's name is the detail of a large cell.
     label: ""
     detail: NetworkService.summary
     maxLabelWidth: 160
     name: "Network"
-    // The island's strip asks for bars (`options.glyph: "bars"`): four rising
+    // An item may ask for bars (`options.glyph: "bars"`): four rising
     // bars in the accent, lit by signal strength, the rest in the muted ink.
     // Everywhere else the glyph stays the one the theme names.
     readonly property bool bars: instance !== null && instance.options !== undefined
         && instance.options !== null && instance.options.glyph === "bars"
     readonly property int barCount: 4
     readonly property int litBars: NetworkService.signalBars(barCount)
-    // A wired connection is drawn: a screen on its stand, as Windows shows
-    // one - the font's RJ45 jack and computer read as strangers (round 20).
+    // A wired connection is drawn: a screen on its stand, as Windows shows one (the font's
+    // RJ45 jack and computer read as strangers).
     readonly property bool wired: NetworkService.wiredConnected && !NetworkService.current
     glyph: bars ? barsGlyph : wired ? wiredGlyph : inGroup || inNotch || iconOnly || !NetworkService.wifiAvailable ? null : wifiSwitched
 

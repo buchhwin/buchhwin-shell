@@ -79,19 +79,13 @@ Item {
         blurMax: Effects.lockBlurMax
         saturation: Effects.lockSaturation
         brightness: Effects.lockBrightness
-        // Into a layer: the blur of a 4K capture is a full-screen shader
-        // pass, and the lock screen repaints on every frame while the
-        // fingerprint ring and the pulse animate. The layer is drawn once,
-        // when the capture arrives; the fade and the zoom above are applied
-        // to the finished texture, where they cost a textured quad. `smooth`
-        // because the zoom scales that texture, and the layer is drawn
-        // larger than it is. The `layer.` lines are the way back.
-        //
-        // A quarter of the screen's size: the capture is at most 64 pixels
-        // wide and blurred (scripts/lock-backdrop.py), so a layer at full
-        // size held 9 MB per laptop screen and 33 MB per 4K one, for the
-        // whole time the screen is locked, with nothing in it a quarter
-        // does not show. Without `textureSize` it is item-sized again.
+        // Into a layer: the blur of a 4K capture is a full-screen shader pass, and the lock
+        // screen repaints every frame while the fingerprint ring and the pulse animate. The
+        // layer is drawn once, when the capture arrives; the fade and the zoom above apply
+        // to the finished texture. `smooth` because the zoom scales that texture.
+        // A quarter of the screen's size: the capture is at most 64 pixels wide and blurred
+        // (scripts/lock-backdrop.py), so a full-size layer held 9-33 MB per screen for
+        // nothing. Without `textureSize` it is item-sized again.
         layer.enabled: true
         layer.smooth: true
         layer.textureSize: Qt.size(Math.ceil(width / 4), Math.ceil(height / 4))
@@ -103,17 +97,13 @@ Item {
         anchors.fill: parent
 
 
-        // The stored list, above the login block. A grid like the
-        // control center's and the dashboard's, on the same ArrangeArea -
-        // never dragged (fixed since round 26).
-        //
-        // The whole grid yields to the login block when it comes to the
-        // centre, which is the rule the media pill used to carry on its own.
+        // The stored list, above the login block: a grid like the control center's and the
+        // dashboard's, on the same ArrangeArea, never dragged. The whole grid yields to the
+        // login block when it comes to the centre.
         ArrangeArea {
             id: lockGrid
             anchors.horizontalCenter: parent.horizontalCenter
-            // In the middle of the screen, which is the clock's since the
-            // password went into the notch - and never under the notch.
+            // In the middle of the screen, and never under the notch.
             y: Math.max(Metrics.lockClockTop, (parent.height - height) / 2)
             width: Math.min(parent.width - Metrics.spaceXl * 2, Metrics.lockGridWidth)
             height: implicitHeight
@@ -223,10 +213,7 @@ Item {
     Component {
         id: clockBlock
         Item {
-            // The digits, and only the digits. The date used to sit above them
-            // because there was one block for both; there is a date block now,
-            // and a thing drawn in two places is a thing that disagrees with
-            // itself - the default arrangement showed the date twice.
+            // The digits only: the date is a block of its own.
             LockClock {
                 anchors.centerIn: parent
                 backdrop: backdropGlass

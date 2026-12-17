@@ -40,12 +40,8 @@ Variants {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-        // **`Keys` only attaches to an `Item`, and a `PanelWindow` is not
-        // one.** It used to sit on the window, where QML refused it and said
-        // so on every single open - `Could not attach Keys property to ... is
-        // not an Item` - so Escape and Enter never arrived and the only way
-        // out of the picker was to pick something. A focused item inside the
-        // window is where they belong; the surface already takes the keyboard
+        // `Keys` only attaches to an `Item`, and a `PanelWindow` is not one: a focused item
+        // inside the window takes Escape and Enter. The surface takes the keyboard
         // exclusively, so nothing competes for them.
         Item {
             anchors.fill: parent
@@ -93,8 +89,8 @@ Variants {
         }
         Component.onCompleted: if (frame) ColorPickerService.sample(frame.x + width / 2, frame.y + height / 2)
 
-        // Loupe and badge sit above the pointer, and below it when there is no
-        // room above: near the top edge both used to leave the screen.
+        // Loupe and badge sit above the pointer, and below it when there is no room above,
+        // so near the top edge both stay on screen.
         readonly property bool loupeAbove: pointer.mouseY - Metrics.spaceLg - loupe.height
             - Metrics.spaceSm - hexBadge.height >= Metrics.screenMargin
 
@@ -109,12 +105,10 @@ Variants {
             x: pointer.mouseX - width / 2
             y: window.loupeAbove ? pointer.mouseY - height - Metrics.spaceLg : pointer.mouseY + Metrics.spaceLg
 
-            // A Rectangle's `clip` cuts its square, never its radius (pitfall
-            // 4), so the zoomed pixels showed as a square inside the ring.
-            // `clip` here only trims the zoomed frame to the loupe, and the
-            // mask below rounds it, the way RoundedImage does. The layer is
-            // the loupe's size: a mask on the Image itself would need a
-            // texture `zoom` times the screen.
+            // A Rectangle's `clip` cuts its square, never its radius, so `clip` here only
+            // trims the zoomed frame to the loupe, and the mask below rounds it, the way
+            // RoundedImage does. The layer is the loupe's size: a mask on the Image itself
+            // would need a texture `zoom` times the screen.
             Item {
                 id: zoomed
                 anchors.fill: parent
@@ -179,18 +173,15 @@ Variants {
                 height: width
                 color: "transparent"
                 border.width: Metrics.borderWidth
-                // `Colors.overviewText` never existed - the token is
-                // `scrimText` - so this was `undefined` and the log said
-                // "Unable to assign [undefined] to QColor" on every open.
-                // A loupe ring over a frozen screenshot is text on a
-                // scrim as far as contrast goes.
+                // A loupe ring over a frozen screenshot is text on a scrim as far as
+                // contrast goes.
                 border.color: Colors.scrimText
             }
         }
 
-        // The colour under the pointer, its hex, and what to do next. On an
-        // opaque surface: it floats over a frozen screenshot, and the 7 %
-        // card tint it had let whatever was below show through the words.
+        // The colour under the pointer, its hex, and what to do next. On an opaque surface:
+        // it floats over a frozen screenshot, and a tinted card would let it show through
+        // the words.
         Rectangle {
             id: hexBadge
             visible: loupe.visible && ColorPickerService.hovered.length > 0

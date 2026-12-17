@@ -7,19 +7,15 @@ import qs.shell.components
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// The always-visible strip: the stored list, in its order. The
-// notch draws two of them itself - the time, which carries the notch's own
-// typography rather than a widget's, and the timer chip - and falls back to
-// the widget file for everything else,
-// handed the notch's colours because the notch is black in both themes.
-//
-// Its width is measured, not computed: what the strip carries is a list now,
-// not a clock with an optional chip beside it. Measured around the clock,
-// when there is one: the notch is centred on the screen, and the time should
-// be too, so the lighter side is padded to the heavier one's width
-// (NotchLogic.stripSymmetry) rather than the row simply being centred. The
-// lighter side's padding is split: half of it outside the group, half between
-// the group and the clock, so the group stands in the middle of its half.
+// The always-visible strip: the stored list, in its order. The notch draws two of them
+// itself - the time, which carries the notch's own typography, and the timer chip - and
+// falls back to the widget file for everything else, handed the notch's colours because the
+// notch is black in both themes.
+// Its width is measured, not computed. Measured around the clock, when there is one: the
+// notch is centred on the screen, and the time should be too, so the lighter side is padded
+// to the heavier one's width (NotchLogic.stripSymmetry). The lighter side's padding is
+// split: half outside the group, half between the group and the clock, so the group stands
+// in the middle of its half.
 Item {
     id: root
     property real scaleFactor: 1
@@ -36,15 +32,12 @@ Item {
     readonly property var symmetry: Logic.stripSymmetry(row.implicitWidth,
         hasClock ? clockX : -1, hasClock ? clockWidth : 0)
 
-    // The inner halves of the pads, as a shift of the parts: everything from
-    // the clock on moves by half the left pad (the room before the clock),
-    // everything after the clock by half the right pad as well (the room
-    // after it). A shift and not a spacer item in the row, because the row
-    // is what the pads are measured from: a spacer inside it would be
-    // measured with it, and the pad would size the measurement that sizes
-    // the pad - a binding loop, with the log to show for it. The row's `x`
-    // carries the outer half of the left pad (`symmetry.offset`), so the
-    // clock lands where it did: in the middle of the strip.
+    // The inner halves of the pads, as a shift of the parts: everything from the clock on
+    // moves by half the left pad, everything after the clock by half the right pad as well.
+    // A shift and not a spacer item in the row, because the row is what the pads are
+    // measured from: a spacer inside it would be a binding loop. The row's `x` carries the
+    // outer half of the left pad (`symmetry.offset`), so the clock lands in the middle of
+    // the strip.
     function padShift(index) {
         if (clockIndex < 0) return 0
         return (index >= clockIndex ? symmetry.leftPad / 2 : 0)
@@ -93,15 +86,11 @@ Item {
 
         Repeater {
             id: parts
-            // Matched, not rebuilt: `items` is a new list on every write of
-            // the layout (an undo, any edit) and
-            // whenever the timer starts or stops, and on a
-            // plain array every part on every screen was thrown away and
-            // loaded again. The key is the whole item (`partKeys`), so a part
-            // whose display or options changed is still loaded anew - the
-            // widget reads them once, in `onLoaded` - and a kept one gets the
-            // same values again: nothing in it moves, and no part here has a
-            // spring on its size to start running (pitfall 40). Kept parts
+            // Matched, not rebuilt: `items` is a new list on every write of the layout and
+            // whenever the timer starts or stops, and on a plain array every part on every
+            // screen was loaded again. The key is the whole item (`partKeys`), so a part
+            // whose display or options changed is still loaded anew (the widget reads them
+            // once, in `onLoaded`), and a kept one gets the same values again. Kept parts
             // are handed over as the same objects (`keptParts`).
             model: ScriptModel { values: root.keptParts(root.partKeys(root.items)); objectProp: "partKey" }
             Loader {
@@ -113,15 +102,13 @@ Item {
                 // null for the parts the strip draws itself.
                 readonly property var widget: item && item.item !== undefined ? item.item : null
                 anchors.verticalCenter: parent.verticalCenter
-                // The time stands in the exact middle: a centred anchor is
-                // moved to a whole pixel by default, which put a line of odd
-                // height half a pixel up (three quarters of a screen pixel
-                // at the user's 1.5; the rest of the measured pixel was the
-                // digits in their line, `drop` below).
+                // The time stands in the exact middle: a centred anchor is moved to a whole
+                // pixel by default, which put a line of odd height half a pixel up (the
+                // rest is the digits in their line, `drop` below).
                 anchors.alignWhenCentered: !isClock
-                // Nothing to say, nothing drawn: the explicit flag, which the
-                // Row goes by (pitfall 89), so the part takes no room and no
-                // gap and the symmetric strip is measured without it.
+                // Nothing to say, nothing drawn: the explicit flag, which the Row goes by,
+                // so the part takes no room and no gap and the symmetric strip is measured
+                // without it.
                 visible: Logic.stripShows(modelData.type, part.widget === null || part.widget.hasData !== false,
                                           TimerService.running)
                 onWidthChanged: if (isClock) root.clockWidth = width
@@ -150,20 +137,16 @@ Item {
             id: timeText
             opacity: root.clockHidden ? 0 : Effects.notchClockGlass
             pixelSize: Typography.notchTimeSize * root.scaleFactor
-            // A step fatter than the strip's other readings: it is the one
-            // thing the closed notch is read for (the user, 25.11.).
+            // A step fatter than the strip's other readings: it is the one thing the closed
+            // notch is read for.
             weight: Typography.bold
-            // The digits in the notch's middle, not their line: a line's
-            // ascent and height are whole pixels while the glyphs are drawn
-            // where they fall, and on the user's pill the digits stood most
-            // of a screen pixel high (18 above, 20 below at scale 1.5,
-            // measured live). Moved by exactly what the line is off - no
-            // rounding: the text is not snapped to the pixel grid, and
-            // rounding (tried, with the screen's whole-number
-            // devicePixelRatio of 2 at 1.5) only put the error back.
-            //
-            // A digit's own box (its top is above the baseline, so negative),
-            // measured ten times as large: the box comes in whole pixels.
+            // The digits in the notch's middle, not their line: a line's ascent and height
+            // are whole pixels while the glyphs are drawn where they fall, so the digits
+            // stood most of a screen pixel high. Moved by exactly what the line is off,
+            // without rounding: the text is not snapped to the pixel grid, and rounding
+            // only put the error back.
+            // A digit's own box (its top is above the baseline, so negative), measured ten
+            // times as large: the box comes in whole pixels.
             TextMetrics { id: digitBox; font.family: timeText.family; font.pixelSize: timeText.pixelSize * 10; font.weight: timeText.weight; text: "0" }
             readonly property real drop: {
                 const box = digitBox.tightBoundingRect
@@ -201,9 +184,8 @@ Item {
                     }
                     ShapePath {
                         fillColor: "transparent"
-                        // The accent made for black, as every arc and level
-                        // on the notch: the raw accent under the Ink swatch
-                        // in the light theme is #111 on black (round 22).
+                        // The accent made for black, as every arc and level on the notch:
+                        // the raw accent can be near-black.
                         strokeColor: timerStop.containsMouse ? Colors.notchMutedText : Colors.notchAccent
                         strokeWidth: Metrics.notchRingStroke
                         capStyle: ShapePath.RoundCap
@@ -233,8 +215,8 @@ Item {
         }
     }
 
-    // Anything else is a widget: the same file the desktop and the bar load,
-    // compact and told to draw on black.
+    // Anything else is a widget: the same file the band loads, compact and told to draw on
+    // black.
     Component {
         id: widgetPart
         Loader {

@@ -44,12 +44,10 @@ Rectangle {
     readonly property real wantedY: !anchorRect ? 0
         : vertical ? anchorRect.y + anchorRect.height / 2 - height / 2
         : anchorRect.y - height - Metrics.dockLabelGap
-    // Where the parent's corner is in the area it is kept in: read whenever
-    // the place is, which is when the label moves to another icon. Kept in
-    // along the dock only - the first app's name at the dock's end -: that
-    // offset does not move while the dock slides, which runs across it, and
-    // across it the label stands in the room the dock keeps for it (Dock.qml
-    // `headroom`), so a mapping read before the slide cannot push it there.
+    // Where the parent's corner is in the area it is kept in, read when the label moves to
+    // another icon. Kept in along the dock only: that offset does not move while the dock
+    // slides across it, and across it the label stands in the room the dock keeps for it
+    // (Dock.qml `headroom`).
     function areaOffset() {
         return area && parent && area !== parent && anchorRect !== null ? parent.mapToItem(area, 0, 0) : Qt.point(0, 0)
     }

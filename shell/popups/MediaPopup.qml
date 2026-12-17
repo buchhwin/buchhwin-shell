@@ -14,9 +14,8 @@ PopupPanel {
     id: root
     panelId: "mediaPopup"
     backdropSource: MprisService.artUrl
-    // Wide for a player beside its cover; with nothing playing a popup's own
-    // width and a centred empty state, rather than a 580 px card with
-    // "Nothing playing" and a dead transport in its top left corner.
+    // Wide for a player beside its cover; with nothing playing a popup's own width and a
+    // centred empty state.
     cardWidth: MprisService.hasPlayer ? Metrics.popupMediaWidth : Metrics.popupWidth
 
     // A transport control is the shell's ghost button; one that is switched
@@ -53,9 +52,8 @@ PopupPanel {
             description: "Music and videos show up here"
         }
 
-        // The player, its cover and its transport: only for a player. The
-        // faded Play disc it showed without one read like the accent's
-        // "selected" tint on a light card, not like a disabled button.
+        // The player, its cover and its transport: only for a player (a faded Play disc
+        // without one would read as a selected tint, not a disabled button).
         RowLayout {
             Layout.fillWidth: true
             visible: MprisService.hasPlayer
@@ -149,9 +147,8 @@ PopupPanel {
                     }
                 }
 
-                // Each button says for itself whether it can act. The row used
-                // to fade as a whole while Play still took hover, focus and
-                // clicks, and a disabled button inside it faded twice.
+                // Each button says for itself whether it can act, so a disabled one does
+                // not fade twice inside a faded row.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Metrics.spaceXs

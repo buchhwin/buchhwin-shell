@@ -2,9 +2,8 @@ import QtQuick
 import qs.theme
 import qs.shell.components
 
-// One item of the lock screen's grid, the stored list
-// (fixed since round 26; it was never arranged on the lock screen itself:
-// editing a surface whose whole job is to be modal is a trap).
+// One item of the lock screen's grid, the stored list (never arranged on the lock screen
+// itself: editing a modal surface is a trap).
 ArrangeItem {
     id: slot
     required property string blockId

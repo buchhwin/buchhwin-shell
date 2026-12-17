@@ -9,12 +9,10 @@ import "../../../services/quick/QuickLogic.js" as Quick
 import "../../../services/arrange/ArrangeLogic.js" as Arrange
 import "../../../services/arrange/FitLogic.js" as Fit
 
-// The control center's front page. Which tiles it shows and in which order is
-// the stored list (LayoutService.quick, same zone -> pill -> item model as
-// the dock), fixed since round 26 - the panel's arrange mode, its picker and
-// its reset went with the other arrangement editors. The tiles themselves are
-// the components at the bottom of this file and keep their own conditions, so
-// one with nothing to show still hides itself.
+// The control center's front page. Which tiles it shows and in which order is the stored
+// list (LayoutService.quick, same zone -> pill -> item model as the dock). The tiles
+// themselves are the components at the bottom of this file and keep their own conditions,
+// so one with nothing to show still hides itself.
 ColumnLayout {
     id: root
     signal openPage(string name)
@@ -50,11 +48,10 @@ ColumnLayout {
             if (item === root) { panel.card.forceActiveFocus(); return }
         }
     }
-    // The tiles glide only once the panel is in. ArrangeArea draws its first
-    // placement in place for as long as a panel takes to open - but only when
-    // the area itself appears, and a kept page never disappears: what changed
-    // while the panel was closed (another screen's width) would glide into
-    // place on every open instead.
+    // The tiles glide only once the panel is in. ArrangeArea draws its first placement in
+    // place while a panel opens - but only when the area itself appears, and a kept page
+    // never disappears: what changed while the panel was closed would glide into place on
+    // every open instead.
     property bool settled: false
     Timer {
         id: settleTimer
@@ -78,9 +75,8 @@ ColumnLayout {
         return WidgetRegistry.isAvailable(type) ? widgetTile : null
     }
 
-    // Opened from the hot corner (round 22, the user: too much in it): the
-    // volume, Wi-Fi and Bluetooth, and the way to the whole control center -
-    // the same tiles, whatever the panel holds.
+    // Opened from the hot corner: the volume, Wi-Fi and Bluetooth, and the way to the whole
+    // control center - the same tiles, whatever the panel holds.
     readonly property bool corner: panel ? panel.corner === true : false
     // A cell of `h` grid rows, as ArrangeLogic.gridLayout makes it.
     function cornerHeight(h) { return h * Metrics.quickGridUnit + (h - 1) * Metrics.cardGridGap }
@@ -146,13 +142,9 @@ ColumnLayout {
         QuickTile {
             shape: fitClass
             readonly property bool shown: true
-            // The switch is Wi-Fi's, so the glyph is too: off, on and
-            // searching, or the signal of the network it is on. It drew the
-            // Ethernet plug while the wire carried the connection - a Wi-Fi
-            // switch with a cable on it.
-            // Under the title only what the glyph cannot say (round 21, the
-            // user: "Off", "Wired" under a glyph that shows it is noise): the
-            // network's name and a limited internet.
+            // The switch is Wi-Fi's, so the glyph is too: off, on and searching, or the
+            // signal of the network it is on. Under the title only what the glyph cannot
+            // say: the network's name and a limited internet.
             icon: NetworkService.wifiIcon
             // Switched, the glyph holds the asked state's plain one until the
             // radio is on a network (or off) and changes once then.
@@ -163,9 +155,9 @@ ColumnLayout {
                 ? NetworkService.current.name + (NetworkService.note.length ? " \u00b7 " + NetworkService.note : "")
                 : NetworkService.note
             checked: NetworkService.wifiEnabled
-            // The adapter, not its radio's block: NetworkManager reports the
-            // block lifted only on the way on (the tile went dim-bright-lit
-            // in steps); a block that stays is a request that goes back.
+            // The adapter, not its radio's block: NetworkManager reports the block lifted
+            // only on the way on (the tile went dim-bright-lit in steps); a block that
+            // stays is a request that goes back.
             available: NetworkService.wifiDevice !== null
             showChevron: true
             onToggled: value => NetworkService.setWifiEnabled(value)
@@ -192,11 +184,9 @@ ColumnLayout {
         }
     }
 
-    // One switch for the tunnels: off takes every active one down, on brings
-    // up the one used last (NetworkService.preferredVpnUuid, else the first).
-    // Without a tunnel it stays, as the way to add one: hidden, a tile the
-    // user placed looked broken, and there was no way to find where tunnels
-    // come from.
+    // One switch for the tunnels: off takes every active one down, on brings up the one
+    // used last (NetworkService.preferredVpnUuid, else the first). Without a tunnel it
+    // stays, as the way to add one.
     Component {
         id: vpnTile
         QuickTile {
@@ -238,11 +228,10 @@ ColumnLayout {
         }
     }
 
-    // The sliders' tiles (round 24, after the user's reference): one thick
-    // bar with its glyph inside - no title over it, no figure beside it - and
-    // what else the tile leads to as a small glyph at its end. Centred in the
-    // cell, the bar as far from the tile's edges as the pill's round end
-    // leaves it; a taller cell gives it more air, not another form.
+    // The sliders' tiles: one thick bar with its glyph inside - no title over it, no figure
+    // beside it - and what else the tile leads to as a small glyph at its end. Centred in
+    // the cell, the bar as far from the tile's edges as the pill's round end leaves it; a
+    // taller cell gives it more air, not another form.
     readonly property real barInset: (Metrics.tileHeight - Metrics.sliderTrackLarge) / 2
 
     Component {
@@ -334,9 +323,8 @@ ColumnLayout {
         MediaCard {
             shape: fitClass
             readonly property bool shown: true
-            // The tile is a summary; the player is a surface of its own, and
-            // the bar's media pill has always opened it. Closing it comes back
-            // here rather than to the desktop.
+            // The tile is a summary; the player is a surface of its own. Closing it comes
+            // back here.
             clickOpens: true
             onClicked: PanelService.openOver("mediaPopup", {}, {})
         }
@@ -351,12 +339,9 @@ ColumnLayout {
         }
     }
 
-    // Anything not in the catalogue is a desktop widget - the same file the
-    // desktop, the bar and the notch load. It is drawn on a card like every
-    // other tile, in the theme's own ink (this is an ordinary panel surface,
-    // unlike the notch), and it is clickable when the registry names a panel
-    // for it: a widget that only looked like a control was the thing that went
-    // wrong when the notch first allowed them.
+    // Anything not in the catalogue is a desktop widget - the same file the notch loads. It
+    // is drawn on a card like every other tile, in the theme's own ink, and it is clickable
+    // when the registry names a panel for it.
     Component {
         id: widgetTile
         ShellCard {
@@ -395,8 +380,7 @@ ColumnLayout {
             Loader {
                 id: widget
                 anchors.centerIn: parent
-                // Only while the overview is shown, as when the page itself
-                // went with the panel: a widget samples, polls or keeps the
+                // Only while the overview is shown: a widget samples, polls or keeps the
                 // calendar's backend up for as long as it exists.
                 active: root.live
                 visible: widgetCard.hasData
@@ -450,11 +434,8 @@ ColumnLayout {
                 hoverEnabled: true
                 enabled: widgetCard.action.length > 0
                 cursorShape: Qt.PointingHandCursor
-                // `actionArgs` says *where* in a panel the widget means, the
-                // way `options` says which readout it is. Four surfaces load
-                // widgets and the first pass taught only two of them - which
-                // is the same mistake `options.metric` made, where every
-                // system readout on the notch was the CPU.
+                // `actionArgs` says *where* in a panel the widget means, the way `options`
+                // says which readout it is.
                 onClicked: widgetCard.activate()
             }
         }

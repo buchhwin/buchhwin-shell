@@ -45,18 +45,17 @@ PopupPanel {
             }
         }
 
-        // Devices and Nearby side by side in a wide card (round 20): the two
-        // lists one above the other made a tall narrow popup.
+        // Devices and Nearby side by side in a wide card: one above the other made a tall
+        // narrow popup.
         RowLayout {
             Layout.fillWidth: true
             visible: BluetoothService.enabled
             spacing: Metrics.pageGap
             Repeater {
                 // The sections by name, built once, and the rows kept by device
-                // (ScriptModel; BlueZ's device objects keep their identity). Built
-                // from a list of new objects, both lists and every row were made
-                // again whenever discovery found a device: the Nearby list jumped
-                // back to its top and a row lost its hover or focus mid-click.
+                // (ScriptModel; BlueZ's device objects keep their identity): rebuilt on
+                // every discovered device, the Nearby list jumped back to its top and a row
+                // lost its hover or focus mid-click.
                 model: ["devices", "nearby"]
                 ScrollList {
                     id: section

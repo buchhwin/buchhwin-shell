@@ -186,11 +186,9 @@ PanelWindow {
                     border.color: Colors.border
                     clip: true
 
-                    // The capture inside the frame's rounding: a Rectangle
-                    // clips to its box, not its radius (pitfall 4), and the
-                    // capture's square corners stood out past the border at
-                    // all four corners of every preview - the overview's
-                    // thumbnails had the same and got the same fix.
+                    // The capture inside the frame's rounding: a Rectangle clips to its
+                    // box, not its radius, so the capture's square corners would stand out
+                    // past the border.
                     QsWidgets.ClippingRectangle {
                         anchors.fill: parent
                         anchors.margins: Metrics.borderWidth
@@ -203,14 +201,12 @@ PanelWindow {
                             // Its own window only (HyprlandService.captureFor).
                             captureSource: card.toplevel ? HyprlandService.captureFor(card.modelData.address) : null
                             constraintSize: Qt.size(width, height)
-                            // Live only for the chosen card (round 22, as
-                            // Super+W since round 21: every live view asks
-                            // for every frame of its window, and each one
-                            // redrew the switcher's full-screen surface).
-                            // The others are the one frame a view takes as
-                            // its capture starts (a captureFrame() before
-                            // that only logs "no recording context"); a
-                            // card the keys leave keeps its last frame.
+                            // Live only for the chosen card: every live view asks for every
+                            // frame of its window and redraws the switcher's full-screen
+                            // surface. The others are the one frame a view takes as its
+                            // capture starts (a captureFrame() before that only logs "no
+                            // recording context"); a card the keys leave keeps its last
+                            // frame.
                             live: window.wanted && card.isSelected
                         }
                     }
@@ -226,11 +222,10 @@ PanelWindow {
                     sourceSize.width: Metrics.switcherIconSize * 2
                     sourceSize.height: Metrics.switcherIconSize * 2
                     fillMode: Image.PreserveAspectFit
-                    // A theme icon (image://icon) on the GUI thread although it
-                    // could load off it (TileContent): a few cards per Alt+Tab,
-                    // and asynchronously they would come in without their app
-                    // icon for the first frames of a switcher that is often
-                    // gone again within half a second. Files load off it.
+                    // A theme icon (image://icon) on the GUI thread although it could load
+                    // off it (TileContent): a few cards per Alt+Tab, and asynchronously
+                    // they would come in without their app icon for the first frames of a
+                    // switcher that is often gone within half a second. Files load off it.
                     asynchronous: !String(source).startsWith("image://")
                 }
 

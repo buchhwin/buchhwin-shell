@@ -17,9 +17,8 @@ PopupPanel {
         : ShortcutService.keyHint("SUPER + SHIFT + C", true) + " picks one off the screen"
     glyph: "󰈊"
     glyphActive: ColorPickerService.history.length > 0
-    // No footer. "Clear the list" sat there, drawn exactly like the "X
-    // settings" links of the other popups, forward chevron and all, and
-    // wiped the history on one click; it is a button in the body now.
+    // No footer: clearing the history is a button in the body, not a link that looks like
+    // the other popups' "X settings".
 
     body: ColumnLayout {
         spacing: Metrics.pageGap
@@ -79,11 +78,8 @@ PopupPanel {
                     Accessible.onPressAction: ColorPickerService.copy(swatch.modelData)
                     FocusRing { active: swatch.activeFocus; controlRadius: swatch.radius }
 
-                    // In whichever ink reads on it: a fixed one disappears
-                    // into half the colours anybody picks. `overviewText`
-                    // never existed, so every dark swatch had no ink at all,
-                    // and the theme's text was the wrong one on light ones in
-                    // the dark theme.
+                    // In whichever ink reads on it: a fixed one disappears into half the
+                    // colours anybody picks.
                     ShellText {
                         id: hex
                         anchors.centerIn: parent
@@ -106,8 +102,7 @@ PopupPanel {
             }
         }
 
-        // The whole history, for good: it asks twice, as the clipboard's
-        // "Clear" does, and is only there while there is something to clear.
+        // The whole history, for good; only there while there is something to clear.
         ShellButton {
             Layout.alignment: Qt.AlignRight
             visible: ColorPickerService.history.length > 0
@@ -115,7 +110,7 @@ PopupPanel {
             text: "Clear the list"
             variant: "ghost"
             compact: true
-            // At once, no question (the user, 16.12.).
+            // At once, no question.
             onClicked: ColorPickerService.clearHistory()
         }
     }

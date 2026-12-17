@@ -1,17 +1,11 @@
 .pragma library
 .import "../../services/overview/OverviewLogic.js" as Overview
 
-// What the overview's keys have selected, as an index into its stops
-// (`stops` below): the windows the search leaves and, while nothing is typed,
-// the workspace cards too. Kept beside the overview rather than in
-// services/overview: it is the panel's own key handling, not a fact about the
-// compositor.
-//
-// The index never goes below zero. Down or Right with nothing to select used
-// to compute `Math.min(count - 1, selected + 1)` = -1, the list's next change
-// kept the -1, and `flat[-1]` - undefined - then threw in every thumbnail's
-// binding ("Cannot read property address of undefined"): no thumbnail was
-// highlighted and Enter did nothing until Up or Right was pressed.
+// What the overview's keys have selected, as an index into its stops (`stops` below): the
+// windows the search leaves and, while nothing is typed, the workspace cards too. Kept
+// beside the overview: it is the panel's own key handling, not a fact about the compositor.
+// The index never goes below zero: a -1 kept through a list change made `flat[-1]` throw in
+// every thumbnail's binding.
 
 // The selection after the list changed to `count` entries.
 function clamp(selected, count) {
@@ -25,17 +19,12 @@ function step(selected, delta, count) {
     return clamp(clamp(selected, count) + delta, count)
 }
 
-// The stops the keys walk, in the order the overview draws them: row by row
-// (one per monitor), card by card, each card's windows in reading order and
-// then the card itself, a row's "New workspace" card last. Only windows were
-// stops before, so an empty workspace - most cards with "Keep empty
-// workspaces open" - could not be reached, switched to or closed without the
-// mouse. While a search is typed only the windows that match are stops: the
-// question is then about windows, and a card cannot match a query.
-//
-// `rows` is OverviewLogic.groups(). Each stop is { kind: "window" | "card" |
-// "new", key, row, card, workspace } with `window` (a window's entry) or
-// `entry` (the card's).
+// The stops the keys walk, in the order the overview draws them: row by row (one per
+// monitor), card by card, each card's windows in reading order and then the card itself, a
+// row's "New workspace" card last. While a search is typed only the matching windows are
+// stops: a card cannot match a query.
+// `rows` is OverviewLogic.groups(). Each stop is { kind: "window" | "card" | "new", key,
+// row, card, workspace } with `window` (a window's entry) or `entry` (the card's).
 function stops(rows, query) {
     const typed = String(query || "").trim().length > 0
     const result = []
@@ -57,9 +46,8 @@ function stops(rows, query) {
     return result
 }
 
-// The stop the overview opens on: the first window, as before there were
-// cards to select - Enter right after Super+W still focuses it - else the
-// first stop.
+// The stop the overview opens on: the first window - Enter right after Super+W focuses it -
+// else the first stop.
 function openingIndex(list) {
     const found = (list || []).findIndex(stop => stop.kind === "window")
     return found >= 0 ? found : 0
@@ -73,14 +61,12 @@ function indexOf(list, key, fallback) {
     return found >= 0 ? found : clamp(fallback, (list || []).length)
 }
 
-// Up (-1) and Down (+1): the nearest card in the monitor's row above or
-// below. A row is one line of cards that scrolls sideways (Overview's
-// rowFlick), so they never stay within a row: from any card the next row is
-// the other monitor's, and the card there nearest by its place in the row.
-// From a window they go by the card it is on. Where there is no row that way
-// (a single monitor, the first or the last row, or a search that leaves
-// windows only) they step like Left and Right, as they always did, so the
-// arrows never go dead.
+// Up (-1) and Down (+1): the nearest card in the monitor's row above or below. A row is one
+// line of cards that scrolls sideways (Overview's rowFlick): from any card the next row is
+// the other monitor's, and the card there nearest by its place in the row. From a window
+// they go by the card it is on. Where there is no row that way (a single monitor, the first
+// or the last row, or a search that leaves windows only) they step like Left and Right, so
+// the arrows never go dead.
 function vertical(list, selected, delta) {
     const all = list || []
     const current = clamp(selected, all.length)

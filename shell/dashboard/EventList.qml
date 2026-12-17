@@ -25,11 +25,8 @@ ColumnLayout {
     readonly property string status: CalendarService.status
     spacing: Metrics.spaceSm
 
-    // The one way a surface says it has nothing to show, like every other list
-    // in the shell. This was a bare ShellText with full stops on the end of
-    // each line - which EmptyState forbids, because they are labels and not
-    // sentences. The two that really are two sentences say so by having a
-    // description instead of a full stop in the middle.
+    // The one way a surface says it has nothing to show, like every other list in the
+    // shell.
     EmptyState {
         Layout.fillWidth: true
         visible: root.all.length === 0
@@ -43,15 +40,11 @@ ColumnLayout {
             : root.isToday ? "No events today" : "No events"
         description: root.status === "unavailable" ? "Is Akonadi running?" : ""
     }
-    // The way there, not a description of the way: "Settings > Calendar" was
-    // a line of text naming a page the reader then had to go and find, where
-    // the weather card has always had a button. Only where there is somewhere
-    // to go - a day with no events in it is not a problem to be solved.
-    //
-    // Beside the empty state rather than in its action slot, where it would
-    // sit just the same (left, a spaceSm below): the slot shows itself when it
-    // has children, shown or not, so a hidden button there would keep an
-    // empty slot and its spacing under every "No events today".
+    // The way there (a button), not a description of it. Only where there is somewhere to
+    // go - a day with no events is not a problem to be solved.
+    // Beside the empty state rather than in its action slot: the slot shows itself when it
+    // has children, shown or not, so a hidden button there would keep an empty slot and its
+    // spacing under every "No events today".
     ShellButton {
         focusOnTab: false
         visible: root.all.length === 0 && root.status === "ok" && CalendarService.visibleCalendarCount === 0
@@ -63,16 +56,9 @@ ColumnLayout {
 
     Repeater {
         model: root.events
-        // Not a `ListRow`, and deliberately: the colour bar down its side has
-        // no equivalent there, and time-above-title reads as caption-over-body
-        // where ListRow reads as bodyLarge-over-small. Converting it would
-        // change how a list the user reads every day looks.
-        //
-        // What it *was* missing is the part that has nothing to do with the
-        // shape: the same event in the old week view lit up under the pointer
-        // and here it did not, so one of the two felt dead. The tokens are
-        // ListRow's own, and a row that does nothing on click (there is always
-        // an event to open) gets no exception.
+        // Not a `ListRow`: the colour bar down its side has no equivalent there, and
+        // time-above-title reads as caption-over-body. The hover and press tokens are
+        // ListRow's own.
         Rectangle {
             id: eventRow
             required property var modelData
@@ -90,10 +76,9 @@ ColumnLayout {
             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
             Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
 
-            // ListRow's keyboard half as well: a stop for the panel's keys
-            // (NavLogic stops on `focusOnTab`), Return or Space opens the event
-            // as the click does, and a name for the screen reader. The pointer
-            // could open every event and the keyboard none.
+            // ListRow's keyboard half as well: a stop for the panel's keys (NavLogic stops
+            // on `focusOnTab`), Return or Space opens the event as the click does, and a
+            // name for the screen reader.
             property bool focusOnTab: false
             activeFocusOnTab: focusOnTab
             function activate() { CalendarService.openEvent(eventRow.modelData, root.returnArgs) }
@@ -143,12 +128,11 @@ ColumnLayout {
                     }
                     ShellText { Layout.fillWidth: true; text: eventRow.modelData.title }
                 }
-                // An online meeting's way in, for an event with a meeting link
-                // until it ends - built only then: a hidden button in every
-                // row was some twenty objects each at every start. The
-                // condition is the button's own (MeetingJoinButton.visible,
-                // which a list asks without `soon`); hidden while inactive,
-                // the Loader takes no gap in the row.
+                // An online meeting's way in, for an event with a meeting link until it
+                // ends - built only then: a hidden button in every row is some twenty
+                // objects each. The condition is the button's own
+                // (MeetingJoinButton.visible, which a list asks without `soon`); hidden
+                // while inactive, the Loader takes no gap in the row.
                 Loader {
                     active: CalendarService.meetingFor(eventRow.modelData) !== null
                         && CalendarService.listJoin(eventRow.modelData, WallClock.minute)

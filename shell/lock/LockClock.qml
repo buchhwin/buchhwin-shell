@@ -15,10 +15,9 @@ Item {
     implicitWidth: digits.implicitWidth
     implicitHeight: digits.implicitHeight
 
-    // Hour and minute apart, not cut out of the whole time by position: a
-    // 12-hour clock writes "9:05 PM", whose third character is the colon, and
-    // the lock read "9::5" for nine hours a day and dropped the PM. The hour
-    // has one or two digits there, the suffix is its own smaller label.
+    // Hour and minute apart, not cut out of the whole time by position: a 12-hour clock
+    // writes "9:05 PM", whose third character is the colon. The hour has one or two digits
+    // there, the suffix is its own smaller label.
     readonly property bool twelve: SettingsService.twelveHourClock
     readonly property string hour: TimeFormat.hour(time, twelve)
     readonly property string minute: TimeFormat.minute(time)
@@ -51,8 +50,7 @@ Item {
     // are two.
     component Digits: Row {
         spacing: root.tracking
-        // The tens slot only exists for a two-digit hour: always on a
-        // 24-hour clock, so that one looks exactly as it did.
+        // The tens slot only exists for a two-digit hour (always on a 24-hour clock).
         LockDigit { visible: root.hour.length > 1; value: root.hour.length > 1 ? root.hour.charAt(0) : ""; font: root.clockFont; renderType: root.roundRender }
         LockDigit { value: root.hour.charAt(root.hour.length - 1); font: root.clockFont; renderType: root.roundRender }
         Text {

@@ -2,12 +2,11 @@
 
 // When the on-screen display keeps quiet, for shell/osd/Osd.qml.
 
-// Whether the OSD for `kind` stays hidden because the panel that is open
-// (`active`, PanelService.active) already shows that control. Per kind, not
-// per panel: with the volume popup open the brightness keys changed the
-// screen and nothing said by how much. The control center shows what its
-// tiles are (`quickTypes`, LayoutService.quickTypes): the volume with an
-// audio tile, the brightness with a brightness tile.
+// Whether the OSD for `kind` stays hidden because the panel that is open (`active`,
+// PanelService.active) already shows that control. Per kind, not per panel: with the volume
+// popup open the brightness keys still need their OSD. The control center shows what its
+// tiles are (`quickTypes`, LayoutService.quickTypes): the volume with an audio tile, the
+// brightness with a brightness tile.
 function suppressed(kind, active, quickTypes) {
     const types = quickTypes || []
     if (active === "volumePopup") return kind === "volume" || kind === "mic"
@@ -18,21 +17,18 @@ function suppressed(kind, active, quickTypes) {
 }
 
 
-// Whether the default device moving from `previous` to `next` is a change
-// the user did not make - headphones connecting, a headset unplugged, a dock
-// - so its level and mute state are not news for a moment (Osd's settle
-// timers). `seen` says a device has been known before: the first one the
-// shell meets at start is where it begins, not a change. One that goes and
-// comes back (`null` in between) is a change both ways, which reading
-// "nothing before" as a start had missed.
+// Whether the default device moving from `previous` to `next` is a change the user did not
+// make (headphones connecting, a headset unplugged, a dock), so its level and mute state
+// are not news for a moment (Osd's settle timers). `seen` says a device has been known
+// before: the first one the shell meets at start is where it begins, not a change. One that
+// goes and comes back (`null` in between) is a change both ways.
 function deviceChanged(previous, next, seen) {
     return seen === true && previous !== next
 }
 
-// How far from the screen's sides the box out of `origin` (a rect, or null)
-// stays: the screen margin, but never further in than what it comes out of
-// (never less than 0), as ShellPanel's PanelPlaceLogic.outerClear. A
-// floating bar's end counted too until the bar went (round 26).
+// How far from the screen's sides the box out of `origin` (a rect, or null) stays: the
+// screen margin, but never further in than what it comes out of (never less than 0), as
+// ShellPanel's PanelPlaceLogic.outerClear.
 function sideMargin(origin, screenWidth, margin) {
     if (!origin) return margin
     const width = Number(screenWidth) || 0

@@ -17,12 +17,9 @@ ColumnLayout {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
-    // A bar that runs down the screen: the glyph goes above the time, and the
-    // title goes. A title is the one part of an event that has no short form
-    // - "Review with the platform team" on a strip a pill wide is three
-    // characters and an ellipsis, which says less than nothing - so stacked
-    // the widget answers the smaller question it can answer honestly: when.
-    // The time stacks the way the clock's does, hours over minutes.
+    // A bar that runs down the screen: the glyph goes above the time, and the title goes -
+    // a title has no short form, so stacked the widget answers only "when". The time stacks
+    // the way the clock's does, hours over minutes.
     property bool vertical: false
     // The surface decides the ink: the notch is black in both themes, so a
     // widget placed there is handed its colours instead of the theme's.

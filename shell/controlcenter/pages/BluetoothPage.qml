@@ -29,10 +29,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
                 ShellText { text: "Bluetooth"; role: "bodyLarge" }
-                // Filling like the Wi-Fi page's line. With no child that fills,
-                // this column could not grow, the row spread its spare width
-                // between its items, and the switch stood in the middle of
-                // the card rather than at its edge, where Wi-Fi's stands.
+                // Filling like the Wi-Fi page's line: with no child that fills, the switch
+                // would stand in the middle of the card rather than at its edge.
                 ShellText {
                     Layout.fillWidth: true
                     text: BluetoothService.discovering ? "Searching for devices …" : BluetoothService.summary
@@ -50,11 +48,10 @@ ColumnLayout {
     }
 
     Repeater {
-        // The sections by name, built once, and the rows kept by device
-        // (ScriptModel; BlueZ's device objects keep their identity). Built
-        // from a list of new objects, every section and row was made again
-        // whenever discovery found a device: an armed Remove fell back to
-        // its first click, the focus went, the Nearby list jumped to the top.
+        // The sections by name, built once, and the rows kept by device (ScriptModel;
+        // BlueZ's device objects keep their identity). Rebuilt on every device discovery,
+        // an armed Remove fell back to its first click, the focus went and the Nearby list
+        // jumped to the top.
         model: ["connected", "paired", "nearby"]
         // The title inside the card, as the popup has it (ScrollList: a label
         // above a card reads as two things), and the popup's height for the
@@ -64,9 +61,7 @@ ColumnLayout {
             required property string modelData
             readonly property var list: modelData === "connected" ? BluetoothService.connected
                 : modelData === "paired" ? BluetoothService.paired : BluetoothService.nearby
-            // Nearby stays while it is empty and says it is looking: with
-            // every section gone the page said nothing at all about a scan
-            // it had started.
+            // Nearby stays while it is empty and says it is looking.
             readonly property bool always: modelData === "nearby"
             Layout.fillWidth: true
             visible: BluetoothService.enabled && (list.length > 0 || always)

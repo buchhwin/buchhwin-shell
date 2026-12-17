@@ -39,11 +39,10 @@ Scope {
     readonly property bool preview: testHooks && previewWanted
     readonly property string user: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
 
-    // The arrangement above the login block, read straight from the layout
-    // file. **Read, never written.** LayoutService is the shell's, and loading
-    // it here would bring its writes into a second process that can run at
-    // the same time as the first - two writers on one file, for a surface that only ever displays.
-    // A FileView and the pure sanitizer are the whole of what is needed.
+    // The arrangement above the login block, read straight from the layout file. **Read,
+    // never written.** LayoutService is the shell's, and loading it here would make a
+    // second writer of one file in a second process. A FileView and the pure sanitizer are
+    // all that is needed.
     property var lockItems: LayoutLogic.lockItems(LayoutLogic.defaultLock())
     FileView {
         path: Paths.configDir + "/layout.json"
@@ -57,16 +56,13 @@ Scope {
     function readLayout(text) {
         if (!text || !text.trim().length) return
         try {
-            // Only the lock section, which sits at the top level of the file:
-            // sanitizing all of it to take that one part cost a few milliseconds per read, for the
-            // same items (both give the default to a file without one).
+            // Only the lock section, at the top level of the file: sanitizing all of it
+            // cost a few milliseconds per read for the same items.
             const parsed = JSON.parse(text)
             const items = LayoutLogic.lockItems(LayoutLogic.sanitizeLock(parsed && typeof parsed === "object" ? parsed.lock : null))
-            // The shell writes the file while the screen is locked (a mode
-            // switch on docking), mostly without touching this section, and
-            // a new array rebuilt every block on every screen, the rolling
-            // clock included: a Repeater over a plain array starts over on
-            // each assignment (testing.md pitfall 75).
+            // The shell writes the file while the screen is locked, mostly without touching
+            // this section, and a Repeater over a plain array starts over on each
+            // assignment (the rolling clock included).
             if (JSON.stringify(items) === JSON.stringify(lockItems)) return
             lockItems = items
         } catch (error) {
@@ -132,18 +128,15 @@ Scope {
     property bool fingerprintAllowed: true
 
     // Security key (pam_u2f in /etc/pam.d/buchhwin-lock-key, set up by
-    // scripts/security-key.py; lock.securityKey): asked first, in a
-    // conversation of its own, once per lock - at the first start, and again
-    // only on a click (useKey). A key that is not plugged in ends it at once
-    // and without a word; every end that does not unlock goes on with the
-    // usual start, so the fingerprint (as lock.fingerprint and the lid say)
-    // and the password are untouched by it. `keyStage` while it runs,
-    // `keyPin` while it waits for the PIN, `keyTouch` while the key waits for
-    // a finger on it. What was typed before the PIN prompt is a password and
-    // never goes to the key: each wrong PIN counts against the key's own
-    // tries, and the key's FIDO part locks when they run out. For the same
-    // reason the key is asked only while it has tries to spare, and not after
-    // two wrong PINs in this lock (`keyTries`, `keyWrong`, LockLogic.keyPause).
+    // scripts/security-key.py; lock.securityKey): asked first, in a conversation of its
+    // own, once per lock - at the first start, and again only on a click (useKey). A key
+    // that is not plugged in ends it at once and silently; every end that does not unlock
+    // goes on with the usual start, so the fingerprint and the password are untouched by
+    // it. `keyStage` while it runs, `keyPin` while it waits for the PIN, `keyTouch` while
+    // it waits for a finger. What was typed before the PIN prompt is a password and never
+    // goes to the key: each wrong PIN counts against the key's own tries, and its FIDO part
+    // locks when they run out. So the key is asked only while it has tries to spare, and
+    // not after two wrong PINs in this lock (`keyTries`, `keyWrong`, LockLogic.keyPause).
     readonly property string keyMode: SettingsService.value("lock.securityKey")
     property bool keyServiceInstalled: false
     // The /etc/pam.d/buchhwin-lock-key check has finished (test services need none).

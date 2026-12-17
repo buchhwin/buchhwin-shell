@@ -44,10 +44,9 @@ Item {
 
     // Context hints next to the time, only when something needs attention.
     readonly property bool showIndicators: !inGroup && SettingsService.value("desktop.clockIndicators")
-    // The event hint needs the calendar while this clock can draw it; the
-    // backend no longer starts for the setting alone (CalendarService.wanted),
-    // and since round 23 not for the whole time the clock is shown either: a
-    // hint's demand is read now and then (CalendarService.hintTrackers).
+    // The event hint needs the calendar while this clock can draw it; the backend does not
+    // start for the setting alone (CalendarService.wanted), nor for the whole time the
+    // clock is shown: a hint's demand is read now and then (CalendarService.hintTrackers).
     readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showIndicators && CalendarService.hintActive }
     // A meeting from five minutes before its start until its end: the event
     // hint's place takes a Join glyph a click opens (CalendarService.join).
@@ -64,19 +63,17 @@ Item {
         // Stay awake holds the lock and sleep off: said while it does, so it
         // is not left on by accident (IdleService).
         if (IdleService.stayAwake) result.push({ icon: IdleService.stayAwakeIcon, color: root.mutedTextColor })
-        // A low battery is PowerService's low, in the danger colour every
-        // other battery uses. It had its own two steps here (amber from 20 %,
-        // red from 10 %) that no other surface drew; the escalation lives in
-        // the warnings, which grow more urgent at 10 % and 5 %.
+        // A low battery is PowerService's low, in the danger colour every other battery
+        // uses; the escalation lives in the warnings, which grow more urgent at 10 % and 5
+        // %.
         if (PowerService.hasBattery && PowerService.charging && !PowerService.full) result.push({ icon: PowerService.icon, color: root.successInk })
         else if (PowerService.low) result.push({ icon: PowerService.icon, color: root.dangerInk })
         return result
     }
-    // Which lines are there, as their own conditions rather than read back
-    // from `visible`: that is false under any hidden parent too, and the
-    // notch hides its content while a fullscreen window covers it - the
-    // clock's size then shrank behind the hidden surface and its pill sprang
-    // back to width on the way out of fullscreen.
+    // Which lines are there, as their own conditions rather than read back from `visible`:
+    // that is false under any hidden parent too, and the notch hides its content under a
+    // fullscreen window - the clock's size would shrink behind the hidden surface and
+    // spring back on the way out.
     readonly property bool indicatorsShown: indicators.length > 0 || joinEvent !== null
     readonly property bool detailShown: sizeClass !== "small" || detail.opacity > 0
     readonly property bool secondaryShown: sizeClass === "large"

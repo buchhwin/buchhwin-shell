@@ -6,19 +6,15 @@ import qs.services
 import qs.shell.components
 import "../../services/dock/DockLogic.js" as Logic
 
-// An app's menu on the dock: its windows (to the front), a new window and the
-// entry's own actions (a browser's private window, a web app's "New
-// message"), where it opens and its window kept on top, pin or unpin, close.
-// Opened by a right click or the menu key on an icon, beside it on the dock's screen
-// (DockService.openMenu); it does not dim the screen, as a menu does not, and
-// a click anywhere else closes it.
-//
-// Built on the first open (shell.qml's LazyLoader, PanelService.demanded) and
-// let go with the dock; the body only while it is open, so the dock's
-// service is not asked anything while the dock is off.
-//
-// Opened by the menu key while the dock has the keyboard, it holds the keys
-// for the dock (DockService.keysWithMenu), and an Escape gives them back.
+// An app's menu on the dock: its windows (to the front), a new window and the entry's own
+// actions (a browser's private window, a web app's "New message"), where it opens and its
+// window kept on top, pin or unpin, close. Opened by a right click or the menu key on an
+// icon, beside it on the dock's screen (DockService.openMenu); it does not dim the screen,
+// and a click anywhere else closes it.
+// Built on the first open (shell.qml's LazyLoader) and let go with the dock; the body only
+// while it is open, so the dock's service is not asked anything while the dock is off.
+// Opened by the menu key while the dock has the keyboard, it holds the keys for the dock
+// (DockService.keysWithMenu), and an Escape gives them back.
 ShellPanel {
     id: root
     panelId: "dockMenu"

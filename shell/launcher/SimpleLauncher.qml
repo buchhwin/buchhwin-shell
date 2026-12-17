@@ -5,23 +5,20 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The launcher's face (round 20, the user's picture; the only one since
-// round 26): a search line, a hairline, and one list - an icon tile, the
-// name, what it is. It runs on the launcher's own query, results, selection
-// and keys (Launcher.qml), so the modes (":" "=" "$" ...) and Tab work. The motion: the selection glides from row to row, and the
-// rows come in one after another as the launcher opens.
+// The launcher's face: a search line, a hairline, and one list - an icon tile, the name,
+// what it is. It runs on the launcher's own query, results, selection and keys
+// (Launcher.qml), so the modes (":" "=" "$" ...) and Tab work. The selection glides from
+// row to row, and the rows come in one after another as the launcher opens.
 ColumnLayout {
     id: simple
     required property var launcher
     spacing: Metrics.spaceMd
 
     readonly property real rowPitch: Metrics.launcherSimpleRow + Metrics.spaceXxs
-    // As many rows as there are results, up to the list's seven: two results
-    // make a card two rows tall rather than a tall card with five empty rows
-    // (round 23, the user: it looked unfinished). Nothing found keeps two
-    // rows' room for the empty state. The card follows (ShellPanel's
-    // cardHeight -1) and glides between heights; the surface does not shrink
-    // while open, so nothing is resized while drawn (pitfall 213).
+    // As many rows as there are results, up to the list's seven, so two results make a card
+    // two rows tall. Nothing found keeps two rows' room for the empty state. The card
+    // follows (ShellPanel's cardHeight -1) and glides between heights; the surface does not
+    // shrink while open, so nothing is resized while drawn.
     readonly property int shownRows: simple.launcher.results.length > 0
         ? Math.min(simple.launcher.results.length, Metrics.launcherSimpleRows) : Metrics.launcherSimpleEmptyRows
     // The height at seven rows, for placing the card: centred by its full
@@ -35,9 +32,8 @@ ColumnLayout {
         Layout.rightMargin: Metrics.spaceSm
         Layout.topMargin: Metrics.spaceXs
         spacing: Metrics.spaceMd
-        // The glyph and the type every search field has (ShellTextField: the
-        // picker's and the overview's), round 24 - the launcher's were a size
-        // larger.
+        // The glyph and the type every search field has (ShellTextField: the picker's and
+        // the overview's).
         ShellIcon {
             glyph: simple.launcher.mode.id === "apps" ? Icons.search : simple.launcher.mode.icon
             size: Metrics.iconSm
@@ -68,11 +64,10 @@ ColumnLayout {
                 font.weight: Typography.regular
                 font.pixelSize: Typography.bodySize
                 clip: true
-                // ShellTextField's steady caret (pitfall 205): Qt's blinks
-                // twice a second, and every blink redrew the launcher's
-                // translucent surface and Hyprland blurred behind it again,
-                // the pointer still or not. Its own is cut at once (focus
-                // turns it on again) and this one is drawn instead.
+                // ShellTextField's steady caret: Qt's blinks twice a second, and every
+                // blink redrew the launcher's translucent surface and Hyprland blurred
+                // behind it again. Its own is cut at once (focus turns it on again) and
+                // this one is drawn instead.
                 onCursorVisibleChanged: if (cursorVisible) cursorVisible = false
                 Rectangle {
                     visible: input.activeFocus && !input.readOnly
@@ -114,33 +109,28 @@ ColumnLayout {
             ScrollFeel { id: feel; view: list }
             model: ScriptModel {
                 values: simple.launcher.resultRows.keys
-                // Every new list shows the selected row (round 22): with the
-                // selection staying at 0 after
-                // a scroll, the first result of a new query sat above the
+                // Every new list shows the selected row: with the selection staying at 0
+                // after a scroll, the first result of a new query would sit above the
                 // viewport.
                 onValuesChanged: list.revealSelected()
             }
             currentIndex: simple.launcher.selectedIndex
-            // A new list (a new query, or the launcher opened with one) can
-            // move the view's own currentIndex as rows come and go - it is
-            // then no longer this binding, and the glide stood on the last
-            // row while the first was the selection (round 23). Put the
-            // selection back whenever the two part.
+            // A new list can move the view's own currentIndex as rows come and go - it is
+            // then no longer this binding, and the glide would stand on another row than
+            // the selection. Put the selection back whenever the two part.
             onCurrentIndexChanged: if (currentIndex !== simple.launcher.selectedIndex)
                 currentIndex = Qt.binding(() => simple.launcher.selectedIndex)
-            // The selection is one card that glides to the row it marks -
-            // moved by this binding, not by the view (round 22, pitfall 97):
-            // a view that follows its current item pulls a half-shown one into
-            // sight, and with the hover selecting rows that slid under a
-            // resting pointer, a wheel scroll near the edge fought itself.
+            // The selection is one card that glides to the row it marks, moved by this
+            // binding, not by the view: a view that follows its current item pulls a
+            // half-shown one into sight, and with the hover selecting rows that slid under
+            // a resting pointer, a wheel scroll near the edge fought itself.
             highlightFollowsCurrentItem: false
             highlight: GlideHighlight { target: list.currentItem }
-            // The selected row is brought into view when the keys move the
-            // selection and when a new list comes, never when the pointer
-            // chose it. From the selection, not the view's currentIndex, and
-            // after forceLayout(): positioned before the view has taken a new
-            // list it finds none of its rows and lets every one go, and every
-            // row played its entrance again (pitfall 136).
+            // The selected row is brought into view when the keys move the selection and
+            // when a new list comes, never when the pointer chose it. From the selection,
+            // not the view's currentIndex, and after forceLayout(): positioned before the
+            // view has taken a new list it finds none of its rows and lets every one go,
+            // and every row plays its entrance again.
             property bool pointerSelects: false
             Connections {
                 target: simple.launcher

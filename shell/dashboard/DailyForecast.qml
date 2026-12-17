@@ -19,10 +19,9 @@ CardSection {
     // Beside the hourly strip the forecast is half as wide, and the rain
     // chance is the one column that can go: the bar carries the day's shape.
     readonly property bool narrow: width > 0 && width < Metrics.forecastNarrowWidth
-    // How many days the card has room for, from the first (-1: all of them,
-    // the popup). A dashboard cell shorter than the week clipped it after two
-    // days and cut the card's bottom edge off (WeatherCard.dailyRows); the
-    // bars stay scaled to the whole week.
+    // How many days the card has room for, from the first (-1: all of them, the popup), so
+    // a short dashboard cell does not clip the card (WeatherCard.dailyRows); the bars stay
+    // scaled to the whole week.
     property int maxRows: -1
     // One day's row as drawn, for the caller that counts how many fit: read
     // from the first row, which is there whenever the card shows, so it does

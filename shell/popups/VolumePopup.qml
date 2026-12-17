@@ -37,9 +37,8 @@ PopupPanel {
                 }
                 ShellSlider {
                     Layout.fillWidth: true
-                    // Named on the slider, as the control center's audio page
-                    // names its own: the glyph and the figure beside it are
-                    // siblings, and a screen reader said "slider, 40%".
+                    // Named on the slider, as the control center's audio page names its
+                    // own: the glyph and the figure beside it are siblings.
                     accessibleName: "Output volume"
                     value: AudioService.volume
                     enabledState: AudioService.sink !== null
@@ -59,12 +58,10 @@ PopupPanel {
             id: outputs
             Layout.fillWidth: true
             title: "Output"
-            // Three whole rows and the two gaps between them (the list's
-            // spaceXxs) under the title: the height counts the card's
-            // padding and its title too (ScrollList.contentMax), and at three
-            // rows' height alone only two fitted - with the desk's three
-            // outputs the one in use, the one with the check, was the third.
-            // The title's height does not depend on this, so no loop.
+            // Three whole rows and the two gaps between them (the list's spaceXxs) under
+            // the title: the height counts the card's padding and its title too
+            // (ScrollList.contentMax). The title's height does not depend on this, so no
+            // loop.
             maxHeight: Metrics.rowHeight * 3 + Metrics.spaceXxs * 2 + outputs.padding * 2 + outputs.headHeight
             Repeater {
                 // Kept rows (see AudioPage): PipeWire's nodes keep their
@@ -122,10 +119,8 @@ PopupPanel {
             ListRow {
                 Layout.fillWidth: true
                 level: 1
-                // The input's port ("Digital Microphone") where the card
-                // goes without saying, not the whole description: the
-                // card's name came first and the line ended "Ryzen HD Audio
-                // Controller Di…" (AudioService.shortLabel).
+                // The input's port ("Digital Microphone") where the card goes without
+                // saying, not the whole description (AudioService.shortLabel).
                 readonly property string device: AudioService.shortLabel(AudioService.source, AudioService.sources)
                 icon: AudioService.micMuted ? "󰍭" : "󰍬"
                 title: "Microphone"

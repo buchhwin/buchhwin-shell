@@ -5,25 +5,18 @@ import qs.services
 import qs.shell.components
 import "../../services/launcher/ResultsLogic.js" as Results
 
-// Super+D launcher with apps, commands (>), files (/), settings (@), a
-// calculator and conversions (=), and "$ command" to run one; typed without
-// a prefix it also finds open windows and recent files.
-// Keyboard: arrows, PageUp/PageDown, Home/End, Tab switches mode,
-// Ctrl+Up/Down switches category, Enter runs, Ctrl+Enter alternate action
-// (a command in a terminal, a file's folder, a conversion's number alone),
-// Esc clears then closes.
-//
-// What it shows is fixed (round 26, stage B3): a search line over one list
-// (SimpleLauncher). The arranged style - five blocks on a grid the user
-// dragged and sized - went with the other arrangement editors.
+// Super+D launcher with apps, commands (>), files (/), settings (@), a calculator and
+// conversions (=), and "$ command" to run one; typed without a prefix it also finds open
+// windows and recent files. Keyboard: arrows, PageUp/PageDown, Home/End, Tab switches mode,
+// Ctrl+Up/Down switches category, Enter runs, Ctrl+Enter alternate action (a command in a
+// terminal, a file's folder, a conversion's number alone), Esc clears then closes.
+// A search line over one list (SimpleLauncher).
 ShellPanel {
     id: root
     keyForward: searchField
     panelId: "launcher"
-    // Out of the notch, at the top, when panels open from it (Settings > Bar &
-    // notch > Panels open: out of the notch; round 21, the user: Super+D sat
-    // in the middle of the screen while every other panel came out of the
-    // notch). In the middle otherwise.
+    // Out of the notch, at the top, when panels open from it (Settings: Panels open out of
+    // the notch); in the middle otherwise.
     placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.launcherSimpleWidth
     // The card follows its content (SimpleLauncher's rows).
@@ -53,11 +46,9 @@ ShellPanel {
             query = typed
             category = "All"
             selectedIndex = 0
-            // No emoji list here: it is read when ":" asks for it (the emoji
-            // mode's search loads it), not on every open. Read on open, a
-            // session that never searched an emoji held 172 KB of it parsed
-            // into 2-3 MB of objects; the first ":" result may come a frame
-            // later instead.
+            // No emoji list here: it is read when ":" asks for it (the emoji mode's search
+            // loads it), not on every open - parsed it is 2-3 MB of objects. The first ":"
+            // result may come a frame later instead.
         }
     }
     onResultsChanged: selectedIndex = Math.min(selectedIndex, Math.max(0, results.length - 1))

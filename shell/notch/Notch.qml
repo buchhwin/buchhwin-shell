@@ -12,18 +12,11 @@ import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/appearance/FlightLogic.js" as Flight
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// The notch: a black notch at the top centre of every screen, like
-// a MacBook notch, showing what its strip is given (the time, by default).
-// Dragged with SUPER and the left button held (NotchDrag) it stands anywhere
-// along the top edge of its screen, a pill there; back at the top centre it is what it was
-// (round 25, NotchService.storedPlace, NotchDrag).
-// A click on it morphs the shape into the open notch (NotchPages: Start, the simple notch,
-// and the pages under it; on a side NotchSimple stacked). The surface is
-// sized for the expanded shape; input only reaches the shape, so clicks next
-// to it go to the windows below. Panels opened by hotkeys appear centred
-// below the collapsed notch (LayoutService.notchRect). It is the one surface
-// at the top of every screen since the desktop modes went (round 26).
-// On every screen.
+// The notch at the top centre of every screen, showing its strip (the time by default). Dragged
+// with SUPER and the left button (NotchDrag) it stands anywhere along the top edge as a pill. A
+// click morphs it into the open notch (NotchPages; NotchSimple stacked on a side). The surface
+// is sized for the expanded shape; input reaches only the shape. Panels opened by hotkeys
+// appear centred below the collapsed notch (LayoutService.notchRect).
 Variants {
     model: LayoutService.loaded ? Quickshell.screens : []
 
@@ -33,19 +26,12 @@ Variants {
         readonly property string screenName: modelData.name
         readonly property bool fullscreenOn: HyprlandService.fullscreenOn(modelData)
         readonly property bool hiddenForFullscreen: fullscreenOn
-        // Mapped once the layout and the settings are read; drawn and taking
-        // input only while no fullscreen window hides it.
-        //
-        // A fullscreen window used to unmap it, and Quickshell destroys a
-        // hidden layer window: every fullscreen toggle, and every switch to or
-        // from a workspace with a fullscreen window (a remote desktop), built
-        // a new window, render thread and GL context on the way back, and the
-        // reserved zone went to 0 and came back, so the app was laid out twice
-        // on its way out of fullscreen. Now the surface stays and only its
-        // content goes: nothing is drawn (`active` hides every visual part
-        // below), the input mask is empty, and the zone stays what it is -
-        // a real fullscreen window covers the whole monitor whatever is
-        // reserved, and Hyprland does not draw the Top layer over one either.
+        // Mapped once the layout and the settings are read; drawn and taking input only while
+        // no fullscreen window hides it. The surface is never unmapped for a fullscreen window:
+        // Quickshell destroys a hidden layer window (a new window, render thread and GL context
+        // on every toggle) and the zone would go to 0 and back, laying the app out twice. Only
+        // the content goes (`active`), the mask is empty, and the zone stays - Hyprland draws
+        // no Top layer over a fullscreen window anyway.
         readonly property bool mapped: LayoutService.loaded && SettingsService.loaded
         readonly property bool active: mapped && !hiddenForFullscreen
         // A mapped layer surface keeps its exclusive zone and its anchors, so
@@ -53,25 +39,19 @@ Variants {
         // the surface again.
         property bool remapping: false
 
-        // ---- where it stands (round 25) ------------------------------------
-        // The stored place of this screen's notch (NotchService.storedPlace).
-        // At home - the top centre - the surface is what it always was:
-        // anchored at the top, centred by the compositor, keeping its band
-        // free. Anywhere else it is anchored at the top left, moved by its
-        // margin, and keeps nothing. A mapped layer surface takes neither new
-        // anchors nor a new zone, so going home or leaving it maps the surface
-        // again (`remap`) - only ever on a drop, under the drag's own copy of
-        // the notch (NotchDrag), which stands in for it while it is dragged.
-        // Off home the band is kept by NotchReserve, which exists only then:
-        // a second surface for the zone at home too was 2 threads and 1.7 MB
-        // per screen at rest (measured round 25).
-        // At home while its band is out (round 26, NotchService.shownPlace).
+        // ---- where it stands ------------------------------------------------
+        // The stored place of this screen's notch (NotchService.storedPlace). At home (top
+        // centre) the surface is anchored at the top, centred by the compositor and keeps its
+        // band free; elsewhere it is anchored top left, moved by its margin, and keeps nothing.
+        // A mapped layer surface takes neither new anchors nor a new zone, so going home or
+        // leaving it remaps the surface - only on a drop, under NotchDrag's copy. Off home the
+        // band is kept by NotchReserve, which exists only then (a second surface everywhere
+        // costs 2 threads and 1.7 MB per screen).
         readonly property var place: NotchService.shownPlace(screenName)
         readonly property bool home: Logic.isHome(place)
-        // Grown into a bar (SUPER+R, NotchBar): the notch stays at home and is
-        // not picked up; the band, which casts the shadow for both, stands
-        // round it. Everything else it does as ever - and while it does
-        // (`busy`), the band goes back into it.
+        // Grown into a bar (SUPER+R, NotchBar): the notch stays at home and is not picked up;
+        // the band, which casts the shadow for both, stands round it. While the notch is
+        // `busy`, the band goes back into it.
         readonly property bool barred: NotchService.barShownOn(screenName)
         onBarredChanged: if (barred) NotchService.collapse(screenName)
         // Dragged: NotchDrag draws it, and this one is not on screen while
@@ -137,15 +117,11 @@ Variants {
             NumberAnimation { duration: Animations.hover; easing.type: Animations.easing }
         }
 
-        // ---- the open notch's pages (round 26) ------------------------------
-        // The open notch is paged up and down (NotchPages): Start, and the
-        // pages Settings leaves on that have something to show
-        // (NotchLogic.shownPages). One wheel notch is a page, one touchpad
-        // gesture is a page (NotchLogic.pageScroll); the dots at the edge go
-        // straight to one. Every open starts on Start. Asked only while the
-        // notch is open, and never on a side, whose card is Start alone.
-        // (Until round 26 the collapsed notch had pages of its own, swiped
-        // sideways: the date, the strip, what was playing.)
+        // ---- the open notch's pages -----------------------------------------
+        // The open notch is paged up and down (NotchPages): Start, and the enabled pages that
+        // have something to show (NotchLogic.shownPages). One wheel notch or touchpad gesture
+        // is a page (NotchLogic.pageScroll); the dots go straight to one. Every open starts on
+        // Start. Never on a side, whose card is Start alone.
         property string page: "start"
         // 1 when the page shown came from above (the next one), -1 from below.
         property int pageDirection: 1
@@ -184,12 +160,10 @@ Variants {
             target: NotchService
             function onPageRequested(name, which) { if (name === window.screenName) window.showPage(which) }
         }
-        // The keys, for the Notes and the Timer page alone (round 26; the
-        // timer's own time, 16.12.): while one shows, a click on it gives the
-        // notch the keyboard (OnDemand - nothing is taken before that click),
-        // and turning away or closing gives it back to the window it came
-        // from. `typing` is the page's: a field of it has the keys, and a
-        // press held and moved selects text rather than turning the page.
+        // The keys, for the Notes and the Timer page alone: while one shows, a click on it
+        // gives the notch the keyboard (OnDemand), and turning away or closing gives it back.
+        // `typing` is the page's: a field of it has the keys, and a press held and moved
+        // selects text rather than turning the page.
         readonly property bool takesKeys: expanded && !side && (page === "notes" || page === "timer")
         WlrLayershell.keyboardFocus: takesKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         property bool typing: false
@@ -208,11 +182,8 @@ Variants {
         // What every drawn part is shown at: made way, and not while
         // NotchDrag's copy stands in for it.
         readonly property real shownOpacity: covered ? 0 : bodyOpacity
-        // Made way and faded out: nothing of the notch is on screen, so what
-        // it does under the panel - closing an open notch behind the card
-        // that took its place, the strip's content fading back - happens at
-        // once. Sprung and faded unseen it drew 40 frames of a surface nobody
-        // saw on every panel opened out of the open notch (round 24).
+        // Made way and faded out: nothing of the notch is on screen, so what happens under the
+        // panel (closing, the strip fading back) happens at once instead of animating unseen.
         readonly property bool unseen: madeWay && bodyOpacity === 0
         readonly property bool settlesAtOnce: returning || unseen
         Behavior on bodyOpacity {
@@ -237,19 +208,14 @@ Variants {
         readonly property real collapsedWidth: Logic.collapsedWidth(strip.implicitWidth,
             Metrics.notchMinWidth, expandedWidth, NotchService.bodyPadding)
         readonly property real contentHeight: overviewLoader.item ? overviewLoader.item.implicitHeight : NotchService.bodyHeight
-        // The open notch is its pages (NotchPages), all of one fixed size:
-        // that width, and as tall as they are, bounded by the surface. (Until
-        // round 26 it could also be a grid the user arranged and dragged to a
-        // size of its own.)
+        // The open notch is its pages (NotchPages), all of one fixed size: that width, and as
+        // tall as they are, bounded by the surface.
         readonly property int expandedWidth: Metrics.notchPageWidth
         readonly property real overviewHeight: Math.min(maxBodyHeight, Math.round(contentHeight))
 
-        // The floor is the collapsed width the body last came to rest at, not
-        // the one it is heading for: with the new one a strip that grew - a
-        // workspace opened, one more dot - snapped wider in a single frame
-        // and only its shrinking was animated, which read as the notch
-        // jumping about (measured live on 15.10.: 254 -> 302 px in one frame,
-        // back over twelve). Collapsing still never springs below the strip.
+        // The floor is the collapsed width the body last came to rest at, not the one it is
+        // heading for: otherwise a strip that grew snapped wider in one frame and only
+        // shrinking was animated.
         property real restingCollapsedWidth: 0
         // Later, not inside the change: the floor is part of `value`'s own
         // binding, and moving it from its change handler was a binding loop.
@@ -310,17 +276,11 @@ Variants {
         margins.top: side ? surfaceX : 0
         implicitWidth: side ? Metrics.notchSurfaceHeight : topSurfaceWidth
         implicitHeight: side ? topSurfaceWidth : Metrics.notchSurfaceHeight
-        // Setting exclusiveZone switches Quickshell to ExclusionMode.Normal, so
-        // "no reserve" is a zone of 0 rather than ExclusionMode.Ignore.
-        // The gap Hyprland puts back is the mode's own (Settings > Appearance >
-        // "Gap to screen edge", sent as gaps_out), not a fixed 12: at 0 a
-        // window ran under the notch, at 60 it stood far below it. Off home
-        // (round 25) the band is NotchReserve's: a surface anchored to a
-        // corner keeps no zone.
-        // Off home it stands at the very edge, over its own band (which
-        // NotchReserve keeps), not pushed below it: a zone of -1 is the
-        // protocol's "ignore the others' zones" (ExclusionMode.Ignore alone
-        // was overridden by the zone this binds).
+        // Setting exclusiveZone switches Quickshell to ExclusionMode.Normal, so "no reserve" is
+        // a zone of 0 rather than ExclusionMode.Ignore. The gap Hyprland adds is the gaps_out
+        // setting. Off home the band is NotchReserve's, and the notch stands at the very edge
+        // over it: a zone of -1 is the protocol's "ignore the others' zones"
+        // (ExclusionMode.Ignore alone was overridden by the zone this binds).
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: !anchoredHome ? -1 : NotchService.reserve
             ? Logic.reserveHeight("notch", NotchService.bodyHeight,
@@ -352,13 +312,11 @@ Variants {
             startClockFlight(wantExpanded ? 1 : -1)
         }
 
-        // ---- the clock that travels (round 24) ------------------------------
-        // One clock: the strip's time grows into the open notch's (either
-        // look's) and back, moving with the shape that carries it
-        // (`progress` is how far the body's width has come), never fading
-        // out and in. Both real clocks are hidden while `clockFlight` (1 out,
-        // -1 back); the flying one is drawn above the content. Only in Full
-        // motion; nothing of it runs at rest.
+        // ---- the clock that travels ------------------------------------------
+        // One clock: the strip's time grows into the open notch's and back, moving with the
+        // shape (`progress` is how far the body's width has come), never fading out and in.
+        // Both real clocks are hidden while `clockFlight` (1 out, -1 back); the flying one is
+        // drawn above the content. Only in Full motion.
         property int clockFlight: 0
         property real flightFrom: 0
         readonly property bool clockTravels: Animations.motionEnabled && active && !side
@@ -427,9 +385,8 @@ Variants {
         // notch, the clock flying on into its header.
         function clockToPanel() { openPanel("controlCenter") }
 
-        // Hidden by a fullscreen window: an expansion asked for by a click or
-        // over IPC goes with it (round 22), or the overview popped open again
-        // by itself when the window left fullscreen.
+        // Hidden by a fullscreen window: an expansion asked for by a click or over IPC goes
+        // with it, or the overview popped open again when the window left fullscreen.
         onActiveChanged: {
             if (!active) NotchService.collapse(screenName)
             reportPlace()
@@ -441,39 +398,24 @@ Variants {
             restingCollapsedWidth = collapsedWidth
             reportPlace()
             NotchService.setClockFinder(screenName, kind => window.clockScreenPlace(kind))
-            // Built while its screen is already held open (IPC; the layout
-            // editor until round 26): the handler above does not run for the
-            // value a property starts with, and the notch stayed collapsed
-            // under an expansion everything else believed in.
+            // Built while its screen is already held open (IPC): the handler above does not run
+            // for a property's initial value, so the notch would stay collapsed.
             if (wantExpanded) {
                 expanded = true
                 contentTimer.restart()
             }
         }
-        // The screen's width is the other half of the sum, and it is the half
-        // that arrives late. The notch is ready as soon as three FileViews
-        // have loaded - a frame or two - while the saved display scaling takes
-        // a file read, a `hyprctl monitors` process and a round trip to the
-        // compositor (DisplayService). Until then Hyprland's `auto` scaling is
-        // in force and the logical width is a different number, so a report
-        // made at startup and never revisited describes a screen that no
-        // longer exists. `collapsedWidth` will not save it either: it only
-        // changes when the clock text changes width, and 14:32 to 14:33 does
-        // not, so the stale value survives for hours.
-        //
-        // That is the whole of "after a reboot the notch outline sits too far
-        // left": the layout editor (until round 26) drew the outline from this
-        // report while the notch itself is centred by the compositor and
-        // stays right; the panels out of the notch read it still. A reload
-        // finds the scaling already applied, which is why only a cold boot
-        // shows it.
+        // The screen's width arrives late: the notch is ready after three FileViews, while the
+        // saved display scaling takes a file read, `hyprctl monitors` and a compositor round
+        // trip (DisplayService). A report made at startup would describe the `auto`-scaled
+        // width, and `collapsedWidth` does not refresh it (the clock text rarely changes
+        // width), so panels out of the notch would stand off-centre after a cold boot.
         Connections {
             target: window.modelData
             function onWidthChanged() { window.reportPlace() }
         }
-        // Its expansion goes with it (round 22): a screen unplugged with
-        // the overview open kept the name in
-        // `forcedScreens`, and the notch built for it later started open.
+        // Its expansion goes with it: a screen unplugged with the overview open kept its name
+        // in `forcedScreens`, and a notch built for it later started open.
         Component.onDestruction: {
             LayoutService.reportNotchRect(screenName, null)
             // Its open shape too: shapeRest, which would clear it, dies with
@@ -496,15 +438,10 @@ Variants {
         // Hyprland's cursor, NotchService.cursorPoll).
         readonly property bool holdsDrag: NotchService.dragHeld && NotchService.dragScreen === screenName
 
-        // The collapsed shape is what panels and notification popups align to,
-        // so they do not move while the notch expands.
-        //
-        // A screen whose width is not known yet gets no rectangle at all. The
-        // same lesson as OriginLogic.under, applied to the producer instead of
-        // its consumers: a width of zero centres on the left-hand edge, and an
-        // answer that is merely wrong is worse than no answer, because every
-        // consumer already knows what to do with null and none of them can
-        // tell a wrong rectangle from a right one.
+        // The collapsed shape is what panels and notification popups align to, so they do not
+        // move while the notch expands. A screen whose width is not known yet gets no
+        // rectangle: a width of zero centres on the left edge, and consumers handle null but
+        // cannot tell a wrong rectangle from a right one.
         function reportPlace() {
             const screenWidth = modelData ? modelData.width : 0
             // On a side: the tab, against its edge.
@@ -635,26 +572,16 @@ Variants {
         }
         Timer { id: shapeRest; interval: Animations.popupOpen; onTriggered: NotchService.setExpandedRect(window.screenName, null) }
 
-        // The click that closes the overview (round 21, the user: not leaving
-        // it, a click anywhere). Not while a panel is open (that closes the
-        // overview anyway and catches its own clicks).
-        //
-        // A focus grab, not a surface (round 22). Round 21 caught the click
-        // with a full-screen layer window made on every open and destroyed on
-        // every close: a QQuickWindow, a render thread, a GL context and 4K
-        // buffers per open (pitfall 50), built in the very turn the morph
-        // starts, blended over the screen while open - and only on the notch's
-        // own screen, so a click on another monitor left the overview open for
-        // good. Hyprland ends a grab on a press outside its windows on any
-        // monitor, and the press goes on to what was clicked (pitfall 83): the
-        // click on a browser tab under the overview selects the tab too,
-        // where the catcher ate it. The grab holds the keyboard while it
-        // lasts, so Escape closes the overview as well (hitArea).
+        // The click that closes the overview: a click anywhere. Not while a panel is open (that
+        // closes the overview anyway). A focus grab, not a full-screen surface (a window,
+        // render thread, GL context and 4K buffers per open, and only on its own screen):
+        // Hyprland ends a grab on a press outside its windows on any monitor, and the press
+        // goes on to what was clicked. The grab holds the keyboard, so Escape closes the
+        // overview too (hitArea).
         readonly property bool catching: wantExpanded && PanelService.active.length === 0
         function collapseOverview() { NotchService.collapse(screenName) }
-        // The notch's own change of keyboard interactivity (the Notes or the
-        // Timer page left, `takesKeys`) ends the grab as well (probed nested,
-        // round 26): a clear within a moment of that change is not a click
+        // The notch's own change of keyboard interactivity (Notes or Timer page left,
+        // `takesKeys`) ends the grab too: a clear right after that change is not a click
         // elsewhere - the grab is taken again and the notch stays open.
         property real keysChangedAt: 0
         onTakesKeysChanged: keysChangedAt = Date.now()
@@ -682,24 +609,13 @@ Variants {
             onTriggered: if (!window.wantExpanded) window.expanded = false
         }
 
-        // A shadow under the notch, so it sits on the screen instead of being
-        // painted onto it. Cast from a plain rounded rectangle rather than
-        // from the outline itself: the springs move every frame, and putting
-        // a Shape through a layer and a blur on each of them is the cost
-        // ShellPanel avoids the same way. The ears are left out - they are
-        // concave cuts into the top edge, where there is nothing to fall on.
-        //
-        // A plain rectangle that follows the springs is still a layer and a
-        // blur per frame of the morph. So, as in ShellPanel, the caster takes
-        // the shape the springs are *heading for* - the same target geometry
-        // the input mask is cut from, which changes twice per morph rather
-        // than once per frame - and the effect is scaled and moved onto the
-        // body as it springs. The scale works from the caster's top-left
-        // corner, and the top edge is the one edge the two shapes share, so
-        // only x needs an offset: how far the body's left edge is from the
-        // target's. At rest the two shapes are the same and the picture is
-        // the one drawn before. `staticShadow: false` is the way back to the
-        // per-frame shadow.
+        // A shadow under the notch, cast from a plain rounded rectangle rather than the outline
+        // (a Shape through a layer and a blur every frame is what ShellPanel avoids too); the
+        // ears, concave cuts into the top edge, cast nothing. As in ShellPanel, the caster
+        // takes the shape the springs are heading for (changes twice per morph, not once per
+        // frame) and the effect is scaled and moved onto the body as it springs. The scale
+        // works from the top-left corner, and the top edge is shared, so only x needs an
+        // offset. `staticShadow: false` is the per-frame shadow.
         property bool staticShadow: true
         readonly property var targetShape: Logic.geometry(bodyCentre.to - window.surfaceX,
             bodyWidth.to, bodyHeight.to, bodyEar.to, bodyRadius.to)
@@ -754,14 +670,12 @@ Variants {
             ]
         }
 
-        // The outline as path elements instead of a PathSvg: the springs move
-        // every frame and an SVG string would be built and parsed again for
-        // each one. NotchLogic.geometry stays the pure, unit-tested part.
-        // A pill is the same thing detached from the top edge: a rounded
-        // rectangle instead of an outline with concave ears. Everything else -
-        // what it carries, how it expands, where panels open - is unchanged.
-        // Where the shape's top settles (what the mask and the reports use),
-        // and where it is drawn on the way between attached and a pill.
+        // The outline as path elements instead of a PathSvg: the springs move every frame and
+        // an SVG string would be rebuilt and parsed for each. NotchLogic.geometry is the pure,
+        // unit-tested part. A pill is the same thing detached from the top edge, without the
+        // concave ears.
+        // Where the shape's top settles (what the mask and the reports use), and where it is
+        // drawn on the way between attached and a pill.
         readonly property int targetTop: Logic.pillTop(drawnShape, Metrics.notchPillMargin)
         readonly property real shapeTop: Metrics.notchPillMargin * pillProgress
 
@@ -776,17 +690,9 @@ Variants {
             color: Colors.notch
         }
 
-        // The outline is built again each time the window is shown. A Shape
-        // drawn by the CurveRenderer keeps its last geometry across an unmap
-        // and map of the layer surface - remapped for a reserve change, and
-        // until 16.10. unmapped for every fullscreen window - and paints the
-        // body where it was when the window went away, until the next morph
-        // changes the path. Seen as the notch coming back with its body half
-        // off the left edge while the clock and the shadow, which read the
-        // geometry directly, were in the right place; a hover (a morph) put
-        // it right. A fullscreen window now hides the content and keeps the
-        // surface, and the outline is still let go and built again with the
-        // content: a Shape is cheap, a stale outline is not.
+        // The outline is rebuilt each time the content is shown: a Shape drawn by the
+        // CurveRenderer keeps its last geometry across an unmap and map and paints the body
+        // where it was until the next morph. A Shape is cheap, a stale outline is not.
         Loader {
             opacity: window.shownOpacity
             transform: Translate { y: window.shapeTop }
@@ -833,11 +739,11 @@ Variants {
             }
         }
 
-        // ---- on a side (stage 2): the tab and its card --------------------
-        // The notch's outline on the left or right edge (EdgeShapeLogic, the
-        // dock's on the edge), its far side round: closed a small half-round
-        // tab with a dot, open a card as narrow as the stacked overview.
-        // Along the edge from `sideStart` to `sideEnd`, `bodyHeight` deep.
+        // ---- on a side: the tab and its card -------------------------------
+        // The notch's outline on the left or right edge (EdgeShapeLogic, like the dock's), its
+        // far side round: closed a small half-round tab with a dot, open a card as narrow as
+        // the stacked overview. Along the edge from `sideStart` to `sideEnd`, `bodyHeight`
+        // deep.
         readonly property real sideStart: centreX - surfaceX - bodyWidth.value / 2
         readonly property real sideEnd: sideStart + bodyWidth.value
         // The shadow as the dock's on the edge casts it: a rectangle reaching
@@ -950,15 +856,11 @@ Variants {
             width: window.side ? across : along
             height: window.side ? along : across
 
-            // The open notch's pages turned by the left button held and
-            // moved up or down (the user, 16.12.): up is the next page, down
-            // the one before, one page a movement however far it goes, as a
-            // wheel's notch. A click stays a click: the press is the page's
-            // until it has moved past the threshold, and then this takes it
-            // (a page's button hears no click, the media bar keeps its press).
-            // Moving the notch is ALT's (hyprland.lua, NotchService.
-            // dragSignalPath): the plain drag that did it until round 26 is
-            // this one now.
+            // The open notch's pages turned by the left button held and moved up or down: up is
+            // the next page, down the one before, one page per movement, like a wheel notch. A
+            // click stays a click: the press is the page's until it moves past the threshold (a
+            // page's button then hears no click, the media bar keeps its press). Moving the
+            // notch is ALT's (hyprland.lua, NotchService.dragSignalPath).
             DragHandler {
                 id: swiper
                 target: null
@@ -986,20 +888,17 @@ Variants {
                 onPressed: mouse => moving = (mouse.modifiers & Qt.AltModifier) !== 0 || NotchService.dragArmed
                 onClicked: {
                     if (moving || NotchService.dragArmed) return
-                    // Grown into the band: its clock is the band's, and a
-                    // click on it opens the time and the calendar, as a
-                    // bar's clock does - out of the band (the user, 15.12.).
+                    // Grown into the band: its clock is the band's, and a click on it opens the
+                    // time and the calendar out of the band, as a bar's clock does.
                     if (window.barred) window.openPanel(WidgetRegistry.actionOf("clock"))
                     else NotchService.expand(window.screenName)
                 }
             }
 
-            // The open notch's pages, up and down (`scrollPages`). Only the
-            // vertical part of a scroll counts; a press held and moved is
-            // the drag above, which takes no wheel. A MouseArea that takes
-            // no button, under the page (as ScrollFeel's): a WheelHandler
-            // here heard no wheel at all nested (round 26, pitfall 230's
-            // kind), and this one hears both the wheel and the fingers.
+            // The open notch's pages, up and down (`scrollPages`). Only the vertical part of a
+            // scroll counts. A MouseArea that takes no button, under the page (as
+            // ScrollFeel's): a WheelHandler here heard no wheel at all nested; this one hears
+            // both the wheel and the fingers.
             MouseArea {
                 anchors.fill: parent
                 enabled: window.expanded && !window.side && window.pageList.length > 1 && !NotchService.dragArmed

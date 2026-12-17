@@ -4,12 +4,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The running countdown (TimerService) wherever the notch's own chip is not:
-// a bar in work mode showed nothing at all while a timer ran, so its end came
-// as a surprise. The glyph and the time left beside it; medium names it,
-// large adds how much is left as a bar. Hidden while nothing runs. A click
-// stops it (the glyph turns into a stop symbol on hover), as the notch
-// chip's does.
+// The running countdown (TimerService) wherever the notch's own chip is not. The glyph and
+// the time left beside it; medium names it, large adds how much is left as a bar. Hidden
+// while nothing runs. A click stops it (the glyph turns into a stop symbol on hover), as
+// the notch chip's does.
 Item {
     id: root
     property var instance: null

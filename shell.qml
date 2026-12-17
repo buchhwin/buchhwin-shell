@@ -36,24 +36,17 @@ import "services/desktop/HotCornerLogic.js" as HotCorner
 
 ShellRoot {
     id: root
-    // No hot reload. Quickshell reloads the whole graph when a file under
-    // the shell directory changes, and a deploy changes many files one after
-    // another: the reload ran on a half-written tree and died in
-    // QWindow::setScreen five times on 2026-09-22, seconds after each
-    // fast-forward of the stable worktree. The deploy restarts the shell
-    // itself once the tree is complete, so the watcher has nothing to add
-    // and one crash per deploy to take away. docs/system.md > Dependencies.
+    // No hot reload: a deploy changes many files one after another, and a reload on the
+    // half-written tree crashed in QWindow::setScreen. The deploy restarts the shell itself
+    // once the tree is complete.
     settings.watchFiles: false
 
-    // The services that run from startup rather than from their first use:
-    // a singleton is made when something names it, and this list names them.
-    // The notification server; the look sent to Hyprland; idle handling and
-    // the saved monitor settings; the battery warnings; input; the clipboard
-    // history; the wallpaper's accent; the custom shortcuts; the update
-    // check; the weather place by IP; the
-    // terminal prompt's copy in the accent.
-    // Every other service waits for the panel or the key that asks for it
-    // (testing.md pitfall 101).
+    // The services that run from startup rather than from their first use: a singleton is
+    // made when something names it, and this list names them. The notification server; the
+    // look sent to Hyprland; idle handling and the saved monitor settings; the battery
+    // warnings; input; the clipboard history; the wallpaper's accent; the custom shortcuts;
+    // the update check; the weather place by IP; the terminal prompt's copy in the accent.
+    // Every other service waits for the panel or the key that asks for it.
     readonly property var eager: [NotificationService, AppearanceService, IdleService, PowerService, DisplayService,
                                   InputService, ClipboardService, AdaptiveService,
                                   ShortcutService, UpdatesService,
@@ -61,7 +54,7 @@ ShellRoot {
     WallpaperLayer {}
     ScreenCorners {}
     Notch {}
-    // Its band while it stands off the top centre (round 25).
+    // Its band while it stands off the top centre.
     NotchReserve {}
     // Dragging it with SUPER+ALT held: an overlay only while it runs.
     NotchDrag {}
@@ -70,37 +63,23 @@ ShellRoot {
     // The dock: no surfaces while it is off (Dock.qml).
     Dock {}
 
-    // The scrim is a Top surface and every panel an Overlay one, so the
-    // layers keep it under the panels whatever the order here
-    // (ScrimLayer.qml). Inside the Top layer a layer rule (`order`, both
-    // dialects) keeps it under the notch, the bar and the dock: its surface
-    // is made on every open since round 22, after theirs. Built anew whenever
-    // the screens change (PanelService, `scrimBuilt`): a screen going away
-    // took the mapped surface with it.
+    // The scrim is a Top surface and every panel an Overlay one, so the layers keep it
+    // under the panels whatever the order here (ScrimLayer.qml). Inside the Top layer a
+    // layer rule (`order`) keeps it under the notch, the bar and the dock: its surface is
+    // made on every open, after theirs. Built anew whenever the screens change
+    // (PanelService, `scrimBuilt`): a screen going away takes the mapped surface with it.
     LazyLoader { source: "shell/components/ScrimLayer.qml"; active: PanelService.scrimBuilt }
 
     Launcher {}
-    // The panels in a LazyLoader on `PanelService.demanded` are built on their
-    // first open and kept until they have been closed for a few minutes
-    // (PanelService.releaseAfterMs, round 23; never while one holds a typed
-    // form): a panel is built at the start whether it opens or not
-    // (testing.md pitfall 101), and these are opened rarely or never in a
-    // session - Settings, the dialogs, the power menu, the shortcut sheet,
-    // the pickers, the history panels. Built at the
-    // start, ten of them held 13.6 MB nested (19.10.); built on the first
-    // open, they add their build to it once - some 40 ms for Settings, 10-20
-    // for the event editor and the power menu, a few for the others (offscreen,
-    // without the window). PanelService.open asks for one that is not there
-    // and opens it once it has reported in (pitfall 110); each id is in
-    // PanelService.lazyPanels.
-    // Each is named by its file, not by its type: a type named anywhere in
-    // this file is compiled at the start, built or not - taking the nineteen
-    // here out lowered the start's memory by some 3.5 MB (nested, 20.10.).
-    // A file in `source` is read on its first open instead, which adds its
-    // compile to that open once. `active` follows `source`, because
-    // a LazyLoader builds nothing from a file it gets after it was told to be
-    // active. Built from its file, a panel sees the singletons but not the
-    // ids of this file (none of them uses one).
+    // Rarely opened panels are built on their first open (`PanelService.demanded`) and kept
+    // until they have been closed for a few minutes (PanelService.releaseAfterMs; never
+    // while one holds a typed form): built at the start, ten of them held 13.6 MB nested.
+    // PanelService.open asks for one that is not there and opens it once it has reported
+    // in; each id is in PanelService.lazyPanels. Each is named by its file, not its type: a
+    // type named anywhere in this file is compiled at the start, built or not (some 3.5
+    // MB). `active` follows `source`, because a LazyLoader builds nothing from a file it
+    // gets after it was told to be active. Built from its file, a panel sees the singletons
+    // but not this file's ids.
     LazyLoader { source: PanelService.demanded.emoji === true ? "shell/emoji/EmojiPanel.qml" : ""; active: source.length > 0 }
     ControlCenter {}
     NotificationPopupStack {}
@@ -143,8 +122,8 @@ ShellRoot {
             return true
         }
         function open(): void { PanelService.open("controlCenter") }
-        // As the hot corner opens it, on the focused screen (round 22: its
-        // small panel, for a check that cannot push a pointer into a corner).
+        // As the hot corner opens it, on the focused screen: for a check that cannot push a
+        // pointer into a corner.
         function openCorner(): void {
             const name = HyprlandService.focusedMonitorName
             const screen = Quickshell.screens.find(item => item.name === name) || Quickshell.screens[0]
@@ -214,17 +193,16 @@ ShellRoot {
             return JSON.stringify(IpcLogic.privateSetting(path)
                 ? IpcLogic.withheldAnswer(value, SettingsService.defaultOf(path)) : value)
         }
-        // A page id that is not one of Settings' pages is refused (false), so a
-        // typo in a script says so instead of opening the last page. A
-        // category's id opens it at its top (round 27, SettingsNav.resolve).
+        // A page id that is not one of Settings' pages is refused (false), so a typo in a
+        // script says so instead of opening the last page. A category's id opens it at its
+        // top (SettingsNav.resolve).
         function open(page: string): bool {
             if (page.length && !SettingsNav.resolve(page)) return false
             PanelService.open("settings", page.length ? { page: page } : {})
             return true
         }
-        // Open on another workspace, Super+I brings it into view instead of
-        // closing a window nobody could see (round 21: Settings is a window,
-        // and Hyprland keeps it where it was opened).
+        // Open on another workspace, Super+I brings it into view instead of closing a
+        // window nobody could see (Hyprland keeps Settings where it was opened).
         function toggle(): void {
             if (PanelService.settingsOpen) {
                 const window = Hyprland.toplevels.values.find(toplevel => toplevel.title === "Settings"
@@ -238,8 +216,8 @@ ShellRoot {
             PanelService.toggle("settings")
         }
         function close(): void { PanelService.close("settings") }
-        // Settings is a window of its own, not the active panel (round 20), so
-        // `popup get` never names it: this says whether it is open.
+        // Settings is a window of its own, not the active panel, so `popup get` never names
+        // it: this says whether it is open.
         function isOpen(): bool { return PanelService.isOpen("settings") }
     }
 
@@ -280,10 +258,9 @@ ShellRoot {
         }
         function close(): void { PanelService.close() }
         function get(): string { return PanelService.active }
-        // Frames the last open of each panel was drawn in (a 220 ms open at
-        // 60 Hz is about thirteen), and where the collapsed notch says it is
-        // per screen - the place every panel grows out of. Counts and
-        // geometry only; `editor get` said them until round 26.
+        // Frames the last open of each panel was drawn in (a 220 ms open at 60 Hz is about
+        // thirteen), and where the collapsed notch says it is per screen - the place every
+        // panel grows out of. Counts and geometry only.
         function frames(): string {
             return JSON.stringify({ openFrames: PanelService.openFrames,
                                     notchOrigin: Quickshell.screens.map(screen => {
@@ -502,8 +479,8 @@ ShellRoot {
             const list = DockService.rectsOn[name] || []
             return app && list[index] ? DockService.openMenu(app.key, name, list[index]) : false
         }
-        // The previews of an app's windows, as the pointer on its icon shows
-        // them (round 22: a check that cannot hover the dock); "" ends them.
+        // The previews of an app's windows, as the pointer on its icon shows them (for a
+        // check that cannot hover the dock); "" ends them.
         function preview(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
             const app = DockService.items[index]
@@ -584,9 +561,8 @@ ShellRoot {
     IpcHandler {
         id: brightnessIpc
         target: "brightness"
-        // The brightness keys: one 5 % step through brightnessctl, then the
-        // re-read (BrightnessService.step). The conf dialect's binds call
-        // these over IPC, the Lua binds as global shortcuts.
+        // The brightness keys: one 5 % step through brightnessctl, then the re-read
+        // (BrightnessService.step). hyprland.lua sends them as global shortcuts.
         function up(): void { BrightnessService.step(1) }
         function down(): void { BrightnessService.step(-1) }
         // A change made outside the shell is seen through the udev monitor
@@ -650,10 +626,9 @@ ShellRoot {
             return JSON.stringify({ factor: ScreenEffectsService.zoom, zoomed: ScreenEffectsService.zoomed })
         }
     }
-    // Only once the zoom is off: Hyprland zooms around the pointer, and the
-    // message at the bottom of the screen was zoomed off it by the very zoom
-    // it reported (half gone at 1.25×, gone from 1.5×). The zoom itself is
-    // the answer to the keys; the control center's tile says the factor.
+    // Only once the zoom is off: Hyprland zooms around the pointer, and the message would
+    // be zoomed off screen by the very zoom it reports. The control center's tile says the
+    // factor.
     function zoomOsd() {
         if (!ScreenEffectsService.zoomed) osd.showMessage("Zoom off", "󰍊")
     }
@@ -770,9 +745,8 @@ ShellRoot {
         // Synthetic now-playing row for screenshots; controls stay disabled.
         function previewMedia(enabled: bool): void { NotchService.mediaPreview = enabled }
         function setOption(key: string, value: string): bool {
-            // Checked first as SettingsService.set checks, so that a refused
-            // value is no warning in the log. (Each took an undo step of the
-            // layout editor's until round 26.)
+            // Checked first as SettingsService.set checks, so that a refused value is no
+            // warning in the log.
             const step = (path, next) => {
                 const fallback = SettingsService.defaultOf(path)
                 const choices = SettingsService.allowed[path]
@@ -796,8 +770,8 @@ ShellRoot {
             return true
         }
         function home(screen: string): bool { return place(screen, "top", 0.5) }
-        // The notch grown into a band across the top (SUPER+R, round 26):
-        // on the focused screen, or a named one on or off (tests).
+        // The notch grown into a band across the top (SUPER+R): on the focused screen, or a
+        // named one on or off (tests).
         function bar(): void {
             const screen = PanelService.focusedScreen()
             if (screen) NotchService.toggleBar(screen.name)
@@ -806,10 +780,9 @@ ShellRoot {
             if (!Quickshell.screens.some(item => item.name === screen)) return false
             return NotchService.setBar(screen, on)
         }
-        // A page of the open notch (round 26: start, media, weather,
-        // calendar, timer, notes, system), on the focused screen's or else the one
-        // open: false while none is open, and for a page it does not page
-        // through (switched off, or nothing to show).
+        // A page of the open notch (start, media, weather, calendar, timer, notes, system),
+        // on the focused screen's or else the one open: false while none is open, and for a
+        // page it does not page through (switched off, or nothing to show).
         function page(name: string): bool {
             const screen = PanelService.focusedScreen()
             const focused = screen ? screen.name : ""
@@ -839,16 +812,15 @@ ShellRoot {
     IpcHandler {
         id: audioIpc
         target: "audio"
-        // The volume keys (hypr/hyprland.lua sends them as global shortcuts;
-        // the conf dialect keeps wpctl): one 5 % step of the default output,
-        // up to 100 % as wpctl's -l 1.0 keeps it, and the two mutes. Without
-        // a bound default node yet, wpctl does it as before.
+        // The volume keys (global shortcuts from hypr/hyprland.lua): one 5 % step of the
+        // default output, up to 100 % as wpctl's -l 1.0 keeps it, and the two mutes.
+        // Without a bound default node yet, wpctl does it.
         function up(): void { if (!AudioService.stepVolume(AudioService.sink, 0.05)) Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]) }
         function down(): void { if (!AudioService.stepVolume(AudioService.sink, -0.05)) Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]) }
         function mute(): void { if (AudioService.sink && AudioService.sink.audio) AudioService.toggleMute(AudioService.sink); else Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]) }
-        // The microphone key: every microphone, and pressed again the ones it
-        // muted (AudioService.micKey; with one microphone or the setting off,
-        // the default as before, wpctl without a bound node).
+        // The microphone key: every microphone, and pressed again the ones it muted
+        // (AudioService.micKey; with one microphone or the setting off, the default, wpctl
+        // without a bound node).
         function micMute(): void { AudioService.micKey() }
         // Stream and sink ids: no app names, and no node names - a Bluetooth
         // sink's carries the headphones' address (IpcLogic.sinkIds).
@@ -882,12 +854,10 @@ ShellRoot {
     LazyLoader { source: PanelService.demanded.wallpaperPicker === true ? "shell/wallpaper/WallpaperPicker.qml" : ""; active: source.length > 0 }
     Overview {}
     Switcher {}
-    // Settings is let go with its page (round 22). A FloatingWindow hides
-    // without destroying anything, so once opened its window, render thread,
-    // GL context and scene graph stayed for the session (pitfall 50) while
-    // only the page went a minute after the close. Now the window goes when
-    // the page does - SettingsPanel lets the page go first, kept for as long
-    // as it holds a draft - and the next open builds it again (~40 ms).
+    // Settings is let go with its page: a FloatingWindow hides without destroying anything,
+    // so its window, render thread, GL context and scene graph would stay for the session.
+    // The window goes when the page does (SettingsPanel keeps it while it holds a draft),
+    // and the next open builds it again (~40 ms).
     LazyLoader {
         id: settingsLoader
         source: PanelService.demanded.settings === true ? "shell/settings/SettingsPanel.qml" : ""
@@ -916,10 +886,9 @@ ShellRoot {
     // A tray widget's menu, out of the icon it was opened from: built the
     // first time a menu opens (a right click on a tray widget's icon).
     LazyLoader { source: PanelService.demanded.trayMenu === true ? "shell/popups/TrayMenuPopup.qml" : ""; active: source.length > 0 }
-    // Built on their first open, not at the start: a panel is built whether it
-    // opens or not (testing.md pitfall 101; 5-10 MB nested), and these may
-    // never open. PanelService asks for them (`demanded`) and opens them once
-    // they are there; a feature switched off lets its panel go again.
+    // Built on their first open, not at the start: a panel is built whether it opens or not
+    // (5-10 MB nested), and these may never open. PanelService asks for them (`demanded`)
+    // and opens them once they are there; a feature switched off lets its panel go again.
     // The dock's menu: only with a dock, which a right click needs.
     LazyLoader {
         readonly property bool feature: SettingsService.value("dock.enabled") === true
@@ -931,11 +900,10 @@ ShellRoot {
     ColorPickerOverlay {}
 
     // ---- keyboard shortcuts straight from Hyprland --------------------------
-    // Each `shell("…")` bind in hypr/hyprland.lua is a Hyprland global
-    // shortcut that lands here and runs the IPC function of the same name
-    // (services/shortcuts/ShellShortcuts.js): the same action, without the
-    // two processes a key press used to start. The touchpad's swipes send
-    // one too (ShellShortcuts.SWIPES).
+    // Each `shell("…")` bind in hypr/hyprland.lua is a Hyprland global shortcut that lands
+    // here and runs the IPC function of the same name
+    // (services/shortcuts/ShellShortcuts.js), without starting a process per key press. The
+    // touchpad's swipes send one too (ShellShortcuts.SWIPES).
     readonly property var shortcutTargets: ({
         shortcuts: shortcutsIpc,
         launcher: launcherIpc, controlCenter: controlCenterIpc, settings: settingsIpc,

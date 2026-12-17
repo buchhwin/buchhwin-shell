@@ -20,10 +20,8 @@ ShellPanel {
     property string query: ""
     property string group: "recent"
     property int selected: 0
-    // Only evaluated while the picker is visible, like the launcher's. The
-    // panel is built at start, and `search` asks for the list: evaluated
-    // then, it read and parsed config/emoji.json (172 KB, a few MB of
-    // objects) in every session, picker opened or not.
+    // Only evaluated while the picker is visible, like the launcher's: `search` reads and
+    // parses config/emoji.json (172 KB, a few MB of objects).
     readonly property var results: shown ? EmojiService.search(query, query.length ? "" : group) : []
     readonly property int columns: Math.max(1, Math.floor((cardTargetWidth - Metrics.panelPadding * 2)
         / Metrics.emojiCell))
@@ -101,11 +99,9 @@ ShellPanel {
             }
         }
 
-        // The group tabs: the shell's segmented trough, each group's emoji
-        // at an icon's size in a slot of its own, and its name as the
-        // tooltip and the accessible name. A SegmentedControl drew the emoji
-        // as 13 px labels, beside 28 px ones in the grid. One tab stop
-        // (Tab from the search field), Left and Right walk the groups.
+        // The group tabs: the shell's segmented trough, each group's emoji at an icon's
+        // size in a slot of its own, and its name as the tooltip and the accessible name.
+        // One tab stop (Tab from the search field), Left and Right walk the groups.
         Rectangle {
             id: groupBar
             Layout.fillWidth: true
@@ -197,9 +193,8 @@ ShellPanel {
                 cellHeight: Metrics.emojiCell
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollFeel { view: grid }
-                // The selection glides from cell to cell, as the launcher's
-                // from row to row (no mark: a cell is no row); moved by its own
-                // binding, never by the view (pitfall 97).
+                // The selection glides from cell to cell, as the launcher's from row to row
+                // (no mark: a cell is no row); moved by its own binding, never by the view.
                 currentIndex: root.selected
                 highlightFollowsCurrentItem: false
                 highlight: GlideHighlight {
@@ -244,9 +239,8 @@ ShellPanel {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        // Only a pointer that moved: a cell scrolled or
-                        // faded in under a resting one is not pointed at
-                        // (PointerMotion, pitfall 97).
+                        // Only a pointer that moved: a cell scrolled or faded in under a
+                        // resting one is not pointed at (PointerMotion).
                         onPositionChanged: mouse => { if (pointerMoves.moved(cell, mouse.x, mouse.y)) root.selected = emojiCell.index }
                         onClicked: root.pick(index)
                     }
@@ -270,9 +264,9 @@ ShellPanel {
                 elide: Text.ElideRight
             }
 
-            // The skin tone the picker applies wherever Unicode allows one,
-            // shown on a waving hand in front of the select: "Default" on its
-            // own said nothing about what it was the default of.
+            // The skin tone the picker applies wherever Unicode allows one, shown on a
+            // waving hand in front of the select, so "Default" says what it is the default
+            // of.
             Text {
                 Layout.alignment: Qt.AlignVCenter
                 text: Logic.toneSample(EmojiService.tone)

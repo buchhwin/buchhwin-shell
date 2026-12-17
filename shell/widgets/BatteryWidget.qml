@@ -4,25 +4,22 @@ import qs.shell.components
 import qs.theme
 import qs.services
 
-// Battery level, and from `medium` up what that level actually means: a bar,
-// and how long it is good for. It used to be its own copy of WidgetBase's
-// icon-and-label row, which is why it never gained anything the others did.
+// Battery level, and from `medium` up what that level actually means: a bar, and how long
+// it is good for.
 WidgetBase {
     id: root
-    // Drawn wherever there is a battery (BatteryCapsule, round 20); without
-    // one the power glyph stays.
+    // Drawn wherever there is a battery (BatteryCapsule); without one the power glyph
+    // stays.
     glyph: PowerService.hasBattery ? batteryGlyph : null
     icon: PowerService.icon
     // Low is PowerService's, the level set in Settings > Power, so the glyph
     // turns red where the warning comes and nowhere else. Charging is green.
     iconColor: PowerService.charging ? root.successInk
         : PowerService.low ? root.dangerInk : root.glyphInk
-    // No battery, no figure: a desktop's power glyph read "0%" (the display
-    // device's level is 0 when it is not a laptop battery). The glyph stays,
-    // and the detail still says what the power is doing.
-    // Under the dot look the number alone, in bold dots: the capsule beside
-    // it already says what it is a share of (Typography.besideCapsule, the
-    // rule the notch's overview and the lock follow too, round 22).
+    // No battery, no figure: a desktop's display device reads level 0. The glyph stays, and
+    // the detail still says what the power is doing. Under the dot look the number alone,
+    // in bold dots: the capsule beside it already says what it is a share of
+    // (Typography.besideCapsule, the rule the notch's overview and the lock follow too).
     // Without the number where Settings > Power says the symbol alone.
     label: !PowerService.hasBattery || SettingsService.value("appearance.batteryNumber") === false ? ""
         : Typography.besideCapsule(PowerService.percent)

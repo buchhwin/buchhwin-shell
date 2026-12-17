@@ -8,26 +8,20 @@ import qs.shell.components
 import qs.shell.bar
 import "../../services/dock/DockLogic.js" as Logic
 
-// The dock: a second bar of its own beside the notch, off until Settings >
-// Dock or Super+Shift+D switch it on. It holds one pill: the apps
-// (shell/widgets/AppsWidget.qml), the pins and what runs.
-//
-// One surface per screen, as thick as the settings make it. A side dock
-// runs along the whole edge; a bottom dock is only as
-// long as its content, with the names' room at both ends, in whole steps
-// (DockLogic.surfaceLength) - anchored to the bottom alone, centred by the
-// compositor, so its body stays where it was. Its length changes only when
-// the content's length does, never with a slide (testing.md pitfall 57).
-// The body is drawn in it, as long as its content, and the input mask is
-// the body: the rest is
+// The dock: a second bar of its own beside the notch, off until Settings > Dock or
+// Super+Shift+D switch it on. It holds one pill: the apps (shell/widgets/AppsWidget.qml),
+// the pins and what runs.
+// One surface per screen, as thick as the settings make it. A side dock runs along the
+// whole edge; a bottom dock is only as long as its content, with the names' room at both
+// ends, in whole steps (DockLogic.surfaceLength), anchored to the bottom alone and centred
+// by the compositor. Its length changes only when the content's does, never with a slide (a
+// resized layer surface shows stale frames). The input mask is the body: the rest is
 // transparent and takes no input.
-//
-// Shown, it stays unless a window comes over it (intellihide), its edge is
-// all there is of it (hidden) or it reserves its room (always) - and while
-// its menu, a panel out of it or the strip of an app's windows is up. Hidden, a
-// strip at the screen edge takes the pointer and brings it back. Under a
-// fullscreen window the surface stays mapped with nothing drawn and no input
-// (the notch's pattern, pitfalls 88 and 89).
+// Shown, it stays unless a window comes over it (intellihide), its edge is all there is of
+// it (hidden) or it reserves its room (always) - and while its menu, a panel out of it or
+// the strip of an app's windows is up. Hidden, a strip at the screen edge brings it back.
+// Under a fullscreen window the surface stays mapped with nothing drawn and no input (the
+// notch's pattern).
 Scope {
     Variants {
         // Off: no surfaces, and DockService is never asked.
@@ -57,11 +51,9 @@ Scope {
             property bool remapping: false
 
             // ---- what lies beside it --------------------------------------------------
-            // A side dock runs down from below whatever reserves the top - the
-            // notch's own zone (notch.reserve), anything else - so its top is
-            // read off the surface the compositor gave it: the screen less the
-            // surface's length. (A pill bar on an edge took its room too until
-            // the bar went, round 26.)
+            // A side dock runs down from below whatever reserves the top (the notch's zone,
+            // anything else), so its top is read off the surface the compositor gave it:
+            // the screen less the surface's length.
             readonly property real surfaceTop: vertical && window.height > 0 && modelData
                 ? Math.max(0, modelData.height - window.height) : 0
             // The room along the edge: the surface's own length where it runs
@@ -87,10 +79,9 @@ Scope {
             // proportion to the dock's thickness, within a ceiling.
             readonly property real widgetScale: Math.max(1, Math.min(Metrics.dockWidgetScaleMax,
                                                                      across / Metrics.pillHeight * Metrics.dockWidgetFill))
-            // The room the windows leave: the body and a margin on each side of
-            // it, less the gap Hyprland puts back - the mode's own gap to the
-            // screen edge, which Settings > Appearance sends it as gaps_out
-            // (DockLogic.reserveZone). A change of it maps the dock again once.
+            // The room the windows leave: the body and a margin on each side of it, less
+            // the gap Hyprland adds (gaps_out, DockLogic.reserveZone). A change of it maps
+            // the dock again once.
             readonly property real zone: DockService.reserves ? Logic.reserveZone(DockService.margin, across, SettingsService.gapsOut) : 0
             // The surface's length along its edge (the window is anchored along it).
             readonly property real length: vertical ? height : width
@@ -112,15 +103,14 @@ Scope {
             exclusiveZone: zone
             WlrLayershell.namespace: "buchhwin-dock"
             WlrLayershell.layer: WlrLayer.Top
-            // The keyboard only while the key gave it to this dock: OnDemand, with
-            // a grab that a click anywhere else ends (pitfall 83, never Exclusive).
+            // The keyboard only while the key gave it to this dock: OnDemand, with a grab
+            // that a click anywhere else ends (never Exclusive).
             readonly property bool keyboard: active && DockService.keyboardScreen === screenName
             WlrLayershell.keyboardFocus: keyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             // While the dock's own menu is open it holds the keys for the dock
-            // (DockService.keysWithMenu): only one grab holds the seat, and the
-            // compositor ended this one when the menu's began - which ended the
-            // dock's keyboard mode with it. It steps aside, and comes back when
-            // an Escape closes the menu.
+            // (DockService.keysWithMenu): only one grab holds the seat, and the menu's grab
+            // would end this one along with the dock's keyboard mode. It steps aside, and
+            // comes back when an Escape closes the menu.
             HyprlandFocusGrab {
                 windows: [window]
                 active: window.keyboard && !DockService.keysWithMenu
@@ -186,11 +176,10 @@ Scope {
             readonly property bool panelFromHere: PanelService.active.length > 0 && PanelService.args && PanelService.args.fromDock === true
                 && PanelService.screenName === screenName
             property bool shown: false
-            // Whether it was shown or not is first decided once its body is
-            // reported: before that intellihide knows of nothing over it, so a
-            // dock made under a window (the shell starting, a screen plugged
-            // in) slid in and out again. Without
-            // intellihide, or under a fullscreen window, nothing waits.
+            // Whether it is shown is first decided once its body is reported: before that
+            // intellihide knows of nothing over it, so a dock made under a window would
+            // slide in and out again. Without intellihide, or under a fullscreen window,
+            // nothing waits.
             property bool decided: false
             function decide() {
                 if (decided) return
@@ -245,11 +234,10 @@ Scope {
             readonly property bool contentShown: active && (shown || progress > 0)
 
             // ---- the body ---------------------------------------------------------------
-            // Along the edge: as long as the apps' pill - by its own condition,
-            // never `visible`: under a hidden dock it reads invisible (pitfall
-            // 89), and the hidden dock's body, its reveal strip and its
-            // intellihide rect, would shrink to the padding. Across: the margin
-            // from the edge, then the body.
+            // Along the edge: as long as the apps' pill - by its own condition, never
+            // `visible`: under a hidden dock it reads invisible, and the body, its reveal
+            // strip and its intellihide rect would shrink to the padding. Across: the
+            // margin from the edge, then the body.
             readonly property var appsPillData: ({ id: "dock-apps", items: [{ type: "apps", display: "full", options: {} }] })
             readonly property real contentLength: !appsPill.hasContent ? 0 : vertical ? appsPill.implicitHeight : appsPill.implicitWidth
             readonly property real bodyLength: Math.min(edgeLength - DockService.margin * 2, contentLength + Metrics.dockPadding * 2)
@@ -259,20 +247,18 @@ Scope {
             readonly property var body: vertical
                 ? { x: bodyAcross, y: bodyStart, width: across, height: bodyLength }
                 : { x: bodyStart, y: bodyAcross, width: bodyLength, height: across }
-            // ---- how long a fit surface is ------------------------------------------------
-            // The body, and at each end half the widest name (it stands centred
-            // over an end icon, and a drag along the dock ends where the surface
-            // does). Set in steps by sizeSurface, never bound to the content
-            // itself. (Until round 26 the edge's whole room while the editor
-            // worked on it.)
+            // ---- how long a fit surface is
+            // ------------------------------------------------
+            // The body, and at each end half the widest name (it stands centred over an end
+            // icon, and a drag along the dock ends where the surface does). Set in steps by
+            // sizeSurface, never bound to the content itself.
             readonly property real surfaceNeed: !fitSurface ? 0 : bodyLength + Metrics.dockLabelMaxWidth
             property real surfaceLength: 0
-            // Longer at once (with a step to spare while it is drawn), shorter
-            // only while nothing of it is drawn and nothing is dragged on it,
-            // and once its content has been still a moment: a layer surface
-            // that changes size shows a frame or two of its old buffer in the
-            // wrong place, and Hyprland's layer animation slides it (measured
-            // nested, round 22). A hidden dock - the user's - never shows one.
+            // Longer at once (with a step to spare while it is drawn), shorter only while
+            // nothing of it is drawn or dragged, once its content has been still a moment:
+            // a layer surface that changes size shows a frame or two of its old buffer in
+            // the wrong place, and Hyprland's layer animation slides it. A hidden dock
+            // never shows one.
             readonly property bool still: !contentShown && !dragging
             function sizeSurface(shrink) {
                 if (!fitSurface || leaving) return
@@ -308,18 +294,15 @@ Scope {
             function screenRect() {
                 return modelData ? { x: modelData.x, y: modelData.y, width: modelData.width, height: modelData.height } : null
             }
-            // Where the screen is among the others: a screen that moves without
-            // changing size (monitors.json applied after the start, a layout
-            // changed in Settings > Displays) moves the dock's global body with
-            // it, and nothing else here would hear of it.
+            // Where the screen is among the others: a screen that moves without changing
+            // size (monitors.json applied after the start, a layout changed in Settings >
+            // Displays) moves the dock's global body with it, and nothing else here would
+            // hear of it.
             readonly property rect screenPlace: modelData ? Qt.rect(modelData.x, modelData.y, modelData.width, modelData.height) : Qt.rect(0, 0, 0, 0)
-            // Set as the surface goes (its screen unplugged, the shell exiting):
-            // from then on it reports nothing. Taking its body away can uncover
-            // it, the dock then wants to show and would report its body again -
-            // from inside the change of DockService.coveredOn that taking it
-            // away set off (a binding loop, logged at every exit with a covered
-            // dock), and the gone dock's body, shown state and room stayed in
-            // the service.
+            // Set as the surface goes (its screen unplugged, the shell exiting): from then
+            // on it reports nothing. Taking its body away can uncover it and make it report
+            // again from inside the change of DockService.coveredOn (a binding loop),
+            // leaving the gone dock's state in the service.
             property bool leaving: false
             function report() {
                 if (leaving) return
@@ -362,11 +345,9 @@ Scope {
                 width: window.vertical ? Metrics.dockEdgeStrip : window.body.width
                 height: window.vertical ? window.body.height : Metrics.dockEdgeStrip
             }
-            // On the whole surface, not on an area beside the icons: the input
-            // mask keeps the pointer to the dock (or its strip), and only an
-            // ancestor of the icons keeps its hover while the pointer is on one -
-            // an icon's own MouseArea took it from a handler beside it, and the
-            // dock went away under the hand that was on it (pitfall 100).
+            // On the whole surface, not on an area beside the icons: only an ancestor of
+            // the icons keeps its hover while the pointer is on one, and an icon's own
+            // MouseArea took it from a handler beside it.
             HoverHandler {
                 id: hover
                 onHoveredChanged: {
@@ -458,10 +439,10 @@ Scope {
         }
     }
 
-    // An app's windows under the pointer: a surface of its own, made while a strip is up and let go after its
-    // fade (DockService.previewScreen). Never asked with the dock off.
-    // Named by its file, so that nothing of it is compiled until the first
-    // strip (as shell.qml's panels); the file is kept after that.
+    // An app's windows under the pointer: a surface of its own, made while a strip is up
+    // and let go after its fade (DockService.previewScreen). Never asked with the dock off.
+    // Named by its file, so nothing of it is compiled until the first strip (as shell.qml's
+    // panels).
     LazyLoader {
         readonly property bool wanted: SettingsService.loaded && SettingsService.value("dock.enabled") === true
             && DockService.previewScreen.length > 0

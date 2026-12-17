@@ -18,11 +18,8 @@ ColumnLayout {
     signal toggled(bool checked)
     spacing: Metrics.panelGap
 
-    // The panels' header, instead of a second header that had drifted to
-    // its own. At the size of a panel that is one page (the control center,
-    // the notification centre), one step above the titles of the cards in
-    // the popup: at the dialog size, "Audio" was "Output" and "Applications"
-    // again, same size and weight.
+    // The panels' header, at the size of a panel that is one page: one step above the
+    // titles of the cards in the popup.
     PanelHeader {
         Layout.fillWidth: true
         role: "headline"

@@ -10,29 +10,22 @@ import "../../services/notifications/NotificationLogic.js" as Logic
 ShellPanel {
     id: root
     keyNavigation: true
-    // The search field while there is something to search. With an empty
-    // history the field is hidden, and the keys went into it all the same:
-    // the empty state turned into "No notification matches" for words nobody
-    // could see.
+    // The search field while there is something to search: with an empty history the field
+    // is hidden, and keys going into it would search for words nobody can see.
     keyForward: NotificationService.history.length > 0 ? search : null
-    // The first notification while the centre is open brings the field, and
-    // the panel's own key holder lets go as it does (ShellPanel hands the
-    // focus over only as it opens): the field takes it then, or Escape and
-    // the arrow keys reached nothing until the centre was opened again.
+    // The first notification while the centre is open brings the field, and the panel's own
+    // key holder lets go as it does (ShellPanel hands the focus over only as it opens): the
+    // field takes it then, or Escape and the arrow keys would reach nothing.
     onKeyForwardChanged: if (wanted && keyForward) Qt.callLater(focusEntry)
     panelId: "notifications"
     placement: "top-right"
-    // The corner, always. It used to follow the desktop clock like any other
-    // hotkey panel, and in notch mode the clock is the notch in the middle of
-    // the screen - so a list that belongs in the corner opened dead centre.
+    // The corner, always: following the clock would open it in the middle of the screen
+    // under the notch.
     followClock: false
     cardWidth: Metrics.notificationListWidth
-    // As tall as what it holds (-1 follows the content), the list up to
-    // `listRoom` and scrolling past it. It used to take all the room below
-    // its top as soon as one notification was listed, a card down to the
-    // screen's edge for one line (round 20, the user: "echt hässlich").
-    // The cap is never more than the room there is: down to a bottom bar or
-    // the dock (ShellPanel's bottomOffset), or up to the bar or the notch.
+    // As tall as what it holds (-1 follows the content), the list up to `listRoom` and
+    // scrolling past it. The cap is never more than the room there is: down to the dock
+    // (ShellPanel's bottomOffset), or up to the notch.
     cardHeight: -1
     readonly property real cardCap: Math.min(roomBelowTop, Metrics.notificationListMaxHeight)
     // What the list may take: the cap less the padding and the rows above it.
@@ -52,12 +45,11 @@ ShellPanel {
         running: root.shown
         onTriggered: root.now = Date.now()
     }
-    // Searched and grouped while shown, like the list below: hidden, every
-    // notification that arrived ran both over the whole history for a panel
-    // nobody saw. `shown` turns true in the same turn the window maps
-    // (ShellPanel), so the first frame of an open already has the list.
-    // Nothing while Clear all lets the history go: the list is emptied once
-    // rather than worked out again for each notification it dismisses.
+    // Searched and grouped while shown, like the list below, so a hidden panel does not
+    // work over the whole history for each new notification. `shown` turns true in the same
+    // turn the window maps (ShellPanel), so the first frame of an open already has the
+    // list. Nothing while Clear all lets the history go: the list is emptied once rather
+    // than worked out again for each notification it dismisses.
     readonly property var matching: shown && !NotificationService.clearing
         ? Logic.search(NotificationService.history, query) : []
     readonly property var groups: Logic.group(matching)
@@ -66,10 +58,9 @@ ShellPanel {
     readonly property var groupIndex: Logic.groupIndex(groups)
     readonly property int matchCount: matching.length
 
-    // The field, not the query: the panel is built once and keeps its field,
-    // so clearing only `query` reopened it with the old words still in the
-    // field over an unfiltered list, and the next key searched for both.
-    // The field drives the query, so clearing it clears both.
+    // The field, not the query: the panel is built once and keeps its field, so clearing
+    // only `query` would reopen it with the old words over an unfiltered list. The field
+    // drives the query, so clearing it clears both.
     onWantedChanged: if (wanted) { NotificationService.markRead(); search.text = "" }
 
     ColumnLayout {
@@ -82,9 +73,8 @@ ShellPanel {
             Layout.fillWidth: true
             title: "Notifications"
 
-            // A glyph like every other header action, and at once (the user,
-            // 25.11.: the second click to confirm was in the way - what it
-            // clears is notifications already read).
+            // A glyph like every other header action, and at once: what it clears is
+            // notifications already read.
             ShellButton {
                 focusOnTab: false
                 visible: NotificationService.history.length > 0
@@ -125,9 +115,8 @@ ShellPanel {
 
             EmptyState {
                 id: empty
-                // A search only while there is something to search: words
-                // typed before Clear all stay in the hidden field, and the
-                // empty centre said "No notification matches" for them.
+                // A search only while there is something to search: words typed before
+                // Clear all stay in the hidden field.
                 readonly property bool searching: root.query.length > 0 && NotificationService.history.length > 0
                 anchors.centerIn: parent
                 visible: root.matchCount === 0
@@ -149,15 +138,12 @@ ShellPanel {
                     width: list.width
                     spacing: Metrics.spaceLg
 
-                    // Built while shown: every notification that arrived re-created
-                    // every group and card behind the hidden panel. Keyed by the
-                    // group keys, strings, which a ScriptModel compares by value
-                    // (pitfall 76): a group that is still there keeps its delegate
-                    // and its cards, hover and focus included. On the group
-                    // objects themselves - new ones on every change - every group
-                    // and card was built again for each notification that came or
-                    // went, and Clear all of a hundred blocked for over three
-                    // seconds.
+                    // Built while shown. Keyed by the group keys, strings, which a
+                    // ScriptModel compares by value: a group that is still there keeps its
+                    // delegate and its cards, hover and focus included. On the group
+                    // objects themselves (new ones on every change) every card was rebuilt
+                    // for each notification, and Clear all of a hundred blocked for over
+                    // three seconds.
                     Repeater {
                         model: ScriptModel { values: root.shown ? root.groupKeys : [] }
 

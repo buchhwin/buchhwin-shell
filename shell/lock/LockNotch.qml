@@ -6,24 +6,18 @@ import qs.shell.components
 import "../notch" as NotchParts
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
-// The lock screen's notch: where the desktop's notch is, in its size and its
-// shape (attached with its ears), and where the password goes.
-//
-// It says everything in signs and nothing in words. Closed it is the notch
-// with one glyph in it: a lock, the fingerprint while the reader waits, the
-// key while the security key asks for its PIN or its touch. On the screen
-// that takes the input it opens with the first key (or a click on it) and
-// draws a dot per character in its middle. A wrong password is those dots
-// shaking, a finger or a key that was refused the glyph shaking (with motion
-// Reduced or Off they flash in the danger colour instead). Something else
-// that went wrong - no PAM, no key found - is the glyph in the warning colour
-// while it holds; a key the lock does not ask now is its switch so. The one
-// thing told in a figure is a locked account's minutes (pam_faillock): the
-// right password fails for that long, and nothing else would say why.
-//
-// Drawn here rather than by shell/notch: the lock is a process of its own and
-// reads the settings, never NotchService, whose layout half belongs to the
-// shell (LockScreen.readLayout says why).
+// The lock screen's notch: where the desktop's notch is, in its size and shape (attached
+// with its ears), and where the password goes.
+// Signs only, no words. Closed it is the notch with one glyph: a lock, the fingerprint
+// while the reader waits, the key while the security key asks for its PIN or its touch. On
+// the screen that takes the input it opens with the first key (or a click) and draws a dot
+// per character. A wrong password is the dots shaking, a refused finger or key the glyph
+// shaking (with motion Reduced or Off they flash in the danger colour instead). Something
+// else that went wrong (no PAM, no key found) is the glyph in the warning colour; a key the
+// lock does not ask now is its switch so. The one figure is a locked account's minutes
+// (pam_faillock): the right password fails for that long, and nothing else would say why.
+// Drawn here rather than by shell/notch: the lock is a process of its own and reads the
+// settings, never NotchService (LockScreen.readLayout says why).
 Item {
     id: root
     required property var lockState
@@ -200,14 +194,12 @@ Item {
             color: Colors.notchMutedText
         }
 
-        // The dots, in the middle: a fixed row of Metrics.lockDotLimit, each
-        // shown or not. A Repeater over the count made every dot anew on each
-        // key - all of them popped out of nothing again, the flicker. Now a
-        // new dot fades and grows in at its place, a removed one goes the same
-        // way, and the row glides to its new middle (its own half-width
-        // eases, so the notch's growing body does not drag it). Emptied - a
-        // refused password after its shake, Escape - the dots fade where
-        // they stand, and the next first dot starts in the middle.
+        // The dots, in the middle: a fixed row of Metrics.lockDotLimit, each shown or not,
+        // so a key does not rebuild every dot (a Repeater over the count flickered). A new
+        // dot fades and grows in at its place, a removed one goes the same way, and the row
+        // glides to its new middle (its own half-width eases, so the notch's growing body
+        // does not drag it). Emptied - a refused password after its shake, Escape - the
+        // dots fade where they stand, and the next first dot starts in the middle.
         Item {
             id: dots
             readonly property real step: Metrics.lockDot + Metrics.lockDotGap

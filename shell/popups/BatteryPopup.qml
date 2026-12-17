@@ -29,9 +29,9 @@ PopupPanel {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
-                // The popup's reading, so the look's digits, as the control
-                // center's Power page draws the same figure (round 22). On
-                // its own, not beside the capsule, so it keeps the "%".
+                // The popup's reading, so the look's digits, as the control center's Power
+                // page draws the same figure. On its own, not beside the capsule, so it
+                // keeps the "%".
                 DigitText {
                     text: PowerService.percent + "%"
                     color: Colors.text
@@ -83,10 +83,8 @@ PopupPanel {
         CardSection {
             Layout.fillWidth: true
             title: "Power profile"
-            // Compact: three full labels do not
-            // fit the popup's width and were cut to "Po…", "Bal…" and "Perf…".
-            // The chosen profile keeps its name, the others their glyph and
-            // their name as a tooltip.
+            // Compact: three full labels do not fit the popup's width. The chosen profile
+            // keeps its name, the others their glyph and their name as a tooltip.
             SegmentedControl {
                 Layout.fillWidth: true
                 compact: true

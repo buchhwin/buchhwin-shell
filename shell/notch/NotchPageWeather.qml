@@ -5,17 +5,13 @@ import qs.services
 import qs.shell.components
 import "../../services/weather/WeatherLogic.js" as WeatherLogic
 
-// The open notch's weather page (round 26; its second look, 16.12. - the
-// user: large and visual). Now at the left, large: the sky's glyph and the
-// temperature, today's highest and lowest under it. At the right the next
-// four days as a phone's forecast has them: the day, its glyph, its lowest
-// and highest, and between them its range as a bar on one scale for all
-// four - cold blue to warm yellow - with today's now as a dot on it.
-// The glyphs are coloured by what the sky does (Colors.weather*: the sun
-// yellow, rain blue, snow ice, a storm violet; clouds stay white). Only
-// what WeatherService already has - opening the page fetches nothing - and
-// left out of the paging while it has nothing (Notch.qml `pageList`).
-// Numbers and glyphs; the days' short names are the one word.
+// The open notch's weather page. Now at the left, large: the sky's glyph and the
+// temperature, today's highest and lowest under it. At the right the next four days: the
+// day, its glyph, its lowest and highest, and between them its range as a bar on one scale
+// for all four - cold blue to warm yellow - with today's now as a dot on it. The glyphs are
+// coloured by what the sky does (Colors.weather*). Only what WeatherService already has -
+// opening the page fetches nothing - and left out of the paging while it has nothing
+// (Notch.qml `pageList`). The days' short names are the one word.
 Item {
     id: root
     required property var notch

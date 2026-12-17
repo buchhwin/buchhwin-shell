@@ -11,12 +11,10 @@ WidgetBase {
         : instance && instance.type ? instance.type : "cpu"
     readonly property real usage: SystemStatsService.usage(metric)
 
-    // Whether this one samples. On the desktop, the bar and the notch it is
-    // always on screen; a host that is not binds this to whether it is shown
-    // (the dashboard, while open). Tracked from creation, a card on a closed
-    // dashboard kept /proc read every 2 s and `df` run every 30 s for the
-    // whole session. The first sync waits a turn: hosts hand over what they
-    // set in the Loader's `onLoaded`, which comes after `onCompleted`.
+    // Whether this one samples: always where it is on screen; a host that is not binds this
+    // to whether it is shown (the dashboard, while open), so /proc and `df` are not read
+    // for a closed panel. The first sync waits a turn: hosts hand over what they set in the
+    // Loader's `onLoaded`, which comes after `onCompleted`.
     property bool sampling: true
     property bool tracked: false
     onSamplingChanged: syncTracking()
@@ -31,7 +29,7 @@ WidgetBase {
 
     icon: metric === "ram" ? "󰍛" : metric === "disk" ? "󰋊" : "󰻠"
     label: SystemStatsService.percent(usage)
-    // A level like the volume's or the battery's: the look's digits (round 22).
+    // A level like the volume's or the battery's: the look's digits.
     iconColor: usage > 0.9 ? root.dangerInk : usage > 0.75 ? root.warningInk : root.glyphInk
     // What a bigger cell is worth here: the name, so a row of three of these
     // can be read without knowing the glyphs; a bar, because a number alone

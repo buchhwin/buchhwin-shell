@@ -4,14 +4,12 @@ import qs.services
 import qs.shell.components
 import "../../services/dock/DockLogic.js" as Logic
 
-// One app on the dock: its icon, the dots for its windows, and the pointer.
-// The apps widget places it and sizes its slot; this draws it and says what
-// the pointer did. Left click starts or raises it, the middle one opens a new
-// window, the right one the menu, and a drag moves it among the pins - or,
-// pulled off the dock, unpins it (AppsWidget).
-//
-// The icon fills Metrics.dockIconFill of its slot: an app icon drawn edge to
-// edge (Alacritty's is a full square) stood on the dock's rounded border.
+// One app on the dock: its icon, the dots for its windows, and the pointer. The apps widget
+// places it and sizes its slot; this draws it and says what the pointer did. Left click
+// starts or raises it, the middle one opens a new window, the right one the menu, and a
+// drag moves it among the pins - or, pulled off the dock, unpins it (AppsWidget).
+// The icon fills Metrics.dockIconFill of its slot: an icon drawn edge to edge would stand
+// on the dock's rounded border.
 Item {
     id: root
 
@@ -186,10 +184,9 @@ Item {
         onPositionChanged: event => {
             if (!pressed || !(pressedButtons & Qt.LeftButton) || !root.app.pin) return
             const delta = along(event) - startAlong
-            // A pull away from the edge starts a drag from where it was
-            // pressed, inside the icon: counted from the icon's own edge,
-            // a straight pull off a dock at the edge left the body (a leave, and Qt
-            // cancels) before it ever started.
+            // A pull away from the edge starts a drag from where it was pressed, inside the
+            // icon: counted from the icon's own edge, a straight pull off a dock at the
+            // edge left the body (a leave, and Qt cancels) before it ever started.
             if (!moved && !Logic.dragStarts(delta, Math.max(0, away(event) - startAway), Metrics.dragThreshold)) return
             if (!moved) {
                 moved = true

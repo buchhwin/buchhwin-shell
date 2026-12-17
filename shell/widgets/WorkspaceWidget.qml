@@ -25,20 +25,16 @@ Grid {
     // widget placed there is handed its colours instead of the theme's.
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
-    // And the fills of a numbered capsule. The theme's surface tints are
-    // made for panels: on the notch's black the light theme's `surface2` (a
-    // dark tint) left the capsules invisible. The notch says so (`onDark`,
-    // as it does to every widget that has one), so the fills follow it
-    // there - its own button pair, as its controls use. Guessed from the
-    // ink once, it went wrong where the panels' ink was the notch's white:
-    // every bar and desktop took the notch's fills and its short active bar
-    // (round 22).
+    // And the fills of a numbered capsule. The theme's surface tints are made for panels
+    // and vanish on the notch's black, so the notch says so (`onDark`, as it does to every
+    // widget that has one) and the fills follow it there - its own button pair, as its
+    // controls use.
     property bool onDark: false
     readonly property bool onNotch: onDark
     property color fillColor: onNotch ? Colors.notchButton : Colors.surface2
     property color fillHoverColor: onNotch ? Colors.notchHover : Colors.surface2Hover
-    // The current workspace in the level fill, as WidgetBase.levelFill: the
-    // raw accent was 1.3:1 for the teal on a light bar.
+    // The current workspace in the level fill, as WidgetBase.levelFill: the raw accent was
+    // 1.3:1 for the teal on a light bar.
     readonly property color levelFill: onNotch ? Colors.notchAccent : Colors.accentFill
     readonly property var list: Logic.entries(HyprlandService.workspaces.map(workspace => ({
             id: workspace.id,
@@ -55,9 +51,8 @@ Grid {
             screen: workspace.monitor ? workspace.monitor.name : ""
         })),
         instance ? instance.screen : "",
-        // This screen's own active workspace, not the globally focused one:
-        // with three bars, comparing against the global focus left two of them
-        // showing no active pip at all.
+        // This screen's own active workspace, not the globally focused one, so every screen
+        // shows its active pip.
         HyprlandService.activeWorkspaceOn(instance ? instance.screen : ""),
         HyprlandService.offsetFor(instance ? instance.screen : ""),
         HyprlandService.focusedWorkspace !== null ? HyprlandService.focusedWorkspace.id : -1)
@@ -78,11 +73,11 @@ Grid {
     }
 
     Repeater {
-        // Matched by id, not rebuilt: a plain array threw every pip away on
-        // each switch, in every screen's notch at once. Kept delegates get
-        // their new modelData; the ones that stayed are handed over as the
-        // same objects (`keptList`, services/model/KeyedLogic.js), or a
-        // workspace that went took its neighbours' pips along.
+        // Matched by id, not rebuilt: a plain array threw every pip away on each switch, in
+        // every screen's notch at once. Kept delegates get their new modelData; the ones
+        // that stayed are handed over as the same objects (`keptList`,
+        // services/model/KeyedLogic.js), or a workspace that went would take its
+        // neighbours' pips along.
         model: ScriptModel { values: root.keptList(root.list); objectProp: "id" }
         // A slot rather than the pip itself: a dot is smaller than the row is
         // tall, and a pointer should not have to find a 14 px target. The slot
@@ -109,10 +104,9 @@ Grid {
             Rectangle {
                 id: pip
                 anchors.centerIn: parent
-                // A name is as wide as it needs, up to a cap, and elides past
-                // it: "web" spilled out of a 24 px capsule over its
-                // neighbours. Down a vertical bar the capsule keeps the
-                // strip's width and the name elides inside it.
+                // A name is as wide as it needs, up to a cap, and elides past it. Down a
+                // vertical bar the capsule keeps the strip's width and the name elides
+                // inside it.
                 readonly property real labelBase: (slot.current ? Metrics.iconXl : slot.unit) * root.scaleFactor
                 width: slot.labelled
                     ? (root.vertical ? labelBase
@@ -142,15 +136,13 @@ Grid {
                     enabled: slot.bar && Animations.motionEnabled
                     NumberAnimation { id: heightMotion; duration: Animations.control; easing.type: Animations.easing }
                 }
-                // A soft halo in the capsule's own ink, on the active bar only:
-                // a layer of a few pixels, drawn again only when it changes.
-                // Not while the size moves: the layer and its blur follow the
-                // item's size, so each frame of the stretch reallocated and
-                // re-blurred them, in every notch and bar at once during the
-                // workspace slide (round 22). The glow comes as it settles.
-                // Its reach is a few pixels (workspaceGlowRadius): spread over
-                // the default 32 px, the little capsule's light thinned out
-                // to a few per cent and the halo was all but gone (round 24).
+                // A soft halo in the capsule's own ink, on the active bar only: a layer of
+                // a few pixels, drawn again only when it changes. Not while the size moves:
+                // the layer and its blur follow the item's size, so each frame of the
+                // stretch would reallocate and re-blur them in every notch during the
+                // workspace slide. The glow comes as it settles. Its reach is a few pixels
+                // (workspaceGlowRadius): spread wider, the little capsule's light thins out
+                // to nothing.
                 layer.enabled: slot.bar && slot.current && !widthMotion.running && !heightMotion.running
                 layer.effect: MultiEffect {
                     autoPaddingEnabled: true
@@ -163,15 +155,12 @@ Grid {
                     shadowHorizontalOffset: 0
                     shadowVerticalOffset: 0
                 }
-                // No spring on the width. It never ran while the pips were
-                // rebuilt on every switch, and once they were kept it did -
-                // and redrawing the notch for every frame of a workspace
-                // slide cost 8-9 dropped frames in eight switches against
-                // 0-5 without it (measured on a 4K monitor). The pip
-                // changes with the slide, which is the motion already on
-                // screen.
-                // The number in the look's digits, as every number (round
-                // 22); a name stays the font (DigitText takes only a reading).
+                // No spring on the width: redrawing the notch for every frame of a
+                // workspace slide dropped frames (8-9 in eight switches against 0-5
+                // without, on 4K). The pip changes with the slide, which is the motion
+                // already on screen.
+                // The number in the look's digits, as every number; a name stays the font
+                // (DigitText takes only a reading).
                 DigitText {
                     id: label
                     anchors.centerIn: parent
@@ -184,7 +173,7 @@ Grid {
                     text: slot.labelled ? slot.modelData.label : ""
                     color: slot.current ? Colors.labelOn(root.levelFill) : slot.modelData.occupied ? root.textColor : root.mutedTextColor
                     pixelSize: Typography.smallSize * root.scaleFactor
-                    // Bold dots, as every label-sized number (round 22).
+                    // Bold dots, as every label-sized number.
                 }
             }
             MouseArea {

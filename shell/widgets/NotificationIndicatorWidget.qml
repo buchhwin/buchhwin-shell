@@ -7,7 +7,7 @@ WidgetBase {
     icon: NotificationService.dndActive ? "󰂛" : NotificationService.unread > 0 ? "󰂞" : "󰂚"
     iconColor: NotificationService.unread > 0 && !NotificationService.dndActive ? root.accentInk : root.glyphInk
     label: NotificationService.unread > 0 ? String(NotificationService.unread) : ""
-    // A count, so the look's digits, as every number in a bar (round 22).
+    // A count, so the look's digits, as every number in a bar.
     name: "Notifications"
     detail: NotificationService.dndActive ? NotificationService.dndLabel
         : NotificationService.unread > 0 ? "unread" : "nothing new"

@@ -7,17 +7,14 @@ import qs.services
 import qs.shell.components
 import "../../services/hypr/PassthroughLogic.js" as Logic
 
-// While the keys go to a window (the keyboard passthrough, Super+Esc): a chip
-// in the top right corner of the screen in front, saying where they go and
-// which key brings them back. Every key the session would take is the
-// window's now, so this is the only thing on screen that says why Super+D
-// does nothing. A few seconds in full, then only the key, so it does not sit
-// over the remote desktop's own corner; a click gives the keys back too.
-//
-// Built by shell.qml's LazyLoader only while the passthrough lasts, so it is
-// no surface at all the rest of the time. Over a full-screen window (the
-// Citrix session) it needs the Overlay layer. It never takes the keyboard:
-// that is the window's.
+// While the keys go to a window (the keyboard passthrough, Super+Esc): a chip in the top
+// right corner of the screen in front, saying where they go and which key brings them back
+// - the only thing on screen that says why Super+D does nothing. A few seconds in full,
+// then only the key, so it does not sit over the remote desktop's own corner; a click gives
+// the keys back too.
+// Built by shell.qml's LazyLoader only while the passthrough lasts. Over a full-screen
+// window (the Citrix session) it needs the Overlay layer. It never takes the keyboard: that
+// is the window's.
 PanelWindow {
     id: chip
 

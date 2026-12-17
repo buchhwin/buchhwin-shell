@@ -48,10 +48,8 @@ PanelWindow {
     readonly property var settled: fromNotch !== null ? fromNotch
         : Origin.atTopRight(Metrics.notificationWidth, targetScreen ? targetScreen.width : 0,
                             cornerTop, Metrics.screenMargin)
-    // The dock beside the corner: the stack stands clear of it rather than
-    // over it - the corner ones covered a right dock (the OSD already did
-    // this). Read only while the
-    // dock is on, so a popup never starts the dock's service (pitfall 101).
+    // The dock beside the corner: the stack stands clear of it rather than over it. Read
+    // only while the dock is on, so a popup never starts the dock's service.
     readonly property var dockState: SettingsService.value("dock.enabled") === true
         ? Object.assign({ position: DockService.position, shown: DockService.shownOn[screenName] === true,
              reach: DockService.reachOn[screenName] || 0 },
@@ -71,9 +69,8 @@ PanelWindow {
         && !NotificationService.sessionLocked
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    // One pair of anchors for the surface's whole life; only the margins move.
-    // A mapped layer surface does not reliably take a new anchor - the bar
-    // remaps itself for exactly that reason.
+    // One pair of anchors for the surface's whole life; only the margins move: a mapped
+    // layer surface does not reliably take a new anchor.
     anchors { top: true; left: true }
     margins {
         top: window.place ? window.place.y : 0
@@ -83,13 +80,12 @@ PanelWindow {
     implicitHeight: Math.max(1, column.implicitHeight)
     WlrLayershell.namespace: "buchhwin-notification-popup"
     WlrLayershell.layer: WlrLayer.Overlay
-    // The keyboard only while a popup has a reply field (KDE Connect's
-    // messages) and the pointer is over the popups, or while a reply is
-    // typed. Hyprland gives a layer that takes the keys on demand the focus
-    // the moment it maps, and again whenever the pointer moves over it: a
-    // stack that came up asking for the keys took them from the window
-    // being typed in. Asked for once the pointer is here, they come with
-    // its next move, and go back to that window when it leaves.
+    // The keyboard only while a popup has a reply field (KDE Connect's messages) and the
+    // pointer is over the popups, or while a reply is typed. Hyprland gives a layer that
+    // takes the keys on demand the focus the moment it maps, and again whenever the pointer
+    // moves over it, so a stack that asked for them at once would take them from the window
+    // being typed in. Asked for once the pointer is here, they come with its next move, and
+    // go back to that window when it leaves.
     readonly property bool hasReplies: NotificationService.popups.some(item => item && item.hasInlineReply === true)
     // The card whose reply field has the keys, or null.
     property var replyCard: null
@@ -101,16 +97,15 @@ PanelWindow {
         width: parent.width
         spacing: Metrics.spaceSm
 
-        // On the cards' parent: an ancestor keeps the hover while the pointer
-        // is over a card's own handlers and buttons (pitfall 100).
+        // On the cards' parent: an ancestor keeps the hover while the pointer is over a
+        // card's own handlers and buttons.
         HoverHandler { id: stackHover }
 
         Repeater {
-            // A ScriptModel, not the array itself: a Repeater on a plain array
-            // throws every delegate away and builds them again whenever the
-            // array is assigned, so closing the middle one of three made the
-            // other two fade in from nothing a second time. The model diffs by
-            // identity and keeps the cards that are still there.
+            // A ScriptModel, not the array itself: a Repeater on a plain array rebuilds
+            // every delegate whenever the array is assigned, so closing one card would make
+            // the others fade in again. The model diffs by identity and keeps the cards
+            // that are still there.
             model: ScriptModel { values: NotificationService.popups }
             NotificationCard {
                 id: card

@@ -79,22 +79,21 @@ ShellPanel {
                 model: root.shown ? root.filtered : []
                 currentIndex: root.currentIndex
                 boundsBehavior: Flickable.StopAtBounds
-                // The selection glides from row to row, the launcher's way;
-                // moved by its own binding, never by the view (pitfall 97).
+                // The selection glides from row to row, the launcher's way; moved by its
+                // own binding, never by the view.
                 highlightFollowsCurrentItem: false
                 highlight: GlideHighlight { target: list.currentItem; level: 1 }
-                // A new list can move the view's own currentIndex and break the
-                // binding above - the glide then stood on another row than the
-                // selection (round 23). Put it back when the two part.
+                // A new list can move the view's own currentIndex and break the binding
+                // above, leaving the glide on another row than the selection. Put it back
+                // when the two part.
                 onCurrentIndexChanged: {
                     if (currentIndex !== root.currentIndex) currentIndex = Qt.binding(() => root.currentIndex)
                     else if (!pointerSelects) positionViewAtIndex(currentIndex, ListView.Contain)
                 }
                 ScrollFeel { view: list }
-                // The pointer moves the selection, as in the launcher, so the
-                // glide is the one card; never bringing a row into view, and
-                // never for a row that moved under a resting pointer
-                // (PointerMotion, pitfall 97).
+                // The pointer moves the selection, as in the launcher, so the glide is the
+                // one card; never bringing a row into view, and never for a row that moved
+                // under a resting pointer (PointerMotion).
                 property bool pointerSelects: false
                 PointerMotion { id: pointerMoves }
                 Connections {
@@ -170,11 +169,9 @@ ShellPanel {
                             muted: row.modelData.image
                             color: muted ? Colors.mutedText : Colors.text
                         }
-                        // Deleted for good - `cliphist delete` and the
-                        // thumbnail - so the trash can (Icons.remove), not the
-                        // dismiss cross. One click, as every row's own remove
-                        // in the shell takes and as Del on the selected row
-                        // does.
+                        // Deleted for good - `cliphist delete` and the thumbnail - so the
+                        // trash can (Icons.remove), not the dismiss cross. One click, as
+                        // every row's own remove in the shell and Del on the selected row.
                         ShellButton {
                             focusOnTab: false
                             toolTip: "Remove from history"
@@ -186,10 +183,9 @@ ShellPanel {
             }
         }
 
-        // With the history off, "Nothing copied yet" promised that copying
-        // would fill it; the panel says what is the matter instead and leads
-        // to the switch (Settings > Desktop). Two states rather than
-        // one with a hidden button: a hidden action still takes its row.
+        // With the history off, the panel says what is the matter and leads to the switch
+        // (Settings > Desktop), rather than promising that copying will fill it. Two states
+        // rather than one with a hidden button: a hidden action still takes its row.
         readonly property bool historyOff: ClipboardService.entries.length === 0 && !ClipboardService.loading
             && !search.text.length && !ClipboardService.enabled
         EmptyState {

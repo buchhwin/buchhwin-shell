@@ -6,38 +6,23 @@ import qs.theme
 import qs.services
 import "../../services/desktop/HotCornerLogic.js" as Hot
 
-// Rounds the corners of the screen itself, like a laptop display with a
-// rounded bezel. Two click-through strips per screen, one along the top edge
-// and one along the bottom, each as tall as the radius, draw the wedges that
-// lie outside the rounded corners at their two ends; everything else keeps
-// its own shape.
-//
-// Two thin strips, not one surface the size of the screen: a transparent
-// overlay over a whole 4K display is two or three RGBA buffers of some 30 MB
-// each, per screen, and the compositor blends the whole of it into every
-// damaged frame - under a fullscreen window that is every frame - for four
-// corners of sixteen pixels. And two strips, not a surface per corner: every
-// mapped window costs the shell a render thread, its GL context with Mesa's
-// threads and a malloc arena (testing.md pitfall 50), and four corners were
-// four of the seven windows of a single screen. A strip of 3840 x 27 pixels is
-// some 400 KB. The namespace stays `buchhwin-screencorners`: the blur-off
+// Rounds the corners of the screen itself, like a laptop display with a rounded bezel. Two
+// click-through strips per screen, along the top and the bottom edge, each as tall as the
+// radius, draw the wedges outside the rounded corners at their two ends.
+// Two thin strips, not one screen-sized surface (two or three RGBA buffers of some 30 MB
+// each per 4K screen, blended into every damaged frame) and not a surface per corner (each
+// mapped window costs a render thread, a GL context and a malloc arena). A strip of 3840 x
+// 27 pixels is some 400 KB. The namespace stays `buchhwin-screencorners`: the blur-off
 // layer rule in hypr/ is keyed on it.
-//
-// No corners over a fullscreen window: while one is on a screen's active
-// workspace, that screen's two strips are unmapped, and they come back the
-// moment it ends - the window leaves fullscreen or closes, the workspace
-// changes, the screen goes. Any mapped Overlay surface keeps Hyprland from
-// handing the screen to the fullscreen window alone, so it composites the
-// whole screen in every frame instead: measured nested on a 4K screen at 1.5
-// with a fullscreen client, 353 ms of Hyprland's GPU time per second with the
-// corners and 207 without. Unmapped, not transparent: it is the mapped
-// surface that costs, and an unmapped strip gives back its render thread too.
-//
-// The bottom strip also holds the hot corner (round 21): a square of
-// Metrics.hotCornerSize at its right end takes the pointer, and resting there
-// opens the control center in that corner (HotCornerLogic). No window of its
-// own for it - the strip is there anyway - and nothing runs while the pointer
-// is elsewhere: a hover starts a one-shot timer, leaving stops it.
+// No corners over a fullscreen window: while one is on a screen's active workspace, that
+// screen's two strips are unmapped, and they come back the moment it ends. Any mapped
+// Overlay surface keeps Hyprland from handing the screen to the fullscreen window alone
+// (measured nested at 4K: 353 ms of Hyprland's GPU time per second with the corners, 207
+// without). Unmapped, not transparent: it is the mapped surface that costs.
+// The bottom strip also holds the hot corner: a square of Metrics.hotCornerSize at its
+// right end takes the pointer, and resting there opens the control center in that corner
+// (HotCornerLogic). Nothing runs while the pointer is elsewhere: a hover starts a one-shot
+// timer, leaving stops it.
 Variants {
     id: corners
     model: Quickshell.screens
@@ -151,9 +136,8 @@ Variants {
                 width: Metrics.hotCornerSize
                 height: Metrics.hotCornerSize
             }
-            // On the whole surface, the mask keeping it to the square: a
-            // handler on the small item alone never saw the pointer (the
-            // notch's strip, testing.md pitfall 100).
+            // On the whole surface, the mask keeping it to the square: a handler on the
+            // small item alone never saw the pointer.
             Item {
                 anchors.fill: parent
                 HoverHandler {
@@ -166,7 +150,7 @@ Variants {
                     }
                 }
                 // A click into the corner is a target, not a dead spot
-                // (round 22, HotCornerLogic.tapOpens).
+                // (HotCornerLogic.tapOpens).
                 TapHandler {
                     enabled: screenScope.hot
                     acceptedButtons: Qt.LeftButton

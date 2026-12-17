@@ -9,8 +9,8 @@ import "../../../services/quick/QuickLogic.js" as Quick
 ShellCard {
     id: root
     signal openDetails()
-    // The card itself opens the audio page (round 20): the slider, the mute
-    // glyph and the tabs keep their own clicks above this.
+    // The card itself opens the audio page: the slider, the mute glyph and the tabs keep
+    // their own clicks above this.
     interactive: true
     hovered: cardMouse.containsMouse
     pressed: cardMouse.pressed && cardMouse.containsMouse
@@ -29,13 +29,10 @@ ShellCard {
     readonly property real barInset: (Metrics.tileHeight - Metrics.sliderTrackLarge) / 2
     implicitHeight: Math.max(Metrics.tileHeight, column.implicitHeight + Metrics.spaceLg * 2)
 
-    // The shape of the cell it was given and how many rows tall it is. A card
-    // too short for the tabs plus what is under them keeps the volume row -
-    // which is what the tile is for - and drops the tabs rather than showing
-    // the top half of all three; the device row above the volume stays from
-    // three rows, where it fits (QuickLogic.audioParts). Decided on the shape
-    // alone, a one-column tile of three rows was a lone slider in 80 px of
-    // empty card.
+    // The shape of the cell it was given and how many rows tall it is. A card too short for
+    // the tabs plus what is under them keeps the volume row and drops the tabs rather than
+    // showing the top half of all three; the device row above the volume stays from three
+    // rows, where it fits (QuickLogic.audioParts).
     property string shape: "small"
     property int rows: 2
     readonly property var parts: Quick.audioParts(shape, rows)
@@ -47,12 +44,10 @@ ShellCard {
 
     ColumnLayout {
         id: column
-        // Centred in the cell rather than stretched across it. The cell decides
-        // the height now, and a layout that fills it hands every spare pixel to
-        // whichever child happens to be a layout itself - which is how a tall
-        // tile ended up with its text pinned to the top and a growing empty
-        // band under it. Centred, a cell that is too short overflows instead,
-        // and TileSlot clips that to the cell's own edge.
+        // Centred in the cell rather than stretched across it: a layout that fills the cell
+        // hands every spare pixel to whichever child is a layout itself. Centred, a cell
+        // that is too short overflows instead, and TileSlot clips that to the cell's own
+        // edge.
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -78,11 +73,10 @@ ShellCard {
             ListRow {
                 focusOnTab: false
                 Layout.fillWidth: true
-                // Out to the tile's padding: the row brings its own inset
-                // (ListRow's spaceLg), and inside the column's margins its
-                // glyph stood a step right of the mute glyph under it and
-                // of every other tile's glyph column. Its hover fill now
-                // reaches the tile's padding, as a popup row's does.
+                // Out to the tile's padding: the row brings its own inset (ListRow's
+                // spaceLg), so its glyph lines up with the mute glyph under it and every
+                // other tile's glyph column, and its hover fill reaches the tile's padding,
+                // as a popup row's does.
                 Layout.leftMargin: -Metrics.spaceLg
                 Layout.rightMargin: -Metrics.spaceLg
                 visible: root.showsDevice
@@ -93,10 +87,10 @@ ShellCard {
                 chevron: true
                 onClicked: root.openDetails()
             }
-            // The bar the brightness tile has (round 24): thick, its glyph
-            // inside - a click on the glyph mutes, and a muted volume's fill
-            // fades - and the way into the audio page as a chevron at its end
-            // while the device row above, which leads there too, is not shown.
+            // The bar the brightness tile has: thick, its glyph inside - a click on the
+            // glyph mutes, and a muted volume's fill fades - and the way into the audio
+            // page as a chevron at its end while the device row above, which leads there
+            // too, is not shown.
             RowLayout {
                 Layout.fillWidth: true
                 // Out to the brightness bar's inset, so the two bars beside
@@ -141,10 +135,9 @@ ShellCard {
                 title: "No app is playing audio"
             }
             Repeater {
-                // Kept rows, not rebuilt ones: the streams are a new list
-                // whenever any PipeWire node comes or goes (a notification
-                // sound, a browser tab), and a rebuilt row ended the drag of
-                // its slider under the hand. The nodes keep their identity.
+                // Kept rows, not rebuilt ones: the streams are a new list whenever any
+                // PipeWire node comes or goes, and a rebuilt row ends the drag of its
+                // slider under the hand. The nodes keep their identity.
                 model: ScriptModel { values: AudioService.playbackStreams.slice(0, 3) }
                 StreamRow { required property var modelData; node: modelData; Layout.fillWidth: true }
             }

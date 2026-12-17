@@ -3,28 +3,19 @@ import QtQuick.Layouts
 import qs.theme
 import qs.shell.components
 
-// Common widget contract (set by whoever loads the widget: a pill, the
-// notch's strip, a panel's tile) plus an icon + label row.
-//
-// Four steps, and each one shows something the one below it did not, rather
-// than the same thing larger. `scaleFactor` still grows the type - that is the
-// desktop's own size control - but it is not what makes a bigger widget worth
-// more:
-//
-//   icon    the glyph alone (a pill bar set to icon, a one-step grid cell)
-//   small   the glyph and the value: "42%", an SSID, a track
-//   medium  the name in front of it, so a row of readouts can be read without
-//           knowing the glyphs
-//   large   and the meter or the detail line, for a widget that has one
-//
-// A widget that has nothing more to say simply leaves `name`, `meter` and
-// `detail` unset and stops growing, which is honest: it is why the registry
-// says per type which sizes it offers.
-// On a bar that runs down the screen the row becomes a column: the glyph above
-// the value instead of beside it. "79%" beside a battery is wider than a strip
-// and above it is not, and a widget stacked this way needs no rotation, no
-// head tilt and no bar three times as thick. `vertical` is how the surface
-// says which it is; a widget that has nothing to change ignores it.
+// Common widget contract (set by whoever loads the widget: a pill, the notch's strip, a
+// panel's tile) plus an icon + label row.
+// Four steps, and each one shows something the one below it did not, rather than the same
+// thing larger (`scaleFactor` grows the type):
+// icon    the glyph alone (a pill bar set to icon, a one-step grid cell)
+// small   the glyph and the value: "42%", an SSID, a track
+// medium  the name in front of it, readable without knowing the glyphs
+// large   and the meter or the detail line, for a widget that has one
+// A widget that has nothing more to say leaves `name`, `meter` and `detail` unset and stops
+// growing; the registry says per type which sizes it offers. On a bar that runs down the
+// screen the row becomes a column: the glyph above the value instead of beside it.
+// `vertical` is how the surface says which it is; a widget that has nothing to change
+// ignores it.
 GridLayout {
     id: root
     property var instance: null
@@ -33,18 +24,17 @@ GridLayout {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
-    // Placed by the notch's overview (round 21): Wi-Fi and Bluetooth leave
-    // their switch out there - a tap on the cell opens their popup.
+    // Placed by the notch's overview: Wi-Fi and Bluetooth leave their switch out there - a
+    // tap on the cell opens their popup.
     property bool inNotch: false
     property bool vertical: false
     // "icon" (pill bar, icon only) hides the label.
     readonly property bool iconOnly: sizeClass === "icon"
     // Set to false when there is nothing to show; the frame then hides itself.
     property bool hasData: true
-    // The surface a widget is drawn on decides its ink. The desktop and the
-    // bar are the theme's own surfaces; the notch is black in both themes, so
-    // a widget placed there is handed the notch's colours instead of inheriting
-    // text that disappears into it in the light theme.
+    // The surface a widget is drawn on decides its ink. The notch is black in both themes,
+    // so a widget placed there is handed the notch's colours instead of inheriting text
+    // that disappears into it in the light theme.
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
     // The glyph's neutral ink: what `iconColor` is when there is no state to
@@ -54,11 +44,9 @@ GridLayout {
     // falls back to this, so a surface sets the ink and never `iconColor`:
     // setting that from outside would paint over a warning.
     property color glyphInk: textColor
-    // The surface stays dark whatever the theme (the notch hands `true`):
-    // a state then wears its on-dark colour. The light theme's success,
-    // danger and accent ink are made for light panels, and on the black
-    // strip a charging battery or an active tunnel came out in a dull dark
-    // green. The widgets colour their states with these instead of the
+    // The surface stays dark whatever the theme (the notch hands `true`): a state then
+    // wears its on-dark colour, since the light theme's success, danger and accent inks are
+    // made for light panels. The widgets colour their states with these instead of the
     // theme's tokens directly.
     property bool onDark: false
     // A good state (charging, a tunnel up) is the green.
@@ -66,12 +54,9 @@ GridLayout {
     readonly property color dangerInk: onDark ? Colors.dangerOnDark : Colors.danger
     readonly property color warningInk: onDark ? Colors.warningOnDark : Colors.warning
     readonly property color accentInk: onDark ? Colors.notchAccent : Colors.accentForeground
-    // A level in the accent, and a level in a good state. On a light panel
-    // the accent as a fill is its 3:1 line (Colors.accentFill): the shipped
-    // teal itself is 1.08:1 on a light card, a level that is not there. On
-    // the notch, the accent made for black. Every level widget draws in it
-    // (the meter below, the volume, the system stats, the lit Wi-Fi bars;
-    // only the battery did once).
+    // A level in the accent, and a level in a good state. On a light panel the accent as a
+    // fill is its 3:1 line (Colors.accentFill): the shipped teal itself is 1.08:1 on a
+    // light card. On the notch, the accent made for black. Every level widget draws in it.
     readonly property color levelFill: onDark ? Colors.notchAccent : Colors.accentFill
     readonly property color successFill: onDark ? Colors.successOnDark : Colors.success
     // The groove behind the meter. The theme's track is made to sit on a
@@ -86,11 +71,10 @@ GridLayout {
     property Component glyph: null
     property string label: ""
     property int maxLabelWidth: 220
-    // The room the surface grants the whole row, in pixels. Below zero it
-    // grants none and the caps decide alone, which is every surface that sizes
-    // itself to its widget. The notch's overview does not: its cells are the
-    // size the user dragged, and a label longer than its cell was cut off
-    // mid-letter at the field's edge instead of ending in "…".
+    // The room the surface grants the whole row, in pixels. Below zero it grants none and
+    // the caps decide alone, which is every surface that sizes itself to its widget. Where
+    // a cell has a fixed size, a longer label ends in "…" instead of being cut off
+    // mid-letter.
     property real availableWidth: -1
     // What the widget is called, shown from `medium` up. Not the value.
     property string name: ""
@@ -101,12 +85,10 @@ GridLayout {
     property real meter: -1
     property color meterColor: levelFill
 
-    // Across a vertical bar there is room for a short value - "79%", "21°",
-    // a count, an elapsed "12:34" - and nothing longer: a window title,
-    // "Microphone active" or a hex code kept their 220-640 px cap on a strip
-    // 38 px thick. A longer label gives way to the glyph alone. Counted in
-    // characters rather than measured, so a battery does not lose its number
-    // at 100 % and get it back at 99.
+    // Across a vertical bar there is room for a short value - "79%", "21°", a count, an
+    // elapsed "12:34" - and nothing longer; a longer label gives way to the glyph alone.
+    // Counted in characters rather than measured, so a battery does not lose its number at
+    // 100 % and get it back at 99.
     readonly property int verticalLabelChars: 5
     readonly property bool showsLabel: label.length > 0 && !iconOnly
         && (!vertical || label.length <= verticalLabelChars)
@@ -188,10 +170,10 @@ GridLayout {
         font.weight: Typography.regular
         font.pixelSize: Typography.bodyLargeSize * root.scaleFactor
         font.features: { "tnum": 1 }
-        // Plain, always: a label is often somebody else's string - a window
-        // title, an SSID, a device name - and the default format renders one
-        // that looks like markup, <img src=...> and all (a web page's title
-        // made the shell fetch the address it named).
+        // Plain, always: a label is often somebody else's string - a window title, an SSID,
+        // a device name - and the default format renders one that looks like markup, <img
+        // src=...> and all (a web page's title could make the shell fetch the address it
+        // named).
         textFormat: Text.PlainText
         renderType: Typography.renderType
     }
@@ -201,7 +183,7 @@ GridLayout {
         Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         implicitWidth: Metrics.widgetMeterWidth * root.scaleFactor
         implicitHeight: Metrics.widgetMeterHeight * root.scaleFactor
-        // Flattened with the shell's corners, as every level (round 23).
+        // Flattened with the shell's corners, as every level.
         radius: Metrics.pillRadius(height)
         color: root.trackColor
         Rectangle {

@@ -8,16 +8,10 @@ import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/calendar/MeetingLogic.js" as Meeting
 
-// The open notch: one fixed line - the time, large and a little let through,
-// over the date at the left; at the right what is playing with its cover, a
-// hairline, and the workspaces. Nothing to arrange and nothing else in it.
-// (Until round 26 it was one of two looks, beside a grid the user arranged.)
-//
-// Since round 26 it is also the open notch's Start page (NotchPages,
-// `showEvent`): the same line, at its own height, and under it the next
-// event of today - what the collapsed notch's date page said until then.
-//
-// Loaded only while the notch is expanded.
+// The open notch's Start page (NotchPages): one fixed line - the time, large and a little
+// let through, over the date at the left; at the right what is playing with its cover, a
+// hairline, and the workspaces - and under it (`showEvent`) the next event of today. Loaded
+// only while the notch is expanded.
 Item {
     id: root
     required property var notch
@@ -32,19 +26,19 @@ Item {
     property bool clockHidden: false
     // A click on the time opens the control center out of the open notch.
     signal clockClicked()
-    // On a side (round 25): the same three things stacked, the time on top,
-    // in a card as narrow as they are.
+    // On a side: the same three things stacked, the time on top, in a card as narrow as
+    // they are.
     property bool vertical: false
     readonly property real sidePadding: Metrics.notchExpandedPadding + (vertical ? 0 : Metrics.notchSimpleSide)
     implicitHeight: line.implicitHeight + Metrics.notchExpandedPadding * 2
         + (eventLine.visible ? eventLine.implicitHeight + Metrics.spaceMd : 0)
     implicitWidth: line.implicitWidth + sidePadding * 2
 
-    // ---- the day's next event (the Start page, round 26) -------------------
+    // ---- the day's next event ---------------------------------------------
     // A meeting that offers Join now, else the next timed event left today
     // (NotchLogic.dayEvent), from the copy of today the calendar's hint keeps
-    // (CalendarService.hintToday): asked for while the page shows, sampled
-    // at most once an hour, never the backend held open for it.
+    // (CalendarService.hintToday): asked for while the page shows, sampled at most once an
+    // hour, never the backend held open for it.
     property bool showEvent: false
     readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showEvent }
     readonly property var dayEvent: {
@@ -68,8 +62,8 @@ Item {
         ColumnLayout {
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
-            // One item, named: the clock that is to travel between the strip,
-            // this and the control center (a shared element, later).
+            // One item, named: the clock that travels between the strip, this and the
+            // control center.
             DigitText {
                 id: simpleClock
                 objectName: "notchSimpleClock"
@@ -136,8 +130,8 @@ Item {
                         Layout.preferredHeight: Metrics.notchSimpleCover
                         radius: Metrics.radiusInner
                         color: Colors.notchCoverFallback
-                        // Paused, the cover dims (round 24): the click plays
-                        // or pauses, and this is what shows which it did.
+                        // Paused, the cover dims: the click plays or pauses, and this is
+                        // what shows which it did.
                         opacity: root.mediaPreview || MprisService.playing ? 1 : Effects.mutedOpacity
                         Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                         RoundedImage {
@@ -149,8 +143,7 @@ Item {
                             fillMode: Image.PreserveAspectCrop
                             sourceWidth: Metrics.notchSimpleCover * 2
                         }
-                        // No cover: the note, as the arranged overview and
-                        // the media card draw it.
+                        // No cover: the note, as the media card draws it.
                         ShellIcon {
                             anchors.centerIn: parent
                             visible: simpleCover.status !== Image.Ready
@@ -163,8 +156,8 @@ Item {
                 MouseArea {
                     id: mediaMouse
                     anchors.fill: parent
-                    // The preview's track (NotchService.mediaPreview) is drawn
-                    // only: a click there played or paused the real player.
+                    // The preview's track (NotchService.mediaPreview) is drawn only: a
+                    // click there would play or pause the real player.
                     enabled: !root.mediaPreview && MprisService.hasPlayer
                     cursorShape: Qt.PointingHandCursor
                     onClicked: MprisService.togglePlaying()

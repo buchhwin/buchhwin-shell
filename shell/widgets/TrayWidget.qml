@@ -6,15 +6,13 @@ import qs.services
 import qs.shell.components
 import "../../services/tray/TrayLogic.js" as Logic
 
-// The tray: an icon for every background app that has something to show,
-// with a dot on the ones asking for attention. A left click is the app's own
-// (most open their window), a middle click its second action, a right click
-// opens its menu in the shell's own popup, growing out of the icon, and the
-// wheel goes to the app (a volume, a page). Passive items stay off it; the
-// control center's "Background apps" page lists everything.
-//
-// Costs one small item per icon on each screen it is placed on: the items
-// come from TrayService, which runs anyway for that page.
+// The tray: an icon for every background app that has something to show, with a dot on the
+// ones asking for attention. A left click is the app's own (most open their window), a
+// middle click its second action, a right click opens its menu in the shell's own popup,
+// growing out of the icon, and the wheel goes to the app (a volume, a page). Passive items
+// stay off it; the control center's "Background apps" page lists everything.
+// Costs one small item per icon on each screen it is placed on: the items come from
+// TrayService, which runs anyway for that page.
 Grid {
     id: root
     property var instance: null

@@ -119,14 +119,12 @@ ShellPanel {
     }
 
     // ---- a form that outlives a close ----------------------------------------
-    // Since the editor closes on a click on any monitor, a typed event was
-    // lost to the click that went to copy its meeting link. What the form held
-    // is kept when the editor closes for any reason but Save, Cancel or
-    // Escape, and handed back when it opens on the same day or the same event
-    // again (EventEditLogic.keptDraft / resumes); any other open starts fresh.
-    //
-    // What the form was filled with, to tell a typed form from an untouched
-    // one, and the arguments it was opened with.
+    // The editor closes on a click on any monitor, so what the form held is kept when it
+    // closes for any reason but Save, Cancel or Escape, and handed back when it opens on
+    // the same day or the same event again (EventEditLogic.keptDraft / resumes); any other
+    // open starts fresh.
+    // What the form was filled with, to tell a typed form from an untouched one, and the
+    // arguments it was opened with.
     property var opened: null
     property var openedRule: null
     property var openedArgs: null
@@ -164,8 +162,8 @@ ShellPanel {
     onCanChangeChanged: resumeEdit()
     onEscapePressed: discard = true
 
-    // The second click of the delete button: the first only arms it
-    // (ShellButton's `confirm`, the "click again" this editor started).
+    // The second click of the delete button: the first only arms it (ShellButton's
+    // `confirm`).
     function deleteEvent() {
         if (!canChange || saving) return
         CalendarService.deleteEvent(root.scope)
@@ -310,9 +308,7 @@ ShellPanel {
         }
 
         // ---- new event form ---------------------------------------------
-        // Every control is a Tab stop, in the order it is drawn: with only the
-        // text fields in the walk, the switch, the choices and the buttons
-        // were the mouse's alone.
+        // Every control is a Tab stop, in the order it is drawn.
         ColumnLayout {
             Layout.fillWidth: true
             visible: root.form
@@ -550,8 +546,8 @@ ShellPanel {
                 Layout.fillWidth: true
                 spacing: Metrics.spaceSm
                 FieldLabel { text: "Calendar"; Layout.alignment: Qt.AlignTop; Layout.topMargin: Metrics.spaceSm }
-                // The control and its notes belong under each other, not next
-                // to each other: side by side they overlapped with wide fonts.
+                // The control and its notes under each other, not next to each other: side
+                // by side they overlap with wide fonts.
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Metrics.spaceXxs
@@ -698,8 +694,7 @@ ShellPanel {
                 confirmText: root.recurring && root.wholeSeries ? "Delete series?" : "Delete?"
                 visible: root.canChange || root.saving
                 enabledState: root.canChange && !root.saving
-                // Arming clears an earlier error or preview, as the first
-                // click always has.
+                // Arming clears an earlier error or preview.
                 onArmedChanged: if (armed) CalendarService.resetSave()
                 onClicked: root.deleteEvent()
             }

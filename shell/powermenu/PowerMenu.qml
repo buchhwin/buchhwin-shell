@@ -27,10 +27,9 @@ ShellPanel {
         { id: "poweroff", label: "Shut down", icon: Icons.poweroff, confirm: true }
     ]
     readonly property var pending: actions.find(action => action.id === pendingAction) || null
-    // When the question was put: the answer counts from half a second on.
-    // The confirmation stands where the button was clicked, so a double
-    // click would otherwise end the session at once (the old page put its
-    // red button right under the pointer, 15.12.).
+    // When the question was put: the answer counts from half a second on. The confirmation
+    // stands where the button was clicked, so a double click would otherwise end the
+    // session at once.
     property real armedAt: 0
     readonly property int answerAfter: 500
 
@@ -54,10 +53,9 @@ ShellPanel {
         SessionService.run(actionId)
     }
 
-    // What ends the session asks first, in its own button (the user,
-    // 15.12.): the first press turns it red with a tick and the others
-    // step back; a second press - or Enter - on it answers, Escape or a
-    // press beside it takes the question back. No sentence, no page.
+    // What ends the session asks first, in its own button: the first press turns it red
+    // with a tick and the others step back; a second press - or Enter - on it answers,
+    // Escape or a press beside it takes the question back. No sentence, no page.
     function request(action) {
         if (!action.confirm) { run(action.id); return }
         if (pendingAction === action.id) {
@@ -94,8 +92,8 @@ ShellPanel {
             PanelHeader {
                 Layout.fillWidth: true
                 title: ""
-                // The time where the name stood (25.11., the user): the
-                // control center's header clock, the same size and weight.
+                // The time where the name stood: the control center's header clock, the
+                // same size and weight.
                 leading: DigitText {
                     id: menuClock
                     Layout.alignment: Qt.AlignVCenter
@@ -105,9 +103,8 @@ ShellPanel {
                     pixelSize: Typography.headlineSize
                     weight: Typography.bold
                     letterSpacing: Typography.pillClockTracking
-                    // A click on the time sends the menu back where it came
-                    // from, the time flying home, as the dashboard's does
-                    // (the user, 15.12.).
+                    // A click on the time sends the menu back where it came from, the time
+                    // flying home, as the dashboard's does.
                     MouseArea {
                         id: menuClockMouse
                         anchors.fill: parent
@@ -117,9 +114,8 @@ ShellPanel {
                 }
             }
 
-            // The cards again (the user, 15.12.: the round buttons looked
-            // worse), with the question in the card itself: the asked one
-            // turns red with a tick, the others step back.
+            // The cards, with the question in the card itself: the asked one turns red with
+            // a tick, the others step back.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Metrics.cardGridGap

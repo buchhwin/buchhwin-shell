@@ -2,12 +2,10 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 
-// A ring on the open notch's pages (round 26, the pages' second look - the
-// user: large and visual): a track all the way round and the share `value`
-// (0-1) drawn over it from the top, clockwise, with round ends; what it
-// holds (a figure, a glyph) is its children, centred. The arc glides to a
-// new value at the control pace, nothing moves at rest. Drawn by the curve
-// renderer, smooth at any scale without multisampling.
+// A ring on the open notch's pages: a track all the way round and the share `value` (0-1)
+// drawn over it from the top, clockwise, with round ends; what it holds (a figure, a glyph)
+// is its children, centred. The arc glides to a new value at the control pace, nothing
+// moves at rest. Drawn by the curve renderer, smooth at any scale without multisampling.
 Item {
     id: root
     property real value: 0

@@ -11,11 +11,9 @@ ColumnLayout {
     required property var node
     spacing: Metrics.spaceXxs
 
-    // One column for the glyphs: the app's icon and the mute button under
-    // it, each centred in the button's width,
-    // with the name starting where the slider does. The icon used to sit in a
-    // slot of its own size and vanish with the picture, so a stream without
-    // one (pw-cat) put its name left of the mute glyph below it.
+    // One column for the glyphs: the app's icon and the mute button under it, each centred
+    // in the button's width, with the name starting where the slider does, so a stream
+    // without an icon keeps its name in line.
     RowLayout {
         Layout.fillWidth: true
         spacing: Metrics.spaceXs
@@ -32,8 +30,8 @@ ColumnLayout {
                 sourceSize.height: Metrics.iconMd * 2
                 visible: status === Image.Ready
             }
-            // An app without an icon (Citrix's audio engine, pw-cat) gets the
-            // generic one, not an empty slot (round 22).
+            // An app without an icon (Citrix's audio engine, pw-cat) gets the generic one,
+            // not an empty slot.
             ShellIcon {
                 anchors.centerIn: parent
                 visible: appIcon.status !== Image.Ready

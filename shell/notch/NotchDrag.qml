@@ -8,22 +8,18 @@ import qs.services
 import "../../services/notch/NotchLogic.js" as Logic
 import "../../services/appearance/EdgeShapeLogic.js" as EdgeShape
 
-// Moving the notch (round 25): ALT and the left button held on it and
-// moved (hyprland.lua finds the notch under the press and tells
-// NotchService, which picks it up; the moves come from Hyprland's cursor
-// position, which NotchService asks for while the drag is held, the drop
-// from hyprland.lua's bind on the button's release). This overlay maps on that screen for as
-// long as the drag runs and not a frame longer and draws the notch while it
-// is dragged: it floats free over the
-// whole screen - the closed notch as a pill, following the pointer on a soft
-// spring - and, let go, flies to the nearest edge (NotchLogic.dropPlace: the
-// top, the left or the right side; near the top centre it snaps home) and
-// turns into what it is there - a pill along the top, the attached notch at
-// home, the half-round tab with its dot on a side. The notch's own surface
-// stands still out of sight meanwhile (Notch.qml `covered`); the place is
-// written once, on the drop, the notch maps again there and says so
-// (NotchService.placeSettled), and only once the copy has landed and the
-// notch is back does the copy go: the hand-back happens under it.
+// Moving the notch: ALT and the left button held on it and moved (hyprland.lua finds the
+// notch under the press and tells NotchService, which picks it up; the moves come from
+// Hyprland's cursor position, polled while the drag is held, the drop from hyprland.lua's
+// bind on the button's release). This overlay maps on that screen only while the drag runs
+// and draws the notch while it is dragged: the closed notch floats as a pill, following the
+// pointer on a soft spring, and, let go, flies to the nearest edge (NotchLogic.dropPlace:
+// the top, the left or the right side; near the top centre it snaps home) and turns into
+// what it is there - a pill along the top, the attached notch at home, the half-round tab
+// on a side. The notch's own surface stands still out of sight meanwhile (Notch.qml
+// `covered`); the place is written once, on the drop, the notch maps again there
+// (NotchService.placeSettled), and only then does the copy go: the hand-back happens under
+// it.
 Variants {
     model: NotchService.dragArmed
         ? Quickshell.screens.filter(screen => screen.name === NotchService.dragScreen) : []
@@ -169,13 +165,10 @@ Variants {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        // The pointer over the overlay: the closed hand while the drag is
-        // held, and a press drops it, should the release ever not arrive.
-        // Its moves are not the drag's (NotchService.cursorPoll): over a
-        // window Hyprland gives them to the notch that took the press, not
-        // to this surface, and after the drop nothing here can pick the
-        // notch up again (live 02.12.: a pointer that left fast after the
-        // drop dragged it on).
+        // The pointer over the overlay: the closed hand while the drag is held, and a press
+        // drops it, should the release ever not arrive. Its moves are not the drag's
+        // (NotchService.cursorPoll): over a window Hyprland gives them to the notch that
+        // took the press, and after the drop nothing here can pick the notch up again.
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -225,10 +218,9 @@ Variants {
             readonly property real bodyH: onSide ? tab.length : attached ? bodyHeight + notchRadius : bodyHeight
             readonly property real bodyR: onSide ? tabRadius : attached ? notchRadius : pillRadius
 
-            // Following the pointer it hangs on a soft spring (the user: it
-            // should swing after a little, sweetly): it trails the hand,
-            // leans into the pull and settles with a small overshoot. Full
-            // motion only; Reduced and Off follow the pointer at once.
+            // Following the pointer it hangs on a soft spring: it trails the hand, leans
+            // into the pull and settles with a small overshoot. Full motion only; Reduced
+            // and Off follow the pointer at once.
             readonly property bool swings: floating && Animations.motionEnabled
             property real fx: bodyX
             property real fy: bodyY

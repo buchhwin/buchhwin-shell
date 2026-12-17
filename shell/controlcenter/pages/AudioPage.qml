@@ -5,14 +5,10 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Outputs and applications side by side, input and device info below. Four
-// CardSections: the one way to put a group of controls on a card, so the
-// page's cards are the ones the rest of the control center draws.
-//
-// The lists are kept rows (ScriptModel over PipeWire's nodes, which keep their
-// identity): AudioService's lists are new whenever any node comes or goes - a
-// notification sound, a browser tab - and every row built again ended a
-// slider drag under the hand and closed an open output select.
+// Outputs and applications side by side, input and device info below, as four CardSections.
+// The lists are kept rows (ScriptModel over PipeWire's nodes, which keep their identity):
+// AudioService's lists are new whenever any node comes or goes, and rebuilt rows end a
+// slider drag under the hand and close an open output select.
 GridLayout {
     id: root
     columns: width >= Metrics.compactWidth ? 2 : 1
@@ -46,8 +42,8 @@ GridLayout {
             Layout.fillWidth: true
             ShellButton { focusOnTab: false; toolTip: AudioService.muted ? "Unmute" : "Mute"; icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted); variant: "ghost"; compact: true; onClicked: AudioService.toggleMute(AudioService.sink) }
             ShellSlider { focusOnTab: false; Layout.fillWidth: true; accessibleName: "Output volume"; value: AudioService.volume; onMoved: value => AudioService.setVolume(AudioService.sink, value) }
-            // A fixed width with even digits, as in the volume popup: the
-            // slider beside it no longer changes length while it is dragged.
+            // A fixed width with even digits, as in the volume popup, so the slider beside
+            // it keeps its length while dragged.
             ShellText {
                 Layout.minimumWidth: Metrics.iconXl
                 horizontalAlignment: Text.AlignRight

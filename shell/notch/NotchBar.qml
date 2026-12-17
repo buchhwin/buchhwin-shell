@@ -8,30 +8,23 @@ import qs.services
 import qs.shell.bar
 import "../../services/notch/NotchLogic.js" as Logic
 
-// The notch grown into a bar (SUPER+R, round 26): the notch made wider on
-// both sides at once, as far as what it carries needs and no further - the
-// workspaces and what is playing on the left, the tray and the status on the
-// right, each opening the popup it opens anywhere else. It keeps the notch's
-// form: hanging from the top edge with its ears, or the pill floating below
-// it. The notch itself stays where it is and as it is - its clock is the
-// bar's, to the pixel - so this surface draws only what lies beside it.
-//
-// A window per screen whose band is open (NotchService.barShownOn), held
-// while it closes (holdBar), and kept - closed, empty, without input - once
-// it has been out (NotchService.barKept): made anew every time, the surface
-// and what it carries cost ~160 ms of CPU and its first frame came ~250 ms
-// after SUPER+R (nested 4K, 15.12.). Made only once that screen's notch
-// stands at home and is drawn there - made after it, it is stacked above it,
-// and its two halves reach over the notch's ends: black over black. A notch that leaves home takes it
-// with it. The input region is the two halves, so the notch keeps its own
-// clicks.
-//
-// While the notch does something itself - opens, shows a level or a
-// notification or pages (Notch.qml `busy`) - the band goes back into it and
-// comes out again after. A panel out of the notch on this screen grows out
-// of the whole band instead (NotchService.bandRects, ShellPanel.heldOrigin):
-// the band stays out and makes way under it as the notch does, and stands
-// there again as the panel goes back into it.
+// The notch grown into a bar (SUPER+R): the notch made wider on both sides at once, as far
+// as what it carries needs - the workspaces and what is playing on the left, the tray and
+// the status on the right, each opening the popup it opens anywhere else. It keeps the
+// notch's form: hanging from the top edge with its ears, or the pill floating below it. The
+// notch itself stays where it is - its clock is the bar's - so this surface draws only what
+// lies beside it.
+// A window per screen whose band is open (NotchService.barShownOn), held while it closes
+// (holdBar), and kept - closed, empty, without input - once it has been out
+// (NotchService.barKept): made anew every time it cost ~160 ms of CPU and its first frame
+// came ~250 ms after SUPER+R. Made only once that screen's notch stands at home and is
+// drawn there, so it is stacked above it and its two halves reach over the notch's ends
+// (black over black). A notch that leaves home takes it with it. The input region is the
+// two halves, so the notch keeps its own clicks.
+// While the notch does something itself (Notch.qml `busy`) the band goes back into it and
+// comes out again after. A panel out of the notch on this screen grows out of the whole
+// band instead (NotchService.bandRects, ShellPanel.heldOrigin): the band makes way under it
+// as the notch does, and stands there again as the panel goes back into it.
 Variants {
     model: LayoutService.loaded ? Quickshell.screens.filter(screen =>
         (NotchService.barShownOn(screen.name) || NotchService.barKept[screen.name] === true)
@@ -131,10 +124,9 @@ Variants {
             open = true
             contentTimer.restart()
         }
-        // The content is built and measured first, unseen, and the window
-        // drawn once: sprung out at once, the halves ran on before the
-        // surface was on screen and to a width the content had not settled
-        // to yet (seen nested: the first frame already wide, then shrinking).
+        // The content is built and measured first, unseen, and the window drawn once:
+        // sprung out at once, the halves ran on before the surface was on screen and to a
+        // width the content had not settled to yet.
         Timer { id: outTimer; interval: 16; onTriggered: if (window.out) window.goOut() }
         function goIn() {
             contentTimer.stop()
@@ -226,11 +218,9 @@ Variants {
             bottomLeftRadius: window.endRadius
             bottomRightRadius: window.endRadius
             color: Colors.shadow
-            // Always: switched on with the effect that reads it, the effect
-            // drew a frame before the layer was there ("ShaderEffect: Texture
-            // ... is not assigned a valid texture provider", each time the
-            // band came back out of a busy notch). In, it is the notch's own
-            // small size and does not change.
+            // Always: switched on with the effect that reads it, the effect drew a frame
+            // before the layer was there ("ShaderEffect: Texture ... is not assigned a
+            // valid texture provider"). In, it is the notch's own small size.
             layer.enabled: true
         }
         MultiEffect {
@@ -333,12 +323,11 @@ Variants {
         }
 
         // ---- what it carries ---------------------------------------------------
-        // Built with the window and kept with it (made anew it cost ~100 ms
-        // of CPU at every SUPER+R); not drawn while the band is in. Measured
-        // first, so the halves spring out to its width.
-        // Fixed: the types the notch's strip does not show already
-        // (NotchLogic.barTypes). Each side's content stands
-        // in the middle of its half, as the strip pads its lighter side.
+        // Built with the window and kept with it (made anew it cost ~100 ms of CPU at every
+        // SUPER+R); not drawn while the band is in. Measured first, so the halves spring
+        // out to its width. Fixed: the types the notch's strip does not show already
+        // (NotchLogic.barTypes). Each side's content stands in the middle of its half, as
+        // the strip pads its lighter side.
         readonly property var takenTypes: NotchService.collapsedTypes
         function itemsOf(side) {
             return Logic.barTypes(side, takenTypes).map(type => ({ type: type, display: Logic.barDisplay(type) }))

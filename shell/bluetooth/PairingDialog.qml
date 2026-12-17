@@ -22,11 +22,9 @@ ShellPanel {
     readonly property string kind: request ? request.kind : display ? "display" : ""
     readonly property string deviceName: request ? request.name : display ? display.name : ""
     readonly property bool needsInput: kind === "pin" || kind === "passkey"
-    // What Confirm sends. A passkey is six digits, spaces left out - the
-    // dialog prints codes as "482 913" - and nothing else: the agent turns
-    // anything that is not a number into a silent rejection, which closed
-    // the dialog without a word and the pairing had to start over. A PIN is
-    // the device's own text and goes as typed.
+    // What Confirm sends. A passkey is six digits, spaces left out (the dialog prints codes
+    // as "482 913"), and nothing else: the agent turns anything that is not a number into a
+    // silent rejection. A PIN is the device's own text and goes as typed.
     readonly property string answer: kind === "passkey" ? Logic.passkey(codeField.text) : codeField.text
     readonly property bool answerReady: !needsInput || answer.length > 0
 

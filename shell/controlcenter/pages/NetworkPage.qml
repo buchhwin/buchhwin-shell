@@ -12,10 +12,9 @@ ColumnLayout {
     Component.onCompleted: NetworkService.setScanning(true)
     Component.onDestruction: NetworkService.setScanning(false)
 
-    // Wi-Fi that can find networks: the radio flag on and an adapter to
-    // search with. NetworkManager keeps the flag on where there is no adapter
-    // at all, and the page searched forever beside nothing to search with.
-    // (NetworkService.wifiUsable)
+    // Wi-Fi that can find networks: the radio flag on and an adapter to search with.
+    // NetworkManager keeps the flag on where there is no adapter at all
+    // (NetworkService.wifiUsable).
     readonly property bool wifiUsable: NetworkService.wifiUsable
 
     ShellCard {
@@ -26,11 +25,9 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: Metrics.spaceLg
             spacing: Metrics.spaceMd
-            // The Wi-Fi card's glyph is Wi-Fi's, as on the control center's
-            // tile: the wire is named in the line below, not drawn here.
-            // In a box of one width on the Wi-Fi, Bluetooth and Power pages:
-            // sized by each glyph, the title beside it started at another x
-            // on each page and jumped sideways on every switch.
+            // The Wi-Fi card's glyph is Wi-Fi's, as on the control center's tile: the wire
+            // is named in the line below. In a box of one width on the Wi-Fi, Bluetooth and
+            // Power pages, so the title beside it starts at the same x on each page.
             ShellIcon {
                 Layout.preferredWidth: Metrics.iconXl
                 glyph: NetworkService.wifiIcon
@@ -85,7 +82,7 @@ ColumnLayout {
                 active: modelData.connected
                 subtitle: modelData.stateChanging ? "Connecting …"
                     : modelData.connected ? "Connected"
-                    : modelData.known ? "Saved" : ""  // the padlock is the security (round 24)
+                    : modelData.known ? "Saved" : ""  // the padlock is the security
                 onClicked: NetworkService.activate(modelData, { page: "network" })
                 ShellIcon { visible: !NetworkService.isOpen(modelData); glyph: Icons.lock; size: Metrics.iconXs; color: Colors.mutedText }
             }
@@ -112,9 +109,8 @@ ColumnLayout {
         ShellButton { focusOnTab: false; icon: "󰤨"; text: "Hidden network"; compact: true; onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, { page: "network" }) }
     }
 
-    // The tunnels in a titled card like the networks above them, and the
-    // same list the network popup shows: a label over bare rows read as a
-    // different kind of list from the card beside it.
+    // The tunnels in a titled card like the networks above them, and the same list the
+    // network popup shows.
     VpnList { Layout.fillWidth: true }
 
     ShellButton {

@@ -17,13 +17,10 @@ ShellPanel {
     keyNavigation: true
     panelId: "controlCenter"
     placement: "top-right"
-    // The panel's own width is the one settings.json keeps (desktop.quickWidth;
-    // 0 is its designed width). It was dragged from its corner while the
-    // tiles were arranged, until round 26. Its height follows the tiles (the
-    // user, 15.12.): a height dragged then and kept since was a few pixels
-    // short of them and the overview scrolled by those. Both ends are real
-    // clamps: the panel can neither grow past the room below its own top
-    // edge nor shrink to a height at which its body computed to nothing.
+    // The panel's own width is the one settings.json keeps (desktop.quickWidth; 0 is its
+    // designed width). Its height follows the tiles. Both ends are real clamps: the panel
+    // can neither grow past the room below its own top edge nor shrink to a height at which
+    // its body computes to nothing.
     readonly property real minPanelHeight: header.height + Metrics.quickGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.controlCenterMinWidth,
@@ -36,41 +33,33 @@ ShellPanel {
     // Its pages differ in height; the surface stays put while they switch
     // (see ShellPanel.stableSurfaceHeight).
     stableSurfaceHeight: true
-    // Opened from the hot corner (ScreenCorners, round 21): at the bottom
-    // right in one column - its narrowest width, which the tile grid lays out
-    // in one column of itself - out of the corner rather than the notch or a
-    // bar's pill, without dimming. A click beside it closes it, as any panel
-    // (the user: not the pointer leaving it).
+    // Opened from the hot corner (ScreenCorners): at the bottom right in one column (its
+    // narrowest width), out of the corner rather than the notch or a bar's pill, without
+    // dimming. A click beside it closes it, as any panel.
     readonly property bool corner: openArgs.corner === true
     outOfNotch: !corner
     scrimColor: corner ? "transparent" : Colors.scrim
     cardWidth: corner ? Metrics.quickCornerWidth : box.width
-    // The stored height belongs to the overview. Every detail page used to
-    // inherit it, so a short page left a dead area and a panel shrunk to fit
-    // eight tiles had permanently shrunk the network page's scroll region.
+    // The stored height belongs to the overview: a detail page that inherited it left a
+    // dead area, or a shrunk scroll region.
     cardHeight: page.length || corner ? -1 : box.height
     property string page: ""
-    // The overview is kept once it has been built. It was most of what an
-    // open cost - some 1600 objects made in the open's own turn, before the
-    // first frame (22-26 ms of the GUI thread offscreen, 2 ms kept; the
-    // dashboard keeps its cards the same way) - and a trip to a detail page
-    // and back made it once more. Kept, it measured no more memory while
-    // closed (offscreen, within the allocator's noise). What it asks of the
-    // services follows the panel rather than the page (OverviewPage.live).
-    // The detail pages are still built per visit and let go on close, so
-    // their scans and discovery stop. `false` builds the overview on every
-    // open again.
+    // The overview is kept once it has been built: it was most of what an open cost (some
+    // 1600 objects, 22-26 ms of the GUI thread before the first frame), and kept it
+    // measured no more memory while closed. What it asks of the services follows the panel
+    // rather than the page (OverviewPage.live). The detail pages are built per visit and
+    // let go on close, so their scans and discovery stop. `false` builds the overview on
+    // every open again.
     property bool keepOverview: true
     property bool overviewBuilt: false
 
-    // ---- the clock that travels (round 24) ----------------------------------
-    // The header's time is the notch's own clock (ShellPanel.clockItem): it
-    // flies in from the notch (or the panel before) and back into it. A click
-    // on it sends the panel back into the open notch, the time flying down
-    // into its place there.
+    // ---- the clock that travels ----------------------------------------------
+    // The header's time is the notch's own clock (ShellPanel.clockItem): it flies in from
+    // the notch (or the panel before) and back into it. A click on it sends the panel back
+    // into the open notch, the time flying down into its place there.
     clockItem: page.length === 0 && !corner ? quickClock : null
-    // With the band out (SUPER+R) it goes back into the band instead, as
-    // it came out of it (ShellPanel.heldOrigin; the user, 15.12.).
+    // With the band out (SUPER+R) it goes back into the band instead, as it came out of it
+    // (ShellPanel.heldOrigin).
     readonly property bool bandHere: screen !== null && NotchService.bandRect(screen.name) !== null
     readonly property bool clockReturns: fromNotch && !corner && screen !== null
     function returnToNotch() {
@@ -87,9 +76,8 @@ ShellPanel {
         if (wanted) {
             page = PanelService.args.page || ""
             BrightnessService.refresh()
-            // Only when NetworkManager said something since the last read:
-            // its monitor keeps the list current, and every open used to run
-            // nmcli again for an answer it already had.
+            // Only when NetworkManager said something since the last read: its monitor
+            // keeps the list current, so an open need not run nmcli again.
             NetworkService.refreshIfStale()
             MprisService.trackers += 1
         } else {
@@ -105,12 +93,10 @@ ShellPanel {
         function onArgsChanged() { if (root.wanted) root.page = PanelService.args.page || "" }
     }
 
-    // Escape on a detail page goes back to the overview and keeps the panel
-    // - after the page's own steps, such as an app's menu open on the
-    // background apps page (`stepBack`); on the overview it closes the panel.
-    // A handler, not `onEscapePressed`: that runs before the close, never
-    // instead of it, and the panel went with the page it had just cleared
-    // (pitfall 111).
+    // Escape on a detail page goes back to the overview and keeps the panel - after the
+    // page's own steps, such as an app's menu open on the background apps page
+    // (`stepBack`); on the overview it closes the panel. A handler, not `onEscapePressed`:
+    // that runs before the close, never instead of it.
     escapeHandler: () => {
         const shownPage = detailLoader.item
         if (shownPage && typeof shownPage.stepBack === "function" && shownPage.stepBack() === true) return true
@@ -127,14 +113,13 @@ ShellPanel {
         PanelHeader {
             id: header
             Layout.fillWidth: true
-            // The corner's small panel has no header on its front (round 22):
-            // its one button leads to the whole control center.
+            // The corner's small panel has no header on its front: its one button leads to
+            // the whole control center.
             visible: !root.corner || root.page.length > 0
             showBack: root.page.length > 0
             onBackPressed: root.page = ""
-            // On the overview the time stands where a name would (round 24,
-            // after the user's reference): the notch's own, bold and a little
-            // let through - one item, so it can later travel between the two.
+            // On the overview the time stands where a name would: the notch's own, bold and
+            // a little let through - one item, so it can travel between the two.
             showLeading: root.page.length === 0
             leading: DigitText {
                 id: quickClock
@@ -177,9 +162,8 @@ ShellPanel {
                 }
                 BatteryIcon { size: Metrics.iconMd }
             }
-            // The bar's own glyph for the background apps (WidgetRegistry's
-            // "tray"): 3x3 dots, where the arrange button beside it had 2x2
-            // until round 26 and the two read as one thing twice.
+            // The bar's own glyph for the background apps (WidgetRegistry's "tray"): 3x3
+            // dots.
             ShellButton {
                 focusOnTab: false
                 visible: root.page.length === 0 && TrayService.items.length > 0
@@ -209,25 +193,21 @@ ShellPanel {
         ScrollList {
             Layout.fillWidth: true
             card: false
-            // The height the card was *granted*, not the one it asked for.
-            // ShellPanel caps a requested height at the room there is, and this
-            // read the request: whenever the two differed the list was taller
-            // than the card, the card clipped, and the rows past the bottom
-            // were cut off with no way to scroll to them. The granted figure
-            // may only be read when a height is stored - without one the card
-            // measures its own content, and reading it back here would be a
-            // binding loop. The floor is one grid row, so the body can never
-            // compute to nothing.
+            // The height the card was *granted*, not the one it asked for: ShellPanel caps
+            // a requested height at the room there is, and a list sized by the request was
+            // taller than the card, its last rows cut off with no way to scroll to them.
+            // The granted figure may only be read when a height is stored - without one the
+            // card measures its own content, and reading it back would be a binding loop.
+            // The floor is one grid row, so the body can never compute to nothing.
             maxHeight: Math.max(Metrics.quickGridUnit,
                 (root.cardHeight > 0 ? root.cardTargetHeight : root.corner ? root.maxCardHeight : root.roomBelowTop)
                 - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
 
-            // The overview, kept between opens (keepOverview) and hidden
-            // behind a detail page; a hidden item takes no room in the list.
-            // A page name it does not know shows the overview, as it did.
-            // Each fades in when the page changes while the panel is open
-            // (PageFade): the card's height glides between pages, and the
-            // content swapped inside it in one frame.
+            // The overview, kept between opens (keepOverview) and hidden behind a detail
+            // page; a hidden item takes no room in the list. A page name it does not know
+            // shows the overview. Each fades in when the page changes while the panel is
+            // open (PageFade): the card's height glides between pages, and the content
+            // would otherwise swap in one frame.
             Loader {
                 id: overviewLoader
                 width: parent.width

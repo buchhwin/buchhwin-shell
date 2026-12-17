@@ -17,12 +17,10 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: Metrics.spaceLg
             spacing: Metrics.spaceSm
-            // The glyph shows a state only when there is one: charging, or low
-            // (PowerService's level, the one the warning uses). Otherwise it is
-            // the page's ink, as the bar widget's is. The accent on the
-            // Network and Bluetooth pages says "on", and running on battery is
-            // not something switched on - in the accent it read as a setting.
-            // Charging is on: the green.
+            // The glyph shows a state only when there is one: charging (the green), or low
+            // (PowerService's level, the one the warning uses). Otherwise it is the page's
+            // ink: running on battery is not something switched on, and the accent would
+            // read as a setting.
             RowLayout {
                 spacing: Metrics.spaceMd
                 // The Wi-Fi page's box (NetworkPage), so the figure beside
@@ -31,9 +29,8 @@ ColumnLayout {
                 ColumnLayout {
                     spacing: 0
                     // The figure beside the capsule, by the capsule's rule
-                    // (Typography.besideCapsule: under dots the number alone,
-                    // as the bar's and the notch's, round 23). "AC power" is
-                    // words, so DigitText keeps it in the font.
+                    // (Typography.besideCapsule: under dots the number alone). "AC power"
+                    // is words, so DigitText keeps it in the font.
                     DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
                     ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
                 }
@@ -50,10 +47,7 @@ ColumnLayout {
     // How long the screen stays on, lock and sleep held off (IdleService).
     StayAwakeList { Layout.fillWidth: true }
 
-    // The title inside the card, as on every other page of the control center
-    // (Audio's "Output", the Network and Bluetooth lists): an upper-case
-    // label floating above a bare control was the one section here drawn
-    // another way.
+    // The title inside the card, as on every other page of the control center.
     CardSection {
         Layout.fillWidth: true
         title: "Power profile"

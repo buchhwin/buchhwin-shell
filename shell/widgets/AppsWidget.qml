@@ -6,18 +6,15 @@ import qs.shell.dock
 import "../../services/dock/DockLogic.js" as Logic
 import "../../services/dock/PreviewLogic.js" as Preview
 
-// The dock's apps (DockService.items): the pinned ones, then - after a line -
-// the ones that only have windows. A pill on the dock holds it like any other
-// widget (shell/dock/Dock.qml); it is offered only there (WidgetRegistry
-// `dockOnly`), because it needs the dock's service and the dock's room for
-// its labels.
-//
-// The pill sets the properties every widget has; the icon size is the
-// dock's own setting - smaller only when the dock's edge has no room for all
-// of them (Dock.qml measures the room the other pills leave, DockLogic.fit).
-//
-// With Settings > Dock's previews on, the pointer resting on a running app
-// shows its windows (shell/dock/DockPreview.qml) where its name would show.
+// The dock's apps (DockService.items): the pinned ones, then - after a line - the ones that
+// only have windows. A pill on the dock holds it like any other widget
+// (shell/dock/Dock.qml); it is offered only there (WidgetRegistry `dockOnly`), because it
+// needs the dock's service and the dock's room for its labels.
+// The pill sets the properties every widget has; the icon size is the dock's own setting -
+// smaller only when the dock's edge has no room for all of them (Dock.qml measures the room
+// the other pills leave, DockLogic.fit).
+// With Settings > Dock's previews on, the pointer resting on a running app shows its
+// windows (shell/dock/DockPreview.qml) where its name would show.
 Item {
     id: root
 
@@ -148,11 +145,8 @@ Item {
     readonly property var labelApp: labelIndex >= 0 && labelIndex < apps.length ? apps[labelIndex] : null
     readonly property bool previewing: DockService.previewsOn && Preview.wanted(true, labelApp)
     // The app is read from the index here, not through `labelApp`: run from
-    // onLabelIndexChanged, the handler came before that binding had followed
-    // the index (round 22, the user: a quick pass over the dock showed the
-    // icon before's windows over the next icon - the strip went to the new
-    // icon's place, `screenRect` being a plain call, with the old app in it,
-    // and over a windowless app the next one's preview did not come at all).
+    // onLabelIndexChanged, the handler comes before that binding has followed the index,
+    // and a quick pass over the dock showed the previous icon's windows over the next one.
     function syncPreview() {
         if (!DockService.previewsOn || !screenName.length) return
         const app = labelIndex >= 0 && labelIndex < apps.length ? apps[labelIndex] : null
@@ -187,12 +181,10 @@ Item {
     }
 
     // ---- where the apps are, for `dock rects` (tests aim with it) -------------
-    // Mapped to the dock's drawn content without the slide that takes it out
-    // over the edge (Dock.qml `frame`, the pills' reportFrame), so a place
-    // reported while the dock is hidden is where it shows - mapped to the
-    // window, `dock rects` put a hidden dock's icons below the screen, and
-    // the dock menu's morph came from there. Asked for when it is reported,
-    // long after the window was made; the window itself without one.
+    // Mapped to the dock's drawn content without the slide that takes it out over the edge
+    // (Dock.qml `frame`, the pills' reportFrame), so a place reported while the dock is
+    // hidden is where it shows. Asked for when it is reported, long after the window was
+    // made; the window itself without one.
     function frameItem() {
         const dock = QsWindow.window
         return dock && dock.frame ? dock.frame : null

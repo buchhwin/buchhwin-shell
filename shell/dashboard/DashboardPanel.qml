@@ -20,18 +20,14 @@ ShellPanel {
     readonly property CalendarDemand calendarDemand: CalendarDemand { active: root.shown }
     panelId: "dashboard"
     placement: "top-right"
-    // The header's time is the notch's one clock (ShellPanel.clockItem), as
-    // the control center's and the session menu's (the user, 15.12.): it
-    // flies in out of the notch, the band or the panel before, and a click
-    // on it sends the dashboard back where it came from - into the band
-    // when it came out of it - the time flying home with it.
+    // The header's time is the notch's one clock (ShellPanel.clockItem), as the control
+    // center's and the session menu's: it flies in out of the notch, the band or the panel
+    // before, and a click on it sends the dashboard back where it came from, the time
+    // flying home with it.
     clockItem: headerClock
-    // The dashboard is a grid of the stored cards, fixed since
-    // round 26 (its arrange mode, picker and grip are gone). Its own width is
-    // the one settings.json keeps (desktop.dashboardWidth); without one, the
-    // default is the width the month needs. Its height follows the cards (the
-    // user, 15.12.): a height dragged with the grip and kept since was a few
-    // pixels short of them, and the list scrolled by those.
+    // The dashboard is a fixed grid of the stored cards. Its width is the one settings.json
+    // keeps (desktop.dashboardWidth); without one, the width the month needs. Its height
+    // follows the cards.
     readonly property real minPanelHeight: header.height + Metrics.dashboardGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.dashboardMinWidth,
@@ -43,15 +39,14 @@ ShellPanel {
                                                 sizeBounds)
     cardWidth: box.width
     cardHeight: box.height
-    // Set on every open (`onWantedChanged`). Not bound to the clock: until
-    // the first open that binding moved the day every minute, and the hidden
-    // events card built its list again each time.
+    // Set on every open (`onWantedChanged`). Not bound to the clock: that moved the day
+    // every minute before the first open, and the hidden events card rebuilt its list each
+    // time.
     property date selectedDay: new Date()
     readonly property bool selectedIsToday: selectedDay.toDateString() === today.toDateString()
-    // The day, not the minute: the month grid reads it, and bound to the
-    // minute clock its 42 cells were worked out again every minute, behind a
-    // closed panel too (1-3 ms each time, 1440 times a day). Moved on when
-    // the day changes and on every open.
+    // The day, not the minute: bound to the minute clock the month grid's 42 cells were
+    // worked out again every minute, behind a closed panel too. Moved on when the day
+    // changes and on every open.
     property date today: new Date()
     function takeToday(now) {
         const date = now || clock.date
@@ -60,16 +55,13 @@ ShellPanel {
     // Dialogs opened from here (new event, event details) return to this day.
     readonly property var returnArgs: ({ day: SettingsService.locale.toString(selectedDay, "yyyy-MM-dd") })
 
-    // Only while the dashboard is shown: built with the shell like every
-    // panel, it woke once a minute all session behind a closed panel.
-    // Enabled again it reads the time at once (probed offscreen), but it may
-    // still be paused in the turn the panel opens in, so the open below asks
-    // the time itself.
+    // Only while the dashboard is shown, so a closed panel does not wake once a minute.
+    // Enabled again it reads the time at once, but it may still be paused in the turn the
+    // panel opens in, so the open below asks the time itself.
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.shown && WallClock.ticking; onDateChanged: root.takeToday() }
 
-    // The month grid is one of the cards: it can be taken off the dashboard
-    // altogether, so it is held by reference rather than by an id, and every
-    // path that used to reach for it copes without.
+    // The month grid is one of the cards and may not be on the dashboard, so it is held by
+    // reference rather than by an id, and every path to it copes without.
     property Item monthGrid: null
 
     // The calendar service reads the six-week grid of one month.
@@ -138,15 +130,11 @@ ShellPanel {
             }
         }
 
-        // What does not fit the stored height scrolls, rather than being cut
-        // off below the card's edge. The granted height may only be
-        // read when one is stored: without one the card measures its own
-        // content, and reading it back here would be a binding loop.
-        // The list takes all of what the card leaves under the header, as the
-        // control center's does: a spaceLg more taken off it left 16 px of
-        // empty card under the list and made a grid that fits the stored
-        // height scroll by those 16 px (the user: the dashboard scrolled with
-        // nothing to scroll to).
+        // What does not fit the stored height scrolls rather than being cut off. The
+        // granted height may only be read when one is stored: without one the card measures
+        // its own content, and reading it back would be a binding loop. The list takes all
+        // the card leaves under the header, as the control center's does, so a grid that
+        // fits does not scroll.
         ScrollList {
             Layout.fillWidth: true
             card: false
@@ -166,28 +154,21 @@ ShellPanel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: implicitHeight
                     columns: Arrange.columnsFor(width, Metrics.dashboardGridCell, Metrics.dashboardGridColumns)
-                    // The control center's gap between cards, not one of its
-                    // own: the same kind of card sat 16 px apart here, 12
-                    // there and 8 in the session menu.
+                    // The control center's gap between cards, so the same card sits the
+                    // same distance apart on every surface.
                     gap: Metrics.cardGridGap
                     unit: Metrics.dashboardGridUnit
                     animated: !root.landing
                     model: root.cardCells
 
-                    // Matched by id, not rebuilt: the card list is new on every
-                    // write of the layout file - any surface, an undo - and on
-                    // a plain array every card (the month's 42 cells, the media
-                    // card, the weather) was thrown away and built again,
-                    // hidden or not.
-                    //
-                    // The model is the ids themselves, not the cards with
-                    // `objectProp: "id"`: Quickshell 0.3.2's ScriptModel stops
-                    // comparing keys once it has updated one entry in place and
-                    // hands every later row the next entry by position, so after
-                    // a card taken out of the middle (by an arrange mode, until
-                    // round 26) each slot below it showed its neighbour, and the
-                    // last one forgot the height of a card still on the panel.
-                    // Strings are equal by value, so the ids diff as they
+                    // Matched by id, not rebuilt: the card list is new on every write of
+                    // the layout file, and on a plain array every card was thrown away and
+                    // built again.
+                    // The model is the ids themselves, not the cards with `objectProp:
+                    // "id"`: Quickshell 0.3.2's ScriptModel stops comparing keys after one
+                    // in-place update and hands later rows the next entry by position, so
+                    // after a card taken out of the middle each slot below showed its
+                    // neighbour. Strings are equal by value, so the ids diff as they
                     // should, and a slot reads its card by its id.
                     Repeater {
                         model: ScriptModel { values: root.cardsWanted ? LayoutService.dashboardItems.map(item => item.id) : [] }
@@ -209,11 +190,10 @@ ShellPanel {
         }
     }
 
-    // The cards wait for the first open: a session that never opens the
-    // dashboard held its clock, the hourly and daily forecast, the month's 42
-    // cells and the event list from the login on, some 6 MB. Built in the
-    // turn the panel is asked for, they are on its first frame, and they stay
-    // for the rest of the session, so every later open is as fast as before.
+    // The cards wait for the first open: a session that never opens the dashboard would
+    // hold its clock, forecasts, the month's 42 cells and the event list (some 6 MB). Built
+    // in the turn the panel is asked for, they are on its first frame, and they stay for
+    // the rest of the session.
     property bool cardsWanted: false
 
     // The slots' cards by id (the Repeater runs on the ids alone).
@@ -223,22 +203,16 @@ ShellPanel {
         return table
     }
 
-    // The cells the area places, handed over by hand rather than bound. The
-    // cards used to be built again on every write, already in their new
-    // places; kept (the ScriptModel above), one whose cell moved would glide
-    // there instead - an undo with the panel open - and
-    // start springs that never ran on a write (pitfall 40). So a write lands
-    // as it always did: the glide is off before the new cells reach the area
-    // and back on once that turn is over. A new width moves the cells without
-    // a write and glides as before. Bound, the order between the area's
-    // binding and a handler switching the glide off would be the engine's to
-    // pick.
+    // The cells the area places, handed over by hand rather than bound: kept cards whose
+    // cell moved on a write would otherwise glide there and start springs. So a write lands
+    // at once (the glide is off before the new cells reach the area and back on after that
+    // turn); a new width moves the cells without a write and glides. Bound, the order
+    // between the area's binding and the handler would be the engine's to pick.
     property bool landing: false
     property var cardCells: []
     // Each at its stored size, but never below its card's minimum
-    // (DashboardLogic.shownSize). Default ships the month at four rows, 292 px
-    // for a grid that needs 346, and its sixth week was cut off; it is drawn
-    // at five, and the file keeps what it says.
+    // (DashboardLogic.shownSize): a stored month of four rows would cut off its sixth week.
+    // The file keeps what it says.
     function takeCells() {
         landing = true
         cardCells = LayoutService.dashboardItems.map(item => {
@@ -268,23 +242,18 @@ ShellPanel {
         return WidgetRegistry.isAvailable(type) ? widgetCardItem : null
     }
 
-    // Every card is an Item with its real content anchored to the top. The
-    // card itself fills its cell - `Math.max` of the two heights, so a cell
-    // taller than the content is card to its bottom edge instead of a gap of
-    // panel under a short card, and the column of cards ends level instead
-    // of ragged - and a shorter cell cuts it off at its own edge
-    // (TileSlot clips). `shown` is the contract TileSlot reads: a
-    // card the chosen view has no use for holds no place, the way a quick
-    // tile with nothing to show holds none.
+    // Every card is an Item with its real content anchored to the top. The card fills its
+    // cell (`Math.max` of the two heights, so the column of cards ends level instead of
+    // ragged), and a shorter cell cuts it off at its own edge (TileSlot clips). `shown` is
+    // the contract TileSlot reads: a card the chosen view has no use for holds no place.
     Component {
         id: clockCard
         Item {
             id: clockBody
             readonly property bool shown: true
-            // 84 px of time needs two grid rows to itself and four to sit
-            // over a long date. Below that the clock steps down rather than
-            // being cut off at its own baseline, and the date shortens with
-            // it - the same ladder the date widget has always had.
+            // 84 px of time needs two grid rows to itself and four to sit over a long date.
+            // Below that the clock steps down rather than being cut off at its baseline,
+            // and the date shortens with it, the same ladder the date widget has.
             readonly property bool tiny: fitClass === "icon"
             readonly property bool compact: fitClass === "small" || fitClass === "wide"
             CardSection {
@@ -297,8 +266,7 @@ ShellPanel {
                 // so the digits do not shift every minute.
                 DigitText {
                     id: cardTime
-                    // The plain colon the notch and the lock have (round 24:
-                    // " : " was the one spaced clock).
+                    // The plain colon the notch and the lock have.
                     text: TimeFormat.time(clock.date, SettingsService.twelveHourClock, ":")
                     color: Colors.text
                     pixelSize: clockBody.tiny ? Typography.headlineSize
@@ -329,10 +297,8 @@ ShellPanel {
                 fillsCell: true
                 rows: gridH
                 cellHeight: parent.height
-                // The card has always been able to put the seven days beside
-                // the hourly strip instead of under it; nothing ever asked it
-                // to, so a card pulled two columns wide stayed a narrow stack
-                // with empty space next to it.
+                // A card pulled two columns wide puts the seven days beside the hourly
+                // strip instead of under it.
                 wide: fitClass === "wide" || fitClass === "large"
                 // Side by side, both halves fit in half the height.
                 showHourly: gridH >= (wide ? 2 : 3)
@@ -371,18 +337,16 @@ ShellPanel {
         }
     }
 
-    // The control center already wraps this exact card the same way; the two
-    // surfaces differ in the size they start it at, not in the card.
+    // The control center wraps this exact card the same way; the two surfaces differ only
+    // in the size they start it at.
     Component {
         id: mediaCard
         Item {
             id: mediaBody
             readonly property bool shown: true
-            // The player's position is read again only while someone counts
-            // as watching it (MprisService.trackers, a tick a second): the
-            // control center and the media popup count themselves, and the
-            // card's seek bar stood still here. While the dashboard is open,
-            // as the system card samples, and only with this card on it.
+            // The player's position is read again only while someone counts as watching it
+            // (MprisService.trackers, a tick a second): while the dashboard is open, and
+            // only with this card on it.
             readonly property bool watching: root.shown
             property bool tracked: false
             onWatchingChanged: syncTracking()
@@ -396,29 +360,23 @@ ShellPanel {
             }
             MediaCard {
                 anchors.fill: parent
-                // The card centres its content in whatever height it is given
-                // and steps its own form down from the cell's shape, which is
-                // the whole reason it could be lifted here unchanged.
+                // The card centres its content in whatever height it is given and steps its
+                // own form down from the cell's shape.
                 shape: fitClass
             }
         }
     }
 
-    // CPU, memory and disk together. All three are reachable one at a time as
-    // widgets already; what was missing is the card that shows them at once,
-    // which is what the system popup has always done.
+    // CPU, memory and disk together, as the system popup shows them.
     Component {
         id: systemCard
         Item {
             id: systemBody
             readonly property bool shown: true
-            // Sampling runs only while something is watching. Without this
-            // pair the meters sit at zero and look broken rather than idle.
-            // While the dashboard is open, not while the card exists: the
-            // card is built with the panel at start, and a track on creation
-            // kept /proc read every 2 s and `df` run every 30 s for the whole
-            // session behind a closed panel. Opening samples at once, like
-            // the system popup.
+            // Sampling runs only while something is watching; without it the meters sit at
+            // zero and look broken. While the dashboard is open, not while the card exists,
+            // so /proc and `df` are not read for the whole session behind a closed panel.
+            // Opening samples at once, like the system popup.
             readonly property bool sampling: root.shown
             property bool tracked: false
             onSamplingChanged: syncTracking()
@@ -431,15 +389,13 @@ ShellPanel {
                 else SystemStatsService.untrack()
             }
 
-            // A meter is a glyph, a name, a figure and a bar. How many fit is
-            // a question about pixels, not about grid steps - the same
-            // arithmetic the notch's event list uses.
+            // A meter is a glyph, a name, a figure and a bar. How many fit is a question of
+            // pixels, not grid steps, the same arithmetic the notch's event list uses.
             readonly property real rowHeight: Typography.bodySize + Metrics.meterHeight + Metrics.spaceXs
             readonly property int rows: Math.min(3, Fit.rowsFor(
                 systemBody.height - Metrics.spaceLg * 2 - Typography.titleSize - Metrics.spaceMd,
                 rowHeight, Metrics.spaceMd))
-            // One column has no room for the figures beside the names; what
-            // that costs is written down where the meters are drawn.
+            // One column has no room for the figures beside the names.
             readonly property bool roomForDetail: gridW > 1
 
             CardSection {
@@ -533,10 +489,9 @@ ShellPanel {
                     day: root.selectedDay
                     isToday: root.selectedIsToday
                     returnArgs: root.returnArgs
-                    // What the cell has room for under the header, counted the
-                    // way the notch's events block counts: a shorter card
-                    // shows fewer events and says how many it left out, rather
-                    // than the top half of all of them.
+                    // What the cell has room for under the header, counted the way the
+                    // notch's events block counts: a shorter card shows fewer events and
+                    // says how many it left out.
                     maxRows: Fit.rowsFor(eventsBody.height - eventsHeader.height - Metrics.spaceMd * 3,
                                          Metrics.rowHeight, Metrics.spaceSm)
                 }
@@ -544,10 +499,8 @@ ShellPanel {
         }
     }
 
-    // Anything not in the catalogue is a desktop widget - the same file the
-    // desktop, the bar and the notch load, on a card like every other. The
-    // control center has the twin of this; the two differ only in what their
-    // surface calls a card.
+    // Anything not in the catalogue is a desktop widget - the same file the notch loads -
+    // on a card like every other. The control center has the twin of this.
     Component {
         id: widgetCardItem
         Item {
@@ -558,11 +511,9 @@ ShellPanel {
             readonly property bool hasData: widget.item ? widget.item.hasData !== false : false
             readonly property bool shown: true
 
-            // A plain card with the widget inset by the card padding, not a
-            // CardSection: that one stacks its content from the top at its
-            // implicit height, so a `fillHeight` item in it was 0 px tall and
-            // the widget sat centred on the top padding line, clipped, with a
-            // click area of nothing.
+            // A plain card with the widget inset by the card padding, not a CardSection:
+            // that one stacks its content from the top at its implicit height, so a
+            // `fillHeight` item in it is 0 px tall.
             ShellCard {
                 anchors.fill: parent
                 interactive: widgetBody.action.length > 0

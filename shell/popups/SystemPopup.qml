@@ -19,16 +19,14 @@ PopupPanel {
     footerText: SystemStatsService.monitorApp ? "Open " + SystemStatsService.monitorApp.name : ""
     footerGlyph: "󰄪"
     onFooterClicked: SystemStatsService.openMonitor()
-    // Across, not down (round 21, the user): the meters, the sensors and the
-    // busiest processes side by side, the three equally tall (round 22).
+    // Across, not down: the meters, the sensors and the busiest processes side by side, the
+    // three equally tall.
     cardWidth: Metrics.popupSystemWidth
 
-    // Three cards of one height (round 22, the user: "schöner, damit
-    // alles passt und gleich hoch ist"): the tallest one's content sets
-    // it, each card starts with a heading row of the same height at the
-    // same inset, and the rows of a shorter card spread over the height
-    // (fillBody, each row's fillHeight) instead of leaving a hole under
-    // it. The sensors and the processes keep one row pitch.
+    // Three cards of one height: the tallest one's content sets it, each card starts with a
+    // heading row of the same height at the same inset, and the rows of a shorter card
+    // spread over the height (fillBody, each row's fillHeight) instead of leaving a hole
+    // under it. The sensors and the processes keep one row pitch.
     component StatCard: CardSection {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -41,9 +39,8 @@ PopupPanel {
         property string text: ""
         property bool figures: false
         Layout.fillWidth: true
-        // At the top of its card whatever the card's height: spare height a
-        // layout cannot give to the rows is shared out, and the heading sat
-        // centred in its share, lower than its neighbours'.
+        // At the top of its card whatever the card's height: spare height a layout cannot
+        // give to the rows is shared out, and the heading would sit centred in its share.
         Layout.alignment: Qt.AlignTop
         spacing: Metrics.spaceSm
         SectionLabel { Layout.fillWidth: true; text: headingRow.text }
@@ -112,8 +109,7 @@ PopupPanel {
 
         StatCard {
             visible: stats.sensorRows.length > 0
-            // Named as the processes' card is: under the meters, "CPU 39°"
-            // and "Disk 29°" read as the meters' "CPU 1%" and "Disk 38%" again.
+            // Named as the processes' card is, so "CPU 39°" does not read as a meter.
             Heading { text: "Sensors" }
             // A row per reading, kept by position: the list is new on every
             // tick, and its length changes only when a reading comes or goes.
@@ -187,9 +183,9 @@ PopupPanel {
                         ShellText {
                             Layout.preferredWidth: Metrics.statColumnWidth
                             horizontalAlignment: Text.AlignRight
-                            // The whole machine's share, as the CPU meter
-                            // gives it: the process figure is per CPU, so one
-                            // busy process read 54.8 % beside "CPU 5 %".
+                            // The whole machine's share, as the CPU meter gives it: the
+                            // process figure is per CPU, so one busy process would read
+                            // 54.8 % beside "CPU 5 %".
                             text: Logic.processShare(modelData.cpu, stats.cpus).toFixed(1) + "%"  // digits: font - a row of a list
                             font.features: { "tnum": 1 }
                         }

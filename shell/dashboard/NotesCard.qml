@@ -4,13 +4,11 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The dashboard's notes: one plain text file in the state directory
-// (notes.txt, the user's alone - the open notch's Notes page shows the same
-// one; NotesFile reads and writes it), saved a moment after the typing stops
-// and at once when the dashboard closes. Read on the first open of a
-// dashboard that carries it - not as the card is built with the dashboard at
-// the start - and again on every open, so a note changed elsewhere meanwhile
-// is the one shown (unless the card still holds typing of its own, which is
+// The dashboard's notes: one plain text file in the state directory (notes.txt, private -
+// the open notch's Notes page shows the same one; NotesFile reads and writes it), saved a
+// moment after the typing stops and at once when the dashboard closes. Read on the first
+// open of a dashboard that carries it and again on every open, so a note changed elsewhere
+// meanwhile is the one shown (unless the card still holds typing of its own, which is
 // newer).
 CardSection {
     id: root

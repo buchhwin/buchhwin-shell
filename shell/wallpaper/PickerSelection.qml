@@ -1,17 +1,11 @@
 import QtQuick
 
-// Keeps the wallpaper picker's selection on an image while the list under it
-// changes order (shell/wallpaper/WallpaperPicker.qml).
-//
-// Starring an image moves it: favourites come first. The selection was a
-// number, so after Ctrl+F on the fourth tile the highlight stood on whatever
-// had moved into fourth place, and Enter set that one - or, worse, on the
-// first tile: the grid's model is a new array, a view resets its current
-// index to 0 on a new model, and the view's index is the one the picker
-// follows. A right click on a tile far down also put the grid back at the top
-// under a resting pointer. So the toggle holds the image (its path), and once
-// the new list is in, the selection goes back to it: revealed for the key, the
-// grid left where it was for the pointer.
+// Keeps the wallpaper picker's selection on an image while the list under it changes order
+// (shell/wallpaper/WallpaperPicker.qml).
+// Starring an image moves it (favourites come first), and a view resets its current index
+// to 0 on a new model, so a selection by number would land on another image. The toggle
+// holds the image (its path), and once the new list is in, the selection goes back to it:
+// revealed for the key, the view left where it was for the pointer.
 QtObject {
     id: root
     // The GridView, and the list it shows.

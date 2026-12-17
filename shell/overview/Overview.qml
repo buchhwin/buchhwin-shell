@@ -13,21 +13,13 @@ import "../../services/model/KeyedLogic.js" as Keyed
 import "../../services/wallpaper/WallpaperLogic.js" as WallpaperLogic
 import "SelectionLogic.js" as Selection
 
-// Super+W: workspaces with live window previews. Type to filter, arrows to
-// select a window or a workspace, Enter to focus or switch to it, Delete to
-// close a window; click a workspace to switch to it, drag a window onto another
-// workspace to move it there.
-//
-// A card as big as the workspaces it shows, out of the notch where the
-// panels come out of it (NotchService.centrePlacement) and in the middle of
-// the screen otherwise. It used to fill the screen behind a dark scrim, with
-// a line of keys under it and a heading over every card: now it says as
-// little as it can - a workspace is its number, a new one a plus at the end
-// of the row, a monitor its number (and only where there are several).
-//
-// Alt+Tab is deliberately *not* on ShellPanel (see Switcher.qml): it has to
-// let go of the keyboard itself, or the Alt release never reaches the window
-// underneath.
+// Super+W: workspaces with live window previews. Type to filter, arrows to select a window
+// or a workspace, Enter to focus or switch to it, Delete to close a window; click a
+// workspace to switch to it, drag a window onto another workspace to move it there.
+// A card as big as the workspaces it shows, out of the notch where the panels come out of
+// it (NotchService.centrePlacement) and in the middle of the screen otherwise.
+// Alt+Tab is deliberately *not* on ShellPanel (see Switcher.qml): it has to let go of the
+// keyboard itself, or the Alt release never reaches the window underneath.
 ShellPanel {
     id: window
     panelId: "overview"
@@ -37,9 +29,8 @@ ShellPanel {
     // both at the screen, and the rows scroll inside what is left.
     cardWidth: Math.max(Metrics.overviewSearchWidth, rowsWidth) + Metrics.panelPadding * 2
     cardHeight: content.implicitHeight + Metrics.panelPadding * 2
-    // Grown to its size: the previews are taken then, not while the card
-    // grows out of the notch - a capture per window in the middle of that
-    // was a frame or two of it lost (the live meter said 27 ms worst).
+    // Grown to its size: the previews are taken then, not while the card grows out of the
+    // notch, where a capture per window cost a frame or two.
     readonly property bool settledOpen: shown && openProgress >= 1
     property var workspaces: []
     // The monitors as `hyprctl` last described them, for the grouping.
@@ -60,22 +51,15 @@ ShellPanel {
     // The accent as text and outline: the card is a panel, so the panels'
     // accent ink.
     readonly property color accentInk: Colors.accentForeground
-    // **One row per monitor.** A monitor's "New workspace" card belongs beside
-    // its workspaces, not under them, so the widest row decides the column
-    // count and every row lines up with it. The count used to be the *session's*
-    // workspace total capped at four, which had nothing to do with how many
-    // cards any one monitor has: five workspaces and their new-workspace card
-    // came out as four and two.
-    //
-    // The cards shrink to fit rather than wrapping - down to
-    // `overviewCardMinWidth`, below which a preview shows nothing at all and
-    // wrapping is the lesser evil.
+    // **One row per monitor.** A monitor's "New workspace" card belongs beside its
+    // workspaces, so the widest row decides the column count and every row lines up with
+    // it.
+    // The cards shrink to fit rather than wrapping - down to `overviewCardMinWidth`, below
+    // which a preview shows nothing at all and wrapping is the lesser evil.
     readonly property int widestRow: groups.reduce(
         (most, group) => Math.max(most, group.workspaces.length + (group.newCard ? 1 : 0)), 1)
-    // The room the rows have: the screen less its margins and the card's
-    // padding. Taking the whole screen made the count one too high, and the
-    // card that did not fit wrapped to a line of its own, which is the thing
-    // this is here to stop.
+    // The room the rows have: the screen less its margins and the card's padding (the whole
+    // screen made the count one too high, and the last card wrapped).
     readonly property real cardsRoom: Math.max(0, screenW - Metrics.screenMargin * 2 - Metrics.panelPadding * 2)
     // The row with the most workspaces, without its plus, and whether any
     // row has one: the plus is a narrow tile (`plusWidth`), not a card.
@@ -90,9 +74,8 @@ ShellPanel {
     // is walked along (rowFlick).
     readonly property int columns: Math.max(1, Math.min(widestRow, Metrics.overviewColumns,
         Math.floor((cardsRoom + Metrics.spaceXl) / (Metrics.overviewCardMinWidth + Metrics.spaceXl))))
-    // Not `cardWidth`: that is the panel's own width. This is the width of one
-    // workspace card inside it - with room left for the plus beside a row
-    // that fits, which was cut off where the cards took the whole width.
+    // Not `cardWidth`: that is the panel's own width. This is one workspace card inside it,
+    // with room left for the plus beside a row that fits.
     readonly property real workspaceWidth: Math.min(Metrics.overviewCardWidth,
         (cardsRoom - plusRoom - Metrics.spaceXl * (columns - 1)) / columns)
 
@@ -150,11 +133,9 @@ ShellPanel {
         onTriggered: if (window.pendingDispatch) { HyprCompat.dispatch(window.pendingDispatch); window.pendingDispatch = null }
     }
 
-    // One `hyprctl --batch` for the three answers: a shell and three hyprctl
-    // were ~35 ms of CPU and as long again before the cards were right, on
-    // every open and on every window or workspace event while open. A
-    // Hyprland whose batch answer is not three JSON documents gets the shell
-    // from then on, rather than an empty overview.
+    // One `hyprctl --batch` for the three answers: a shell and three hyprctl were ~35 ms of
+    // CPU on every open and every event while open. A Hyprland whose batch answer is not
+    // three JSON documents gets the shell from then on, rather than an empty overview.
     property bool batchRefused: false
     Process {
         id: loadProc
@@ -176,16 +157,11 @@ ShellPanel {
                     if (!data) data = JSON.parse(text)
                     const monitors = data.monitors || []
                     const workspaces = Logic.build(data.clients, data.monitors, data.workspaces)
-                    // Only when something changed: the Repeaters below hold
-                    // plain arrays, and a plain array assigned again rebuilds
-                    // every card and every preview in it, whether or not a
-                    // single window moved. Every workspace or window event
-                    // comes through here, so most answers are the same answer.
-                    // Workspaces and windows that did not change are handed on
-                    // as the same objects: the cards' and previews' models only
-                    // match those right (services/model/KeyedLogic.js) - a
-                    // window that left a card used to pass every preview after
-                    // it on to its neighbour, capture and all.
+                    // Only when something changed: a plain array assigned again rebuilds
+                    // every card and preview, and most event answers are the same answer.
+                    // Unchanged workspaces and windows are handed on as the same objects,
+                    // which the keyed models need to match them
+                    // (services/model/KeyedLogic.js).
                     if (JSON.stringify(monitors) !== JSON.stringify(window.monitors)) window.monitors = monitors
                     if (JSON.stringify(workspaces) !== JSON.stringify(window.workspaces))
                         window.workspaces = Keyed.keep(window.workspaces, workspaces, "id", { windows: "address" })
@@ -221,10 +197,8 @@ ShellPanel {
             Layout.preferredWidth: Metrics.overviewSearchWidth
             icon: Icons.search
             accessibleName: "Search windows"
-            // The picker's plain field (round 24): no fill and no outline on
-            // the card - the outline was for the dark scrim the overview
-            // stood on before it became a card - and no focus ring on the
-            // one field that holds the keys while the overview is open.
+            // The picker's plain field: no fill and no outline on the card, and no focus
+            // ring on the one field that holds the keys while the overview is open.
             color: "transparent"
             border.color: "transparent"
             focusOutline: false
@@ -240,13 +214,9 @@ ShellPanel {
             onDeleteOnEmpty: window.remove(window.selectedStop)
         }
 
-        // A search that matches nothing used to leave every card on screen
-        // with its windows filtered away - up to twenty-seven empty
-        // rectangles, which reads as a broken overview rather than as an
-        // answer. The cards are worth showing while no search is typed,
-        // because switching to an empty workspace is a thing to do; once a
-        // query is on screen the question is about windows and the honest
-        // reply is that there are none.
+        // A search that matches nothing shows no cards: with a query the question is about
+        // windows, and empty cards read as a broken overview. Without one the cards stay,
+        // since switching to an empty workspace is a thing to do.
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -275,26 +245,18 @@ ShellPanel {
             boundsBehavior: Flickable.StopAtBounds
             ScrollFeel { view: cardsFlick }
 
-            // One row per monitor, in the order the Displays page numbers
-            // them and with the screen the overview opened on first. A single
-            // flow of every workspace of every monitor stopped being readable
-            // the moment there was more than one screen - and with a block of
-            // numbers per monitor it can be twenty-seven cards.
+            // One row per monitor, in the order the Displays page numbers them and with the
+            // screen the overview opened on first.
             Column {
                 id: cards
                 x: Math.max(0, (cardsFlick.width - width) / 2)
                 width: Math.min(content.width, window.rowsWidth)
                 spacing: Metrics.spaceXl
 
-                // Cards (with a rounded image each) only while shown; the
-                // captures were already let go on close, the cards were not.
-                //
-                // Keyed models all the way down (monitor, workspace id, window
-                // address): every window move hands the overview a new array,
-                // and plain arrays rebuilt every card and every preview - each
-                // capture started again and showed the window icon for a moment
-                // (seen after a drag). Now only what came or went
-                // is built; the rest gets its new modelData in place.
+                // Cards (with a rounded image each) only while shown.
+                // Keyed models all the way down (monitor, workspace id, window address):
+                // only what came or went is built, the rest gets its new modelData in place
+                // - plain arrays rebuilt every card and restarted every capture.
                 Repeater {
                     model: ScriptModel { values: window.shown ? window.groups : []; objectProp: "monitor" }
 
@@ -427,8 +389,7 @@ ShellPanel {
 
                                 // The frame and, around it, the keys' selection: the shared
                                 // ring with its gap (FocusRing), outside the frame, which
-                                // clips. A border of the text ink beside the active
-                                // workspace's accent one was the same white in Nothing.
+                                // clips.
                                 Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: (card.placeholder ? window.workspaceWidth : width) * card.modelData.aspect
@@ -446,22 +407,12 @@ ShellPanel {
                                         clip: true
 
                                         // The wallpaper of the monitor this workspace is
-                                        // on, behind the windows. A card used to be a flat
-                                        // panel colour, which was invisible behind a full
-                                        // workspace and read as a black screen on an empty
-                                        // one - and an empty workspace is exactly what the
-                                        // overview started showing once it stopped hiding
-                                        // the ones with nothing on them. This is what you
-                                        // would actually find there.
-                                        //
-                                        // `RoundedImage`, not `Image`: the card is a
-                                        // `Rectangle` and a Rectangle does not clip its
-                                        // children to its radius, whatever `clip` says. A
-                                        // plain Image filled it corner to corner and the
-                                        // four square corners stuck out past the rounding -
-                                        // which is the trap already written down in the
-                                        // handout, fallen into on the day it was written.
-                                        // RoundedImage masks instead of clipping.
+                                        // on, behind the windows, so an empty workspace
+                                        // does not read as a black screen.
+                                        // `RoundedImage`, not `Image`: a Rectangle does not
+                                        // clip its children to its radius, whatever `clip`
+                                        // says, so a plain Image's square corners stuck
+                                        // out. RoundedImage masks instead.
                                         RoundedImage {
                                             anchors.fill: parent
                                             // Inside the border rather than under it, so
@@ -469,16 +420,14 @@ ShellPanel {
                                             // a ring.
                                             anchors.margins: frame.border.width
                                             visible: !card.placeholder && status === Image.Ready
-                                            // The picker's thumbnail where there is one,
-                                            // like the picker: `sourceWidth` alone did not
-                                            // spare the decode, because Qt cannot decode a
-                                            // PNG at a reduced size - a 6000x3750 wallpaper
-                                            // cost 160-180 ms and ~90 MB per card, for 480
-                                            // pixels. The thumbnails are 520 wide, so the
-                                            // card still gets its 480. An image outside the
-                                            // folder has none and is read as before - as
-                                            // an encoded url, or a "#" or "?" in its name
-                                            // read as a fragment or a query.
+                                            // The picker's thumbnail where there is one: Qt
+                                            // cannot decode a PNG at a reduced size, so
+                                            // `sourceWidth` alone cost 160-180 ms and ~90
+                                            // MB per card for a 6000 px wallpaper. The
+                                            // thumbnails are 520 wide, enough for 480. An
+                                            // image outside the folder has none and is read
+                                            // as an encoded url (a "#" or "?" in its name
+                                            // would read as a fragment or a query).
                                             source: card.placeholder ? ""
                                                 : WallpaperService.thumbFor(WallpaperService.currentFor(card.modelData.monitor))
                                                   || WallpaperLogic.folderUrl(WallpaperService.currentFor(card.modelData.monitor))
@@ -523,15 +472,13 @@ ShellPanel {
                                         }
 
                                         Repeater {
-                                            // Every window, with the ones the search
-                                            // rules out hidden rather than filtered
-                                            // away: a filtered array is a new model
-                                            // on every keystroke, and that threw the
-                                            // previews away and captured them again
-                                            // for each letter typed. A hidden thumb
-                                            // keeps its place - it is positioned
-                                            // from its own window's geometry, not
-                                            // from its neighbours.
+                                            // Every window, with the ones the search rules
+                                            // out hidden rather than filtered away: a
+                                            // filtered array is a new model on every
+                                            // keystroke, which threw the previews away and
+                                            // captured them again. A hidden thumb keeps its
+                                            // place - it is positioned from its own
+                                            // window's geometry.
                                             model: ScriptModel { values: card.modelData.windows; objectProp: "address" }
 
                                             Rectangle {
@@ -549,13 +496,12 @@ ShellPanel {
                                                 readonly property bool dragging: dragArea.drag.active
                                                 readonly property bool isSelected: !!window.selectedWindow && window.selectedWindow.address === modelData.address
                                                 // Kept through the close fade, not only
-                                                // while wanted: without a source the capture
-                                                // drops its frame at once, and every preview
-                                                // turned into the window glyph while the
-                                                // overview was still nearly opaque. `live`
-                                                // stops at the close, so the last frame
-                                                // stays; the cards (built while shown) let
-                                                // every capture go when the fade ends.
+                                                // while wanted: without a source the
+                                                // capture drops its frame at once and the
+                                                // preview turns into the window glyph
+                                                // mid-fade. `live` stops at the close, so
+                                                // the last frame stays; the cards let every
+                                                // capture go when the fade ends.
                                                 readonly property var toplevel: window.shown ? HyprlandService.toplevelFor(modelData.address) : null
                                                 property real homeX: modelData.x * frame.width
                                                 property real homeY: modelData.y * frame.height
@@ -565,11 +511,9 @@ ShellPanel {
                                                 height: Math.max(Metrics.iconXl, modelData.height * frame.height - Metrics.spaceXxs * 2)
                                                 z: dragArea.drag.active ? 10 : isSelected ? 2 : 1
                                                 // Concentric with the card it sits in, a
-                                                // gap of spaceXxs inside its border: a
-                                                // window that fills its workspace has
-                                                // its corners right in the card's, and
-                                                // radiusInner (10 against 16) left the gap
-                                                // between them wider at the corners.
+                                                // gap of spaceXxs inside its border, so a
+                                                // window that fills its workspace has its
+                                                // corners right in the card's.
                                                 radius: Math.max(0, Metrics.radiusCard - frame.border.width - Metrics.spaceXxs)
                                                 color: Colors.surface2
                                                 border.width: isSelected || hover.hovered ? Metrics.focusBorderWidth : Metrics.borderWidth
@@ -613,12 +557,11 @@ ShellPanel {
                                                 HoverHandler { id: hover }
 
                                                 // The capture and the title bar inside the
-                                                // thumbnail's rounding: a Rectangle does not
-                                                // clip its children to its radius (pitfall 4),
-                                                // and the capture's square corners stood out
-                                                // past it. The inset stays the thin border's,
-                                                // so a hover (the thick one) does not resize
-                                                // the capture and start it again.
+                                                // thumbnail's rounding: a Rectangle does
+                                                // not clip its children to its radius. The
+                                                // inset stays the thin border's, so a hover
+                                                // (the thick one) does not resize the
+                                                // capture and start it again.
                                                 QsWidgets.ClippingRectangle {
                                                     anchors.fill: parent
                                                     anchors.margins: Metrics.borderWidth
@@ -630,20 +573,16 @@ ShellPanel {
                                                         anchors.fill: parent
                                                         // Its own window only (HyprlandService.captureFor).
                                                         captureSource: thumb.toplevel ? HyprlandService.captureFor(thumb.modelData.address) : null
-                                                        // Live only under the pointer (round 21, the
-                                                        // user: Super+W took a lot; measured nested
-                                                        // with three busy windows, the shell 9.4 % CPU
-                                                        // with every preview live, 8.0 with the chosen
-                                                        // one live, 0 with none):
-                                                        // every live view asks the compositor for
-                                                        // every frame of its window, a wall of them
-                                                        // at once (a fullscreen Citrix desktop among
-                                                        // them), and the whole overview was drawn
-                                                        // again for each. The others are a picture
-                                                        // taken as the overview opens, as they come
-                                                        // back into sight or the keys choose them.
-                                                        // Not for a preview the
-                                                        // search hides: its last frame stays.
+                                                        // Live only under the pointer: every live
+                                                        // view asks the compositor for every frame
+                                                        // of its window and redraws the overview
+                                                        // (measured nested with three busy
+                                                        // windows: 9.4 % CPU all live, 8.0 one
+                                                        // live, 0 none). The others are a picture
+                                                        // taken as the overview opens, as they
+                                                        // come back into sight or the keys choose
+                                                        // them. Not for a preview the search
+                                                        // hides: its last frame stays.
                                                         live: window.wanted && thumb.visible && hover.hovered
                                                         // Also asked a moment later (Qt.callLater): the overview may be
                                                         // let go meanwhile (PanelService releases a closed lazy panel),

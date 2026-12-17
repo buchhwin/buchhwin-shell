@@ -21,9 +21,8 @@ PopupPanel {
     footerLeaves: false
     onFooterClicked: PanelService.open("dashboard")
 
-    // Only while the popup is shown: built with the shell like every panel,
-    // it woke once a minute all session to filter the day's events for a
-    // header nobody saw. Enabled again, it reads the time at once.
+    // Only while the popup is shown, so a closed panel does not wake once a minute. Enabled
+    // again, it reads the time at once.
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.shown && WallClock.ticking }
 
     body: ScrollList {

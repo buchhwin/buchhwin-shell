@@ -7,21 +7,18 @@ import qs.services
 import qs.shell.components
 import "../../services/notch/ChecklistLogic.js" as Checklist
 
-// The open notch's Notes page (round 26, P2): at the left the note - the
-// dashboard's own (notes.txt, NotesFile), saved as it is typed and at once
-// as the page goes; at the right a short checklist - a field to add to it
-// at the top and under it as many items as the page has rows for, each
-// ticked off with a press on its ring and taken away with its cross
-// (checklist.json, ChecklistLogic). Both files are the user's alone (0600,
-// in the state directory), read as the page is turned to and never held
-// otherwise. Glyphs, no placeholders, no headings.
-//
-// The keys: while this page shows, the notch takes the keyboard on a click
-// (Notch.qml `takesKeys`, OnDemand) and gives it back as the page turns or
-// the notch closes; `typing` tells it a field here has them, so that a
-// notch the hover opened stays open while the pointer is away and a press
-// moved in the text selects rather than turning the page. Escape closes
-// the notch, as anywhere on it; Tab goes from the note to the field.
+// The open notch's Notes page: at the left the note - the dashboard's own (notes.txt,
+// NotesFile), saved as it is typed and at once as the page goes; at the right a short
+// checklist - a field to add to it at the top and under it as many items as the page has
+// rows for, each ticked off with a press on its ring and taken away with its cross
+// (checklist.json, ChecklistLogic). Both files are private (0600, in the state directory),
+// read as the page is turned to and never held otherwise. Glyphs, no placeholders, no
+// headings.
+// The keys: while this page shows, the notch takes the keyboard on a click (Notch.qml
+// `takesKeys`, OnDemand) and gives it back as the page turns or the notch closes; `typing`
+// tells it a field here has them, so the notch stays open while the pointer is away and a
+// press moved in the text selects rather than turning the page. Escape closes the notch, as
+// anywhere on it; Tab goes from the note to the field.
 Item {
     id: root
     required property var notch
@@ -58,8 +55,8 @@ Item {
             root.items = Checklist.parse(listFile.text())
             root.listRead = true
         }
-        // Not there yet is an empty list; anything else is a file that is
-        // there and is left alone (pitfall 132).
+        // Not there yet is an empty list; anything else is a file that is there and is left
+        // alone, never overwritten.
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) root.listRead = true
             else root.listUnreadable = true

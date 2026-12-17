@@ -5,22 +5,17 @@ import qs.services
 import qs.shell.components
 import "../../services/system/SystemLogic.js" as Logic
 
-// The open notch's system page (round 26; its second look, 16.12. - the
-// user: large and visual, rings instead of many bars). A ring each for the
-// processor, the graphics card, the memory and the disk, its share large in
-// the middle under its glyph and one figure under it - the processor's and
-// the card's temperature, the memory used of all, the disk's free space;
-// along the bottom the network's speed down and up, the fan and the busiest
-// process. Signs and figures, no words; a reading this machine does not
-// have (NaN, no file) leaves its ring or its figure out rather than showing
-// a dash. Everything is read only while this page shows: it is one of
-// SystemStatsService's trackers - the meters, the sensors, the network and
-// the processes - from its first frame to its last, and a notch that is
-// closed or on another page reads nothing. The disk's temperature is not
-// shown and not asked for (a drive command on every read, trackDisk).
-// A ring fills in the notch's accent and turns the look's warning colour
-// past three quarters and red past nine tenths, a temperature at 80 °C and
-// 90 °C, as the system popup's do; the glyphs take the accent.
+// The open notch's system page. A ring each for the processor, the graphics card, the
+// memory and the disk, its share large in the middle under its glyph and one figure under
+// it - the processor's and the card's temperature, the memory used of all, the disk's free
+// space; along the bottom the network's speed down and up, the fan and the busiest process.
+// Signs and figures, no words; a reading this machine does not have (NaN, no file) leaves
+// its ring or figure out rather than showing a dash.
+// Everything is read only while this page shows (one of SystemStatsService's trackers), so
+// a closed notch reads nothing. The disk's temperature is not asked for (a drive command on
+// every read). A ring fills in the notch's accent and turns the warning colour past three
+// quarters and red past nine tenths, a temperature at 80 °C and 90 °C, as the system
+// popup's do.
 Item {
     id: root
     required property var notch
@@ -76,9 +71,8 @@ Item {
         anchors.rightMargin: Metrics.notchExpandedPadding + Metrics.notchSimpleSide
         spacing: Metrics.spaceMd
 
-        // The rings, spread evenly. Delegates that stay, each reading its
-        // entry (SystemMeters' lesson: as the model, a new array every
-        // sample rebuilt them).
+        // The rings, spread evenly. Delegates that stay, each reading its entry: as the
+        // model, a new array every sample would rebuild them.
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true

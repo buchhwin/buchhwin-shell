@@ -26,10 +26,8 @@ PopupPanel {
             Layout.fillWidth: true
             title: "Screen"
             padding: Metrics.spaceSm
-            // Nothing happening is an empty state, the row kind that sits in
-            // a card, as on the Microphone card below: the two cards said
-            // "nothing" in two ways (a left-aligned row here, a large centred
-            // crossed microphone there). Inset like a row's icon.
+            // Nothing happening is an empty state, the row kind that sits in a card, as on
+            // the Microphone card below. Inset like a row's icon.
             EmptyState {
                 Layout.fillWidth: true
                 Layout.leftMargin: Metrics.spaceLg
