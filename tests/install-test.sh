@@ -38,8 +38,6 @@ done
 cp "$project_dir/install/install.sh" "$checkout/install/"
 # The real list of skipped autostart entries: install.sh links a drop-in for each.
 cp "$project_dir/scripts/lib/autostart-skip.sh" "$checkout/scripts/lib/"
-# The real one, not a stub: the checks below read its contents.
-cp "$project_dir/config/fastfetch.jsonc" "$checkout/config/"
 for file in session/buchhwin-shell-session scripts/buchhwin shell-completion/_buchhwin \
   systemd/buchhwin-shell-session.target \
   systemd/buchhwin-shell-autostart.target systemd/autostart-skip.conf \
@@ -64,14 +62,6 @@ if command -v systemd-escape >/dev/null 2>&1; then
   check 'grep -qF "@autostart.service.d/buchhwin-shell.conf" "$sandbox/dropin-dry.log"' 'and the dry run lists the drop-ins'
 fi
 check '[[ $(readlink -f -- "$link") == "$checkout" ]]' 'the session link points at the checkout'
-
-# A machine with no dwl configuration gets the shipped one, whose logo the
-# lock screen reads; without it none of the session's
-# Fastfetch look applies, which is what a fresh install used to get.
-fastfetch="$XDG_CONFIG_HOME/buchhwin-shell/fastfetch.jsonc"
-check '[[ -r "$fastfetch" ]]' 'a fresh install has a Fastfetch configuration'
-check '! grep -q "\"source\"" "$fastfetch"' 'the shipped configuration names no image file'
-check 'grep -q "Compositor" "$fastfetch"' 'the shipped configuration is the session'"'"'s one'
 
 # ---- second run: through the link it just installed -----------------------
 # This is the path a user takes, and it used to back the good link up and
@@ -120,7 +110,6 @@ check '[[ ! -e "$sandbox/xdg/config/buchhwin-shell/shell.zsh" ]]' 'and no zsh fr
 check '[[ -d "$sandbox/xdg/config/buchhwin-shell" && ! -e "$sandbox/xdg/config/buchhwin-shell/layout.json" ]]' \
   'no layout.json is written: the shell'"'"'s first start makes the shipped Default'
 check 'grep -q "install/system-install.sh" "$sandbox/xdg.log"' 'run alone, it names the session entry'"'"'s step'
-check '[[ -r "$sandbox/xdg/config/buchhwin-shell/fastfetch.jsonc" ]]' 'the Fastfetch configuration too'
 check '[[ ! -e "$xdghome/.config" ]]' 'nothing is written to ~/.config when XDG_CONFIG_HOME is elsewhere'
 check '[[ -L "$sandbox/xdg/data/zsh/site-functions/_buchhwin" ]]' 'the completion goes under XDG_DATA_HOME'
 check '[[ $(readlink -f -- "$xdghome/.local/share/buchhwin-shell") == "$xdgcheckout" ]]' 'the session link stays at ~/.local/share/buchhwin-shell'
@@ -181,9 +170,9 @@ check '[[ $unknown -eq 2 ]]' 'an unknown option is refused before anything happe
 
 # ---- no user manager to reload ----------------------------------------------
 # su or sudo -iu from another login, a container: `systemctl --user` cannot
-# reach a manager. The links are all there is to do, and the run goes on to
-# the Fastfetch configuration - it used to stop at the
-# reload, and the bootstrap with it, before the session entry.
+# reach a manager. The links are all there is to do, and the run goes on - it
+# used to stop at the reload, and the bootstrap with it, before the session
+# entry.
 nomanager_bin="$sandbox/nomanager-bin"
 mkdir -p "$nomanager_bin"
 printf '#!/bin/sh\necho "Failed to connect to user scope bus via local transport" >&2\nexit 1\n' > "$nomanager_bin/systemctl"
@@ -196,8 +185,8 @@ nm_status=0
 PATH="$nomanager_bin:$PATH" HOME="$nmhome" XDG_CONFIG_HOME="$nmhome/.config" \
   "$nmcheckout/install/install.sh" --apply > "$sandbox/nomanager.log" 2>&1 || nm_status=$?
 check '[[ $nm_status -eq 0 ]]' "without a user manager the run still succeeds (status $nm_status)"
-check '[[ -r $nmhome/.config/buchhwin-shell/fastfetch.jsonc ]]' \
-  'and still installs the Fastfetch configuration'
+check '[[ -d $nmhome/.config/buchhwin-shell ]]' \
+  'and still makes the configuration directory'
 check 'grep -q "no user manager reachable" "$sandbox/nomanager.log"' 'and says why the targets wait for the next login'
 
 # ---- scripts/install-cursor-macos.sh ------------------------------------------

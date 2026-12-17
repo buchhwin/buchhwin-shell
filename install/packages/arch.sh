@@ -14,9 +14,8 @@ brave_repofile=""
 core=(hyprland quickshell xdg-desktop-portal-hyprland)
 
 packages=(
-  # the terminal, the shell the completion is for (shell-completion/), and
-  # fastfetch, whose logo the lock screen shows
-  alacritty zsh fastfetch
+  # the terminal and the shell the completion is for (shell-completion/)
+  alacritty zsh
   # the backends the shell drives; pw-metadata is in pipewire, pw-record (the
   # level meter in Settings > Audio) in pipewire-audio, which also carries
   # the ALSA devices WirePlumber finds the sound cards through - without it a

@@ -93,7 +93,7 @@ app_defaults=(
 #   (theme/Typography.qml); without it every glyph in the interface is an
 #   empty box, so this is not an extra.
 # - "JetBrainsMono Nerd Font" is the terminal face (Alacritty's, from the
-#   account's own configuration: prompt and Fastfetch glyphs).
+#   account's own configuration: the prompt's glyphs).
 # Only the faces named are extracted: each archive holds a few hundred files.
 # One release, pinned and checked like the fetched binaries: every program
 # parses these files, and "latest" changes under the list - a release that

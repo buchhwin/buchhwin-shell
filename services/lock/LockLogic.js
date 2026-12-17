@@ -241,26 +241,6 @@ function passwordInstead(stage, pending, service, passwordOnlyService) {
     return stage === true && pending === true && passwordOnlyService !== service
 }
 
-// Whether the fastfetch logo (the `logo` object of the shell's
-// fastfetch.jsonc) can be a picture, which the lock shows as the avatar.
-// Only scripts/fastfetch-image.py can say for certain - with no type
-// ("auto") fastfetch decides by what the file holds - and asking it costs a
-// Python start at every lock (~76 ms) for an answer the configuration often
-// gives itself: no source, a named logo, a text one (a
-// saturn.txt) or a .txt file is no picture. The types as logo_kind reads them.
-var LOGO_NAMED_TYPES = ["builtin", "small", "none"]
-var LOGO_TEXT_TYPES = ["file", "file-raw", "data", "data-raw"]
-var LOGO_IMAGE_TYPES = ["kitty", "kitty-direct", "kitty-icat", "sixel", "iterm", "chafa", "raw"]
-
-function logoMayBePicture(logo) {
-    if (!logo || typeof logo !== "object") return false
-    var source = typeof logo.source === "string" ? logo.source : ""
-    var type = typeof logo.type === "string" && logo.type.length ? logo.type.toLowerCase() : "auto"
-    if (!source.length || LOGO_NAMED_TYPES.indexOf(type) >= 0 || LOGO_TEXT_TYPES.indexOf(type) >= 0) return false
-    if (LOGO_IMAGE_TYPES.indexOf(type) >= 0) return true
-    return !/\.txt$/i.test(source)
-}
-
 // Fingerprint unlock mode (setting lock.fingerprint): "auto" offers the reader
 // only while the lid is open (closed on a dock, the sensor is out of reach),
 // "on" always, "off" never. Unknown modes count as "auto".

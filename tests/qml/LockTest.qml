@@ -241,21 +241,6 @@ ShellRoot {
              "without a password-only service the password waits for the prompt, as before")
         T.eq(L.passwordInstead(true, true, "test-fingerprint-late", "test-password"), true, "the fixture pair switches too")
 
-        // Which fastfetch logos are worth asking fastfetch-image.py about.
-        T.eq([L.logoMayBePicture({ type: "file", source: "~/.config/buchhwin-shell/saturn.txt" }),
-              L.logoMayBePicture({ type: "data", source: "$1 o" }),
-              L.logoMayBePicture({ type: "builtin", source: "arch" }),
-              L.logoMayBePicture({ type: "small", source: "arch" })], [false, false, false, false],
-             "text and named logos are no picture")
-        T.eq([L.logoMayBePicture({}), L.logoMayBePicture({ source: "" }), L.logoMayBePicture(null),
-              L.logoMayBePicture("logo")], [false, false, false, false], "no logo, no source: no picture")
-        T.eq([L.logoMayBePicture({ type: "kitty-direct", source: "~/Pictures/me.png" }),
-              L.logoMayBePicture({ type: "Sixel", source: "/tmp/x" })], [true, true], "an image type is asked about")
-        T.eq([L.logoMayBePicture({ source: "~/Pictures/me.png" }), L.logoMayBePicture({ type: "auto", source: "~/pic" }),
-              L.logoMayBePicture({ type: "something-new", source: "~/pic" })], [true, true, true],
-             "with no type, or one not known here, the helper decides by the file")
-        T.eq([L.logoMayBePicture({ source: "~/.config/buchhwin-shell/saturn.txt" }),
-              L.logoMayBePicture({ type: "auto", source: "/x/LOGO.TXT" })], [false, false], "a .txt file is text")
         T.eq([L.systemService("buchhwin-lock"), L.systemService("buchhwin-lock-password"), L.systemService("test-permit")], [true, true, false], "PAM directories")
         T.eq([L.systemService("buchhwin-lock-key"), L.systemService("test-key")], [true, false], "the key's service and its fixture")
 

@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
         (bin_dir / name).chmod(0o755)
 
     for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl pw-metadata pw-record playerctl nmcli "
-                 "udevadm jq swaylock curl gammastep checkupdates flatpak hyprland-dialog gtk-launch fastfetch cmatrix cava "
+                 "udevadm jq swaylock curl gammastep checkupdates flatpak hyprland-dialog gtk-launch cmatrix cava "
                  "xclip brave dolphin qalc ddcutil").split():
         stub(name)
     # The text from the screen needs a language besides Arch's own "osd".

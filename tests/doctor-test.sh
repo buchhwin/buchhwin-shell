@@ -30,7 +30,7 @@ stub() { for name in "$@"; do printf '#!/bin/sh\nexit 0\n' > "$bin/$name"; chmod
 printf '#!/bin/sh\nexit 1\n' > "$bin/python3"; chmod +x "$bin/python3"
 stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl pw-metadata playerctl nmcli udevadm \
   jq swaylock curl gammastep checkupdates dnf5 flatpak plasma-discover hyprland-dialog gtk-launch \
-  fastfetch cmatrix cava xclip qalc
+  cmatrix cava xclip qalc
 # tesseract with the data $TESS_LANGS names (English by default): the
 # screenshots' text mode is there.
 tesseract_stub() {

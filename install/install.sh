@@ -75,27 +75,11 @@ if [[ -r $link_dir/scripts/lib/autostart-skip.sh ]] && command -v systemd-escape
   done < <(autostart_skip_units)
 fi
 
-fastfetch_source="$config_home/buchhwin-dwl/fastfetch.jsonc"
-fastfetch_target="$config_home/buchhwin-shell/fastfetch.jsonc"
-# What a machine without a dwl configuration gets. Shipped rather than copied,
-# so a fresh install has the greeting the session was designed around instead
-# of Fastfetch's own defaults: the lock screen reads its logo.
-fastfetch_default="$link_dir/config/fastfetch.jsonc"
-
 if ! $apply; then
   printf 'Dry run. The following links would be installed:\n'
   for entry in "${links[@]}"; do
     printf '  %s -> %s\n' "${entry#*:}" "${entry%%:*}"
   done
-  if [[ ! -e "$fastfetch_target" ]]; then
-    if [[ -r "$fastfetch_source" ]]; then
-      printf 'The Fastfetch configuration would be copied once:\n  %s -> %s\n' \
-        "$fastfetch_source" "$fastfetch_target"
-    else
-      printf 'The shipped Fastfetch configuration would be installed:\n  %s -> %s\n' \
-        "$fastfetch_default" "$fastfetch_target"
-    fi
-  fi
   printf 'Run %s --apply to continue.\n' "$0"
   exit 0
 fi
@@ -128,8 +112,8 @@ done
 
 # Without a user manager to talk to (su or sudo -iu from another login, a
 # container) the links are all there is to do: systemd reads the targets at
-# the next login. Under set -e a failing reload ended the run here, before
-# the Fastfetch configuration - and the bootstrap with it.
+# the next login. Under set -e a failing reload ended the run here - and the
+# bootstrap with it.
 systemctl --user daemon-reload 2>/dev/null \
   || printf 'Note: no user manager reachable; the targets load at the next login.\n'
 
@@ -147,22 +131,6 @@ fi
 # (LayoutService.freshLayout). An empty v1 file was taken for a layout of
 # the user's (config/migrations/Migrations.js now reads it as missing).
 mkdir -p -- "$config_home/buchhwin-shell"
-
-# Reuse the Fedora dwl session's Fastfetch look as an independent copy. The
-# source is only read, and an existing session copy is never replaced.
-if [[ -e "$fastfetch_target" ]]; then
-  printf 'Kept existing %s\n' "$fastfetch_target"
-elif [[ -r "$fastfetch_source" ]]; then
-  mkdir -p -- "$(dirname -- "$fastfetch_target")"
-  install -m600 -- "$fastfetch_source" "$fastfetch_target"
-  printf 'Copied Fastfetch configuration to %s\n' "$fastfetch_target"
-elif [[ -r "$fastfetch_default" ]]; then
-  mkdir -p -- "$(dirname -- "$fastfetch_target")"
-  install -m600 -- "$fastfetch_default" "$fastfetch_target"
-  printf 'Installed the shipped Fastfetch configuration at %s\n' "$fastfetch_target"
-else
-  printf 'No Fastfetch configuration found; Fastfetch uses its defaults.\n'
-fi
 
 printf 'The terminal is Alacritty with your own configuration; nothing of it was changed.\n'
 # bootstrap.sh runs that step itself next (step 6) and says so.

@@ -198,7 +198,6 @@ for config_path in \
   "$HOME/.config/hypr" \
   "$HOME/.config/quickshell" \
   "$HOME/.config/alacritty" \
-  "$HOME/.config/fastfetch" \
   "$HOME/.zshrc"; do
   if [[ -e "$config_path" ]]; then
     printf 'present  %s\n' "$config_path"
@@ -339,13 +338,6 @@ else
 fi
 
 printf '\nSession terminal\n'
-config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
-fastfetch_config="$config_home/buchhwin-shell/fastfetch.jsonc"
-if command -v fastfetch >/dev/null 2>&1; then
-  printf 'ok       fastfetch: %s\n' "$(command -v fastfetch)"
-else
-  missing fastfetch "fastfetch (optional; $(distro_install_hint "$distro" fastfetch))"
-fi
 # Terminal extras: both from Fedora's and Arch's repositories. And xclip, which the clipboard bridge needs to read what an X11
 # program copied - in every distribution's list.
 for extra in cmatrix cava xclip; do
@@ -370,17 +362,6 @@ if [[ ! -r /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga \
       || ! -r /usr/share/sounds/freedesktop/stereo/message-new-instant.oga ]]; then
   printf 'note     no freedesktop sound theme, so a timer'"'"'s alarm and notification sounds stay silent (%s)\n' \
     "$(distro_install_hint "$distro" sound-theme-freedesktop)"
-fi
-if [[ -r "$fastfetch_config" ]]; then
-  printf 'present  %s\n' "$fastfetch_config"
-  logo=$(jq -r '.logo.source? // empty' "$fastfetch_config" 2>/dev/null || true)
-  if [[ -n "$logo" && -r "${logo/#\~/$HOME}" ]]; then
-    printf 'present  Fastfetch logo image\n'
-  elif [[ -n "$logo" ]]; then
-    missing fastfetch-logo "Fastfetch logo image: $logo"
-  fi
-else
-  printf 'absent   %s (run install/install.sh --apply to copy it)\n' "$fastfetch_config"
 fi
 
 # The launcher's conversions ("10 km to mi") ask qalc, and the screenshots'

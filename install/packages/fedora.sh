@@ -15,9 +15,8 @@ brave_repofile="https://brave-browser-rpm-release.s3.brave.com/brave-browser.rep
 core=(hyprland quickshell)
 
 packages=(
-  # the terminal, the shell the completion is for (shell-completion/), and
-  # fastfetch, whose logo the lock screen shows
-  alacritty zsh fastfetch
+  # the terminal and the shell the completion is for (shell-completion/)
+  alacritty zsh
   # the backends the shell drives
   brightnessctl wireplumber pipewire-utils playerctl NetworkManager
   # the alarm clock a timer rings with, and the notification sounds (pw-play)
