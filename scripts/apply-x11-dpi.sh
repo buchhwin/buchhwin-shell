@@ -30,6 +30,7 @@ want=${1:?dpi or reset}
 if [[ -n ${XDG_RUNTIME_DIR:-} ]]; then
   steam_file=$XDG_RUNTIME_DIR/buchhwin-shell/steam-scale
   if (( want > 96 )); then
+    # shellcheck disable=SC2174 # only the leaf under the runtime dir needs the mode
     mkdir -p -m 700 -- "${steam_file%/*}" && awk -v d="$want" 'BEGIN { printf "%.3g\n", d / 96 }' > "$steam_file"
   else
     rm -f -- "$steam_file"

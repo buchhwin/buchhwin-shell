@@ -96,7 +96,7 @@ default_session_app() {
   [[ -z $desktop || $desktop == buchhwin-shell ]] || return 2
   [[ -f $list && -r $list ]] || return 2
   while IFS= read -r line || [[ -n $line ]]; do
-    [[ $line != *[![:print:]$'\t']* ]] || return 2
+    [[ $line != *[![:print:][:blank:]]* ]] || return 2
     line=${line#"${line%%[![:space:]]*}"}
     line=${line%"${line##*[![:space:]]}"}
     if [[ $line == '['*']' ]]; then

@@ -93,13 +93,13 @@ sh_quote() {
 # shell line: the script's path is one word for all. In the runtime directory;
 # it removes itself as it starts.
 command_script() {
-  local dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}} file word words=""
+  local dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}} file word quoted=""
   if [[ ! -d $dir || ! -w $dir || $dir == *[[:space:]]* ]]; then dir=/tmp; fi
   file=$(mktemp "$dir/buchhwin-terminal.XXXXXX")
-  for word in "$@"; do words+=" $(sh_quote "$word")"; done
+  for word in "$@"; do quoted+=" $(sh_quote "$word")"; done
   {
     printf '#!/bin/sh\n# One window'"'"'s command, from launch-terminal.sh.\nrm -f -- "$0"\n'
-    printf 'set --%s\n' "$words"
+    printf 'set --%s\n' "$quoted"
     if $hold; then printf '%s\n' "$hold_script"; else printf 'exec "$@"\n'; fi
   } >"$file"
   chmod 700 "$file"

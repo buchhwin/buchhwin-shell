@@ -148,6 +148,7 @@ runtime_dir=${XDG_RUNTIME_DIR:?nested-session: XDG_RUNTIME_DIR is not set}
 resolution=${2:-1920x1200}
 scale=${3:-1}
 stop_nested
+# shellcheck disable=SC2174 # only the leaf needs the mode; its owner is checked next
 mkdir -p -m 700 -- "$base"
 if [[ ! -O $base || -L $base ]]; then
   printf 'nested-session: %s is not a directory of this user; not using it\n' "$base" >&2

@@ -43,6 +43,7 @@ fi
 if [[ -n ${XDG_RUNTIME_DIR:-} ]]; then
   x11file=$XDG_RUNTIME_DIR/buchhwin-shell/x11-cursor-size
   if [[ $x11size != "$size" ]]; then
+    # shellcheck disable=SC2174 # only the leaf under the runtime dir needs the mode
     mkdir -p -m 700 -- "${x11file%/*}" && printf '%s\n' "$x11size" >"$x11file"
   else
     rm -f -- "$x11file"
@@ -107,6 +108,7 @@ for version in 3 4; do
 done
 
 # Written last, so a run that stopped half way is not taken for a done one.
+# shellcheck disable=SC2174 # only the leaf (the stamp's folder) needs the mode
 if [[ -n $stamp ]] && mkdir -p -m 700 -- "${stamp%/*}" 2>/dev/null; then
   tmp=$(mktemp -- "$stamp.XXXXXX") || exit 0
   printf '%s\n' "$applied" >"$tmp" && mv -- "$tmp" "$stamp"

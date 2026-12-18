@@ -280,6 +280,7 @@ fallback_idle() {
     fi
   done
   (( ${#args[@]} )) || return 0
+  # shellcheck disable=SC2174 # only the leaf under the runtime dir needs the mode
   mkdir -p -m 700 -- "$runtime_dir" 2>/dev/null || return 0
   swayidle -w "${args[@]}" </dev/null >/dev/null 2>&1 &
   printf '%s\n' "$!" 2>/dev/null >"$fallback_file" || true
@@ -295,6 +296,7 @@ gave_up() {
   if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null 2>&1; then
     # Icon 0 is the warning sign, colour 0 its own; half an hour on screen.
     if hyprctl notify 0 1800000 0 "$message" >/dev/null 2>&1; then
+      # shellcheck disable=SC2174 # only the leaf under the runtime dir needs the mode
       { mkdir -p -m 700 -- "$runtime_dir" && : >"$gave_up_file"; } 2>/dev/null || true
     fi
   fi

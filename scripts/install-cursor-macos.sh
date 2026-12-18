@@ -33,7 +33,7 @@ for theme in "$work"/themes/macOS*; do
     mkdir -p -- "$backups"
     mv -- "$target/$name" "$backups/$name.backup-$(date +%Y%m%d-%H%M%S)"
   fi
-  cp -r -- "$theme" "$target/$name"
+  cp -R -- "$theme" "$target/$name"
   printf 'Installed %s\n' "$target/$name"
 done
 printf 'Done. Choose the cursor in buchhwin-shell Settings > Theme.\n'

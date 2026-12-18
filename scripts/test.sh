@@ -157,8 +157,9 @@ if [[ -n $qmllint_bin ]]; then
   lint_log=${XDG_CACHE_HOME:-$HOME/.cache}/buchhwin-shell/qmllint.log
   mkdir -p "${lint_log%/*}"
   # The two entry points at the root too: no offscreen test loads them.
+  mapfile -t qml_files < <(find "$project_dir/shell" "$project_dir/services" "$project_dir/theme" -name '*.qml' 2>/dev/null)
   "$qmllint_bin" --max-warnings -1 "$project_dir/shell.qml" "$project_dir/lock.qml" \
-    $(find "$project_dir/shell" "$project_dir/services" "$project_dir/theme" -name '*.qml' 2>/dev/null) >"$lint_log" 2>&1 || true
+    "${qml_files[@]}" >"$lint_log" 2>&1 || true
   lint_shown=$(grep -E '\[(duplicate-property-binding|syntax|read-only-property)\]' "$lint_log" || true)
   [[ -n $lint_shown ]] && printf '%s\n' "$lint_shown"
   printf '%s: %s warnings in all, full report in %s\n' "${qmllint_bin##*/}" "$(grep -c '^Warning' "$lint_log" || true)" "$lint_log"

@@ -48,7 +48,7 @@ fetch() {
   local ssh_command
   ssh_command=${GIT_SSH_COMMAND:-$(git -C "$dir" config --get core.sshCommand 2>/dev/null || printf '%s' "${GIT_SSH:-ssh}")}
   GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="" SSH_ASKPASS="" SSH_ASKPASS_REQUIRE=never \
-    GIT_SSH_COMMAND="$ssh_command -oBatchMode=yes" timeout 60 git -C "$dir" fetch --quiet "$@"
+    GIT_SSH_COMMAND="$ssh_command -oBatchMode=yes" timeout 60 git -C "$dir" fetch --quiet
 }
 updating() { systemctl --user -q is-active buchhwin-shell-update 2>/dev/null; }
 
