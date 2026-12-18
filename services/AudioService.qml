@@ -91,9 +91,11 @@ Singleton {
         return entry ? entry.name : streamLabel(node)
     }
 
-    // The audio widget's app rows: the playing streams, one row per app name
-    // (AudioLabelLogic.groupByName), each with its streams.
-    readonly property var appGroups: Labels.groupByName(playbackStreams.map(node => streamLabel(node)))
+    // The audio widget's app rows: the playing streams, one row per app as it is named
+    // (streamName, AudioLabelLogic.groupByName), each with its streams. By the shown name,
+    // not the stream's own: Citrix plays as "HdxRtcEngine" and "WEBRTC VoiceEngine" from
+    // one program, which were two rows with the same icon and the same tooltip.
+    readonly property var appGroups: Labels.groupByName(playbackStreams.map(node => streamName(node)))
         .map(group => ({ key: group.key, nodes: group.indices.map(index => playbackStreams[index]) }))
 
     // An app row sets all of its streams at once; its level is its first one's, and it is
