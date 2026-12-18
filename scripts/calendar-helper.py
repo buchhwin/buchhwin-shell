@@ -5,12 +5,16 @@ konsolekalendar cannot do recurrence at all - its handbook never mentions
 RRULE - and it reports success even when a read-only calendar ignored the
 change. This helper talks to Akonadi's item API instead, so a plain event, a
 series and a single occurrence of one all go the same way, and a failed job is
-a failure.
+a failure. It does so through KDE's Akonadi Python bindings where they are
+installed (Fedora), and else through scripts/akonadi-bridge.cpp, a small
+native program built on demand by scripts/akonadi-bridge.sh (Arch packages no
+bindings); on that path only Python's standard library is needed here.
 
 Every command reads one JSON object from stdin and prints exactly one JSON
 object on stdout. Event titles, locations and notes never appear in the
 arguments and are never logged: they are private data in a public repository.
 
+  calendar-helper.py backend              which way to Akonadi is there (no Akonadi call)
   calendar-helper.py check                bindings, Akonadi, the system zone
   calendar-helper.py collections          the calendars and who may write
   calendar-helper.py resolve      < json  a shown event -> its stored incidence
@@ -22,7 +26,7 @@ arguments and are never logged: they are private data in a public repository.
 
 `--dry-run` prints the iCalendar that would be written and touches nothing.
 
-Two things about the bindings, each of which cost a crash before it was
+Two things about the Python bindings, each of which cost a crash before it was
 understood:
 
   * an Akonadi job deletes itself once it emitted result(), and so do the
@@ -42,6 +46,8 @@ import json
 import os
 import pathlib
 import re
+import select
+import subprocess
 import sys
 import uuid
 
@@ -102,16 +108,82 @@ def real_session():
 try:
     from PySide6.QtCore import QByteArray, QCoreApplication, QTimeZone, QTimer
     from AkonadiCore import Akonadi
-except ImportError as error:  # pragma: no cover - environment check
-    print(json.dumps({"ok": False,
-                      "error": "the Akonadi Python bindings are missing (Fedora: python3-akonadi-server "
-                               "and python3-akonadi-calendar; Arch does not package them)",
-                      "detail": str(error)}))
-    sys.exit(1)
+    BINDINGS = True
+except ImportError:
+    BINDINGS = False
 
 
 class Failed(Exception):
     """An Akonadi job reported an error; the command stops and says so."""
+
+
+MISSING = ("Akonadi cannot be reached from here: neither its Python bindings (Fedora: python3-akonadi-server "
+           "and python3-akonadi-calendar) nor a build of scripts/akonadi-bridge.cpp (g++ and the "
+           "Akonadi headers) are there.")
+
+
+class Bridge:
+    """scripts/akonadi-bridge.cpp: one request per line, one answer per line.
+
+    Started at its first request and kept for the rest of the command, so a
+    resolve that reads every calendar opens one Akonadi session, not one per
+    calendar. BUCHHWIN_AKONADI_BRIDGE names a program to use as it is (tests).
+    """
+
+    def __init__(self):
+        self.process = None
+
+    @staticmethod
+    def locate():
+        given = os.environ.get("BUCHHWIN_AKONADI_BRIDGE", "")
+        if given:
+            return given if os.access(given, os.X_OK) else None
+        script = pathlib.Path(__file__).resolve().parent / "akonadi-bridge.sh"
+        try:
+            # Builds first when this source or the installed libraries are new.
+            done = subprocess.run([str(script), "path"], stdin=subprocess.DEVNULL, capture_output=True,
+                                  text=True, timeout=300, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        path = done.stdout.strip()
+        return path if done.returncode == 0 and path and os.access(path, os.X_OK) else None
+
+    def ask(self, op, **fields):
+        if self.process is None:
+            path = self.locate()
+            if path is None:
+                raise Failed(MISSING)
+            self.process = subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        line = json.dumps(dict(fields, op=op)).encode("utf-8") + b"\n"
+        try:
+            self.process.stdin.write(line)
+            self.process.stdin.flush()
+            # The bridge gives up on a job after TIMEOUT_MS and says so; this only
+            # catches a bridge that stopped answering altogether.
+            ready, _, _ = select.select([self.process.stdout], [], [], TIMEOUT_MS / 1000 + 5)
+            answer = json.loads(self.process.stdout.readline()) if ready else None
+        except (OSError, ValueError):
+            answer = None
+        if not isinstance(answer, dict):
+            self.close()
+            raise Failed("Akonadi did not answer.")
+        if not answer.get("ok"):
+            raise Failed(str(answer.get("error") or "Akonadi refused the change."))
+        return answer
+
+    def close(self):
+        if self.process is None:
+            return
+        process, self.process = self.process, None
+        try:
+            process.stdin.close()
+            process.wait(timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            process.kill()
+            process.wait()
+
+
+BRIDGE = None if BINDINGS else Bridge()
 
 
 def drive(steps):
@@ -119,7 +191,15 @@ def drive(steps):
 
     The generator yields (job, collect). `collect` reads what is needed while
     the job is still alive, and its value is sent back into the generator.
+    Through the bridge every step has its answer at once and nothing is
+    yielded, so the generator simply runs to its end.
     """
+    if not BINDINGS:
+        try:
+            steps.send(None)
+        except StopIteration as done:
+            return done.value
+        raise Failed("A step waited for the Python bindings.")
     app = QCoreApplication.instance() or QCoreApplication(sys.argv)
     state = {"value": None, "raised": None}
     running = []
@@ -177,6 +257,8 @@ def copy_item(item):
 
 def fetch_calendars():
     """Every calendar as {id, name, resource, writable}."""
+    if BRIDGE:
+        return BRIDGE.ask("collections").get("calendars") or []
     can_create = int(Akonadi.Collection.CanCreateItem)
 
     def collect(job):
@@ -193,6 +275,8 @@ def fetch_calendars():
 
 
 def fetch_items(collection_id):
+    if BRIDGE:
+        return BRIDGE.ask("items", collection=int(collection_id)).get("items") or []
     job = Akonadi.ItemFetchJob(Akonadi.Collection(int(collection_id)))
     job.fetchScope().fetchFullPayload(True)
     items = yield (job, lambda ready: [copy_item(item) for item in ready.items()])
@@ -201,9 +285,12 @@ def fetch_items(collection_id):
 
 def fetch_item(item_id):
     try:
-        wanted = Akonadi.Item(int(item_id))
+        wanted = int(item_id)
     except (TypeError, ValueError):
         return None
+    if BRIDGE:
+        return BRIDGE.ask("item", id=wanted).get("item")
+    wanted = Akonadi.Item(wanted)
     job = Akonadi.ItemFetchJob(wanted)
     job.fetchScope().fetchFullPayload(True)
     # Fetched by id, an item knows no parent unless it is asked for - and an
@@ -242,14 +329,20 @@ def new_item(text):
 
 
 def create(text, collection_id):
+    if BRIDGE:
+        return BRIDGE.ask("create", collection=int(collection_id), text=text)
     yield (Akonadi.ItemCreateJob(new_item(text), Akonadi.Collection(int(collection_id))), None)
 
 
 def modify(row, text):
+    if BRIDGE:
+        return BRIDGE.ask("modify", id=int(row["id"]), revision=int(row["revision"]), text=text)
     yield (Akonadi.ItemModifyJob(payload_item(row, text)), None)
 
 
 def remove(row):
+    if BRIDGE:
+        return BRIDGE.ask("delete", id=int(row["id"]))
     yield (Akonadi.ItemDeleteJob(Akonadi.Item(int(row["id"]))), None)
 
 
@@ -260,7 +353,32 @@ def now_stamp():
 
 
 def system_zone():
-    return bytes(QTimeZone.systemTimeZoneId()).decode("utf-8", "replace")
+    if BINDINGS:
+        return bytes(QTimeZone.systemTimeZoneId()).decode("utf-8", "replace")
+    return zone_from(os.environ.get("TZ", ""), "/etc/localtime", "/etc/timezone")
+
+
+def zone_from(tz, localtime, timezone):
+    """The system's zone name the way Qt finds it: TZ, /etc/localtime's link, /etc/timezone."""
+    tz = tz.lstrip(":")
+    if "zoneinfo/" in tz:
+        tz = tz.split("zoneinfo/", 1)[1]
+    if tz and not tz.startswith("/"):
+        return tz
+    try:
+        target = os.path.realpath(localtime)
+        if "zoneinfo/" in target:
+            return target.split("zoneinfo/", 1)[1]
+    except OSError:
+        pass
+    try:
+        with open(timezone, encoding="utf-8") as file:
+            name = file.read().strip()
+        if name:
+            return name
+    except OSError:
+        pass
+    return "UTC"
 
 
 def matches(row, request):
@@ -411,6 +529,15 @@ def change_fields(request):
 
 # ---- commands ------------------------------------------------------------
 
+def command_backend():
+    """Whether writes can work here, answered without asking Akonadi anything."""
+    if BINDINGS:
+        return result(ok=True, backend="bindings")
+    if Bridge.locate() is None:
+        return result(ok=False, error=MISSING)
+    return result(ok=True, backend="native")
+
+
 def command_check(_request, _args):
     calendars = yield from fetch_calendars()
     return result(ok=True, calendars=len(calendars), zone=system_zone())
@@ -530,10 +657,12 @@ COMMANDS = {
 
 def main():
     parser = argparse.ArgumentParser(description="Calendar writes through Akonadi.")
-    parser.add_argument("command", choices=sorted(COMMANDS))
+    parser.add_argument("command", choices=sorted([*COMMANDS, "backend"]))
     parser.add_argument("--dry-run", action="store_true",
                         help="print the iCalendar instead of writing it")
     args = parser.parse_args()
+    if args.command == "backend":
+        return command_backend()
     handler, writes = COMMANDS[args.command]
     if writes and not args.dry_run and not real_session():
         return result(ok=False, error="Calendar writes only run in the real session.")
@@ -550,6 +679,9 @@ def main():
     except (ValueError, TypeError, KeyError) as error:
         # A field of the wrong shape is an answer the shell can show, not a traceback.
         return result(ok=False, error=f"The request could not be handled: {error}")
+    finally:
+        if BRIDGE:
+            BRIDGE.close()
 
 
 if __name__ == "__main__":

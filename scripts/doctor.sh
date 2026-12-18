@@ -246,14 +246,19 @@ if [[ -r $share_dir/akonadi/agents/icalresource.desktop ]]; then
 else
   missing akonadi-resources "Akonadi calendar resources (no calendar to show or set up; $(distro_install_hint "$distro" kdepim-runtime))"
 fi
-# The Python bindings only write events; optional, and Arch does not package
-# them. Fedora: python3-akonadi-server and python3-akonadi-calendar.
+# Writing events (scripts/calendar-helper.py) goes through the Akonadi Python
+# bindings (Fedora: python3-akonadi-server and python3-akonadi-calendar) or,
+# where they are not packaged (Arch), the native bridge it builds when first
+# needed (scripts/akonadi-bridge.sh: g++ and the Akonadi headers). Not built here.
+include_dir=${BUCHHWIN_INCLUDE_DIR:-/usr/include}
 if python3 -c 'import AkonadiCore' >/dev/null 2>&1; then
   printf 'ok       Akonadi Python bindings (writing calendar events)\n'
 elif [[ $distro == fedora ]]; then
   missing akonadi-python "Akonadi Python bindings (writing events unavailable; $(distro_install_hint fedora "python3-akonadi-server python3-akonadi-calendar"))"
+elif command -v g++ >/dev/null 2>&1 && [[ -r $include_dir/KPim6/AkonadiCore/akonadi_version.h ]]; then
+  printf 'ok       Akonadi bridge (writing calendar events; built when first needed)\n'
 else
-  printf 'note     Akonadi Python bindings are not packaged for %s: events are shown, not written\n' "${distro:-this system}"
+  missing akonadi-bridge "Akonadi bridge (writing events unavailable: it is built with g++ against the Akonadi headers; $(distro_install_hint "$distro" "gcc akonadi"))"
 fi
 # From the bus's list: `busctl status` would start the daemon. A bus that does not
 # answer (a container) says nothing.

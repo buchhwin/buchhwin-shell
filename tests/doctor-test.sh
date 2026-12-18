@@ -91,7 +91,14 @@ check 'and names nmcli'"'"'s package' 'has "missing  nmcli (some shell features 
 check 'Brave and Dolphin are optional applications' 'has "Applications (optional)" && has "missing  brave-browser (optional; paru -S brave-bin (from the AUR))" && has "missing  dolphin (optional; sudo pacman -S dolphin)"'
 check 'Arch looks for checkupdates, not dnf5' 'has "ok       checkupdates" && ! has dnf5'
 check 'the services on the bus are found' 'has "ok       power profiles D-Bus service" && has "ok       NetworkManager" && has "ok       BlueZ"'
-check 'Arch has no Akonadi Python bindings to miss' 'has "note     Akonadi Python bindings are not packaged for arch" && ! has "missing  Akonadi"'
+check 'Arch without g++ misses the Akonadi bridge, not the Python bindings' \
+  'has "missing  Akonadi bridge (writing events unavailable: it is built with g++ against the Akonadi headers; sudo pacman -S gcc akonadi)" && ! has "Akonadi Python bindings" && [[ $rc -eq 0 ]]'
+# g++ and the Akonadi headers: the bridge can be built, and nothing is missed.
+stub g++
+mkdir -p "$sandbox/include/KPim6/AkonadiCore" && : > "$sandbox/include/KPim6/AkonadiCore/akonadi_version.h"
+doctor arch BUCHHWIN_INCLUDE_DIR="$sandbox/include"
+check 'with g++ and the headers the bridge is ready' 'has "ok       Akonadi bridge (writing calendar events; built when first needed)" && ! has "missing  Akonadi"'
+rm "$bin/g++"
 
 # Quickshell built for another Qt than the installed one: a warning with the
 # rebuild, and the run passes. The stand-in carries the version string as the
@@ -197,7 +204,7 @@ doctor arch BUCHHWIN_DOCTOR_STRICT=1
 check 'strict fails on a missing backend' '[[ $rc -ne 0 ]]'
 doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin"
 check 'and still with the applications allowed' '[[ $rc -ne 0 ]]'
-doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli kwallet-portal"
+doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli kwallet-portal akonadi-bridge"
 check 'and passes once every miss is allowed' '[[ $rc -eq 0 ]] || { printf "%s\n" "$out" | grep "^missing"; false; }'
 
 # A user icon folder without a current icon-theme.cache: said, with the command.

@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
 
     for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl nmcli "
                  "udevadm jq swaylock curl checkupdates flatpak hyprland-dialog gtk-launch cmatrix cava "
-                 "xclip brave dolphin qalc").split():
+                 "xclip brave dolphin qalc g++").split():
         stub(name)
     # The text from the screen needs a language besides Arch's own "osd".
     stub("tesseract", 'printf "List of available languages in \\"/usr/share/tessdata/\\" (2):\\neng\\nosd\\n"')
@@ -120,11 +120,16 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
     share = sandbox / "share"
     (share / "akonadi" / "agents").mkdir(parents=True)
     (share / "akonadi" / "agents" / "icalresource.desktop").write_text("")
+    # The Akonadi headers the calendar's bridge is built against (with the g++ stand-in).
+    include = sandbox / "include"
+    (include / "KPim6" / "AkonadiCore").mkdir(parents=True)
+    (include / "KPim6" / "AkonadiCore" / "akonadi_version.h").write_text("")
     bus = ("NAME PID PROCESS USER CONNECTION UNIT SESSION DESCRIPTION\\n"
            "net.hadess.PowerProfiles 765 ppd root :1.13 ppd.service - -\\n"
            "org.bluez 683 bluetoothd root :1.4 bluetooth.service - -\\n")
     environment = {"PATH": str(bin_dir), "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
-                   "BUCHHWIN_QT6_DIR": str(qt6), "BUCHHWIN_OS_RELEASE": str(sandbox / "os-arch"), "BUCHHWIN_SHARE_DIR": str(share), "BUS": bus}
+                   "BUCHHWIN_QT6_DIR": str(qt6), "BUCHHWIN_OS_RELEASE": str(sandbox / "os-arch"), "BUCHHWIN_SHARE_DIR": str(share),
+                   "BUCHHWIN_INCLUDE_DIR": str(include), "BUS": bus}
     done = subprocess.run(["bash", str(ROOT / "scripts" / "doctor.sh"), "--json"], env=environment,
                           capture_output=True, text=True, timeout=60)
     items = lines_of(done.stdout)

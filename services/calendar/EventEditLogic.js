@@ -30,10 +30,10 @@ const messages = {
     readOnly: "This calendar is read-only. Change the event where it comes from.",
     unsure: "This event could not be matched safely. Edit or delete it in Merkuro.",
     unavailable: "The calendars could not be read.",
-    // calendar-helper.py writes through KDE's Akonadi Python bindings, which Fedora packages and Arch does
-    // not (CalendarService asks once whether they import). On Fedora they are only missing, and
-    // scripts/doctor.sh names the packages.
-    noBindings: "Editing events needs the Akonadi Python bindings, which are not installed here. Use Merkuro."
+    // calendar-helper.py writes through KDE's Akonadi Python bindings (Fedora) or the native bridge
+    // it builds (scripts/akonadi-bridge.sh; Arch). CalendarService asks once whether either is there;
+    // scripts/doctor.sh names what is missing.
+    noBindings: "Editing events needs the Akonadi Python bindings or a build of the shell's Akonadi bridge, and neither is here. Use Merkuro."
 }
 
 function refuse(reason) {

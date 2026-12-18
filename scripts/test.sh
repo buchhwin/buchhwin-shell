@@ -61,6 +61,35 @@ else
   note_skip 'Hyprland plugin builds (needs g++ and the hyprland headers, pkg-config hyprland)'
 fi
 
+printf '== Akonadi bridge\n'
+# The native bridge calendar-helper.py writes through on Arch compiles against the
+# installed Akonadi, in a cache of its own. It is then asked only what it refuses
+# before any Akonadi job, so nothing here reaches Akonadi.
+if command -v g++ >/dev/null && pkg-config --exists Qt6Core 2>/dev/null \
+    && [[ -r /usr/include/KPim6/AkonadiCore/akonadi_version.h ]]; then
+  bridge_cache=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-bridge.XXXXXX")
+  bridge_status=0
+  bridge=$(XDG_CACHE_HOME=$bridge_cache "$project_dir/scripts/akonadi-bridge.sh" path) || bridge_status=$?
+  if (( bridge_status == 0 )); then
+    bridge_answers=$(printf '%s\n' 'not json' '{"op":"nope"}' '{"op":"items"}' '{"op":"item","id":0}' \
+      '{"op":"create","collection":1,"text":""}' | BUCHHWIN_NESTED=1 "$bridge") || bridge_status=$?
+    bridge_expected='{"error":"The request could not be read.","ok":false}
+{"error":"Unknown request.","ok":false}
+{"error":"No calendar was named.","ok":false}
+{"error":"No event was named.","ok":false}
+{"error":"Calendar writes only run in the real session.","ok":false}'
+    if [[ $bridge_answers != "$bridge_expected" ]]; then
+      printf 'the Akonadi bridge answered:\n%s\n' "$bridge_answers" >&2
+      bridge_status=1
+    fi
+  fi
+  rm -rf -- "$bridge_cache"
+  (( bridge_status == 0 )) || exit "$bridge_status"
+  printf 'akonadi bridge ok\n'
+else
+  note_skip 'Akonadi bridge builds (needs g++, Qt6Core and the Akonadi headers; package gcc and akonadi on Arch)'
+fi
+
 printf '== Style tokens\n'
 if [[ $strict_style == 1 ]]; then
   python3 "$project_dir/scripts/lib/checks.py" style --strict

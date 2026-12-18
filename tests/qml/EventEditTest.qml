@@ -73,7 +73,7 @@ ShellRoot {
              "without an error either, the general refusal")
         T.ok(E.refuse("noBindings").message.indexOf("Akonadi Python bindings") >= 0
              && E.refuse("noBindings").message.indexOf("Merkuro") >= 0,
-             "the missing bindings say what is missing and where to edit instead")
+             "no way to Akonadi says what is missing and where to edit instead")
         T.eq(E.refuse("noBindings").message.indexOf("package"), -1,
              "without saying the distribution does not package them: Fedora does, they are only missing there")
 

@@ -128,9 +128,10 @@ Singleton {
         && Quickshell.env("BUCHHWIN_NESTED") !== "1"
     readonly property bool writeAllowed: realSession && !editorPreview && !previewEvents
 
-    // Whether calendar-helper.py can run here: it needs KDE's Akonadi Python bindings
-    // (PySide6, AkonadiCore), which Fedora packages and Arch does not. Asked once per shell
-    // when the backend first starts, with the helper's own two imports.
+    // Whether calendar-helper.py can reach Akonadi here: through KDE's Python bindings
+    // (Fedora) or the native bridge it builds on demand (Arch; a few seconds after an
+    // upgrade, else cached). Asked once per shell when the backend first starts; nothing
+    // is asked of Akonadi itself.
     // "" (not asked) | checking | ready | missing
     property string writerState: ""
     // Writes would happen here and cannot: the editor offers Merkuro instead of a form whose
@@ -144,11 +145,10 @@ Singleton {
         writerCheck.running = true
     }
 
-    // Quiet either way: a missing module is an answer, not a log line.
+    // Quiet either way: no way to Akonadi is an answer, not a log line.
     Process {
         id: writerCheck
-        command: ["python3", "-c", "try:\n    from PySide6.QtCore import QCoreApplication\n"
-                  + "    from AkonadiCore import Akonadi\nexcept Exception:\n    raise SystemExit(1)\n"]
+        command: root.helperArgv("backend")
         onExited: code => root.writerState = code === 0 ? "ready" : "missing"
     }
     // "" | saving | saved | error | preview

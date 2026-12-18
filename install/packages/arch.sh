@@ -69,11 +69,13 @@ font_packages=(inter-font ttf-jetbrains-mono ttf-firacode-nerd ttf-jetbrains-mon
 # NAME|DEPENDENCY
 arch_provided_by=("pipewire-pulse|pulse-native-provider")
 
-# Not here, compared with Fedora: the Akonadi Python bindings (not packaged),
-# so Arch can show calendar events but not write them.
 extras=(
   fprintd                     # fingerprint on the lock screen
   hyprland-guiutils           # Hyprland's own dialogs
+  # writing calendar events: Arch packages no Akonadi Python bindings, so
+  # scripts/calendar-helper.py builds scripts/akonadi-bridge.cpp with g++ (the
+  # headers come with akonadi, merkuro's)
+  gcc
   cmatrix cava                # terminal extras
 )
 
