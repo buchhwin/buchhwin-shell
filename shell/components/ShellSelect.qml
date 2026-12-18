@@ -276,6 +276,9 @@ ColumnLayout {
                         width: list.width
                         implicitHeight: Metrics.controlHeight
                         title: modelData.label
+                        // Walked by the arrows from the header or filter, not a Tab stop: a
+                        // row chosen from its own focus took the focus with it as it went.
+                        focusOnTab: false
                         // The value has a check in the accent (3:1 on the glide too).
                         glided: true
                         pointerMotion: motion

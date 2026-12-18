@@ -88,11 +88,13 @@ Rectangle {
         onPositionChanged: event => { if (root.pointerMotion && root.pointerMotion.moved(rowMouse, event.x, event.y)) root.pointed() }
     }
 
+    // The gaps are the margins of what follows the title, so a trailing slot whose controls
+    // are all hidden takes no room and no gap: hiding the slot itself would hide them for good.
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: root.compact ? Metrics.spaceMd : Metrics.spaceLg
         anchors.rightMargin: root.compact ? Metrics.spaceMd : Metrics.spaceLg
-        spacing: Metrics.spaceMd
+        spacing: 0
 
         // The accent tint takes the inks made for it (Colors.accentOnSoft, mutedOnSoft).
         TileContent {
@@ -108,17 +110,26 @@ Rectangle {
         }
         ShellText {
             visible: root.trailingText.length > 0
+            Layout.leftMargin: Metrics.spaceMd
             Layout.maximumWidth: Metrics.trailingTextMax
             text: root.trailingText; role: "small"
             color: root.selected ? Colors.mutedOnSoft : Colors.mutedText
         }
+        // Sized by the controls shown: `childrenRect` counts hidden ones too (an open
+        // network's padlock).
         Item {
             id: trailingSlot
-            implicitWidth: childrenRect.width
-            implicitHeight: childrenRect.height
+            readonly property var shownKids: Array.prototype.filter.call(children, kid => kid.visible)
+            implicitWidth: shownKids.reduce((size, kid) => Math.max(size, kid.x + kid.width), 0)
+            implicitHeight: shownKids.reduce((size, kid) => Math.max(size, kid.y + kid.height), 0)
             visible: children.length > 0
+            Layout.leftMargin: implicitWidth > 0 ? Metrics.spaceMd : 0
             onChildrenChanged: root.nameTrailing()
         }
-        ShellIcon { visible: root.chevron; glyph: Icons.forward; size: Metrics.iconXs; color: Colors.mutedText }
+        ShellIcon {
+            visible: root.chevron
+            Layout.leftMargin: Metrics.spaceMd
+            glyph: Icons.forward; size: Metrics.iconXs; color: Colors.mutedText
+        }
     }
 }

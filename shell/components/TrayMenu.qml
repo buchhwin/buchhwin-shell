@@ -25,7 +25,11 @@ ColumnLayout {
             focusOnTab: false
             toolTip: "Back"
             icon: Icons.back; variant: "ghost"; compact: true
-            onClicked: root.stack.length ? root.stack = root.stack.slice(0, -1) : root.done()
+            onClicked: {
+                const move = Logic.back(root.stack)
+                if (move.done) root.done()
+                else root.stack = move.stack
+            }
         }
         ShellText { Layout.fillWidth: true; text: root.stack.length ? root.stack[root.stack.length - 1].text : root.title; role: "title" }
     }
@@ -56,16 +60,17 @@ ColumnLayout {
                 iconSource: entry.modelData.icon || ""
                 chevron: entry.modelData.hasChildren
                 opacity: entry.modelData.enabled ? 1 : Effects.disabledOpacity
+                // A greyed entry neither lights, presses nor takes a key, as a disabled button.
+                interactive: entry.modelData.enabled
                 ShellIcon {
                     visible: entry.modelData.checkState === Qt.Checked
                     glyph: Icons.check; size: Metrics.iconSm; color: Colors.accentForeground
                 }
                 onClicked: {
-                    if (!entry.modelData.enabled) return
-                    if (entry.modelData.hasChildren) {
-                        root.stack = root.stack.concat([{ handle: entry.modelData, text: Logic.label(entry.modelData.text) }])
-                    } else {
-                        entry.modelData.triggered()
+                    const move = Logic.choose(root.stack, entry.modelData)
+                    if (move.trigger) entry.modelData.triggered()
+                    if (move.stack !== root.stack) root.stack = move.stack
+                    if (move.done) {
                         root.done()
                         root.triggered()
                     }

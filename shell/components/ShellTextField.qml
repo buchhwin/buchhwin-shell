@@ -67,6 +67,15 @@ Rectangle {
     // all along, so the ring would mark nothing.
     FocusRing { active: input.activeFocus && root.focusOutline && !root.quietFocus; controlRadius: root.radius }
 
+    // The whole capsule takes a click, its glyph and padding too, not only the line of text
+    // (which lies above this and keeps its own clicks).
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.enabledState
+        cursorShape: Qt.IBeamCursor
+        onPressed: root.focusInput(Qt.MouseFocusReason)
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: Metrics.spaceLg
