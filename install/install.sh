@@ -92,7 +92,16 @@ for entry in "${links[@]}"; do
     printf 'Refusing to link %s onto itself.\n' "$target_path" >&2
     exit 1
   fi
-  if [[ -e "$target_path" || -L "$target_path" ]]; then
+  # A link (the only kind this script writes) holds nothing of the user's: it is
+  # replaced, and where it pointed is said. A backup of it beside the target
+  # would stay on PATH, in zsh's fpath or among the units.
+  if [[ -L "$target_path" ]]; then
+    old_target=$(readlink -- "$target_path") || old_target=""
+    ln -sfn -- "$source_path" "$target_path"
+    printf 'Installed %s (was a link to %s)\n' "$target_path" "$old_target"
+    continue
+  fi
+  if [[ -e "$target_path" ]]; then
     backup_path="$target_path.backup-$timestamp"
     printf 'Backing up %s to %s\n' "$target_path" "$backup_path"
     mv -- "$target_path" "$backup_path"
@@ -100,6 +109,22 @@ for entry in "${links[@]}"; do
   ln -s -- "$source_path" "$target_path"
   printf 'Installed %s\n' "$target_path"
 done
+
+# An entry taken off the autostart skip list loses its drop-in (a link to a
+# checkout's autostart-skip.conf); otherwise it would stay skipped for good.
+if declare -F autostart_skip_units >/dev/null; then
+  for dropin in "$config_home"/systemd/user/app-*@autostart.service.d/buchhwin-shell.conf; do
+    [[ -L $dropin && $(readlink -- "$dropin") == */systemd/autostart-skip.conf ]] || continue
+    wanted=false
+    for entry in "${links[@]}"; do
+      [[ ${entry#*:} == "$dropin" ]] && wanted=true && break
+    done
+    $wanted && continue
+    rm -f -- "$dropin"
+    rmdir -- "${dropin%/*}" 2>/dev/null || true
+    printf 'Removed %s (no longer kept out)\n' "$dropin"
+  done
+fi
 
 # Without a user manager (su, sudo -iu, a container) the links are all there is:
 # systemd reads the targets at the next login. A failing reload must not end the run.

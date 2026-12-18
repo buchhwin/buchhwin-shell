@@ -20,6 +20,9 @@ set -euo pipefail
 conf=/etc/bluetooth/main.conf
 old_drop=/etc/bluetooth/main.conf.d/50-buchhwin-autoenable.conf
 marker='# Managed by buchhwin-shell (install/bluetooth-autoenable.sh): Bluetooth stays where you leave it'
+# Above a [Policy] header this script added to a main.conf without one, so
+# `on` takes the header back too.
+added='# Added by buchhwin-shell (install/bluetooth-autoenable.sh): the section below'
 # What an AutoEnable line this script commented out starts with.
 tag='#buchhwin-shell: '
 
@@ -51,7 +54,7 @@ remove_stale_drop() {
 rewrite() {
   local tmp
   tmp=$(mktemp)
-  if ! awk -v marker="$marker" -v tag="$tag" "$1" "$target" > "$tmp"; then
+  if ! awk -v marker="$marker" -v added="$added" -v tag="$tag" "$1" "$target" > "$tmp"; then
     rm -f -- "$tmp"
     return 1
   fi
@@ -74,7 +77,7 @@ case "$action" in
     # [Policy] is commented out and ours goes under the header (or a section is added).
     rewrite '
       skip { skip = 0; next }
-      $0 == marker { skip = 1; next }
+      $0 == marker || $0 == added { skip = 1; next }
       /^[[:space:]]*\[/ {
         policy = ($0 ~ /^[[:space:]]*\[Policy\][[:space:]]*$/)
         print
@@ -83,7 +86,7 @@ case "$action" in
       }
       policy && /^[[:space:]]*AutoEnable[[:space:]]*=/ { print tag $0; next }
       { print }
-      END { if (!done) { print "[Policy]"; print marker; print "AutoEnable=false" } }'
+      END { if (!done) { print added; print "[Policy]"; print marker; print "AutoEnable=false" } }'
     printf 'Set AutoEnable=false in %s - Bluetooth stays where you leave it.\n' "$target"
     printf 'It takes effect on the next boot (the file as it was: %s).\n' "$backup"
     ;;
@@ -92,7 +95,7 @@ case "$action" in
     if managed || { [[ -e $target ]] && grep -q "^$tag" "$target"; }; then
       rewrite '
         skip { skip = 0; next }
-        $0 == marker { skip = 1; next }
+        $0 == marker || $0 == added { skip = 1; next }
         index($0, tag) == 1 { print substr($0, length(tag) + 1); next }
         { print }'
       printf 'Took AutoEnable=false out of %s - BlueZ powers the adapter on at boot again.\n' "$target"

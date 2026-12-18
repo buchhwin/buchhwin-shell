@@ -16,8 +16,9 @@
                               markup in a string and fetches an <img> it names)
   checks.py digits            a number shown as a reading (a percent, a rounded or fixed
                               value) outside DigitText without `// digits: font - why`
-  checks.py private           private data in the files Git would commit: places,
-                              keys, tokens, e-mail addresses, this user's home
+  checks.py private           private data in the files Git would commit and in the
+                              unpushed commit messages: places, keys, tokens,
+                              e-mail addresses, this user's home
 """
 import json
 import os
@@ -1480,6 +1481,23 @@ def committable_files():
         return sorted(path for path in ROOT.rglob("*") if ".git" not in path.relative_to(ROOT).parts)
 
 
+def unpushed_messages(root=ROOT):
+    """[(short hash, message)] of the commits not yet on the branch's upstream,
+    which a push would publish. None without an upstream (CI's detached
+    checkout, a branch never pushed) or without Git."""
+    try:
+        upstream = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "-q", "@{upstream}"],
+                                  capture_output=True, check=False)
+        if upstream.returncode != 0:
+            return []
+        listing = subprocess.run(["git", "-C", str(root), "log", "--format=%h%x00%B%x00", "@{upstream}..HEAD"],
+                                 capture_output=True, check=True).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    parts = listing.split("\0")
+    return [(short.strip(), message) for short, message in zip(parts[0::2], parts[1::2]) if short.strip()]
+
+
 def check_private():
     homes = own_homes()
     failed = 0
@@ -1494,7 +1512,13 @@ def check_private():
         for line, kind in private_findings(data.decode("utf-8", "replace"), homes):
             print(f"{path.relative_to(ROOT)}:{line}: {kind}")
             failed += 1
-    print(f"checked {checked} files for private data")
+    # The messages a push would publish too; named by commit, never quoted.
+    messages = unpushed_messages()
+    for short, message in messages:
+        for _line, kind in private_findings(message, homes):
+            print(f"commit {short}: {kind}")
+            failed += 1
+    print(f"checked {checked} files and {len(messages)} unpushed commit messages for private data")
     return failed
 
 

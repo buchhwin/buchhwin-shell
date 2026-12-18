@@ -50,10 +50,14 @@ export XDG_CONFIG_HOME="$home/.config"
 unset ZDOTDIR
 
 # ---- first run: from the checkout by its real path ------------------------
+# A real file where a link goes is the user's: it is backed up, not replaced.
+mkdir -p "$home/.local/bin" && echo "mine" > "$home/.local/bin/buchhwin"
 "$checkout/install/install.sh" --apply > "$sandbox/first.log" 2>&1 \
   || { printf 'FAIL install: first --apply exited non-zero\n'; cat "$sandbox/first.log"; exit 1; }
 
 check '[[ -L "$link" ]]' 'the session link is a symlink'
+check '[[ $(cat "$home"/.local/bin/buchhwin.backup-* 2>/dev/null) == mine && -L "$home/.local/bin/buchhwin" ]]' 'a real file in the way is backed up'
+rm -f "$home"/.local/bin/buchhwin.backup-*
 # Each skipped autostart entry gets the drop-in that keeps it out of this
 # session (systemd/autostart-skip.conf), and the dry run lists them.
 if command -v systemd-escape >/dev/null 2>&1; then
@@ -61,6 +65,16 @@ if command -v systemd-escape >/dev/null 2>&1; then
   check '[[ -L $dropin && $(readlink -f -- "$dropin") == "$checkout/systemd/autostart-skip.conf" ]]' 'each skipped autostart entry gets the drop-in'
   "$checkout/install/install.sh" > "$sandbox/dropin-dry.log" 2>&1 || true
   check 'grep -qF "@autostart.service.d/buchhwin-shell.conf" "$sandbox/dropin-dry.log"' 'and the dry run lists the drop-ins'
+  # An entry taken off the list loses its drop-in and the emptied directory;
+  # a drop-in of the user's own by the same name stays.
+  units="$XDG_CONFIG_HOME/systemd/user"
+  mkdir -p "$units/app-gone@autostart.service.d" "$units/app-own@autostart.service.d"
+  ln -s "/elsewhere/buchhwin-shell/systemd/autostart-skip.conf" "$units/app-gone@autostart.service.d/buchhwin-shell.conf"
+  echo "[Unit]" > "$units/app-own@autostart.service.d/buchhwin-shell.conf"
+  "$checkout/install/install.sh" --apply > "$sandbox/stale.log" 2>&1 || true
+  check '[[ ! -e $units/app-gone@autostart.service.d ]]' "a drop-in whose entry left the list is removed ($(cat "$sandbox/stale.log"))"
+  check '[[ -f $units/app-own@autostart.service.d/buchhwin-shell.conf ]]' 'a file of the user'"'"'s own stays'
+  check '[[ -L $dropin ]]' 'and the listed ones stay'
 else
   printf 'install test: systemd-escape missing, the autostart drop-ins are not checked\n'
 fi
@@ -156,7 +170,8 @@ check 'grep -q -- "-> $stable" "$sandbox/dev-dry.log" && ! grep -q -- "-> $dev" 
 in_repohome "$dev/install/install.sh" --apply --relink > "$sandbox/relink.log" 2>&1 \
   || { printf 'FAIL install: --relink exited non-zero\n'; cat "$sandbox/relink.log"; exit 1; }
 check '[[ $(readlink -f -- "$session") == "$dev" ]]' '--relink moves the session to the development checkout'
-check 'compgen -G "$session.backup-*" > /dev/null' 'backing the stable link up'
+check '! compgen -G "$session.backup-*" > /dev/null' 'replacing the stable link, without a backup link beside it'
+check 'grep -qF "was a link to $stable" "$sandbox/relink.log"' 'and naming where it pointed'
 
 # Back the other way, as deploy.sh --init does from a session on main.
 in_repohome "$stable/install/install.sh" --apply > "$sandbox/init.log" 2>&1 \
@@ -197,21 +212,42 @@ check 'grep -q "no user manager reachable" "$sandbox/nomanager.log"' 'and says w
 
 # ---- scripts/install-cursor-macos.sh ------------------------------------------
 # Run in a held terminal, so its output is all the user learns. A stand-in curl
-# answers instead of GitHub, and the install stops with a reason either way.
+# writes $CURL_FILE where -o says instead of downloading; a copy of the script
+# pins the stand-in archive's sum, the real one keeps the release's.
 cursor_bin="$sandbox/cursor-bin"
-mkdir -p "$cursor_bin"
-printf '#!/bin/sh\n[ -n "${CURL_FAIL:-}" ] && exit 22\nprintf %%s "$CURL_ANSWER"\n' > "$cursor_bin/curl"
+mkdir -p "$cursor_bin" "$sandbox/cursor-src/macOS/cursors" "$sandbox/cursor-script"
+cat > "$cursor_bin/curl" <<'STUB'
+#!/bin/sh
+[ -n "${CURL_FAIL:-}" ] && exit 22
+while [ $# -gt 0 ]; do
+  [ "$1" = "-o" ] && cp -- "$CURL_FILE" "$2"
+  shift
+done
+STUB
 chmod +x "$cursor_bin/curl"
+echo "[Icon Theme]" > "$sandbox/cursor-src/macOS/index.theme"
+: > "$sandbox/cursor-src/macOS/cursors/left_ptr"
+tar -cJf "$sandbox/macOS.tar.xz" -C "$sandbox/cursor-src" macOS
+cp "$project_dir/scripts/install-cursor-macos.sh" "$sandbox/cursor-script/"
+sed -i "s/^cursor_sum=.*/cursor_sum=$(sha256sum "$sandbox/macOS.tar.xz" | cut -d' ' -f1)/" "$sandbox/cursor-script/install-cursor-macos.sh"
+cursor_home="$sandbox/cursor-home"
 cursor() {
-  env PATH="$cursor_bin:$PATH" HOME="$sandbox/cursor-home" XDG_DATA_HOME="$sandbox/cursor-home/data" "$@" \
-    "$project_dir/scripts/install-cursor-macos.sh" 2>&1
+  local script=$1; shift
+  env PATH="$cursor_bin:$PATH" HOME="$cursor_home" XDG_DATA_HOME="$cursor_home/data" \
+    XDG_STATE_HOME="$cursor_home/state" CURL_FILE="$sandbox/macOS.tar.xz" "$@" "$script" 2>&1
 }
-status=0; out=$(cursor CURL_ANSWER='{"assets": [{"browser_download_url": "https://example.invalid/macOS-v2.tar.xz"}]}') || status=$?
-check '[[ $status -eq 1 && $out == *"Could not find macOS.tar.xz in the latest release."* ]]' \
-  "a release without macOS.tar.xz says so (status $status: $out)"
-status=0; out=$(cursor CURL_FAIL=1) || status=$?
-check '[[ $status -eq 1 && $out == *"GitHub did not answer"* ]]' "no answer from GitHub says so (status $status: $out)"
-check '[[ ! -e $sandbox/cursor-home/data/icons ]]' "and nothing was installed"
+check 'grep -q "^cursor_url=https://github.com/ful1e5/apple_cursor/releases/download/v[0-9.]*/macOS.tar.xz$" "$project_dir/scripts/install-cursor-macos.sh"' \
+  "the download is a pinned release, never latest"
+status=0; out=$(cursor "$project_dir/scripts/install-cursor-macos.sh" CURL_FAIL=1) || status=$?
+check '[[ $status -eq 1 && $out == *"The download failed"* ]]' "a failed download says so (status $status: $out)"
+status=0; out=$(cursor "$project_dir/scripts/install-cursor-macos.sh") || status=$?
+check '[[ $status -eq 1 && $out == *"does not match its checksum"* ]]' "an archive that is not the pinned one is refused (status $status: $out)"
+check '[[ ! -e $cursor_home/data/icons ]]' "and nothing was installed"
+status=0; out=$(cursor "$sandbox/cursor-script/install-cursor-macos.sh") || status=$?
+check '[[ $status -eq 0 && -f $cursor_home/data/icons/macOS/index.theme ]]' "the pinned archive installs its theme (status $status: $out)"
+status=0; out=$(cursor "$sandbox/cursor-script/install-cursor-macos.sh") || status=$?
+check '[[ $status -eq 0 && $(ls "$cursor_home/data/icons") == macOS ]]' "a re-run leaves no second theme in the icons directory ($(ls "$cursor_home/data/icons"))"
+check 'compgen -G "$cursor_home/state/buchhwin-shell/macOS.backup-*" >/dev/null' "the theme it replaced is kept in the state directory"
 
 if [[ $failures -gt 0 ]]; then
   printf 'install test: %d failure(s)\n' "$failures" >&2

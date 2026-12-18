@@ -80,6 +80,29 @@ if found != [(3, "a coordinate")]:
 if not isinstance(checks.own_homes(), list):
     failures.append("own_homes is a list")
 
+# Unpushed commit messages: a clone with an upstream, one commit pushed and two
+# not; only the two are read, each by its short hash.
+import subprocess
+import tempfile
+
+with tempfile.TemporaryDirectory() as tmp:
+    remote, clone = pathlib.Path(tmp) / "remote.git", pathlib.Path(tmp) / "clone"
+    git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
+    subprocess.run(git + ["-C", str(clone), "commit", "-q", "--allow-empty", "-m", j("pushed: jane.doe", "@", "uni-somewhere.de")], check=True)
+    if checks.unpushed_messages(clone) != []:
+        failures.append("without an upstream no message is read")
+    subprocess.run(git + ["-C", str(clone), "push", "-q", "-u", "origin", "HEAD:main"], check=True, capture_output=True)
+    subprocess.run(git + ["-C", str(clone), "commit", "-q", "--allow-empty", "-m", "first\n\nplain prose"], check=True)
+    subprocess.run(git + ["-C", str(clone), "commit", "-q", "--allow-empty", "-m", j("second\n\nmail me: jane.doe", "@", "uni-somewhere.de")], check=True)
+    messages = checks.unpushed_messages(clone)
+    shorts = subprocess.run(["git", "-C", str(clone), "log", "--format=%h", "-2"], capture_output=True, text=True, check=True).stdout.split()
+    if [short for short, _message in messages] != shorts:
+        failures.append(f"the two unpushed commits, newest first, by short hash: {messages}")
+    elif [kinds(message) for _short, message in messages] != [["an e-mail address"], []]:
+        failures.append(f"the address in the newer message is found: {messages}")
+
 if failures:
     for failure in failures:
         print("FAIL checks private:", failure)

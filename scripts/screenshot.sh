@@ -170,7 +170,12 @@ fi
 if nested_environment; then
   target_dir="${XDG_STATE_HOME:-$HOME/.local/state}/buchhwin-shell/screenshots"
 else
-  pictures=$(xdg-user-dir PICTURES 2>/dev/null || printf '%s/Pictures' "$HOME")
+  # xdg-user-dir answers $HOME for a folder that is not set (no user-dirs.dirs,
+  # no PICTURES line, or XDG_PICTURES_DIR="$HOME", which turns it off): the
+  # Pictures folder then, as the shell's own reading has it (UserDirsLogic.js).
+  pictures=$(xdg-user-dir PICTURES 2>/dev/null) || pictures=""
+  pictures=${pictures%/}
+  [[ -z $pictures || $pictures == "${HOME%/}" ]] && pictures="$HOME/Pictures"
   target_dir="$pictures/Screenshots"
 fi
 mkdir -p -- "$target_dir"

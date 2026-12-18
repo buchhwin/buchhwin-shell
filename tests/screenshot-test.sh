@@ -175,6 +175,16 @@ check 'grep -q "^notify-send .*Text recognition needs language data .*sudo pacma
 ocr TESS_LANGS="afr osd" BUCHHWIN_DISTRO=fedora
 check 'grep -q "sudo dnf install tesseract-langpack-eng tesseract-langpack-deu$" "$calls"' 'in the words of the distribution'
 
+# ---- a Pictures folder that is not set ---------------------------------------
+# xdg-user-dir answers $HOME then: the screenshot goes to ~/Pictures/Screenshots
+# all the same, never ~/Screenshots.
+stub xdg-user-dir "echo '$sandbox/home'"
+saved_before=$(ls "$sandbox/home/Pictures/Screenshots" | wc -l)
+shoot_args bash "$project_dir/scripts/screenshot.sh" screen >/dev/null 2>&1 || true
+check '[[ $(ls "$sandbox/home/Pictures/Screenshots" | wc -l) -gt $saved_before && ! -e $sandbox/home/Screenshots ]]' \
+  'a Pictures folder answered as the home folder means ~/Pictures'
+stub xdg-user-dir "echo '$sandbox/home/Pictures'"
+
 # ---- nested: no notice reaches the session's notification server ----------------
 # A nested session shares the user's session bus: notices go to stderr, and the
 # screenshot is kept in the nested state directory.

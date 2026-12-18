@@ -11,7 +11,10 @@ bootstrap_packages=(dnf5-plugins)
 repos=(sachesi/hyprland)
 brave_repofile="https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo"
 
-core=(hyprland quickshell)
+# The portal the session routes screenshots, screen sharing and shortcuts to
+# (session/xdg-desktop-portal/), as Arch's core has it: not left to a weak
+# dependency of the Copr's Hyprland.
+core=(hyprland quickshell xdg-desktop-portal-hyprland)
 
 packages=(
   # the terminal and the shell the completion is for (shell-completion/)
@@ -82,6 +85,3 @@ extras=(
 # Without these, Super+B and Super+E point at nothing on a fresh system.
 # Brave is native, from Brave's own repository, not a Flatpak.
 app_packages=(brave-browser dolphin vlc okular gwenview ark)
-
-# Fetched rather than installed: nothing on Fedora.
-fetched_binaries=()

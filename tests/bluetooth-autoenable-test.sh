@@ -65,9 +65,16 @@ check 'grep -qx "ReconnectAttempts=3" "$conf"' 'and the rest of [Policy] stays'
 check 'cmp -s "$sandbox/own.orig" "$conf"' 'on brings the user'"'"'s own line back'
 
 # A file without [Policy] gets one; a missing file is BlueZ not installed.
+rm -f -- "$conf.before-buchhwin"
 printf '[General]\n#Name = BlueZ\n' > "$conf"
 "$installer" off --root "$sandbox" >/dev/null
 check '[[ $(policy_value) == false ]]' 'a file without [Policy] gets the section'
+"$installer" off --root "$sandbox" >/dev/null
+check '[[ $(grep -c "^\[Policy\]" "$conf") == 1 ]]' 'a second off adds no second section'
+"$installer" on --root "$sandbox" >/dev/null
+check '[[ $(cat "$conf") == "$(printf "[General]\n#Name = BlueZ")" && ! -e $conf.before-buchhwin ]]' \
+  "on takes the added section back too, and the copy with it ($(tr '\n' '|' < "$conf"))"
+"$installer" off --root "$sandbox" >/dev/null
 rm -f -- "$conf" "$conf.before-buchhwin"
 status=0; "$installer" off --root "$sandbox" >/dev/null 2>&1 || status=$?
 check '[[ $status -ne 0 && ! -e $conf ]]' 'without main.conf nothing is written (BlueZ is not installed)'

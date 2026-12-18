@@ -91,6 +91,3 @@ app_packages=(dolphin vlc okular gwenview ark)
 # one is there, else named with the command. Kept out of --list-packages,
 # which is what CI resolves against the repositories.
 aur_packages=(brave-bin)
-
-# Fetched rather than installed: nothing on Arch.
-fetched_binaries=()

@@ -93,13 +93,16 @@ for version in 3 4; do
   [[ -f $ini ]] || continue
   grep -q "^gtk-cursor-theme-name=$theme\$" "$ini" && grep -q "^gtk-cursor-theme-size=$size\$" "$ini" && continue
   [[ -e "$ini.buchhwin-backup" ]] || cp -p -- "$ini" "$ini.buchhwin-backup"
-  tmp=$(mktemp -- "$ini.XXXXXX")
+  # A linked settings.ini (dotfiles kept with stow and the like) stays a link:
+  # the file it points at is the one replaced.
+  real=$(readlink -f -- "$ini")
+  tmp=$(mktemp -- "$real.XXXXXX")
   sed -e "s/^gtk-cursor-theme-name=.*/gtk-cursor-theme-name=$theme/" \
-      -e "s/^gtk-cursor-theme-size=.*/gtk-cursor-theme-size=$size/" "$ini" >"$tmp"
+      -e "s/^gtk-cursor-theme-size=.*/gtk-cursor-theme-size=$size/" "$real" >"$tmp"
   grep -q '^gtk-cursor-theme-name=' "$tmp" || printf 'gtk-cursor-theme-name=%s\n' "$theme" >>"$tmp"
   grep -q '^gtk-cursor-theme-size=' "$tmp" || printf 'gtk-cursor-theme-size=%s\n' "$size" >>"$tmp"
-  chmod --reference="$ini" -- "$tmp"
-  mv -- "$tmp" "$ini"
+  chmod --reference="$real" -- "$tmp"
+  mv -- "$tmp" "$real"
   tmp=""
 done
 

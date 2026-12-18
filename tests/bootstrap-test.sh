@@ -327,7 +327,7 @@ check '--list-packages still names the font packages' \
   'grep -qx ttf-firacode-nerd <<<"$arch_list" && grep -qx rsms-inter-fonts <<<"$fedora_list"'
 
 # ---- the Nerd Fonts, pinned ----------------------------------------------------
-# One release and a sha256 per archive, like the fetched binaries; never
+# One release and a sha256 per archive; never
 # "latest". A stand-in fc-list finds no font, so the dry run names the
 # downloads even on a machine that has both faces.
 fontless_bin=$(mktemp -d)

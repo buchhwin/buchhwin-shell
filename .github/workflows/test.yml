@@ -284,10 +284,8 @@ jobs:
               IFS="|" read -r _ archive _ _ sum <<<"$entry"
               printf "%s|%s\n" "$nerd_fonts_url/$archive" "$sum"
             done')
-          binaries=$(for distro in fedora arch; do
-              bash -c '. "install/packages/$1.sh"; for entry in "${fetched_binaries[@]}"; do printf "%s\n" "${entry#*|}"; done' _ "$distro"
-            done)
-          pins=$(printf '%s\n' "$fonts" "$binaries" | grep -v '^$')
+          cursor=$(bash -c 'eval "$(grep -E "^cursor_(url|sum)=" scripts/install-cursor-macos.sh)"; printf "%s|%s\n" "$cursor_url" "$cursor_sum"')
+          pins=$(printf '%s\n' "$fonts" "$cursor" | grep -v '^$')
           [ "$(grep -c . <<<"$pins")" -ge 2 ] || { printf 'expected at least two pins, found:\n%s\n' "$pins" >&2; exit 1; }
           bad=0
           while IFS='|' read -r url sum; do

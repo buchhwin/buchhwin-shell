@@ -61,7 +61,7 @@ fi
 . "$project_dir/install/lib/distro.sh"
 distro=$(distro_detect) || exit 2
 # bootstrap_packages, repos, brave_repofile, core, packages, font_packages,
-# extras, app_packages, fetched_binaries; aur_packages and arch_provided_by on Arch
+# extras, app_packages; aur_packages and arch_provided_by on Arch
 aur_packages=()
 font_packages=()
 # shellcheck disable=SC1090
@@ -180,7 +180,7 @@ say "3. Packages (${#to_install[@]} of them; already-installed ones are skipped)
 # upgrade: the system is brought up to date first, by you.
 [[ $distro == arch ]] && printf '  (run sudo pacman -Syu first if the system was not updated today)\n'
 pkg_install_safe "$distro" "${to_install[@]}"
-$minimal && printf '  (--minimal: fingerprint, phone, calendar writing and the apps are left out)\n'
+$minimal && printf '  (--minimal: fingerprint, calendar writing and the apps are left out)\n'
 $fonts || printf '  (--skip-fonts: the font packages are left out)\n'
 # Arch installs BlueZ without enabling it; that is yours to do (Fedora enables it).
 if [[ $distro == arch ]] && [[ $(systemctl is-enabled bluetooth.service 2>/dev/null) != enabled ]]; then
@@ -210,7 +210,7 @@ if (( ${#aur_packages[@]} )) && $apps && ! $minimal; then
   done
 fi
 
-say '4. The fonts and the tools the distribution does not package'
+say '4. The fonts the distribution does not package'
 for entry in "${nerd_fonts[@]}"; do
   IFS='|' read -r font_name archive faces font_subdir font_sum <<<"$entry"
   font_dir="$fonts_dir/$font_subdir"
@@ -242,28 +242,6 @@ for entry in "${nerd_fonts[@]}"; do
     printf '  "%s": download %s/%s (Nerd Fonts %s, sha256 %s...)\n' \
       "$font_name" "$nerd_fonts_url" "$archive" "$nerd_fonts_release" "${font_sum:0:12}"
     printf '  extract the %s faces into %s and run fc-cache -f\n' "$faces" "$font_dir"
-  fi
-done
-
-bin_dir="$HOME/.local/bin"
-for entry in "${fetched_binaries[@]}"; do
-  IFS='|' read -r binary url sum <<<"$entry"
-  if command -v "$binary" >/dev/null 2>&1; then
-    printf '  %s is already installed\n' "$binary"
-  elif $apply; then
-    tmp_bin=$(mktemp)
-    printf '  + downloading %s\n' "$url"
-    curl -fsSL --retry 3 --connect-timeout 15 --max-time 300 -o "$tmp_bin" "$url"
-    if [[ $(sha256sum "$tmp_bin" | cut -d' ' -f1) != "$sum" ]]; then
-      rm -f -- "$tmp_bin"
-      printf '  %s does not match its checksum; not installed\n' "$binary" >&2
-      exit 1
-    fi
-    install -Dm0755 "$tmp_bin" "$bin_dir/$binary"
-    rm -f -- "$tmp_bin"
-    printf '  + installed %s\n' "$bin_dir/$binary"
-  else
-    printf '  download %s into %s (sha256 %s)\n' "$binary" "$bin_dir" "${sum:0:12}..."
   fi
 done
 

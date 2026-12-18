@@ -161,6 +161,15 @@ printf '[Settings]\ngtk-application-prefer-dark-theme=1\n' > "$XDG_CONFIG_HOME/g
 fresh
 bash ./scripts/apply-cursor-env.sh Adwaita 24
 check 'grep -q "^gtk-cursor-theme-name=Adwaita$" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini" && grep -q "prefer-dark-theme=1" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"' 'a file without the keys gets them appended'
+# a settings.ini kept as a link (dotfiles with stow) stays a link; the file
+# it points at gets the keys
+mkdir -p "$SB/dotfiles"
+mv "$XDG_CONFIG_HOME/gtk-4.0/settings.ini" "$SB/dotfiles/gtk4.ini"
+ln -s "$SB/dotfiles/gtk4.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+fresh
+bash ./scripts/apply-cursor-env.sh macOS 24
+check '[[ -L $XDG_CONFIG_HOME/gtk-4.0/settings.ini ]] && grep -q "^gtk-cursor-theme-name=macOS$" "$SB/dotfiles/gtk4.ini"' 'a linked settings.ini stays a link and its file changes'
+check '[[ $(ls "$SB/dotfiles") == gtk4.ini ]]' 'and no backup or temporary file lands in the dotfiles'
 
 # a theme name the C preprocessor would have taken apart ("linux" is one of
 # its macros) reaches the database as it is
