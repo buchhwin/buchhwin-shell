@@ -60,6 +60,14 @@ Singleton {
             root.refreshQueued = false
             Qt.callLater(root.refresh)
         }
+        // A command that cannot start ends with neither output nor `exited`: "loading" must
+        // not outlive it, or the pages waiting for the list never ask again.
+        onRunningChanged: if (!running && root.loading) Qt.callLater(root.listEnded)
+    }
+    function listEnded() {
+        if (!loading || listProc.running) return
+        loading = false
+        error = "Default apps could not be read"
     }
 
     Process {
