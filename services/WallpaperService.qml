@@ -415,9 +415,11 @@ Singleton {
         onLoadFailed: root.sizesRead = true
     }
 
+    // Not under the lock or with the screens off: each step decodes the full-size image on
+    // every screen (and may run the accent pipeline) for nobody; the next interval after.
     Timer {
         interval: root.intervalMinutes * 60000
-        running: root.slideshow && root.images.length > 1
+        running: root.slideshow && root.images.length > 1 && !LockStateService.unseen
         repeat: true
         onTriggered: root.next(1)
     }

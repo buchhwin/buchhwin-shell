@@ -88,6 +88,18 @@ ShellRoot {
         T.eq(P.outerClear(64, 16, 6), 64, "a dock on that side stays clear, whatever opened the panel")
         T.eq(P.outerClear(16, 16, -0.5), 16, "a negative distance is no origin")
 
+        // ---- a pane beside the card (the dashboard's day pane) -----------------
+        // 1920 px, the month card 460 wide out of the notch at 730 (centred on 960), its pane
+        // 432 with the gap, 16 clear at either edge.
+        const card = x => ({ from: x - 432, to: x + 460 })
+        T.eq(P.sideX(730, 460, 0, true, 1920, 16, 16), 730, "no pane: where it was")
+        T.eq(card(P.sideX(730, 460, 432, true, 1920, 16, 16)), { from: 514, to: 1406 },
+             "centred with its pane: card and pane span 514-1406, around 960 (not 298-1190)")
+        T.eq(P.sideX(1400, 460, 432, true, 1920, 16, 16), 1444, "near the right edge: as far right as stays clear")
+        T.eq(P.sideX(16, 460, 432, false, 1920, 16, 16), 448, "near the left edge: moved right as far as the pane needs")
+        T.eq(P.sideX(800, 460, 432, false, 1920, 16, 16), 800, "placed elsewhere and clear: it stays, the pane at its left")
+        T.eq(P.sideX(16, 460, 432, true, 1920, 16, 16), 448, "centred near the left edge: the pane's need wins")
+
         T.finish("PanelPlaceTest")
     }
 }

@@ -20,9 +20,9 @@ Singleton {
     property bool ticking: true
     signal jumped()
     // The current minute (seconds 0), for every binding that shows the time or the day. In the
-    // desktop shell it holds while the session is locked and catches up as the lock goes: nobody
-    // sees those clocks then, and each minute would draw a frame on every surface. The lock
-    // process never holds it.
+    // desktop shell it holds while the session is locked or the screens are off and catches up
+    // as they come back: nobody sees those clocks then, and each minute would draw a frame on
+    // every surface. The lock process never holds it.
     readonly property date minute: shownMinute
     // The minute that goes on under the lock too, for what acts on the time rather than shows
     // it.
@@ -32,7 +32,7 @@ Singleton {
         target: root
         property: "shownMinute"
         value: minuteClock.date
-        when: !LockStateService.locked
+        when: !LockStateService.unseen
         restoreMode: Binding.RestoreNone
     }
 

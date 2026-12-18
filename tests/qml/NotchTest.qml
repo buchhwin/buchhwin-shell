@@ -202,15 +202,15 @@ ShellRoot {
         T.ok(WidgetRegistry.type("workspace").icon !== Icons.controlCenter,
              "the workspaces have a glyph of their own, not the control center's squares")
 
-        // A collapse tells the notches, and every screen has one.
-        const listener = collapseListener.createObject(null)
+        // A collapse lets go of the screen it names, or of all; and every screen has a notch.
         NotchService.expand("A")
         NotchService.expand("B")
         NotchService.collapse("A")
-        T.eq([NotchService.forcedScreens, listener.log], [["B"], ["A"]], "collapse(A): A goes, and the notches hear A")
+        T.eq(NotchService.forcedScreens, ["B"], "collapse(A): A goes, B stays")
+        NotchService.collapse("C")
+        T.eq(NotchService.forcedScreens, ["B"], "collapse(C), not open: nothing changes")
         NotchService.collapse()
-        T.eq([NotchService.forcedScreens, listener.log], [[], ["A", ""]], "collapse(): every screen, every notch")
-        listener.destroy()
+        T.eq(NotchService.forcedScreens, [], "collapse(): every screen")
         const names = Quickshell.screens.map(screen => screen.name)
         T.ok(names.every(name => NotchService.onScreen(name)) && !NotchService.onScreen("NO-SUCH-OUTPUT"),
              "onScreen knows them, and nothing else")
@@ -297,13 +297,5 @@ ShellRoot {
         T.eq(NotchService.shownPlace("NO-SUCH-OUTPUT"), N.HOME, "and its place is the stored one")
 
         T.finish("NotchTest")
-    }
-    Component {
-        id: collapseListener
-        Connections {
-            property var log: []
-            target: NotchService
-            function onCollapseRequested(name) { log = log.concat([name]) }
-        }
     }
 }

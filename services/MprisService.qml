@@ -11,7 +11,9 @@ Singleton {
     // Without the ones that repeat another (MediaLogic.shownPlayers).
     readonly property var players: Logic.shownPlayers(Mpris.players.values)
     property string selectedName: ""
+    // Who shows the position (the 1 s tick), and who shows the player's volume (its stream).
     property int trackers: 0
+    property int volumeTrackers: 0
     readonly property var active: players.find(player => player.dbusName === selectedName)
         || players.find(player => player.isPlaying) || (players.length ? players[0] : null)
     readonly property bool hasPlayer: active !== null
@@ -97,9 +99,9 @@ Singleton {
     readonly property bool canLoop: active !== null && active.canControl && active.loopSupported
     // The PipeWire stream playing this player's audio (for its volume), else null; players
     // without one may offer MPRIS volume instead. Matched by the streams' properties, which a
-    // node has only while AudioService binds it, so it is looked for only while a tracker
-    // (the media popup, the control center) is open.
-    readonly property bool streamWanted: trackers > 0
+    // node has only while AudioService binds it, so it is looked for only while the media
+    // popup, the one view with the player's volume, is open: not for a position tick.
+    readonly property bool streamWanted: volumeTrackers > 0
     onStreamWantedChanged: {
         if (streamWanted) AudioService.trackNodes()
         else AudioService.untrackNodes()
@@ -148,11 +150,11 @@ Singleton {
         return Logic.formatTime(seconds, reference)
     }
 
-    // Not under the session lock, where nobody sees a progress bar.
+    // Not under the session lock or with the screens off, where nobody sees a progress bar.
     Timer {
         interval: 1000
         repeat: true
-        running: root.trackers > 0 && root.playing && !LockStateService.locked
+        running: root.trackers > 0 && root.playing && !LockStateService.unseen
         onTriggered: if (root.active) root.active.positionChanged()
     }
 

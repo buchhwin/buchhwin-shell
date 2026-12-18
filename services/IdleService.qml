@@ -24,6 +24,8 @@ Singleton {
     readonly property bool lockBeforeSleep: SettingsService.value("power.lockBeforeSleep")
     readonly property string lidAction: PowerService.current("lidAction")
     property bool screenOff: false
+    // What only shows something waits while the screens are off, as under the lock.
+    onScreenOffChanged: LockStateService.screensOff = screenOff
 
     // ---- Stay awake --------------------------------------------------------
     // Screen off, lock and sleep paused. `stayAwake` is the plain switch: set to true it

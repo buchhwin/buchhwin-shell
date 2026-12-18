@@ -39,8 +39,11 @@ PopupPanel {
         readonly property real shownPosition: seekable
             ? Math.max(0, Math.min(trackLength, seek.pressed ? seek.liveValue * trackLength : player.position)) : 0
         readonly property var entry: player && player.desktopEntry ? DesktopEntries.byId(player.desktopEntry) : null
-        Component.onCompleted: MprisService.trackers += 1
-        Component.onDestruction: MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+        Component.onCompleted: { MprisService.trackers += 1; MprisService.volumeTrackers += 1 }
+        Component.onDestruction: {
+            MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+            MprisService.volumeTrackers = Math.max(0, MprisService.volumeTrackers - 1)
+        }
 
         EmptyState {
             Layout.fillWidth: true

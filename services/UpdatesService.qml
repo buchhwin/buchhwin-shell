@@ -216,6 +216,9 @@ Singleton {
         property bool refresh: false
         property real started: 0
         stdout: StdioCollector { onStreamFinished: root.finish(text) }
+        // A script that cannot start ends with neither output nor `exited` (TerminalJob):
+        // "Checking …" must not outlive the process.
+        onRunningChanged: if (!running) root.checking = false
     }
 
     FileView {

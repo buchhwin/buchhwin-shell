@@ -730,13 +730,11 @@ PanelWindow {
             readonly property real growing: grow(window.fromWidth, targetWidth)
             // A card centred on something (the notch, the screen) is centred with its pane:
             // it moves right by half the pane, so the two stand as one; near the left edge
-            // it moves on as far as the pane needs.
+            // it moves on as far as the pane needs (PanelPlaceLogic.sideX).
             readonly property bool sideCentred: !window.sideGlued && !window.fromSide
                 && (window.fromNotch || window.placement === "center" || window.placement === "top-center")
-            readonly property real sideX: sideCentred
-                ? Math.min(window.screenW - targetWidth - window.rightOffset, targetX + window.sideWidth / 2) : targetX
-            readonly property real placedX: window.sideWidth > 0
-                ? Math.max(sideX, Math.min(window.screenW - targetWidth, window.sideClear + window.sideWidth)) : targetX
+            readonly property real placedX: Place.sideX(targetX, targetWidth, window.sideWidth, sideCentred,
+                                                         window.screenW, window.rightOffset, window.sideClear)
             readonly property real placedY: targetY
             // Moved aside for a pane at the screen's edge on the same spring as the pane.
             property real shownX: placedX

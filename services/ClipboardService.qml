@@ -83,7 +83,8 @@ Singleton {
                 root.decodeThumbnails()
             }
         }
-        onExited: root.loading = false
+        // Not `exited`: a cliphist that cannot start ends without it (TerminalJob).
+        onRunningChanged: if (!running) root.loading = false
     }
 
     // Entries cliphist drops at `max-items` would leave their preview file and mark behind:

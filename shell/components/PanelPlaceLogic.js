@@ -85,3 +85,14 @@ function outerClear(clear, margin, originNear) {
     if (!isFinite(near) || near < 0 || clear > margin) return clear
     return Math.max(0, Math.min(clear, near))
 }
+
+// ---- a pane beside the card ------------------------------------------------------
+// Where a card with a pane `side` px wide at its left stands (ShellPanel's placedX); `x` is
+// its place without one. A card centred on something (the notch, the screen) moves right by
+// half the pane, so the two stand centred as one, no further than `rightClear` from the right
+// edge; near the left edge it moves on as far as the pane needs to keep `leftClear`.
+function sideX(x, width, side, centred, screenWidth, rightClear, leftClear) {
+    if (!(side > 0)) return x
+    const moved = centred ? Math.min(screenWidth - width - rightClear, x + side / 2) : x
+    return Math.max(moved, Math.min(screenWidth - width, leftClear + side))
+}

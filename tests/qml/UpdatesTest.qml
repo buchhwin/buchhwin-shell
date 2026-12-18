@@ -186,6 +186,8 @@ ShellRoot {
         T.eq([watch[0], watch[1], watch[3], watch[4]], ["sh", "-c", "sh", "buchhwin-upgrade"], "the unit name is an argument, not part of the script")
         T.ok(/is-active "\$1" \|\| exit 0; echo active;/.test(watch[2]) && /while systemctl --user -q is-active "\$1"; do sleep 2; done/.test(watch[2]),
              "the watcher says 'active' once and returns when the unit is gone")
+        T.ok(/MainPID --value "\$1"/.test(watch[2]) && /waitpid -e "\$pid"/.test(watch[2]) && watch[2].indexOf("waitpid") < watch[2].indexOf("while"),
+             "it waits for the unit's main process without polling, the 2 s check after it the fallback")
         T.finish("UpdatesTest")
     }
 }

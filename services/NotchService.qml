@@ -299,9 +299,6 @@ Singleton {
     function expand(screenName) {
         if (forcedScreens.indexOf(screenName) < 0) forcedScreens = forcedScreens.concat([screenName])
     }
-    // One screen, or every one when none is named (IPC `collapse`). A hover-opened notch is
-    // told as well.
-    signal collapseRequested(string screenName)
     // The open notch's shape per screen (screen coordinates), while expanded and a moment
     // after: a panel out of the notch grows out of that shape (ShellPanel.heldOrigin).
     property var expandedRects: ({})
@@ -350,11 +347,11 @@ Singleton {
         expand(name)
     }
 
+    // One screen, or every one when none is named (IPC `collapse`).
     function collapse(screenName) {
         const name = screenName ? String(screenName) : ""
         const next = name.length ? forcedScreens.filter(item => item !== name) : []
         if (next.length !== forcedScreens.length) forcedScreens = next
-        collapseRequested(name)
     }
 
     function report(screenName, state) {

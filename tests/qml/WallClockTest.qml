@@ -54,6 +54,12 @@ ShellRoot {
         T.ok(WallClock.now.getTime() > before.getTime(), "locked: now goes on")
         LockStateService.locked = false
         T.eq(WallClock.minute.getTime(), WallClock.now.getTime(), "unlocked: the minute catches up at once")
+        // The screens off for idleness (IdleService) hold it the same way.
+        LockStateService.screensOff = true
+        WallClock.shownMinute = before
+        T.eq([LockStateService.unseen, WallClock.minute.getTime()], [true, before.getTime()], "screens off: the minute holds too")
+        LockStateService.screensOff = false
+        T.eq(WallClock.minute.getTime(), WallClock.now.getTime(), "screens on: it catches up at once")
 
         // One kick is one jump. A minute clock re-armed on a minute it has not shown
         // yet ticks inside the kick's toggle (the stand-in does, with the last tick an

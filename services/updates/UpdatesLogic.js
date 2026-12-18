@@ -363,9 +363,13 @@ function terminalUpgradeCommand(terminalScript, arch) {
 }
 
 // Prints "active" once when the unit runs, and returns once it no longer
-// does; every 2 s, and only while a terminal is open.
+// does. It waits for the unit's main process with util-linux `waitpid` (a
+// pidfd, no polling); the 2 s check after it is the fallback without waitpid
+// or a main PID, and otherwise sees the unit gone at its first look.
 function unitWatchCommand(unit) {
     return ["sh", "-c", "systemctl --user -q is-active \"$1\" || exit 0; echo active; "
+            + "pid=$(systemctl --user show -p MainPID --value \"$1\" 2>/dev/null); "
+            + "case $pid in ''|0|*[!0-9]*) ;; *) command -v waitpid >/dev/null 2>&1 && waitpid -e \"$pid\" 2>/dev/null ;; esac; "
             + "while systemctl --user -q is-active \"$1\"; do sleep 2; done", "sh", unit]
 }
 

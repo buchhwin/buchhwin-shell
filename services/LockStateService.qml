@@ -19,6 +19,11 @@ Singleton {
     readonly property string signature: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
     // A property, so a test can stand in for the lock.
     property bool locked: false
+    // The screens off for idleness: IdleService writes it, a plain flag, so the lock process
+    // never pulls IdleService in. `unseen` is what ticks that only move something on screen
+    // wait on: the lock, or screens nobody can see.
+    property bool screensOff: false
+    readonly property bool unseen: locked || screensOff
 
     // A FileView does not see a file appear in a directory that does not exist yet, and the
     // lock makes its directory only the first time it runs: made here first, the same way.
