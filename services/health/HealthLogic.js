@@ -121,11 +121,17 @@ function actionLabel(action) {
     return ACTIONS[action] || ""
 }
 
+// What needs a look: errors and warnings. Notes (an optional tool, a hint) are
+// listed but never stand between a setup and "Everything is set up".
+function attention(items) {
+    return (items || []).filter(found => !found || found.level !== "note").length
+}
+
 // The line above the list.
 function summary(items, ran, running) {
     if (running && !ran) return "Checking the session …"
     if (!ran) return "Not checked yet"
-    const count = (items || []).length
+    const count = attention(items)
     if (!count) return "Everything is set up"
     return count === 1 ? "1 thing to look at" : count + " things to look at"
 }

@@ -81,6 +81,19 @@ for mode in ("1", "0"):
         check("\x1b[33mwarn\x1b[0m    grim is missing" in done.stdout and "\x1b[31merror\x1b[0m   lid (on battery)" in done.stdout
               and "{" not in done.stdout, "without --json the report is text, as before")
 
+# setting() on a first start (no settings.json yet): the filter's default, not
+# an empty lid action or profile.
+with tempfile.TemporaryDirectory(prefix="buchhwin-setting.") as raw:
+    settings_script = ('eval "$(sed -n -e \'/^setting() {$/,/^}$/p\' "$ROOT/scripts/session-check.sh")"; settings=$1; '
+                       'setting \'.power.battery.lidAction // "suspend"\'; setting \'.power.ac.profile // "keep"\'')
+    missing = subprocess.run(["bash", "-c", settings_script, "bash", os.path.join(raw, "settings.json")],
+                             env=dict(os.environ, ROOT=str(ROOT)), capture_output=True, text=True, timeout=30)
+    check(missing.stdout.split() == ["suspend", "keep"], "no settings file: the defaults (%r)" % missing.stdout)
+    pathlib.Path(raw, "settings.json").write_text('{"power":{"battery":{"lidAction":"nothing"}}}')
+    present = subprocess.run(["bash", "-c", settings_script, "bash", os.path.join(raw, "settings.json")],
+                             env=dict(os.environ, ROOT=str(ROOT)), capture_output=True, text=True, timeout=30)
+    check(present.stdout.split() == ["nothing", "keep"], "a settings file: its values (%r)" % present.stdout)
+
 # The whole script's --json switch, and its last line, as written.
 source = (ROOT / "scripts" / "session-check.sh").read_text()
 check("exec 3>&1 1>/dev/null" in source and '{"kind":"result","errors":%d,"warnings":%d}' in source, "session-check's switch and result line")
@@ -100,7 +113,7 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
 
     for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl nmcli "
                  "udevadm jq swaylock curl checkupdates flatpak hyprland-dialog gtk-launch cmatrix cava "
-                 "xclip brave dolphin qalc g++ pkg-config notify-send").split():
+                 "xclip brave dolphin qalc g++ pkg-config notify-send fakeroot").split():
         stub(name)
     # The text from the screen needs a language besides Arch's own "osd".
     stub("tesseract", 'printf "List of available languages in \\"/usr/share/tessdata/\\" (2):\\neng\\nosd\\n"')
@@ -120,6 +133,8 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
     share = sandbox / "share"
     (share / "akonadi" / "agents").mkdir(parents=True)
     (share / "akonadi" / "agents" / "icalresource.desktop").write_text("")
+    (share / "xdg-desktop-portal" / "portals").mkdir(parents=True)
+    (share / "xdg-desktop-portal" / "portals" / "hyprland.portal").write_text("")
     # The Akonadi headers the calendar's bridge is built against (with the g++ stand-in).
     include = sandbox / "include"
     (include / "KPim6" / "AkonadiCore").mkdir(parents=True)

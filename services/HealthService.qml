@@ -26,7 +26,7 @@ Singleton {
     })
     readonly property var items: Logic.merge([sessionItems, doctorItems, shellItems])
     readonly property string summary: Logic.summary(items, lastRun > 0, running)
-    readonly property bool healthy: lastRun > 0 && !running && items.length === 0
+    readonly property bool healthy: lastRun > 0 && !running && Logic.attention(items) === 0
 
     function actionLabel(action) { return Logic.actionLabel(action) }
     function levelLabel(level) { return Logic.levelLabel(level) }

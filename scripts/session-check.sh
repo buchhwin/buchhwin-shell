@@ -62,7 +62,11 @@ ok() { report ok "$*"; printf '  \033[32mok\033[0m      %s\n' "$*"; }
 warn() { report warn "$*"; printf '  \033[33mwarn\033[0m    %s\n' "$*"; warnings=$((warnings + 1)); }
 fail() { report error "$*"; printf '  \033[31merror\033[0m   %s\n' "$*"; failures=$((failures + 1)); }
 section() { current_section=$*; printf '\n%s\n' "$*"; }
-setting() { jq -r "$1" "$settings" 2>/dev/null; }
+# Without settings.json (a first start writes none) the defaults in the filter
+# still apply.
+setting() {
+  if [[ -s $settings ]]; then jq -r "$1" "$settings" 2>/dev/null; else jq -rn "{} | $1" 2>/dev/null; fi
+}
 # running NAME PATTERN: a process with executable NAME whose command line
 # matches PATTERN (exact names avoid matching shells that mention the text).
 # Captured, then searched: `| grep -q` would SIGPIPE tr, which pipefail reads as
@@ -129,13 +133,13 @@ if hypr_is_lua; then
 else
   warn "configuration: not hyprland.lua (the session needs Hyprland 0.57+)"
 fi
-command -v hyprland-dialog >/dev/null 2>&1 && ok "hyprland-guiutils installed" || { install_fix hyprland-guiutils; warn "hyprland-guiutils is missing (Hyprland dialogs; $(distro_install_hint "$distro" hyprland-guiutils))"; }
 errors=$(hyprctl configerrors 2>/dev/null | grep -v '^$' || true)
 [[ -z $errors ]] && ok "no Hyprland configuration errors" || fail "Hyprland reports: $errors"
 
 section "Shell"
-if quickshell ipc --path "$shell_path" show >/dev/null 2>&1; then
-  ok "Quickshell responds ($(quickshell ipc --path "$shell_path" show | grep -c '^target') IPC targets)"
+# Asked once: each call is a Qt client start and a round trip to the shell.
+if ipc_targets=$(quickshell ipc --path "$shell_path" show 2>/dev/null); then
+  ok "Quickshell responds ($(grep -c '^target' <<<"$ipc_targets") IPC targets)"
 else
   fix_action=restartShell
   fail "Quickshell is not running or not responding (Super+Ctrl+R restarts it)"
@@ -178,8 +182,8 @@ esac
 bus_names=$(busctl --user --auto-start=no --no-pager list 2>/dev/null) || bus_names=""
 # bus_owner NAME: the owning process's name, nothing when the name has no owner.
 bus_owner() { awk -v name="$1" '$1 == name && $2 != "-" { print $3; exit }' <<<"$bus_names"; }
-# The running instance's log (a fresh quickshell.log per start).
-log=$(quickshell log --path "$shell_path" 2>/dev/null)
+# The running instance's log (a fresh quickshell.log per start), as read above.
+log=${shell_log:-}
 log_file="${XDG_STATE_HOME:-$HOME/.local/state}/buchhwin-shell/quickshell.log"
 [[ -z $log && -r $log_file ]] && log=$(tail -n 400 "$log_file")
 if [[ -n $log ]]; then
@@ -194,15 +198,16 @@ if [[ -n $log ]]; then
       || warn "the portal is not reachable (the shell could not register with it)"
   fi
 fi
-# Login timeline from scripts/session-init.sh: which step took the time.
+# Login timeline from scripts/session-init.sh: which step took the time. Timed
+# to the shell's start; the steps after it (the wallet's password prompt, the
+# portal) do not keep the desktop waiting.
 startup_log="${XDG_STATE_HOME:-$HOME/.local/state}/buchhwin-shell/startup.log"
 if [[ -r $startup_log ]]; then
-  slowest=$(sed -E 's/^[0-9:]+ \+ *([0-9]+)ms /\1 /' "$startup_log" | sort -rn | head -1)
-  total=${slowest%% *}
+  total=$(sed -nE 's/^[0-9:]+ \+ *([0-9]+)ms shell started$/\1/p' "$startup_log" | head -1)
   if (( ${total:-0} > 5000 )); then
-    warn "login setup took ${total} ms; see $startup_log"
+    warn "the shell started ${total} ms into the login; see $startup_log"
   else
-    ok "login setup took ${total:-?} ms (shell start included)"
+    ok "the shell started ${total:-?} ms into the login"
   fi
   printf '    %s\n' "$(tr '\n' '|' < "$startup_log" | sed 's/|/ | /g')" | cut -c1-400
 else
@@ -343,7 +348,8 @@ for index in "${!BUCHHWIN_AUTOSTART_SKIP[@]}"; do
   [[ $(systemctl --user is-enabled "$unit" 2>/dev/null) == masked-runtime ]] \
     || { fix_command="$project_dir/install/install.sh --apply"; warn "autostart entry not skipped: $unit (install/install.sh --apply adds the drop-in that skips it)"; }
 done
-for tool in grim slurp wl-copy cliphist swappy curl; do
+# curl and hyprland-guiutils are doctor.sh's (Health would list them twice).
+for tool in grim slurp wl-copy cliphist swappy; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     package=$tool
     [[ $tool == wl-copy ]] && package=wl-clipboard

@@ -57,6 +57,10 @@ ShellRoot {
 
         T.eq([H.summary([], false, true), H.summary([], false, false), H.summary([], true, false), H.summary([1], true, false), H.summary([1, 2], true, true)],
              ["Checking the session …", "Not checked yet", "Everything is set up", "1 thing to look at", "2 things to look at"], "the summary")
+        const notes = [{ level: "note", text: "a" }, { level: "note", text: "b" }]
+        T.eq([H.summary(notes, true, false), H.summary(notes.concat([{ level: "warn", text: "c" }]), true, false)],
+             ["Everything is set up", "1 thing to look at"], "notes are listed but not counted")
+        T.eq([H.attention(notes), H.attention([{ level: "error" }, { level: "warn" }]), H.attention(null)], [0, 2, 0], "what needs a look")
         T.eq([H.actionLabel("defaultApps"), H.actionLabel("vpnTile"), H.actionLabel("nope")], ["Default apps", "", ""],
              "button words; the VPN tile's is gone (round 26)")
         T.eq([H.levelLabel("error"), H.levelLabel("warn"), H.levelLabel("note")], ["Error", "Warning", "Note"], "level words")

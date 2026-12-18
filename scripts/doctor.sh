@@ -5,6 +5,8 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 # --json: one JSON object per finding for Settings > About's Health
 # (services/HealthService.qml) - {"level": "missing"|"note"|"warn", "id", "section",
 # "text", "command"} per miss or note with a step, and {"kind": "result", "status"} last.
+# An optional tool's miss is a note there: it never stands between a normal
+# install and "Everything is set up".
 json=0
 if [[ ${1:-} == --json ]]; then
   json=1
@@ -67,9 +69,11 @@ status=0
 # not in BUCHHWIN_DOCTOR_ALLOW.
 strict=${BUCHHWIN_DOCTOR_STRICT:-0}
 allowed=" ${BUCHHWIN_DOCTOR_ALLOW:-} "
-# missing ID TEXT [required]
+# missing ID TEXT [required|optional]
 missing() {
-  finding missing "$1" "$2" "$(step_of "$2")"
+  local level=missing
+  [[ ${3:-} == optional ]] && level=note
+  finding "$level" "$1" "$2" "$(step_of "$2")"
   printf 'missing  %s\n' "$2"
   if [[ ${3:-} == required ]] || [[ $strict == 1 && $allowed != *" $1 "* ]]; then status=1; fi
 }
@@ -116,15 +120,18 @@ for command_name in brave-browser dolphin; do
   else
     package=$command_name
     [[ $distro == arch && $command_name == brave-browser ]] && package=brave-bin
-    missing "$command_name" "$command_name (optional; $(distro_install_hint "$distro" "$package"))"
+    missing "$command_name" "$command_name (optional; $(distro_install_hint "$distro" "$package"))" optional
   fi
 done
-heading "Versions"
-Hyprland --version 2>/dev/null | sed -n '1p' || true
-quickshell --version 2>/dev/null || true
+# The versions only for the report: --json has no use for them.
+qs_line=$(quickshell --version 2>/dev/null) || qs_line=""
+if (( ! json )); then
+  heading "Versions"
+  Hyprland --version 2>/dev/null | sed -n '1p' || true
+  [[ -n $qs_line ]] && printf '%s\n' "$qs_line"
+fi
 # A note, not a miss: the shell is made on Quickshell 0.3; Fedora's 0.2.1 works
 # with differences.
-qs_line=$(quickshell --version 2>/dev/null) || qs_line=""
 if [[ $qs_line =~ ([0-9]+)\.([0-9]+)\.[0-9]+ ]] && (( BASH_REMATCH[1] == 0 && BASH_REMATCH[2] < 3 )); then
   finding note quickshell-version "Quickshell ${BASH_REMATCH[0]} is older than 0.3.0, the version the shell is made on; expect differences" ""
   printf 'note     Quickshell %s is older than 0.3.0, the version the shell is made on; expect differences\n' "${BASH_REMATCH[0]}"
@@ -156,13 +163,11 @@ if [[ -f $qs_bin ]]; then
 fi
 # Citrix still running from before its update talks to replaced daemons and
 # stays white: a replaced binary reads "(deleted)" in its exe link. This user's
-# processes only; BUCHHWIN_PROC_DIR for tests. A warning only.
+# processes only; BUCHHWIN_PROC_DIR for tests. A warning only. One find, a dot
+# per such process, rather than a readlink per process.
 proc_dir=${BUCHHWIN_PROC_DIR:-/proc}
-citrix_stale=0
-for exe in "$proc_dir"/[0-9]*/exe; do
-  target=$(readlink "$exe" 2>/dev/null) || continue
-  [[ $target == /opt/Citrix/ICAClient/*" (deleted)" ]] && citrix_stale=$((citrix_stale + 1))
-done
+citrix_dots=$(find "$proc_dir"/[0-9]*/exe -maxdepth 0 -lname '/opt/Citrix/ICAClient/* (deleted)' -printf . 2>/dev/null) || true
+citrix_stale=${#citrix_dots}
 if (( citrix_stale > 0 )); then
   citrix_fix="pkill -u \"\$USER\" -f '^/opt/Citrix/ICAClient/' && $project_dir/scripts/citrix-locks.py"
   finding warn citrix-updated "Citrix Workspace runs from before its update ($citrix_stale processes): end it and start it again, or its window stays white" "$citrix_fix"
@@ -170,9 +175,9 @@ if (( citrix_stale > 0 )); then
     "$citrix_stale" "$citrix_fix"
 fi
 # Which allocator quickshell links, so which of start-shell.sh's arena settings it
-# reads. Captured first, then searched.
+# reads. Captured first, then searched. The report's alone, as are the versions.
 qs_path=$(command -v quickshell 2>/dev/null) || qs_path=""
-if [[ -n $qs_path ]] && command -v readelf >/dev/null 2>&1; then
+if (( ! json )) && [[ -n $qs_path ]] && command -v readelf >/dev/null 2>&1; then
   qs_needed=$(readelf -d "$qs_path" 2>/dev/null) || qs_needed=""
   if [[ $qs_needed == *"NEEDED"*"libjemalloc"* ]]; then
     printf 'ok       quickshell allocates with jemalloc (start-shell.sh sets MALLOC_CONF)\n'
@@ -180,8 +185,10 @@ if [[ -n $qs_path ]] && command -v readelf >/dev/null 2>&1; then
     printf 'ok       quickshell allocates with glibc malloc (start-shell.sh sets MALLOC_ARENA_MAX)\n'
   fi
 fi
-alacritty --version 2>/dev/null || true
-zsh --version 2>/dev/null || true
+if (( ! json )); then
+  alacritty --version 2>/dev/null || true
+  zsh --version 2>/dev/null || true
+fi
 
 heading "Protected user configuration"
 for config_path in \
@@ -205,9 +212,21 @@ for command_name in "${backends[@]}"; do
   if command -v "$command_name" >/dev/null 2>&1; then
     printf 'ok       %s\n' "$command_name"
   else
-    missing "$command_name" "$command_name (some shell features stay unavailable; $(distro_install_hint "$distro" "$(package_of "$command_name")"))"
+    # No package list installs Flatpak: the Flatpak updates are an extra.
+    level=""
+    [[ $command_name == flatpak ]] && level=optional
+    missing "$command_name" "$command_name (some shell features stay unavailable; $(distro_install_hint "$distro" "$(package_of "$command_name")"))" ${level:+"$level"}
   fi
 done
+# checkupdates stops at once without fakeroot, which pacman-contrib only
+# suggests (install/packages/arch.sh installs it on its own).
+if [[ $package_tool == checkupdates ]] && command -v checkupdates >/dev/null 2>&1; then
+  if command -v fakeroot >/dev/null 2>&1; then
+    printf 'ok       fakeroot (checkupdates)\n'
+  else
+    missing fakeroot "fakeroot (the update check does not run without it; $(distro_install_hint "$distro" fakeroot))"
+  fi
+fi
 # Hyprland shows its dialogs (and a startup notice when missing) with these.
 if command -v hyprland-dialog >/dev/null 2>&1; then
   printf 'ok       hyprland-guiutils\n'
@@ -322,6 +341,13 @@ if [[ -r /usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.kwallet.
 else
   missing kwallet-portal "KWallet secret portal backend ($(distro_install_hint "$distro" "$(package_for kwallet kf6-kwallet)"))"
 fi
+# Screenshots, screen sharing and global shortcuts go to Hyprland's portal
+# (buchhwin-shell-portals.conf); session-init.sh starts it.
+if [[ -r $share_dir/xdg-desktop-portal/portals/hyprland.portal ]]; then
+  printf 'ok       Hyprland portal backend\n'
+else
+  missing hyprland-portal "Hyprland portal backend (no screen sharing or portal screenshots; $(distro_install_hint "$distro" xdg-desktop-portal-hyprland))"
+fi
 
 heading "Session terminal"
 # Terminal extras, and xclip, which the clipboard bridge needs to read X11 copies.
@@ -329,7 +355,10 @@ for extra in cmatrix cava xclip; do
   if command -v "$extra" >/dev/null 2>&1; then
     printf 'ok       %s: %s\n' "$extra" "$(command -v "$extra")"
   else
-    missing "$extra" "$extra (optional; $(distro_install_hint "$distro" "$extra"))"
+    # The terminal extras are left out by --minimal; xclip is part of every install.
+    level=optional
+    [[ $extra == xclip ]] && level=""
+    missing "$extra" "$extra (optional; $(distro_install_hint "$distro" "$extra"))" ${level:+"$level"}
   fi
 done
 # A timer's alarm plays the freedesktop theme through pw-play: a note, not a miss.
@@ -344,15 +373,15 @@ heading "Launcher and screenshots (optional)"
 if command -v qalc >/dev/null 2>&1; then
   printf 'ok       qalc: %s\n' "$(command -v qalc)"
 else
-  missing qalc "qalc (conversions in the launcher; $(distro_install_hint "$distro" "$(package_for libqalculate libqalculate)"))"
+  missing qalc "qalc (conversions in the launcher; $(distro_install_hint "$distro" "$(package_for libqalculate libqalculate)"))" optional
 fi
 ocr_data=$(package_for "tesseract-data-eng tesseract-data-deu" "tesseract-langpack-eng tesseract-langpack-deu")
 if ! command -v tesseract >/dev/null 2>&1; then
-  missing tesseract "tesseract (text from the screen; $(distro_install_hint "$distro" "$(package_for tesseract tesseract) $ocr_data"))"
+  missing tesseract "tesseract (text from the screen; $(distro_install_hint "$distro" "$(package_for tesseract tesseract) $ocr_data"))" optional
 elif tesseract_langs=$(tesseract --list-langs 2>/dev/null) && grep -qxE 'eng|deu' <<<"$tesseract_langs"; then
   printf 'ok       tesseract: %s\n' "$(command -v tesseract)"
 else
-  missing tesseract-data "tesseract's English or German data (text from the screen; $(distro_install_hint "$distro" "$ocr_data"))"
+  missing tesseract-data "tesseract's English or German data (text from the screen; $(distro_install_hint "$distro" "$ocr_data"))" optional
 fi
 
 # The launcher's file search asks plocate's index. On btrfs /home is usually its
@@ -360,8 +389,9 @@ fi
 # "yes" (Arch) $HOME is never indexed. Said, not changed; .snapshots belongs in
 # PRUNENAMES too, or updatedb walks every snapshot.
 if command -v plocate >/dev/null 2>&1; then
-  # -c prints the count and exits 1 when it is 0.
-  home_entries=$(plocate -c -- "$HOME/" 2>/dev/null) || true
+  # -c prints the count and exits 1 when it is 0; -l 1 stops at the first match
+  # (counting all of $HOME took a second).
+  home_entries=$(plocate -c -l 1 -- "$HOME/" 2>/dev/null) || true
   if [[ $home_entries == 0 ]]; then
     heading "Launcher file search"
     printf 'note     plocate has nothing under %s, so the launcher finds no files\n' "$HOME"

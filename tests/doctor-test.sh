@@ -19,7 +19,7 @@ check() {
 # installation decides a case.
 bin="$sandbox/bin"
 mkdir -p "$bin"
-for tool in bash sed awk grep dirname cat tr head readlink; do
+for tool in bash sed awk grep dirname cat tr head readlink find; do
   real=$(command -v "$tool") || { printf 'doctor test: %s is missing\n' "$tool" >&2; exit 1; }
   ln -s "$real" "$bin/$tool"
 done
@@ -29,7 +29,7 @@ stub() { for name in "$@"; do printf '#!/bin/sh\nexit 0\n' > "$bin/$name"; chmod
 printf '#!/bin/sh\nexit 1\n' > "$bin/python3"; chmod +x "$bin/python3"
 stub Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl udevadm \
   jq swaylock curl checkupdates dnf5 flatpak plasma-discover hyprland-dialog gtk-launch \
-  cmatrix cava xclip qalc
+  cmatrix cava xclip qalc fakeroot
 # tesseract with the data $TESS_LANGS names (English by default): the
 # screenshots' text mode is there.
 tesseract_stub() {
@@ -64,6 +64,8 @@ mkdir -p "$qt6/plugins/plasmacalendarplugins" && : > "$qt6/plugins/plasmacalenda
 # Akonadi's calendar resources (kdepim-runtime), under BUCHHWIN_SHARE_DIR.
 share="$sandbox/share"
 mkdir -p "$share/akonadi/agents" && : > "$share/akonadi/agents/icalresource.desktop"
+# Hyprland's portal backend, under the same directory.
+mkdir -p "$share/xdg-desktop-portal/portals" && : > "$share/xdg-desktop-portal/portals/hyprland.portal"
 home="$sandbox/home"
 mkdir -p "$home/.config/xdg-desktop-portal"
 printf '[preferred]\norg.freedesktop.impl.portal.Secret=kwallet\n' > "$home/.config/xdg-desktop-portal/buchhwin-shell-portals.conf"
@@ -155,6 +157,33 @@ check 'without qalc and tesseract, in Fedora'"'"'s words' \
   'has "missing  qalc (conversions in the launcher; sudo dnf install libqalculate)" && has "sudo dnf install tesseract tesseract-langpack-eng tesseract-langpack-deu" && [[ $rc -eq 0 ]]'
 stub qalc
 tesseract_stub
+
+# Optional tools are notes for Health, so a normal install can read "Everything
+# is set up"; the rest stay misses. The report says "missing" for both.
+rm "$bin/qalc" "$bin/flatpak" "$bin/cmatrix" "$bin/xclip"
+json_out=$(env -i PATH="$bin" HOME="$home" XDG_CONFIG_HOME="$home/.config" BUCHHWIN_QT6_DIR="$qt6" \
+             BUCHHWIN_SHARE_DIR="$share" BUCHHWIN_OS_RELEASE="$os/arch" BUS="$bus_all" bash "$project_dir/scripts/doctor.sh" --json 2>&1) || true
+for id in qalc flatpak cmatrix brave-browser dolphin; do
+  check "$id is a note for Health" 'grep -qF "{\"level\":\"note\",\"id\":\"$id\"" <<<"$json_out"'
+done
+check 'xclip and nmcli stay misses' 'grep -qF "{\"level\":\"missing\",\"id\":\"xclip\"" <<<"$json_out" && grep -qF "{\"level\":\"missing\",\"id\":\"nmcli\"" <<<"$json_out"'
+check 'and --json runs no version probe' '! grep -q "Versions" <<<"$json_out"'
+stub qalc flatpak cmatrix xclip
+
+# checkupdates without fakeroot stops at once: named, on Arch only.
+rm "$bin/fakeroot"
+doctor arch
+check 'Arch without fakeroot names it' 'has "missing  fakeroot (the update check does not run without it; sudo pacman -S fakeroot)" && [[ $rc -eq 0 ]]'
+doctor fedora
+check 'Fedora does not ask for it' '! has fakeroot'
+stub fakeroot
+# Hyprland's portal backend: Fedora's list names it too.
+rm "$share/xdg-desktop-portal/portals/hyprland.portal"
+doctor fedora
+check 'a missing Hyprland portal backend is named' 'has "missing  Hyprland portal backend (no screen sharing or portal screenshots; sudo dnf install xdg-desktop-portal-hyprland)" && [[ $rc -eq 0 ]]'
+: > "$share/xdg-desktop-portal/portals/hyprland.portal"
+doctor arch
+check 'and found where it is' 'has "ok       Hyprland portal backend"'
 
 # An Arch derivative is Arch here (the installers still refuse it).
 doctor cachyos
