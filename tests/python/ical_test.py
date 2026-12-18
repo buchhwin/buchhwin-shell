@@ -146,6 +146,10 @@ check(one["recurrence_id"] == "20260914T093000", "recurrence id: %r" % one["recu
 check(one["start"] == "20260914T110000", "the moved occurrence has the new time")
 check(not one["rrule"], "an exception carries no rule of its own")
 check(exception.count("RECURRENCE-ID") == 1, "exactly one RECURRENCE-ID")
+# Named the way the series names its start (the zone's form), so a server matches
+# it to the occurrence even though the exception's own time moved.
+check("RECURRENCE-ID;TZID=Europe/Berlin:20260914T093000" in exception.split("\r\n"),
+      "the RECURRENCE-ID keeps the series' zone form after a time change")
 check("BEGIN:VALARM" in exception, "the exception inherits the alarm")
 check("ATTENDEE;PARTSTAT=ACCEPTED:mailto:someone@example.org" in exception,
       "the exception inherits the attendees")

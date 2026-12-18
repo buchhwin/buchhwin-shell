@@ -65,7 +65,8 @@ ShellRoot {
     Process {
         id: readable
         command: ["sh", "-c", "rmdir -- \"$1\" && : > \"$1\"", "sh", Paths.configDir + "/layout.json"]
-        onExited: emptied.start()
+        // Read for certain, as the watch would, not only if the watch was quick.
+        onExited: { LayoutService.reread(); emptied.start() }
     }
     Timer {
         id: emptied

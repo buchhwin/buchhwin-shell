@@ -34,6 +34,18 @@ ShellRoot {
         blockLoading: true
         printErrors: false
     }
+    // A watch of the test's own: it fires on the same change as the service's, so the
+    // read-back check below knows when the service's watch has had its turn.
+    property int watched: 0
+    property int watchedBefore: 0
+    property int readWaits: 0
+    property int seenAt: 0
+    FileView {
+        path: Paths.configDir + "/settings.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.watched += 1
+    }
 
     // The user's own file is in place before SettingsService is first
     // touched, so its read is still out when the early change is asked for.
@@ -73,6 +85,7 @@ ShellRoot {
         T.eq(SettingsService.set("nothing.here", 1), false, "an unknown key is refused")
         T.eq(SettingsService.pendingText, before, "nothing refused is written")
 
+        root.watchedBefore = root.watched
         T.eq(SettingsService.set("appearance.theme", "light"), true, "an allowed value is taken")
         T.eq(SettingsService.set("wallpaper.intervalMinutes", 5), true, "and a second one in the same turn")
         const pending = JSON.parse(SettingsService.pendingText)
@@ -126,13 +139,19 @@ ShellRoot {
         }
     }
 
-    // The watch reads every write of the service's own back. Given time to
-    // do so, and once more by hand, that read must not hand out a new `data`:
-    // every value() binding in the shell would re-run on it.
+    // The watch reads every write of the service's own back. Once it has (a
+    // moment after the test's own watch saw the write; 3 s where a watch misses
+    // the atomic rename), and once more by hand, that read must not hand out a
+    // new `data`: every value() binding in the shell would re-run on it.
     Timer {
         id: readBack
-        interval: 600
+        interval: 50
+        repeat: true
         onTriggered: {
+            root.readWaits += 1
+            if (!root.seenAt && root.watched > root.watchedBefore) root.seenAt = root.readWaits
+            if (root.seenAt ? root.readWaits < root.seenAt + 3 : root.readWaits < 60) return
+            stop()
             T.ok(SettingsService.data === root.dataBefore, "reading our own write back keeps data")
             T.eq(root.dataChanges, root.changesBefore, "and emits no dataChanged")
             SettingsService.load()

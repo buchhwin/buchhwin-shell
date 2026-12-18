@@ -13,6 +13,7 @@ import qs.shell.widgets
 ShellRoot {
     id: root
     property int stage: 0
+    property int reads: 0
     readonly property string boot: bootFile.text().trim()
     readonly property real seededAt: Date.now()
 
@@ -77,12 +78,18 @@ ShellRoot {
             return
         }
         if (stage === 1) {
-            // The write a turn after the change.
+            // The write lands a turn after the change, asynchronously: read again (a
+            // fresh path each time) until it is there, for 3 s at most.
+            readBack.path = ""
+            readBack.path = Paths.stateDir + "/timer.json"
+            let kept = null
+            try { kept = JSON.parse(readBack.text()) } catch (error) { kept = null }
+            const written = kept !== null && JSON.stringify((kept.runs || []).map(item => item.kind + ":" + item.total)) === '["timer:120"]'
+            root.reads += 1
+            if (!written && root.reads < 30) return
             stage = 2
             wait.stop()
-            readBack.path = Paths.stateDir + "/timer.json"
-            const kept = JSON.parse(readBack.text())
-            T.eq([kept.boot, kept.runs.map(item => item.kind + ":" + item.total)], [boot, ["timer:120"]],
+            T.eq(kept ? [kept.boot, kept.runs.map(item => item.kind + ":" + item.total)] : null, [boot, ["timer:120"]],
                  "timer.json holds what runs, with the boot")
             // Under the session lock the tick waits for the end, not a second.
             T.eq(TimerService.lockedQuiet, false, "unlocked: the tick is a second's")
@@ -91,6 +98,13 @@ ShellRoot {
             T.ok(TimerService.lockedWait > 110000 && TimerService.lockedWait <= 120050,
                  "the wait runs to the end (" + TimerService.lockedWait + " ms)")
             LockStateService.locked = false
+            // The screens off (idle) quiet it the same way: nobody sees the countdown.
+            LockStateService.screensOff = true
+            T.eq(TimerService.lockedQuiet, true, "screens off: quiet too")
+            LockStateService.screensOff = false
+            T.eq(TimerService.lockedQuiet, false, "and back on, a second's tick again")
+            T.ok(TimerService.remaining > 110000 && TimerService.remaining <= 120000,
+                 "with what is left read anew (" + TimerService.remaining + " ms)")
             T.eq([TimerService.stopTimer(), TimerService.runs], [true, []], "\"Timer: stop\" stops it")
             T.eq([widget.item.hasData, TimerService.running, TimerService.remainingText], [false, false, ""],
                  "nothing runs: the item hides")

@@ -18,6 +18,15 @@ ShellRoot {
     FileView { id: imageC; path: root.wallFolder + "/nature/c.png"; printErrors: false }
     // The service's state file, as it was written.
     FileView { id: written; path: Paths.configDir + "/wallpapers.json"; blockLoading: true; printErrors: false }
+    // A watch of the test's own on the same file: it fires on the same change as
+    // the service's, so a check that the read-back changed nothing waits for it.
+    property int stateChanges: 0
+    FileView {
+        path: Paths.configDir + "/wallpapers.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.stateChanges += 1
+    }
     // Where a wallpaper is handed to Qt: the desktop and an overview card.
     FileView { id: layerSource; path: Quickshell.shellPath("shell/desktop/WallpaperLayer.qml"); blockLoading: true }
     FileView { id: overviewSource; path: Quickshell.shellPath("shell/overview/Overview.qml"); blockLoading: true }
@@ -381,10 +390,17 @@ ShellRoot {
         }
     }
 
+    // Until the file was found and its accent asked for, 5 s at most.
     Timer {
         id: outsideFile
-        interval: 1500
+        interval: 50
+        repeat: true
         onTriggered: {
+            root.waits += 1
+            const done = !WallpaperService.configuredMissing && WallpaperService.current === Quickshell.shellPath("config/emoji.json")
+                && root.accentSource === WallpaperService.current
+            if (!done && root.waits < 100) return
+            stop()
             T.ok(!WallpaperService.configuredMissing, "one that is there stays the wallpaper after it was asked")
             T.eq(WallpaperService.current, Quickshell.shellPath("config/emoji.json"), "as it was")
             T.eq(root.accentSource, WallpaperService.current, "the accent was asked for each wallpaper")
@@ -400,17 +416,29 @@ ShellRoot {
         id: ownWrite
         interval: 50
         onTriggered: {
+            root.changesBefore = root.stateChanges
             WallpaperService.toggleFavourite(root.wallFolder + "/a.png")
             root.writtenState = WallpaperService.state
             T.eq(WallpaperService.favourites, [root.wallFolder + "/a.png"], "a favourite is marked")
+            root.waits = 0
             readBack.start()
         }
     }
 
+    // Once the watch has seen the write (a moment after the test's own did), or
+    // after 3 s where a watch misses the atomic rename; the load() below reads it
+    // back either way.
+    property int changesBefore: 0
+    property int seenAt: 0
     Timer {
         id: readBack
-        interval: 400
+        interval: 50
+        repeat: true
         onTriggered: {
+            root.waits += 1
+            if (!root.seenAt && root.stateChanges > root.changesBefore) root.seenAt = root.waits
+            if (root.seenAt ? root.waits < root.seenAt + 3 : root.waits < 60) return
+            stop()
             written.reload()
             T.ok(WallpaperService.state === root.writtenState, "the watch reading the write back hands out no new state")
             WallpaperService.load()
@@ -432,6 +460,7 @@ ShellRoot {
             root.writtenState = WallpaperService.state
             WallpaperService.setPickerFilter("nature")
             T.ok(WallpaperService.state === root.writtenState, "the same chip again writes nothing")
+            root.waits = 0
             chipRead.start()
         }
     }
@@ -441,12 +470,18 @@ ShellRoot {
     property string chipPath: ""
     FileView { id: chipFile; path: root.chipPath; blockLoading: true; printErrors: false }
 
+    // Read again (a fresh path each time) until the asynchronous write is there, 3 s at most.
     Timer {
         id: chipRead
-        interval: 400
+        interval: 50
+        repeat: true
         onTriggered: {
+            root.waits += 1
+            root.chipPath = ""
             root.chipPath = Paths.configDir + "/wallpapers.json"
             const stored = W.parseState(chipFile.text())
+            if (stored.pickerFilter !== "nature" && root.waits < 60) return
+            stop()
             T.eq([stored.pickerFilter, stored.favourites], ["nature", [root.wallFolder + "/a.png"]],
                  "wallpapers.json holds the chip next to the favourites")
             sizesWrite.start()
@@ -484,6 +519,7 @@ ShellRoot {
                   WallpaperService.sizeOf(root.wallFolder + "/nature/c.png")], [[6000, 3750], null, [1920, 1080]],
                  "a run of another folder: the picture on a screen keeps its size, the rest are the run's")
             WallpaperService.resetScreen("TEST-1")
+            root.waits = 0
             sizesRead.start()
         }
     }
@@ -491,9 +527,14 @@ ShellRoot {
     // in between, with sizes of its own.
     Timer {
         id: sizesRead
-        interval: 400
+        interval: 50
+        repeat: true
         onTriggered: {
+            root.waits += 1
+            root.sizesPath = ""
             root.sizesPath = Paths.cacheDir + "/wallpaper-sizes.json"
+            if (sizesBack.text() !== WallpaperService.sizesStored && root.waits < 60) return
+            stop()
             T.eq(sizesBack.text(), WallpaperService.sizesStored, "the cache holds what was written")
             // A folder with no picture and none configured (a fresh install): known to
             // have nothing, so the desktop draws its own.

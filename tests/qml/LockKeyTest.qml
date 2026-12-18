@@ -161,11 +161,12 @@ ShellRoot {
     }
 
     property bool fixturesInUse: false
-    Timer {
-        interval: 9000
-        running: root.fixturesInUse
-        onTriggered: root.check()
-    }
+    // Checked once every screen has unlocked (each case ends on the password), and a
+    // moment later for what follows the unlock; given up at 11 s, under the runner's
+    // ~15 s, so the checks name what is missing.
+    onFixturesInUseChanged: if (fixturesInUse) T.waitUntil(root, () => [absent, broken, pin, early, wrong, escaped, few,
+            unread, twice, four, reread].every(screen => screen.unlocking), 11000, () => settle.start())
+    Timer { id: settle; interval: 300; onTriggered: root.check() }
 
     function check() {
         T.eq([absent.unlocking, absent.pinPrompts, absent.keyPinsSent, absent.shakes, absent.statuses, absent.alerts],

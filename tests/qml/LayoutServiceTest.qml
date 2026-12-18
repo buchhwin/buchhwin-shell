@@ -125,20 +125,52 @@ ShellRoot {
     property int putBacks: 0
     Process {
         id: putBack
-        onExited: lateRead.start()
+        onExited: {
+            if (root.putBacks > 0) return lateRead.start()
+            // The older write is read for certain, not only if the watch was quick:
+            // read as the watch would, then checked once the test's own watch saw the
+            // change (3 s at most where a watch misses the rename).
+            root.watchedBefore = root.watched
+            root.olderWaits = 0
+            root.seenAt = 0
+            LayoutService.reread()
+            olderRead.start()
+        }
+    }
+    // A watch of the test's own on the same file.
+    property int watched: 0
+    property int watchedBefore: 0
+    property int olderWaits: 0
+    property int seenAt: 0
+    FileView {
+        path: Paths.configDir + "/layout.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.watched += 1
+    }
+    Timer {
+        id: olderRead
+        interval: 50
+        repeat: true
+        onTriggered: {
+            root.olderWaits += 1
+            if (!root.seenAt && root.watched > root.watchedBefore) root.seenAt = root.olderWaits
+            if (root.seenAt ? root.olderWaits < root.seenAt + 4 : root.olderWaits < 60) return
+            stop()
+            root.putBacks = 1
+            // Without the guard the older text would be loaded and the list cleared.
+            T.eq([LayoutService.fileText === root.newer, LayoutService.config === root.configBefore,
+                  LayoutService.ownWrites.indexOf(root.newer) >= 0], [true, true, true],
+                 "a late read of an older own write is not loaded, and the newer one is still awaited")
+            putBack.command = ["sh", "-c", "umask 077; printf '%s' \"$2\" > \"$1.tmp\" && mv -f -- \"$1.tmp\" \"$1\"", "sh", Paths.configDir + "/layout.json", root.newer]
+            putBack.running = true
+        }
     }
     Timer {
         id: lateRead
         interval: 300
         onTriggered: {
             root.putBacks += 1
-            if (root.putBacks === 1) {
-                T.eq([LayoutService.fileText === root.newer, LayoutService.config === root.configBefore], [true, true],
-                     "a late read of an older own write is not loaded")
-                putBack.command = ["sh", "-c", "umask 077; printf '%s' \"$2\" > \"$1.tmp\" && mv -f -- \"$1.tmp\" \"$1\"", "sh", Paths.configDir + "/layout.json", root.newer]
-                putBack.running = true
-                return
-            }
             // The watch reads the newest write back in its own time: a slow
             // runner (CI) takes longer than 300 ms, so wait for it, 6 s at most.
             if (LayoutService.ownWrites.length > 0 && root.putBacks < 22)

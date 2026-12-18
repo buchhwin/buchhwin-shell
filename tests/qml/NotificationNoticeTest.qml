@@ -75,16 +75,10 @@ ShellRoot {
         T.eq([report.quietReason, report.popupScreen], ["", ""], "nothing keeps them quiet")
         T.eq(NotificationService.history.length, 0, "the centre has nothing to list")
 
-        // The retired objects go a moment later.
-        destroyed.start()
-    }
-
-    Timer {
-        id: destroyed
-        interval: 1300
-        onTriggered: {
-            T.eq(root.first, null, "a retired notice is destroyed")
+        // The retired objects go a moment later (NotificationService's deferred destroy).
+        T.waitUntil(root, () => root.first === null, 5000, gone => {
+            T.ok(gone, "a retired notice is destroyed")
             T.finish("NotificationNoticeTest")
-        }
+        })
     }
 }

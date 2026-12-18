@@ -9,7 +9,6 @@ import pathlib
 import signal
 import subprocess
 import sys
-import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("agent", ROOT / "scripts" / "bluetooth-agent.py")
@@ -208,7 +207,9 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 answers = []
 class Agent:
-    def answer(self, message): answers.append(message)
+    def answer(self, message):
+        answers.append(message)
+        print("answered", flush=True)
 module.watch_stdin(0, Agent(), module.glib.quit)
 module.stop_on_signals(module.glib.quit)
 gave_up = []
@@ -231,9 +232,18 @@ def run_loop(stop):
         first = probe.stdout.readline().strip()
         probe.stdin.write(json.dumps({"id": 1, "accept": True}) + "\n")
         probe.stdin.flush()
-        time.sleep(0.2)
+        # Stopped once the agent took the answer, not after a fixed wait: a line
+        # still unread when SIGTERM came would depend on the machine's load. The
+        # probe gives up by itself after 5 s, so this read ends either way.
+        early = []
+        while True:
+            line = probe.stdout.readline()
+            if not line or line.strip() == "answered":
+                break
+            early.append(line)
         stop(probe)
         out, err = probe.communicate(timeout=10)
+        out = "".join(early) + out
     except subprocess.TimeoutExpired:
         probe.kill()
         out, err = probe.communicate()
