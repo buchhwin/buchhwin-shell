@@ -13,9 +13,8 @@ ShellRoot {
 
     Component.onCompleted: {
         // ---- the catalogue --------------------------------------------------
-        T.eq(D.label("calendar"), "Month", "a card has a name")
-        T.eq(D.label("nonsense"), "nonsense", "an unknown type is its own name")
-        T.eq([D.isKnown("calendar"), D.isKnown("agenda"), D.isKnown("events"), D.isKnown("nonsense")], [true, false, false, false],
+        const known = type => D.entry(type) !== null
+        T.eq([known("calendar"), known("agenda"), known("events"), known("nonsense")], [true, false, false, false],
              "known and not - the week and day card is gone, and the day's events are the day pane now")
         // A start size that cannot be stored is not a start size: the layout
         // file clamps every cell to GRID_MAX_H, so nothing may begin above it.
@@ -31,7 +30,7 @@ ShellRoot {
         const d = L.defaultDashboard()
         // The month alone: a day's events open beside it.
         T.eq(types(d), ["calendar"], "the dashboard it starts with")
-        T.ok(types(d).every(type => D.isKnown(type)), "and every one of them is in the catalogue")
+        T.ok(types(d).every(known), "and every one of them is in the catalogue")
         T.eq(L.dashboardItems(d)[0].id, "dashboard-1", "ids are the surface's own")
         T.eq(L.dashboardItems(d).map(card => [card.w, card.h]), [[1, 5]], "a card is stored with its size")
         T.eq(types(L.sanitizeDashboard({ dashboard: [{ id: "a", items: [{ type: "calendar" }] }, { id: "b", items: [{ type: "events" }] }] })),
@@ -96,6 +95,8 @@ ShellRoot {
         T.eq(D.paneArgs({ day: "2026-12-15", pane: "agenda" }).pane, "", "nor does a mode it does not know")
         T.eq([D.paneArgs({ pane: "day" }).day, D.paneArgs({ pane: "day" }).pane], [null, ""], "no day, no pane")
         T.eq(D.paneArgs({ day: "15.12.2026", pane: "day" }).day, null, "a day that is no date is none")
+        T.eq([D.paneArgs({ day: "2026-02-30", pane: "day" }).day, D.paneArgs({ day: "2026-12-45" }).day], [null, null],
+             "nor one that would roll over into another month")
         T.eq(D.paneArgs(undefined).pane, "", "and nothing asks for nothing")
 
         T.finish("DashboardTest")

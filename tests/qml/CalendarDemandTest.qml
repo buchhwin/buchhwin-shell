@@ -14,6 +14,11 @@ import "../../services/calendar/CalendarLogic.js" as C
 ShellRoot {
     id: root
     property int waits: 0
+    property int monthChanges: 0
+    Connections {
+        target: CalendarService
+        function onViewFirstChanged() { root.monthChanges += 1 }
+    }
 
     Component {
         id: demandComponent
@@ -81,6 +86,16 @@ ShellRoot {
         T.eq([CalendarService.queuedEvent, CalendarService.identityState], [null, "refused"],
              "nor behind an event refused at once")
         CalendarService.resolveEvent(null)
+
+        // The month shown changes once for a step across a year: a year and a month set one after
+        // the other would pass through the month a year away.
+        CalendarService.showMonth(2026, 11)
+        root.monthChanges = 0
+        CalendarService.showMonth(2027, 0)
+        T.eq([root.monthChanges, CalendarService.viewYear, CalendarService.viewMonth], [1, 2027, 0],
+             "December to January is one change")
+        CalendarService.showMonth(2027, 0)
+        T.eq(root.monthChanges, 1, "and the same month again none")
 
         // Status across two starts of the backend: the first one slow.
         T.eq(C.status(false, 0, false), "loading", "waiting for the first rows")

@@ -9,8 +9,7 @@ import "../../services/dashboard/DashboardLogic.js" as D
 ShellRoot {
     Component.onCompleted: {
         // ---- the catalogue ------------------------------------------------------
-        T.eq(D.isKnown("notes"), true, "the notes card is in the catalogue")
-        T.eq(D.label("notes"), "Notes", "with its name")
+        T.ok(D.entry("notes") !== null, "the notes card is in the catalogue")
         T.eq(D.minSize("notes"), { w: 1, h: 2 }, "two rows at least: a heading and something under it")
 
         // ---- notes --------------------------------------------------------------------

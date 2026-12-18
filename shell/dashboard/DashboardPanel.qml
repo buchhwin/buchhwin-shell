@@ -76,12 +76,12 @@ ShellPanel {
         paneOpen = true
         paneLoader.item.showList()
     }
-    function dayClicked(day) { openPane(day) }
     // A paged month takes the pane along when its day is not in the new grid: the pane
     // would read a day no calendar holds. Today when the month is today's, else the 1st.
     // A turn later, so a day put on the grid (year, then month) is checked once it is there.
+    // An open form stays on its own day: paging is looking, and the form would be gone.
     function followMonth() {
-        if (!wanted || !paneBuilt || !monthGrid) return
+        if (!wanted || !paneBuilt || !monthGrid || (pane && pane.mode !== "list")) return
         const day = CalendarLogic.followDay(selectedDay, monthGrid.year, monthGrid.month, today)
         if (day) openPane(day)
     }
@@ -416,12 +416,15 @@ ShellPanel {
                     today: root.today
                     selectable: true
                     eventDays: CalendarService.eventDays
-                    onYearChanged: { CalendarService.showMonth(year, month); Qt.callLater(root.followMonth) }
-                    onMonthChanged: { CalendarService.showMonth(year, month); Qt.callLater(root.followMonth) }
+                    // A turn later, once: a step across a year sets the year, then the month, and
+                    // shown at once it would read the month a year away first.
+                    onYearChanged: { Qt.callLater(root.syncMonth); Qt.callLater(root.followMonth) }
+                    onMonthChanged: { Qt.callLater(root.syncMonth); Qt.callLater(root.followMonth) }
                     // The pane's day is marked.
                     markSelected: root.paneOpen
-                    onDaySelected: day => root.selectedDay = day
-                    onDayClicked: day => root.dayClicked(day)
+                    // A day clicked and the title's way back to today alike: the pane goes to
+                    // the day with its list.
+                    onDaySelected: day => root.openPane(day)
                     // The panel reaches for the grid rather than the other way
                     // round, because this card can be hidden or removed.
                     Component.onCompleted: root.monthGrid = grid

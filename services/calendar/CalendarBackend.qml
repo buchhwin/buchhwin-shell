@@ -92,7 +92,7 @@ Scope {
     PlasmaCalendar.Calendar {
         id: viewCalendar
         today: new Date()
-        displayedDate: new Date(CalendarService.viewYear, CalendarService.viewMonth, 1)
+        displayedDate: CalendarService.viewFirst
         days: 7
         weeks: 6
         firstDayOfWeek: 1

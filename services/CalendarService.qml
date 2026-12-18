@@ -49,8 +49,15 @@ Singleton {
             || (configHome.length > 0 && configHome !== Paths.home + "/.config")
     }
 
-    property int viewYear: new Date().getFullYear()
-    property int viewMonth: new Date().getMonth()
+    // The month shown, as its first day: one value, so a step across a year changes it once
+    // (a year and a month set one after the other pass through a month a year away, which
+    // the plugin would load and the month's 42 days be read for).
+    property var viewFirst: {
+        const now = new Date()
+        return new Date(now.getFullYear(), now.getMonth(), 1)
+    }
+    readonly property int viewYear: viewFirst.getFullYear()
+    readonly property int viewMonth: viewFirst.getMonth()
     // Bumped whenever the plugin delivers data; functions read it so bindings that call them
     // re-evaluate.
     property int revision: 0
@@ -85,7 +92,7 @@ Singleton {
         const keys = {}
         lastEventDays.keys = keys
         if (!backendItem && !previewEvents) return keys
-        const range = Logic.monthRange(viewYear, viewMonth)
+        const range = Logic.monthRange(viewFirst.getFullYear(), viewFirst.getMonth())
         for (let day = range.start; day < range.end; day = Logic.addDays(day, 1)) {
             const events = previewEvents ? Logic.eventsForDay(previewEvents, day)
                 : backendItem.eventsOn(backendItem.viewCalendar, day)
@@ -96,8 +103,7 @@ Singleton {
 
     function showMonth(year, month) {
         const date = new Date(year, month, 1)
-        viewYear = date.getFullYear()
-        viewMonth = date.getMonth()
+        if (date.getTime() !== viewFirst.getTime()) viewFirst = date
     }
 
     // Synthetic events (IPC `calendar preview`) replace the real ones in
@@ -109,14 +115,14 @@ Singleton {
         const unused = revision
         if (previewEvents) return Logic.eventsForDay(previewEvents, date)
         if (!backendItem) return []
-        const inView = Logic.inRange(Logic.startOfDay(date), Logic.monthRange(viewYear, viewMonth))
+        const inView = Logic.inRange(Logic.startOfDay(date), Logic.monthRange(viewFirst.getFullYear(), viewFirst.getMonth()))
         return backendItem.eventsOn(inView ? backendItem.viewCalendar : backendItem.todayCalendar, date)
     }
     // The first event after `date` that the shown month's grid holds, and its day: what a
     // free day's pane offers instead. Only the 42 days already read, so nothing is fetched;
     // a day before the grid looks from the grid's first day on.
     function nextAfter(date) {
-        const range = Logic.monthRange(viewYear, viewMonth)
+        const range = Logic.monthRange(viewFirst.getFullYear(), viewFirst.getMonth())
         const after = Logic.addDays(Logic.startOfDay(date), 1)
         for (let day = after < range.start ? range.start : after; Logic.inRange(day, range); day = Logic.addDays(day, 1)) {
             const events = eventsFor(day)
