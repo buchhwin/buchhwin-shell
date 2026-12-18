@@ -134,10 +134,12 @@ ShellRoot {
             restored.running = true
         }
     }
-    // Put right with the very text it held.
+    // Put right with the very text it held, in one rename as an editor or the shell's own
+    // atomic write does: a printf straight into the watched file could be read half written
+    // (invalid JSON) under load, and that read rightly refuses writes again.
     Process {
         id: restored
-        command: ["sh", "-c", "rm -- \"$1\" && printf '%s' \"$2\" > \"$1\"", "sh",
+        command: ["sh", "-c", "rm -- \"$1\" && printf '%s' \"$2\" > \"$1.tmp\" && mv -- \"$1.tmp\" \"$1\"", "sh",
                   Paths.configDir + "/layout.json", root.heldText]
         onExited: { root.tries = 0; readAgain.start() }
     }
