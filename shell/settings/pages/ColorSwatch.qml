@@ -12,9 +12,6 @@ Rectangle {
     property color markColor: Colors.textOn(root.fill)
     // A hairline always: some panel colours vanish on the panel without one.
     property bool outlined: false
-    property bool focusOnTab: true
-    // Off: seen but not chosen (the accent while a look fixes its own).
-    property bool enabledState: true
     signal activated()
 
     readonly property bool hovered: mouse.containsMouse
@@ -27,11 +24,10 @@ Rectangle {
         : root.hovered ? Metrics.borderWidth : 0
     border.color: root.selected ? (root.outlined ? Colors.accentLine : Colors.text)
         : root.outlined && root.hovered ? Colors.text : Colors.borderStrong
-    opacity: root.enabledState ? 1 : Effects.disabledOpacity
     scale: mouse.pressed ? Effects.pressScale : 1
     Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
 
-    activeFocusOnTab: root.focusOnTab && root.enabledState
+    activeFocusOnTab: true
     Keys.onReturnPressed: root.choose()
     Keys.onEnterPressed: root.choose()
     Keys.onSpacePressed: root.choose()
@@ -52,14 +48,14 @@ Rectangle {
 
     function choose() {
         tip.release()
-        if (root.enabledState) root.activated()
+        root.activated()
     }
 
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: root.enabledState ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: Qt.PointingHandCursor
         onClicked: root.choose()
         onEntered: tip.arm()
         onExited: tip.release()

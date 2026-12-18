@@ -78,7 +78,7 @@ ColumnLayout {
     SettingsSection {
         Layout.fillWidth: true
         title: "Clipboard"
-        hint: ShortcutService.keyHint("SUPER + V", true) + " opens the newest 200 entries."
+        hint: ShortcutService.keyHint("SUPER + V", true) + " opens the newest " + ClipboardService.maxItems + " entries."
         actions: [
             ShellButton { icon: Icons.copy; text: "Open"; compact: true; onClicked: PanelService.open("clipboard") },
             // Everything at once, without a question.

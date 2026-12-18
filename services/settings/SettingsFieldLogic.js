@@ -23,11 +23,3 @@ function releaseNow(closedMs, confirming, drafts) {
     if (confirming) return false
     return !drafts || closedMs >= CAP_MS
 }
-
-// An emptied field is restored, not stored as nothing: Escape or select-all-and-delete is no
-// "store nothing".
-function leaveAction(text, storedText) {
-    var value = String(text === undefined || text === null ? "" : text)
-    if (!value.length) return "restore"
-    return value === String(storedText === undefined || storedText === null ? "" : storedText) ? "none" : "commit"
-}

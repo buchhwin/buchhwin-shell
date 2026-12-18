@@ -12,7 +12,7 @@ ColumnLayout {
     id: page
     spacing: Metrics.settingsGroupGap
 
-    readonly property bool enabled: SettingsService.value("dock.enabled") === true
+    readonly property bool dockEnabled: SettingsService.value("dock.enabled") === true
     readonly property string visibility: SettingsService.value("dock.visibility")
 
     // The same resolution as DockService, which this page never starts.
@@ -52,14 +52,14 @@ ColumnLayout {
             label: "Show the dock"
             description: ShortcutService.keyHint("SUPER + SHIFT + D", true) + " shows it and gives it the keyboard"
             ShellToggle {
-                checked: page.enabled
+                checked: page.dockEnabled
                 onToggled: value => SettingsService.set("dock.enabled", value)
             }
         }
         SettingRow {
             label: "Visibility"
             ShellSelect {
-                enabledState: page.enabled
+                enabledState: page.dockEnabled
                 accessibleName: "Visibility"
                 current: page.visibility
                 options: [{ value: "intellihide", label: "Hide for windows" },

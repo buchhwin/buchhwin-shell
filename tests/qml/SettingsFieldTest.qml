@@ -8,13 +8,10 @@ import "../../services/settings/SettingsFieldLogic.js" as F
 import "../../services/settings/SwatchLogic.js" as S
 
 // Settings fields and swatches, without a window: when a page is let go and
-// which fields hold a draft, what a field for a stored value does as the focus
-// leaves it and as the page takes or refuses a value, and the colour swatches
-// as controls a keyboard and a screen reader can use.
+// which fields hold a draft, and the colour swatches as controls a keyboard
+// and a screen reader can use.
 ShellRoot {
     id: root
-    property var stored: ({ value: "https://example.org/?q=%s" })
-    property var commits: []
     property int picked: 0
 
     // The first item under `item` that `pred` takes, or null.
@@ -35,17 +32,6 @@ ShellRoot {
 
         Column {
             width: parent.width
-            StoredTextField {
-                id: field
-                width: 300
-                storedText: root.stored.value
-                // A page that tidies what it takes and refuses what it cannot.
-                onCommit: value => {
-                    root.commits = root.commits.concat([value])
-                    if (value.indexOf("bad") >= 0) return
-                    root.stored = { value: value.trim() }
-                }
-            }
             ColorSwatch {
                 id: swatch
                 fill: "#4f8ff7"
@@ -73,39 +59,6 @@ ShellRoot {
         T.eq(F.releaseNow(F.CAP_MS, false, true), true, "but not past the cap")
         T.eq(F.releaseNow(F.CAP_MS * 2, true, false), false, "never while a display change waits for its answer")
         T.ok(F.CAP_MS > F.CHECK_MS, "the cap is later than the first look")
-
-        // Leaving a field for a stored value.
-        T.eq(F.leaveAction("", "x"), "restore", "an emptied field gets the stored value back")
-        T.eq(F.leaveAction("x", "x"), "none", "an unchanged one does nothing")
-        T.eq(F.leaveAction("y", "x"), "commit", "a changed one hands its text on")
-        T.eq(F.leaveAction(undefined, undefined), "restore", "nothing at all is restored, not stored")
-
-        // The field itself, as the page sees it.
-        T.eq(field.text, root.stored.value, "the field starts at the stored value")
-        field.text = ""
-        field.edited = true
-        field.leave()
-        T.eq([field.text, root.commits.length, field.edited], [root.stored.value, 0, false],
-             "left empty, it puts the stored value back and stores nothing")
-        field.text = "  https://other.example/?q=%s  "
-        field.edited = true
-        field.leave()
-        T.eq(root.commits, ["  https://other.example/?q=%s  "], "left changed, it hands the text on once")
-        T.eq([root.stored.value, field.text, field.edited], ["https://other.example/?q=%s", "https://other.example/?q=%s", false],
-             "and shows what was stored, nothing left to keep")
-        field.text = "bad"
-        field.edited = true
-        field.settle(field.text)
-        T.eq([field.text, field.edited], ["bad", true], "a refused value stays in the field as a draft")
-        T.eq(F.holdsDraft(field), true, "and keeps the page")
-        field.leave()
-        T.eq(root.commits.length, 3, "leaving offers it again rather than dropping it")
-        field.text = ""
-        field.leave()
-        T.eq([field.text, field.edited], [root.stored.value, false], "emptied, the stored value is back")
-        root.stored = { value: "https://third.example/?q=%s" }
-        T.eq(field.text, "https://third.example/?q=%s", "a change from elsewhere shows while nobody types in it")
-        T.eq(F.holdsDraft(field), false, "the stored value in the field keeps no page")
 
         // Swatches: a stop for Tab, named, and Return chooses.
         T.eq(swatch.activeFocusOnTab, true, "Tab reaches the swatch")

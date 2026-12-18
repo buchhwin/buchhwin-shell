@@ -136,8 +136,8 @@ ColumnLayout {
             SettingRow {
                 id: appRow
                 required property var modelData
-                readonly property var group: AudioService.appGroups.find(entry => entry.key === appRow.modelData)
-                label: group && group.nodes.length ? AudioService.streamName(group.nodes[0]) : appRow.modelData
+                // The key is the name the app shows (AudioService.appGroups).
+                label: appRow.modelData
                 wide: true
                 AppVolumeRow { appKey: appRow.modelData; slim: true; spacing: Metrics.spaceSm; endWidth: root.figureWidth; Layout.fillWidth: true }
             }
