@@ -421,8 +421,8 @@ ShellRoot {
 
         // ---- where a window is, in the menu -------------------------------------------
         T.eq(D.workspaceLabel(3, "3"), "Workspace 3", "a numbered workspace")
-        T.eq(D.workspaceLabel(-98, "special:term"), "Scratchpad term", "a named special workspace, not -98")
-        T.eq([D.workspaceLabel(-99, "special:special"), D.workspaceLabel(-99, "special")], ["Scratchpad", "Scratchpad"],
+        T.eq(D.workspaceLabel(-98, "special:term"), "term", "a named special workspace, not -98, as Alt+Tab's badge names it")
+        T.eq([D.workspaceLabel(-99, "special:special"), D.workspaceLabel(-99, "special")], ["special", "special"],
              "the unnamed one")
         T.eq(D.workspaceLabel(-1337, "music"), "Workspace music", "a named workspace by its name")
         T.eq([D.workspaceLabel(-1, ""), D.workspaceLabel(4, "")], ["", "Workspace 4"], "not known: nothing; no name: its number")

@@ -23,6 +23,8 @@ ShellRoot {
         T.eq(windows[1].title, "", "windows without a title are kept")
         T.eq([windows[0].width, windows[0].height, windows[1].width], [960, 1200, 0], "window size")
         T.eq(windows.map(w => w.workspaceName), ["1", "1", "3", "scratch", "2"], "workspace badges")
+        T.eq([S.workspaceLabel({ id: -99, name: "special:special" }), S.workspaceLabel({ id: -99, name: "special" })],
+             ["special", "special"], "the unnamed special workspace, as the dock menu names it")
 
         T.eq(S.openIndex(windows, "0xa", 1), 1, "first Alt+Tab selects the previously used window")
         T.eq(S.openIndex(windows, "", 1), 0, "without a focused window the last used one is selected")

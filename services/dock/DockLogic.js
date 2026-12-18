@@ -273,13 +273,12 @@ function pinLimitText(limit) {
 }
 
 // Where a window is, for its menu row: "Workspace 3" as its pip shows (WorkspaceLogic.title), a named
-// workspace by its name, a special one without "special:" ("Scratchpad" for the unnamed), else nothing.
+// workspace by its name, a special one as Alt+Tab's badge names it (WorkspaceLogic.specialLabel), else
+// nothing.
 function workspaceLabel(id, name, monitor, order) {
     const text = String(name || "")
-    if (text === "special" || text.indexOf("special:") === 0) {
-        const rest = text.slice("special:".length)
-        return rest.length && rest !== "special" ? "Scratchpad " + rest : "Scratchpad"
-    }
+    const special = Workspaces.specialLabel(text)
+    if (special !== null) return special
     return Workspaces.title(id, text, monitor, order)
 }
 

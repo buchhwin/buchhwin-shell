@@ -148,6 +148,14 @@ function label(id, name, monitor, order) {
     return labelOf(value, name, mine)
 }
 
+// A special workspace (a scratchpad) as the shell names it, in Alt+Tab's badge and the dock menu
+// alike: its name without "special:" ("special" for the unnamed one); null for any other.
+function specialLabel(name) {
+    const text = name === undefined || name === null ? "" : String(name)
+    if (text === "special") return text
+    return text.indexOf("special:") === 0 ? text.slice("special:".length) || "special" : null
+}
+
 // "Workspace 3", a named one by its name, "" for none known.
 function title(id, name, monitor, order) {
     const text = label(id, name, monitor, order)

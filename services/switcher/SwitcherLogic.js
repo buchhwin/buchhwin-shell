@@ -32,11 +32,12 @@ function build(clients, order, monitors) {
 
 // Badge text: the workspace as its pip calls it (WorkspaceLogic.label: a name
 // somebody chose, the number in its monitor's block; `monitor` the one it is
-// on, `order` as `build` has it), special workspaces by their name without
-// the prefix.
+// on, `order` as `build` has it), special workspaces as the dock menu names
+// them too (WorkspaceLogic.specialLabel).
 function workspaceLabel(workspace, monitor, order) {
     const name = String(workspace && workspace.name !== undefined ? workspace.name : workspace && workspace.id !== undefined ? workspace.id : "")
-    if (name.startsWith("special:")) return name.slice(8)
+    const special = Workspaces.specialLabel(name)
+    if (special !== null) return special
     const id = workspace && workspace.id !== undefined ? Number(workspace.id) : Number(name)
     return Workspaces.label(id, name, monitor, order)
 }
