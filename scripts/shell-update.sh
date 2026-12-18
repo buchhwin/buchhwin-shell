@@ -64,87 +64,6 @@ notify_failure() {
     "It stopped with exit $code; journalctl --user -u buchhwin-shell-update says why." 2>/dev/null || true
 }
 
-# What an update cannot do by itself, one line each, for the notification: new
-# packages need bootstrap.sh, the session entry and the lock's PAM files their
-# root installers. Only what the update changed is named.
-update_notes() {
-  local from=$1 to=$2 changed distro name joined count=0
-  local -a missing=() names_from=() names_to=()
-  changed=$(g diff --name-only "$from" "$to" 2>/dev/null) || return 0
-  # shellcheck source=../install/lib/distro.sh
-  distro=$(source "$dir/install/lib/distro.sh" && distro_detect 2>/dev/null) || distro=""
-  if [[ -n $distro ]] && grep -q "^install/packages/$distro\.sh$" <<<"$changed"; then
-    mapfile -t names_from < <(package_names "$from" "$distro")
-    mapfile -t names_to < <(package_names "$to" "$distro")
-    local -A had=()
-    for name in "${names_from[@]}"; do [[ -n $name ]] && had[$name]=1; done
-    local -a added=()
-    for name in "${names_to[@]}"; do
-      [[ -n $name && -z ${had[$name]:-} ]] && added+=("$name")
-    done
-    if (( ${#added[@]} )); then mapfile -t missing < <(not_installed "$distro" "${added[@]}"); fi
-    count=${#missing[@]}
-    if (( count )); then
-      printf -v joined '%s, ' "${missing[@]}"
-      if (( count == 1 )); then
-        printf '1 new package (%s): install/bootstrap.sh --apply\n' "${joined%, }"
-      else
-        printf '%d new packages (%s): install/bootstrap.sh --apply\n' "$count" "${joined%, }"
-      fi
-    fi
-  fi
-  if grep -qE '^session/(buchhwin-shell-session-wrapper|buchhwin-shell\.desktop\.in)$' <<<"$changed"; then
-    printf 'The session entry changed: sudo install/system-install.sh\n'
-  fi
-  if pam_changed "$changed" "$distro"; then
-    printf "The lock screen's PAM files changed: compare /etc/pam.d/buchhwin-lock* with session/pam/\n"
-  fi
-}
-# Whether the update changed a PAM file this system has, chosen by the same rule
-# system-install.sh installs with (distribution name, then the stack's files).
-# The fingerprint lid helper counts wherever it is; with no known distribution
-# every file does.
-pam_present() { [[ -e /etc/pam.d/$1 || -e /usr/lib/pam.d/$1 ]]; }
-pam_changed() {
-  local changed=$1 distro=$2 suffix="" name
-  grep -q '^session/pam/' <<<"$changed" || return 1
-  [[ -n $distro ]] || return 0
-  grep -qx 'session/pam/buchhwin-lid-closed' <<<"$changed" && return 0
-  if [[ $distro == arch ]]; then
-    suffix=.arch
-  elif pam_present system-auth && ! pam_present password-auth; then
-    suffix=.arch
-  fi
-  for name in buchhwin-lock buchhwin-lock-password; do
-    grep -qx "session/pam/$name$suffix" <<<"$changed" && return 0
-  done
-  return 1
-}
-# The names a version of the distribution's list installs on every bootstrap.sh
-# run: bootstrap, core, package and font lists. Read in a subshell.
-package_names() {
-  (
-    bootstrap_packages=() core=() packages=() font_packages=()
-    # shellcheck disable=SC1090
-    source <(g show "$1:install/packages/$2.sh" 2>/dev/null) >/dev/null 2>&1 || exit 0
-    printf '%s\n' "${bootstrap_packages[@]}" "${core[@]}" "${packages[@]}" "${font_packages[@]}"
-  )
-}
-# Of the names given, those this system has nothing installed for.
-not_installed() {
-  local distro=$1
-  shift
-  case $distro in
-    arch)
-      # `pacman -T` prints every dependency nothing installed satisfies.
-      command -v pacman >/dev/null 2>&1 || return 0
-      pacman -T "$@" 2>/dev/null || true ;;
-    *)
-      command -v rpm >/dev/null 2>&1 || return 0
-      rpm -q --whatprovides "$@" 2>/dev/null | sed -n 's/^no package provides //p' || true ;;
-  esac
-}
-
 case "$action" in
   check)
     if ! is_checkout; then
@@ -189,7 +108,7 @@ case "$action" in
     "$dir/install/install.sh" --apply >/dev/null
     printf 'Updated %s: %s -> %s\n' "$dir" "$(g rev-parse --short "$from")" "$(g rev-parse --short "$to")"
     # A question that fails costs the notes, never the update.
-    notes=$(update_notes "$from" "$to" 2>/dev/null) || notes=""
+    notes=$(update_notes "$dir" "$from" "$to" 2>/dev/null) || notes=""
     if [[ -n $notes ]]; then printf '%s\n' "$notes"; fi
     reload_for_changes "$dir" "$from" "$to"
     if command -v notify-send >/dev/null 2>&1; then

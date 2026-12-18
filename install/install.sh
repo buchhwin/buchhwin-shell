@@ -107,11 +107,22 @@ systemctl --user daemon-reload 2>/dev/null \
   || printf 'Note: no user manager reachable; the targets load at the next login.\n'
 
 # The completion only loads when zsh looks in the user's site-functions. Say so
-# instead of editing the user's .zshrc.
-
+# instead of editing the user's .zshrc. A non-interactive zsh reads only
+# .zshenv, so a .zshrc naming the directory (as the hint says, with ~ or $HOME
+# or spelled out) counts too.
 completion_dir="$data_home/zsh/site-functions"
 zsh_fpath=$(zsh -c "print -l \$fpath" 2>/dev/null) || zsh_fpath=""
-if ! grep -qx -- "$completion_dir" <<<"$zsh_fpath"; then
+zshrc="${ZDOTDIR:-$HOME}/.zshrc"
+completion_in_zshrc() {
+  [[ -r $zshrc ]] || return 1
+  local -a forms=(-e "$completion_dir")
+  if [[ $completion_dir == "$HOME"/* ]]; then
+    # shellcheck disable=SC2088,SC2016 # the literal spellings a .zshrc uses
+    forms+=(-e "~${completion_dir#"$HOME"}" -e "\$HOME${completion_dir#"$HOME"}" -e "\${HOME}${completion_dir#"$HOME"}")
+  fi
+  grep -qF "${forms[@]}" -- "$zshrc" 2>/dev/null
+}
+if ! grep -qx -- "$completion_dir" <<<"$zsh_fpath" && ! completion_in_zshrc; then
   printf 'For "buchhwin" completion, add this line to ~/.zshrc before compinit:\n  fpath=(%s $fpath)\n' \
     "$completion_dir"
 fi

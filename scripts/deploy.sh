@@ -59,11 +59,15 @@ if [[ $action != status ]] && { nested_environment || nested_mixed_environment; 
   exit 1
 fi
 
-# Reload the running session from the stable copy: Hyprland only when its
-# configuration changed, the shell when anything it loads changed.
+# Reload the running session from the stable copy: the session links again when
+# what install.sh links changed, Hyprland only when its configuration changed,
+# the shell when anything it loads changed; then the steps only root can do.
 reload_changes() {
   $reload || { printf 'Skipped reloading (--no-reload).\n'; return 0; }
+  reapply_links "$stable_dir" "$1" "$2"
   reload_for_changes "$stable_dir" "$1" "$2"
+  # A question that fails costs the notes, never the deploy.
+  update_notes "$stable_dir" "$1" "$2" 2>/dev/null || true
 }
 
 case "$action" in

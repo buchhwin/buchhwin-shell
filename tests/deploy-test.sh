@@ -195,6 +195,23 @@ git -C "$dev" commit --quiet -am "chore: a unit"
 out=$(deploy --no-test)
 grep -q '^systemctl --user daemon-reload' "$work/calls.log" || fail "a unit change did not reload the user manager"
 grep -q 'quickshell kill' "$work/calls.log" && fail "a unit change restarted the shell"
+grep -q 'Re-applied the session links' <<<"$out" || fail "a unit change did not re-apply the links ($out)"
+# Scripts started anew for each use restart nothing; the next call runs the new file.
+echo "# x" >> "$dev/scripts/screenshot.sh"; echo "# x" >> "$dev/scripts/launch-alacritty.sh"
+git -C "$dev" commit --quiet -am "fix: per-call scripts"
+: > "$work/calls.log"
+out=$(deploy --no-test)
+grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of screenshot.sh and launch-alacritty.sh restarted the shell"
+grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
+grep -q 'Re-applied' <<<"$out" && fail "a script change re-applied the links ($out)"
+# What install.sh links: a link gone from the session comes back with the deploy,
+# and what only root can do is named.
+rm -f "$HOME/.local/bin/buchhwin"
+echo "# x" >> "$dev/scripts/lib/autostart-skip.sh"; echo "# x" >> "$dev/session/buchhwin-shell-session-wrapper"
+git -C "$dev" commit --quiet -am "chore: autostart list and session entry"
+out=$(deploy --no-test)
+[[ $(readlink -f "$HOME/.local/bin/buchhwin") == "$BUCHHWIN_STABLE_DIR/scripts/buchhwin" ]] || fail "an autostart-skip change did not re-apply the links ($out)"
+grep -qx 'The session entry changed: sudo install/system-install.sh' <<<"$out" || fail "a session entry change is not named ($out)"
 deployed=$(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD)
 
 # Rollback returns to the previous deployment, a second rollback goes forward again.

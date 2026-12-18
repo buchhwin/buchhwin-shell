@@ -46,6 +46,8 @@ done
 
 export HOME="$home"
 export XDG_CONFIG_HOME="$home/.config"
+# The completion hint reads ${ZDOTDIR:-$HOME}/.zshrc: the sandbox's, never the account's.
+unset ZDOTDIR
 
 # ---- first run: from the checkout by its real path ------------------------
 "$checkout/install/install.sh" --apply > "$sandbox/first.log" 2>&1 \
@@ -72,6 +74,15 @@ check '[[ $(readlink -- "$link") != "$link" ]]' 'the session link does not point
 check '[[ -d "$link/install" ]]' 'the link is still usable'
 check '! compgen -G "$link.backup-*" > /dev/null' 'a second run takes no backup'
 check 'grep -q "Already installed" "$sandbox/second.log"' 'the second run reports the links as installed'
+
+# ---- the completion hint ------------------------------------------------------
+# The zsh stub names no fpath: the hint shows until ~/.zshrc names the directory
+# the way the hint says (a non-interactive zsh never reads ~/.zshrc).
+check 'grep -q "completion, add this line" "$sandbox/second.log"' 'without fpath or ~/.zshrc the completion hint shows'
+printf 'fpath=(~/.local/share/zsh/site-functions $fpath)\nautoload -U compinit && compinit\n' > "$home/.zshrc"
+"$link/install/install.sh" --apply > "$sandbox/zshrc.log" 2>&1 || true
+check '! grep -q "completion, add this line" "$sandbox/zshrc.log"' 'a ~/.zshrc that follows the hint ends it'
+rm -f "$home/.zshrc"
 
 # ---- a link that would point at itself is refused -------------------------
 selfhome="$sandbox/selfhome"
