@@ -231,8 +231,7 @@ jobs:
       - name: What doctor.sh finds on the installed list
         # The whole Arch list is installed, so every miss is the list's. Strict, with
         # what neither list installs allowed: Brave (AUR), and the optional qalc,
-        # tesseract and flatpak. Not blocking until its findings are triaged.
-        continue-on-error: true
+        # tesseract and flatpak. Blocking: a package the list lost fails the run.
         shell: bash
         run: |
           set -eux
@@ -290,7 +289,7 @@ jobs:
           bad=0
           while IFS='|' read -r url sum; do
             file=$(mktemp)
-            if ! curl -fsSL --retry 3 --connect-timeout 15 --max-time 600 -o "$file" "$url"; then
+            if ! curl -fsSL --retry 3 --retry-all-errors --connect-timeout 15 --max-time 600 -o "$file" "$url"; then
               printf 'cannot fetch %s\n' "$url"; bad=$((bad + 1))
             elif [ "$(sha256sum "$file" | cut -d' ' -f1)" != "$sum" ]; then
               printf 'checksum mismatch: %s\n' "$url"; bad=$((bad + 1))
