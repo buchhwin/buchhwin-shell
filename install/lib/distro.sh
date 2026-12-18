@@ -131,6 +131,7 @@ pkg_install_safe() {
     mapfile -t needed <<<"$needed_list"
     set -- "${needed[@]}"
   fi
+  # shellcheck disable=SC2154 # the caller's apply, see above
   if $apply && [[ $distro == arch ]]; then
     # Pending upgrades the local database knows about: installing beside them is a
     # partial upgrade. -Qu reads the database as it is (never -Sy); IgnorePkg entries

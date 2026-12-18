@@ -3,19 +3,28 @@
 # was detected (install/lib/distro.sh). install/packages/arch.sh defines the
 # same names for Arch Linux.
 
+# Each list below carries its own shellcheck directive; one above the first
+# command would cover the whole file, hence this no-op first.
+:
+
 # `dnf copr` and `dnf config-manager` live here, and step 2 needs both.
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 bootstrap_packages=(dnf5-plugins)
 
 # Hyprland is not in Fedora's repositories; Quickshell is. Brave ships its own
 # repository (native build rather than the Flatpak).
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 repos=(sachesi/hyprland)
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 brave_repofile="https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo"
 
 # The portal the session routes screenshots, screen sharing and shortcuts to
 # (session/xdg-desktop-portal/), as Arch's core has it: not left to a weak
 # dependency of the Copr's Hyprland.
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 core=(hyprland quickshell xdg-desktop-portal-hyprland)
 
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 packages=(
   # the terminal and the shell the completion is for (shell-completion/)
   alacritty zsh
@@ -66,10 +75,12 @@ packages=(
 
 # Interface and monospace faces and the emoji the picker draws; the icon
 # font is fetched (bootstrap.sh, step 4). --skip-fonts leaves these out.
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 font_packages=(rsms-inter-fonts jetbrains-mono-fonts google-noto-color-emoji-fonts)
 
 # Features that fail quietly when missing. Installed by default because
 # "everything works" is the point; --minimal leaves them out.
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 extras=(
   fprintd                     # fingerprint on the lock screen
   hyprland-guiutils           # Hyprland's own dialogs
@@ -84,4 +95,5 @@ extras=(
 
 # Without these, Super+B and Super+E point at nothing on a fresh system.
 # Brave is native, from Brave's own repository, not a Flatpak.
+# shellcheck disable=SC2034 # read by install/bootstrap.sh
 app_packages=(brave-browser dolphin vlc okular gwenview ark)

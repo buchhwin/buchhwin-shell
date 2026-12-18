@@ -64,7 +64,8 @@ distro=$(distro_detect) || exit 2
 # extras, app_packages; aur_packages and arch_provided_by on Arch
 aur_packages=()
 font_packages=()
-# shellcheck disable=SC1090
+# Both lists define the same names; Arch's stands for both in shellcheck.
+# shellcheck source=install/packages/arch.sh
 . "$project_dir/install/packages/$distro.sh"
 
 # category:desktop-id, set through scripts/default-apps.py into a session-local

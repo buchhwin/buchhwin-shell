@@ -246,21 +246,21 @@ install_lid() {
 }
 
 remove_lid() {
-  local base=local
-  [[ -r $state_dir/base-profile ]] && base=$(<"$state_dir/base-profile")
+  local base_profile=local
+  [[ -r $state_dir/base-profile ]] && base_profile=$(<"$state_dir/base-profile")
   if read_current && [[ $profile == "custom/$profile_name" ]]; then
     local backup
     backup="buchhwin-before-lid-remove-$(date +%Y%m%d-%H%M%S)"
-    if ! authselect select "$base" "${features[@]}" -q --backup="$backup" >/dev/null; then
-      printf 'authselect select %s failed; custom/%s stays active.\n' "$base" "$profile_name" >&2
+    if ! authselect select "$base_profile" "${features[@]}" -q --backup="$backup" >/dev/null; then
+      printf 'authselect select %s failed; custom/%s stays active.\n' "$base_profile" "$profile_name" >&2
       exit 1
     fi
-    if ! read_current || [[ $profile != "$base" ]] || live_has_helper; then
+    if ! read_current || [[ $profile != "$base_profile" ]] || live_has_helper; then
       printf 'The profile switch did not apply as expected; the helper and profile are kept.\n' >&2
-      rescue_hint "$base"
+      rescue_hint "$base_profile"
       exit 1
     fi
-    printf 'Selected authselect profile %s again (features: %s; backup %s).\n' "$base" "${features[*]}" "$backup"
+    printf 'Selected authselect profile %s again (features: %s; backup %s).\n' "$base_profile" "${features[*]}" "$backup"
   elif live_has_helper; then
     printf 'system-auth still calls %s but custom/%s is not active; nothing removed.\n' "$helper_path" "$profile_name" >&2
     exit 1
