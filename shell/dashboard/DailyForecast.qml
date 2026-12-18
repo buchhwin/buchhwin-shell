@@ -8,7 +8,24 @@ import qs.shell.components
 // the whole week.
 CardSection {
     id: root
-    readonly property var days: WeatherService.daily
+    // The place's day now (its UTC offset when the forecast has one, else this computer's):
+    // the minute is read, the key changes once a day.
+    readonly property string today: {
+        const now = WallClock.minute
+        const offset = WeatherService.model ? WeatherService.model.utcOffset : null
+        if (typeof offset !== "number") return dayKey(now)
+        const there = new Date(now.getTime() + offset * 1000)
+        return dayKey(new Date(there.getUTCFullYear(), there.getUTCMonth(), there.getUTCDate()))
+    }
+    function dayKey(date) {
+        return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate() + ""
+    }
+    // From today on: a forecast kept from an earlier day (offline, or read from the cache)
+    // starts with days that are over.
+    readonly property var days: WeatherService.daily.filter(day => !(day.date instanceof Date) || dayKey(day.date) >= today)
+    function dayLabel(day) {
+        return day.date instanceof Date && dayKey(day.date) === today ? "Today" : SettingsService.locale.toString(day.date, "ddd")
+    }
     readonly property real weekMin: days.reduce((low, day) => day.min === null ? low : Math.min(low, day.min), Infinity)
     readonly property real weekMax: days.reduce((high, day) => day.max === null ? high : Math.max(high, day.max), -Infinity)
     readonly property real span: Math.max(1, weekMax - weekMin)
@@ -41,7 +58,7 @@ CardSection {
 
             ShellText {
                 Layout.minimumWidth: Metrics.forecastDayWidth
-                text: dayRow.index === 0 ? "Today" : SettingsService.locale.toString(dayRow.modelData.date, "ddd")
+                text: root.dayLabel(dayRow.modelData)
                 role: "small"
             }
             ShellIcon { Layout.preferredWidth: Metrics.iconLg; glyph: dayRow.modelData.icon; size: Metrics.iconSm; color: Colors.text }

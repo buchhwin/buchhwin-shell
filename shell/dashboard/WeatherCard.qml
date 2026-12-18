@@ -45,6 +45,15 @@ ColumnLayout {
     readonly property bool dailyShown: showDaily && dailyRows !== 0
     readonly property var current: WeatherService.current
     readonly property string status: WeatherService.status
+    // Offline, showing what was fetched before: a sign beside the temperature at every size,
+    // and the day of the update when it is not today's.
+    readonly property bool stale: status === "stale"
+    readonly property string updatedText: {
+        const at = WeatherService.updated
+        if (!at) return ""
+        const day = at.toDateString() === WallClock.minute.toDateString() ? "" : SettingsService.locale.toString(at, "ddd d MMM") + " "
+        return day + WeatherService.updatedText
+    }
     // Open-Meteo is asked for miles per hour with Fahrenheit (WeatherLogic's
     // forecastUrl), so the label follows the same setting.
     readonly property string windUnit: WeatherService.unit === "fahrenheit" ? "mph" : "km/h"
@@ -113,11 +122,12 @@ ColumnLayout {
                 compact: true
                 onClicked: PanelService.open("settings", { page: "calendar", section: "Weather" })
             }
+            // What it opens: the switch is the matter, not the place.
             ShellButton {
                 focusOnTab: false
                 visible: root.status === "disabled"
-                icon: Icons.location
-                text: "Set location"
+                icon: Icons.settings
+                text: "Weather settings"
                 compact: true
                 onClicked: PanelService.open("settings", { page: "calendar", section: "Weather" })
             }
@@ -166,11 +176,21 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     spacing: 0
-                    DigitText {
-                        text: root.current ? WeatherService.formatTemperature(root.current.temperature) : ""
-                        color: Colors.text
-                        pixelSize: Typography.displaySize
-                        weight: Typography.light
+                    RowLayout {
+                        spacing: Metrics.spaceXs
+                        DigitText {
+                            text: root.current ? WeatherService.formatTemperature(root.current.temperature) : ""
+                            color: Colors.text
+                            pixelSize: Typography.displaySize
+                            weight: Typography.light
+                        }
+                        ShellIcon {
+                            Layout.alignment: Qt.AlignTop
+                            visible: root.stale
+                            glyph: Icons.warning
+                            size: Metrics.iconSm
+                            color: Colors.warning
+                        }
                     }
                     ShellText { text: root.current ? root.current.label : ""; role: "bodyLarge" }
                     ShellText {
@@ -230,9 +250,9 @@ ColumnLayout {
             ShellIcon { glyph: Icons.location; size: Metrics.iconXs; color: Colors.mutedText }
             ShellText { Layout.fillWidth: true; text: WeatherService.locationName; role: "small"; muted: true }
             ShellText {
-                text: (WeatherService.status === "stale" ? "Offline · updated " : "Updated ") + WeatherService.updatedText
+                text: (root.stale ? "Offline · updated " : "Updated ") + root.updatedText
                 role: "small"
-                color: WeatherService.status === "stale" ? Colors.warning : Colors.mutedText
+                color: root.stale ? Colors.warning : Colors.mutedText
             }
         }
     }
