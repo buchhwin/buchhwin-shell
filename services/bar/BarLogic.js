@@ -16,12 +16,12 @@ function highlightRadius(barRadius, inset, highlightHeight, roundEnd) {
     return roundEnd ? round : Math.min(round, nonNegative(nonNegative(barRadius) - nonNegative(inset)))
 }
 
-// Padding at the two ends of one bar segment (one item), along the bar. A round cover at an end keeps
-// the same gap to the highlight edge as to its side; icon-only items use the smaller padding. `start`
-// and `end` because on a vertical bar they are above and below.
-function segmentPadding(coverStart, coverEnd, iconOnly, pads) {
+// Padding at the two ends of one bar segment (one item), along the bar: `pads.plain`, but a round cover
+// at an end keeps the same gap to the highlight edge as to its side. `start` and `end` because on a
+// vertical bar they are above and below.
+function segmentPadding(coverStart, coverEnd, pads) {
     const coverPad = Math.max(0, nonNegative(pads.cover) - nonNegative(pads.highlight))
-    const plain = iconOnly ? nonNegative(pads.icon) : nonNegative(pads.text)
+    const plain = nonNegative(pads.plain)
     return { start: coverStart ? coverPad : plain, end: coverEnd ? coverPad : plain }
 }
 

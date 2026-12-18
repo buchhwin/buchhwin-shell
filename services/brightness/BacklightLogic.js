@@ -24,6 +24,14 @@ function rawFor(ratio, maximum) {
 // brightnessctl's call for `steps` key presses added up (BrightnessService.step): 5 % each,
 // exponential (-e4) and never down to black (-n2, a raw floor), on `device` when it is known (without -d
 // brightnessctl picks its own). null for none.
+// A brightness key pressed (`direction` up 1, down -1; 0 for none: the run before has ended), with
+// `held` presses kept while brightnessctl runs (`busy`): kept and added up, up and down cancelling,
+// or sent now as one step. { held, send }, `send` 0 for nothing to run. Unit tested.
+function queueStep(held, direction, busy) {
+    const total = (Math.round(Number(held)) || 0) + (direction > 0 ? 1 : direction < 0 ? -1 : 0)
+    return busy ? { held: total, send: 0 } : { held: 0, send: total }
+}
+
 function stepCommand(device, steps) {
     const count = Math.round(Number(steps) || 0)
     if (count === 0) return null

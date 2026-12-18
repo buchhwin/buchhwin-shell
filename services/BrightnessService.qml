@@ -58,17 +58,16 @@ Singleton {
     // change a backlight nobody sees and show its OSD on the screen that did not change.
     property int queuedSteps: 0
     function step(direction) {
-        const steps = direction > 0 ? 1 : -1
         if (!writable || panelOff) return
-        queuedSteps += steps
-        if (!stepProc.running) sendSteps()
+        queue(direction > 0 ? 1 : -1)
     }
-    function sendSteps() {
-        if (queuedSteps === 0) return
-        const steps = queuedSteps
-        queuedSteps = 0
+    // `direction` 0: what was held while the last run went (Backlight.queueStep).
+    function queue(direction) {
+        const next = Backlight.queueStep(queuedSteps, direction, stepProc.running)
+        queuedSteps = next.held
+        if (next.send === 0) return
         // The device the slider and the OSD read: without -d brightnessctl picks its own.
-        stepProc.command = Backlight.stepCommand(device, steps)
+        stepProc.command = Backlight.stepCommand(device, next.send)
         stepProc.running = true
     }
     Process {
@@ -76,7 +75,7 @@ Singleton {
         stderr: ErrorLog { label: "BrightnessService.stepProc" }
         onExited: {
             root.refresh()
-            root.sendSteps()
+            root.queue(0)
         }
     }
 

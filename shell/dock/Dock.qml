@@ -376,7 +376,6 @@ Scope {
                     pill: window.appsPillData
                     screenName: window.screenName
                     scaleFactor: window.widgetScale
-                    flat: true
                     barRadius: 0
                     vertical: window.vertical
                     barThickness: window.across

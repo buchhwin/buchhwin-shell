@@ -30,7 +30,6 @@ Singleton {
         return Logic.effectiveOpacity(key, stored(key), defaultOpacity)
     }
     function rgb(hex) { return Logic.parseHex(hex) }
-    function hoverRgb(hex) { return Logic.hoverRgb(hex) }
     function normalizeHex(text) { return Logic.normalizeHex(text) }
     function isLight(hex) { return Logic.isLight(hex) }
     function surfaceOpacity(alpha, light, group) { return Logic.surfaceOpacity(alpha, light, group === undefined ? undefined : Logic.groupFor(group)) }

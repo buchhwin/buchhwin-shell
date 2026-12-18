@@ -11,9 +11,9 @@ ShellRoot {
         T.eq(P.groupFor("emoji"), "launcher", "the emoji picker is a launcher")
         T.eq([P.groupFor("wifiPassword"), P.groupFor("pairing"), P.groupFor("wifi"), P.groupFor("media"), P.groupFor(""), P.groupFor(undefined)],
              ["popups", "popups", "popups", "popups", "popups", "popups"], "dialogs, pill popups and unknown ids share a group")
-        T.eq([P.groupFor("pillBar"), P.groupFor("osd"), P.groupFor("notificationPopups")],
-             ["pillBar", "osd", "notificationPopups"], "surface groups")
-        T.eq(P.GROUPS.length, 14, "all groups listed")
+        T.eq([P.groupFor("osd"), P.groupFor("notificationPopups")],
+             ["osd", "notificationPopups"], "surface groups")
+        T.eq(P.GROUPS.length, 13, "all groups listed")
         T.ok(P.GROUPS.every(key => P.groupFor(key) === key), "every group maps to itself")
 
         T.near(P.effectiveOpacity("controlCenter", -1, 0.74), 0.74, "default follows the global value")
@@ -29,9 +29,8 @@ ShellRoot {
         T.near(P.effectiveOpacity("launcher", "0.5", 0.74), 0.74, "strings are not overrides")
         T.near(P.effectiveOpacity("launcher", -1, 0.1), 0.4, "global value is clamped too")
         T.near(P.effectiveOpacity("launcher", -1, NaN), 1, "invalid global value is opaque")
-        T.near(P.effectiveOpacity("pillBar", -1, 0.74), 0.74, "pill bar follows the default")
         T.near(P.effectiveOpacity("osd", -1, 0.5), 0.5, "OSD follows the default")
-        T.near(P.effectiveOpacity("pillBar", 0.6, 0.74), 0.6, "pill bar can be set individually")
+        T.near(P.effectiveOpacity("osd", 0.6, 0.74), 0.6, "the OSD can be set individually")
         T.near(P.effectiveOpacity("powerMenu", 0.8, 0.5), 0.8, "panel ids work directly")
         T.eq([P.isOverride(-1), P.isOverride(0.5), P.isOverride(null), P.isOverride(NaN)], [false, true, false, false], "override detection")
 
@@ -53,12 +52,6 @@ ShellRoot {
         T.eq([P.themeForColor("auto", true), P.themeForColor("#ffffff", true), P.themeForColor("#ffffff", false),
               P.themeForColor("#141c2e", false), P.themeForColor("#141c2e", true), P.themeForColor("oops", false)],
              ["", "light", "", "dark", "", ""], "theme switch after choosing a colour")
-
-        const hoverDark = P.hoverRgb("#000000")
-        const hoverLight = P.hoverRgb("#ffffff")
-        T.ok(hoverDark.r > 0 && hoverDark.r < 0.1, "hover lightens dark colours")
-        T.ok(hoverLight.r < 1 && hoverLight.r > 0.9, "hover darkens light colours")
-        T.eq(P.hoverRgb(""), null, "hover of an invalid colour")
         T.finish("PanelStyleTest")
     }
 }

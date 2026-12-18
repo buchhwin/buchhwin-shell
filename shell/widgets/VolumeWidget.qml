@@ -21,14 +21,16 @@ WidgetBase {
     // not an event (WheelLogic.js): a notch of a wheel, or 40 px of a two-finger swipe,
     // since a swipe sends 12 to 41 updates. An event that turned nothing is no step: Qt
     // ends a touchpad swipe with one (ScrollEnd, no delta), and reading it as "down" would
-    // take 5 % off after the swipe.
+    // take 5 % off after the swipe. The dock's and the band's segment hands it the wheel
+    // over the rest of its lit area too (Pill).
+    // What the events so far left short of a step.
+    property var wheelCarry: null
+    function takeWheel(event) {
+        wheelCarry = Wheel.step(wheelCarry, event.phase, event.angleDelta.y, event.pixelDelta.y)
+        if (wheelCarry.steps !== 0)
+            AudioService.setVolume(AudioService.sink, AudioService.volume + wheelCarry.steps * 0.05)
+    }
     WheelHandler {
-        // What the events so far left short of a step.
-        property var carry: null
-        onWheel: event => {
-            carry = Wheel.step(carry, event.phase, event.angleDelta.y, event.pixelDelta.y)
-            if (carry.steps !== 0)
-                AudioService.setVolume(AudioService.sink, AudioService.volume + carry.steps * 0.05)
-        }
+        onWheel: event => root.takeWheel(event)
     }
 }

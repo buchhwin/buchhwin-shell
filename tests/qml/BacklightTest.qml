@@ -23,6 +23,18 @@ ShellRoot {
         T.eq(B.stepCommand("intel_backlight", -3), ["brightnessctl", "-q", "-d", "intel_backlight", "-e4", "-n2", "set", "15%-"], "three down as one")
         T.eq(B.stepCommand("", 2), ["brightnessctl", "-q", "-e4", "-n2", "set", "10%+"], "no device known: brightnessctl's own")
         T.eq(B.stepCommand("intel_backlight", 0), null, "up and down cancelled: no call")
+
+        // A held key: the presses while one call runs are kept and sent as one when it ends.
+        let state = B.queueStep(0, 1, false)
+        T.eq(state, { held: 0, send: 1 }, "the first press runs at once")
+        state = B.queueStep(state.held, 1, true)
+        state = B.queueStep(state.held, 1, true)
+        T.eq(state, { held: 2, send: 0 }, "two more while it runs are held")
+        T.eq(B.queueStep(state.held, 0, false), { held: 0, send: 2 }, "and sent as one when it ends")
+        state = B.queueStep(0, 1, true)
+        state = B.queueStep(state.held, -1, true)
+        T.eq(B.queueStep(state.held, 0, false), { held: 0, send: 0 }, "up and down while it runs cancel: nothing more to run")
+        T.eq(B.queueStep(undefined, 0, false), { held: 0, send: 0 }, "nothing held, nothing pressed")
         T.finish("BacklightTest")
     }
 }

@@ -225,17 +225,12 @@ Singleton {
 
     // Gaps along the bar and dock follow the space ladder; sizes across them keep window room fixed.
     readonly property int pillHeight: 32
-    readonly property int pillPadding: 12
-    readonly property int pillItemGap: spaceSm
     // Gap between a round cover and the pill edge, equal on all sides.
     readonly property int pillCoverInset: 4
     // Bar style "bar": the hover highlight is inset from the bar edge.
     readonly property int barHighlightInset: spaceXs
     readonly property int barSegmentPadding: spaceSm
     readonly property int barSegmentGap: 2
-    readonly property int barGroupGap: spaceSm
-    readonly property int barSeparatorWidth: 1
-    readonly property int barSeparatorHeight: 14
     // One arrow-key press on the display arrangement; also its snap distance, so a press never stops short.
     readonly property int nudgeStep: 10
     readonly property int nudgeFineStep: 1

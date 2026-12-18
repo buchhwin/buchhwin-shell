@@ -21,7 +21,7 @@ var LIGHT_LUMINANCE = 0.179
 
 // The window groups a panel id maps to (groupFor); the dock's is the one with an opacity of its own.
 var GROUPS = ["settings", "controlCenter", "dashboard", "launcher", "notifications", "notificationPopups",
-              "powerMenu", "clipboard", "overview", "switcher", "popups", "pillBar", "osd", "dock"]
+              "powerMenu", "clipboard", "overview", "switcher", "popups", "osd", "dock"]
 
 // ShellPanel ids whose group has another name. Unknown ids (pill popups,
 // Wi-Fi and pairing dialogs, future panels) fall back to FALLBACK_GROUP.
@@ -131,17 +131,4 @@ function matchesTheme(text, dark) {
 function themeForColor(text, dark) {
     if (matchesTheme(text, dark)) return ""
     return isLight(colorSetting(text)) ? "light" : "dark"
-}
-
-// Hover tint for capsules: a little lighter on dark colours, darker on light ones.
-function hoverRgb(text) {
-    const rgb = parseHex(text)
-    if (!rgb) return null
-    const target = isLight(text) ? 0 : 1
-    const amount = isLight(text) ? 0.05 : 0.08
-    return {
-        r: rgb.r + (target - rgb.r) * amount,
-        g: rgb.g + (target - rgb.g) * amount,
-        b: rgb.b + (target - rgb.b) * amount
-    }
 }

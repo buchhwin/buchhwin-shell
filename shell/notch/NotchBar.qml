@@ -373,9 +373,10 @@ Variants {
                         pill: ({ id: "notchBar-left", items: window.itemsOf("left") })
                         screenName: window.screenName
                         surface: "notchBar"
-                        flat: true
                         darkInk: true
                         barThickness: window.thickness
+                        // The band's own ends: the hover highlights sit concentric in them.
+                        barRadius: window.cornerRadius
                         x: window.endPad + (parent.width - window.endPad - window.innerGap - width) / 2
                         y: window.top
                         height: window.thickness
@@ -391,9 +392,10 @@ Variants {
                         pill: ({ id: "notchBar-right", items: window.itemsOf("right") })
                         screenName: window.screenName
                         surface: "notchBar"
-                        flat: true
                         darkInk: true
                         barThickness: window.thickness
+                        // The band's own ends: the hover highlights sit concentric in them.
+                        barRadius: window.cornerRadius
                         x: window.innerGap + (parent.width - window.endPad - window.innerGap - width) / 2
                         y: window.top
                         height: window.thickness

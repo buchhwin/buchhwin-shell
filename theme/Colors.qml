@@ -189,8 +189,8 @@ Singleton {
     // Text directly on a dark scrim, in both themes.
     readonly property color scrimText: "#f5f6f8"
 
-    // Pill bar capsules; a chosen panel colour replaces them. `pill` serves small badges,
-    // so it stays nearly opaque; the bar and OSD use pillFor(group).
+    // Capsules; a chosen panel colour replaces them. `pill` serves small badges, so it stays
+    // nearly opaque; the OSD and the passthrough chip use pillFor(group).
     readonly property color pill: pillWithOpacity(Math.max(0.92, Effects.panelOpacity))
     function pillFor(id) { return pillWithOpacity(PanelStyleService.opacity(id)) }
     function pillWithOpacity(chosen) {
@@ -199,18 +199,11 @@ Singleton {
         if (custom) return Qt.rgba(custom.r, custom.g, custom.b, alpha)
         return surfaceDark ? Qt.rgba(0.02, 0.022, 0.028, alpha) : Qt.rgba(0.98, 0.98, 0.99, alpha)
     }
-    function pillHoverFor(id) {
-        const alpha = PanelStyleService.surfaceOpacity(PanelStyleService.opacity(id), !surfaceDark)
-        const custom = PanelStyleService.customColor ? PanelStyleService.hoverRgb(PanelStyleService.color) : null
-        if (custom) return Qt.rgba(custom.r, custom.g, custom.b, alpha)
-        return surfaceDark ? Qt.rgba(0.09, 0.1, 0.12, alpha) : Qt.rgba(1, 1, 1, alpha)
-    }
     readonly property color pillBorder: surfaceDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.12)
     // Fainter than a panel's: the dock stays on screen, and a full border framed the apps.
     readonly property color dockBorder: borderInner
-    // Bar style "bar": item hover highlight and the line between item groups.
+    // A dock or band item's hover highlight.
     readonly property color barItemHover: surfaceDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06)
-    readonly property color barSeparator: surfaceDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.12)
 
     // Status colours as picked; the drawn ones below reach 4.5:1 on a card.
     readonly property color successHue: surfaceDark ? "#62d394" : "#178048"

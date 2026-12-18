@@ -11,20 +11,16 @@ import "../../services/dock/DockLogic.js" as DockLogic
 import "../../services/LayoutLogic.js" as LayoutLogic
 import "../../services/model/KeyedLogic.js" as Keyed
 
-// One pill of the dock or of the band the notch grows into, with one or more widget items.
+// One group of the dock or of the band the notch grows into, with one or more widget items.
 // Items reuse the desktop widget files in their compact form (inGroup, sizeClass "small" or
-// "icon"). A click runs the item's registry action and opens the panel below. The pill
-// hides while none of its items has data. Style "pills": a capsule; a click opens the panel
-// below the pill's centre. Style "bar" (`flat`): no own background; every item is a segment
-// with its own hover highlight, a click opens the panel centred below that item, and a
-// separator line precedes the group when `separator` is set.
-Rectangle {
+// "icon"). No background of its own: every item is a segment with its own hover highlight,
+// and a click runs the item's registry action and opens its panel centred on that item. The
+// group hides while none of its items has data.
+Item {
     id: root
     required property var pill
     required property string screenName
     property real scaleFactor: 1
-    property bool flat: false
-    property bool separator: false
     // Whether the bar this pill sits in runs down the screen. Everything that
     // has a direction below turns on it.
     property bool vertical: false
@@ -32,14 +28,6 @@ Rectangle {
     property real barRadius: 0
     // How thick the bar is, for a highlight that has to span it.
     property real barThickness: 0
-    readonly property bool hovered: hover.hovered
-    // A pill made only of items that do nothing when clicked (workspaces, the active
-    // window, the recording chip) does not light up like a button.
-    readonly property bool clickable: pill.items.some(item => {
-        const entry = WidgetRegistry.type(item.type)
-        return entry !== null && entry.action.length > 0
-    })
-    readonly property bool iconsOnly: pill.items.every(item => item.display === "icon")
     property int showingCount: 0
     readonly property bool hasContent: showingCount > 0
     // Which surface holds this pill: the dock (shell/dock/Dock.qml), whose pills open their
@@ -91,23 +79,7 @@ Rectangle {
         })
     }
 
-    // A round cover at either end sits concentric in that end of the pill.
-    readonly property bool coverFirst: edgeCover(0, false)
-    readonly property bool coverLast: edgeCover(itemRepeater.count - 1, true)
-    readonly property real inset: Metrics.pillCoverInset * scaleFactor
-    // Leading and trailing along the pill: left and right when it runs across
-    // the bar, above and below when it runs down it.
-    readonly property real leadPad: flat ? 0 : coverFirst ? inset : iconsOnly && showingCount === 1 ? Metrics.spaceSm * scaleFactor : Metrics.pillPadding * scaleFactor
-    readonly property real trailPad: flat ? 0 : coverLast ? inset : iconsOnly && showingCount === 1 ? Metrics.spaceSm * scaleFactor : Metrics.pillPadding * scaleFactor
     readonly property real highlightInset: Metrics.barHighlightInset * scaleFactor
-
-    // The cover sits at the left of its item, so it only forms the right end
-    // while no title or controls follow it.
-    function edgeCover(index, rightEnd) {
-        const unused = showingCount
-        const segment = itemRepeater.itemAt(index)
-        return segment !== null && segment.coverAt(rightEnd)
-    }
 
     // The thickness is the bar's; the length is what the items need. Which of width and
     // height is which turns with the bar.
@@ -132,18 +104,12 @@ Rectangle {
             shown += 1
             length += segment.lengthBesideApps
         }
-        return length + Math.max(0, shown - 1) * content.columnSpacing + (flat ? 0 : leadPad + trailPad)
+        return length + Math.max(0, shown - 1) * content.columnSpacing
     }
-    readonly property real length: flat ? contentLength
-        : Math.max(thickness, contentLength + leadPad + trailPad)
+    readonly property real length: contentLength
     implicitHeight: vertical ? length : thickness
     implicitWidth: vertical ? thickness : length
-    radius: flat ? 0 : height / 2
-    color: flat ? "transparent" : hovered && clickable ? Colors.pillHoverFor("pillBar") : Colors.pillFor("pillBar")
-    border.width: flat ? 0 : Metrics.borderWidth
-    border.color: Colors.pillBorder
     visible: hasContent
-    Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
     // A spring rather than a duration: a pill whose text changes again half-way (a clock)
     // is redirected from where it is instead of restarting a fixed-length glide.
     // Not on the dock's apps pill: the dock's body and its centring follow its length and
@@ -160,56 +126,16 @@ Rectangle {
         SpringMotion {}
     }
 
-    HoverHandler { id: hover }
-
-    // The capsule lights up as a whole, so all of it answers a click: the padding at its
-    // round ends and across it lies outside every item's own area. It goes to the nearest
-    // item that opens something. Below the items, which take their own clicks first.
-    MouseArea {
-        anchors.fill: parent
-        enabled: !root.flat && root.clickable
-        acceptedButtons: Qt.LeftButton
-        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: mouse => {
-            let best = null, bestDistance = Infinity
-            for (let i = 0; i < itemRepeater.count; ++i) {
-                const item = itemRepeater.itemAt(i)
-                if (!item || !item.visible || !item.clickable) continue
-                const centre = item.mapToItem(root, item.width / 2, item.height / 2)
-                const distance = root.vertical ? Math.abs(centre.y - mouse.y) : Math.abs(centre.x - mouse.x)
-                if (distance < bestDistance) { best = item; bestDistance = distance }
-            }
-            if (best) best.open()
-        }
-    }
-
-    // Line between groups in the bar, centred in the gap before this group. It
-    // crosses the bar, so it turns with it: a hairline down a horizontal bar,
-    // across a vertical one.
-    Rectangle {
-        visible: root.flat && root.separator
-        width: root.vertical ? Metrics.barSeparatorHeight * root.scaleFactor : Metrics.barSeparatorWidth
-        height: root.vertical ? Metrics.barSeparatorWidth : Metrics.barSeparatorHeight * root.scaleFactor
-        x: root.vertical ? Math.round((parent.width - width) / 2)
-            : -Math.round((Metrics.barGroupGap * root.scaleFactor + width) / 2)
-        y: root.vertical ? -Math.round((Metrics.barGroupGap * root.scaleFactor + height) / 2)
-            : Math.round((parent.height - height) / 2)
-        color: root.darkInk ? Colors.notchButton : Colors.barSeparator
-    }
-
     // A ColumnLayout when the bar is vertical and a RowLayout when it is not: one
     // GridLayout, so the items are not built twice and their state is not thrown away on a
     // change of edge.
     GridLayout {
         id: content
-        readonly property real along: root.flat ? 0
-            : root.coverFirst || root.coverLast ? root.leadPad
-            : (root.length - (root.vertical ? implicitHeight : implicitWidth)) / 2
         columns: root.vertical ? 1 : 1000
         rows: root.vertical ? 1000 : 1
-        x: root.vertical ? Math.round((root.width - implicitWidth) / 2) : along
-        y: root.vertical ? along : Math.round((root.height - implicitHeight) / 2)
-        columnSpacing: (root.flat ? Metrics.barSegmentGap : Metrics.pillItemGap) * root.scaleFactor
+        x: root.vertical ? Math.round((root.width - implicitWidth) / 2) : 0
+        y: root.vertical ? 0 : Math.round((root.height - implicitHeight) / 2)
+        columnSpacing: Metrics.barSegmentGap * root.scaleFactor
         rowSpacing: columnSpacing
 
         Repeater {
@@ -221,8 +147,7 @@ Rectangle {
             onItemAdded: root.recount()
             onItemRemoved: Qt.callLater(root.recount)
 
-            // One item: in the bar a padded segment with a hover highlight,
-            // in a capsule just the widget.
+            // One item: a padded segment with a hover highlight.
             delegate: Item {
                 id: segment
                 required property var modelData
@@ -239,10 +164,10 @@ Rectangle {
                 // Its length without the apps widget in it, for the dock's
                 // room (Pill.lengthBesideApps): the apps' padding only.
                 readonly property real lengthBesideApps: modelData.type !== "apps" ? (root.vertical ? implicitHeight : implicitWidth)
-                    : root.flat ? pads.start + pads.end : 0
-                readonly property var pads: BarLogic.segmentPadding(coverAt(false), coverAt(true), modelData.display === "icon", {
+                    : pads.start + pads.end
+                readonly property var pads: BarLogic.segmentPadding(coverAt(false), coverAt(true), {
                     cover: Metrics.pillCoverInset * root.scaleFactor, highlight: root.highlightInset,
-                    icon: Metrics.spaceSm * root.scaleFactor, text: Metrics.barSegmentPadding * root.scaleFactor
+                    plain: Metrics.barSegmentPadding * root.scaleFactor
                 })
 
                 function coverAt(rightEnd) {
@@ -255,19 +180,15 @@ Rectangle {
                 // The padding is at the two ends *along* the bar; across it the segment is
                 // as thick as the bar. Which of width and height is which turns with the
                 // bar, and nothing else does.
-                implicitWidth: root.vertical
-                    ? (root.flat ? root.width : loader.implicitWidth)
-                    : loader.implicitWidth + (root.flat ? pads.start + pads.end : 0)
-                implicitHeight: root.vertical
-                    ? loader.implicitHeight + (root.flat ? pads.start + pads.end : 0)
-                    : (root.flat ? root.height : loader.implicitHeight)
+                implicitWidth: root.vertical ? root.width : loader.implicitWidth + pads.start + pads.end
+                implicitHeight: root.vertical ? loader.implicitHeight + pads.start + pads.end : root.height
                 Layout.alignment: Qt.AlignCenter
                 onShowingChanged: root.recount()
 
-                HoverHandler { id: segmentHover; enabled: root.flat }
+                HoverHandler { id: segmentHover }
 
                 Rectangle {
-                    visible: root.flat && segment.clickable
+                    visible: segment.clickable
                     // Across the bar the highlight spans the bar, not the segment: a
                     // highlight that hugged a glyph would read as a chip rather than as the
                     // row being pointed at. Inset across the bar, full length along it.
@@ -292,14 +213,20 @@ Rectangle {
                 // wheel) receive input first.
                 MouseArea {
                     anchors.fill: parent
-                    anchors.margins: root.flat ? 0 : -Metrics.spaceXs
                     acceptedButtons: Qt.LeftButton
                     enabled: segment.clickable
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: segment.open()
+                    // The wheel over the whole lit segment, not only over the widget's own
+                    // glyph: a widget that takes it (`takeWheel`, the volume) is handed it.
+                    onWheel: event => {
+                        const widget = loader.item
+                        if (widget && typeof widget.takeWheel === "function") widget.takeWheel(event)
+                        else event.accepted = false
+                    }
                 }
                 function open() {
-                    const box = root.flat ? segment : root
+                    const box = segment
                     const mapped = box.mapToItem(root.reportFrame, 0, 0)
                     // On the screen, not in the bar's own surface.
                     const topLeft = { x: mapped.x + root.reportOrigin.x,
@@ -308,11 +235,8 @@ Rectangle {
                     // the bar runs across the screen, y when it runs down
                     // it. A vertical bar sends `anchorY` instead, which
                     // ShellPanel reads as "beside me, centred here".
-                    const along = root.vertical
-                        ? (root.flat ? BarLogic.anchorAlong(topLeft.y, segment.height)
-                                     : root.mapToItem(null, 0, root.height / 2).y + root.reportOrigin.y)
-                        : (root.flat ? BarLogic.anchorAlong(topLeft.x, segment.width)
-                                     : root.mapToItem(null, root.width / 2, 0).x + root.reportOrigin.x)
+                    const along = root.vertical ? BarLogic.anchorAlong(topLeft.y, segment.height)
+                        : BarLogic.anchorAlong(topLeft.x, segment.width)
                     // Out of the dock: above it at the bottom, beside it on a
                     // side, a gap off the dock's body rather than the item
                     // inside it - and on the dock's own screen, which need not
@@ -325,7 +249,7 @@ Rectangle {
                     PanelService.toggle(WidgetRegistry.actionOf(segment.modelData.type), Object.assign(anchor, {
                         originX: topLeft.x, originY: topLeft.y,
                         originWidth: box.width, originHeight: box.height
-                    }, segment.entry.actionArgs || {}))
+                    }))
                 }
 
                 // Each item carries its own size on top of the bar's scale. It scales the
@@ -336,10 +260,8 @@ Rectangle {
 
                 Loader {
                     id: loader
-                    x: root.vertical ? Math.round((segment.width - implicitWidth) / 2)
-                        : root.flat ? segment.pads.start : 0
-                    y: root.vertical ? (root.flat ? segment.pads.start : 0)
-                        : Math.round((segment.height - implicitHeight) / 2)
+                    x: root.vertical ? Math.round((segment.width - implicitWidth) / 2) : segment.pads.start
+                    y: root.vertical ? segment.pads.start : Math.round((segment.height - implicitHeight) / 2)
                     source: WidgetRegistry.isAvailable(segment.modelData.type) ? WidgetRegistry.source(segment.modelData.type) : ""
 
                     onLoaded: {
@@ -352,7 +274,7 @@ Rectangle {
                         item.scaleFactor = Qt.binding(() => segment.itemScale * Metrics.pillContentScale)
                         item.sizeClass = Qt.binding(() => segment.modelData.display === "icon" ? "icon"
                             : segment.modelData.display === "expanded" ? "expanded" : "small")
-                        item.hovered = Qt.binding(() => root.flat ? segment.hovered : root.hovered)
+                        item.hovered = Qt.binding(() => segment.hovered)
                         item.alignment = "center"
                         item.inGroup = true
                         // Which way the bar runs, for the readouts that have

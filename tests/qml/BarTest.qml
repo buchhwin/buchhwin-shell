@@ -42,11 +42,10 @@ ShellRoot {
         T.eq(B.highlightRadius(12, 3, 26, true), 13, "round cover: round highlight ends")
 
         // Segment padding and popup anchor
-        const pads = { cover: 4, highlight: 3, icon: 8, text: 10 }
-        T.eq(B.segmentPadding(false, false, false, pads), { start: 10, end: 10 }, "text item padding")
-        T.eq(B.segmentPadding(false, false, true, pads), { start: 8, end: 8 }, "icon item padding")
-        T.eq(B.segmentPadding(true, false, false, pads), { start: 1, end: 10 }, "cover at the start keeps the inset gap")
-        T.eq(B.segmentPadding(true, true, true, pads), { start: 1, end: 1 }, "cover only")
+        const pads = { cover: 4, highlight: 3, plain: 10 }
+        T.eq(B.segmentPadding(false, false, pads), { start: 10, end: 10 }, "item padding")
+        T.eq(B.segmentPadding(true, false, pads), { start: 1, end: 10 }, "cover at the start keeps the inset gap")
+        T.eq(B.segmentPadding(true, true, pads), { start: 1, end: 1 }, "cover only")
         T.eq([B.anchorAlong(100, 40), B.anchorAlong(100.4, 41)], [120, 121], "popup centred on the item along the bar")
 
         T.finish("BarTest")

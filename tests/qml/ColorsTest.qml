@@ -115,7 +115,7 @@ ShellRoot {
         T.near(P.surfaceOpacity(0.95, true), 0.95, "above the floor, as chosen")
         T.near(P.surfaceOpacity(0.1, false), P.MIN_OPACITY, "and never below the minimum")
         T.near(Colors.panelFor("popups").a, P.LIGHT_MIN_OPACITY, "the light panel at the 0.74 default is drawn at the floor", 0.005)
-        T.near(Colors.pillFor("pillBar").a, P.LIGHT_MIN_OPACITY, "and the pills", 0.005)
+        T.near(Colors.pillFor("osd").a, P.LIGHT_MIN_OPACITY, "and the pills", 0.005)
         T.near(SettingsService.panelOpacity, 0.74, "the setting keeps what was chosen")
         T.eq(hex(Colors.panelBase), C.over("#f8f9fb", P.LIGHT_MIN_OPACITY, "#000000"), "light inks are measured at the floor over black")
         T.eq(hex(Colors.contrastBase), hex(Colors.cardBase), "on a card there")
