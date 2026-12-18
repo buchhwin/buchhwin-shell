@@ -52,8 +52,7 @@ Singleton {
         },
         "desktop": {
             "clockIndicators": true,
-            // The pointer resting in a screen's bottom right corner opens the control
-            // center there (ScreenCorners).
+            // The on-screen display: volume, brightness and the keys' answers (shell/osd).
             "osd": true,
             // The control center's width (its height follows its content).
             "quickWidth": 590,
@@ -69,7 +68,7 @@ Singleton {
             // Where a panel opens: below the notch, or out of it with the notch gone while
             // it is open (ShellPanel `fromNotch`).
             "panelOrigin": "notch",
-            // Where the notch stands on each monitor, dragged there with SUPER+ALT held: a
+            // Where the notch stands on each monitor, dragged there with ALT and the left button: a
             // JSON object as text, "" for the top centre everywhere (NotchLogic.parsePlaces).
             "places": "",
             // The monitors whose notch is grown into a band across the top (SUPER+R): a
@@ -276,9 +275,6 @@ Singleton {
         return stored
     }
 
-    // A setting was written, per key, after the write, for `setAll` too.
-    signal settingChanged(string path, var value)
-
     // The value a setting starts at.
     function defaultOf(path) {
         return lookup(defaults, path)
@@ -298,12 +294,11 @@ Singleton {
         data = next
         if (loaded) scheduleWrite(next)
         else keepEarly(path, newValue)
-        settingChanged(path, newValue)
         return true
     }
 
     // A value already set is no change: no new `data` (which reruns every value() binding),
-    // no write, no settingChanged. Before the file is in it still counts: an early value is
+    // no write. Before the file is in it still counts: an early value is
     // laid over the file once read, and the file may hold another.
     function unchanged(path, newValue) {
         return loaded && value(path) === newValue
@@ -393,16 +388,21 @@ Singleton {
             root.ownWrites = root.ownWrites.concat([root.pendingText]).slice(-4)
         }
     }
-    // The copy is as private as the file (see keepPrivate).
+    // The copy is as private as the file (see keepPrivate). Without the copy nothing is
+    // written over the file, the only copy then, until it reads (load).
+    readonly property string noBackup: "its copy settings.json.bad could not be made"
     Process {
         id: unreadableBackup
         command: ["sh", "-c", "cp -f -- \"$1\" \"$2\" && chmod 600 -- \"$2\"", "sh",
                   settingsFile.path, settingsFile.path + ".bad"]
         stderr: ErrorLog { label: "SettingsService.unreadableBackup" }
-        onExited: if (root.pendingText.length) writeTimer.restart()
+        onExited: code => {
+            if (code !== 0) root.refuseWrites(root.noBackup)
+            else if (root.pendingText.length) writeTimer.restart()
+        }
     }
 
-    // Several keys in one write, one `settingChanged` per key. True when any key was taken,
+    // Several keys in one write. True when any key was taken,
     // even if every one was set already (see unchanged).
     function setAll(values) {
         const written = []
@@ -425,7 +425,6 @@ Singleton {
         data = next
         if (loaded) scheduleWrite(next)
         else written.forEach(path => keepEarly(path, lookup(next, path)))
-        for (const path of written) settingChanged(path, lookup(next, path))
         return true
     }
 
@@ -480,9 +479,12 @@ Singleton {
     function load() {
         const text = settingsFile.text()
         if (loaded && !text.trim().length) return
-        // A read that works ends a refusal (refuseWrites), also when the text is unchanged.
-        readOnly = false
-        readOnlyReason = ""
+        // A read that works ends a refusal (refuseWrites), also when the text is unchanged;
+        // not the same unparsed text read again while it has no copy.
+        if (!(readOnlyReason === noBackup && text === fileText)) {
+            readOnly = false
+            readOnlyReason = ""
+        }
         // The watch reads back every write of our own; that text is what `data` already
         // holds, and a fresh `data` would rerun every value() binding for nothing.
         if (loaded && text === fileText) { ownWrites = []; return }
@@ -495,12 +497,13 @@ Singleton {
             defaultsOnly = false
         } catch (error) {
             if (loaded) {
-                console.warn("buchhwin-shell: settings file unreadable, keeping current settings:", error)
+                console.warn("buchhwin-shell: settings file unreadable, keeping current settings:", error.message)
                 return
             }
             // A file that never parsed (a hand-edit typo) is still the user's: copied aside
             // first, so the next change does not overwrite the only copy.
-            console.warn("buchhwin-shell: settings unreadable, using defaults (kept as settings.json.bad):", error)
+            // The message alone: the QML test runner fails on a logged "SyntaxError".
+            console.warn("buchhwin-shell: settings unreadable, using defaults (kept as settings.json.bad):", error.message)
             unreadableBackup.running = true
             data = defaults
             dataSanitized = false
@@ -538,9 +541,14 @@ Singleton {
         printErrors: false
         onLoaded: { root.load(); root.keepPrivate(false) }
         // Only a missing file is a first start; any other failure is a file that must not be
-        // replaced (refuseWrites).
+        // replaced (refuseWrites). A refused file deleted leaves nothing to write over: the
+        // next change makes it anew.
         onLoadFailed: error => {
             if (error !== FileViewError.FileNotFound) root.refuseWrites(FileViewError.toString(error))
+            else {
+                root.readOnly = false
+                root.readOnlyReason = ""
+            }
             root.applyEarly()
             root.loaded = true
         }

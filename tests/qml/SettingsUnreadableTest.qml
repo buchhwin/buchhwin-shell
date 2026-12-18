@@ -7,8 +7,9 @@ import "Harness.js" as T
 // A settings.json that is there but cannot be read is not a first start. Here
 // it is a directory in the file's place, which root cannot read either (a
 // mode-000 file would be read by a test run as root). The service runs on the
-// defaults, keeps a change live, writes nothing over the file and says why;
-// once the file can be read, the watch reads it and the service writes again.
+// defaults, keeps a change live, writes nothing over the file and says why.
+// Taken away, it leaves nothing to write over: the refusal ends. Once the
+// file can be read, the watch reads it and the service writes again.
 ShellRoot {
     id: root
     property int tries: 0
@@ -53,6 +54,40 @@ ShellRoot {
         command: ["test", "-d", Paths.configDir + "/settings.json"]
         onExited: code => {
             T.eq(code, 0, "what could not be read is still there as it was")
+            removed.running = true
+        }
+    }
+
+    // Something else that cannot be read takes its place (a pipe: the watch follows a file,
+    // not a directory's going), and the user deletes it (`sudo rm`).
+    Process {
+        id: removed
+        command: ["sh", "-c", "rmdir -- \"$1\" && mkfifo -- \"$1\"", "sh", Paths.configDir + "/settings.json"]
+        onExited: piped.start()
+    }
+    Timer {
+        id: piped
+        interval: 300
+        onTriggered: {
+            T.eq(SettingsService.readOnly, true, "a pipe in its place is refused too")
+            deleted.running = true
+        }
+    }
+    Process {
+        id: deleted
+        command: ["rm", "--", Paths.configDir + "/settings.json"]
+        onExited: { root.tries = 0; gone.start() }
+    }
+    Timer {
+        id: gone
+        interval: 100
+        repeat: true
+        onTriggered: {
+            root.tries += 1
+            if (SettingsService.readOnly && root.tries < 50) return
+            stop()
+            T.eq([SettingsService.readOnly, SettingsService.readOnlyReason], [false, ""],
+                 "a file taken away ends the refusal: a write makes it anew")
             readable.running = true
         }
     }
@@ -60,7 +95,7 @@ ShellRoot {
     // The user puts it right: a file again, written from outside.
     Process {
         id: readable
-        command: ["sh", "-c", "rmdir -- \"$1\" && printf '%s\\n' \"$2\" > \"$1\"", "sh",
+        command: ["sh", "-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh",
                   Paths.configDir + "/settings.json", JSON.stringify({ wallpaper: { intervalMinutes: 3 } })]
         onExited: { root.tries = 0; reread.start() }
     }

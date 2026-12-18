@@ -9,7 +9,7 @@ import "Harness.js" as T
 // than defaults, what `set` refuses, two sets in one event-loop turn are one
 // pending text and one write, the write lands, reading our own write back
 // leaves `data` alone while an outside change lands. A value already set is
-// no change (no new `data`, no settingChanged, no write). Last, the file is
+// no change (no new `data`, no write). Last, the file is
 // the user's alone (0600).
 ShellRoot {
     id: root
@@ -18,7 +18,6 @@ ShellRoot {
     // 3: for a change written from outside.
     property int phase: 0
     property int dataChanges: 0
-    property int settingChanges: 0
     property var dataBefore: null
     property int changesBefore: 0
 
@@ -27,7 +26,6 @@ ShellRoot {
     Connections {
         target: root.phase >= 2 ? SettingsService : null
         function onDataChanged() { root.dataChanges += 1 }
-        function onSettingChanged() { root.settingChanges += 1 }
     }
 
     FileView {
@@ -143,14 +141,12 @@ ShellRoot {
 
             // What is set already, set again: the slider let go where it was,
             // an undo step holding every key, a switch writing what it holds.
-            const signals = root.settingChanges
             const pending = SettingsService.pendingText
             T.eq(SettingsService.set("wallpaper.intervalMinutes", 5), true, "a value that is set already is taken")
             T.eq(SettingsService.setAll({ "appearance.theme": "light", "appearance.clockFormat": "12" }), true,
                  "and so are several")
             T.ok(SettingsService.data === root.dataBefore, "but an unchanged set keeps data")
-            T.eq([root.dataChanges, root.settingChanges], [root.changesBefore, signals],
-                 "fires no dataChanged and no settingChanged")
+            T.eq(root.dataChanges, root.changesBefore, "fires no dataChanged")
             T.eq(SettingsService.pendingText, pending, "and queues no write")
 
             // A write copies only the group it changes; the old document stays as it
@@ -197,12 +193,11 @@ ShellRoot {
             T.eq(modes.slice(1), ["700", "700", "700"], "and so are the shell's config, state and cache directories")
             // Last, as it writes: nothing reads the file after this.
             const data = root.dataChanges
-            const signals = root.settingChanges
             T.eq(SettingsService.setAll({ "appearance.theme": "light", "wallpaper.intervalMinutes": 6 }), true,
                  "one change among unchanged values")
-            T.eq([root.dataChanges, root.settingChanges], [data + 1, signals + 1],
-                 "is one new data and one settingChanged, for the key that changed")
-            T.eq(JSON.parse(SettingsService.pendingText).wallpaper.intervalMinutes, 6, "and one write")
+            T.eq(root.dataChanges, data + 1, "is one new data")
+            const queued = JSON.parse(SettingsService.pendingText)
+            T.eq([queued.wallpaper.intervalMinutes, queued.appearance.theme], [6, "light"], "and one write, with the key that changed")
             T.finish("SettingsService")
         }
     }
