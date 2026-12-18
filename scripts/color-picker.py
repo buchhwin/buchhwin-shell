@@ -147,7 +147,8 @@ def capture(directory, written=None):
                 raise raw
             image = Image.open(io.BytesIO(raw))
             # grim's PPM is RGB already; a convert() would copy it once more.
-            image = image.convert("RGB") if image.mode != "RGB" else image
+            converted = image.mode != "RGB"
+            image = image.convert("RGB") if converted else image
             image.load()
         except (subprocess.SubprocessError, OSError, ValueError) as error:
             print("color-picker: cannot capture %s: %s" % (monitor["name"], error), file=sys.stderr)
@@ -158,8 +159,13 @@ def capture(directory, written=None):
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         written.append(path)
         os.fchmod(fd, 0o600)
+        # grim's own bytes when they are the frame as served: encoding the
+        # decoded frame again cost a 4K screen's worth (about 25 MB) per monitor.
         with os.fdopen(fd, "wb") as file:
-            image.save(file, format="PPM")
+            if converted:
+                image.save(file, format="PPM")
+            else:
+                file.write(raw)
         frames.append((monitor, image, path))
     return frames
 

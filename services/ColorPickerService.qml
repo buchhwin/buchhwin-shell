@@ -25,6 +25,13 @@ Singleton {
     property string hovered: ""
     property real pointerX: 0
     property real pointerY: 0
+    // Points asked and not answered yet, and a pick waiting for the last answer: a click or
+    // Enter samples and picks in one turn, and the answer for that point comes later.
+    property int unanswered: 0
+    property bool pickPending: false
+    // Counts the opens, so each session's frames are new images to Qt's cache (the files keep
+    // their names).
+    property int session: 0
 
     readonly property var history: Logic.parseHistory(SettingsService.value("colorPicker.history"))
 
@@ -37,6 +44,9 @@ Singleton {
         hovered = ""
         frames = []
         ready = false
+        unanswered = 0
+        pickPending = false
+        session += 1
         active = true
         if (helper.running) startQueued = true
         else helper.running = true
@@ -48,6 +58,8 @@ Singleton {
         ready = false
         frames = []
         hovered = ""
+        unanswered = 0
+        pickPending = false
         helper.running = false
     }
 
@@ -57,12 +69,18 @@ Singleton {
         pointerX = x
         pointerY = y
         if (!ready || !helper.running) return
+        unanswered += 1
         helper.write(Math.round(x) + " " + Math.round(y) + "\n")
     }
 
     // Take the colour under the pointer: to the clipboard and the front of the history, and
     // the overlay closes.
     function pick() {
+        if (unanswered > 0) {
+            pickPending = true
+            return
+        }
+        pickPending = false
         const colour = hovered
         if (!colour.length) return
         Quickshell.execDetached(["wl-copy", "--", colour])
@@ -100,6 +118,8 @@ Singleton {
                     return
                 }
                 root.hovered = Logic.isColour(line.trim()) ? line.trim() : ""
+                root.unanswered = Math.max(0, root.unanswered - 1)
+                if (root.pickPending && root.unanswered === 0) root.pick()
             }
         }
         // The helper dying is the overlay's cue to go: it has nothing left to sample. The exit

@@ -54,14 +54,18 @@ Variants {
             id: frozen
             anchors.fill: parent
             visible: window.frame !== null
-            source: window.frame ? "file://" + window.frame.file : ""
+            // The session in the query: the file keeps its name from one open to the next,
+            // and Qt's image cache must not hand back the last one's.
+            source: window.frame ? "file://" + window.frame.file + "?" + ColorPickerService.session : ""
             fillMode: Image.PreserveAspectCrop
             // The frame is this screen's own pixels; decoding it at anything
             // else would show a colour the helper never sampled.
             sourceSize.width: Math.ceil(window.width * Math.max(1, window.modelData.devicePixelRatio))
             sourceSize.height: Math.ceil(window.height * Math.max(1, window.modelData.devicePixelRatio))
             asynchronous: false
-            cache: false
+            // Cached, so the loupe's Image (the same file at the same size) shares this
+            // decode instead of decoding the frame a second time; let go when both go.
+            cache: true
         }
 
         MouseArea {
@@ -87,6 +91,10 @@ Variants {
             ColorPickerService.sample(frame.x + x, frame.y + y)
         }
         Component.onCompleted: if (frame) ColorPickerService.sample(frame.x + width / 2, frame.y + height / 2)
+        // The frames come after the surface is up, and after its hover: the point under a
+        // pointer that has not moved yet is asked for here, or the first answer (and a click
+        // without moving) would be the last session's point.
+        onFrameChanged: if (frame && pointer.containsMouse) sampleAt(pointer.mouseX, pointer.mouseY)
 
         // Loupe and badge sit above the pointer, and below it when there is no room above,
         // so near the top edge both stay on screen.
@@ -133,7 +141,7 @@ Variants {
                     sourceSize.width: frozen.sourceSize.width
                     sourceSize.height: frozen.sourceSize.height
                     asynchronous: false
-                    cache: false
+                    cache: true
                 }
             }
 
