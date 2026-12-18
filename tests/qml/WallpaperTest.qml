@@ -52,6 +52,28 @@ ShellRoot {
         T.eq(W.pathFor(state, "eDP-1", "/w/a.png", images), "/w/a.png", "other screens use the shared one")
         T.eq(W.pathFor(state, "DP-1", "/w/a.png", ["/w/a.png"]), "/w/a.png", "missing file falls back")
         T.eq(W.withScreen(state, "DP-1", "").screens, {}, "override removed")
+
+        // A screen's own picture follows its monitor (by description), as the notch's places do.
+        const deskOne = { name: "DP-2", description: "Maker Alpha 1" }
+        const deskTwo = { name: "DP-2", description: "Maker Beta 2" }
+        const ownPicture = W.withScreen(W.emptyState(), deskOne, "/w/b.jpg", [deskOne])
+        T.eq([ownPicture.screens, ownPicture.descriptions], [{ "DP-2": "/w/b.jpg" }, { "DP-2": "Maker Alpha 1" }],
+             "kept under its connector with its monitor's description")
+        T.eq(W.pathFor(ownPicture, deskTwo, "/w/a.png", images, true, true, [deskTwo]), "/w/a.png",
+             "another desk's monitor on the same connector takes the shared picture")
+        const redocked = { name: "DP-5", description: "Maker Alpha 1" }
+        T.eq(W.pathFor(ownPicture, redocked, "/w/a.png", images, true, true, [redocked]), "/w/b.jpg",
+             "the same monitor back on another connector keeps its own")
+        T.eq(W.screenKey(ownPicture, redocked, [redocked, deskTwo]), "DP-2", "found under its old connector")
+        T.eq(W.screenKey(ownPicture, redocked, [redocked, deskOne]), null, "unless a connected monitor still holds it there")
+        const chosenAgain = W.withScreen(ownPicture, redocked, "/w/c.webp", [redocked])
+        T.eq([chosenAgain.screens, chosenAgain.descriptions], [{ "DP-5": "/w/c.webp" }, { "DP-5": "Maker Alpha 1" }],
+             "chosen again there, the old entry goes")
+        T.eq(W.withScreen(ownPicture, redocked, "", [redocked]).screens, {}, "and reset there, it goes too")
+        T.eq(W.pathFor(state, { name: "DP-1", description: "Any 3" }, "/w/a.png", images), "/w/c.webp",
+             "an entry from before, without a description, is matched by its connector")
+        T.eq(W.parseState(JSON.stringify({ version: 1, screens: { "DP-2": "/w/b.jpg" }, descriptions: { "DP-2": "Maker Alpha 1", "DP-9": "x", "DP-3": 4 } })).descriptions,
+             { "DP-2": "Maker Alpha 1" }, "descriptions only for the screens' entries")
         T.eq(W.currentPath("/w/s.png", "/w/b.jpg", images, "", ""), "/w/s.png", "the slideshow's image wins")
         T.eq(W.currentPath("", "/w/b.jpg", images, "", ""), "/w/b.jpg", "a listed configured image needs no check")
         T.eq(W.currentPath("", "/x/far.png", images, "", ""), "", "an unlisted one shows nothing until checked")

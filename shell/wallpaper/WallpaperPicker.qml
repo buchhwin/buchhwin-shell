@@ -36,6 +36,14 @@ ShellPanel {
     property int currentIndex: 0
     readonly property var items: Logic.pickerItems(WallpaperService.images, WallpaperService.favourites,
                                                    query, filter, WallpaperService.folder)
+    // The strip is keyed by the pictures' paths, strings, which its ScriptModel compares by
+    // value: a star, a letter or a folder takes tiles away, adds or moves them, and a tile
+    // that stays keeps its decoded picture. Each tile finds its item here.
+    readonly property var itemByPath: {
+        const table = {}
+        for (const item of items) table[item.path] = item
+        return table
+    }
     property string query: ""
     // Which chip is chosen: "" for everything, Logic.FAVOURITES for the starred ones,
     // otherwise a subfolder's name. The picker opens on the chip clicked last
@@ -114,14 +122,13 @@ ShellPanel {
     }
 
     // Starring moves the image (favourites first): the selection stays on
-    // it, not on its old place (PickerSelection). `reveal` for the key; the
-    // pointer's right click leaves the view where it is.
-    function toggleFavourite(item, reveal) {
+    // it, not on its old place (PickerSelection).
+    function toggleFavourite(item) {
         if (!item) return
         // A star is the user's own step: the remembered chip is no longer awaited
         // (otherwise starring in "All" jumped to Favorites).
         awaitedFilter = ""
-        keeper.hold(item.path, reveal)
+        keeper.hold(item.path)
         WallpaperService.toggleFavourite(item.path)
         Qt.callLater(keeper.settle)
     }
@@ -181,9 +188,8 @@ ShellPanel {
     // The folder is read asynchronously, so the list is usually still empty when the picker
     // opens; the selection has to come back into range once it arrives. A change from a
     // star is the keeper's to settle.
-    // The selection is kept by its picture: a new list resets the view's index to 0, and
-    // the index it had was a place in the old list. A filter chosen starts at the first
-    // picture (`selectedPath` emptied first).
+    // The selection is kept by its picture: the index it had was a place in the old list. A
+    // filter chosen starts at the first picture (`selectedPath` emptied first).
     property string selectedPath: ""
     onCurrentIndexChanged: selectedPath = items[currentIndex] ? items[currentIndex].path : ""
     onItemsChanged: {
@@ -215,14 +221,20 @@ ShellPanel {
         // RoundedImage, not an Image inside a rounded Rectangle: a Rectangle
         // does not clip its children to its radius. The cached thumbnail once
         // it exists: a 6000x3750 PNG took 160-180 ms per tile to decode, its
-        // thumbnail 1-2 ms (WallpaperService, "thumbnails").
+        // thumbnail 1-2 ms (WallpaperService, "thumbnails"). The chosen one is
+        // drawn Effects.pickerCentreScale larger: it alone is decoded at the
+        // thumbnail's whole width and drawn that much finer, or the picture
+        // being chosen was the softest on the strip. The others keep their
+        // small decode; one swapped keeps its picture until the new one is in.
         RoundedImage {
             anchors.fill: parent
             anchors.margins: parent.border.width
             radius: parent.radius - parent.border.width
             source: WallpaperService.thumbFor(tile.item.path) || Logic.folderUrl(tile.item.path)
             fillMode: Image.PreserveAspectCrop
-            sourceWidth: Metrics.wallpaperPickerTile
+            sourceWidth: tile.picked ? WallpaperService.thumbWidth : Metrics.wallpaperPickerTile
+            detail: tile.picked ? Effects.pickerCentreScale : 1
+            retain: true
             sharedMask: tile.mask
         }
 
@@ -235,7 +247,7 @@ ShellPanel {
             onClicked: mouse => {
                 const away = !tile.picked && Animations.motionEnabled
                 root.select(tile.index)
-                if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.item, false)
+                if (mouse.button === Qt.RightButton) root.toggleFavourite(tile.item)
                 else if (away) root.applyAfterGlide(tile.item)
                 else root.apply(tile.item)
             }
@@ -267,7 +279,7 @@ ShellPanel {
         Keys.onEnterPressed: root.apply(root.items[root.currentIndex])
         Keys.onPressed: event => {
             if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
-                root.toggleFavourite(root.items[root.currentIndex], true)
+                root.toggleFavourite(root.items[root.currentIndex])
                 event.accepted = true
             }
         }
@@ -301,7 +313,7 @@ ShellPanel {
                     Keys.onDownPressed: root.stepFilter(1)
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
-                            root.toggleFavourite(root.items[root.currentIndex], true)
+                            root.toggleFavourite(root.items[root.currentIndex])
                             event.accepted = true
                         }
                     }
@@ -328,9 +340,10 @@ ShellPanel {
             Divider { Layout.fillWidth: true }
 
             // In the pictures' place while there are none.
+            // As tall as the strip, so the card keeps its height when a search finds nothing.
             EmptyState {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Metrics.wallpaperStripTile
+                Layout.preferredHeight: line.implicitHeight
                 visible: root.items.length === 0
                 icon: "󰋩"
                 title: WallpaperService.images.length === 0 ? "No images in " + WallpaperService.folder : "Nothing in this folder"
@@ -352,8 +365,8 @@ ShellPanel {
                 clip: true
                 // Only while the panel is on screen: the panel's body hides rather than
                 // closes, and every thumbnail is a decoded image plus two layers and a mask
-                // effect (15-30 MB for forty wallpapers).
-                model: root.shown ? root.items : []
+                // effect (15-30 MB for forty wallpapers). By path (`itemByPath`).
+                model: ScriptModel { values: root.shown ? root.items.map(item => item.path) : [] }
                 boundsBehavior: Flickable.StopAtBounds
                 // The chosen picture is held in the middle only where the row reaches past
                 // both sides of it: at the row's start (and end) the row stays put against
@@ -447,8 +460,10 @@ ShellPanel {
                 }
                 delegate: Item {
                     id: cell
-                    required property var modelData
+                    required property string modelData
                     required property int index
+                    // Gone in the same turn as its path: a bare one until then.
+                    readonly property var item: root.itemByPath[modelData] || ({ path: modelData, favourite: false })
                     width: line.tileWidth
                     height: line.height
                     // How far from the chosen place (the strip's middle, or where
@@ -469,7 +484,7 @@ ShellPanel {
                         width: line.tileWidth - Metrics.spaceSm
                         height: line.tileHeight
                         mask: stripMask
-                        item: cell.modelData
+                        item: cell.item
                         index: cell.index
                         picked: cell.index === root.currentIndex
                         scale: 1 + (Effects.pickerCentreScale - 1) * cell.near

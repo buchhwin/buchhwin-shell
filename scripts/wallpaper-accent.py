@@ -13,8 +13,13 @@ turned the accent blue on every machine without the shipped wallpaper file.
 
 With --cache FILE the answer is kept there with the image's path, mtime and
 size, and the same image again is answered from it without being decoded: a
-login asked for the accent of a 6000x3750 PNG that had not changed. A cache
-that cannot be read or written is simply no cache.
+login asked for the accent of a 6000x3750 PNG that had not changed. The last
+KEEP images are kept, so a slideshow's next lap over the same folder decodes
+none of them again. A cache that cannot be read or written is simply no cache.
+
+The picture is shrunk before it is looked at: a JPEG is decoded at a fraction
+of its size, anything else reduced before its colours are converted (a full
+6000x3750 PNG was copied whole into RGB first).
 
   wallpaper-accent.py [--cache FILE] IMAGE
 """
@@ -28,9 +33,16 @@ import tempfile
 
 DEFAULT = "#4f8ff7"
 ACCENT = re.compile(r"^#[0-9a-f]{6}$")
+# How many images the cache keeps.
+KEEP = 64
+# Modes Pillow reduces as they are; any other is converted first.
+REDUCIBLE = ("RGB", "RGBA", "RGBX", "L", "LA", "CMYK", "YCbCr")
 
 
 def accent_for(image):
+    if image.mode in REDUCIBLE:
+        # A JPEG is decoded at a fraction of its size (draft), the rest reduced in boxes.
+        image.thumbnail((256, 256))
     small = image.convert("RGB").resize((64, 64))
     bins = [0.0] * 36
     hue_sum = [0.0] * 36
@@ -59,28 +71,46 @@ def image_key(path):
     return {"path": os.path.abspath(path), "mtime": info.st_mtime_ns, "size": info.st_size}
 
 
-def cached(cache, key):
-    """The accent kept for KEY, or None."""
+def entries(cache):
+    """The kept answers, oldest first: {"entries": [...]}, or the one entry an older cache held."""
     try:
         with open(cache, encoding="utf-8") as stream:
             data = json.load(stream)
     except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or any(data.get(name) != value for name, value in key.items()):
-        return None
-    accent = data.get("accent")
-    return accent if isinstance(accent, str) and ACCENT.match(accent) else None
+        return []
+    if not isinstance(data, dict):
+        return []
+    found = data.get("entries") if "entries" in data else [data]
+    if not isinstance(found, list):
+        return []
+    return [entry for entry in found if isinstance(entry, dict)
+            and isinstance(entry.get("accent"), str) and ACCENT.match(entry["accent"])]
+
+
+def matches(entry, key):
+    return all(entry.get(name) == value for name, value in key.items())
+
+
+def cached(cache, key):
+    """The accent kept for KEY, or None."""
+    for entry in entries(cache):
+        if matches(entry, key):
+            return entry["accent"]
+    return None
 
 
 def remember(cache, key, accent):
-    """Keep ACCENT for KEY, replacing what was kept; quietly nothing when it cannot be written."""
+    """Keep ACCENT for KEY with the last KEEP others (the same path's older answer goes); quietly
+    nothing when it cannot be written."""
+    kept = [entry for entry in entries(cache) if entry.get("path") != key["path"]]
+    kept = (kept + [dict(key, accent=accent)])[-KEEP:]
     directory = os.path.dirname(os.path.abspath(cache))
     temporary = ""
     try:
         os.makedirs(directory, exist_ok=True)
         handle, temporary = tempfile.mkstemp(dir=directory, prefix=".wallpaper-accent-")
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            json.dump(dict(key, accent=accent), stream)
+            json.dump({"entries": kept}, stream)
         os.replace(temporary, cache)
     except OSError:
         if temporary and os.path.exists(temporary):

@@ -81,10 +81,17 @@ Singleton {
         }
     }
 
+    // A connector's monitor with its description, which a screen's own picture follows
+    // (Logic.screenKey).
+    function monitorOf(screen) {
+        const found = (DisplayService.monitors || []).find(item => item && item.name === screen)
+        return found || { name: String(screen || ""), description: "" }
+    }
+
     // screen: "" for all monitors (also clears per-monitor choices).
     function setWallpaper(path, screen) {
         if (screen && screen.length) {
-            saveState(Logic.withScreen(state, screen, path))
+            saveState(Logic.withScreen(state, monitorOf(screen), path, DisplayService.monitors))
             return
         }
         SettingsService.set("wallpaper.path", path)
@@ -98,9 +105,11 @@ Singleton {
 
     // Nothing for a moment at a start (Logic.pathFor): until wallpapers.json and the folder
     // are read it is not known whether a screen has its own wallpaper and whether it is there.
-    function currentFor(screen) { return Logic.pathFor(state, screen, current, images, imagesReady, stateLoaded) }
-    function hasOwn(screen) { return state.screens[screen] !== undefined }
-    function resetScreen(screen) { saveState(Logic.withScreen(state, screen, "")) }
+    function currentFor(screen) {
+        return Logic.pathFor(state, monitorOf(screen), current, images, imagesReady, stateLoaded, DisplayService.monitors)
+    }
+    function hasOwn(screen) { return Logic.screenKey(state, monitorOf(screen), DisplayService.monitors) !== null }
+    function resetScreen(screen) { saveState(Logic.withScreen(state, monitorOf(screen), "", DisplayService.monitors)) }
     function isFavourite(path) { return state.favourites.indexOf(path) >= 0 }
     function toggleFavourite(path) { saveState(Logic.toggleFavourite(state, path)) }
     // Written only when it changes.

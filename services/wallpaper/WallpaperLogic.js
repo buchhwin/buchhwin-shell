@@ -1,12 +1,16 @@
 .pragma library
 .import "../system/UserDirsLogic.js" as UserDirs
+.import "../display/DisplayLogic.js" as DisplayLogic
 
 // Per-monitor wallpapers, favourites and the picker's last chip (wallpapers.json). Unit tested.
 // The file stays at version 1: `parseState` discards any other version, so a new key must read as
 // empty when absent rather than bump it (`pickerFilter` reads as "", everything).
 
+// `screens`: connector -> picture; `descriptions`: connector -> the monitor's description when it
+// was chosen, so it follows the monitor as notch places and monitors.json do (`screenKey`). An entry
+// written before has none and is matched by its connector.
 function emptyState() {
-    return { version: 1, screens: {}, favourites: [], pickerFilter: "" }
+    return { version: 1, screens: {}, descriptions: {}, favourites: [], pickerFilter: "" }
 }
 
 function isImagePath(path) {
@@ -21,6 +25,10 @@ function parseState(text) {
     if (data.screens && typeof data.screens === "object")
         for (const name of Object.keys(data.screens))
             if (/^[A-Za-z0-9_.-]+$/.test(name) && isImagePath(data.screens[name])) state.screens[name] = data.screens[name]
+    if (data.descriptions && typeof data.descriptions === "object")
+        for (const name of Object.keys(state.screens))
+            if (typeof data.descriptions[name] === "string" && data.descriptions[name].length)
+                state.descriptions[name] = data.descriptions[name]
     if (Array.isArray(data.favourites)) {
         const seen = {}
         state.favourites = data.favourites.filter(path => isImagePath(path) && !seen[path] && (seen[path] = true))
@@ -29,10 +37,37 @@ function parseState(text) {
     return state
 }
 
-function withScreen(state, screen, path) {
+// A screen as these take it: a monitor ({ name, description }) or a connector name alone.
+function monitorOf(screen) {
+    if (screen && typeof screen === "object") return { name: String(screen.name || ""), description: String(screen.description || "") }
+    return { name: String(screen || ""), description: "" }
+}
+
+// The entry of `state.screens` that is this monitor's, or null: by description wherever both sides
+// have one (DisplayLogic.matchKey, as the notch's places), so another desk's monitor on the same
+// connector is another screen and a monitor back on another connector keeps its picture.
+// `monitors`: the connected ones. Unit tested.
+function screenKey(state, screen, monitors) {
+    const entries = {}
+    for (const name of Object.keys(state.screens)) entries[name] = { description: state.descriptions[name] || "" }
+    return DisplayLogic.matchKey(entries, monitorOf(screen), monitors || [])
+}
+
+// The state with `screen`'s own picture (none: "" or no path), written under its connector now
+// with its description; its entry under an older connector goes. Unit tested.
+function withScreen(state, screen, path, monitors) {
     const next = parseState(JSON.stringify(state))
-    if (path) next.screens[screen] = path
-    else delete next.screens[screen]
+    const monitor = monitorOf(screen)
+    const key = screenKey(next, monitor, monitors)
+    for (const name of [key, monitor.name]) {
+        if (name === null) continue
+        delete next.screens[name]
+        delete next.descriptions[name]
+    }
+    if (path) {
+        next.screens[monitor.name] = path
+        if (monitor.description.length) next.descriptions[monitor.name] = monitor.description
+    }
     return next
 }
 
@@ -62,8 +97,10 @@ function currentPath(slideshowPath, configuredPath, images, checkedPath, missing
 // (default true) it is unknown whether the screen has a choice, until `settled` (the folder read,
 // default true) whether it exists: "" meanwhile, which spares a decode of the shared picture and a
 // cross-fade a moment later. A screen known to have no choice takes the shared one at once.
-function pathFor(state, screen, fallback, available, settled, stateRead) {
-    const own = state.screens[screen]
+// `screen` and `monitors` as screenKey takes them.
+function pathFor(state, screen, fallback, available, settled, stateRead, monitors) {
+    const key = screenKey(state, screen, monitors)
+    const own = key === null ? undefined : state.screens[key]
     if (stateRead === false) return ""
     if (own && (!available || available.indexOf(own) >= 0)) return own
     if (own && settled === false) return ""

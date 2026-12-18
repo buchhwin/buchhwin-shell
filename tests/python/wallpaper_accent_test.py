@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as temp:
     check(status == 0 and answer.get("accent") == result, "with a cache the accent is the same: %r" % answer)
     kept = json.loads(cache.read_text(encoding="utf-8"))
     info = picture.stat()
-    check(kept == {"path": str(picture), "mtime": info.st_mtime_ns, "size": info.st_size, "accent": result},
+    check(kept == {"entries": [{"path": str(picture), "mtime": info.st_mtime_ns, "size": info.st_size, "accent": result}]},
           "kept with the image's path, mtime and size: %r" % kept)
     decode = module.accent_for
     module.accent_for = lambda image: check(False, "the same image again is not decoded") or "#000000"
@@ -102,8 +102,40 @@ with tempfile.TemporaryDirectory() as temp:
     status, answer = run("--cache", str(cache), str(picture))
     check(status == 0 and 200 < hue_of(answer.get("accent", "#000000")) < 230,
           "an image changed in place is decoded again: %r" % answer)
-    check(json.loads(cache.read_text(encoding="utf-8"))["mtime"] == info.st_mtime_ns + 5_000_000_000,
-          "and the cache follows it")
+    kept = json.loads(cache.read_text(encoding="utf-8"))["entries"]
+    check([entry["mtime"] for entry in kept] == [info.st_mtime_ns + 5_000_000_000],
+          "and the cache follows it, the old answer for that path gone: %r" % kept)
+
+    # A slideshow's lap: every image of it stays answered, up to KEEP of them.
+    green = base / "green.png"
+    Image.new("RGB", (200, 120), (40, 200, 60)).save(green)
+    status, answer = run("--cache", str(cache), str(green))
+    green_accent = answer.get("accent")
+    module.accent_for = lambda image: check(False, "a lap over the same images decodes none again") or "#000000"
+    try:
+        first = run("--cache", str(cache), str(picture))
+        second = run("--cache", str(cache), str(green))
+    finally:
+        module.accent_for = decode
+    check(first[1].get("accent") != "#000000" and second[1].get("accent") == green_accent,
+          "both images answered from the cache: %r %r" % (first, second))
+    many = {"entries": [{"path": "/x/%d.png" % index, "mtime": 1, "size": 1, "accent": "#112233"} for index in range(module.KEEP)]}
+    cache.write_text(json.dumps(many), encoding="utf-8")
+    run("--cache", str(cache), str(green))
+    kept = json.loads(cache.read_text(encoding="utf-8"))["entries"]
+    check(len(kept) == module.KEEP and kept[0]["path"] == "/x/1.png" and kept[-1]["path"] == str(green),
+          "at most KEEP images, the oldest going first")
+    # A cache from before held one answer.
+    cache.write_text(json.dumps(dict(module.image_key(str(green)), accent="#445566")), encoding="utf-8")
+    check(run("--cache", str(cache), str(green))[1].get("accent") == "#445566", "an older one-image cache is read")
+
+    # A large JPEG is looked at shrunk: the same accent as at its full size.
+    large = Image.new("RGB", (3000, 1800), (230, 120, 40))
+    large.paste((20, 90, 200), (0, 0, 600, 1800))
+    large.save(base / "large.jpg", quality=90)
+    with Image.open(base / "large.jpg") as image:
+        shrunk = module.accent_for(image)
+    check(abs(hue_of(shrunk) - hue_of(result)) < 8, "a large JPEG gives its accent shrunk: " + shrunk)
     cache.write_text("{broken", encoding="utf-8")
     status, answer = run("--cache", str(cache), str(picture))
     check(status == 0 and ACCENT.match(answer.get("accent", "")), "a broken cache is no cache: %r" % answer)
