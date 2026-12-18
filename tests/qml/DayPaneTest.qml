@@ -104,6 +104,11 @@ ShellRoot {
             PanelService.close()
             T.eq(CalendarService.eventDays[Qt.formatDate(root.monday, "yyyy-MM-dd")] !== undefined, true,
                  "the month marks the sample days too")
+            const sunday = new Date(root.monday.getFullYear(), root.monday.getMonth(), root.monday.getDate() - 1)
+            const ahead = CalendarService.nextAfter(sunday)
+            T.eq([ahead && ahead.day.toDateString(), ahead && ahead.event.title],
+                 [root.monday.toDateString(), CalendarService.eventsFor(root.monday)[0].title],
+                 "a free day offers the next day with events and its first event")
             root.pane.destroy()
             CalendarService.previewEvents = null
             T.finish("DayPaneTest")

@@ -13,8 +13,8 @@ import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
 // The dashboard (Super+K or a click on the clock): the stored cards, the month alone unless
-// layout.json says more. A day clicked in the month opens the day pane at the card's left
-// (DayPane): that day's events and the event form. Events come from the KDE calendars.
+// layout.json says more, with the day pane at the card's left (DayPane): the chosen day's
+// events and the event form, today's on every open. Events come from the KDE calendars.
 ShellPanel {
     id: root
     keyNavigation: true
@@ -55,18 +55,18 @@ ShellPanel {
     }
 
     // ---- the day pane --------------------------------------------------------------
-    // Closed on every open; a day clicked in the month opens it, the same day or Escape
-    // closes it, another day moves it there. Built on the first click and kept
-    // (`paneBuilt`); while it is closed it costs its objects and nothing else.
+    // Open with the dashboard, on today (or the day it was asked for); a day clicked in the
+    // month moves it there. Built on the first open and kept (`paneBuilt`).
     property bool paneOpen: false
     property bool paneBuilt: false
     readonly property var pane: paneLoader.item
     sideWidth: paneOpen ? Metrics.dayPaneWidth + Metrics.cardGridGap : 0
     sideReserve: Metrics.dayPaneWidth + Metrics.cardGridGap
-    // Escape closes the pane first, the dashboard with the next one.
+    // Escape in the form goes back to the list (the form thrown away), else it closes the
+    // dashboard.
     escapeHandler: () => {
-        if (!root.paneOpen) return false
-        root.closePane(true)
+        if (!root.pane || root.pane.mode !== "form") return false
+        root.pane.back()
         return true
     }
     function openPane(day) {
@@ -75,24 +75,14 @@ ShellPanel {
         paneOpen = true
         paneLoader.item.showList()
     }
-    // `discard`: a form in it is thrown away rather than kept for its next open.
-    function closePane(discard) {
-        if (pane) pane.leaveForm(discard === true)
-        paneOpen = false
-    }
-    function dayClicked(day) {
-        if (Dash.clickCloses(paneOpen, selectedDay, day)) closePane(false)
-        else openPane(day)
-    }
+    function dayClicked(day) { openPane(day) }
     // What the panel was opened with: a day (`day`), and its pane with the list (`pane:
     // "day"`), a new event (`"new"`) or an event (`"event"`, `event`); CalendarService's
-    // openEditor and openEvent come here.
+    // openEditor and openEvent come here. Without a day, today's list.
     function takeArgs(args) {
-        closePane(false)
         const asked = Dash.paneArgs(args)
-        if (asked.day) showDay(asked.day)
+        openPane(asked.day || selectedDay)
         if (!asked.pane.length) return
-        openPane(asked.day)
         if (asked.pane === "new") pane.newEvent()
         else if (asked.pane === "event") pane.editEvent(asked.event)
     }
@@ -141,6 +131,7 @@ ShellPanel {
             selectedDay = now
             takeArgs(PanelService.args || {})
             syncMonth()
+            CalendarService.syncRemote()
             WeatherService.track()
         } else {
             WeatherService.untrack()
@@ -254,6 +245,7 @@ ShellPanel {
             height: parent.height
             active: root.paneBuilt
             sourceComponent: DayPane {
+                onDayWanted: day => root.openPane(day)
                 day: root.selectedDay
                 isToday: root.selectedIsToday
                 headerHeight: header.height
@@ -401,7 +393,7 @@ ShellPanel {
                     eventDays: CalendarService.eventDays
                     onYearChanged: CalendarService.showMonth(year, month)
                     onMonthChanged: CalendarService.showMonth(year, month)
-                    // The chosen day is marked while its pane is open.
+                    // The pane's day is marked.
                     markSelected: root.paneOpen
                     onDaySelected: day => root.selectedDay = day
                     onDayClicked: day => root.dayClicked(day)

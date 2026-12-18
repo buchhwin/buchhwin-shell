@@ -75,8 +75,3 @@ function paneArgs(args) {
     const pane = day && PANE_MODES.indexOf(args.pane) >= 0 ? args.pane : ""
     return { day: day, pane: pane, event: pane === "event" ? args.event || null : null }
 }
-
-// A day clicked in the month: the open pane's own day closes it, any other opens it there.
-function clickCloses(paneOpen, shownDay, clicked) {
-    return paneOpen === true && !!shownDay && !!clicked && shownDay.toDateString() === clicked.toDateString()
-}

@@ -17,6 +17,8 @@ ColumnLayout {
     // The day pane opens the event itself.
     property bool choosesHere: false
     signal chosen(var event)
+    // The free day's way on (`nextAfter`): its day is asked for.
+    signal dayChosen(date day)
     readonly property var all: remainingOnly ? CalendarService.remainingToday(WallClock.minute) : CalendarService.eventsFor(day)
     readonly property string status: CalendarService.status
     spacing: Metrics.spaceSm
@@ -48,6 +50,19 @@ ColumnLayout {
         text: "Calendar settings"
         compact: true
         onClicked: PanelService.open("settings", { page: "calendar" })
+    }
+
+    // A free day in the pane: the next event of the month shown, a click goes to its day.
+    readonly property var next: root.choosesHere && root.all.length === 0
+        ? CalendarService.nextAfter(root.day) : null
+    ListRow {
+        Layout.fillWidth: true
+        visible: root.next !== null
+        focusOnTab: false
+        icon: Icons.forward
+        title: root.next ? root.next.event.title : ""
+        subtitle: root.next ? SettingsService.locale.toString(root.next.day, "ddd d. MMM") + "  " + CalendarService.formatRange(root.next.event) : ""
+        onClicked: root.dayChosen(root.next.day)
     }
 
     Repeater {

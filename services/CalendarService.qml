@@ -102,6 +102,16 @@ Singleton {
         const inView = Logic.inRange(Logic.startOfDay(date), Logic.monthRange(viewYear, viewMonth))
         return backendItem.eventsOn(inView ? backendItem.viewCalendar : backendItem.todayCalendar, date)
     }
+    // The first event after `date` that the shown month's grid holds, and its day: what a
+    // free day's pane offers instead. Only the 42 days already read, so nothing is fetched.
+    function nextAfter(date) {
+        const range = Logic.monthRange(viewYear, viewMonth)
+        for (let day = Logic.addDays(date, 1); Logic.inRange(day, range); day = Logic.addDays(day, 1)) {
+            const events = eventsFor(day)
+            if (events.length) return { day: day, event: events[0] }
+        }
+        return null
+    }
     function remainingToday(now) { return Logic.remainingToday(todayEvents, now) }
     // The clock's event hint: from the copy the hint keeps (`hintEvents`), not the backend.
     function upcoming(now) { return Logic.nextUpcoming(hintEvents, now, hintMinutes) }
@@ -116,6 +126,18 @@ Singleton {
     }
 
     function refresh() { if (backendItem) backendItem.update() }
+
+    // The remote calendars fetch now (scripts/calendar-sync.sh), at most once a minute:
+    // the dashboard asks on every open, so a phone's change is there when it is looked at.
+    // Akonadi's own interval check stays for reminders and the notch.
+    property real remoteSyncedAt: 0
+    function syncRemote() {
+        if (!realSession || LockLogic.lockProcess(Quickshell)) return
+        const now = Date.now()
+        if (now - remoteSyncedAt < 60000) return
+        remoteSyncedAt = now
+        Quickshell.execDetached([Paths.script("calendar-sync.sh")])
+    }
 
     // ---- writing: scripts/calendar-helper.py -------------------------------
     // One helper for everything that changes a calendar: it resolves a shown event to its

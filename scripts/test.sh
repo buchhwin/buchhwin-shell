@@ -192,6 +192,7 @@ printf '== Session actions\n'
 "$project_dir/tests/x11-dpi-test.sh"
 "$project_dir/tests/shell-update-test.sh"
 "$project_dir/tests/updates-check-test.sh"
+"$project_dir/tests/calendar-sync-test.sh"
 "$project_dir/tests/screenshot-test.sh"
 
 printf '== Lid installers\n'

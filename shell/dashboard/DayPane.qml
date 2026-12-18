@@ -8,11 +8,14 @@ import qs.shell.components
 // The dashboard's day pane, beside the month (DashboardPanel): the day as its title, level
 // with the panel's header, and under it a card level with the month's - all of the day's
 // events (it scrolls), or the event form (EventForm) an event or the + opens. The arrow goes
-// back to the list. Built on the first day click, kept from then on; the form on its first use.
+// back to the list. Built on the dashboard's first open, kept from then on; the form on its
+// first use.
 Item {
     id: root
     property date day: new Date()
     property bool isToday: false
+    // Another day asked for from inside the pane (a free day's next event).
+    signal dayWanted(date day)
     // The panel's header row, which the title lines up with, and the gap under it.
     property real headerHeight: Metrics.controlHeight
     property real gap: Metrics.panelGap
@@ -146,6 +149,7 @@ Item {
                 isToday: root.isToday
                 choosesHere: true
                 onChosen: event => root.editEvent(event)
+                onDayChosen: day => root.dayWanted(day)
             }
             Loader {
                 id: formLoader

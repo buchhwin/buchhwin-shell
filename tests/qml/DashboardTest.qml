@@ -97,9 +97,6 @@ ShellRoot {
         T.eq([D.paneArgs({ pane: "day" }).day, D.paneArgs({ pane: "day" }).pane], [null, ""], "no day, no pane")
         T.eq(D.paneArgs({ day: "15.12.2026", pane: "day" }).day, null, "a day that is no date is none")
         T.eq(D.paneArgs(undefined).pane, "", "and nothing asks for nothing")
-        const day = new Date(2026, 11, 15), later = new Date(2026, 11, 15, 18), other = new Date(2026, 11, 16)
-        T.eq([D.clickCloses(true, day, later), D.clickCloses(true, day, other), D.clickCloses(false, day, day)],
-             [true, false, false], "the open pane's own day closes it; another day or a closed pane opens it")
 
         T.finish("DashboardTest")
     }
