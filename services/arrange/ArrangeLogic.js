@@ -81,22 +81,15 @@ function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value))
 }
 
-// A panel's own size, as settings.json keeps it. `bounds` carries what the surface knows: minWidth,
-// maxWidth and the default width, a minHeight that keeps the body from collapsing, and `room` (what is
-// left below the panel's top edge). Both ends are real clamps; a height of 0 means "follow the content".
-function panelBox(wantedWidth, wantedHeight, bounds) {
+// A panel's own box, as settings.json keeps it: its width (the height follows the content).
+// `bounds` carries what the surface knows: minWidth, maxWidth and the default width; both ends are
+// real clamps, and a wanted width of 0 or less is the default.
+function panelBox(wantedWidth, bounds) {
     const b = bounds || {}
     const minWidth = Math.max(1, Number(b.minWidth) || 1)
     const maxWidth = Math.max(minWidth, Number(b.maxWidth) || minWidth)
     const asked = Number(wantedWidth) > 0 ? Number(wantedWidth) : Number(b.width) || minWidth
-    const width = clamp(Math.round(asked), minWidth, maxWidth)
-    const minHeight = Math.max(1, Number(b.minHeight) || 1)
-    const room = Number(b.room) > 0 ? Math.round(Number(b.room)) : 0
-    const maxHeight = room > 0 ? Math.max(minHeight, room) : 0
-    const wanted = Number(wantedHeight) > 0 ? Math.round(Number(wantedHeight)) : 0
-    const height = wanted <= 0 ? 0
-        : maxHeight > 0 ? clamp(wanted, minHeight, maxHeight) : Math.max(minHeight, wanted)
-    return { width: width, height: height }
+    return { width: clamp(Math.round(asked), minWidth, maxWidth) }
 }
 
 // How many grid columns a panel of that width is worth. Floored, not rounded, so no column comes out

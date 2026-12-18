@@ -21,10 +21,14 @@ ShellRoot {
         T.eq(O.suppressed("volume", "controlCenter", undefined), false, "no tiles known")
         T.eq(O.suppressed("volume", "", tiles), false, "no panel open")
         T.eq(O.suppressed("volume", "launcher", tiles), false, "a panel without the control")
-        T.eq(O.suppressed("mic", "controlCenter", ["wifi"], true), true, "the control center's audio page has the microphone")
-        T.eq(O.suppressed("volume", "controlCenter", ["wifi"], true), true, "and the volume, without an audio tile")
-        T.eq(O.suppressed("brightness", "controlCenter", ["wifi"], true), false, "but not the brightness")
-        T.eq(O.suppressed("mic", "launcher", tiles, true), false, "the page counts only while the control center is the panel")
+        T.eq(O.suppressed("volume", "controlCenter", tiles, ""), true, "the overview is where the tiles are")
+        T.eq(O.suppressed("mic", "controlCenter", ["wifi"], "audio"), true, "the control center's audio page has the microphone")
+        T.eq(O.suppressed("volume", "controlCenter", ["wifi"], "audio"), true, "and the volume, without an audio tile")
+        T.eq(O.suppressed("brightness", "controlCenter", ["wifi"], "audio"), false, "but not the brightness")
+        T.eq(O.suppressed("brightness", "controlCenter", tiles, "audio"), false, "nor with a brightness tile behind the page")
+        T.eq(["volume", "brightness", "mic"].map(kind => O.suppressed(kind, "controlCenter", tiles, "network")),
+             [false, false, false], "another page hides the tiles: every key shows its OSD")
+        T.eq(O.suppressed("mic", "launcher", tiles, "audio"), false, "the page counts only while the control center is the panel")
 
         // ---- a default device that changes ---------------------------------
         const headset = { name: "headset" }

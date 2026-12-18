@@ -1,4 +1,5 @@
 .pragma library
+.import "../quick/QuickLogic.js" as Quick
 
 // What shell.qml's IPC `get` handlers hand out. They answer agents, tests and
 // CI logs (`buchhwin <target> get`), so they return counts and flags, never a
@@ -59,9 +60,9 @@ function originArgs(x, y, width, height) {
              originX: x, originY: y, originWidth: width, originHeight: height }
 }
 
-// The control center's detail pages (ControlCenter.qml `detailPage`), and "" for its overview; any
-// other name is refused.
-var CONTROL_CENTER_PAGES = ["network", "bluetooth", "audio", "dnd", "power", "tray"]
+// The control center's detail pages (QuickLogic.PAGES, ControlCenter.qml `detailPage`), and "" for
+// its overview; any other name is refused.
+var CONTROL_CENTER_PAGES = Object.keys(Quick.PAGES)
 function controlCenterPage(page) {
     const text = String(page === undefined || page === null ? "" : page)
     return text === "" || CONTROL_CENTER_PAGES.indexOf(text) >= 0

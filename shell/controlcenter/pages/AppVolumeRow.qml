@@ -11,7 +11,8 @@ import qs.shell.components
 // icon while it is muted, dimmed as the slider is, so two muted apps still tell apart.
 RowLayout {
     id: root
-    // The app's name: the row's key in AudioService.appGroups, so its streams are
+    // The app's name as a person reads it ("Spotify", "Citrix Workspace";
+    // AudioService.streamName): the row's key in AudioService.appGroups, so its streams are
     // looked up again as they come and go under it.
     required property string appKey
     // Settings' thin slider, beside its device rows' own.
@@ -25,9 +26,8 @@ RowLayout {
     readonly property var first: nodes.length ? nodes[0] : null
     // Muted only while every stream is: one still playing is heard, and a click mutes all.
     readonly property bool muted: nodes.length > 0 && nodes.every(node => node && node.audio && node.audio.muted)
-    // The name a person reads ("Spotify", "Citrix Workspace"), for the tooltip and a
-    // screen reader; the key stays the stream's own name.
-    readonly property string name: root.first ? AudioService.streamName(root.first) : root.appKey
+    // For the tooltip and a screen reader: the key itself, already the name a person reads.
+    readonly property string name: root.appKey
     spacing: Metrics.spaceXs
 
     ShellButton {

@@ -61,22 +61,15 @@ ShellRoot {
         T.eq(A.columnsFor(99999, 210, 4), 4, "never more columns than the grid has")
         T.eq(A.columnsFor(0, 210, 4), 1, "nor fewer than one")
 
-        // ---- how big the panel is, as settings.json keeps it ------------------
-        const bounds = { minWidth: 360, maxWidth: 900, width: 640, minHeight: 200, room: 800 }
-        T.eq(A.panelBox(0, 0, bounds), { width: 640, height: 0 },
-             "a panel without a size is its default width and follows its content")
-        T.eq(A.panelBox(700, 500, bounds), { width: 700, height: 500 }, "a stored size is kept")
-        T.eq(A.panelBox(99999, 99999, bounds), { width: 900, height: 800 },
-             "never wider than it may be, nor taller than the room below it")
-        T.eq(A.panelBox(10, 10, bounds), { width: 360, height: 200 },
-             "nor narrower, nor short enough to empty its own body")
-        T.eq(A.panelBox(700, 500, { minWidth: 360, maxWidth: 900, width: 640, minHeight: 200 }),
-             { width: 700, height: 500 }, "with no room given the height is only floored")
-        // A floor that is taller than the room still wins: a panel with no body
-        // is worse than one that runs a little past the bottom.
-        T.eq(A.panelBox(700, 500, { minWidth: 360, maxWidth: 900, width: 640, minHeight: 200, room: 100 }).height,
-             200, "the floor beats a room too small to hold it")
-        T.eq(A.panelBox(-5, -5, bounds), { width: 640, height: 0 }, "nonsense is the default")
+        // ---- how wide the panel is, as settings.json keeps it ------------------
+        const bounds = { minWidth: 360, maxWidth: 900, width: 640 }
+        T.eq(A.panelBox(0, bounds), { width: 640 }, "a panel without a width is its default width")
+        T.eq(A.panelBox(700, bounds), { width: 700 }, "a stored width is kept")
+        T.eq(A.panelBox(99999, bounds), { width: 900 }, "never wider than it may be")
+        T.eq(A.panelBox(10, bounds), { width: 360 }, "nor narrower")
+        T.eq(A.panelBox(-5, bounds), { width: 640 }, "nonsense is the default")
+        T.eq(A.panelBox("nonsense", { minWidth: 360, maxWidth: 900 }), { width: 360 },
+             "and without a default width the narrowest")
 
         T.finish("arrange")
     }

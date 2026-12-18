@@ -1,33 +1,23 @@
 .pragma library
 .import "../arrange/FitLogic.js" as Fit
 
-// The tiles the control center can show: what they are called and how big they start. The tiles live
-// in shell/controlcenter/pages/OverviewPage.qml; which it shows is the stored list. A tile with nothing
-// to show hides itself (no reader).
+// The tiles the control center can show and how big they start. The tiles live in
+// shell/controlcenter/pages/OverviewPage.qml, which names them itself; which it shows is the stored
+// list. A tile with nothing to show hides itself (no reader).
 
 var catalogue = [
-    { type: "wifi", label: "Wi-Fi", icon: "󰤨", w: 1, h: 2 },
-    { type: "bluetooth", label: "Bluetooth", icon: "󰂯", w: 1, h: 2 },
-    { type: "vpn", label: "VPN", icon: "󰖂", w: 1, h: 2 },
-    { type: "dnd", label: "Do Not Disturb", icon: "󰂚", w: 1, h: 2 },
-    { type: "brightness", label: "Brightness", icon: "󰃟", w: 2, h: 2, minH: 2 },
-    { type: "battery", label: "Battery", icon: "\u{f240}", w: 1, h: 2 }, // Icons.battery
-    { type: "media", label: "Media", icon: "󰎆", w: 2, h: 2, minH: 2 },
-    { type: "audio", label: "Audio", icon: "󰕾", w: 2, h: 2, minH: 2 }
+    { type: "wifi", w: 1, h: 2 },
+    { type: "bluetooth", w: 1, h: 2 },
+    { type: "vpn", w: 1, h: 2 },
+    { type: "dnd", w: 1, h: 2 },
+    { type: "brightness", w: 2, h: 2, minH: 2 },
+    { type: "battery", w: 1, h: 2 },
+    { type: "media", w: 2, h: 2, minH: 2 },
+    { type: "audio", w: 2, h: 2, minH: 2 }
 ]
 
 function entry(type) {
     return catalogue.find(tile => tile.type === String(type || "")) || null
-}
-
-function label(type) {
-    const found = entry(type)
-    return found ? found.label : String(type || "")
-}
-
-function icon(type) {
-    const found = entry(type)
-    return found ? found.icon : ""
 }
 
 // How big a tile starts: `w` columns wide and `h` rows tall in the panel's
@@ -46,10 +36,6 @@ function minSize(type) {
     return Fit.minSize(entry(type))
 }
 
-function isKnown(type) {
-    return entry(type) !== null
-}
-
 // What the audio tile draws in a cell of `shape` (FitLogic.fitClass) that is
 // `rows` steps tall. The volume row always; the output device above it from
 // three rows, where it fits; the System / Apps tabs only in a tall or large
@@ -58,15 +44,30 @@ function audioParts(shape, rows) {
     return { tabs: shape === "tall" || shape === "large", device: Fit.step(rows, 1) >= 3 }
 }
 
-// The Settings page that belongs to a control-center page, for the header's gear (Power opens
-// Settings > Power). "" for the overview and anything unknown, which leaves Settings where it was.
-var SETTINGS_PAGES = {
-    network: "network", bluetooth: "bluetooth", audio: "audio", power: "power",
-    dnd: "notifications"
+// The control center's detail pages, the one list of them: the header's title on each, and the
+// Settings page that belongs to it for the header's gear (Power opens Settings > Power; "" leaves
+// Settings where it was). IpcLogic takes its page names from here; ControlCenter.qml keeps only the
+// component of each.
+var PAGES = {
+    network: { title: "Network", settings: "network" },
+    bluetooth: { title: "Bluetooth", settings: "bluetooth" },
+    audio: { title: "Audio", settings: "audio" },
+    dnd: { title: "Do Not Disturb", settings: "notifications" },
+    power: { title: "Power", settings: "power" },
+    tray: { title: "Background apps", settings: "" }
 }
-function settingsPage(page) {
-    const key = String(page || "")
-    return Object.prototype.hasOwnProperty.call(SETTINGS_PAGES, key) ? SETTINGS_PAGES[key] : ""
+function page(name) {
+    const key = String(name || "")
+    return Object.prototype.hasOwnProperty.call(PAGES, key) ? PAGES[key] : null
+}
+// The header's title: the page's, or the panel's own on the overview and on a name it does not know.
+function pageTitle(name) {
+    const found = page(name)
+    return found ? found.title : "Control center"
+}
+function settingsPage(name) {
+    const found = page(name)
+    return found ? found.settings : ""
 }
 
 // Where Escape leaves the control center: a detail page goes back to the

@@ -4,16 +4,19 @@
 
 // Whether the OSD for `kind` stays hidden because the panel that is open (`active`,
 // PanelService.active) already shows that control. Per kind, not per panel: with the volume
-// popup open the brightness keys still need their OSD. The control center shows what its
-// tiles are (`quickTypes`, LayoutService.quickTypes): the volume with an audio tile, the
-// brightness with a brightness tile; on its audio page (`audioPage`), the volume popup's
-// widget, the volume and the microphone.
-function suppressed(kind, active, quickTypes, audioPage) {
+// popup open the brightness keys still need their OSD. The control center shows what the
+// page it is on (`page`, "" for the overview) shows: on the overview its tiles (`quickTypes`,
+// LayoutService.quickTypes), the volume with an audio tile, the brightness with a brightness
+// tile; on its audio page, the volume popup's widget, the volume and the microphone; on any
+// other page none of them.
+function suppressed(kind, active, quickTypes, page) {
     const types = quickTypes || []
     const levels = kind === "volume" || kind === "mic"
+    const shown = String(page || "")
     if (active === "volumePopup") return levels
     if (active !== "controlCenter") return false
-    if (audioPage === true && levels) return true
+    if (shown === "audio") return levels
+    if (shown.length) return false
     if (kind === "volume") return types.indexOf("audio") >= 0
     if (kind === "brightness") return types.indexOf("brightness") >= 0
     return false

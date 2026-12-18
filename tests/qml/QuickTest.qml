@@ -17,7 +17,7 @@ ShellRoot {
         // player across the panel.
         T.eq(types(fresh), ["wifi", "dnd", "bluetooth", "battery", "audio", "brightness", "media"],
              "in the shipped order")
-        T.ok(types(fresh).every(type => Q.isKnown(type)), "every default tile is in the catalogue")
+        T.ok(types(fresh).every(type => Q.entry(type) !== null), "every default tile is in the catalogue")
         T.eq(fresh.quick.map(pill => pill.items.length), types(fresh).map(() => 1), "one tile per pill")
 
         // ---- reading a file back --------------------------------------------
@@ -44,12 +44,10 @@ ShellRoot {
         T.eq(stored.quick[0].items[0].w, 1, "the original list is never changed")
 
         // ---- the catalogue ---------------------------------------------------
-        T.eq(Q.label("wifi"), "Wi-Fi", "a tile has a name")
-        T.eq(Q.label("nonsense"), "nonsense", "an unknown type is its own name")
-        T.eq(Q.isKnown("media"), true, "the media tile is known")
-        T.eq(["zoom", "stayAwake", "microphone", "fingerprint", "shortcuts"].filter(Q.isKnown), [],
+        T.ok(Q.entry("media") !== null, "the media tile is known")
+        T.eq(["zoom", "stayAwake", "microphone", "fingerprint", "shortcuts"].filter(type => Q.entry(type) !== null), [],
              "the tiles nothing placed are gone")
-        T.eq(Q.isKnown("nonsense"), false, "and nonsense is not")
+        T.eq(Q.entry("nonsense"), null, "and nonsense is not")
         T.eq([Q.size("brightness"), Q.size("wifi")], [{ w: 2, h: 2 }, { w: 1, h: 2 }],
              "where a tile starts in the grid: the whole row or half of it")
         T.eq(["dnd", "battery", "audio", "media"].map(type => Q.size(type).h), [2, 2, 2, 2],
@@ -77,7 +75,13 @@ ShellRoot {
         T.eq(Q.audioParts("tall", 5), { tabs: true, device: true }, "tall: tabs, device and volume")
         T.eq(Q.audioParts("large", 3), { tabs: true, device: true }, "large: the same")
 
-        // ---- the header's way to Settings and Escape --------------------------
+        // ---- the header's title, its way to Settings and Escape -----------------
+        T.eq(["network", "bluetooth", "audio", "dnd", "power", "tray"].map(Q.pageTitle),
+             ["Network", "Bluetooth", "Audio", "Do Not Disturb", "Power", "Background apps"],
+             "each detail page has its title")
+        T.eq([Q.pageTitle(""), Q.pageTitle("nonsense"), Q.pageTitle("constructor")],
+             ["Control center", "Control center", "Control center"],
+             "the overview and a page it does not know have the panel's own")
         T.eq(["network", "bluetooth", "audio", "power", "dnd", "tray"].map(Q.settingsPage),
              ["network", "bluetooth", "audio", "power", "notifications", ""],
              "each detail page has the Settings page that belongs to it; the tray has none")

@@ -147,15 +147,17 @@ ColumnLayout {
 
     // One switch for the tunnels: off takes every active one down, on brings up the one
     // used last (NetworkService.preferredVpnUuid, else the first). Without a tunnel it
-    // stays, as the way to add one.
+    // stays, as the way to add one - once nmcli's first list is in: before that an empty
+    // list is not "no tunnel" (NetworkService.connectionsRead).
     Component {
         id: vpnTile
         QuickTile {
             shape: fitClass
             readonly property bool shown: true
+            readonly property bool noTunnel: NetworkService.connectionsRead && !NetworkService.vpns.length
             icon: "󰖂"
             title: "VPN"
-            subtitle: !NetworkService.vpns.length ? "Add a tunnel"
+            subtitle: noTunnel ? "Add a tunnel"
                 : NetworkService.vpnPendingText.length ? NetworkService.vpnPendingText
                 : NetworkService.activeVpns.length ? NetworkService.activeVpns[0].name : ""
             checked: NetworkService.activeVpns.length > 0
@@ -163,7 +165,7 @@ ColumnLayout {
             holdsRequest: NetworkService.vpns.length > 0
             showChevron: true
             onToggled: value => {
-                if (!NetworkService.vpns.length) PanelService.open("settings", { page: "network" })
+                if (noTunnel) PanelService.open("settings", { page: "network" })
                 else if (value) NetworkService.setVpn(NetworkService.preferredVpnUuid, true)
                 else for (const tunnel of NetworkService.activeVpns) NetworkService.setVpn(tunnel.uuid, false)
             }
@@ -295,6 +297,20 @@ ColumnLayout {
             // back here.
             clickOpens: true
             onClicked: PanelService.openOver("mediaPopup", {}, {})
+            // The player's position is read again only while someone counts as watching it
+            // (MprisService.trackers, a tick a second): while this overview is on screen,
+            // not behind a detail page, as the dashboard's media card.
+            readonly property bool watching: root.live
+            property bool tracked: false
+            onWatchingChanged: syncTracking()
+            Component.onCompleted: syncTracking()
+            Component.onDestruction: if (tracked) MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+            function syncTracking() {
+                if (watching === tracked) return
+                tracked = watching
+                if (tracked) MprisService.trackers += 1
+                else MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+            }
         }
     }
 
@@ -303,6 +319,7 @@ ColumnLayout {
         AudioCard { onOpenDetails: root.openPage("audio")
             shape: fitClass
             rows: gridH
+            live: root.live
             readonly property bool shown: true
         }
     }
@@ -332,10 +349,12 @@ ColumnLayout {
             property bool focusOnTab: false
             readonly property bool available: action.length > 0
             activeFocusOnTab: focusOnTab && available
+            // Over this panel, as the media tile's player: closing what it opens comes back
+            // here.
             function activate() {
                 if (!available) return
-                PanelService.open(widgetCard.action,
-                                  widgetCard.entry && widgetCard.entry.actionArgs ? widgetCard.entry.actionArgs : {})
+                PanelService.openOver(widgetCard.action,
+                                      widgetCard.entry && widgetCard.entry.actionArgs ? widgetCard.entry.actionArgs : {}, {})
             }
             Keys.onReturnPressed: widgetCard.activate()
             Keys.onEnterPressed: widgetCard.activate()

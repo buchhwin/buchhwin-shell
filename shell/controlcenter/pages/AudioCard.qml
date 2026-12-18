@@ -39,6 +39,22 @@ ShellCard {
     // so a short card is always on the system one.
     readonly property string shownTab: tight ? "system" : tab
 
+    // Whether the overview it sits on is on screen (OverviewPage.live). The app streams are
+    // bound only while the Apps tab shows them there (AudioService.trackNodes), not for
+    // every open of the panel.
+    property bool live: true
+    readonly property bool wantsStreams: live && shownTab === "apps"
+    property bool streamsTracked: false
+    onWantsStreamsChanged: syncStreams()
+    Component.onCompleted: syncStreams()
+    Component.onDestruction: if (streamsTracked) AudioService.untrackNodes()
+    function syncStreams() {
+        if (wantsStreams === streamsTracked) return
+        streamsTracked = wantsStreams
+        if (streamsTracked) AudioService.trackNodes()
+        else AudioService.untrackNodes()
+    }
+
     ColumnLayout {
         id: column
         // Centred in the cell rather than stretched across it: a layout that fills the cell
@@ -80,9 +96,10 @@ ShellCard {
                 icon: AudioService.deviceIcon(AudioService.sink, false)
                 title: parts.title
                 subtitle: parts.subtitle
-                chevron: true
-                // The device is chosen in Settings, not on the audio page.
+                // The device is chosen in Settings, not on the audio page: the glyph of a
+                // way out of the panel, not the chevron of one more page of it.
                 onClicked: PanelService.open("settings", { page: "audio" })
+                ShellIcon { glyph: Icons.leavesPanel; size: Metrics.iconXs; color: Colors.mutedText }
             }
             // The row the brightness tile has: the mute as the glyph before the slider, the
             // figure after it, ending where the brightness tile's does; the tile itself is
@@ -109,6 +126,7 @@ ShellCard {
                     onMoved: value => AudioService.setVolume(AudioService.sink, value)
                 }
                 ShellText {
+                    id: systemFigure
                     Layout.minimumWidth: Metrics.iconXl
                     horizontalAlignment: Text.AlignRight
                     text: Math.round(AudioService.volume * 100) + "%"  // digits: font - beside its own level
@@ -135,8 +153,16 @@ ShellCard {
                 // three streams are one row and leave room for the next app. By the app
                 // names, not the groups: a name keeps its row while its streams come and
                 // go, and a rebuilt row would end a slider drag under the hand.
+                // In the System tab's geometry, so the sliders keep their start and end
+                // when the tabs switch: its gap and an end as wide as its figure.
                 model: ScriptModel { values: AudioService.appGroups.slice(0, 3).map(group => group.key) }
-                AppVolumeRow { required property var modelData; appKey: modelData; Layout.fillWidth: true }
+                AppVolumeRow {
+                    required property var modelData
+                    appKey: modelData
+                    Layout.fillWidth: true
+                    spacing: Metrics.spaceSm
+                    endWidth: Math.max(Metrics.iconXl, systemFigure.implicitWidth)
+                }
             }
         }
     }

@@ -51,7 +51,7 @@ control_center = (ROOT / "shell" / "controlcenter" / "ControlCenter.qml").read_t
 cc_pages = loop_names("page")
 check(cc_pages, "the smoke test walks the control center's pages")
 for page in cc_pages:
-    check(f'root.page === "{page}"' in control_center, f"the control center has a page {page}")
+    check(f'page === "{page}"' in control_center, f"the control center has a page {page}")
 
 shell = (ROOT / "shell.qml").read_text()
 popup_list = re.search(r"function isPopup\(name: string\): bool \{\s*return \[(.*?)\]", shell, re.S)

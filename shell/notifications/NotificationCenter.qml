@@ -104,7 +104,9 @@ ShellPanel {
             checked: NotificationService.dndActive
             showChevron: true
             onToggled: value => NotificationService.setDnd(value ? "manual" : "off")
-            onDetailsRequested: PanelService.open("controlCenter", { page: "dnd" })
+            // Over this panel, as the control center's tiles open theirs: closing the page
+            // comes back here.
+            onDetailsRequested: PanelService.openOver("controlCenter", { page: "dnd" }, {})
         }
 
         Item {

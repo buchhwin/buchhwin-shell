@@ -18,27 +18,18 @@ ShellPanel {
     panelId: "controlCenter"
     placement: "top-right"
     // The panel's own width is the one settings.json keeps (desktop.quickWidth; 0 is its
-    // designed width). Its height follows the tiles. Both ends are real clamps: the panel
-    // can neither grow past the room below its own top edge nor shrink to a height at which
-    // its body computes to nothing.
-    readonly property real minPanelHeight: header.height + Metrics.quickGridUnit
-        + Metrics.panelPadding * 2 + Metrics.panelGap
+    // designed width), clamped to what it may be. Its height follows the page, up to the
+    // room below its own top edge (the list below scrolls the rest).
     sizeBounds: ({ minWidth: Metrics.controlCenterMinWidth,
                                          maxWidth: Metrics.controlCenterMaxWidth,
-                                         width: Metrics.controlCenterWidth,
-                                         minHeight: minPanelHeight,
-                                         room: roomBelowTop })
-    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.quickWidth"), 0,
-                                              sizeBounds)
+                                         width: Metrics.controlCenterWidth })
+    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.quickWidth"), sizeBounds)
     // Its pages differ in height; the surface stays put while they switch
     // (see ShellPanel.stableSurfaceHeight).
     stableSurfaceHeight: true
     outOfNotch: true
     scrimColor: Colors.scrim
     cardWidth: box.width
-    // The stored height belongs to the overview: a detail page that inherited it left a
-    // dead area, or a shrunk scroll region.
-    cardHeight: page.length ? -1 : box.height
     property string page: ""
     // The overview is kept once it has been built: it was most of what an open cost (some
     // 1600 objects, 22-26 ms of the GUI thread before the first frame), and kept it
@@ -75,18 +66,22 @@ ShellPanel {
             // Only when NetworkManager said something since the last read: its monitor
             // keeps the list current, so an open need not run nmcli again.
             NetworkService.refreshIfStale()
-            MprisService.trackers += 1
-        } else {
-            MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+            // Every open starts at the top: the overview is kept, and its list kept the
+            // offset it was left at.
+            scroll.view.contentY = 0
         }
     }
     // The page is let go once the panel is really gone, not when it starts to
     // close: the card is still drawn through the close animation, so clearing
     // it any earlier flashes the overview page back for those frames.
     onShownChanged: if (!shown) page = ""
-    // The audio page shows the output's and the microphone's levels: the OSD keeps quiet
-    // for both while it is open (OsdLogic.suppressed).
-    onPageChanged: AudioService.levelsPageOpen = page === "audio"
+    // Which page is shown, for the OSD (OsdLogic.suppressed): the overview has the tiles'
+    // levels, the audio page the output's and the microphone's, and the other pages none.
+    // A page starts at its top, not at the offset the page before was scrolled to.
+    onPageChanged: {
+        AudioService.controlCenterPage = page
+        scroll.view.contentY = 0
+    }
     Connections {
         target: PanelService
         function onArgsChanged() { if (root.wanted) root.page = PanelService.args.page || "" }
@@ -136,12 +131,7 @@ ShellPanel {
                     onClicked: root.returnToNotch()
                 }
             }
-            title: root.page === "network" ? "Network"
-                : root.page === "bluetooth" ? "Bluetooth"
-                : root.page === "audio" ? "Audio"
-                : root.page === "dnd" ? "Do Not Disturb"
-                : root.page === "power" ? "Power"
-                : root.page === "tray" ? "Background apps" : "Control center"
+            title: Quick.pageTitle(root.page)
 
             // The battery at the top right: its drawing, and the figure as
             // long as no battery tile on the panel shows it.
@@ -182,22 +172,15 @@ ShellPanel {
             ShellButton { focusOnTab: false; icon: Icons.poweroff; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Power"; onClicked: PanelService.open("powerMenu") }
         }
 
-        // The panel caps its own height and clips, so the pages scroll rather
-        // than running off the bottom of the screen. A panel with a stored
-        // height is capped by that instead: what does not fit scrolls, rather
-        // than being hidden behind a page nobody knows about.
+        // The panel caps its own height at the room below its top edge, so the pages
+        // scroll rather than running off the bottom of the screen. The floor is one grid
+        // row, so the body can never compute to nothing.
         ScrollList {
+            id: scroll
             Layout.fillWidth: true
             card: false
-            // The height the card was *granted*, not the one it asked for: ShellPanel caps
-            // a requested height at the room there is, and a list sized by the request was
-            // taller than the card, its last rows cut off with no way to scroll to them.
-            // The granted figure may only be read when a height is stored - without one the
-            // card measures its own content, and reading it back would be a binding loop.
-            // The floor is one grid row, so the body can never compute to nothing.
             maxHeight: Math.max(Metrics.quickGridUnit,
-                (root.cardHeight > 0 ? root.cardTargetHeight : root.roomBelowTop)
-                - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
+                root.roomBelowTop - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
 
             // The overview, kept between opens (keepOverview) and hidden behind a detail
             // page; a hidden item takes no room in the list. A page name it does not know
@@ -235,7 +218,14 @@ ShellPanel {
     Component { id: overview; OverviewPage { panel: root; onOpenPage: name => root.page = name } }
     Component { id: networkPage; NetworkPage {} }
     Component { id: bluetoothPage; BluetoothPage {} }
-    Component { id: audioPage; AudioPage {} }
+    // The app streams are bound while the page lists them (AudioService.trackNodes).
+    Component {
+        id: audioPage
+        AudioPage {
+            Component.onCompleted: AudioService.trackNodes()
+            Component.onDestruction: AudioService.untrackNodes()
+        }
+    }
     Component { id: dndPage; DndPage {} }
     Component { id: powerPage; PowerPage {} }
     Component { id: trayPage; TrayPage {} }

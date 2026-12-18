@@ -32,16 +32,11 @@ ShellPanel {
     // taller.
     readonly property int cardColumns: Math.max(1, Math.min(Metrics.dashboardGridColumns,
         Math.max.apply(null, [1].concat(LayoutService.dashboardItems.map(item => item.w)))))
-    readonly property real minPanelHeight: header.height + Metrics.dashboardGridUnit
-        + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.dashboardMinWidth,
-                                         maxWidth: Metrics.dashboardMaxWidth,
-                                         minHeight: minPanelHeight,
-                                         room: roomBelowTop })
+                                         maxWidth: Metrics.dashboardMaxWidth })
     readonly property var box: Arrange.panelBox(cardColumns * Metrics.dashboardGridCell
-        + (cardColumns - 1) * Metrics.cardGridGap + Metrics.panelPadding * 2, 0, sizeBounds)
+        + (cardColumns - 1) * Metrics.cardGridGap + Metrics.panelPadding * 2, sizeBounds)
     cardWidth: box.width
-    cardHeight: box.height
     // Set on every open (`onWantedChanged`). Not bound to the clock: that moved the day
     // every minute before the first open.
     property date selectedDay: new Date()
@@ -134,6 +129,9 @@ ShellPanel {
             // The cards are built now, on the first open, and kept from then
             // on (see `cardsWanted`); a month built here is there to reset.
             cardsWanted = true
+            // Every open starts at the top: the cards are kept, and the list kept the
+            // offset it was left at.
+            cardScroll.view.contentY = 0
             const now = new Date()
             takeToday(now)
             if (monthGrid) monthGrid.reset()
@@ -170,17 +168,15 @@ ShellPanel {
             }
         }
 
-        // What does not fit the stored height scrolls rather than being cut off. The
-        // granted height may only be read when one is stored: without one the card measures
-        // its own content, and reading it back would be a binding loop. The list takes all
-        // the card leaves under the header, as the control center's does, so a grid that
-        // fits does not scroll.
+        // What does not fit the room below the panel's top edge scrolls rather than being
+        // cut off. The list takes all the card leaves under the header, as the control
+        // center's does, so a grid that fits does not scroll.
         ScrollList {
+            id: cardScroll
             Layout.fillWidth: true
             card: false
             maxHeight: Math.max(Metrics.dashboardGridUnit,
-                (root.cardHeight > 0 ? root.cardTargetHeight : root.roomBelowTop)
-                - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
+                root.roomBelowTop - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
 
             ColumnLayout {
                 width: parent.width

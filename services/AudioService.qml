@@ -211,19 +211,19 @@ Singleton {
     // Binding a node fills in its `properties` and live volume and mute; name, description,
     // type and stream flag are there without it. The default output and input are bound all
     // the time, everything else only while something shows it (a bound node reports every
-    // change). The app streams for the audio widget (the volume popup, the control center:
-    // its audio tile and page) and for MprisService's counter (`trackNodes`, a player's
-    // volume); every other output and input only for Settings > Audio's counter
-    // (`trackDevices`), the one surface that lists them - a row's label needs nothing bound,
-    // only its port does. Capture streams are bound whenever there are any, for `micInUse`;
-    // they are few.
+    // change). The app streams for the audio widget (the volume popup by its panel id; the
+    // control center's audio page and its tile's Apps tab while shown, and a player's volume
+    // for MprisService, by the counter, `trackNodes`); every other output and input only for
+    // Settings > Audio's counter (`trackDevices`), the one surface that lists them - a row's
+    // label needs nothing bound, only its port does. Capture streams are bound whenever there
+    // are any, for `micInUse`; they are few.
     property int nodeTrackers: 0
     function trackNodes() { nodeTrackers += 1 }
     function untrackNodes() { nodeTrackers = Math.max(0, nodeTrackers - 1) }
     property int deviceTrackers: 0
     function trackDevices() { deviceTrackers += 1 }
     function untrackDevices() { deviceTrackers = Math.max(0, deviceTrackers - 1) }
-    readonly property var streamPanels: ["volumePopup", "controlCenter"]
+    readonly property var streamPanels: ["volumePopup"]
     readonly property bool devicesWanted: deviceTrackers > 0
     readonly property bool streamsWanted: devicesWanted || nodeTrackers > 0
         || streamPanels.indexOf(PanelService.active) >= 0
@@ -246,9 +246,9 @@ Singleton {
         }
     }
 
-    // The control center's audio page is open (ControlCenter sets it): it shows the output's
-    // and the microphone's levels, so the OSD keeps quiet for both (OsdLogic.suppressed).
-    property bool levelsPageOpen: false
+    // The control center's page, "" for its overview (ControlCenter sets it): what it shows
+    // of the levels decides what the OSD keeps quiet for (OsdLogic.suppressed).
+    property string controlCenterPage: ""
 
     PwObjectTracker {
         objects: {

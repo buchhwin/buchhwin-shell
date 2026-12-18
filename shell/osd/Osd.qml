@@ -39,7 +39,7 @@ PanelWindow {
 
     function show(nextKind) {
         if (!armed || !SettingsService.value("desktop.osd") || LockStateService.locked) return
-        if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes, AudioService.levelsPageOpen)) return
+        if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes, AudioService.controlCenterPage)) return
         kind = nextKind
         showing = true
         hideTimer.restart()
