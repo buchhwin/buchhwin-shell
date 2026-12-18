@@ -91,7 +91,8 @@ lock_session() {
 
   # The lock's quickshell runs with the shell's own process settings (see
   # start-shell.sh), not the user manager's environment: no KDE platform theme, two
-  # allocator arenas, no Mesa glthread/Gallium thread, no decoration contexts, no
+  # allocator arenas, no Mesa glthread/Gallium thread, no decoration contexts, grey
+  # text antialiasing (no colour fringes on the light digits on black), no
   # crash handler of Quickshell's own (a crash is the unit's to restart), and no
   # detailed log, whose writer thread woke the system all night under a lock left
   # on. An exported value wins.
@@ -100,6 +101,7 @@ lock_session() {
     "MALLOC_CONF=${MALLOC_CONF:-narenas:2,background_thread:true,dirty_decay_ms:1000}"
     "mesa_glthread=${mesa_glthread:-false}" "GALLIUM_THREAD=${GALLIUM_THREAD:-0}"
     "QT_WAYLAND_DISABLE_WINDOWDECORATION=${QT_WAYLAND_DISABLE_WINDOWDECORATION:-1}"
+    "QSG_DISTANCEFIELD_ANTIALIASING=${QSG_DISTANCEFIELD_ANTIALIASING:-gray}"
     "QS_DISABLE_CRASH_HANDLER=${QS_DISABLE_CRASH_HANDLER:-1}")
   local names=(WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME
     BUCHHWIN_NESTED BUCHHWIN_SHELL_PATH)

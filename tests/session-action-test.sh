@@ -210,19 +210,21 @@ check '(( elapsed >= 950 && elapsed < 2500 ))' "and the call returns with its ma
 # The lock's quickshell runs with the shell's process settings, not with the
 # user manager's environment the unit starts from: no KDE platform theme
 # (the manager has QT_QPA_PLATFORMTHEME=kde), two allocator arenas, no Mesa
-# threads, no decoration contexts.
+# threads, no decoration contexts, grey text antialiasing, no crash handler.
 lock STUB_STATES=inactive QT_QPA_PLATFORMTHEME=kde
 run_line=$(grep '^systemd-run' "$calls" || true)
 check '[[ $run_line == *" env -u QT_QPA_PLATFORMTHEME "* ]]' "the lock runs without the platform theme ($run_line)"
 check '[[ $run_line != *"--setenv=QT_QPA_PLATFORMTHEME"* ]]' "and the caller's theme is not handed on"
 for setting in MALLOC_ARENA_MAX=2 MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:1000 \
-    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QS_DISABLE_CRASH_HANDLER=1; do
+    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 \
+    QSG_DISTANCEFIELD_ANTIALIASING=gray QS_DISABLE_CRASH_HANDLER=1; do
   check '[[ $run_line == *" $setting "* ]]' "the lock is given $setting"
 done
 check '[[ $run_line == *"/quickshell --no-duplicate -p "*"/lock.qml" ]]' 'and quickshell is found as before, by the caller'
 # The same values start-shell.sh gives the shell, so the two cannot drift.
 for setting in MALLOC_ARENA_MAX=2 MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:1000 \
-    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QS_DISABLE_CRASH_HANDLER=1; do
+    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 \
+    QSG_DISTANCEFIELD_ANTIALIASING=gray QS_DISABLE_CRASH_HANDLER=1; do
   check 'grep -qF -- "\${${setting%%=*}:-${setting#*=}}" "$project_dir/scripts/start-shell.sh"' \
     "start-shell.sh gives the shell the same ${setting%%=*}"
 done
