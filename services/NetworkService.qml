@@ -33,9 +33,7 @@ Singleton {
     readonly property var current: networks.find(network => network.connected) || null
     readonly property bool connected: current !== null || wiredConnected
     property bool wiredConnected: false
-    property var connections: []       // [{ name, uuid, type, active, device }]
-    // Whether nmcli's list has been read once: before, an empty list is not "no VPN".
-    property bool connectionsRead: false
+    property var connections: []       // [{ name, uuid, type, active, activating, device }]
     readonly property var vpns: connections.filter(item => item.type === "vpn" || item.type === "wireguard")
     readonly property var activeVpns: vpns.filter(item => item.active)
     property string address: ""
@@ -81,7 +79,10 @@ Singleton {
     onLimitedNowChanged: updateLimited()
     Timer { id: limitedTimer; interval: Signal.LIMITED_SETTLE_MS; onTriggered: root.settleLimited() }
 
-    readonly property string summary: (!wifiUsable && !wiredConnected ? "Off"
+    // An adapter switched off (or blocked) is off; with no adapter at all nothing was
+    // switched off, and a machine with the cable out is not connected.
+    readonly property bool wifiOff: wifiDevice !== null && !wifiUsable
+    readonly property string summary: (wifiOff && !wiredConnected ? "Off"
         : current ? current.name : wiredConnected ? "Wired" : "Not connected")
         + (note.length ? " \u00b7 " + note : "")
 
@@ -102,12 +103,14 @@ Singleton {
     // Wi-Fi as shown: off, the connected network's strength (with a "!" while it does not
     // reach the internet), or not connected.
     readonly property string wifiIcon: !wifiUsable ? wifiOffIcon
-        : current ? Signal.glyph(current.signalStrength, limited, true) : "󰤯"
+        : current ? Signal.glyph(current.signalStrength, limited, true) : wifiNoneIcon
     // Wi-Fi off, and on without a strength yet (the whole fan): what a switch tile holds
     // while the radio gets there.
     readonly property string wifiOffIcon: "󰤮"
     readonly property string wifiOnIcon: Signal.glyph(null, false, true)
-    readonly property string icon: !wifiUsable && !wiredConnected ? wifiOffIcon
+    // On, and connected to nothing.
+    readonly property string wifiNoneIcon: "󰤯"
+    readonly property string icon: !wifiUsable && !wiredConnected ? (wifiOff ? wifiOffIcon : wifiNoneIcon)
         : wiredConnected && !current ? Icons.monitor
         : wifiIcon
 
@@ -115,7 +118,10 @@ Singleton {
     // Secrets go to the helper on stdin, never as process arguments.
     property string helperState: ""        // "", "connecting"
     property string helperError: ""
+    // The network the helper is joining, and whether through the hidden network's dialog:
+    // its answer is for that dialog only, not one opened for another network meanwhile.
     property string pendingSsid: ""
+    property bool pendingHidden: false
     property string pendingSecret: ""
 
     function isOpen(network) { return network !== null && network.security === WifiSecurityType.Open }
@@ -138,20 +144,28 @@ Singleton {
         if (!network) return
         if (network.connected) disconnectNetwork(network)
         else if (network.known || isOpen(network) || network.security === WifiSecurityType.Owe) connectNetwork(network)
-        else if (isEnterprise(network)) openSystemDialog()
+        // WEP keys (5 or 13 characters, 10 or 26 hex digits) are not what the password
+        // dialog and the helper take: KDE's editor joins those.
+        else if (isEnterprise(network) || network.security === WifiSecurityType.StaticWep) openSystemDialog()
         else {
             helperError = ""
             PanelService.openOver("wifiPassword", { ssid: network.name, security: securityLabel(network) }, returnArgs)
         }
     }
 
-    function connectWithPassword(ssid, secret, hidden) {
+    // `security` the label the dialog was opened for (securityLabel): the helper joins only
+    // an access point secured that way, never an open twin with the same name, which it
+    // would save as an open profile that connects by itself.
+    function connectWithPassword(ssid, secret, hidden, security) {
         if (helperProc.running || !ssid.length) return false
         helperError = ""
         helperState = "connecting"
         pendingSsid = ssid
+        pendingHidden = hidden === true
         pendingSecret = secret
-        helperProc.command = [Paths.script("network-helper.py"), "connect", "--ssid=" + ssid].concat(hidden ? ["--hidden"] : [])
+        const asked = hidden ? "" : security === "WPA3" ? "sae" : security === "WPA2" ? "wpa-psk" : ""
+        helperProc.command = [Paths.script("network-helper.py"), "connect", "--ssid=" + ssid]
+            .concat(hidden ? ["--hidden"] : [], asked.length ? ["--security=" + asked] : [])
         helperProc.running = true
         return true
     }
@@ -165,22 +179,32 @@ Singleton {
             root.pendingSecret = ""
             stdinEnabled = false
         }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let answer = null
-                try { answer = JSON.parse(text.trim().split("\n").pop() || "{}") } catch (error) { answer = null }
-                root.helperState = ""
-                if (answer && answer.ok) {
-                    root.helperError = ""
-                    if (PanelService.isOpen("wifiPassword")) PanelService.close("wifiPassword")
-                } else {
-                    root.helperError = answer && answer.error === "enterprise" ? answer.message
-                        : answer && answer.error ? answer.error : "Action failed"
-                }
-                root.refresh()
-            }
-        }
+        stdout: StdioCollector { onStreamFinished: root.helperFinished(text) }
         onExited: stdinEnabled = true
+        // A helper that cannot start ends with neither `started`, an answer nor `exited`,
+        // only `running` turning false (after the answer otherwise): the dialog must not
+        // say "Connecting …" for good, nor the password stay in memory.
+        onRunningChanged: if (!running && root.helperState.length) root.helperFinished("")
+    }
+    function helperFinished(text) {
+        let answer = null
+        try { answer = JSON.parse(text.trim().split("\n").pop() || "{}") } catch (error) { answer = null }
+        helperState = ""
+        pendingSecret = ""
+        // The dialog still open for this network, not one for another opened meanwhile.
+        const args = PanelService.args || {}
+        const mine = PanelService.isOpen("wifiPassword")
+            && (pendingHidden ? args.hidden === true : args.hidden !== true && args.ssid === pendingSsid)
+        if (answer && answer.ok) {
+            if (mine) {
+                helperError = ""
+                PanelService.close("wifiPassword")
+            }
+        } else if (mine) {
+            helperError = answer && answer.error === "enterprise" ? answer.message
+                : answer && answer.error ? answer.error : "Action failed"
+        }
+        refresh()
     }
 
     function setWifiEnabled(enabled) { Networking.wifiEnabled = enabled }
@@ -218,9 +242,8 @@ Singleton {
     // tunnel that does not come up says why in a notification.
     property var vpnPending: ({})        // { uuid: { up, seq } }
     property int vpnSeq: 0
-    property string vpnError: ""
     property string lastVpnUuid: ""
-    readonly property string vpnPendingText: VpnLogic.pendingText(vpnPending)
+    readonly property string vpnPendingText: VpnLogic.pendingText(vpnPending, vpns)
     // The tunnel the quick tile brings up: the one used last, else the first.
     readonly property string preferredVpnUuid: VpnLogic.preferred(vpns, lastVpnUuid)
 
@@ -234,7 +257,6 @@ Singleton {
         if (entry && entry.up === (up === true)) return
         vpnSeq += 1
         vpnPending = VpnLogic.begin(vpnPending, uuid, up === true, vpnSeq)
-        vpnError = ""
         if (up) lastVpnUuid = uuid
         const item = connectionByUuid(uuid)
         const run = vpnSwitch.createObject(root, {
@@ -256,7 +278,6 @@ Singleton {
         if (answer) {
             if (!answer.ok) {
                 const title = "VPN “" + (run.name || "tunnel") + "” did not " + (run.up ? "connect" : "disconnect")
-                vpnError = title + ": " + answer.message
                 if (AppearanceService.realSession)
                     Quickshell.execDetached(["notify-send", "--app-name=Network", "--icon=network-vpn", "--", title, answer.message])
                 else
@@ -332,6 +353,7 @@ Singleton {
     // The public half of a key typed or pasted into the form.
     function wgPublicOf(privateKey) {
         if (wgProc.running) return
+        wgError = ""
         wgState = "pubkey"
         wgRequested = wgTag(privateKey)
         wgPending = privateKey + "\n"
@@ -380,11 +402,13 @@ Singleton {
         wgError = ""
         wgNotice = ""
         PanelService.stepAside()
+        wgPick.answered = false
         wgPick.running = true
     }
     function wgDelete(uuid) {
         if (wgProc.running) return
         wgError = ""
+        wgNotice = ""
         wgState = "deleting"
         wgPending = ""
         wgProc.command = [Paths.script("wireguard-helper.py"), "delete", "--uuid=" + uuid]
@@ -397,8 +421,13 @@ Singleton {
         id: wgPick
         command: [Paths.script("launch-app.sh"), "org.kde.kdialog", "kdialog", "--title", "Import a WireGuard tunnel", "--getopenfilename",
                   Quickshell.env("HOME") || "/", "*.conf *.config|WireGuard tunnel\n*|All files"]
+        // Whether this run answered: launch-app.sh that cannot start answers nothing, and
+        // Settings must come back all the same.
+        property bool answered: false
+        onRunningChanged: if (!running && !answered) PanelService.open("settings", { page: "network" })
         stdout: StdioCollector {
             onStreamFinished: {
+                wgPick.answered = true
                 const path = text.trim()
                 // Cancel (or no kdialog): back to where the import started.
                 if (!path.length) {
@@ -424,48 +453,51 @@ Singleton {
             root.wgPending = ""
             stdinEnabled = false
         }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let answer = null
-                try { answer = JSON.parse(text.trim().split("\n").pop() || "{}") } catch (error) { answer = null }
-                const state = root.wgState
-                root.wgState = ""
-                if (!answer || !answer.ok) {
-                    root.wgError = answer && answer.error ? answer.error : "The helper did not answer"
-                    // A tunnel that cannot be read closes the form again.
-                    if (state === "reading") root.wgEditUuid = ""
-                } else if (state === "generating") {
-                    root.wgPrivate = answer["private"]
-                    root.wgPublic = answer["public"]
-                    root.wgPublicFrom = root.wgTag(answer["private"])
-                } else if (state === "pubkey") {
-                    root.wgPublic = answer["public"]
-                    root.wgPublicFrom = root.wgRequested
-                } else if (state === "adding" || state === "importing") {
-                    root.wgNotice = answer.warning || "Added. It is in Plasma's network list too."
-                    root.wgForget()
-                    root.wgSaved()
-                } else if (state === "reading") {
-                    // The stored key's public half, unless a generated key waits to replace it.
-                    if (!root.wgPrivate.length && answer["public"]) {
-                        root.wgPublic = answer["public"]
-                        root.wgPublicFrom = root.wgTag(answer.tunnel.privateKey)
-                    }
-                    root.wgShown(answer.tunnel)
-                } else if (state === "saving") {
-                    // NetworkManager does not apply a change to a tunnel that is up.
-                    const item = root.vpns.find(vpn => vpn.uuid === root.wgEditUuid)
-                    root.wgNotice = answer.warning
-                        || (item && item.active ? "Saved. Switch the tunnel off and on to use the changes." : "Saved.")
-                    root.wgForget()
-                    root.wgSaved()
-                }
-                root.wgRequested = ""
-                if (state === "importing") PanelService.open("settings", { page: "network" })
-                root.refresh()
-            }
-        }
+        stdout: StdioCollector { onStreamFinished: root.wgFinished(text) }
         onExited: stdinEnabled = true
+        // A helper that cannot start answers nothing (helperProc): every WireGuard button
+        // would stay grey, and an import would leave Settings stepped aside.
+        onRunningChanged: if (!running && root.wgState.length) root.wgFinished("")
+    }
+    function wgFinished(text) {
+        let answer = null
+        try { answer = JSON.parse(text.trim().split("\n").pop() || "{}") } catch (error) { answer = null }
+        const state = wgState
+        wgState = ""
+        wgPending = ""
+        if (!answer || !answer.ok) {
+            wgError = answer && answer.error ? answer.error : "The helper did not answer"
+            // A tunnel that cannot be read closes the form again.
+            if (state === "reading") wgEditUuid = ""
+        } else if (state === "generating") {
+            wgPrivate = answer["private"]
+            wgPublic = answer["public"]
+            wgPublicFrom = wgTag(answer["private"])
+        } else if (state === "pubkey") {
+            wgPublic = answer["public"]
+            wgPublicFrom = wgRequested
+        } else if (state === "adding" || state === "importing") {
+            wgNotice = answer.warning || "Added. It is in Plasma's network list too."
+            wgForget()
+            wgSaved()
+        } else if (state === "reading") {
+            // The stored key's public half, unless a generated key waits to replace it.
+            if (!wgPrivate.length && answer["public"]) {
+                wgPublic = answer["public"]
+                wgPublicFrom = wgTag(answer.tunnel.privateKey)
+            }
+            wgShown(answer.tunnel)
+        } else if (state === "saving") {
+            // NetworkManager does not apply a change to a tunnel that is up.
+            const item = vpns.find(vpn => vpn.uuid === wgEditUuid)
+            wgNotice = answer.warning
+                || (item && item.active ? "Saved. Switch the tunnel off and on to use the changes." : "Saved.")
+            wgForget()
+            wgSaved()
+        }
+        wgRequested = ""
+        if (state === "importing") PanelService.open("settings", { page: "network" })
+        refresh()
     }
 
     // A change reported while nmcli runs gets one more run after it.
@@ -485,7 +517,7 @@ Singleton {
     Process {
         id: connectionsProc
         stderr: ErrorLog { label: "NetworkService.connectionsProc" }
-        command: ["nmcli", "-t", "-f", "NAME,UUID,TYPE,DEVICE,ACTIVE", "connection", "show"]
+        command: ["nmcli", "-t", "-f", "NAME,UUID,TYPE,DEVICE,ACTIVE,STATE", "connection", "show"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const parsed = ScanLogic.parseConnections(text)
@@ -493,7 +525,6 @@ Singleton {
                 if (JSON.stringify(parsed.connections) !== JSON.stringify(root.connections))
                     root.connections = parsed.connections
                 root.wiredConnected = parsed.wired
-                root.connectionsRead = true
                 // The address only for a view that shows it; the device is kept for the next
                 // one (setScanning).
                 if (root.viewOpen) root.readAddress(parsed.device)

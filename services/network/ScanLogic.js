@@ -26,20 +26,25 @@ function splitTerse(line) {
     return fields
 }
 
-// `nmcli -t -f NAME,UUID,TYPE,DEVICE,ACTIVE connection show` →
-// { connections: [{ name, uuid, type, device, active }], wired, device }:
+// `nmcli -t -f NAME,UUID,TYPE,DEVICE,ACTIVE,STATE connection show` →
+// { connections: [{ name, uuid, type, device, active, activating }], wired, device }:
 // `wired` while an ethernet connection is up, `device` the first Wi-Fi or
-// ethernet device in use (for its address).
+// ethernet device in use (for its address). ACTIVE says yes for a connection
+// still on its way up or down too (a tunnel waiting for its gateway or a
+// secret), so STATE activating is `activating` and neither it nor deactivating
+// is `active`; any other STATE, or none, leaves ACTIVE as it is.
 function parseConnections(text) {
     const connections = []
     let wired = false
     let device = ""
     for (const line of String(text || "").split("\n")) {
         if (!line.length) continue
-        const [name, uuid, type, dev, active] = splitTerse(line)
+        const [name, uuid, type, dev, active, state] = splitTerse(line)
         const shortType = String(type || "").replace("802-11-wireless", "wifi").replace("802-3-ethernet", "ethernet")
-        const isActive = active === "yes"
-        connections.push({ name: name || "", uuid: uuid || "", type: shortType, device: dev || "", active: isActive })
+        const listed = active === "yes"
+        const isActive = listed && state !== "activating" && state !== "deactivating"
+        connections.push({ name: name || "", uuid: uuid || "", type: shortType, device: dev || "", active: isActive,
+                           activating: listed && state === "activating" })
         if (isActive && shortType === "ethernet") wired = true
         if (isActive && (shortType === "wifi" || shortType === "ethernet") && !device.length) device = dev || ""
     }

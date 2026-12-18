@@ -22,6 +22,13 @@ ShellRoot {
         T.eq([V.pendingText({}), V.pendingText(pending), V.pendingText(V.begin({}, "bbbb", false, 2))],
              ["", "Connecting …", "Disconnecting …"], "the quick tile's line")
         T.eq(V.begin({}, "", true, 3), {}, "no tunnel, nothing pending")
+        // Brought up elsewhere (eduVPN, nmcli) and still waiting for its gateway.
+        const coming = { name: "Work", uuid: "bbbb", type: "vpn", active: false, activating: true }
+        T.eq([V.checked(coming, {}), V.status(coming, {})], [true, "Connecting …"], "a tunnel on its way up is not connected yet")
+        T.eq([V.pendingText({}, [home, coming]), V.pendingText({}, [home, work])], ["Connecting …", ""],
+             "and the quick tile says so")
+        T.eq(V.settled([coming], "bbbb", true)[0], { name: "Work", uuid: "bbbb", type: "vpn", active: true, activating: false },
+             "once its switch says done it is up")
 
         // ---- answered ---------------------------------------------------------
         T.eq(V.finish(pending, "aaaa", 1), { pending: {}, current: true }, "the answer to the latest switch ends it")

@@ -178,10 +178,44 @@ def settings(conf, name, ifname, user, connection_uuid=None):
     }
 
 
+def families_of(conf):
+    """Which of IPv4 and IPv6 the tunnel has an address in, as (v4, v6)."""
+    versions = set()
+    for address in split_list(conf["interface"].get("address")):
+        try:
+            versions.add(ipaddress.ip_interface(address).version)
+        except ValueError:
+            pass
+    return 4 in versions, 6 in versions
+
+
 def dns_of(conf):
+    """The DNS servers as (v4, v6), of a family the tunnel has an address in
+    only: settings() switches the other one off, NetworkManager refuses DNS on
+    a disabled family, and nmcli's modify is all or nothing, so one IPv6 server
+    in an IPv4 tunnel would leave it with no DNS at all."""
+    has_v4, has_v6 = families_of(conf)
     servers = [s for s in split_list(conf["interface"].get("dns")) if is_address(s)]
-    return ([s for s in servers if ipaddress.ip_address(s).version == 4],
-            [s for s in servers if ipaddress.ip_address(s).version == 6])
+    return ([s for s in servers if has_v4 and ipaddress.ip_address(s).version == 4],
+            [s for s in servers if has_v6 and ipaddress.ip_address(s).version == 6])
+
+
+def dns_changes(conf):
+    """The nmcli modify arguments that give a new tunnel its DNS: the servers,
+    their priority, and the search domains with the family that has servers,
+    else the one that has an address."""
+    v4, v6 = dns_of(conf)
+    search = search_of(conf)
+    has_v4, has_v6 = families_of(conf)
+    changes = []
+    if v4:
+        changes += ["ipv4.dns", ",".join(v4), "ipv4.dns-priority", "-50"]
+    if v6:
+        changes += ["ipv6.dns", ",".join(v6), "ipv6.dns-priority", "-50"]
+    family = "ipv4" if v4 else "ipv6" if v6 else "ipv4" if has_v4 else "ipv6" if has_v6 else ""
+    if search and family:
+        changes += [family + ".dns-search", ",".join(search)]
+    return changes
 
 
 def search_of(conf):
@@ -400,10 +434,11 @@ def command_update(options):
     if before is None:
         return answer(ok=False, error="nmcli could not read the tunnel's DNS servers")
     # The form's DNS field holds servers only; search domains stay as they are.
-    # A first server gets the priority add gives one.
+    # A first server gets the priority add gives one. A family without an
+    # address is switched off by the update, its DNS with it (merged).
     changes = []
-    for family, servers, old in zip(("ipv4", "ipv6"), dns_of(conf), before):
-        if servers != old:
+    for family, servers, old, used in zip(("ipv4", "ipv6"), dns_of(conf), before, families_of(conf)):
+        if used and servers != old:
             changes += [family + ".dns", ",".join(servers)]
             if servers and not old and "dns-priority" not in current.get(family, {}):
                 changes += [family + ".dns-priority", "-50"]
@@ -449,8 +484,9 @@ def command_add(options):
     wanted = settings(conf, name, options.ifname, user)
     v4, v6 = dns_of(conf)
     search = search_of(conf)
+    changes = dns_changes(conf)
     if options.dry_run:
-        return answer(ok=True, settings=masked(wanted), dns4=v4, dns6=v6, search=search)
+        return answer(ok=True, settings=masked(wanted), dns4=v4, dns6=v6, search=search, dns=changes)
     try:
         import dbus
     except ImportError:
@@ -467,15 +503,9 @@ def command_add(options):
     # DNS through nmcli: the D-Bus form of a server list differs between
     # NetworkManager versions, the command line's does not. The tunnel is the
     # user's own, so this needs no password either.
-    if v4 or v6 or search:
-        args = [nmcli(), "connection", "modify", "uuid", uuid]
-        if v4:
-            args += ["ipv4.dns", ",".join(v4), "ipv4.dns-priority", "-50"]
-        if v6:
-            args += ["ipv6.dns", ",".join(v6), "ipv6.dns-priority", "-50"]
-        if search:
-            args += ["ipv4.dns-search" if v4 or not v6 else "ipv6.dns-search", ",".join(search)]
-        result = subprocess.run(args, capture_output=True, text=True)
+    if changes:
+        result = subprocess.run([nmcli(), "connection", "modify", "uuid", uuid] + changes,
+                                capture_output=True, text=True)
         if result.returncode != 0:
             return answer(ok=True, uuid=uuid, warning="added, but its DNS servers were not set: " + result.stderr.strip())
     return answer(ok=True, uuid=uuid)

@@ -88,6 +88,34 @@ with contextlib.redirect_stdout(out):
     code = module.main(["add", "--name", "Office", "--ifname", "wg-office", "--dry-run"])
 result = json.loads(out.getvalue())
 check(code == 0 and result["ok"] and PRIVATE not in out.getvalue(), "a dry run adds nothing and shows no key")
+check(result["dns"] == ["ipv4.dns", "10.0.0.1", "ipv4.dns-priority", "-50"], "the DNS nmcli is given: %s" % result["dns"])
+
+
+def add_dns(text):
+    out = io.StringIO()
+    sys.stdin = io.StringIO(text)
+    with contextlib.redirect_stdout(out):
+        module.main(["add", "--name", "x", "--ifname", "wg-x", "--dry-run"])
+    return json.loads(out.getvalue())["dns"]
+
+
+# A server of a family the tunnel has no address in: NetworkManager refuses it
+# on the family settings() switched off, and nmcli's modify is all or nothing,
+# so it would cost the tunnel its other servers too.
+V4ONLY = CONF.replace("Address = 10.0.0.2/32, fd00::2/128", "Address = 10.0.0.2/32")
+check(add_dns(V4ONLY.replace("DNS = 10.0.0.1", "DNS = 1.1.1.1, 2606:4700:4700::1111"))
+      == ["ipv4.dns", "1.1.1.1", "ipv4.dns-priority", "-50"], "an IPv4 tunnel: the IPv6 server is left out")
+V6ONLY = CONF.replace("Address = 10.0.0.2/32, fd00::2/128", "Address = fd00::2/128")
+check(add_dns(V6ONLY.replace("DNS = 10.0.0.1", "DNS = fd00::1, corp.example"))
+      == ["ipv6.dns", "fd00::1", "ipv6.dns-priority", "-50", "ipv6.dns-search", "corp.example"],
+      "an IPv6 tunnel: its server and the search domains on IPv6")
+check(add_dns(V6ONLY.replace("DNS = 10.0.0.1", "DNS = corp.example")) == ["ipv6.dns-search", "corp.example"],
+      "search domains alone go with the family that has an address, not a disabled IPv4")
+check(add_dns(CONF.replace("DNS = 10.0.0.1", "DNS = corp.example")) == ["ipv4.dns-search", "corp.example"],
+      "both families, no server: IPv4 as before")
+check(module.dns_of(module.parse_conf(CONF.replace("DNS = 10.0.0.1", "DNS = 10.0.0.1, fd00::1"))) == (["10.0.0.1"], ["fd00::1"]),
+      "both families: both servers")
+
 out = io.StringIO()
 with contextlib.redirect_stdout(out):
     code = module.main(["add", "--name", "x", "--ifname", "this-name-is-too-long", "--dry-run"])

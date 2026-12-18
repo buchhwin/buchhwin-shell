@@ -6,7 +6,8 @@ import qs.services
 import qs.shell.components
 
 // Password dialog for secured Wi-Fi networks and hidden networks.
-// PanelService args: { ssid, security } | { hidden: true }.
+// PanelService args: { ssid, security } | { hidden: true }, read from openArgs, which
+// ShellPanel keeps while the card closes (PanelService clears its args at once).
 ShellPanel {
     id: root
     keyForward: root.hidden ? nameField : secretField
@@ -15,14 +16,17 @@ ShellPanel {
     cardWidth: Metrics.notificationCenterWidth
     scrimColor: Colors.scrim
 
-    readonly property bool hidden: PanelService.args.hidden === true
+    readonly property bool hidden: openArgs.hidden === true
     readonly property bool busy: NetworkService.helperState.length > 0
     property bool showSecret: false
+    // A WPA password has 8 characters or more; a hidden network may be an open one, with
+    // none at all.
+    readonly property bool secretOk: secretField.text.length >= 8 || (root.hidden && secretField.text.length === 0)
 
     function submit() {
-        const name = root.hidden ? nameField.text.trim() : (PanelService.args.ssid || "")
-        if (!name.length || secretField.text.length < 8 || root.busy) return
-        NetworkService.connectWithPassword(name, secretField.text, root.hidden)
+        const name = root.hidden ? nameField.text.trim() : (openArgs.ssid || "")
+        if (!name.length || !root.secretOk || root.busy) return
+        NetworkService.connectWithPassword(name, secretField.text, root.hidden, openArgs.security || "")
     }
 
     onWantedChanged: {
@@ -44,9 +48,9 @@ ShellPanel {
             Layout.fillWidth: true
             role: "title"
             icon: "󰤪"
-            title: root.hidden ? "Hidden network" : (PanelService.args.ssid || "")
+            title: root.hidden ? "Hidden network" : (root.openArgs.ssid || "")
             subtitle: root.hidden ? "Network name and password"
-                : "Password required · " + (PanelService.args.security || "WPA2")
+                : "Password required · " + (root.openArgs.security || "WPA2")
         }
 
         CardSection {
@@ -103,7 +107,7 @@ ShellPanel {
             ShellButton {
                 text: "Connect"
                 variant: "accent"
-                enabledState: !root.busy && secretField.text.length >= 8 && (!root.hidden || nameField.text.trim().length > 0)
+                enabledState: !root.busy && root.secretOk && (!root.hidden || nameField.text.trim().length > 0)
                 onClicked: root.submit()
             }
         }

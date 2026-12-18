@@ -25,23 +25,26 @@ function finish(pending, uuid, seq) {
 }
 
 // Where a tunnel's switch stands: where it is going while a switch is under
-// way, else where it is.
+// way or the tunnel is on its way up (started elsewhere: eduVPN, nmcli), else
+// where it is.
 function checked(item, pending) {
     const entry = item ? (pending || {})[item.uuid] : null
-    return entry ? entry.up : !!(item && item.active)
+    return entry ? entry.up : !!(item && (item.active || item.activating))
 }
 
-// The row's line under the name.
+// The row's line under the name. A tunnel on its way up is not connected yet.
 function status(item, pending) {
     const entry = item ? (pending || {})[item.uuid] : null
     if (entry) return entry.up ? "Connecting …" : "Disconnecting …"
+    if (item && item.activating) return "Connecting …"
     return item && item.active ? "Connected" : "Off"
 }
 
-// The quick tile's line while any switch is under way, else "".
-function pendingText(pending) {
+// The quick tile's line while any switch is under way, or a tunnel of `vpns`
+// is on its way up, else "".
+function pendingText(pending, vpns) {
     const entries = Object.keys(pending || {}).map(uuid => pending[uuid])
-    if (!entries.length) return ""
+    if (!entries.length) return (Array.isArray(vpns) ? vpns : []).some(item => item && item.activating) ? "Connecting …" : ""
     return entries.some(entry => entry.up) ? "Connecting …" : "Disconnecting …"
 }
 
@@ -52,9 +55,9 @@ function settled(connections, uuid, up) {
     const list = Array.isArray(connections) ? connections : []
     let changed = false
     const next = list.map(item => {
-        if (!item || item.uuid !== uuid || item.active === (up === true)) return item
+        if (!item || item.uuid !== uuid || (item.active === (up === true) && !item.activating)) return item
         changed = true
-        return Object.assign({}, item, { active: up === true })
+        return Object.assign({}, item, { active: up === true, activating: false })
     })
     return changed ? next : list
 }

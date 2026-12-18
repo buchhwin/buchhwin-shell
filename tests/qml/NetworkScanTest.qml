@@ -41,8 +41,14 @@ ShellRoot {
         ].join("\n")
         const parsed = S.parseConnections(list)
         T.eq(parsed.connections.map(item => item.type), ["wifi", "loopback", "wireguard", "ethernet"], "short types")
-        T.eq(parsed.connections[0], { name: "Fam. Example", uuid: "aaaa", type: "wifi", device: "wlp2s0", active: true },
-             "a connection's fields")
+        T.eq(parsed.connections[0], { name: "Fam. Example", uuid: "aaaa", type: "wifi", device: "wlp2s0", active: true,
+                                      activating: false }, "a connection's fields")
+        // ACTIVE says yes from the first moment; STATE tells a tunnel still
+        // waiting for its gateway from one that is up.
+        const states = S.parseConnections("Work:eeee:vpn:wlp2s0:yes:activating\nHome:cccc:wireguard:wg0:yes:activated\n"
+                                          + "Old:ffff:vpn::yes:deactivating\nOff:gggg:vpn:::")
+        T.eq(states.connections.map(item => [item.active, item.activating]), [[false, true], [true, false], [false, false], [false, false]],
+             "activating is not active yet, activated is, deactivating no longer")
         T.eq([parsed.wired, parsed.device], [false, "wlp2s0"], "Wi-Fi in use, no cable")
         const wired = S.parseConnections("Wired connection 1:dddd:802-3-ethernet:enp1s0:yes\nFam. Example:aaaa:802-11-wireless:wlp2s0:yes")
         T.eq([wired.wired, wired.device], [true, "enp1s0"], "a cable: wired, and its device is the one asked for its address")

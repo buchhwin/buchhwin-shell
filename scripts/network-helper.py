@@ -5,7 +5,12 @@ Secrets are read from stdin (first line) so they never appear in process
 arguments. Every command prints exactly one JSON object on stdout.
 
   network-helper.py check
-  network-helper.py connect --ssid SSID [--hidden] [--dry-run]   < password
+  network-helper.py connect --ssid SSID [--security wpa-psk|sae] [--hidden] [--dry-run]   < password
+
+--security is what the dialog was opened for: only an access point with that
+security (or a stronger one) is joined, never an open or WEP one with the same
+name, which would be saved as an open profile that connects by itself.
+A hidden network with an empty password is an open one.
 """
 
 import argparse
@@ -58,9 +63,26 @@ def wifi_device(bus):
     return None
 
 
-def access_point(bus, device, ssid):
+def key_mgmt_flags(bus, ap):
+    return int(prop(bus, ap, NM + ".AccessPoint", "WpaFlags")) | int(prop(bus, ap, NM + ".AccessPoint", "RsnFlags"))
+
+
+def secured_as(bus, ap, security):
+    """Whether the access point has the security asked for: WPA2 is met by a
+    WPA2 or WPA3 password, WPA3 only by WPA3; None asks nothing."""
+    if security is None:
+        return True
+    combined = key_mgmt_flags(bus, ap)
+    if security == "sae":
+        return bool(combined & KEY_MGMT_SAE)
+    return bool(combined & (KEY_MGMT_PSK | KEY_MGMT_SAE))
+
+
+def access_point(bus, device, ssid, security=None):
+    """The strongest access point with the name (and the security asked for).
+    → (path or None, whether one with the name but another security is there)."""
     wireless = dbus.Interface(bus.get_object(NM, device), NM + ".Device.Wireless")
-    best, best_strength = None, -1
+    best, best_strength, other = None, -1, False
     for path in wireless.GetAllAccessPoints():
         # An access point can leave between the list and its properties; it
         # is then simply not a candidate, not an unreachable NetworkManager.
@@ -69,11 +91,14 @@ def access_point(bus, device, ssid):
             if bytes(bytearray(raw)).decode("utf-8", "replace") != ssid:
                 continue
             strength = int(prop(bus, path, NM + ".AccessPoint", "Strength"))
+            if not secured_as(bus, path, security):
+                other = True
+                continue
         except dbus.DBusException:
             continue
         if strength > best_strength:
             best, best_strength = path, strength
-    return best
+    return best, other
 
 
 def security_for(bus, ap):
@@ -81,9 +106,7 @@ def security_for(bus, ap):
     if ap is None:
         return "wpa-psk", None
     flags = int(prop(bus, ap, NM + ".AccessPoint", "Flags"))
-    wpa = int(prop(bus, ap, NM + ".AccessPoint", "WpaFlags"))
-    rsn = int(prop(bus, ap, NM + ".AccessPoint", "RsnFlags"))
-    combined = wpa | rsn
+    combined = key_mgmt_flags(bus, ap)
     if combined & KEY_MGMT_8021X:
         return None, "enterprise"
     if combined & KEY_MGMT_PSK:
@@ -131,7 +154,9 @@ def cmd_connect(bus, args):
     device = wifi_device(bus)
     if device is None:
         return result(ok=False, error="No Wi-Fi device found")
-    ap = None if args.hidden else access_point(bus, device, args.ssid)
+    ap, other = (None, False) if args.hidden else access_point(bus, device, args.ssid, args.security)
+    if ap is None and other:
+        return result(ok=False, error="Network security changed")
     if ap is None and not args.hidden:
         return result(ok=False, error="Network is no longer in range")
     try:
@@ -142,6 +167,8 @@ def cmd_connect(bus, args):
     if problem == "enterprise":
         return result(ok=False, error="enterprise", message="Enterprise Wi-Fi: please connect in the KDE dialog")
     secret = read_secret() if key_mgmt else ""
+    if args.hidden and not secret:
+        key_mgmt = None
     if key_mgmt in ("wpa-psk", "sae") and not 8 <= len(secret) <= 63:
         return result(ok=False, error="The password must be 8 to 63 characters long")
     if args.dry_run:
@@ -180,6 +207,7 @@ def main(argv):
     sub.add_parser("check")
     connect = sub.add_parser("connect")
     connect.add_argument("--ssid", required=True)
+    connect.add_argument("--security", choices=["wpa-psk", "sae"])
     connect.add_argument("--hidden", action="store_true")
     connect.add_argument("--dry-run", action="store_true")
     connect.add_argument("--timeout", type=float, default=30)

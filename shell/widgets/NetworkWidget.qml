@@ -59,6 +59,27 @@ WidgetBase {
                 color: "transparent"
                 border.width: parent.line
                 border.color: root.iconColor
+                // Connected without the internet: a "!" on the screen, as the Wi-Fi glyphs
+                // and the bars carry one.
+                Item {
+                    visible: NetworkService.limited
+                    anchors.centerIn: parent
+                    width: parent.border.width
+                    height: parent.height - parent.border.width * 2.5
+                    Rectangle {
+                        width: parent.width
+                        height: parent.height - parent.width * 2
+                        radius: width / 2
+                        color: root.onDark ? Colors.warningOnDark : Colors.warning
+                    }
+                    Rectangle {
+                        y: parent.height - height
+                        width: parent.width
+                        height: width
+                        radius: width / 2
+                        color: root.onDark ? Colors.warningOnDark : Colors.warning
+                    }
+                }
             }
             // Its neck and foot.
             Rectangle {
