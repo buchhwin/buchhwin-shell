@@ -11,7 +11,9 @@ PopupPanel {
     heading: "VPN"
     detail: NetworkService.activeVpns.length === 1 ? "Connected to " + NetworkService.activeVpns[0].name
         : NetworkService.activeVpns.length > 1 ? NetworkService.activeVpns.length + " connections active"
-        : NetworkService.vpns.length ? "Not connected" : "Not set up"
+        : NetworkService.vpns.length ? "Not connected"
+        // Before nmcli's first list an empty one is not "no tunnel" (connectionsRead).
+        : NetworkService.connectionsRead ? "Not set up" : ""
     glyph: "󰖂"
     glyphActive: NetworkService.activeVpns.length > 0
     footerText: "Network settings"
@@ -27,7 +29,7 @@ PopupPanel {
 
         CardSection {
             Layout.fillWidth: true
-            visible: NetworkService.vpns.length === 0
+            visible: NetworkService.connectionsRead && NetworkService.vpns.length === 0
             EmptyState {
                 Layout.fillWidth: true
                 icon: "󰖂"
@@ -37,7 +39,9 @@ PopupPanel {
 
         ShellButton {
             icon: Icons.settings; compact: true; variant: "ghost"
-            text: "Edit VPN and connections"
+            // As on the control center's Network page: with nothing to edit, the way to
+            // set one up.
+            text: NetworkService.vpns.length ? "Edit VPN and connections" : "Set up VPN"
             onClicked: NetworkService.openSystemDialog()
         }
     }

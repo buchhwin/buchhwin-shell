@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import qs.theme
 import qs.services
@@ -13,7 +14,11 @@ ScrollList {
     visible: NetworkService.vpns.length > 0
 
     Repeater {
-        model: NetworkService.vpns
+        // Kept rows by tunnel, not rebuilt ones: `vpns` is a new list of new objects on
+        // every change of nmcli's list (a switch settling among them), and a plain array
+        // built every row and its switch again, the hover and the keyboard focus with it.
+        // Kept rows get the new entry as their modelData.
+        model: ScriptModel { values: NetworkService.vpns; objectProp: "uuid" }
         ListRow {
             required property var modelData
             width: parent.width

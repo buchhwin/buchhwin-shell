@@ -111,7 +111,7 @@ PopupPanel {
                     spacing: 0
                     ShellText {
                         Layout.fillWidth: true
-                        text: MprisService.hasPlayer ? MprisService.title : "Nothing playing"
+                        text: MprisService.title
                         role: "title"
                         font.weight: Typography.medium
                     }
@@ -176,7 +176,6 @@ PopupPanel {
                         variant: "accent"
                         icon: MprisService.playing ? Icons.pause : Icons.play
                         iconSize: Metrics.iconLg
-                        enabledState: MprisService.hasPlayer
                         toolTip: MprisService.playing ? "Pause" : "Play"
                         onClicked: MprisService.togglePlaying()
                     }

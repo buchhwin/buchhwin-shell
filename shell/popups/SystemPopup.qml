@@ -171,30 +171,34 @@ PopupPanel {
                 Layout.fillHeight: true
                 visible: SystemStatsService.processes.length > 0
                 spacing: 0
+                // Kept by position, as the sensors' rows: the list is new on every
+                // sample, and only the figures in it change.
                 Repeater {
-                    model: SystemStatsService.processes
+                    model: SystemStatsService.processes.length
                     RowLayout {
-                        required property var modelData
+                        id: process
+                        required property int index
+                        readonly property var entry: SystemStatsService.processes[index] || ({ name: "", cpu: 0, memory: 0 })
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredHeight: Metrics.controlHeightSm
                         // As the sensors' rows: free to spread.
                         Layout.maximumHeight: Number.POSITIVE_INFINITY
                         spacing: Metrics.spaceSm
-                        ShellText { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight }
+                        ShellText { Layout.fillWidth: true; text: process.entry.name; elide: Text.ElideRight }
                         ShellText {
                             Layout.preferredWidth: Metrics.statColumnWidth
                             horizontalAlignment: Text.AlignRight
                             // The whole machine's share, as the CPU meter gives it: the
                             // process figure is per CPU, so one busy process would read
                             // 54.8 % beside "CPU 5 %".
-                            text: Logic.processShare(modelData.cpu, stats.cpus).toFixed(1) + "%"  // digits: font - a row of a list
+                            text: Logic.processShare(process.entry.cpu, stats.cpus).toFixed(1) + "%"  // digits: font - a row of a list
                             font.features: { "tnum": 1 }
                         }
                         ShellText {
                             Layout.preferredWidth: Metrics.statColumnWidth
                             horizontalAlignment: Text.AlignRight
-                            text: modelData.memory.toFixed(1) + "%"  // digits: font - a row of a list
+                            text: process.entry.memory.toFixed(1) + "%"  // digits: font - a row of a list
                             muted: true
                             font.features: { "tnum": 1 }
                         }

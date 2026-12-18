@@ -21,7 +21,18 @@ PopupPanel {
     // the other popups' "X settings".
 
     body: ColumnLayout {
+        id: content
         spacing: Metrics.pageGap
+
+        // The swatch copied last, for a moment: its hex gives way to a check, the sign that
+        // the copy went through (wl-copy says nothing, and the popup stays as it was).
+        property string copied: ""
+        function copy(colour) {
+            ColorPickerService.copy(colour)
+            copied = colour
+            copiedTimer.restart()
+        }
+        Timer { id: copiedTimer; interval: Metrics.osdTimeout; onTriggered: content.copied = "" }
 
         ShellButton {
             Layout.fillWidth: true
@@ -70,19 +81,23 @@ PopupPanel {
                     // control here, and Return or Space copies as a click does.
                     property bool focusOnTab: true
                     activeFocusOnTab: focusOnTab
-                    Keys.onReturnPressed: ColorPickerService.copy(swatch.modelData)
-                    Keys.onEnterPressed: ColorPickerService.copy(swatch.modelData)
-                    Keys.onSpacePressed: ColorPickerService.copy(swatch.modelData)
+                    Keys.onReturnPressed: content.copy(swatch.modelData)
+                    Keys.onEnterPressed: content.copy(swatch.modelData)
+                    Keys.onSpacePressed: content.copy(swatch.modelData)
                     Accessible.role: Accessible.Button
                     Accessible.name: "Copy " + swatch.modelData.toUpperCase()
-                    Accessible.onPressAction: ColorPickerService.copy(swatch.modelData)
+                    Accessible.onPressAction: content.copy(swatch.modelData)
+                    readonly property bool justCopied: content.copied === swatch.modelData
                     FocusRing { active: swatch.activeFocus; controlRadius: swatch.radius }
 
                     // In whichever ink reads on it: a fixed one disappears into half the
                     // colours anybody picks.
+                    // Kept in place while the check stands over it, so the chip keeps its
+                    // width.
                     ShellText {
                         id: hex
                         anchors.centerIn: parent
+                        opacity: swatch.justCopied ? 0 : 1
                         text: swatch.modelData.slice(1).toUpperCase()
                         role: "small"
                         font.features: { "tnum": 1 }
@@ -90,13 +105,21 @@ PopupPanel {
                         // for marks.
                         color: Colors.labelOn(swatch.modelData)
                     }
+                    ShellIcon {
+                        anchors.centerIn: parent
+                        visible: swatch.justCopied
+                        glyph: Icons.check
+                        size: Metrics.iconSm
+                        // A mark: textOn's 3:1.
+                        color: Colors.textOn(swatch.modelData)
+                    }
 
                     MouseArea {
                         id: swatchMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: ColorPickerService.copy(swatch.modelData)
+                        onClicked: content.copy(swatch.modelData)
                     }
                 }
             }
@@ -106,8 +129,9 @@ PopupPanel {
         ShellButton {
             Layout.alignment: Qt.AlignRight
             visible: ColorPickerService.history.length > 0
+            // A glyph, as the notification centre's and the clipboard's Clear.
             icon: Icons.remove
-            text: "Clear the list"
+            toolTip: "Clear"
             variant: "ghost"
             compact: true
             // At once, no question.
