@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick
 import qs.theme
 import "bluetooth/BluetoothLogic.js" as Logic
+import "lock/LockLogic.js" as LockLogic
 
 // BlueZ adapter and devices. Discovery only runs while a page requests it.
 Singleton {
@@ -32,10 +33,9 @@ Singleton {
 
     // ---- pairing agent (scripts/bluetooth-agent.py) --------------------------
     // The agent answers BlueZ pairing requests through PairingDialog. Nested test sessions
-    // (sandboxed XDG_CONFIG_HOME) never register it, so the host desktop keeps its own agent.
-    readonly property bool agentAllowed: Quickshell.env("BUCHHWIN_NESTED") !== "1"
-        && ((Quickshell.env("XDG_CONFIG_HOME") || "").length === 0
-            || Quickshell.env("XDG_CONFIG_HOME") === Quickshell.env("HOME") + "/.config")
+    // and probes (a config home of their own, LockLogic.sessionIsReal) never register it, so
+    // the host desktop keeps its own agent.
+    readonly property bool agentAllowed: LockLogic.sessionIsReal(name => Quickshell.env(name))
     // Only while a pairing can come in or is under way (BluetoothLogic.agentWanted): a Python
     // process of about 11 MB that BlueZ asks nothing outside a pairing.
     readonly property bool agentWanted: agentAllowed && available && Logic.agentWanted({

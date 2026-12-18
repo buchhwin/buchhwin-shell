@@ -7,6 +7,10 @@ set -euo pipefail
 # no sudo.
 project_dir=${BUCHHWIN_SHELL_PATH:-"$HOME/.local/share/buchhwin-shell"}
 export BUCHHWIN_SHELL_PATH="$project_dir"
+# The session's own config home, wherever XDG_CONFIG_HOME points: the shell tells
+# itself apart from a test or probe with a config home of its own by it
+# (LockLogic.sessionIsReal), so a custom one keeps lock before sleep and the rest.
+export BUCHHWIN_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 # The session's own commands: an xdg-open that starts handlers in a unit of
 # their own (session/bin/xdg-open, see scripts/launch-app.sh).
 export PATH="$project_dir/session/bin:$PATH"

@@ -140,6 +140,20 @@ ShellRoot {
              [true, false, false, false], "the lock process on either version; this test is not it")
         T.ok(lockEntry.text().split("\n").indexOf("//@ pragma ShellId " + L.LOCK_SHELL_ID) >= 0,
              "lock.qml declares the shell id LockLogic knows")
+        // The desktop's own session, or a test or probe with a config home of its own.
+        const env = vars => name => vars[name]
+        T.eq([L.sessionIsReal(env({ HOME: "/home/u" })),
+              L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/home/u/.config" })),
+              L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/home/u/.config/" })),
+              L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/data/conf", BUCHHWIN_CONFIG_HOME: "/data/conf" })),
+              L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/data/conf/", BUCHHWIN_CONFIG_HOME: "/data/conf" }))],
+             [true, true, true, true, true], "the session's config home, a custom one and a trailing slash are the session")
+        T.eq([L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/tmp/probe/config" })),
+              L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/tmp/probe/config", BUCHHWIN_CONFIG_HOME: "/home/u/.config" })),
+              L.sessionIsReal(env({ HOME: "/home/u", BUCHHWIN_NESTED: "1" })),
+              L.sessionIsReal(env({ HOME: "/home/u", XDG_CONFIG_HOME: "/home/u/.config", BUCHHWIN_NESTED: "1" })),
+              L.sessionIsReal(name => Quickshell.env(name))],
+             [false, false, false, false, false], "a sandbox's config home or a nested session is not, nor is this test")
 
         const results = { Success: 0, Failed: 1, Error: 2, MaxTries: 3 }
         // Control characters never enter the password (Delete gives "\x7f").

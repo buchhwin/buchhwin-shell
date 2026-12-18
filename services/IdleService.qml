@@ -8,6 +8,7 @@ import "power/DimLogic.js" as DimLogic
 import "power/StayAwakeLogic.js" as StayAwakeLogic
 import "lock/LockLogic.js" as LockLogic
 import "display/DisplayLogic.js" as DisplayLogic
+import "power/LidLogic.js" as LidLogic
 import "model/WatcherLogic.js" as Watcher
 
 // Idle and lid behaviour for the session: screen off, lock and suspend after inactivity
@@ -128,18 +129,27 @@ Singleton {
     // The lock process (lock.qml) is never the session: everything below is the shell's, and a
     // second copy there would disable the laptop panel when the lock starts with the lid shut.
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
-    readonly property bool realSession: !lockProcess && Quickshell.env("BUCHHWIN_NESTED") !== "1"
-        && ((Quickshell.env("XDG_CONFIG_HOME") || "").length === 0
-            || Quickshell.env("XDG_CONFIG_HOME") === Quickshell.env("HOME") + "/.config")
+    readonly property bool realSession: !lockProcess && LockLogic.sessionIsReal(name => Quickshell.env(name))
 
     function setScreen(on) {
         screenOff = !on
         // The saved backlight value returns right before the panel wakes; the backlight is
         // never written while the panel is off.
         if (on) dimEvent("screenOn")
-        HyprCompat.dispatch(HyprCompat.commands.dpms(on))
-        if (on) DisplayService.reassertLid()
+        // A closed laptop panel kept dark by dpms goes back off in the same request as the
+        // global "dpms on": separate hyprctl runs keep no order, and the panel could stay lit
+        // under the lid.
+        const panel = on ? DisplayService.lidPanelOff : ""
+        if (panel.length)
+            HyprCompat.dispatchInOrder([HyprCompat.commands.dpms(true), HyprCompat.commands.dpms(false, panel)])
+        else
+            HyprCompat.dispatch(HyprCompat.commands.dpms(on))
+        if (on && lidUndockPending) undockCheck.restart()
     }
+    // A new shell wakes the screens once: one restarted while they were off for idleness (a
+    // deploy while away, a crash) has an idle monitor that never turns idle while input comes,
+    // so only this brings them back. The idle and locked monitors count afresh from here.
+    Component.onCompleted: if (!lockProcess) setScreen(true)
 
     // Dim stage: 30 s before screen off the backlight drops to 30 % of its value; the exact raw
     // value comes back on activity, screen on, or dimming switched off. Real session only, so
@@ -195,25 +205,49 @@ Singleton {
     function lidOpened() {
         lidShut = false
         lidSuspendDelay.stop()
+        lidUndockPending = false
+        undockCheck.stop()
         DisplayService.setLidClosed(false)
     }
-    // Docked or undocked with the lid shut: plugged in, the panel goes off; unplugged, the lid
-    // action applies as if the lid had just closed. Not while the screens are off for idleness
-    // (some docks drop their screens then). The longer wait covers a slow dock.
+    // Docked or undocked with the lid shut (LidLogic.dockChange): plugged in, the panel goes
+    // off; unplugged, the lid action applies as if the lid had just closed. The longer wait
+    // covers a slow dock. Undocked while the screens are off for idleness, it waits instead:
+    // some docks drop their screens then. The charger going too, or the screens back on with
+    // still no dock a moment later, says the laptop really left (LidLogic.undockSettles).
+    property bool lidUndockPending: false
     onDockedChanged: {
-        if (lockProcess || !lidShut) return
-        if (docked) {
+        if (lockProcess) return
+        const change = LidLogic.dockChange(lidShut, docked, screenOff)
+        lidUndockPending = change === "wait"
+        if (change !== "wait") undockCheck.stop()
+        if (change === "panel") {
             lidSuspendDelay.stop()
             DisplayService.setLidClosed(true)
-            return
+        } else if (change === "apply") {
+            undocked()
         }
-        if (screenOff) return
+    }
+    function undocked() {
+        lidUndockPending = false
         const steps = lidSteps()
         if (steps.lock) SessionService.run("lock")
         if (steps.suspend) {
             lidSuspendDelay.interval = 5000
             lidSuspendDelay.restart()
         }
+    }
+    function undockState() {
+        return { lidShut: lidShut, docked: docked, onBattery: PowerService.onBattery, screenOff: screenOff }
+    }
+    Connections {
+        target: PowerService
+        enabled: root.lidUndockPending
+        function onOnBatteryChanged() { if (LidLogic.undockSettles("battery", root.undockState())) root.undocked() }
+    }
+    Timer {
+        id: undockCheck
+        interval: 5000
+        onTriggered: if (root.lidUndockPending && LidLogic.undockSettles("screens", root.undockState())) root.undocked()
     }
     Timer {
         id: lidSuspendDelay
@@ -254,6 +288,33 @@ Singleton {
         onExited: code => { exitCode = code; finish() }
     }
 
+    // A wake with the lid still shut (in a bag: USB, Bluetooth, the charger) has no lid edge,
+    // and logind leaves the lid to the shell: the lid's sleep applies again once UPower says
+    // the lid is still shut (LidLogic.resumeSleeps), after the usual 2 s, which a lid opened
+    // right after the wake cancels.
+    function resumed() {
+        if (!lidShut || lidAfterResume.running) return
+        lidAfterResume.running = true
+    }
+    Process {
+        id: lidAfterResume
+        stderr: ErrorLog { label: "IdleService.lidAfterResume" }
+        command: ["busctl", "--system", "--timeout=2", "get-property", "org.freedesktop.UPower",
+                  "/org/freedesktop/UPower", "org.freedesktop.UPower", "LidIsClosed"]
+        property string output: ""
+        property bool outputDone: false
+        property int exitCode: -1
+        function finish() {
+            if (!outputDone || exitCode < 0) return
+            if (!LidLogic.resumeSleeps(root.lidShut, LockLogic.parseLidClosed(output, exitCode), root.lidSteps())) return
+            lidSuspendDelay.interval = 2000
+            lidSuspendDelay.restart()
+        }
+        onStarted: { output = ""; outputDone = false; exitCode = -1 }
+        stdout: StdioCollector { onStreamFinished: { lidAfterResume.output = text; lidAfterResume.outputDone = true; lidAfterResume.finish() } }
+        onExited: code => { exitCode = code; finish() }
+    }
+
     // Screen off and lock also run in nested test sessions, but never in the lock process:
     // the shell's own monitors keep working while it is locked.
     IdleMonitor {
@@ -286,8 +347,9 @@ Singleton {
         onTriggered: if (dimMonitor.isIdle && !root.screenOff) root.dimEvent("idle")
     }
 
+    // Not while locked: a second lock request would only find the first.
     IdleMonitor {
-        enabled: !root.lockProcess && !root.stayAwake && root.lockMinutes > 0
+        enabled: !root.lockProcess && !root.stayAwake && root.lockMinutes > 0 && !root.locked
         timeout: Math.max(1, root.lockMinutes) * 60
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) SessionService.run("lock")
@@ -336,7 +398,13 @@ Singleton {
         // WallClock's own minute check finds the jump within a minute.
         command: Paths.bound(["swayidle", "-w", "before-sleep", "'" + Paths.script("session-action.sh").replace(/'/g, "'\\''") + "' lock",
                               "after-resume", "echo resumed"])
-        stdout: SplitParser { onRead: data => { if (data.trim() === "resumed") WallClock.kick() } }
+        stdout: SplitParser {
+            onRead: data => {
+                if (data.trim() !== "resumed") return
+                WallClock.kick()
+                root.resumed()
+            }
+        }
         onRunningChanged: {
             if (running) { beforeSleepHealthy.restart(); return }
             beforeSleepHealthy.stop()

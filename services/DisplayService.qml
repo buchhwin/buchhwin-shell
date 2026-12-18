@@ -188,16 +188,17 @@ Singleton {
         refreshSoon.restart()
     }
 
-    // Only setLidClosed and reassertLid lead here, neither in the lock process; the guard
-    // keeps it that way.
+    // Only the lid handling here leads to this, never in the lock process; the guard keeps it
+    // that way.
     function setPanelPower(on) {
         if (lockProcess) return
         lidDpms = !on
         HyprCompat.dispatch(HyprCompat.commands.dpms(on, internalName))
     }
 
-    // After a global "dpms on" (idle wake) the closed laptop panel stays dark.
-    function reassertLid() { if (lidClosed && lidDpms) setPanelPower(false) }
+    // The closed laptop panel kept dark by dpms, which IdleService switches back off with a
+    // global "dpms on" (idle wake), in the same request; "" for none.
+    readonly property string lidPanelOff: lidClosed && lidDpms ? internalName : ""
 
     // A request while hyprctl is running is kept for one more run: docking adds two monitors,
     // and a dropped second refresh missed the second screen.

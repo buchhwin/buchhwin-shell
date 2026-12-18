@@ -125,6 +125,21 @@ function lockProcess(shell) {
     return shellIdOf(shell) === LOCK_SHELL_ID
 }
 
+// Whether the shell runs in the desktop's own session rather than a test or a probe
+// (IdleService.realSession, BluetoothService.agentAllowed): not nested, and its config home is the
+// session's - BUCHHWIN_CONFIG_HOME, which the session entry exports, else ~/.config. A sandbox with
+// a config home of its own stays away from the host's sleep, lid and pairing agent; a custom
+// XDG_CONFIG_HOME the session itself was given does not, nor does a trailing slash. `env` reads a
+// variable (Quickshell.env), "" or undefined when unset.
+function sessionIsReal(env) {
+    if (env("BUCHHWIN_NESTED") === "1") return false
+    var strip = function (text) { return String(text || "").replace(/\/+$/, "") }
+    var config = strip(env("XDG_CONFIG_HOME"))
+    if (!config.length) return true
+    var session = strip(env("BUCHHWIN_CONFIG_HOME"))
+    return config === (session.length ? session : strip(env("HOME")) + "/.config")
+}
+
 // The test hooks (PAM fixture, lid override, preview windows instead of a session lock) need more
 // than BUCHHWIN_NESTED=1, which can leak into a real session: a lock with test-permit would accept any
 // password. The lock directory says who started it: scripts/session-action.sh names it `…/lock` for

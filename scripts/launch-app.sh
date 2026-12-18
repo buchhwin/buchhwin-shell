@@ -100,8 +100,8 @@ if command -v systemd-run >/dev/null 2>&1 && manager_running; then
     # A nested session's unit keeps the marks nested-session.sh stop finds the
     # sandbox's processes by; without them it would outlive the sandbox.
     for name in WAYLAND_DISPLAY DISPLAY XAUTHORITY HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_HOME XDG_STATE_HOME \
-        XDG_CACHE_HOME XDG_DATA_HOME ZDOTDIR BUCHHWIN_SHELL_PATH BUCHHWIN_NESTED BUCHHWIN_NESTED_MODE QT_QPA_PLATFORMTHEME \
-        LANG LANGUAGE $(compgen -e LC_); do
+        XDG_CACHE_HOME XDG_DATA_HOME ZDOTDIR BUCHHWIN_SHELL_PATH BUCHHWIN_CONFIG_HOME BUCHHWIN_NESTED BUCHHWIN_NESTED_MODE \
+        QT_QPA_PLATFORMTHEME LANG LANGUAGE $(compgen -e LC_); do
       if [[ -n ${!name:-} ]]; then forward+=("--setenv=$name=${!name}"); fi
     done
     exec systemd-run --user --quiet --collect --slice=app.slice --unit="$unit" \
