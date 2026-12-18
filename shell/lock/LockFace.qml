@@ -31,8 +31,9 @@ Item {
     readonly property string backdrop: lockState.dir.length && screenName.length
         ? "file://" + lockState.dir + "/" + screenName.replace(/[^A-Za-z0-9._-]/g, "_") + ".png" : ""
     property string confirmAction: ""
-    // When it was armed: the second click counts from half a second on, as in the
-    // power menu, so a double click cannot restart or shut down at once.
+    // When it was armed: the second click counts from half a second on
+    // (Animations.confirmGuard), as in the power menu, so a double click cannot restart or
+    // shut down at once.
     property real armedAt: 0
 
     // Which screen draws the password (LockLogic.showsInput). One surface has
@@ -140,7 +141,8 @@ Item {
             entrance: root.topIn
         }
 
-        // Power buttons: a second click confirms.
+        // Power buttons: a second click confirms. The armed one turns red with a tick and
+        // the others step back, as in the power menu.
         RowLayout {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -158,14 +160,16 @@ Item {
                     required property var modelData
                     readonly property bool confirming: root.confirmAction === modelData.id
                     spacing: Metrics.spaceXs
+                    opacity: root.confirmAction.length && !confirming ? 0.35 : 1
+                    Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: Metrics.controlHeight + Metrics.spaceSm
                         implicitHeight: implicitWidth
                         radius: width / 2
-                        color: powerButton.confirming ? Colors.lockAccent : powerMouse.containsMouse ? Colors.lockButton : Colors.lockField
+                        color: powerButton.confirming ? Colors.lockDanger : powerMouse.containsMouse ? Colors.lockButton : Colors.lockField
                         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-                        ShellIcon { anchors.centerIn: parent; glyph: powerButton.modelData.glyph; size: Metrics.iconMd; color: powerButton.confirming ? Colors.lockAccentText : Colors.lockText }
+                        ShellIcon { anchors.centerIn: parent; glyph: powerButton.confirming ? Icons.check : powerButton.modelData.glyph; size: Metrics.iconMd; color: Colors.lockText }
                         MouseArea {
                             id: powerMouse
                             anchors.fill: parent
@@ -176,7 +180,7 @@ Item {
                                     root.confirmAction = powerButton.modelData.id
                                     root.armedAt = Date.now()
                                     confirmReset.restart()
-                                } else if (Date.now() - root.armedAt >= 500) {
+                                } else if (Date.now() - root.armedAt >= Animations.confirmGuard) {
                                     root.confirmAction = ""
                                     root.lockState.power(powerButton.modelData.id)
                                 }

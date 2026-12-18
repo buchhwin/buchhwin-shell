@@ -127,6 +127,9 @@ Singleton {
     readonly property color lockField: Qt.rgba(1, 1, 1, 0.16)
     readonly property color lockButton: Qt.rgba(1, 1, 1, 0.24)
     readonly property color lockButtonHover: Qt.rgba(1, 1, 1, 0.32)
+    // An armed power button (Restart, Shut down): red, as the power menu's armed tile, with
+    // the light lock text on it.
+    readonly property color lockDanger: Qt.rgba(dangerOnDark.r, dangerOnDark.g, dangerOnDark.b, 0.5)
     readonly property color solidSurface: surfaceDark ? "#1a1d25" : "#ffffff"
     readonly property color hover: surfaceDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
     readonly property color pressed: surfaceDark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.09)

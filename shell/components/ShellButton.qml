@@ -97,7 +97,7 @@ Rectangle {
             disarm.restart()
             return
         }
-        if (root.confirm && Date.now() - root.armedAt < 500) return
+        if (root.confirm && Date.now() - root.armedAt < Animations.confirmGuard) return
         root.disarmNow()
         root.clicked()
     }

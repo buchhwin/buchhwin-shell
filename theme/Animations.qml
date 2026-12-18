@@ -85,6 +85,9 @@ Singleton {
     readonly property int notchHoverDelay: 150
     // How long a destructive button stays armed after the first click; not scaled.
     readonly property int confirmTimeout: 4000
+    // An armed button's second click counts from this long on, so a double click cannot
+    // answer its own question; not scaled.
+    readonly property int confirmGuard: 500
     // A switch tile holds the requested state this long while its service catches up;
     // then the real state stands. The services' time, so not scaled.
     readonly property int switchRequestTimeout: 8000

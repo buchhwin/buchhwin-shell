@@ -27,11 +27,10 @@ ShellPanel {
         { id: "poweroff", label: "Shut down", icon: Icons.poweroff, confirm: true }
     ]
     readonly property var pending: actions.find(action => action.id === pendingAction) || null
-    // When the question was put: the answer counts from half a second on. The confirmation
-    // stands where the button was clicked, so a double click would otherwise end the
-    // session at once.
+    // When the question was put: the answer counts from half a second on
+    // (Animations.confirmGuard). The confirmation stands where the button was clicked, so a
+    // double click would otherwise end the session at once.
     property real armedAt: 0
-    readonly property int answerAfter: 500
 
     // The header's time is the notch's one clock (ShellPanel.clockItem), as
     // in the control center's header: it flies in out of the notch (or the
@@ -44,6 +43,8 @@ ShellPanel {
     onWantedChanged: if (wanted) {
         pendingAction = String(PanelService.args.confirm || "")
         armedAt = Date.now()
+        if (pendingAction.length) disarm.restart()
+        else disarm.stop()
         const asked = actions.findIndex(action => action.id === pendingAction)
         focusIndex = Math.max(0, asked)
     }
@@ -55,26 +56,34 @@ ShellPanel {
 
     // What ends the session asks first, in its own button: the first press turns it red
     // with a tick and the others step back; a second press - or Enter - on it answers,
-    // Escape or a press beside it takes the question back. No sentence, no page.
+    // Escape or a press beside it takes the question back, and so does leaving it alone
+    // (Animations.confirmTimeout), as every other armed button does. No sentence, no page.
     function request(action) {
         if (!action.confirm) { run(action.id); return }
         if (pendingAction === action.id) {
-            if (Date.now() - armedAt >= answerAfter) run(action.id)
+            if (Date.now() - armedAt >= Animations.confirmGuard) run(action.id)
             return
         }
         pendingAction = action.id
         armedAt = Date.now()
+        disarm.restart()
     }
+    Timer { id: disarm; interval: Animations.confirmTimeout; onTriggered: root.pendingAction = "" }
 
     Item {
         id: keyHandler
         width: parent.width
         height: column.implicitHeight
         focus: true
+        // Tab and Backtab walk the row as the arrows do, and Space answers as Return does,
+        // as on every other panel's buttons.
         Keys.onLeftPressed: root.focusIndex = Math.max(0, root.focusIndex - 1)
         Keys.onRightPressed: root.focusIndex = Math.min(root.actions.length - 1, root.focusIndex + 1)
+        Keys.onTabPressed: root.focusIndex = Math.min(root.actions.length - 1, root.focusIndex + 1)
+        Keys.onBacktabPressed: root.focusIndex = Math.max(0, root.focusIndex - 1)
         Keys.onReturnPressed: root.request(root.actions[root.focusIndex])
         Keys.onEnterPressed: root.request(root.actions[root.focusIndex])
+        Keys.onSpacePressed: root.request(root.actions[root.focusIndex])
         Keys.onEscapePressed: root.pending ? root.pendingAction = "" : PanelService.close("powerMenu")
 
         // A press beside the buttons takes a question back.
@@ -129,6 +138,9 @@ ShellPanel {
                         readonly property bool asking: root.pendingAction === modelData.id
                         Layout.fillWidth: true
                         Layout.preferredHeight: Metrics.powerMenuTileHeight
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.label
+                        Accessible.onPressAction: root.request(modelData)
                         // In one after another as the menu opens, as the
                         // launcher's rows come in (Entrance sets the tile's
                         // own opacity, so the stepping back is the card's).
