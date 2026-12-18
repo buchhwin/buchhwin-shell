@@ -5,7 +5,6 @@ import "../../../services/settings/WholeStepLogic.js" as Step
 // A ShellSlider for a whole number: `picked` gives a drag's nearest whole, a key or wheel notch at least one step (WholeStepLogic.whole).
 ShellSlider {
     slim: true
-    focusOnTab: false
     id: root
     signal picked(int value)
 

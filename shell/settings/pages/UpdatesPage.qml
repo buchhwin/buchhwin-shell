@@ -28,7 +28,7 @@ ColumnLayout {
             Layout.leftMargin: -Metrics.settingsCardPadX
             Layout.rightMargin: -Metrics.settingsCardPadX
             // The check mark only for a check that found nothing.
-            icon: UpdatesService.checking ? Icons.refresh : UpdatesService.total > 0 ? "󰚰"
+            icon: UpdatesService.checking ? Icons.busy : UpdatesService.total > 0 ? "󰚰"
                 : UpdatesService.result.packagesKnown || UpdatesService.result.flatpaksKnown ? Icons.check : Icons.refresh
             active: UpdatesService.total > 0
             title: UpdatesService.summary
@@ -82,7 +82,10 @@ ColumnLayout {
         // A development checkout moves on with deploy.sh instead of the button.
         hint: UpdatesService.shell.repo === "local" ? "Here scripts/deploy.sh moves the session forward." : ""
 
+        // A status, not a button: the Update button in it is the control.
         ListRow {
+            focusOnTab: false
+            interactive: false
             level: 1
             Layout.fillWidth: true
             Layout.leftMargin: -Metrics.settingsCardPadX

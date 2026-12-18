@@ -61,6 +61,9 @@ ColumnLayout {
                 slim: true
                 Layout.fillWidth: true
                 value: AudioService.volume
+                // Faded while muted, and still without an output, as the audio widget's.
+                dimmed: AudioService.muted
+                enabledState: !!AudioService.sink
                 onMoved: value => AudioService.setVolume(AudioService.sink, value)
             }
             ShellText { text: Math.round(AudioService.volume * 100) + "%"; role: "small"; muted: true; font.features: { "tnum": 1 }; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: root.figureWidth; Layout.minimumWidth: root.figureWidth } // digits: font - beside its own level
@@ -112,6 +115,8 @@ ColumnLayout {
                 slim: true
                 Layout.fillWidth: true
                 value: AudioService.micVolume
+                dimmed: AudioService.micMuted
+                enabledState: !!AudioService.source
                 onMoved: value => AudioService.setVolume(AudioService.source, value)
             }
             ShellText { text: Math.round(AudioService.micVolume * 100) + "%"; role: "small"; muted: true; font.features: { "tnum": 1 }; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: root.figureWidth; Layout.minimumWidth: root.figureWidth } // digits: font - beside its own level

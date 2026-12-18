@@ -130,6 +130,7 @@ ColumnLayout {
                 // The figures follow the thumb while it is held, as on the Input page.
                 text: Math.round((1 - (opacitySlider.pressed ? opacitySlider.liveValue : PanelStyleService.defaultOpacity)) * 100) + "%"  // digits: font - beside its own level
                 role: "small"
+                muted: true
             }
         }
 

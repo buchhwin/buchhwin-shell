@@ -62,9 +62,9 @@ ColumnLayout {
         SettingRow {
             visible: PowerService.hasBattery
             label: "Warn at"
-            enabled: SettingsService.value("power.lowBatteryWarning")
-            opacity: enabled ? 1 : Effects.disabledOpacity
+            // Only the control fades with the warnings off, as on every other dependent row.
             ShellSelect {
+                enabledState: SettingsService.value("power.lowBatteryWarning") === true
                 current: String(SettingsService.value("power.lowBatteryLevel"))
                 options: [{ value: "10", label: "10%" }, { value: "15", label: "15%" }, { value: "20", label: "20%" }, { value: "25", label: "25%" }]
                 onSelected: value => SettingsService.set("power.lowBatteryLevel", parseInt(value))

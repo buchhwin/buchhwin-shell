@@ -80,6 +80,8 @@ ColumnLayout {
         Repeater {
             model: searchField.text.trim().length >= 2 ? LocationService.results : []
             ListRow {
+                // On the card: a hover that shows on it.
+                level: 1
                 required property var modelData
                 Layout.fillWidth: true
                 Layout.leftMargin: -Metrics.settingsCardPadX
