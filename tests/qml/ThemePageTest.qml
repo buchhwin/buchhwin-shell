@@ -75,7 +75,7 @@ ShellRoot {
         if (opacity) {
             events.mousePress(opacity, opacity.width * 0.9, opacity.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
             events.mouseMove(opacity, opacity.width * 0.5, opacity.height / 2, -1, Qt.LeftButton, Qt.NoModifier)
-            T.ok("default" in PanelStyleService.preview, "dragged, the panels preview it")
+            T.ok(PanelStyleService.previewOpacity >= 0, "dragged, the panels preview it")
             win.visible = false
             cancelled.slider = opacity
         }
@@ -87,7 +87,7 @@ ShellRoot {
         interval: 100
         onTriggered: {
             if (slider) {
-                T.eq("default" in PanelStyleService.preview, false, "the window gone mid-drag, the preview goes")
+                T.eq(PanelStyleService.previewOpacity, -1, "the window gone mid-drag, the preview goes")
                 win.visible = true
             }
             SettingsService.setAll({ "appearance.accentInk": false, "appearance.accent": "#4f8ff7" })
