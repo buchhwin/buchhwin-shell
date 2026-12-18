@@ -50,7 +50,7 @@ Item {
 
     Keys.onPressed: event => {
         lockState.noteInput(root.screenName, true)
-        lockState.keyActivity()
+        lockState.keyActivity(event.key)
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) lockState.submit()
         else if (event.key === Qt.Key_Backspace) lockState.erase(event.modifiers & Qt.ControlModifier)
         else if (event.key === Qt.Key_Escape) lockState.pressEscape()

@@ -82,11 +82,28 @@ Scope {
     property string status: ""
     property bool statusIsError: false
     // A locked account's minutes as they run down (LockLogic.lockoutLeft):
-    // counted on the shell's minute clock from when PAM said them; at 0 the
-    // lockout is over and its sign goes.
+    // read on the shell's minute clock, to the end PAM's minutes give from
+    // when it said them. At that end the lockout is over and its sign goes
+    // (`lockoutOver`, one timer only while a lockout runs; the minute clock
+    // stands in after a suspend, which holds the timer).
     property double lockoutSince: 0
     readonly property int lockoutLeft: Logic.lockoutLeft(Logic.lockoutMinutes(status), lockoutSince, WallClock.minute.getTime())
-    onLockoutLeftChanged: if (lockoutLeft === 0 && Logic.lockoutMinutes(status) > 0) { status = ""; statusIsError = false }
+    onLockoutLeftChanged: if (lockoutLeft === 0 && Logic.lockoutMinutes(status) > 0) endLockout()
+    onStatusChanged: armLockout()
+    onLockoutSinceChanged: armLockout()
+    function armLockout() {
+        const end = Logic.lockoutEnd(Logic.lockoutMinutes(status), lockoutSince)
+        if (!isFinite(end)) { lockoutOver.stop(); return }
+        lockoutOver.interval = Math.max(1, end - Date.now())
+        lockoutOver.restart()
+    }
+    function endLockout() {
+        lockoutOver.stop()
+        if (Logic.lockoutMinutes(status) <= 0) return
+        status = ""
+        statusIsError = false
+    }
+    Timer { id: lockoutOver; onTriggered: root.endLockout() }
     property int shakes: 0
     // A rejected attempt, with the length of what was typed - said before the
     // buffer is cleared, so the dots that were wrong are the ones that shake.
@@ -165,8 +182,8 @@ Scope {
     property bool keyPinGiven: false
     property bool keyWanted: false
     readonly property string keyPause: keyService.length > 0 ? Logic.keyPause(keyTries, keyWrong) : ""
-    // Said where the "Use security key" link was.
-    readonly property string keyNotice: keyStage ? "" : Logic.keyPauseText(keyPause, keyTries ? keyTries.retries : -1)
+    // The key is held back for a reason (its switch shows held where "Use security key" was).
+    readonly property bool keyHeld: !keyStage && Logic.keyHeld(keyPause)
     readonly property bool keyOffered: keyService.length > 0 && keyPause === "" && !keyStage && !unlocking && SettingsService.loaded
     onKeyServiceChanged: readKeyTries()
     // A start waits for the settings, the PAM file check and the lid state.
@@ -379,13 +396,13 @@ Scope {
             unlock()
             return
         }
-        status = next.text
+        status = ""
         // "No key found" (a click asked for it) is a sign too, as a refusal.
-        statusIsError = next.action === "refused" || next.text.length > 0
-        // A refusal stays readable for a moment before the reader speaks;
+        statusIsError = next.alert
+        // A refusal stays on the glyph for a moment before the reader speaks;
         // otherwise the usual start follows a turn later, outside
         // PamContext's own signal.
-        if (next.action === "refused") restartTimer.restart()
+        if (next.action === "refused") restartAfter(true)
         else Qt.callLater(() => root.startPam(root.submitPending))
     }
 
@@ -396,13 +413,25 @@ Scope {
         keyClosing = false
         fingerprintStage = false
         pamMessages = []
+        prompted = false
         if (!pam.start()) {
             busy = false
             submitPending = false
             statusIsError = true
             status = "Authentication is not available"
-            restartTimer.restart()
+            restartAfter(false)
         }
+    }
+
+    // Whether the running conversation asked for anything; `quietEnds` counts
+    // the conversations in a row that ended without (LockLogic.restartDelay).
+    property bool prompted: false
+    property int quietEnds: 0
+    // The next conversation, after the pause the last one's end calls for.
+    function restartAfter(asked) {
+        quietEnds = asked ? 0 : quietEnds + 1
+        restartTimer.interval = Logic.restartDelay(quietEnds)
+        restartTimer.restart()
     }
 
     // The reader announced itself after the password was submitted (see
@@ -425,21 +454,38 @@ Scope {
         startPam(false)
     }
 
-    // Caps Lock after a key: asked at once, then at most every 300 ms while
-    // keys keep coming, and once more after the last of them, so not every
-    // key starts its own `hyprctl -j devices`.
-    property bool keysUnchecked: false
-    function keyActivity() {
-        if (keyboardPause.running || keyboardProc.running) {
-            keysUnchecked = true
-            keyboardPause.start()
+    // A resume (the wall clock jumped): sleep by the lid locks with the lid
+    // shut, so in "auto" the conversation left the reader out. While nothing
+    // is typed or sent it starts again, which reads the lid anew: opened, the
+    // reader is offered; still shut, it stays the password's.
+    function lidMayHaveOpened() {
+        if (fingerprintMode !== "auto" || fingerprintAllowed || !pam.active || busy || unlocking
+                || keyStage || submitPending || startQueued || password.length) return
+        pam.abort()
+        startPam(false)
+    }
+    Connections {
+        target: WallClock
+        function onJumped() { root.lidMayHaveOpened() }
+    }
+
+    // Caps Lock, read with `hyprctl -j devices` at the first key of this lock
+    // (it may have been on before) and then only when its own key is pressed:
+    // while the lock holds the keyboard nothing else changes it. A press while
+    // a read runs is read again after it. `capsReads` counts the reads.
+    property bool capsChecked: false
+    property bool capsAgain: false
+    property int capsReads: 0
+    function keyActivity(key) {
+        if (capsChecked && key !== Qt.Key_CapsLock) return
+        capsChecked = true
+        if (keyboardProc.running) {
+            capsAgain = true
             return
         }
-        keysUnchecked = false
+        capsReads += 1
         keyboardProc.running = true
-        keyboardPause.start()
     }
-    Timer { id: keyboardPause; interval: 300; onTriggered: if (root.keysUnchecked) root.keyActivity() }
 
     function power(action) {
         if (["suspend", "reboot", "poweroff"].indexOf(action) >= 0)
@@ -491,6 +537,7 @@ Scope {
             }
             const event = Logic.fingerprintEvent(message, messageIsError, responseRequired, root.fingerprintStage)
             if (responseRequired) {
+                root.prompted = true
                 // The reader gave up (or was not used): the password is asked now.
                 root.fingerprintStage = false
                 if (root.submitPending) {
@@ -503,6 +550,8 @@ Scope {
                     root.password = ""
                 }
             } else if (event.length && !root.passwordOnly) {
+                // The reader asking counts as asking: it waits for a finger.
+                root.prompted = true
                 root.fingerprintStage = event !== "ended"
                 root.fingerprint = event
                 if (event === "mismatch") root.fingerprintMisses += 1
@@ -525,25 +574,29 @@ Scope {
                 root.keyDone(result === PamResult.Success)
                 return
             }
+            // Something was sent in this conversation (a password, an answer):
+            // only that is answered with a shake. A stack that fails without
+            // asking shakes nothing, and is asked again ever more slowly.
+            const answered = root.busy
             root.busy = false
             root.submitPending = false
             root.fingerprintStage = false
             root.fingerprint = ""
             const next = Logic.afterPam(result, { Success: PamResult.Success, Failed: PamResult.Failed, Error: PamResult.Error, MaxTries: PamResult.MaxTries },
                                         Logic.lockoutNotice(root.pamMessages))
-            if (next.shake) root.shakeNow()
+            if (next.shake && answered) root.shakeNow()
             if (next.action === "unlock") {
                 root.unlock()
             } else if (next.action === "retry") {
                 root.password = ""
                 root.status = ""
-                restartTimer.restart()
+                root.restartAfter(root.prompted)
             } else {
                 root.password = ""
                 root.statusIsError = true
                 root.lockoutSince = Date.now()
                 root.status = next.text
-                restartTimer.restart()
+                root.restartAfter(root.prompted)
             }
         }
         onError: error => {
@@ -551,20 +604,24 @@ Scope {
                 root.keyDone(false)
                 return
             }
+            // As in onCompleted: a shake only for what was sent. PamContext can
+            // report a result as well as the error; whichever comes first
+            // answers, the second finds nothing sent.
+            const answered = root.busy
             root.busy = false
             root.submitPending = false
             root.fingerprintStage = false
             root.fingerprint = ""
             // No words for a rejected attempt: the shake is the answer.
-            root.shakeNow()
+            if (answered) root.shakeNow()
             root.password = ""
             root.status = ""
             root.statusIsError = false
-            restartTimer.restart()
+            root.restartAfter(root.prompted)
         }
     }
 
-    Timer { id: restartTimer; interval: 1000; onTriggered: root.startPam() }
+    Timer { id: restartTimer; interval: Logic.RESTART_DELAY; onTriggered: root.startPam() }
     // busctl has its own 1 s timeout; never wait longer than this for a start.
     Timer { id: startWatchdog; interval: 1500; onTriggered: root.tryStart(true) }
     Connections {
@@ -606,13 +663,16 @@ Scope {
 
     Process {
         id: keyboardProc
-        running: true
         command: ["hyprctl", "-j", "devices"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const state = Logic.keyboardState(text)
                 root.capsLock = state.capsLock
             }
+        }
+        onExited: if (root.capsAgain) {
+            root.capsAgain = false
+            Qt.callLater(() => root.keyActivity(Qt.Key_CapsLock))
         }
     }
 

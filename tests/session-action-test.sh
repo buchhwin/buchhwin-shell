@@ -117,6 +117,11 @@ action() {
 }
 said() { grep -q "$1" "$calls"; }
 mkdir -p "$sandbox/no-nested"
+# The lock screen's PAM file, as system-install.sh puts it: whatever this
+# machine has installed decides nothing.
+export BUCHHWIN_PAM_DIR="$sandbox/pam"
+mkdir -p "$BUCHHWIN_PAM_DIR"
+: > "$BUCHHWIN_PAM_DIR/buchhwin-lock"
 
 # A unit still coming up belongs to another locker: `is-active` is false for
 # `activating`, and the fallback must not stop that lock screen.
@@ -157,6 +162,10 @@ check '! said "^swaylock"' 'no fallback when the lock screen came up'
 check '! said "stop"' 'a lock screen that came up is not stopped'
 # The backdrops have a budget of their own inside logind's 5 s.
 check 'said "^python3 .*lock-backdrop.py capture .* --timeout 1.5$"' 'the backdrop capture is bounded to 1.5 s'
+
+# Without the lock screen's PAM file it could never unlock: swaylock instead.
+lock STUB_STATES=inactive BUCHHWIN_PAM_DIR="$sandbox/no-pam"
+check 'said "^swaylock" && ! said "^systemd-run"' 'without its PAM file the lock is swaylock'
 
 # The name was refused and the unit is active: another caller won the race.
 # The wait ends on their marker, and nothing may stop it.

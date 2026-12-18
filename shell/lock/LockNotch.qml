@@ -267,13 +267,13 @@ Item {
         // notch while nothing is typed: the lock while the key asks (to the
         // password, as Escape), the key after it (the key once more). Only on
         // a lock with a key. A key the lock does not ask now (few PIN tries,
-        // two wrong PINs, tries unread: keyNotice) is its glyph in the warning
+        // two wrong PINs, tries unread: keyHeld) is its glyph in the warning
         // colour, and takes no click.
         Rectangle {
             id: keySwitch
             objectName: "keySwitch"
             readonly property bool leaving: root.lockState.keyStage
-            readonly property bool held: !leaving && !root.lockState.keyOffered && root.lockState.keyNotice.length > 0
+            readonly property bool held: !leaving && !root.lockState.keyOffered && root.lockState.keyHeld
             anchors.right: parent.right
             anchors.rightMargin: Metrics.spaceXs
             anchors.verticalCenter: parent.verticalCenter

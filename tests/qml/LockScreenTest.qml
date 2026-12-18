@@ -25,6 +25,8 @@ ShellRoot {
         requestedService: "test-fingerprint-late"
         lidHook: "0"
         surfaces: false
+        // The quiet stack below is checked a few seconds after this unlocks.
+        quitOnUnlock: false
     }
     // A wrong password on test-password: PAM_AUTH_ERR, the path a wrong
     // password takes at a real login.
@@ -33,6 +35,17 @@ ShellRoot {
         nested: true
         dir: Quickshell.env("XDG_RUNTIME_DIR") + "/buchhwin-shell/lock-nested"
         requestedService: "test-password"
+        lidHook: "0"
+        surfaces: false
+    }
+    // A stack that fails without asking anything (as a missing
+    // /etc/pam.d/buchhwin-lock does): nothing shakes, and each next
+    // conversation waits longer than the last.
+    LockScreen {
+        id: quiet
+        nested: true
+        dir: Quickshell.env("XDG_RUNTIME_DIR") + "/buchhwin-shell/lock-nested"
+        requestedService: "test-key-absent"
         lidHook: "0"
         surfaces: false
     }
@@ -118,12 +131,15 @@ ShellRoot {
                 T.eq([backdrop.layer.enabled, backdrop.layer.textureSize.width, backdrop.layer.textureSize.height],
                      [true, 480, 300], "the backdrop's layer is a quarter of the screen")
 
-            // Caps Lock: a burst of keys is one check now and one after it, not a
-            // hyprctl each (it finds no Hyprland here).
-            faceState.keyActivity()
-            faceState.keyActivity()
-            faceState.keyActivity()
-            T.eq(faceState.keysUnchecked, true, "keys right after a check wait for the next one")
+            // Caps Lock: read at the first key of the lock and then only on its own
+            // key, not a hyprctl per key (it finds no Hyprland here).
+            T.eq(faceState.capsReads, 0, "nothing is read before a key")
+            faceState.keyActivity(Qt.Key_A)
+            faceState.keyActivity(Qt.Key_B)
+            faceState.keyActivity(Qt.Key_Shift)
+            faceState.keyActivity(Qt.Key_Return)
+            T.eq(faceState.capsReads, 1, "the first key reads Caps Lock, the others do not")
+            faceState.keyActivity(Qt.Key_CapsLock)
         }
     }
 
@@ -142,8 +158,21 @@ ShellRoot {
         T.eq([wrong.shakes, wrong.unlocking, wrong.password, wrong.status, wrong.passwordOnly],
              [1, false, "", "", false], "a wrong password shakes once and starts over")
 
-        T.eq(faceState.keysUnchecked, false, "the burst of keys was checked once after it")
-        T.finish("LockScreenTest")
+        T.eq(faceState.capsReads, 2, "and Caps Lock's own key reads it again")
+
+        // The quiet stack's tries come at about 0, 1, 3 and 7 s: give it 4.5 s.
+        quietChecks.interval = Math.max(1, 4500 - at())
+        quietChecks.start()
+    }
+    Timer {
+        id: quietChecks
+        onTriggered: {
+            T.eq([quiet.shakes, quiet.unlocking, quiet.prompted], [0, false, false],
+                 "a stack that fails without asking shakes nothing")
+            T.ok(quiet.quietEnds >= 2 && quiet.quietEnds <= 4 && L.restartDelay(quiet.quietEnds) > L.RESTART_DELAY,
+                 "and is tried again ever more slowly (" + quiet.quietEnds + " tries in " + root.at() + " ms)")
+            T.finish("LockScreenTest")
+        }
     }
 
     Component.onCompleted: {
@@ -188,10 +217,11 @@ ShellRoot {
 
         // ---- the conversations -----------------------------------------------
         // Every screen here must be on a fixture before anything is typed.
-        T.eq([early.mainService, early.passwordService, wrong.mainService, faceState.mainService],
-             ["test-fingerprint-late", "test-password", "test-password", "test-password"], "the screens use the fixtures")
+        T.eq([early.mainService, early.passwordService, wrong.mainService, faceState.mainService, quiet.mainService],
+             ["test-fingerprint-late", "test-password", "test-password", "test-password", "test-key-absent"], "the screens use the fixtures")
         fixturesInUse = early.mainService === "test-fingerprint-late" && early.passwordService === "test-password"
-            && wrong.mainService === "test-password" && L.systemService(early.passwordService) === false
+            && wrong.mainService === "test-password" && quiet.mainService === "test-key-absent"
+            && L.systemService(early.passwordService) === false
         if (!fixturesInUse) {
             done = true
             T.finish("LockScreenTest")

@@ -26,7 +26,7 @@ ShellRoot {
         property var screenNames: ["DP-1", "HDMI-A-1"]
         property string status: ""
         property bool statusIsError: false
-        // LockScreen counts a lockout down on the minute clock; here `now` stands in for it.
+        // LockScreen reads a lockout on the minute clock; here `now` stands in for it.
         property double lockoutSince: 0
         property double now: 0
         readonly property int lockoutLeft: L.lockoutLeft(L.lockoutMinutes(status), lockoutSince, now)
@@ -38,7 +38,7 @@ ShellRoot {
         property bool keyTouch: false
         property bool keyStage: false
         property bool keyOffered: false
-        property string keyNotice: ""
+        property bool keyHeld: false
         function noteInput(screenName, gained) { inputScreen = L.inputScreenAfter(inputScreen, screenName, gained) }
         function submit() {}
     }
@@ -146,13 +146,24 @@ ShellRoot {
         T.eq([L.typedText("\x7f"), L.typedText("\t"), L.typedText("\x01"), L.typedText("\x9b"), L.typedText("a\x7fb"),
               L.typedText("ä€ß"), L.typedText(" "), L.typedText(""), L.typedText(undefined)],
              ["", "", "", "", "ab", "ä€ß", " ", "", ""], "only printable characters are typed")
-        // A lockout's minutes, counted down by the minute from when PAM said them.
+        // A lockout's minutes, to the end PAM's minutes give from when it said them, rounded up
+        // as pam_faillock rounds them: "9 minutes" said at 0:59 ends at 9:59, not at 9:00.
         T.eq([L.lockoutLeft(9, 125000, 120000), L.lockoutLeft(9, 125000, 180000), L.lockoutLeft(9, 125000, 720000),
               L.lockoutLeft(9, 125000, 60000), L.lockoutLeft(0, 0, 999999), L.lockoutLeft(-1, 0, 0), L.lockoutLeft(3, NaN, 0)],
-             [9, 8, 0, 9, 0, -1, 3], "minutes left: one fewer each minute, never below 0, none for no lockout")
+             [9, 9, 0, 9, 0, -1, 3], "minutes left: never more than said, never below 0, none for no lockout")
+        T.eq([L.lockoutLeft(9, 59000, 540000), L.lockoutLeft(9, 59000, 598000), L.lockoutLeft(9, 59000, 599000),
+              L.lockoutLeft(9, 59000, 600000)], [1, 1, 0, 0], "the last minute holds until the real end, then 0")
+        T.eq([L.lockoutEnd(9, 59000), isNaN(L.lockoutEnd(0, 59000)), isNaN(L.lockoutEnd(-1, 59000))], [599000, true, true],
+             "the end a lockout's minutes give, none without minutes")
         T.eq(L.afterPam(0, results).action, "unlock", "success unlocks")
         T.eq(L.afterPam(1, results).action, "retry", "wrong password retries")
-        T.eq(L.afterPam(3, results).action, "message", "too many tries shows a message")
+        T.eq([L.afterPam(3, results).action, L.afterPam(3, results).text], ["retry", ""],
+             "too many tries is over with the conversation: a retry, no hourglass")
+        T.eq(L.afterPam(3, results, "The account is locked due to 3 failed logins.").action, "message",
+             "too many tries with a lockout's notice keeps the notice")
+        // A stack that fails without asking is asked again ever more slowly.
+        T.eq([0, 1, 2, 3, 4, 5, 6, 12, -1, NaN].map(n => L.restartDelay(n)),
+             [1000, 1000, 2000, 4000, 8000, 16000, 30000, 30000, 1000, 1000], "the pause doubles up to 30 s")
         T.eq(L.afterPam(2, results).action, "retry", "a PAM error retries like a wrong password")
         T.eq([L.afterPam(1, results).text, L.afterPam(2, results).text], ["", ""],
              "a rejected password says nothing in words")
@@ -269,18 +280,16 @@ ShellRoot {
               L.keyPause({ state: "few", retries: 3 }, 0), L.keyPause({ state: "unknown", retries: -1 }, 0),
               L.keyPause({ state: "none", retries: -1 }, 0), L.keyPause({ state: "few", retries: 3 }, 2)],
              ["", "", "wrong", "reading", "few", "unknown", "", "wrong"], "why the key is not asked")
-        T.eq([L.keyPauseText("", 8), L.keyPauseText("reading", -1)], ["", ""], "nothing said while the key may be asked")
-        T.ok(/2 wrong PINs.*password/.test(L.keyPauseText("wrong", 6)), "two wrong PINs said: " + L.keyPauseText("wrong", 6))
-        T.eq([L.keyPauseText("few", 3).indexOf("only 3 PIN tries"), L.keyPauseText("few", 1).indexOf("only 1 PIN try ")].map(at => at > 0),
-             [true, true], "few tries said with their number: " + L.keyPauseText("few", 1))
-        T.ok(/could not be read.*password/.test(L.keyPauseText("unknown", -1)), "unread tries said")
+        T.eq(["", "reading", "wrong", "few", "unknown"].map(L.keyHeld), [false, false, true, true, true],
+             "the key is held back for a reason, never while it may be asked or is being read")
         T.eq([L.keyEvent("Please enter the PIN: ", true), L.keyEvent("Password: ", true), L.keyEvent("Please touch the FIDO authenticator.", false),
               L.keyEvent("something else", false), L.keyEvent("", false)], ["pin", "pin", "touch", "", ""], "the key's prompt and cue")
         T.eq([L.afterKey(true, true, false).action, L.afterKey(false, true, false).action, L.afterKey(false, false, false).action],
              ["unlock", "refused", "next"], "what the key's end leads to")
-        T.eq([L.afterKey(false, false, false).text, L.afterKey(false, false, true).text], ["", "No key found"],
-             "no key is said in words only when it was asked for")
-        T.eq(L.afterKey(false, true, true).text, "The key did not unlock", "a refusal is said, briefly: the field under it is the password's")
+        T.eq([L.afterKey(false, false, false).alert, L.afterKey(false, false, true).alert], [false, true],
+             "no key is a sign only when it was asked for")
+        T.eq([L.afterKey(false, true, false).alert, L.afterKey(true, true, true).alert], [true, false],
+             "a refusal is a sign, an unlock none")
 
         // Fingerprint mode and lid
         T.eq([L.fingerprintEnabled("auto", false), L.fingerprintEnabled("auto", true)], [true, false], "automatic follows the lid")
@@ -346,8 +355,8 @@ ShellRoot {
              "a locked account opens the notch on the input screen: its minutes, no words")
         shared.lockoutSince = 30000
         shared.now = 3 * 60000
-        T.eq([fieldA.lockedMinutes, fieldA.alert], [6, false], "the minutes run down on the minute clock; a lockout is no alert")
-        shared.now = 9 * 60000
+        T.eq([fieldA.lockedMinutes, fieldA.alert], [7, false], "the minutes run down on the minute clock; a lockout is no alert")
+        shared.now = 10 * 60000
         T.eq(fieldA.lockedMinutes, 0, "and stop at 0 (LockScreen then lets the lockout go)")
         shared.lockoutSince = 0
         shared.now = 0
@@ -359,13 +368,13 @@ ShellRoot {
         shared.statusIsError = false
         T.eq(fieldA.alert, false, "and goes with the error")
         // A key the lock does not ask now: its switch in the warning colour, no click.
-        shared.keyNotice = "Security key not asked"
+        shared.keyHeld = true
         fieldA.wanted = true
         const keySwitch = find(fieldA, item => item.objectName === "keySwitch")
         T.eq([keySwitch.held, fieldA.open, find(keySwitch, item => item.containsMouse !== undefined).enabled], [true, true, false],
              "a paused key shows as its switch, held, in the open notch")
         fieldA.wanted = false
-        shared.keyNotice = ""
+        shared.keyHeld = false
         shared.fingerprint = "prompt"; shared.fingerprintStage = true; shared.status = "Place your finger on the fingerprint reader"
         T.eq(fieldA.open, false, "the reader waiting keeps it closed")
         shared.fingerprint = ""; shared.fingerprintStage = false; shared.status = ""

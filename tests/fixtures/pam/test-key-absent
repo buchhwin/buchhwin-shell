@@ -2,5 +2,7 @@
 # Nested lock screen tests only (BUCHHWIN_NESTED=1, BUCHHWIN_LOCK_KEY_SERVICE)
 # and tests/qml/LockKeyTest.qml: pam_u2f without a key plugged in - it
 # finds no key holding a credential, asks nothing and fails at once.
+# LockScreenTest uses it as the main service too: a stack that fails
+# without asking, as a missing /etc/pam.d/buchhwin-lock does.
 auth     required  pam_deny.so
 account  required  pam_permit.so

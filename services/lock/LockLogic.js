@@ -8,12 +8,25 @@
 // retry   – rejected: clear and start a new conversation
 // message – show `text`, restart after a pause
 // A rejected password only shakes; only a lockout keeps a message, as a shake cannot explain a wait:
-// PAM's own MaxTries, or `notice`, what a lockout module said during the attempt (`lockoutNotice`).
+// `notice`, what a lockout module said during the attempt (`lockoutNotice`). PAM's own MaxTries is
+// over with the conversation - the next one starts a moment later - so it is a plain retry, without
+// the hourglass a timed lockout shows.
 function afterPam(result, results, notice) {
     if (result === results.Success) return { action: "unlock", text: "", shake: false }
-    if (result === results.MaxTries) return { action: "message", text: "Too many attempts. Try again in a moment.", shake: true }
     if (notice) return { action: "message", text: String(notice), shake: true }
     return { action: "retry", text: "", shake: true }
+}
+
+// The pause before the next conversation, after `quiet` conversations in a row that ended without
+// asking anything (no prompt: a missing PAM file, a module that keeps failing at once, a lockout):
+// 1 s after one that asked, then 2, 4, 8 … up to 30 s, so a stack that can only fail does not run
+// a conversation every second. A submit starts one at once whatever the pause.
+var RESTART_DELAY = 1000
+var RESTART_DELAY_MAX = 30000
+
+function restartDelay(quiet) {
+    var count = Math.max(0, Math.floor(Number(quiet) || 0))
+    return count <= 1 ? RESTART_DELAY : Math.min(RESTART_DELAY_MAX, RESTART_DELAY * Math.pow(2, count - 1))
 }
 
 // pam_faillock answers a locked account with "The account is locked …" and "(9 minutes left to
@@ -33,14 +46,20 @@ function lockoutMinutes(status) {
     return found ? Number(found[1]) : 0
 }
 
-// The minutes still left of a lockout: `minutes` as PAM said them, `since` when it said so and `now`
-// the current minute (WallClock.minute), in ms. One fewer per minute boundary after `since`, never
-// below 0; -1 and 0 stay as they are.
+// The minutes still left of a lockout: `minutes` as PAM said them (pam_faillock rounds up), `since`
+// when it said so and `now` the current time, in ms. The lockout ends `minutes` after `since`; the
+// figure is the minutes to that end, rounded up as PAM's, never more than said and never below 0.
+// -1 and 0 stay as they are.
 function lockoutLeft(minutes, since, now) {
     if (!(minutes > 0)) return minutes
-    var passed = Math.floor(Number(now) / 60000) - Math.floor(Number(since) / 60000)
-    if (!isFinite(passed)) return minutes
-    return Math.max(0, minutes - Math.max(0, passed))
+    var left = Math.ceil((lockoutEnd(minutes, since) - Number(now)) / 60000)
+    if (!isFinite(left)) return minutes
+    return Math.max(0, Math.min(minutes, left))
+}
+
+// When a lockout of `minutes` said at `since` (ms) ends, in ms; NaN for none.
+function lockoutEnd(minutes, since) {
+    return minutes > 0 ? Number(since) + minutes * 60000 : NaN
 }
 
 // What a key adds to the password: its text without control characters (Delete's "\x7f", Ctrl+letter's
@@ -129,8 +148,9 @@ function markerLocked(text, signature) {
 }
 
 // Only nested test sessions may use the test PAM services (tests/fixtures/pam).
-// `hooks` is testHooksAllowed.
-var TEST_SERVICES = ["test-permit", "test-deny", "test-fingerprint", "test-password", "test-fingerprint-late"]
+// `hooks` is testHooksAllowed. test-key-absent stands in for a main service too: a stack
+// that fails without asking anything (LockScreenTest).
+var TEST_SERVICES = ["test-permit", "test-deny", "test-fingerprint", "test-password", "test-fingerprint-late", "test-key-absent"]
 
 function pamService(hooks, requested) {
     if (hooks === true && TEST_SERVICES.indexOf(requested) >= 0) return requested
@@ -270,13 +290,10 @@ function keyPause(tries, wrong) {
     return ""
 }
 
-// The lock's words for a pause (beside the "Use security key" link it replaces).
-function keyPauseText(reason, retries) {
-    if (reason === "wrong") return "Security key off for this lock after " + KEY_MAX_WRONG + " wrong PINs. Use your password."
-    if (reason === "few") return "Security key not asked: only " + (retries >= 0 ? retries : "a few") + " PIN "
-        + (retries === 1 ? "try" : "tries") + " left on it. Use your password."
-    if (reason === "unknown") return "Security key not asked: its PIN tries could not be read. Use your password."
-    return ""
+// Whether a pause holds the key back for this lock (its switch shows held): a reason from
+// keyPause, not "reading", which is no reason yet.
+function keyHeld(reason) {
+    return reason === "wrong" || reason === "few" || reason === "unknown"
 }
 
 // Whether a start begins with the key's conversation: there is one, the lock
@@ -305,12 +322,13 @@ function keyEvent(message, responseRequired) {
 //   unlock  – the key took
 //   next    – it asked nothing (no key plugged in): the usual start, at once
 //   refused – the PIN was asked and the key said no (a wrong PIN, no touch):
-//             say so, then the usual start a moment later
-// `manual`: the user asked for the key, so "no key" is said in words.
+//             a sign, then the usual start a moment later
+// `alert`: the glyph turns to the warning colour - for a refusal, and for "no key" when the user
+// asked for the key (`manual`); a key that is simply not plugged in at the start says nothing.
 function afterKey(success, asked, manual) {
-    if (success === true) return { action: "unlock", text: "" }
-    if (asked === true) return { action: "refused", text: "The key did not unlock" }
-    return { action: "next", text: manual === true ? "No key found" : "" }
+    if (success === true) return { action: "unlock", alert: false }
+    if (asked === true) return { action: "refused", alert: true }
+    return { action: "next", alert: manual === true }
 }
 
 // Classifies a PAM message from pam_fprintd (sent without a response).

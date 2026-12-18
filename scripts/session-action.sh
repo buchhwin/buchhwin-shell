@@ -75,6 +75,13 @@ lock_session() {
     done
   fi
   pgrep -u "$(id -u)" -x swaylock >/dev/null && exit 0
+  # Without its PAM file the lock screen checks against `other` (pam_deny on most
+  # systems), which fails without asking: it could never unlock. swaylock's own
+  # file can, until install/system-install.sh installs ours. BUCHHWIN_PAM_DIR is
+  # for tests/session-action-test.sh.
+  if [[ ${BUCHHWIN_NESTED:-0} != 1 && ! -r ${BUCHHWIN_PAM_DIR:-/etc/pam.d}/buchhwin-lock ]]; then
+    exec swaylock -f -c 111318
+  fi
 
   install -d -m 700 -- "$dir"
   rm -f -- "$dir"/*.png "$dir/locked"
