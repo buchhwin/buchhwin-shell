@@ -121,10 +121,21 @@ function sameEvent(a, b) {
 // ---- edit ------------------------------------------------------------------
 
 // Timed events of a day or longer cannot be shown in the editor's
-// date + start/end fields: their times stay as they are.
+// date + start/end fields: their times stay as they are. Counted in days on the
+// clock, not in hours: a night the clocks change on has 23 or 25.
 function timesLocked(event) {
     if (!event || event.allDay) return false
-    return event.end.getTime() - event.start.getTime() >= 24 * 3600 * 1000
+    const start = event.start
+    const end = event.end
+    const nextDay = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getTime()
+    const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime()
+    if (endDay !== nextDay) return endDay > nextDay
+    return end.getHours() * 60 + end.getMinutes() >= start.getHours() * 60 + start.getMinutes()
+}
+
+// A timed event without a length (a deadline, a marker): its end is its start.
+function noLength(original) {
+    return !!original && !original.allDay && Draft.normalizeTime(original.start) === Draft.normalizeTime(original.end)
 }
 
 // Editor draft for an existing event (same shape as Draft.defaultDraft).
@@ -158,6 +169,13 @@ function validate(draft, original, locked, rule) {
     if (!moved && !draft.allDay) {
         if (!Draft.singleLine(draft.title).length) return fail("Enter a title.")
         return { ok: true, error: "", overnight: false, endDate: "" }
+    }
+    // One without a length moved to another day or time stays without one.
+    if (!draft.allDay && noLength(original) && Draft.parseTime(draft.start)
+            && Draft.normalizeTime(draft.start) === Draft.normalizeTime(draft.end)) {
+        const check = Draft.validate(Object.assign({}, draft, { calendarId: "1", end: Draft.endAfter(draft.start, 1) }))
+        if (!check.ok) return check
+        return { ok: true, error: "", overnight: false, endDate: Draft.formatDate(Draft.parseDate(draft.date)) }
     }
     return Draft.validate(Object.assign({}, draft, { calendarId: "1" }))
 }

@@ -34,6 +34,18 @@ function weekdayOf(date) {
     return date instanceof Date && !isNaN(date) ? weekdays[date.getDay()] : ""
 }
 
+// The weekday a weekly rule follows once its event moved from `fromDay` to `toDay`
+// (YYYY-MM-DD): as many days on as the event moved. The rule's own day, not the date's:
+// a series opened from an occurrence moved to another weekday still names the series'.
+function weekdayMoved(weekday, fromDay, toDay) {
+    const from = Draft.parseDate(fromDay)
+    const to = Draft.parseDate(toDay)
+    const index = weekdays.indexOf(String(weekday || ""))
+    if (!from || !to || index < 0) return String(weekday || "")
+    const days = Math.round((to.getTime() - from.getTime()) / 86400000)
+    return weekdays[((index + days) % 7 + 7) % 7]
+}
+
 function repeatLabel(repeat) {
     const option = repeatOptions().find(entry => entry.value === String(repeat || ""))
     return option ? option.label : "Repeats"
@@ -42,6 +54,8 @@ function repeatLabel(repeat) {
 // "Every week on Monday, 5 times". Used under the Repeat row and in the
 // details of an event the shell did not create.
 function describe(rule) {
+    // A rule this editor cannot show again (ruleDraft left its repeat empty) still repeats.
+    if (rule && rule.known === false) return "Repeats"
     if (!rule || !rule.repeat) return "Does not repeat"
     let text = repeatLabel(rule.repeat)
     if (rule.repeat === "weekly" && weekdayNames[rule.weekday])

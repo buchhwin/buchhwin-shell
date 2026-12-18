@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../services/calendar/CalendarLogic.js" as CalendarLogic
 
 // The dashboard's day pane, beside the month (DashboardPanel): under the panel's time a card
 // level with the month's, the day as its title - all of the day's
@@ -27,14 +28,26 @@ Item {
     // "list" | "form"
     property string mode: "list"
     // Another view starts at its top.
-    onModeChanged: scroll.view.contentY = 0
+    onModeChanged: {
+        scroll.view.contentY = 0
+        if (mode === "list") releaseFocus()
+    }
+    // A hidden form keeps the keyboard focus and still takes the keys: a second Return in
+    // its title would save the event again, and what is typed would go into it. The card
+    // takes the focus; Escape still reaches the panel from there.
+    function releaseFocus() {
+        for (let item = root.Window.activeFocusItem; item; item = item.parent) {
+            if (item === formLoader) { card.forceActiveFocus(); return }
+        }
+    }
     property bool formBuilt: false
     readonly property var form: formLoader.item
     // As tall as the title, the card's padding and what is in it; the panel caps it.
     readonly property real wantedHeight: cardTop + Metrics.spaceMd * 2 + heading.height + Metrics.spaceSm
         + (mode === "form" ? (form ? form.implicitHeight : 0) : list.implicitHeight)
 
-    function dayKey() { return SettingsService.locale.toString(root.day, "yyyy-MM-dd") }
+    // A key, not a text: never through the locale, whose digits may not be ASCII.
+    function dayKey() { return CalendarLogic.dayKey(root.day) }
 
     function showList() {
         leaveForm(false)

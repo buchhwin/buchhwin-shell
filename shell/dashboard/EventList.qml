@@ -23,16 +23,22 @@ ColumnLayout {
     // what it showed and works nothing out again, neither on the calendar's changes nor
     // every minute. The last values live in a holder, so reading them adds no dependency.
     property bool live: true
-    property var held: ({ all: [], next: null, now: new Date() })
+    property var held: ({ all: [], key: "", next: null, now: new Date() })
     readonly property date now: {
         if (!live) return held.now
         held.now = WallClock.minute
         return held.now
     }
+    // An equal list (the calendar's changes come in bursts while it syncs) hands back the one
+    // shown, so the rows stay built, hovered and focused.
     readonly property var all: {
         if (!live) return held.all
-        held.all = remainingOnly ? CalendarService.remainingToday(root.now) : CalendarService.eventsFor(day)
-        return held.all
+        const next = remainingOnly ? CalendarService.remainingToday(root.now) : CalendarService.eventsFor(day)
+        const key = JSON.stringify(next)
+        if (key === held.key) return held.all
+        held.key = key
+        held.all = next
+        return next
     }
     readonly property string status: CalendarService.status
     spacing: Metrics.spaceSm
@@ -78,7 +84,7 @@ ColumnLayout {
         focusOnTab: false
         icon: Icons.forward
         title: root.next ? root.next.event.title : ""
-        subtitle: root.next ? SettingsService.locale.toString(root.next.day, "ddd d. MMM") + "  " + CalendarService.formatRange(root.next.event) : ""
+        subtitle: root.next ? SettingsService.locale.toString(root.next.day, "ddd d MMM") + "  " + CalendarService.formatRange(root.next.event) : ""
         onClicked: root.dayChosen(root.next.day)
     }
 

@@ -18,6 +18,11 @@ ShellRoot {
         T.eq(R.weekdayOf(null), "", "no date, no weekday")
 
         T.eq(R.describe({ repeat: "" }), "Does not repeat", "no rule")
+        T.eq(R.describe({ repeat: "", known: false }), "Repeats", "a rule it cannot show still repeats")
+        T.eq([R.weekdayMoved("TU", "2027-01-05", "2027-01-06"), R.weekdayMoved("MO", "2026-12-14", "2026-12-06"),
+              R.weekdayMoved("MO", "2026-03-23", "2026-04-06"), R.weekdayMoved("", "2027-01-05", "2027-01-06"),
+              R.weekdayMoved("TU", "2027-01-05", "2027-01-0")],
+             ["WE", "SU", "MO", "", "TU"], "a weekly rule's day moves with its event, also across a change of the clocks")
         T.eq(R.describe({ repeat: "weekly", weekday: "TU", count: 0, until: "" }), "Every week on Tuesday", "weekly")
         T.eq(R.describe({ repeat: "daily", count: 1, until: "" }), "Every day, 1 time", "one time, not times")
         T.eq(R.describe({ repeat: "daily", count: 4, until: "" }), "Every day, 4 times", "a count")

@@ -52,6 +52,13 @@ ColumnLayout {
     readonly property var check: editing ? Edit.validate(draft, original, locked, rule) : Draft.validate(draft)
     readonly property var changedFields: editing ? Edit.changes(original, draft, originalRule, rule) : []
     readonly property int currentDuration: Draft.duration(draft.start, draft.end)
+    // The length while both times read as times: typing "10:30" goes through "10:" and
+    // "10:3", which do not, and the start's new end is measured with this one.
+    property int lastDuration: -1
+    onCurrentDurationChanged: if (currentDuration >= 0) lastDuration = currentDuration
+    // An existing event without a length (a deadline) keeps none: no fault, and its end
+    // follows its start.
+    readonly property bool noLength: editing && Edit.noLength(original)
     readonly property color eventColor: details ? CalendarService.colorFor(event) : Colors.accent // style: an event's own colour, a new one the accent
 
     spacing: Metrics.spaceMd
@@ -79,8 +86,23 @@ ColumnLayout {
         if (saveState === "error" || saveState === "preview") CalendarService.resetSave()
     }
 
+    // Only while shown: a form left for the list keeps its draft, and a Return reaching it
+    // then would save the same event again.
+    // The field that just appeared starts filled, or the first save fails on a number nobody
+    // was asked for; a last day before the event's (the date moved since the form was
+    // filled) starts on that day too.
+    function chooseEnding(value) {
+        setRule({ ending: value })
+        if (value === "count") countField.text = String(rule.count)
+        else if (value === "until") {
+            const until = Draft.parseDate(untilField.text)
+            const start = Draft.parseDate(draft.date)
+            if (!until || (start && until < start)) untilField.text = draft.date
+        }
+    }
+
     function submit() {
-        if (saving) return
+        if (!active || saving) return
         if (editing) CalendarService.changeEvent(original, draft, locked, originalRule, rule, root.scope)
         else CalendarService.createEvent(draft, rule)
     }
@@ -262,19 +284,21 @@ ColumnLayout {
                 radius: width / 2
                 color: root.eventColor // style: an event keeps its calendar's colour
             }
+            // Title first, the time under it, as the pane's rows read.
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                ShellText {
-                    text: root.event ? CalendarService.formatRange(root.event) : ""
-                    role: "caption"
-                    font.features: { "tnum": 1 }
-                }
                 ShellText {
                     Layout.fillWidth: true
                     text: root.event ? root.event.title : ""
                     role: "title"
                     wrapMode: Text.Wrap
+                }
+                ShellText {
+                    text: root.event ? CalendarService.formatRange(root.event) : ""
+                    role: "small"
+                    muted: true
+                    font.features: { "tnum": 1 }
                 }
             }
         }
@@ -283,7 +307,8 @@ ColumnLayout {
         MeetingJoinButton {
             focusOnTab: true
             event: root.event
-            now: { const unused = root.event; return new Date() }
+            // Goes once the meeting has ended, while the details stay open.
+            now: WallClock.minute
         }
         ShellText {
             Layout.fillWidth: true
@@ -384,6 +409,11 @@ ColumnLayout {
                     root.followDate = next.followed
                     root.update({ date: next.date })
                     if (endDateField.text !== next.endDate) endDateField.text = next.endDate
+                    // A weekly rule follows the day the event moves to.
+                    if (root.opened && root.openedRule && Draft.parseDate(next.date)) {
+                        const weekday = Rec.weekdayMoved(root.openedRule.weekday, root.opened.date, next.date)
+                        if (weekday !== root.rule.weekday) root.setRule({ weekday: weekday })
+                    }
                 }
                 onAccepted: root.submit()
             }
@@ -433,9 +463,10 @@ ColumnLayout {
                 error: !Draft.parseTime(text)
                 onTextChanged: {
                     // Moving the start keeps the duration.
-                    const keep = root.currentDuration
+                    const keep = root.lastDuration
                     root.update({ start: text })
-                    if (keep > 0 && Draft.parseTime(text)) endField.text = Draft.endAfter(text, keep)
+                    if ((keep > 0 || (keep === 0 && root.noLength)) && Draft.parseTime(text))
+                        endField.text = Draft.endAfter(text, keep)
                 }
                 onInputActiveFocusChanged: if (!inputActiveFocus && Draft.parseTime(text)) text = Draft.normalizeTime(text)
                 onAccepted: root.submit()
@@ -446,7 +477,7 @@ ColumnLayout {
                 Layout.preferredWidth: root.timeFieldWidth
                 selectAllOnFocus: true
                 placeholder: "HH:MM"
-                error: !Draft.parseTime(text) || root.currentDuration === 0
+                error: !Draft.parseTime(text) || (root.currentDuration === 0 && !root.noLength)
                 onTextChanged: root.update({ end: text })
                 onInputActiveFocusChanged: if (!inputActiveFocus && Draft.parseTime(text)) text = Draft.normalizeTime(text)
                 onAccepted: root.submit()
@@ -457,7 +488,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: !root.draft.allDay && !root.locked
             spacing: Metrics.spaceSm
-            FieldLabel { text: "Duration" }
+            FieldLabel { text: "Duration"; Layout.alignment: Qt.AlignTop; Layout.topMargin: Metrics.spaceSm }
             Item { Layout.fillWidth: true }
             ShellSelect {
                 // At its own width at the row's end, as in Settings.
@@ -477,7 +508,8 @@ ColumnLayout {
         ShellText {
             Layout.fillWidth: true
             visible: root.editing && root.recurring && !root.wholeSeries
-            text: "Repeats with its series: " + Rec.describe(root.rule) + "."
+            // A rule only Merkuro can show is not described (ruleDraft leaves it empty).
+            text: root.rule.known ? "Repeats with its series: " + Rec.describe(root.rule) + "." : "Repeats with its series."
             role: "small"
             muted: true
             wrapMode: Text.Wrap
@@ -517,14 +549,7 @@ ColumnLayout {
                 Layout.fillWidth: false
                 options: Rec.endingOptions()
                 current: root.rule.ending
-                // The field that just appeared starts filled, or the first save fails on a
-                // number nobody was asked for.
-                onSelected: value => {
-                    root.setRule({ ending: value })
-                    if (value === "count") countField.text = String(root.rule.count)
-                    else if (value === "until" && !Draft.parseDate(untilField.text))
-                        untilField.text = root.rule.until.length ? root.rule.until : root.draft.date
-                }
+                onSelected: value => root.chooseEnding(value)
             }
         }
 

@@ -110,6 +110,22 @@ ShellRoot {
         const trip = { title: "Night train", start: at(10, 22), end: at(12, 8), allDay: false, description: "" }
         T.eq([E.timesLocked(trip), E.timesLocked(event), E.timesLocked(allDay("Vacation sample", 10, 3))],
              [true, false, false], "times locked for day-long timed events")
+        // Counted in days on the clock: across the night the clocks go forward 10:00 to 10:00
+        // is 23 hours and still a day, and back 10:00 to 09:30 is 24.5 hours and still overnight.
+        T.eq([E.timesLocked({ start: new Date(2027, 2, 27, 10), end: new Date(2027, 2, 28, 10), allDay: false }),
+              E.timesLocked({ start: new Date(2027, 9, 30, 10), end: new Date(2027, 9, 31, 9, 30), allDay: false }),
+              E.timesLocked({ start: at(10, 22), end: at(11, 0), allDay: false })],
+             [true, false, false], "a day is a day whatever the clocks do")
+        // An event without a length moves without one.
+        const marker = E.draftFor(timed("Deadline", 10, 17, 0, 17, 0), "")
+        const markerMoved = E.validate(Object.assign({}, marker, { date: "2026-03-12" }), marker, false, noRule)
+        T.eq([markerMoved.ok, markerMoved.endDate, markerMoved.overnight], [true, "2026-03-12", false],
+             "an event without a length moves to another day")
+        T.eq(E.validate(Object.assign({}, marker, { start: "23:59", end: "23:59" }), marker, false, noRule).endDate,
+             "2026-03-10", "and to the day's last minute, on the same day")
+        T.eq(E.validate(edit({ end: "14:00" }), original, false, noRule).error, "The event ends when it starts.",
+             "while one with a length may not lose it")
+        T.eq([E.noLength(marker), E.noLength(original), E.noLength(null)], [true, false, false], "which has none")
         const tripDraft = E.draftFor(trip, "")
         T.eq(E.validate(Object.assign({}, tripDraft, { start: "07:00" }), tripDraft, true, noRule).error,
              "Change the times of multi-day events in Merkuro.", "locked times refused")

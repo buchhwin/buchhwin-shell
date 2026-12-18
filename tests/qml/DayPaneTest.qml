@@ -55,6 +55,16 @@ ShellRoot {
         return null
     }
 
+    // The form's text fields by their placeholder, the first one found.
+    function findField(item, placeholder) {
+        if (item.placeholder === placeholder && item.text !== undefined) return item
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = findField(item.children[i], placeholder)
+            if (found) return found
+        }
+        return null
+    }
+
     function next() {
         switch (root.step++) {
         case 0: {
@@ -99,8 +109,31 @@ ShellRoot {
             T.eq([root.pane.mode, form.active, form.kept !== null], ["list", false, true], "left any other way, it is kept")
             root.pane.newEvent()
             T.eq(form.draft.title, "Typed", "and handed back to the same day's +")
+            T.eq(root.pane.dayKey(), Logic.dayKey(root.monday), "the day goes to the form as a key, not through the locale")
+
+            // A start typed with a colon keeps the length, though "10:" and "10:3" are no time.
+            const start = root.findField(form, "HH:MM")
+            form.update({ start: "09:00", end: "10:00" })
+            for (const typed of ["1", "10", "10:", "10:3", "10:30"]) start.text = typed
+            T.eq([form.draft.start, form.draft.end], ["10:30", "11:30"], "a start typed key by key keeps the hour")
+            // A weekly rule follows the day, and a last day before it moves up to it.
+            form.setRule({ repeat: "weekly" })
+            const weekday = form.rule.weekday
+            form.shiftDay(1)
+            T.ok(form.rule.weekday !== weekday && form.rule.weekday === ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][
+                     new Date(root.monday.getFullYear(), root.monday.getMonth(), root.monday.getDate() + 1).getDay()],
+                 "a weekly rule moves to the day the event moves to")
+            form.shiftDay(-1)
+            T.eq(form.rule.weekday, weekday, "and back")
+            for (let i = 0; i < 7; ++i) form.shiftDay(1)
+            form.chooseEnding("until")
+            T.eq([form.rule.ending, form.rule.until], ["until", form.draft.date],
+                 "a last day filled in before the day moved starts on the event's day")
             root.pane.leaveForm(true)
             T.eq(form.kept, null, "thrown away, nothing is kept")
+            // Left for the list, the form takes no Return: the event would be saved again.
+            form.submit()
+            T.eq(CalendarService.saveState, "", "a form that is not shown saves nothing")
             break
         }
         case 4: {
@@ -141,7 +174,11 @@ ShellRoot {
             CalendarService.revision++
             T.ok(list.all === before, "a list nobody sees is not worked out again")
             list.live = true
-            T.ok(list.all !== before && list.all.length === before.length, "and shown again it is")
+            T.ok(list.all === before, "shown again with the same events, it keeps the rows built for them")
+            CalendarService.revision++
+            T.ok(list.all === before, "as it does on a calendar change that leaves the day as it was")
+            CalendarService.startPreview(["#336699", "#33aa66", "#dd8833", "#8855cc"])
+            T.ok(list.all !== before && list.all.length === before.length, "a changed day is a new list")
 
             // The runner is no real session: a dashboard open fetches nothing from the
             // remote calendars and asks nothing of the helper.
