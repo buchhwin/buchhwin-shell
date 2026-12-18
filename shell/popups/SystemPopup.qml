@@ -43,9 +43,11 @@ PopupPanel {
         // give to the rows is shared out, and the heading would sit centred in its share.
         Layout.alignment: Qt.AlignTop
         spacing: Metrics.spaceSm
-        SectionLabel { Layout.fillWidth: true; text: headingRow.text }
-        SectionLabel { visible: headingRow.figures; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "CPU" }
-        SectionLabel { visible: headingRow.figures; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "Mem" }
+        // The card's title as every popup's card has it (CardSection's "title"); the
+        // processes' column heads stay labels, on the title's baseline.
+        ShellText { Layout.fillWidth: true; Layout.alignment: Qt.AlignBaseline; text: headingRow.text; role: "title" }
+        SectionLabel { visible: headingRow.figures; Layout.alignment: Qt.AlignBaseline; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "CPU" }
+        SectionLabel { visible: headingRow.figures; Layout.alignment: Qt.AlignBaseline; Layout.preferredWidth: Metrics.statColumnWidth; horizontalAlignment: Text.AlignRight; text: "Mem" }
     }
 
     body: RowLayout {

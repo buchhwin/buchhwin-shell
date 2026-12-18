@@ -86,7 +86,8 @@ PopupPanel {
                 Layout.alignment: Qt.AlignTop
                 spacing: Metrics.spaceSm
 
-                // Player name and how many players run.
+                // The player's name; with more than one, the chips under the card are the
+                // count.
                 RowLayout {
                     Layout.fillWidth: true
                     visible: media.player !== null
@@ -100,7 +101,6 @@ PopupPanel {
                         visible: status === Image.Ready
                     }
                     SectionLabel { Layout.fillWidth: true; text: media.player ? media.player.identity : "" }
-                    ShellText { visible: MprisService.players.length > 1; text: MprisService.players.length + " players"; role: "caption" }
                 }
 
                 ColumnLayout {

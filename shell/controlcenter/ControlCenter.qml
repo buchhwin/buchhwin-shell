@@ -167,9 +167,9 @@ ShellPanel {
                 toolTip: "Background apps"
                 onClicked: root.page = "tray"
             }
-            // On a detail page, the Settings page of that page (the Power
-            // page's own "Power settings" button opens the same); on the
-            // overview, Settings where it was left.
+            // On a detail page, the Settings page of that page (the only way
+            // there from the Audio and Power pages); on the overview, Settings
+            // where it was left.
             ShellButton {
                 focusOnTab: false
                 icon: Icons.settings; variant: "ghost"; iconSize: Metrics.iconMd; toolTip: "Settings"

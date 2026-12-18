@@ -22,21 +22,23 @@ PopupPanel {
     body: ColumnLayout {
         spacing: Metrics.pageGap
 
+        // Both cards alike: a row per state at a card row's geometry (ListRow level 1), so
+        // the glyphs and the texts of "nothing" and of what records stand in one column.
         CardSection {
             Layout.fillWidth: true
             title: "Screen"
             padding: Metrics.spaceSm
-            // Nothing happening is an empty state, the row kind that sits in a card, as on
-            // the Microphone card below. Inset like a row's icon.
-            EmptyState {
+            spacing: Metrics.spaceXxs
+            // States, not buttons: nothing happens on a click.
+            ListRow {
+                focusOnTab: false
                 Layout.fillWidth: true
-                Layout.leftMargin: Metrics.spaceLg
                 visible: !HyprlandService.screencastActive
-                row: true
+                interactive: false
+                level: 1
                 icon: "󰹑"
                 title: "No app is sharing the screen"
             }
-            // A state, not a button: nothing happens on a click.
             ListRow {
                 focusOnTab: false
                 Layout.fillWidth: true
@@ -56,11 +58,12 @@ PopupPanel {
             padding: Metrics.spaceSm
             spacing: Metrics.spaceXxs
 
-            EmptyState {
+            ListRow {
+                focusOnTab: false
                 Layout.fillWidth: true
-                Layout.leftMargin: Metrics.spaceLg
                 visible: AudioService.captureStreams.length === 0
-                row: true
+                interactive: false
+                level: 1
                 icon: "󰍭"
                 title: "No app is using the microphone"
             }
@@ -74,9 +77,10 @@ PopupPanel {
                     Layout.fillWidth: true
                     interactive: false
                     level: 1
-                    iconSource: AudioService.streamIcon(modelData).length ? Quickshell.iconPath(AudioService.streamIcon(modelData), true) : ""
+                    readonly property string iconName: AudioService.streamIcon(modelData)
+                    iconSource: iconName.length ? Quickshell.iconPath(iconName, true) : ""
                     icon: "󰍬"
-                    title: AudioService.streamLabel(modelData)
+                    title: AudioService.streamName(modelData)
                     subtitle: AudioService.micMuted ? "Recording (microphone muted)" : "Recording"
                     active: !AudioService.micMuted
                 }
@@ -86,7 +90,8 @@ PopupPanel {
                 Layout.fillWidth: true
                 level: 1
                 icon: AudioService.micMuted ? "󰍭" : "󰍬"
-                title: "Microphone"
+                // The card says "Microphone"; the switch names which one.
+                title: AudioService.source !== null ? AudioService.deviceName(AudioService.source) : "Microphone"
                 subtitle: AudioService.source === null ? "No input device" : AudioService.micMuted ? "Muted for all apps" : "On"
                 onClicked: AudioService.toggleMute(AudioService.source)
                 ShellToggle {

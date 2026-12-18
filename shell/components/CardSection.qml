@@ -35,6 +35,9 @@ ShellCard {
             Layout.leftMargin: Math.max(0, root.titleInset - root.padding)
             Layout.rightMargin: Math.max(0, root.titleInset - root.padding)
             Layout.topMargin: Math.max(0, root.titleInset - root.padding)
+            // A list card (small padding, rows close together) keeps a normal card's gap
+            // under its title, so its first row does not sit on it.
+            Layout.bottomMargin: root.padding < Metrics.spaceMd ? Math.max(0, Metrics.spaceMd - root.spacing) : 0
             ShellText {
                 id: titleText
                 readonly property real lineHeight: lineCount > 0 ? contentHeight / lineCount : implicitHeight

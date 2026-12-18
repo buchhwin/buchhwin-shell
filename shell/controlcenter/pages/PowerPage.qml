@@ -62,17 +62,4 @@ ColumnLayout {
             onSelected: value => PowerService.setProfile(parseInt(value))
         }
     }
-    ShellText {
-        Layout.fillWidth: true
-        Layout.leftMargin: Metrics.spaceSm
-        text: "Screen off, lock and sleep timeouts, the charge limit and what happens when the lid closes are in the power settings."
-        role: "caption"
-        wrapMode: Text.Wrap
-    }
-    // A way there rather than a path to type into a search.
-    ShellButton {
-        focusOnTab: false
-        icon: Icons.settings; text: "Power settings"; variant: "ghost"; compact: true
-        onClicked: PanelService.open("settings", { page: "power" })
-    }
 }
