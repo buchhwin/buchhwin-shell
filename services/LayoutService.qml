@@ -17,9 +17,9 @@ Singleton {
     property bool loaded: false
     property bool readOnly: false
     property string readOnlyReason: ""
-    // Why layout.json is there but could not be read (mode, owner, a directory), "" otherwise.
-    // Read-only then, so the next change is not written over it; a later successful read ends
-    // it (as SettingsService does for settings.json).
+    // Why layout.json is there but could not be read (mode, owner, a directory), "" otherwise,
+    // at the first read or any later one. Read-only then, so the next change is not written
+    // over it; a later successful read ends it (as SettingsService does for settings.json).
     property string unreadableReason: ""
     // A write that fails says so once a start.
     property bool saveFailedWarned: false
@@ -41,20 +41,12 @@ Singleton {
         const before = Logic.copyDock(dockLayout)
         const after = Logic.copyDock(operation.apply(null, [Logic.copyDock(dockLayout)].concat(args)))
         if (JSON.stringify(after) === JSON.stringify(before)) return false
-        setDock(after)
+        config = Logic.withDock(config, after)
         save()
-        return true
-    }
-    function setDock(dock) {
-        if (readOnly) return false
-        config = Logic.withDock(config, dock)
         return true
     }
     function dockPin(pin, index) { return changeDockLayout(Logic.dockPinAt, pin, index) }
     function dockUnpin(pin) { return changeDockLayout(Logic.dockUnpin, pin) }
-    // Whether the dock would take this id as a pin (LayoutLogic.dockPinName): a menu shows
-    // "Pin to dock" disabled for one it would refuse.
-    function dockPinnable(pin) { return Logic.dockPinName(pin).length > 0 }
     readonly property int dockPinLimit: Logic.DOCK_PIN_LIMIT
     readonly property bool dockPinsFull: (dockLayout.pins || []).length >= Logic.DOCK_PIN_LIMIT
 
@@ -194,6 +186,14 @@ Singleton {
         writeTimer.restart()
         return true
     }
+    // The file turned unreadable once loaded: the layout held stays, nothing is written.
+    function refuseWrites() {
+        if (!readOnly) console.warn("buchhwin-shell: layout is read-only:", unreadableReason)
+        readOnly = true
+        readOnlyReason = unreadableReason
+        writeTimer.stop()
+        pendingText = ""
+    }
     // The file as last read or written; see SettingsService.fileText.
     property string fileText: ""
     // Our writes the watch has not read back yet, the last few (see SettingsService.ownWrites).
@@ -229,14 +229,24 @@ Singleton {
         atomicWrites: true
         watchChanges: true
         printErrors: false
-        onLoaded: { root.unreadableReason = ""; root.load(); root.keepPrivate(false) }
-        // Missing at startup means a fresh layout; later it is a replacement in progress. Any
-        // other failure is a file that is there (unreadableReason).
-        onLoadFailed: error => {
-            if (root.loaded) return
-            if (error !== FileViewError.FileNotFound)
-                root.unreadableReason = "layout.json cannot be read (" + FileViewError.toString(error) + ")"
+        onLoaded: {
+            // Read again after it could not be: read in full, also when its text is the one held.
+            if (root.unreadableReason.length) root.fileText = ""
+            root.unreadableReason = ""
             root.load()
+            root.keepPrivate(false)
+        }
+        // Missing at startup means a fresh layout; later it is a replacement in progress. Any
+        // other failure is a file that is there (unreadableReason), also one that turned
+        // unreadable after the first read (a mode or owner changed).
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) {
+                if (!root.loaded) root.load()
+                return
+            }
+            root.unreadableReason = "layout.json cannot be read (" + FileViewError.toString(error) + ")"
+            if (!root.loaded) root.load()
+            else root.refuseWrites()
         }
         onFileChanged: reload()
         onSaved: root.keepPrivate(true)

@@ -9,7 +9,9 @@ import "../../services/LayoutLogic.js" as L
 // it is a directory in the file's place, which root cannot read either (a
 // mode-000 file would be read by a test run as root). LayoutService comes up
 // read-only and says why, takes no edit and writes nothing over it; once the
-// file can be read, the watch reads it and the layout is editable again.
+// file can be read, the watch reads it and the layout is editable again. One
+// that turns unreadable later (a pipe in its place, as a mode or owner change
+// would) is refused the same way, and its text read again ends it.
 ShellRoot {
     id: root
     property int tries: 0
@@ -90,6 +92,64 @@ ShellRoot {
             T.eq([LayoutService.readOnly, LayoutService.readOnlyReason], [false, ""],
                  "the watch reads the file once it can be read, and the layout can be changed again")
             T.eq(LayoutService.dockPin("firefox.desktop"), true, "an edit after that is taken")
+            root.tries = 0
+            written.start()
+        }
+    }
+
+    // The edit's write lands, then the file turns unreadable.
+    property string heldText: ""
+    Timer {
+        id: written
+        interval: 100
+        repeat: true
+        onTriggered: {
+            root.tries += 1
+            if (LayoutService.fileText.indexOf("firefox") < 0 && root.tries < 50) return
+            stop()
+            root.heldText = LayoutService.fileText
+            piped.running = true
+        }
+    }
+    Process {
+        id: piped
+        command: ["sh", "-c", "rm -- \"$1\" && mkfifo -- \"$1\"", "sh", Paths.configDir + "/layout.json"]
+        onExited: { root.tries = 0; refused.start() }
+    }
+    Timer {
+        id: refused
+        interval: 100
+        repeat: true
+        onTriggered: {
+            root.tries += 1
+            if (!LayoutService.readOnly && root.tries < 50) return
+            stop()
+            T.eq(LayoutService.readOnly, true, "a file unreadable after the first read is refused too")
+            T.ok(LayoutService.readOnlyReason.indexOf("layout.json cannot be read") === 0,
+                 "and says why (" + LayoutService.readOnlyReason + ")")
+            T.ok(JSON.stringify(LayoutService.dockLayout).indexOf("firefox") >= 0, "the layout held stays")
+            T.eq(LayoutService.dockUnpin("firefox.desktop"), false, "an edit is refused")
+            T.eq(LayoutService.pendingText, "", "and nothing is queued for the file")
+            restored.running = true
+        }
+    }
+    // Put right with the very text it held.
+    Process {
+        id: restored
+        command: ["sh", "-c", "rm -- \"$1\" && printf '%s' \"$2\" > \"$1\"", "sh",
+                  Paths.configDir + "/layout.json", root.heldText]
+        onExited: { root.tries = 0; readAgain.start() }
+    }
+    Timer {
+        id: readAgain
+        interval: 100
+        repeat: true
+        onTriggered: {
+            root.tries += 1
+            if (LayoutService.readOnly && root.tries < 50) return
+            stop()
+            T.eq([LayoutService.readOnly, LayoutService.readOnlyReason], [false, ""],
+                 "read again with the text it held, the layout can be changed again")
             T.finish("LayoutUnreadable")
         }
     }

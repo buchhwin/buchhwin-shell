@@ -161,7 +161,7 @@ ShellRoot {
         interval: 50
         onTriggered: {
             T.eq(["org.example.App", "Citrix_subscribed_XenApp 7.x.RDS-Sample $S101-255", "@files", "bad/id", "-x", "", "@nothing"]
-                     .map(id => LayoutService.dockPinnable(id)),
+                     .map(id => L.dockPinName(id).length > 0),
                  [true, true, true, false, false, false, false], "which ids the dock would take as a pin")
             dockSteps.start()
         }
