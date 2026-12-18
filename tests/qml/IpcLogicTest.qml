@@ -43,6 +43,16 @@ ShellRoot {
         T.ok(I.privateSetting("wallpaper.path") && I.privateSetting("wallpaper"),
              "a picture's path, and the group that holds it")
         T.ok(!I.privateSetting("wallpaper.intervalMinutes") && !I.privateSetting("wallpaperx"), "but not its other keys")
+        T.ok(I.privateSetting("notch.places") && I.privateSetting("notch.bars") && I.privateSetting("notch"),
+             "the notch's places and bands carry the monitors' descriptions (serial numbers)")
+        T.ok(!I.privateSetting("notch.width"), "but not the notch's look")
+
+        // ---- notch get -----------------------------------------------------------------
+        const places = { "DP-1": { description: "Maker Model SERIAL1", edge: "top", offset: 0.25 } } // private-data: invented
+        T.eq(I.withoutDescriptions(places), { "DP-1": { edge: "top", offset: 0.25 } }, "places without the description")
+        T.eq(I.withoutDescriptions({ "DP-1": { description: "Maker Model SERIAL1" } }), { "DP-1": {} }, "a band is its connector") // private-data: invented
+        T.eq([I.withoutDescriptions(null), I.withoutDescriptions("x")], [{}, {}], "nothing is nothing")
+        T.eq(places["DP-1"].description.length > 0, true, "the stored map is left as it is")
 
         // ---- audio get -----------------------------------------------------------------
         const sinks = [{ id: 51, name: "alsa_output.pci-0000_00_1f.3.analog-stereo" },

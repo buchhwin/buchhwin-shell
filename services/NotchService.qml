@@ -5,6 +5,7 @@ import QtQuick
 import qs.theme
 import "LayoutLogic.js" as Logic
 import "notch/NotchLogic.js" as NotchLogic
+import "ipc/IpcLogic.js" as IpcLogic
 
 // Shared state of the notch (shell/notch/Notch.qml): its settings, the expansion requested
 // over IPC (tests cannot hover) and a synthetic track for screenshots. Each notch reports
@@ -373,7 +374,9 @@ Singleton {
         const covered = {}
         for (const screen of Quickshell.screens) covered[screen.name] = HyprlandService.fullscreenReport(screen)
         return JSON.stringify({ reserve: reserve, bodyHeight: bodyHeight, bodyPadding: bodyPadding,
-                                places: places, bars: bars, dragging: dragArmed ? dragScreen || "?" : "",
+                                // Without the monitors' descriptions (serial numbers).
+                                places: IpcLogic.withoutDescriptions(places), bars: IpcLogic.withoutDescriptions(bars),
+                                dragging: dragArmed ? dragScreen || "?" : "",
                                 forced: forcedScreens.join(","), mediaPreview: mediaPreview, weatherTrackers: WeatherService.trackers,
                                 screens: states, coveredBy: covered })
     }

@@ -24,7 +24,10 @@ var PRIVATE_SETTINGS = ["configVersion",
                         "desktop.settingsWidth", "desktop.settingsHeight",
                         "power", "lock.fingerprint", "lock.securityKey",
                         "clipboard", "updates", "terminal.alacrittyDaemon",
-                        "wallpaper.path", "wallpaper.folder"]
+                        "wallpaper.path", "wallpaper.folder",
+                        // Keyed by connector, each with the monitor's description (make,
+                        // model, serial number).
+                        "notch.places", "notch.bars"]
 
 // Whether `settings get` keeps a path to itself: one of those settings, a
 // key inside one, or a group that holds one ("weather" holds the place, ""
@@ -39,6 +42,22 @@ function privateSetting(path) {
 // default, which is what a test can need ("is a place set?").
 function withheldAnswer(value, fallback) {
     return { withheld: true, set: JSON.stringify(value) !== JSON.stringify(fallback) }
+}
+
+// ---- notch get -----------------------------------------------------------------------
+// The notch's places and bands per connector, without the monitor descriptions they are matched by
+// (make, model and serial number): { "DP-1": { edge, offset } }, { "DP-1": {} }.
+function withoutDescriptions(map) {
+    const result = {}
+    if (!map || typeof map !== "object") return result
+    for (const key of Object.keys(map)) {
+        const entry = map[key]
+        const copy = {}
+        if (entry && typeof entry === "object")
+            for (const field of Object.keys(entry)) if (field !== "description") copy[field] = entry[field]
+        result[key] = copy
+    }
+    return result
 }
 
 // ---- audio get ---------------------------------------------------------------------
