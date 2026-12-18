@@ -13,6 +13,12 @@ ColumnLayout {
     // The cursor themes are looked for once per showing of Settings, as the page comes into view.
     PageActivity { onFirstOpened: AppearanceService.loadCursors() }
 
+    // Transparency previews while it is dragged and is stored on the release. A drag that ends
+    // without one (Settings closed by a key mid-drag, the grab taken) leaves no unsaved preview
+    // on the panels.
+    readonly property bool windowShown: QsWindow.window !== null && QsWindow.window.visible
+    onWindowShownChanged: if (!windowShown) PanelStyleService.clearPreview("default")
+
     // Every shell surface's colour and transparency; sliders preview live.
     SettingsSection {
         id: panelSection
@@ -124,6 +130,7 @@ ColumnLayout {
                 value: PanelStyleService.defaultOpacity
                 onMoved: value => PanelStyleService.setPreview("default", value)
                 onReleased: value => PanelStyleService.setDefaultOpacity(value)
+                onPressedChanged: if (!pressed) PanelStyleService.clearPreview("default")
             }
             ShellText {
                 Layout.minimumWidth: Metrics.iconXl

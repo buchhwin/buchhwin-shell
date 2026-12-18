@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import QtTest
 import qs.theme
 import qs.services
 import qs.shell.components
@@ -8,12 +9,15 @@ import "../../shell/settings/pages"
 
 // Settings > Theme in the runner's sandbox: no look cards since the Nothing
 // look went (16.12.), the accent's swatches and the Ink one choose, and the
-// Font section is built only once it is opened.
+// Font section is built only once it is opened. A Transparency drag cut off
+// by the window going leaves no preview behind.
 ShellRoot {
     id: root
     property int waits: 0
+    TestEvent { id: events }
 
     FloatingWindow {
+        id: win
         implicitWidth: 900
         implicitHeight: 1600
         visible: true
@@ -30,7 +34,7 @@ ShellRoot {
     // The accent's swatches: Ink and the colours. The page holds Appearance
     // since round 20, whose panel colours are swatches too.
     function swatches() {
-        return walk(loader.item, item => item.hasOwnProperty("fill") && item.hasOwnProperty("enabledState") && item.hasOwnProperty("selected"), [])
+        return walk(loader.item, item => item.hasOwnProperty("fill") && item.hasOwnProperty("markColor") && item.hasOwnProperty("selected"), [])
             .filter(swatch => swatch.label === "Ink" || Colors.accentSwatches.indexOf(String(swatch.fill)) >= 0)
     }
 
@@ -51,7 +55,7 @@ ShellRoot {
     function check() {
         T.ok(loader.item !== null, "the page loads")
         T.eq(walk(loader.item, item => item.hasOwnProperty("lookId") || item.title === "Look", []).length, 0, "no look to choose")
-        T.ok(swatches().length === Colors.accentSwatches.length + 1 && swatches().every(swatch => swatch.enabledState), "the swatches and the Ink one choose")
+        T.ok(swatches().length === Colors.accentSwatches.length + 1 && swatches().every(swatch => swatch.activeFocusOnTab), "the swatches and the Ink one choose")
         const shown = swatches()
         shown.filter(swatch => swatch.label === "Ink")[0].choose()
         T.eq([Colors.accentInk, String(Colors.accent)], [true, String(Colors.text)], "the Ink swatch makes the ink the accent")
@@ -64,9 +68,32 @@ ShellRoot {
         T.ok(font && font.lazyBody !== null && font.built, "Font is a lazy section, built outside Settings")
         T.ok(rows >= 3, "with its rows (" + rows + ")")
 
-        SettingsService.setAll({ "appearance.accentInk": false, "appearance.accent": "#4f8ff7" })
-        loader.active = false
-        Qt.callLater(root.closed)
+        // A Transparency drag that ends without a release (Settings closed mid-drag)
+        // leaves no unsaved preview on the panels.
+        const opacity = walk(loader.item, item => item.liveValue !== undefined && item.from === PanelStyleService.minOpacity, [])[0]
+        T.ok(opacity !== undefined, "the Transparency slider")
+        if (opacity) {
+            events.mousePress(opacity, opacity.width * 0.9, opacity.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+            events.mouseMove(opacity, opacity.width * 0.5, opacity.height / 2, -1, Qt.LeftButton, Qt.NoModifier)
+            T.ok("default" in PanelStyleService.preview, "dragged, the panels preview it")
+            win.visible = false
+            cancelled.slider = opacity
+        }
+        cancelled.start()
+    }
+    Timer {
+        id: cancelled
+        property var slider: null
+        interval: 100
+        onTriggered: {
+            if (slider) {
+                T.eq("default" in PanelStyleService.preview, false, "the window gone mid-drag, the preview goes")
+                win.visible = true
+            }
+            SettingsService.setAll({ "appearance.accentInk": false, "appearance.accent": "#4f8ff7" })
+            loader.active = false
+            Qt.callLater(root.closed)
+        }
     }
 
     function closed() {
