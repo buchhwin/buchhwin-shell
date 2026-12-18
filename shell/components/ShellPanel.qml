@@ -758,9 +758,12 @@ PanelWindow {
                 enabled: window.glidesHeight
                 SpringMotion { kind: "standard" }
             }
-            width: growing + window.sideShown
+            // The pane grows with the card out of what opened it, so card and pane widen out
+            // of the notch as one; settled, it is the pane's whole width.
+            readonly property real sideNow: grow(0, window.sideShown)
+            width: growing + sideNow
             height: grow(window.fromHeight, shownHeight)
-            x: grow(window.fromX + window.fromWidth / 2, shownX + targetWidth / 2) - growing / 2 - window.sideShown
+            x: grow(window.fromX + window.fromWidth / 2, shownX + (targetWidth - window.sideShown) / 2) - width / 2
             y: grow(window.fromY, shownY)
             radius: Metrics.radiusPanel
             // Escape from inside the panel: the card is an ancestor of the content.
@@ -800,7 +803,7 @@ PanelWindow {
                 z: 1
                 // Not anchors.fill: the content keeps its settled size while the card
                 // grows, so no layout runs per frame; centred, so it stands still.
-                x: Metrics.panelPadding + window.sideShown + (card.width - window.sideShown - card.targetWidth) / 2
+                x: Metrics.panelPadding + card.sideNow + (card.width - card.sideNow - card.targetWidth) / 2
                 y: Metrics.panelPadding
                 // Out of something that stood there, the content comes up with the grow.
                 opacity: window.heldOrigin ? progress.value : 1
