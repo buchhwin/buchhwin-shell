@@ -155,13 +155,30 @@ Singleton {
             }
             if (exitCode !== 0) root.failed = true
         }
+        // A curl that cannot start ends with neither output nor `exited`: "loading" must not
+        // outlive it. Judged a turn later, once an `exited` that came with it has run.
+        onRunningChanged: if (!running) Qt.callLater(root.fetchGone)
+    }
+    function fetchGone() {
+        if (fetchProc.running || !loading) return
+        loading = false
+        if (fetchProc.stale) refresh()
+        else failed = true
     }
 
     Timer {
         interval: root.refreshMinutes * 60000
         repeat: true
+        // Not with the screens off, where nobody sees it (the lock with the screens on shows
+        // the weather, so it goes on there); they come back to a forecast asked for again
+        // when it is old.
         running: !root.lockProcess && root.trackers > 0 && root.hasLocation && root.enabled
+            && !LockStateService.screensOff
         onTriggered: root.refresh()
+    }
+    Connections {
+        target: root.lockProcess ? null : LockStateService
+        function onScreensOffChanged() { if (!LockStateService.screensOff) root.refreshFor("jump") }
     }
 
     // The cache holds the place's coordinates and is the user's alone

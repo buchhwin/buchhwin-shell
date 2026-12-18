@@ -19,6 +19,9 @@ Singleton {
     signal placeChosen()
     property bool busy: false
     property string error: ""
+    // The request tool, a property so a test can put a stand-in in its place
+    // (LocationServiceTest).
+    property string curl: "curl"
 
     // By IP: on request ("Find my place"), and by itself while no place is set - never over
     // one the user chose, never in a nested test session. ipinfo.io sees the address it is
@@ -49,6 +52,7 @@ Singleton {
         detectError = ""
         detecting = true
         detectingAutomatically = automatic
+        ipProc.exitCode = -1
         ipProc.running = true
     }
 
@@ -118,15 +122,16 @@ Singleton {
         if (query.length < 2) { busy = false; return }
         searchProc.stale = false
         searchProc.requestQuery = query
-        searchProc.command = ["curl", "-fsS", "--max-time", "10", Logic.geocodeUrl(query)]
+        searchProc.command = [root.curl, "-fsS", "--max-time", "10", Logic.geocodeUrl(query)]
         busy = true
+        searchProc.exitCode = -1
         searchProc.running = true
     }
 
     Process {
         id: ipProc
         stderr: ErrorLog { label: "LocationService.ipProc" }
-        command: ["curl", "-fsS", "--max-time", "8", Logic.IP_LOCATION_URL]
+        command: [root.curl, "-fsS", "--max-time", "8", Logic.IP_LOCATION_URL]
         // The output may arrive before or after the exit; judge once both are in.
         property string output: ""
         property bool outputDone: false
@@ -137,6 +142,11 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { ipProc.output = text; ipProc.outputDone = true; ipProc.done() } }
         onStarted: { output = ""; outputDone = false; exitCode = -1 }
         onExited: code => { exitCode = code; done() }
+        // A curl that cannot start ends with neither output nor `exited`: "detecting" must
+        // not outlive it. Judged a turn later, once an `exited` that came with it has run.
+        onRunningChanged: if (!running) Qt.callLater(() => {
+            if (!ipProc.running && ipProc.exitCode < 0 && root.detecting) root.finish(1, "")
+        })
     }
 
     Process {
@@ -182,5 +192,14 @@ Singleton {
             if (stale) Qt.callLater(root.runSearch)
             else done()
         }
+        // One that cannot start ends with neither output nor `exited`: the search is answered
+        // as a failed one, or the next one started, so "busy" does not outlive it.
+        onRunningChanged: if (!running) Qt.callLater(() => {
+            if (searchProc.running || searchProc.exitCode >= 0) return
+            if (searchProc.stale) { root.runSearch(); return }
+            searchProc.exitCode = 1
+            searchProc.outputDone = true
+            searchProc.done()
+        })
     }
 }
