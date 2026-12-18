@@ -67,16 +67,6 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Screen corner"
-        SettingToggle {
-            path: "desktop.hotCorner"
-            label: "Control center in the bottom right corner"
-            description: "Rest the pointer there for a moment"
-        }
-    }
-
-    SettingsSection {
-        Layout.fillWidth: true
         title: "Messages on screen"
         SettingToggle {
             path: "desktop.osd"

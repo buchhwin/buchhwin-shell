@@ -33,16 +33,12 @@ ShellPanel {
     // Its pages differ in height; the surface stays put while they switch
     // (see ShellPanel.stableSurfaceHeight).
     stableSurfaceHeight: true
-    // Opened from the hot corner (ScreenCorners): at the bottom right in one column (its
-    // narrowest width), out of the corner rather than the notch or a bar's pill, without
-    // dimming. A click beside it closes it, as any panel.
-    readonly property bool corner: openArgs.corner === true
-    outOfNotch: !corner
-    scrimColor: corner ? "transparent" : Colors.scrim
-    cardWidth: corner ? Metrics.quickCornerWidth : box.width
+    outOfNotch: true
+    scrimColor: Colors.scrim
+    cardWidth: box.width
     // The stored height belongs to the overview: a detail page that inherited it left a
     // dead area, or a shrunk scroll region.
-    cardHeight: page.length || corner ? -1 : box.height
+    cardHeight: page.length ? -1 : box.height
     property string page: ""
     // The overview is kept once it has been built: it was most of what an open cost (some
     // 1600 objects, 22-26 ms of the GUI thread before the first frame), and kept it
@@ -57,11 +53,11 @@ ShellPanel {
     // The header's time is the notch's own clock (ShellPanel.clockItem): it flies in from
     // the notch (or the panel before) and back into it. A click on it sends the panel back
     // into the open notch, the time flying down into its place there.
-    clockItem: page.length === 0 && !corner ? quickClock : null
+    clockItem: page.length === 0 ? quickClock : null
     // With the band out (SUPER+R) it goes back into the band instead, as it came out of it
     // (ShellPanel.heldOrigin).
     readonly property bool bandHere: screen !== null && NotchService.bandRect(screen.name) !== null
-    readonly property bool clockReturns: fromNotch && !corner && screen !== null
+    readonly property bool clockReturns: fromNotch && screen !== null
     function returnToNotch() {
         if (!clockReturns) return
         if (bandHere) { PanelService.close("controlCenter"); return }
@@ -113,9 +109,6 @@ ShellPanel {
         PanelHeader {
             id: header
             Layout.fillWidth: true
-            // The corner's small panel has no header on its front: its one button leads to
-            // the whole control center.
-            visible: !root.corner || root.page.length > 0
             showBack: root.page.length > 0
             onBackPressed: root.page = ""
             // On the overview the time stands where a name would: the notch's own, bold and
@@ -200,7 +193,7 @@ ShellPanel {
             // card measures its own content, and reading it back would be a binding loop.
             // The floor is one grid row, so the body can never compute to nothing.
             maxHeight: Math.max(Metrics.quickGridUnit,
-                (root.cardHeight > 0 ? root.cardTargetHeight : root.corner ? root.maxCardHeight : root.roomBelowTop)
+                (root.cardHeight > 0 ? root.cardTargetHeight : root.roomBelowTop)
                 - header.height - Metrics.panelPadding * 2 - Metrics.panelGap)
 
             // The overview, kept between opens (keepOverview) and hidden behind a detail

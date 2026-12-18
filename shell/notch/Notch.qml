@@ -79,7 +79,7 @@ Variants {
         // edge and its length along it.
         readonly property var tab: Logic.sideTab(NotchService.bodyHeight)
         // How far it keeps from the screen's ends: a pill its top margin, the
-        // tab from the screen's corners and the hot corner.
+        // tab from the screen's corners.
         readonly property real endMargin: side ? NotchService.sideMargin : Metrics.notchPillMargin
         // Where its middle was put, and where the body's middle stands: kept
         // inside the screen for the shape it is heading for, so an overview

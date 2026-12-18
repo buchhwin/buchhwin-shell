@@ -54,7 +54,6 @@ Singleton {
             "clockIndicators": true,
             // The pointer resting in a screen's bottom right corner opens the control
             // center there (ScreenCorners).
-            "hotCorner": true,
             "osd": true,
             // The control center's width (its height follows its content).
             "quickWidth": 590,

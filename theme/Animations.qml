@@ -133,7 +133,6 @@ Singleton {
     readonly property int dockHideDelay: 450
     readonly property int dockCoverDelay: 150
     // Long enough that a pointer passing through the corner opens nothing.
-    readonly property int hotCornerDelay: 300
     // Debounce for the dock's cover check; floating windows are polled (DockLogic.needsPoll).
     readonly property int dockCoverRefresh: 120
     // The app's name over its icon.

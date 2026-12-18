@@ -15,8 +15,7 @@ import "../../../services/arrange/FitLogic.js" as Fit
 ColumnLayout {
     id: root
     signal openPage(string name)
-    // The panel this page sits in: whether it is shown, opened from the hot
-    // corner, and its card for the focus.
+    // The panel this page sits in: whether it is shown, and its card for the focus.
     property var panel: null
     spacing: Metrics.pageGap
     // The columns follow the panel's width, so a wider panel gets another
@@ -74,47 +73,10 @@ ColumnLayout {
         return WidgetRegistry.isAvailable(type) ? widgetTile : null
     }
 
-    // Opened from the hot corner: the volume, Wi-Fi and Bluetooth, and the way to the whole
-    // control center - the same tiles, whatever the panel holds.
-    readonly property bool corner: panel ? panel.corner === true : false
-    // A cell of `h` grid rows, as ArrangeLogic.gridLayout makes it.
-    function cornerHeight(h) { return h * Metrics.quickGridUnit + (h - 1) * Metrics.cardGridGap }
-    component CornerTile: Loader {
-        required property string tileType
-        property int gridW: 1
-        property int gridH: 2
-        property string fitClass: "small"
-        Layout.fillWidth: true
-        Layout.preferredHeight: root.cornerHeight(gridH)
-        active: root.corner
-        clip: true
-        sourceComponent: root.componentFor(tileType)
-    }
-    ColumnLayout {
-        Layout.fillWidth: true
-        visible: root.corner
-        spacing: Metrics.cardGridGap
-        // One below the other, at the panel's width: side by side in its
-        // 360 px the two switches cut their own names to "Wi…" and "Bl…".
-        CornerTile { tileType: "audio"; gridW: 2; fitClass: "wide" }
-        CornerTile { tileType: "wifi"; gridW: 2; fitClass: "wide" }
-        CornerTile { tileType: "bluetooth"; gridW: 2; fitClass: "wide" }
-        ShellButton {
-            Layout.fillWidth: true
-            icon: Icons.controlCenter
-            text: "Control center"
-            onClicked: {
-                PanelService.close()
-                Qt.callLater(() => PanelService.open("controlCenter"))
-            }
-        }
-    }
-
     // The tiles place themselves from ArrangeLogic rather than from a layout:
     // a layout owns its children's geometry and cannot let them glide aside.
     ArrangeArea {
         id: tileArea
-        visible: !root.corner
         Layout.fillWidth: true
         Layout.preferredHeight: implicitHeight
         columns: root.columns

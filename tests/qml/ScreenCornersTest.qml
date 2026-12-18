@@ -65,12 +65,8 @@ ShellRoot {
                 T.eq(source.split("property bool mapped: screenScope.shown").length - 1, 1,
                      "the one strip component maps by that")
                 T.eq(source.split("visible: mapped").length - 1, 1, "and by nothing else")
-                // The bottom strip also holds the hot corner: there for it with the rounding
-                // off, never over a fullscreen window, taking input only while it is on.
-                T.ok(source.indexOf("readonly property bool bottomShown: (radius > 0 || hot) && !corners.coveredOn(modelData)") >= 0,
-                     "the bottom strip: the rounding or the hot corner, and never over a fullscreen window")
-                T.eq(source.split("mapped: screenScope.bottomShown").length - 1, 1, "the bottom strip maps by that")
-                T.ok(source.indexOf("mask: screenScope.hot ? hotRegion : noInput") >= 0, "input only in the hot corner's square")
+                T.eq(source.split("mapped:").length - 1, 1, "neither strip maps by anything of its own")
+                T.ok(source.indexOf("mask: Region {}") >= 0, "the corners never take input")
                 T.eq(source.indexOf("visible: screenScope.radius > 0"), -1,
                      "not by the radius alone, which kept them over a fullscreen window")
 
