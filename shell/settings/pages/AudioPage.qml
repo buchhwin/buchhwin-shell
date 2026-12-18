@@ -27,7 +27,7 @@ ColumnLayout {
             ListRow {
                 level: 1
                 required property var modelData
-                // As in the control center (AudioService.labelParts).
+                // The port as the title, the card under it (AudioService.labelParts).
                 readonly property var parts: AudioService.labelParts(modelData, AudioService.sinks)
                 Layout.fillWidth: true
                 Layout.leftMargin: -Metrics.settingsCardPadX
@@ -70,7 +70,7 @@ ColumnLayout {
             ListRow {
                 level: 1
                 required property var modelData
-                // As in the control center (AudioService.labelParts).
+                // The port as the title, the card under it (AudioService.labelParts).
                 readonly property var parts: AudioService.labelParts(modelData, AudioService.sources)
                 Layout.fillWidth: true
                 Layout.leftMargin: -Metrics.settingsCardPadX

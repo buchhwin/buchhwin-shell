@@ -40,6 +40,17 @@ ShellRoot {
         T.eq(L.shortName(card + " Digital Microphone", "", [card + " Stereo Microphone"]), "Digital Microphone",
              "without a port, by the words shared with the other microphone")
         T.eq(L.shortName("WH-1000XM4", "", [card + " Speaker"]), "WH-1000XM4", "nothing to shorten")
+        T.eq(L.groupByName(["Spotify", "HdxRtcEngine", "HdxRtcEngine", "Firefox", "HdxRtcEngine"]),
+             [{ key: "Spotify", indices: [0] }, { key: "HdxRtcEngine", indices: [1, 2, 4] }, { key: "Firefox", indices: [3] }],
+             "one row per app name, in the order the apps first appear")
+        T.eq(L.groupByName([]), [], "no stream, no row")
+        T.eq(L.iconCandidates({ "application.name": "Spotify", "application.process.binary": "spotify" }), ["spotify"],
+             "no icon named: the program, its name only once")
+        T.eq(L.iconCandidates({ "application.icon-name": "firefox", "application.name": "Firefox", "application.process.binary": "firefox-bin" }),
+             ["firefox", "firefox-bin"], "the app's own icon first")
+        T.eq(L.iconCandidates({ "application.name": "HdxRtcEngine", "application.process.binary": "HdxRtcEngine" }),
+             ["HdxRtcEngine", "hdxrtcengine", "Citrix-Receiver"], "Citrix's sound engine tries Citrix's icon")
+        T.eq(L.iconCandidates({}), [], "nothing known, nothing to try")
         T.finish("AudioLabelTest")
     }
 }

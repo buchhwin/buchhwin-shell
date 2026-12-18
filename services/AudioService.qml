@@ -60,9 +60,32 @@ Singleton {
         return props["application.name"] || node.description || node.name || "Application"
     }
 
+    // The first icon the theme has for the app (AudioLabelLogic.iconCandidates), else the
+    // icon of its desktop entry found by program or name (a Flatpak's Spotify plays as
+    // "spotify", its entry and icon are com.spotify.Client), or "".
     function streamIcon(node) {
         const props = node && node.properties ? node.properties : {}
-        return props["application.icon-name"] || ""
+        const known = name => name.length > 0 && Quickshell.iconPath(name, true).length > 0
+        const direct = Labels.iconCandidates(props).find(known)
+        if (direct) return direct
+        for (const key of [props["application.process.binary"], props["application.name"]]) {
+            const entry = key ? DesktopEntries.heuristicLookup(String(key)) : null
+            if (entry && known(entry.icon)) return entry.icon
+        }
+        return ""
+    }
+
+    // The audio widget's app rows: the playing streams, one row per app name
+    // (AudioLabelLogic.groupByName), each with its streams.
+    readonly property var appGroups: Labels.groupByName(playbackStreams.map(node => streamLabel(node)))
+        .map(group => ({ key: group.key, nodes: group.indices.map(index => playbackStreams[index]) }))
+
+    // An app row sets all of its streams at once; it shows its first one.
+    function setGroupVolume(nodes, value) {
+        for (const node of nodes) setVolume(node, value)
+    }
+    function setGroupMuted(nodes, muted) {
+        for (const node of nodes) if (node && node.audio) node.audio.muted = muted
     }
 
     function deviceIcon(node, input) {

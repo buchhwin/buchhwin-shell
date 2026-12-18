@@ -49,3 +49,38 @@ function shortName(label, port, others) {
     })
     return sibling ? parts.title : words(label).join(" ")
 }
+
+// The audio widget's app rows: one per app, by its name, in the order the apps first appear.
+// Citrix opens several streams under one name (HdxRtcEngine three times), and three equal
+// rows said nothing the one did not. `labels` holds each stream's app name; each group keeps
+// the indices of its streams, the key being the name, so a row keeps its identity while the
+// streams under it come and go.
+function groupByName(labels) {
+    const groups = []
+    const byKey = {}
+    for (let index = 0; index < labels.length; index += 1) {
+        const key = String(labels[index] || "")
+        if (!(key in byKey)) {
+            byKey[key] = groups.length
+            groups.push({ key: key, indices: [] })
+        }
+        groups[byKey[key]].indices.push(index)
+    }
+    return groups
+}
+
+// The icon names to try for an app's stream, best first: the one the app names, then its
+// program and its name as icon names (Spotify names none, but the theme has "spotify").
+// Citrix plays a session's sound through HdxRtcEngine (and wfica), which no theme knows:
+// those try Citrix's own icon.
+function iconCandidates(props) {
+    const names = []
+    const add = name => { const text = String(name || ""); if (text.length && names.indexOf(text) < 0) names.push(text) }
+    add(props["application.icon-name"])
+    const binary = String(props["application.process.binary"] || "")
+    add(binary)
+    add(binary.toLowerCase())
+    add(String(props["application.name"] || "").toLowerCase())
+    if (/^(hdx|wfica)/i.test(binary)) add("Citrix-Receiver")
+    return names
+}
