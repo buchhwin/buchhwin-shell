@@ -8,7 +8,7 @@ Rectangle {
     property bool hovered: false
     property bool pressed: false
     property bool highlighted: false
-    // A solid accent fill rather than a tint, where the look asks for it (Colors.solidOn); content then
+    // A solid accent fill rather than a tint, where the look asks for it; content then
     // takes Colors.accentFillText.
     property bool solid: false
     // 1 = on a panel, 2 = inside a card.

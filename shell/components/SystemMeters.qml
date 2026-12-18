@@ -66,8 +66,10 @@ ColumnLayout {
                 // Flattened with the shell's corners, as the sliders beside it.
                 radius: Metrics.pillRadius(height)
                 color: Colors.track
+                // The fill keeps its round start down to the lowest level, as LevelBar's.
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, stat.entry.usage))
+                    readonly property real share: Math.max(0, Math.min(1, stat.entry.usage))
+                    width: share > 0 ? Math.max(parent.height, parent.width * share) : 0
                     height: parent.height
                     radius: parent.radius
                     color: stat.barColor

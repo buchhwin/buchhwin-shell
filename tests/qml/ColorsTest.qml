@@ -231,7 +231,7 @@ ShellRoot {
         T.eq(hex(Colors.notchAccent), "#eceef2", "the notch's accent stays light in the light theme")
         SettingsService.set("appearance.accentInk", false)
         set("dark", "auto", "#ef5f67")
-        T.eq([Colors.accentInk, Colors.solidOn, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, true, "#ffffff", "#ef5f67"],
+        T.eq([Colors.accentInk, hex(Colors.knobOn), hex(Colors.lockAccent)], [false, "#ffffff", "#ef5f67"],
              "a swatch: solid tiles, a white knob, the accent on the lock")
         T.eq([hex(Colors.warningHue), hex(Colors.warningOnDark)], ["#f2b84b", "#f2b84b"], "the amber warning")
         T.eq([hex(Colors.dangerHue), hex(Colors.dangerOnDark)], ["#f07171", "#f07171"], "and the red for danger")

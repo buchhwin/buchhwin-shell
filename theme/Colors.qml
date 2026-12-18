@@ -40,8 +40,6 @@ Singleton {
 
     // Accent as text or icon: lightness moved until it reaches 4.5:1 on contrastBase.
     readonly property color accentForeground: Contrast.readable(String(accent), String(contrastBase))
-    // The same for other colours used as text or icons (event colours).
-    function foreground(color) { return Contrast.readable(String(color), String(contrastBase)) }
     // Outline of selected segments, focused fields and highlighted cards, at 3:1.
     readonly property color accentLine: Contrast.readable(String(accent), String(contrastBase), 3)
     readonly property color accentBorder: Qt.rgba(accentLine.r, accentLine.g, accentLine.b, surfaceDark ? 0.6 : 0.75)
@@ -141,8 +139,6 @@ Singleton {
     readonly property color knob: "#ffffff"
     // An on switch's knob; under the Ink swatch, the ink's opposite.
     readonly property color knobOn: accentInk ? accentFillText : knob
-    // A tile that is on is filled with the accent rather than tinted by it.
-    readonly property bool solidOn: true
     // The lock's accent; under the Ink swatch white, since a light theme's ink is dark on the capture.
     readonly property color lockAccent: accentInk ? inkDark : accent
     readonly property color lockAccentText: accentInk ? inkLight : accentText

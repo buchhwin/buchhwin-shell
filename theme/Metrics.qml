@@ -219,9 +219,6 @@ Singleton {
     readonly property int popupMediaCover: 168
     readonly property int popupMediaVolume: 90
 
-    // Content-width breakpoints for responsive panel layouts.
-    readonly property int compactWidth: 520
-
     // Snap distance for a dragged display, and how far a press moves before it is a drag.
     readonly property int snapThreshold: 12
     readonly property int dragThreshold: 3

@@ -18,7 +18,6 @@ Singleton {
     readonly property real pressScaleWide: 0.985
     // The switch knob stretches slightly while pressed.
     readonly property real knobPressScale: 1.12
-    readonly property int shadowBlur: 24
     readonly property int shadowOffset: 6
 
     // Elevation; MultiEffect takes shadowBlur as 0..1 of blurMax, so each step has its own max.

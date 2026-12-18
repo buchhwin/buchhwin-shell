@@ -216,9 +216,10 @@ ShellRoot {
         id: dashboardIpc
         target: "dashboard"
         function toggle(): void { PanelService.toggle("dashboard") }
-        // Which cards it has, and its day pane: closed, "list" or "form", with the day.
+        // Which cards it has, and its day pane: closed, "list" or "form", with the day. The
+        // pane, once built, stays with the panel, so a closed dashboard says closed itself.
         function get(): string {
-            const pane = dashboard.paneOpen && dashboard.pane ? dashboard.pane.mode : "closed"
+            const pane = dashboard.wanted && dashboard.paneOpen && dashboard.pane ? dashboard.pane.mode : "closed"
             return JSON.stringify({ cards: LayoutService.dashboardTypes, pane: pane,
                                     day: pane === "closed" ? "" : dashboard.pane.dayKey() })
         }
@@ -664,7 +665,8 @@ ShellRoot {
     }
     Connections {
         target: HyprlandService
-        function onSpanFinished(message: string, ok: bool) { osd.showMessage(message, "󰍺") }
+        // A refused span says so by its sign before its words.
+        function onSpanFinished(message: string, ok: bool) { osd.showMessage(message, ok ? "󰍺" : Icons.warning) }
     }
 
     IpcHandler {

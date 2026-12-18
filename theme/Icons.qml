@@ -69,7 +69,6 @@ Singleton {
 
     // Leaving the session, and what is locked (also a secured network or encrypted drive).
     readonly property string lock: "󰍁"
-    readonly property string unlock: "󰍀"
     // A security key (FIDO2): a shield with a key, unlike the bare key of a passphrase.
     readonly property string securityKey: "\u{f0bc4}"
     // The fingerprint reader, wherever it is offered or asks.
