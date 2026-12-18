@@ -44,8 +44,9 @@ ColumnLayout {
         selectedDate = today
     }
 
-    // Choosing rebuilds the cells and destroys this delegate, so everything is read first. Keyboard
-    // focus moves to the new cell, or the next arrow would start at the panel's first control.
+    // A day of another month turns the page, which builds the cells anew and destroys this
+    // delegate, so everything is read first. Keyboard focus moves to the new cell, or the next
+    // arrow would start at the panel's first control.
     function choose(cell, refocus) {
         const date = cell.modelData.date
         const inMonth = cell.modelData.inMonth
@@ -78,23 +79,17 @@ ColumnLayout {
         return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0")
     }
 
+    // The cells are the month's alone: today, the chosen day and the event marks are read by
+    // each cell, so a new minute, a pick or a sync changes a few bindings, not the 42 cells.
+    readonly property string todayKey: key(root.today)
+    readonly property string selectedKey: key(root.selectedDate)
     readonly property var cells: {
         const first = new Date(year, month, 1)
         const offset = (first.getDay() + 6) % 7
-        const selectedKey = key(root.selectedDate)
         const result = []
         for (let i = 0; i < 42; ++i) {
             const day = new Date(year, month, 1 - offset + i)
-            const dayKey = key(day)
-            result.push({
-                date: day,
-                day: day.getDate(),
-                inMonth: day.getMonth() === month,
-                today: day.toDateString() === root.today.toDateString(),
-                selected: root.selectable && root.markSelected && dayKey === selectedKey,
-                hasEvents: root.eventDays[dayKey] !== undefined,
-                eventColor: typeof root.eventDays[dayKey] === "string" ? root.eventDays[dayKey] : ""
-            })
+            result.push({ date: day, key: key(day), day: day.getDate(), inMonth: day.getMonth() === month })
         }
         return result
     }
@@ -158,6 +153,11 @@ ColumnLayout {
             Item {
                 id: cell
                 required property var modelData
+                readonly property bool isToday: modelData.key === root.todayKey
+                readonly property bool selected: root.selectable && root.markSelected && modelData.key === root.selectedKey
+                readonly property var mark: root.eventDays[modelData.key]
+                readonly property bool hasEvents: mark !== undefined
+                readonly property string eventColor: typeof mark === "string" ? mark : ""
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 implicitHeight: root.dayHeight
@@ -170,17 +170,17 @@ ColumnLayout {
                 Keys.onSpacePressed: root.choose(cell, true)
                 Accessible.role: root.selectable ? Accessible.Button : Accessible.StaticText
                 Accessible.name: SettingsService.locale.toString(cell.modelData.date, SettingsService.locale.dateFormat(Locale.LongFormat))
-                Accessible.description: cell.modelData.hasEvents ? "Has events" : ""
+                Accessible.description: cell.hasEvents ? "Has events" : ""
                 Accessible.onPressAction: if (root.selectable) root.choose(cell, false)
                 Rectangle {
                     anchors.centerIn: parent
                     width: root.dayHeight
                     height: width
                     radius: width / 2
-                    color: cell.modelData.today ? root.todayFill
-                        : cell.modelData.selected ? Colors.accentSoft
+                    color: cell.isToday ? root.todayFill
+                        : cell.selected ? Colors.accentSoft
                         : dayMouse.containsMouse ? Colors.hover : "transparent"
-                    border.width: cell.modelData.selected && !cell.modelData.today ? Metrics.borderWidth : 0
+                    border.width: cell.selected && !cell.isToday ? Metrics.borderWidth : 0
                     border.color: Colors.accentBorder
                     FocusRing { active: cell.activeFocus; controlRadius: parent.radius }
                 }
@@ -189,10 +189,10 @@ ColumnLayout {
                     role: root.dayRole
                     text: cell.modelData.day
                     // A day of another month is still a number to read: mutedText, not subtleText (for marks).
-                    color: cell.modelData.today ? root.todayText : cell.modelData.inMonth ? root.textColor : root.mutedTextColor
+                    color: cell.isToday ? root.todayText : cell.modelData.inMonth ? root.textColor : root.mutedTextColor
                 }
                 Rectangle {
-                    visible: cell.modelData.hasEvents
+                    visible: cell.hasEvents
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: Metrics.spaceXxs
@@ -200,9 +200,9 @@ ColumnLayout {
                     height: width
                     radius: width / 2
                     // The accent's 3:1 line when no calendar names a colour (raw teal was 1.2:1 on a light card).
-                    color: cell.modelData.today ? root.todayText
+                    color: cell.isToday ? root.todayText
                         : !cell.modelData.inMonth ? root.subtleColor
-                        : cell.modelData.eventColor.length ? cell.modelData.eventColor : root.markColor
+                        : cell.eventColor.length ? cell.eventColor : root.markColor
                 }
                 MouseArea {
                     id: dayMouse

@@ -31,9 +31,29 @@ ShellCard {
     readonly property bool seekShown: seekWanted
         && coreHeight + seekHeight + (chipsShown ? chipsHeight : 0) <= room
 
+    // The player's position is read again (MprisService.trackers, a tick a second) only
+    // while the host is open (`watched`) and the card shows the seek bar it moves: a tight
+    // tile has none.
+    property bool watched: false
+    readonly property bool watchingSeek: watched && seekShown
+    property bool tracked: false
+    onWatchingSeekChanged: syncTracking()
+    Component.onCompleted: syncTracking()
+    Component.onDestruction: if (tracked) MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+    function syncTracking() {
+        if (watchingSeek === tracked) return
+        tracked = watchingSeek
+        if (tracked) MprisService.trackers += 1
+        else MprisService.trackers = Math.max(0, MprisService.trackers - 1)
+    }
+
     // The controls are declared after the card's MouseArea, so they keep their own clicks.
     signal clicked()
     property bool clickOpens: false
+    // A card that opens the player lights and presses as the tiles beside it.
+    interactive: clickOpens
+    hovered: cardMouse.containsMouse
+    pressed: cardMouse.pressed && cardMouse.containsMouse
 
     // A short card's cover keeps the air other tiles have around their glyph.
     readonly property real coverSide: tight ? Math.min(Metrics.coverSize, Metrics.tileCircle, Math.max(Metrics.iconXl, height - Metrics.spaceMd * 2))
@@ -46,8 +66,10 @@ ShellCard {
     readonly property bool canNext: MprisService.hasPlayer && MprisService.active.canGoNext
 
     MouseArea {
+        id: cardMouse
         anchors.fill: parent
         enabled: root.clickOpens
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }

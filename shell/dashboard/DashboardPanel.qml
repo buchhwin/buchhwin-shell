@@ -437,22 +437,10 @@ ShellPanel {
         Item {
             id: mediaBody
             readonly property bool shown: true
-            // The player's position is read again only while someone counts as watching it
-            // (MprisService.trackers, a tick a second): while the dashboard is open, and
-            // only with this card on it.
-            readonly property bool watching: root.shown
-            property bool tracked: false
-            onWatchingChanged: syncTracking()
-            Component.onCompleted: syncTracking()
-            Component.onDestruction: if (tracked) MprisService.trackers = Math.max(0, MprisService.trackers - 1)
-            function syncTracking() {
-                if (watching === tracked) return
-                tracked = watching
-                if (tracked) MprisService.trackers += 1
-                else MprisService.trackers = Math.max(0, MprisService.trackers - 1)
-            }
             MediaCard {
                 anchors.fill: parent
+                // It counts as watching the player while the dashboard is open.
+                watched: root.shown
                 // The card centres its content in whatever height it is given and steps its
                 // own form down from the cell's shape.
                 shape: fitClass

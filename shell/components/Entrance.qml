@@ -16,6 +16,7 @@ Translate {
 
     function play(opening) {
         if (!item || !item.visible || !Animations.motionEnabled || index < 0 || (!opening && index >= limit)) return
+        if (!entrance) entrance = entranceMaker.createObject(root)
         entrance.stop()
         item.opacity = 0
         root.y = distance
@@ -29,11 +30,16 @@ Translate {
         else if (always) play(false)
     }
 
-    property SequentialAnimation entrance: SequentialAnimation {
-        PauseAnimation { duration: Math.max(0, Math.min(root.index, root.limit - 1)) * Animations.stagger }
-        ParallelAnimation {
-            NumberAnimation { target: root.item; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easingEnter }
-            NumberAnimation { target: root; property: "y"; to: 0; duration: Animations.control; easing.type: Animations.easingEnter }
+    // Made on the first play: a row made after the opening, or any row with motion off,
+    // never plays one, and a grid of them would hold five objects a cell for nothing.
+    property SequentialAnimation entrance: null
+    readonly property Component entranceMaker: Component {
+        SequentialAnimation {
+            PauseAnimation { duration: Math.max(0, Math.min(root.index, root.limit - 1)) * Animations.stagger }
+            ParallelAnimation {
+                NumberAnimation { target: root.item; property: "opacity"; to: 1; duration: Animations.hover; easing.type: Animations.easingEnter }
+                NumberAnimation { target: root; property: "y"; to: 0; duration: Animations.control; easing.type: Animations.easingEnter }
+            }
         }
     }
 }

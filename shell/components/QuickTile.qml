@@ -141,6 +141,11 @@ ShellCard {
             onContainsMouseChanged: root.circleHovered = containsMouse
             onPressedChanged: root.circlePressed = pressed
             onClicked: root.press()
+            // A form swapped under the pointer takes its hover and press with it.
+            Component.onDestruction: {
+                if (containsMouse) root.circleHovered = false
+                if (pressed) root.circlePressed = false
+            }
         }
         // Cross-fade, new in quick and old out late, so the circle never blinks empty.
         property bool frontA: true
@@ -201,56 +206,74 @@ ShellCard {
         }
     }
 
+    // Only the shown form is built: each carries a circle with its mouse, glyphs and fade.
+    Loader {
+        anchors.fill: parent
+        sourceComponent: root.iconOnly ? iconForm : root.stacked ? stackedForm : rowForm
+    }
+
     // ---- icon: the circle alone -----------------------------------------
-    StateCircle {
-        anchors.centerIn: parent
-        visible: root.iconOnly
-        diameter: Math.min(Metrics.tileCircle, root.height - Metrics.spaceXs * 2, root.width - Metrics.spaceXs * 2)
+    Component {
+        id: iconForm
+        Item {
+            StateCircle {
+                anchors.centerIn: parent
+                diameter: Math.min(Metrics.tileCircle, root.height - Metrics.spaceXs * 2, root.width - Metrics.spaceXs * 2)
+            }
+        }
     }
 
     // ---- stacked: the circle over the title -----------------------------
-    ColumnLayout {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Metrics.spaceMd
-        anchors.rightMargin: Metrics.spaceMd
-        visible: root.stacked
-        spacing: Metrics.spaceSm
+    Component {
+        id: stackedForm
+        Item {
+            ColumnLayout {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Metrics.spaceMd
+                anchors.rightMargin: Metrics.spaceMd
+                spacing: Metrics.spaceSm
 
-        StateCircle { Layout.alignment: Qt.AlignHCenter }
-        ShellText {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: root.title
-            font.weight: Typography.semibold
-        }
-        Subline {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
+                StateCircle { Layout.alignment: Qt.AlignHCenter }
+                ShellText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.title
+                    font.weight: Typography.semibold
+                }
+                Subline {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                }
+            }
         }
     }
 
     // ---- row: the circle, the title, the line under it ------------------
-    RowLayout {
-        visible: !root.iconOnly && !root.stacked
-        // The circle sits as far from top, bottom and left: concentric with the pill's end.
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: (Math.min(root.height, Metrics.tileHeight) - circle.diameter) / 2
-        anchors.rightMargin: Metrics.spaceLg
-        spacing: Metrics.spaceMd
+    Component {
+        id: rowForm
+        Item {
+            RowLayout {
+                // The circle sits as far from top, bottom and left: concentric with the pill's end.
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: (Math.min(root.height, Metrics.tileHeight) - circle.diameter) / 2
+                anchors.rightMargin: Metrics.spaceLg
+                spacing: Metrics.spaceMd
 
-        StateCircle {
-            id: circle
-            diameter: Math.min(Metrics.tileCircle, root.height - Metrics.spaceXs * 2)
-        }
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 0
-            ShellText { Layout.fillWidth: true; text: root.title; font.weight: Typography.semibold }
-            Subline { Layout.fillWidth: true }
+                StateCircle {
+                    id: circle
+                    diameter: Math.min(Metrics.tileCircle, root.height - Metrics.spaceXs * 2)
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    ShellText { Layout.fillWidth: true; text: root.title; font.weight: Typography.semibold }
+                    Subline { Layout.fillWidth: true }
+                }
+            }
         }
     }
 }

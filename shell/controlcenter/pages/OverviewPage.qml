@@ -296,6 +296,7 @@ ColumnLayout {
             // The tile is a summary; the player is a surface of its own. Closing it comes
             // back here.
             clickOpens: true
+            watched: root.live
             onClicked: PanelService.openOver("mediaPopup", {}, {})
             // The player's position is read again only while someone counts as watching it
             // (MprisService.trackers, a tick a second): while this overview is on screen,
