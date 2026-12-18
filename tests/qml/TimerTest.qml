@@ -25,8 +25,12 @@ ShellRoot {
              ["5:00", "0:59", "1:02:03", "0:00"], "the time left, rounded up to the second")
         T.eq([L.fraction(150000, 300), L.fraction(0, 300), L.fraction(400000, 300), L.fraction(10, 0)],
              [0.5, 0, 1, 0], "how much is left, clamped")
-        T.eq([L.label(300), L.label(60), L.label(3600), L.label(7200), L.label(90)],
-             ["5 minutes", "1 minute", "1 hour", "2 hours", "90 seconds"], "the duration in words")
+        T.eq([L.label(300), L.label(60), L.label(3600), L.label(7200), L.label(45), L.label(1)],
+             ["5 minutes", "1 minute", "1 hour", "2 hours", "45 seconds", "1 second"], "the duration in words")
+        // The notch's field takes m:ss: each part there is, not a pile of seconds.
+        T.eq([L.label(90), L.label(450), L.label(5400), L.label(3661), L.label(0)],
+             ["1 minute 30 seconds", "7 minutes 30 seconds", "1 hour 30 minutes", "1 hour 1 minute 1 second", "0 seconds"],
+             "a duration with seconds or minutes left over")
 
         // The stopwatch: worked out from the clock, nothing ticks.
         const rest = L.stopwatchRest()

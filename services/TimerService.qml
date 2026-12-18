@@ -29,31 +29,26 @@ Singleton {
     // timer.json must never come of it.
     readonly property bool sessionSide: !LockLogic.lockProcess(Quickshell)
 
-    function has(kind) { return Logic.find(runs, kind) !== null }
     // Each run's kind and seconds left, for `timer get`.
     function describe() { return Logic.describe(runs, Date.now()) }
-    // When the run of `kind` ends (ms since the epoch), 0 when none runs.
-    function endOf(kind) {
-        const item = Logic.find(runs, kind)
-        return item ? item.endsAt : 0
-    }
 
-    // A countdown of `seconds`; it replaces a running one.
-    function start(seconds, kind) {
+    // A countdown of `seconds`; it replaces a running one. The tick starts again with it: on
+    // the old run's phase the new end was noticed up to a second late.
+    function start(seconds) {
         const s = Math.round(Number(seconds) || 0)
         if (s <= 0 || s > Logic.MAX_SECONDS) return false
         now = Date.now()
-        runs = Logic.withRun(runs, Logic.run(kind, now + s * 1000, s))
+        runs = Logic.withRun(runs, Logic.run(now + s * 1000, s))
         save()
+        if (tickTimer.running) tickTimer.restart()
         return true
     }
     // A typed duration ("5m", "1:30", "25"), as the launcher and IPC take it.
-    function startText(text, kind) { return start(Logic.parseDuration(text), kind) }
+    function startText(text) { return start(Logic.parseDuration(text)) }
     // Stop the countdown.
-    function stop(kind) {
-        const which = kind === undefined || kind === null || kind === "" ? root.kind : Logic.kindOf(kind)
-        if (!which.length || !has(which)) return false
-        runs = Logic.withoutRun(runs, which)
+    function stop() {
+        if (!running) return false
+        runs = Logic.withoutRun(runs)
         save()
         return true
     }
@@ -75,7 +70,7 @@ Singleton {
     }
 
     function finish(item) {
-        runs = Logic.withoutRun(runs, item.kind)
+        runs = Logic.withoutRun(runs)
         save()
         announce(item)
     }
@@ -98,7 +93,7 @@ Singleton {
         const step = Logic.announceStep(sessionSide, sessionSide && NotificationService.stateLoaded)
         if (step === "wait") pendingEnds = pendingEnds.concat([item])
         if (step !== "now") return
-        const texts = Logic.endTexts(item.kind, item.total)
+        const texts = Logic.endTexts(item.total)
         const state = { suppressed: NotificationService.suppressed, dndMode: NotificationService.dndMode }
         const plan = Logic.endActions({
             real: realSession,
@@ -120,6 +115,7 @@ Singleton {
     readonly property bool lockedQuiet: sessionSide && LockStateService.unseen
     readonly property real lockedWait: runs.length ? Math.max(1000, Math.min(2147483000, runs[0].endsAt - now + 50)) : 1000
     Timer {
+        id: tickTimer
         interval: root.lockedQuiet ? root.lockedWait : 1000
         repeat: true
         running: root.loaded && root.runs.length > 0

@@ -52,49 +52,44 @@ function fraction(remainingMs, totalSeconds) {
     return Math.max(0, Math.min(1, Number(remainingMs) / total))
 }
 
-// A duration in words, for the notification at the end ("5 minutes").
+// A duration in words, for the notification at the end ("5 minutes"), each part there is: the
+// notch's field takes m:ss, so 7:30 is "7 minutes 30 seconds", not "450 seconds".
 function label(seconds) {
     const s = Math.max(0, Math.round(Number(seconds) || 0))
-    if (s % 3600 === 0 && s >= 3600) return (s / 3600) + (s === 3600 ? " hour" : " hours")
-    if (s % 60 === 0 && s >= 60) return (s / 60) + (s === 60 ? " minute" : " minutes")
-    return s + (s === 1 ? " second" : " seconds")
+    const part = (n, one) => n + " " + one + (n === 1 ? "" : "s")
+    const parts = []
+    if (s >= 3600) parts.push(part(Math.floor(s / 3600), "hour"))
+    if (s % 3600 >= 60) parts.push(part(Math.floor((s % 3600) / 60), "minute"))
+    if (s % 60 || !parts.length) parts.push(part(s % 60, "second"))
+    return parts.join(" ")
 }
 
 // ---- the countdown that runs ---------------------------------------------------
 // One timer (the launcher's "Timer: 5 minutes", `buchhwin timer start`). A run is { kind, endsAt (ms
 // since the epoch), total (seconds) }, kept in a list as timer.json stores it; a new one replaces it.
-var KINDS = ["timer"]
-
-function kindOf(kind) {
-    return "timer"
-}
+// The one kind there is, which timer.json and `timer get` name.
+var KIND = "timer"
 
 // A run, or null for one that is no run (no end, a length past MAX_SECONDS).
-function run(kind, endsAt, total) {
+function run(endsAt, total) {
     const ends = Number(endsAt)
     const seconds = Math.round(Number(total))
     if (!isFinite(ends) || ends <= 0 || !(seconds > 0) || seconds > MAX_SECONDS) return null
-    return { kind: kindOf(kind), endsAt: ends, total: seconds }
+    return { kind: KIND, endsAt: ends, total: seconds }
 }
 
-// The list with `next` in place of the run of its kind there was.
+// The list with `next` in place of the run there was.
 function withRun(runs, next) {
     const list = (Array.isArray(runs) ? runs : []).filter(item => item && (!next || item.kind !== next.kind))
     if (next) list.push(next)
     return list.sort((a, b) => a.endsAt - b.endsAt)
 }
 
-// The list without the run of `kind`; the very same list when there is none,
-// so a binding on it does not run again for nothing.
-function withoutRun(runs, kind) {
+// The list without the run; the very same list when there is none, so a
+// binding on it does not run again for nothing.
+function withoutRun(runs) {
     const list = Array.isArray(runs) ? runs : []
-    const which = kindOf(kind)
-    return list.some(item => item && item.kind === which) ? list.filter(item => item && item.kind !== which) : list
-}
-
-function find(runs, kind) {
-    const which = kindOf(kind)
-    return (Array.isArray(runs) ? runs : []).find(item => item && item.kind === which) || null
+    return list.some(item => item) ? [] : list
 }
 
 // The run the notch, the bar and `timer get` show: the one to end first.
@@ -131,8 +126,8 @@ function restored(text, boot, now) {
     if (!String(boot || "").length || String(parsed.boot || "") !== String(boot)) return []
     let list = []
     for (const entry of parsed.runs) {
-        if (!entry || typeof entry !== "object" || KINDS.indexOf(entry.kind) < 0) continue
-        const item = run(entry.kind, entry.endsAt, entry.total)
+        if (!entry || typeof entry !== "object" || entry.kind !== KIND) continue
+        const item = run(entry.endsAt, entry.total)
         if (item && Number(now) - item.endsAt <= STALE_MS) list = withRun(list, item)
     }
     return list
@@ -144,7 +139,7 @@ var APP_NAME = "Timer"
 var ALARM_SOUND = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
 
 // What the end says: "Your timer of 25 minutes" (not "The 25 minutes timer").
-function endTexts(kind, total) {
+function endTexts(total) {
     return { summary: "Timer done", body: "Your timer of " + label(total) + " has run out" }
 }
 

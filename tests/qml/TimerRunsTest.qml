@@ -11,20 +11,17 @@ import "../../services/notifications/NotificationLogic.js" as N
 ShellRoot {
     Component.onCompleted: {
         // ---- runs -------------------------------------------------------------------
-        T.eq([L.kindOf("timer"), L.kindOf(""), L.kindOf(undefined), L.kindOf("focus")], ["timer", "timer", "timer", "timer"],
-             "one kind")
-        T.eq(L.run("timer", 5000, 25), { kind: "timer", endsAt: 5000, total: 25 }, "a run")
-        T.eq([L.run("timer", 0, 5), L.run("timer", 5000, 0), L.run("timer", 5000, L.MAX_SECONDS + 1),
-              L.run("timer", NaN, 5)], [null, null, null, null], "no end, no length or past a day is no run")
+        T.eq(L.run(5000, 25), { kind: "timer", endsAt: 5000, total: 25 }, "a run")
+        T.eq([L.run(0, 5), L.run(5000, 0), L.run(5000, L.MAX_SECONDS + 1),
+              L.run(NaN, 5)], [null, null, null, null], "no end, no length or past a day is no run")
 
-        const tea = L.run("timer", 9000, 300)
+        const tea = L.run(9000, 300)
         const runs = L.withRun([], tea)
-        T.eq(L.withRun(runs, L.run("timer", 2000, 60)).map(item => item.endsAt), [2000], "a new timer replaces the timer")
-        T.eq(L.withoutRun(runs, "timer"), [], "stopped")
-        T.ok(L.withoutRun([], "timer").length === 0, "nothing to stop")
+        T.eq(L.withRun(runs, L.run(2000, 60)).map(item => item.endsAt), [2000], "a new timer replaces the timer")
+        T.eq(L.withoutRun(runs), [], "stopped")
+        T.ok(L.withoutRun([]).length === 0, "nothing to stop")
         const none = []
-        T.ok(L.withoutRun(none, "timer") === none, "the very same list when nothing goes, so no binding runs again")
-        T.eq([L.find(runs, "timer").endsAt, L.find([], "timer"), L.find(null, "timer")], [9000, null, null], "found")
+        T.ok(L.withoutRun(none) === none, "the very same list when nothing goes, so no binding runs again")
         T.eq([L.shown(runs).kind, L.shown([]), L.shown(undefined)], ["timer", null, null], "the one shown")
         T.eq(L.due(runs, 9000).map(item => item.kind), ["timer"], "due by now")
         T.eq(L.due(runs, 100), [], "none before its end")
@@ -51,7 +48,7 @@ ShellRoot {
              [{ kind: "timer", endsAt: 7000, total: 7 }], "unknown kinds and lengths out, one of a kind - the last")
 
         // ---- the end ---------------------------------------------------------------------
-        T.eq(L.endTexts("timer", 300), { summary: "Timer done", body: "Your timer of 5 minutes has run out" },
+        T.eq(L.endTexts(300), { summary: "Timer done", body: "Your timer of 5 minutes has run out" },
              "a timer's words, as before")
 
         const plan = (popsUp, extra) => L.endActions(Object.assign({ real: true, popsUp: popsUp,
@@ -74,7 +71,7 @@ ShellRoot {
               urgent({ suppressed: true, dndMode: "1h" })], [true, false, true],
              "the manual Do Not Disturb is the one the notice is for")
 
-        T.eq(L.notifyCommand(L.endTexts("timer", 300)),
+        T.eq(L.notifyCommand(L.endTexts(300)),
              ["notify-send", "--app-name=Timer", "--icon=alarm-symbolic", "--urgency=critical",
               "--", "Timer done", "Your timer of 5 minutes has run out"],
              "the notification, urgent")

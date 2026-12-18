@@ -57,8 +57,8 @@ ShellRoot {
             stage = 1
             wait.stop()
             T.eq(TimerService.runs.map(item => item.kind + ":" + item.total), ["timer:300"], "a restart keeps the run")
-            T.eq([TimerService.running, TimerService.kind, TimerService.has("timer"), TimerService.endOf("timer")],
-                 [true, "timer", true, seededAt + 300000], "and shows it")
+            T.eq([TimerService.running, TimerService.kind, TimerService.endsAt],
+                 [true, "timer", seededAt + 300000], "and shows it")
             T.ok(TimerService.remaining > 290000 && TimerService.remaining <= 300000, "about five minutes left")
 
             T.eq(TimerService.stop(), true, "the chip's stop")
@@ -99,7 +99,7 @@ ShellRoot {
     }
 
     Component.onCompleted: {
-        const runs = L.withRun([], L.run("timer", seededAt + 300000, 300))
+        const runs = L.withRun([], L.run(seededAt + 300000, 300))
         seed.setText(L.stateText(runs, boot))
     }
 }
