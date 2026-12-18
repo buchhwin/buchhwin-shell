@@ -108,12 +108,38 @@ function parseMonitors(json) {
     }).sort((a, b) => a.x - b.x || a.y - b.y || (a.mirror !== "") - (b.mirror !== "") || a.name.localeCompare(b.name))
 }
 
+// Hyprland reports whether adaptive sync is active now, not the mode it was set to: "Fullscreen only"
+// reads off without a fullscreen window, "On" reads off on a screen that refuses it. The monitors as
+// read, with the mode last set (`set`: { name: { description, vrr } }, DisplayService.vrrSet) where
+// it is on, so a set mode does not read as a change that never goes away.
+function withSetVrr(monitors, set) {
+    const known = set && typeof set === "object" ? set : {}
+    return (Array.isArray(monitors) ? monitors : []).map(monitor => {
+        const entry = Object.prototype.hasOwnProperty.call(known, monitor.name) ? known[monitor.name] : null
+        if (!entry || monitor.disabled || String(entry.description || "") !== String(monitor.description || "")) return monitor
+        return [1, 2].indexOf(entry.vrr) >= 0 && entry.vrr !== monitor.vrr ? Object.assign({}, monitor, { vrr: entry.vrr }) : monitor
+    })
+}
+
 // The screen DisplayService.announceToXWayland moves by a pixel and back: the rightmost one that is on
-// and not a mirror (a mirror's re-applied rule would stop the mirroring). null: none.
-function announceEntry(monitors) {
+// and not a mirror (a mirror's re-applied rule would stop the mirroring), nor `dark` (the laptop panel
+// the lid keeps dark with dpms: a rule sent to it would light it). null: none.
+function announceEntry(monitors, dark) {
     const list = (Array.isArray(monitors) ? monitors : []).filter(item => item && !item.disabled && !item.mirror
-                                                                       && item.width > 0 && item.height > 0)
+                                                                       && item.width > 0 && item.height > 0
+                                                                       && (!dark || item.name !== dark))
     return list.length ? list.reduce((best, item) => item.x > best.x || (item.x === best.x && item.y > best.y) ? item : best) : null
+}
+
+// What goes back a second after the announce: the screen as it was, while it still reads as it was
+// left (moved by the pixel, or not read again since). One switched off, made a mirror, gone or set
+// otherwise meanwhile (a layout, the lid) has had its rule from that change: null.
+function announceBack(entry, monitors) {
+    if (!entry) return null
+    const now = (Array.isArray(monitors) ? monitors : []).find(item => item && item.name === entry.name) || null
+    if (!now || !shown(now)) return null
+    const moved = Object.assign({}, entry, { x: entry.x + 1 })
+    return !changed([now], [entry]) || !changed([now], [moved]) ? entry : null
 }
 
 function resolutions(monitor) {
@@ -158,15 +184,19 @@ function x11Scale(monitors) {
     return best
 }
 
+// A monitor as `changed` compares it. The scale is the one Hyprland runs the mode at (effectiveScale)
+// and reports back: 1.5 asked on a 1440p screen reads 1.6, and compared as asked the two would never
+// match.
 function ruleFor(monitor) {
     if (monitor.disabled) return monitor.name + ",disable"
+    const scale = round2(effectiveScale(monitor.scale || 1, monitor.width, monitor.height))
     // A mirror stands where its source stands, so its position is no part of it: compared with it, a
     // mirror read back would always look changed.
     if (isMirror(monitor))
         return monitor.name + "," + monitor.width + "x" + monitor.height + "@" + round2(monitor.refresh).toFixed(2)
-            + ",mirror," + monitor.mirror + "," + round2(monitor.scale) + ",transform," + monitor.transform + ",vrr," + monitor.vrr
+            + ",mirror," + monitor.mirror + "," + scale + ",transform," + monitor.transform + ",vrr," + monitor.vrr
     return monitor.name + "," + monitor.width + "x" + monitor.height + "@" + round2(monitor.refresh).toFixed(2)
-        + "," + Math.round(monitor.x) + "x" + Math.round(monitor.y) + "," + round2(monitor.scale)
+        + "," + Math.round(monitor.x) + "x" + Math.round(monitor.y) + "," + scale
         + ",transform," + monitor.transform + ",vrr," + monitor.vrr
 }
 
@@ -529,7 +559,8 @@ function withEntry(monitor, entry, internalName) {
         x: Number(entry.x) || 0, y: Number(entry.y) || 0,
         // A custom scale is allowed, within what a monitor can be run at.
         scale: validScale(entry.scale) ? round2(entry.scale) : monitor.scale,
-        transform: [0, 1, 2, 3].indexOf(entry.transform) >= 0 ? entry.transform : 0,
+        // Flipped ones (4-7) too, as parseMonitors reads them: a screen flipped in the config keeps it.
+        transform: [0, 1, 2, 3, 4, 5, 6, 7].indexOf(entry.transform) >= 0 ? entry.transform : 0,
         vrr: [0, 1, 2].indexOf(entry.vrr) >= 0 ? entry.vrr : 0,
         disabled: entry.disabled === true && (!isPanel(monitor.name, internalName) || entry.lidOpen === true)
     }, isMirror(monitor) || isMirror(entry) ? { mirror: "" } : {})

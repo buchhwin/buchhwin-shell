@@ -384,6 +384,41 @@ ShellRoot {
         T.eq(D.announceEntry(announceDesk.map(m => m.name === "DP-13" ? Object.assign({}, m, { disabled: true }) : m)).name, "DP-10",
              "nor a screen switched off")
         T.eq([D.announceEntry([]), D.announceEntry(null)], [null, null], "no screen, nothing")
+        T.eq(D.announceEntry(announceDesk, "DP-13").name, "DP-10", "nor the panel the lid keeps dark: a rule would light it")
+        // A second later it goes back only while it reads as it was left.
+        const right = announceDesk[2]
+        T.eq(D.announceBack(right, announceDesk), right, "not read again since: back")
+        T.eq(D.announceBack(right, D.update(announceDesk, "DP-13", { x: 5121 })), right, "read at the moved place: back")
+        T.eq(D.announceBack(right, D.update(announceDesk, "DP-13", { x: 3840 })), null, "a layout moved it meanwhile: that layout's place stays")
+        T.eq(D.announceBack(right, D.update(announceDesk, "DP-13", { scale: 1.5 })), null, "nor a new scale")
+        T.eq(D.announceBack(right, D.update(announceDesk, "DP-13", { disabled: true })), null, "switched off meanwhile: stays off")
+        T.eq(D.announceBack(right, announceDesk.slice(0, 2)), null, "unplugged: nothing")
+        T.eq(D.announceBack(null, announceDesk), null, "no entry, nothing")
+
+        // Hyprland runs a scale that does not divide the mode at its correction and reads that
+        // back: compared as asked, a kept 1.5 on 1440p or 1.75 on 4K stayed "changed" for good.
+        const qhd = D.update(monitors, "DP-1", { scale: 1.5 })
+        const qhdLive = D.update(monitors, "DP-1", { scale: 1.6 })
+        T.ok(!D.changed(qhdLive, qhd), "1.5 asked on 1440p is the 1.6 Hyprland runs")
+        T.ok(D.changed(qhdLive, D.update(monitors, "DP-1", { scale: 1.25 })), "another scale is still a change")
+        const fourK = [{ name: "DP-4", width: 3840, height: 2160, refresh: 60, x: 0, y: 0, scale: 1.75, transform: 0, vrr: 0, disabled: false, mirror: "" }]
+        T.ok(!D.changed(D.update(fourK, "DP-4", { scale: D.round2(200 / 120) }), fourK), "1.75 on 4K is the 1.67 Hyprland runs")
+        T.eq(D.refreshedDraft(qhdLive, qhdLive, qhd).draft, qhdLive, "a kept corrected scale leaves no unapplied change")
+
+        // VRR as set: Hyprland reads back only whether it is active now.
+        const fullscreenOnly = { "DP-1": { description: "Sample Monitor 27", vrr: 2 } }
+        T.eq(D.withSetVrr(monitors, fullscreenOnly)[1].vrr, 2, "Fullscreen only reads as set while inactive")
+        T.ok(!D.changed(D.withSetVrr(monitors, fullscreenOnly), D.update(monitors, "DP-1", { vrr: 2 })), "and is no change that never goes away")
+        T.eq(D.withSetVrr(monitors, { "DP-1": { description: "Sample Monitor 27", vrr: 1 } })[1].vrr, 1, "On without support reads as set")
+        T.eq(D.withSetVrr(monitors, { "eDP-1": { description: "", vrr: 0 } })[0].vrr, 1, "set off but active: what is read")
+        T.eq(D.withSetVrr(monitors, { "DP-1": { description: "Another Monitor", vrr: 2 } })[1].vrr, 0, "another screen on the connector: what is read")
+        T.eq(D.withSetVrr(monitors, null), monitors, "nothing set: as read")
+
+        // A saved flipped transform (4-7) is applied as saved.
+        const flipped = D.toSaved(D.update(monitors, "DP-1", { transform: 5 }))
+        T.eq(D.applySaved(monitors, flipped)[1].transform, 5, "a flipped screen stays flipped")
+        T.eq(D.applySaved(monitors, Object.assign({}, flipped, { monitors: { "DP-1": Object.assign({}, flipped.monitors["DP-1"], { transform: 9 }) } }))[1].transform,
+             0, "a transform outside 0-7 is none")
 
         T.finish("DisplayTest")
     }

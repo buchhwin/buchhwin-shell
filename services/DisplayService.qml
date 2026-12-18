@@ -172,7 +172,11 @@ Singleton {
             // A panel already off (switched off in Settings) is not the lid's to bring back.
             if (plan === "disable" && panel && !panel.disabled) {
                 lidRestore = panel
-                run([Object.assign({}, panel, { disabled: true })])
+                const off = Object.assign({}, panel, { disabled: true })
+                // The workspace it showed, shown again when the lid opens (mirrorReturns), as
+                // for a screen switched off through `send`.
+                keepMirrorViews([off])
+                run([off])
             } else if (plan === "dpms") {
                 setPanelPower(false)
             }
@@ -243,10 +247,25 @@ Singleton {
         const mode = sameRate || modes[0]
         resize(name, { width: mode.width, height: mode.height, refresh: mode.refresh })
     }
-    function setRefresh(name, value) { edit(name, { refresh: Number(value) }) }
+    // Each takes only what the monitor can be set to (the page offers nothing else; IPC can
+    // send any number): a rate of the monitor's mode at its resolution, a transform 0-7, a
+    // VRR mode 0-2.
+    function setRefresh(name, value) {
+        const target = monitor(name)
+        const rate = Number(value)
+        if (target && target.modes.some(mode => mode.width === target.width && mode.height === target.height
+                                                && Math.abs(mode.refresh - rate) < 0.005))
+            edit(name, { refresh: rate })
+    }
     function setScale(name, value) { resize(name, { scale: Number(value) }) }
-    function setTransform(name, value) { resize(name, { transform: Number(value) }) }
-    function setVrr(name, value) { edit(name, { vrr: Number(value) }) }
+    function setTransform(name, value) {
+        const transform = Number(value)
+        if ([0, 1, 2, 3, 4, 5, 6, 7].indexOf(transform) >= 0) resize(name, { transform: transform })
+    }
+    function setVrr(name, value) {
+        const vrr = Number(value)
+        if ([0, 1, 2].indexOf(vrr) >= 0) edit(name, { vrr: vrr })
+    }
     function setPosition(name, x, y) { edit(name, { x: Math.round(x), y: Math.round(y) }) }
 
     // One arrow-key step; a neighbour's edge within a step catches it, so the last press
@@ -281,7 +300,18 @@ Singleton {
     // The monitors' rules in one request (MonitorLayoutLogic.layoutCommand). Everything but
     // the lid's one panel goes through `send`.
     function run(list) {
+        noteVrr(list)
         HyprCompat.configure(Layout.layoutCommand(list))
+    }
+    // The VRR mode each monitor was last set to ({ name: { description, vrr } }): Hyprland
+    // reads back only whether adaptive sync is active (Logic.withSetVrr). A config reload
+    // puts the config's rules back, and with them its modes.
+    property var vrrSet: ({})
+    function noteVrr(list) {
+        const next = Object.assign({}, vrrSet)
+        for (const item of list || [])
+            if (item && !item.disabled) next[item.name] = { description: String(item.description || ""), vrr: item.vrr }
+        vrrSet = next
     }
 
     function apply() {
@@ -306,6 +336,7 @@ Singleton {
         repairWrite.stop()
         saved = Logic.kept(saved, draft, internalName, lidClosed, lidRestore)
         savedFile.setText(JSON.stringify(saved, null, 2) + "\n")
+        if (savedWaiting) { savedWaiting = false; savedDelay.restart() }
         // `dirty` compares in the order the monitors are read, the draft is in edit order: one
         // read now hands the draft the monitors' order (Logic.refreshedDraft).
         refresh()
@@ -318,11 +349,17 @@ Singleton {
         countdownTimer.stop()
         send(previous)
         draft = previous.slice()
+        if (savedWaiting) { savedWaiting = false; savedDelay.restart() }
         return true
     }
 
+    // A layout on trial is the user's until Keep or the countdown's end: what asked for the
+    // saved one meanwhile (a monitor switched on by the trial posts monitoraddedv2) gets it
+    // after that (keep, revert).
+    property bool savedWaiting: false
     function applySavedIfNeeded() {
         if (lockProcess || !savedLoaded) return
+        if (confirming) { savedWaiting = true; return }
         const plan = Logic.savedTarget(monitors, saved, internalName, lidClosed, lidKnown)
         if (!plan) return
         const base = plan.base
@@ -390,7 +427,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 let parsed = []
-                try { parsed = Logic.parseMonitors(text) } catch (error) { return }
+                try { parsed = Logic.withSetVrr(Logic.parseMonitors(text), root.vrrSet) } catch (error) { return }
                 const before = root.monitors
                 root.monitors = parsed
                 // A mirror came or went. Hyprland posts no event, so Quickshell's monitor and
@@ -454,6 +491,7 @@ Singleton {
         function onRawEvent(event) {
             // A config reload resets monitors to the config rules.
             if (event.name === "configreloaded") {
+                root.vrrSet = ({})
                 root.reloadFocus = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
                 root.reapplyQueued = true
                 root.refresh()
@@ -467,25 +505,34 @@ Singleton {
     // XWayland learns the screens' sizes only when Hyprland announces them (a layout change
     // or a reload), and xwayland:force_zero_scaling changes what is announced without
     // announcing anything: X11 kept logical sizes and clicks missed. One screen moved by a
-    // pixel and back a second later announces them all again. AppearanceService asks for it;
-    // not while a new arrangement waits to be kept.
+    // pixel and back a second later announces them all again. AppearanceService asks for it
+    // (and asks again on a false); not while a new arrangement waits to be kept, nor while a
+    // layout is on its way (the screen as last read would be the one before it).
     property bool announcing: false
     function announceToXWayland() {
-        if (announcing || confirming) return false
-        const entry = Logic.announceEntry(monitors)
+        if (announcing || confirming || layoutPending) return false
+        const entry = Logic.announceEntry(monitors, lidDpms ? internalName : "")
         if (!entry) return false
         announcing = true
         announceBack.entry = entry
+        announceBack.waits = 0
         HyprCompat.configure(HyprCompat.commands.monitor(Object.assign({}, entry, { x: entry.x + 1 })))
         announceBack.restart()
         return true
     }
+    // Back once what came meanwhile has been read (a layout, the lid; a few seconds at most),
+    // and only while the screen reads as it was left (Logic.announceBack).
     Timer {
         id: announceBack
         property var entry: null
+        property int waits: 0
         interval: 1000
         onTriggered: {
-            if (entry) HyprCompat.configure(HyprCompat.commands.monitor(entry))
+            if (root.layoutPending && waits < 5) { waits += 1; restart(); return }
+            const back = Logic.announceBack(entry, root.monitors)
+            if (back) HyprCompat.configure(HyprCompat.commands.monitor(back))
+            // The lid shut meanwhile and darkened the panel: it stays dark.
+            if (back && back.name === root.internalName && root.lidDpms) Qt.callLater(root.reassertLid)
             entry = null
             root.announcing = false
         }
