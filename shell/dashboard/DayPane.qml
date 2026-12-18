@@ -6,7 +6,7 @@ import qs.services
 import qs.shell.components
 
 // The dashboard's day pane, beside the month (DashboardPanel): under the panel's time a card
-// level with the month's - all of the day's
+// level with the month's, the day as its title - all of the day's
 // events (it scrolls), or the event form (EventForm) an event or the + opens. The arrow goes
 // back to the list. Built on the dashboard's first open, kept from then on; the form on its
 // first use.
@@ -29,7 +29,7 @@ Item {
     property bool formBuilt: false
     readonly property var form: formLoader.item
     // As tall as the title, the card's padding and what is in it; the panel caps it.
-    readonly property real wantedHeight: cardTop + Metrics.spaceMd * 2
+    readonly property real wantedHeight: cardTop + Metrics.spaceMd * 2 + heading.height + Metrics.spaceSm
         + (mode === "form" ? (form ? form.implicitHeight : 0) : list.implicitHeight)
 
     function dayKey() { return SettingsService.locale.toString(root.day, "yyyy-MM-dd") }
@@ -65,23 +65,6 @@ Item {
         formLoader.item.begin({ mode: "details", event: event })
     }
 
-    // ---- over the card: the way back from the form, at the right (the panel's time
-    // stands at the left) -----------------------------------------------------------
-    RowLayout {
-        width: parent.width
-        height: root.headerHeight
-        Item { Layout.fillWidth: true }
-        ShellButton {
-            focusOnTab: false
-            visible: root.mode === "form"
-            toolTip: "Back"
-            icon: Icons.back
-            variant: "ghost"
-            compact: true
-            onClicked: root.back()
-        }
-    }
-
     // ---- the day's events, or the form --------------------------------------------
     ShellCard {
         id: card
@@ -89,10 +72,49 @@ Item {
         width: parent.width
         height: Math.max(0, parent.height - root.cardTop)
 
+        // The card's title, as every card has one: the day (today's in the accent, as the
+        // month marks it), the + at the right; in the form the way back before it.
+        RowLayout {
+            id: heading
+            x: Metrics.spaceMd
+            y: Metrics.spaceMd
+            width: parent.width - Metrics.spaceMd * 2
+            height: Metrics.controlHeightSm
+            spacing: Metrics.spaceXs
+            ShellButton {
+                focusOnTab: false
+                visible: root.mode === "form"
+                toolTip: "Back"
+                icon: Icons.back
+                variant: "ghost"
+                compact: true
+                onClicked: root.back()
+            }
+            ShellText {
+                Layout.fillWidth: true
+                Layout.leftMargin: root.mode === "form" ? 0 : Metrics.spaceXs
+                text: SettingsService.locale.toString(root.day, "dddd, d MMMM")
+                role: "title"
+                color: root.isToday ? Colors.accentForeground : Colors.text
+                elide: Text.ElideRight
+            }
+            ShellButton {
+                focusOnTab: false
+                visible: root.mode === "list"
+                icon: Icons.add
+                variant: "ghost"
+                compact: true
+                // Merkuro takes it while the shell cannot write.
+                toolTip: CalendarService.writesBlocked ? "New event in Merkuro" : "New event"
+                onClicked: root.newEvent()
+            }
+        }
+
         ScrollList {
             id: scroll
             anchors.fill: parent
             anchors.margins: Metrics.spaceMd
+            anchors.topMargin: Metrics.spaceMd + heading.height + Metrics.spaceSm
             card: false
             maxHeight: height
 

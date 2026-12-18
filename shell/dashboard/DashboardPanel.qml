@@ -145,55 +145,18 @@ ShellPanel {
         width: parent.width
         spacing: Metrics.panelGap
 
-        // The header over the month: the pane's day, large, with the way to a new event and
-        // to Merkuro. The time stands over the pane (`headerClock` below).
+        // The header over the month: only the way to Merkuro, at its right. The time stands
+        // over the pane (`headerClock` below), the day is the pane's card title.
         PanelHeader {
             id: header
             Layout.fillWidth: true
-            leading: RowLayout {
-                Layout.alignment: Qt.AlignVCenter
-                spacing: Metrics.spaceSm
-                // Today's number in the accent, as the month marks it.
-                DigitText {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: String(root.selectedDay.getDate())
-                    color: root.selectedIsToday ? Colors.accentForeground : Colors.text
-                    pixelSize: Typography.headlineSize
-                    weight: Typography.bold
-                }
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 0
-                    ShellText {
-                        text: SettingsService.locale.toString(root.selectedDay, "dddd")
-                        role: "small"
-                        font.weight: Typography.semibold
-                    }
-                    ShellText {
-                        text: SettingsService.locale.toString(root.selectedDay, "MMMM")
-                        role: "small"
-                        muted: true
-                    }
-                }
-                Item { implicitWidth: Metrics.spaceSm }
-                ShellButton {
-                    focusOnTab: false
-                    visible: !root.pane || root.pane.mode === "list"
-                    icon: Icons.add
-                    variant: "ghost"
-                    compact: true
-                    // Merkuro takes it while the shell cannot write.
-                    toolTip: CalendarService.writesBlocked ? "New event in Merkuro" : "New event"
-                    onClicked: if (root.pane) root.pane.newEvent()
-                }
-                ShellButton {
-                    focusOnTab: false
-                    icon: "󰃭"
-                    variant: "ghost"
-                    compact: true
-                    toolTip: "Open in Merkuro"
-                    onClicked: CalendarService.openManager()
-                }
+            ShellButton {
+                focusOnTab: false
+                icon: "󰃭"
+                variant: "ghost"
+                compact: true
+                toolTip: "Open in Merkuro"
+                onClicked: CalendarService.openManager()
             }
         }
 
