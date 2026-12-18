@@ -87,7 +87,7 @@ ShellRoot {
              "only the user's own files: not outside home, not hidden, not a neighbour's home")
         T.eq(Files.paths(Array.from({ length: 80 }, (unused, i) => "/home/u/f" + i).join("\n"), "/home/u").length, 50, "fifty rows at most")
         T.eq(Files.paths("", "/home/u"), [], "nothing found")
-        T.eq(Files.indexCommand("/home/u"), ["plocate", "-c", "--", "/home/u/"], "the index is asked for the home folder")
+        T.eq(Files.indexCommand("/home/u"), ["plocate", "-c", "-l", "1", "--", "/home/u/"], "the index is asked for the home folder, up to its first path")
         T.eq([Files.count("0\n"), Files.count("4636\n"), Files.count(""), Files.count("plocate: no db")], [0, 4636, -1, -1],
              "its count; no answer is not none")
         // A window whose entry does not name its class: Citrix Workspace's

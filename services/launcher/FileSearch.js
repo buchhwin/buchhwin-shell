@@ -24,10 +24,11 @@ function paths(text, home, limit) {
         .slice(0, limit === undefined ? SHOWN : limit)
 }
 
-// How many paths under the home folder the index holds (`plocate -c`, which
-// exits 1 and prints 0 when there are none); -1 when it did not answer.
+// Whether the index holds paths under the home folder (`plocate -c`, which
+// exits 1 and prints 0 when there are none): 1 or 0, -1 when it did not answer.
+// Counting stops at the first (-l 1); the whole count read the whole index.
 function indexCommand(home) {
-    return ["plocate", "-c", "--", String(home) + "/"]
+    return ["plocate", "-c", "-l", "1", "--", String(home) + "/"]
 }
 
 function count(text) {

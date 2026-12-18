@@ -15,14 +15,13 @@ ColumnLayout {
     readonly property var info: SystemInfoService.info
     Component.onCompleted: SystemInfoService.load()
 
-    // Read each time the page shows: a deploy moves it under a kept page.
+    // Read once each time Settings shows, not on every return into view: a deploy moves it
+    // under a kept page. The health check keeps to its own minute (HealthService).
     property var commits: []
     readonly property string version: Updates.versionLine(commits, Date.now())
     PageActivity {
-        onOpened: {
-            if (!logProc.running) logProc.running = true
-            HealthService.check(false)
-        }
+        onFirstOpened: if (!logProc.running) logProc.running = true
+        onOpened: HealthService.check(false)
     }
     Process {
         id: logProc

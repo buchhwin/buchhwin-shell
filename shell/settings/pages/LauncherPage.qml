@@ -11,11 +11,17 @@ ColumnLayout {
     spacing: Metrics.settingsGroupGap
     readonly property string engine: SettingsService.value("launcher.searchEngine")
 
-    // Asked each time the page shows (a few ms), so a fixed problem's note goes.
+    // Asked at the first sight of each showing of Settings, and on every return into view while
+    // its note is up, so a problem fixed in a terminal loses its note; plain scrolling asks nothing.
     PageActivity {
+        id: activity
         onOpened: {
-            if (SettingsService.value("launcher.fileSearch")) LauncherService.checkFileIndex()
-            if (SettingsService.value("launcher.conversions")) LauncherService.checkQalc()
+            // Still false at a showing's first `opened` (PageActivity.sync).
+            const all = !activity.openedOnce
+            if (SettingsService.value("launcher.fileSearch") && (all || LauncherService.fileIndexHint.length > 0))
+                LauncherService.checkFileIndex()
+            if (SettingsService.value("launcher.conversions") && (all || LauncherService.qalcMissing))
+                LauncherService.checkQalc()
         }
     }
 
