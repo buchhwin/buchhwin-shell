@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.theme
 import qs.services
 import "Harness.js" as T
 import "../../shell/settings/pages"
@@ -76,6 +77,15 @@ ShellRoot {
             const reread = root.rows()
             T.ok(reread.length === back.length && reread.every(row => again[row.entry.group + " " + row.entry.combo + " " + row.entry.title] === row),
                  "a fresh read of the same binds builds no row again")
+
+            // No binds: waited for until they were asked for and while the read runs; a read
+            // that brought none shows the warning sign, not "Loading …" for good.
+            const empty = root.walk(loader.item, item => item.busy !== undefined && item.row === true && item.icon !== undefined, [])[0]
+            ShortcutService.binds = []
+            T.ok(empty !== undefined && empty.visible && empty.busy && empty.title === "Loading …", "not asked yet, it waits")
+            loader.item.asked = true
+            T.ok(empty !== undefined && !empty.busy && empty.icon === Icons.warning && empty.title === "",
+                 "asked and nothing came, the warning sign alone")
 
             T.finish("ShortcutsPageTest")
         }

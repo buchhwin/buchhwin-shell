@@ -20,7 +20,10 @@ ColumnLayout {
         return table
     }
 
-    PageActivity { onFirstOpened: ShortcutService.refresh() }
+    // The binds were asked for: an empty answer after that is a read that failed, not one to wait for.
+    property bool asked: false
+    PageActivity { onFirstOpened: { root.asked = true; ShortcutService.refresh() } }
+    readonly property bool waiting: ShortcutService.loading || !asked
 
     // What a remote desktop needs from this one's keys (PassthroughLogic.js).
     SettingsSection {
@@ -58,8 +61,9 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: root.groups.length === 0
             row: true
-            icon: ShortcutService.binds.length ? Icons.search : Icons.busy
-            title: ShortcutService.binds.length ? "No shortcut matches" : "Loading …"
+            // A read that brought none (hyprctl failed): the warning sign alone.
+            icon: ShortcutService.binds.length ? Icons.search : root.waiting ? Icons.busy : Icons.warning
+            title: ShortcutService.binds.length ? "No shortcut matches" : root.waiting ? "Loading …" : ""
         }
 
         Repeater {
