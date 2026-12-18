@@ -243,8 +243,8 @@ jobs:
             BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser qalc tesseract flatpak" scripts/doctor.sh
           '
 
-      - name: shellcheck (not blocking until the first triage)
-        continue-on-error: true
+      - name: shellcheck
+        # Blocking: a warning in any script below fails the run.
         shell: bash
         run: |
           pacman -S --noconfirm --needed shellcheck
