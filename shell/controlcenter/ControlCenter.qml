@@ -90,9 +90,11 @@ ShellPanel {
     // Escape on a detail page goes back to the overview and keeps the panel - after the
     // page's own steps, such as an app's menu open on the background apps page
     // (`stepBack`); on the overview it closes the panel. A handler, not `onEscapePressed`:
-    // that runs before the close, never instead of it.
+    // that runs before the close, never instead of it. A page opened over another panel (the
+    // notification centre's Do Not Disturb) closes and hands back to it.
     escapeHandler: () => {
-        const next = Quick.escapeStep(root.page, detailLoader.item)
+        const handsBack = !!(PanelService.args && PanelService.args.returnTo)
+        const next = Quick.escapeStep(root.page, detailLoader.item, handsBack)
         if (next === null) return false
         root.page = next
         return true

@@ -23,11 +23,12 @@ function iconSource(icon, iconPath) {
 }
 
 // The picture a notification shows: its own image, else its app icon. An http(s) image is skipped
-// (the shell never fetches from the network). Unit tested.
-function picture(notification, iconPath) {
+// (the shell never fetches from the network). `failed`, a source that did not load (a sender's
+// temporary file already deleted), gives way to the app icon too. Unit tested.
+function picture(notification, iconPath, failed) {
     const it = notification || {}
     const image = String(it.image || "")
-    if (image && !/^https?:\/\//i.test(image)) return image
+    if (image && !/^https?:\/\//i.test(image) && image !== String(failed || "")) return image
     return iconSource(it.appIcon, iconPath)
 }
 
@@ -42,9 +43,19 @@ function matches(notification, query) {
     return haystack.indexOf(text) >= 0
 }
 
-// The history filtered by a query, in arrival order. Unit tested.
-function search(history, query) {
-    return (history || []).filter(notification => matches(notification, query))
+// The history filtered by a query, in arrival order, less those in `without` (the ones on their
+// way out). Unit tested.
+function search(history, query, without) {
+    const leaving = without || []
+    return (history || []).filter(notification => matches(notification, query)
+                                                  && (!leaving.length || leaving.indexOf(notification) < 0))
+}
+
+// The name a notification's sender goes by, in the centre's group header and on the card alike:
+// its app name, "System" for one without. Unit tested.
+function appLabel(notification) {
+    const name = String((notification && notification.appName) || "").trim()
+    return name.length ? name : "System"
 }
 
 // Groups notifications by app for the notification center. Input is the
@@ -58,8 +69,7 @@ function group(history) {
         if (!notification) continue
         const key = appKey(notification)
         if (!byKey[key]) {
-            const name = String(notification.appName || "").trim()
-            byKey[key] = { key: key, name: name.length ? name : "System", icon: String(notification.appIcon || ""), items: [] }
+            byKey[key] = { key: key, name: appLabel(notification), icon: String(notification.appIcon || ""), items: [] }
             groups.push(byKey[key])
         }
         byKey[key].items.push(notification)
@@ -93,21 +103,43 @@ function shouldPopup(state, critical) {
     return !!critical && state.dndMode !== "manual"
 }
 
-// The popup queue after a new notification arrived: newest last, at most
-// `maxPopups` entries. Unit tested.
-function withPopup(popups, notification, maxPopups) {
+// The popup queue after a new notification arrived: newest last, at most `maxPopups` entries.
+// Over the limit the oldest goes, but an urgent one (`isCritical`, which has no timeout) only once
+// the queue holds nothing else: three chat messages do not push a "battery critical" off the
+// screen. Unit tested.
+function withPopup(popups, notification, maxPopups, isCritical) {
     const next = (popups || []).concat([notification])
     const limit = Math.max(1, maxPopups || 1)
-    return next.slice(Math.max(0, next.length - limit))
+    const urgent = item => typeof isCritical === "function" && isCritical(item) === true
+    while (next.length > limit) {
+        const ordinary = next.findIndex(item => !urgent(item))
+        next.splice(ordinary >= 0 ? ordinary : 0, 1)
+    }
+    return next
 }
 
 // The queue after a sender replaced a notification in place (replaces_id; Quickshell announces
 // nothing new): one still on screen stays (its card shows the new words), one whose popup has gone comes
 // back as the newest when `show` allows. The same queue when nothing changes. Unit tested.
-function requeue(popups, notification, show, maxPopups) {
+function requeue(popups, notification, show, maxPopups, isCritical) {
     const list = popups || []
     if (!notification || list.indexOf(notification) >= 0 || !show) return list
-    return withPopup(list, notification, maxPopups)
+    return withPopup(list, notification, maxPopups, isCritical)
+}
+
+// Whether a notification shows a job's progress (the spec's "value" hint, a percentage): one its
+// sender updates in place is the same news again, not a new message. Unit tested.
+function isProgress(notification) {
+    const hints = notification && notification.hints
+    if (!hints || hints.value === undefined || hints.value === null || hints.value === "") return false
+    return isFinite(Number(hints.value))
+}
+
+// The transient notifications (the spec's hint: not kept) in `history` whose popup has gone or
+// never came: they leave the history rather than wait there as unread news. Unit tested.
+function spentTransients(history, popups) {
+    const queued = popups || []
+    return (history || []).filter(item => item && item.transient === true && queued.indexOf(item) < 0)
 }
 
 // Under the session lock only an urgent notification is queued as a popup (it waits for the

@@ -79,8 +79,10 @@ function pageAfterEscape(page) {
 
 // Escape in the control center, as its escapeHandler takes it: the shown page's own
 // step first (an app's menu open on the background apps page, `stepBack`), which
-// keeps the page; else pageAfterEscape. The page to show, or null for the close.
-function escapeStep(page, shownPage) {
+// keeps the page; else pageAfterEscape, or the close when the panel was opened over
+// another one (`handsBack`: the notification centre's Do Not Disturb), which then shows
+// again. The page to show, or null for the close.
+function escapeStep(page, shownPage, handsBack) {
     if (shownPage && typeof shownPage.stepBack === "function" && shownPage.stepBack() === true) return String(page || "")
-    return pageAfterEscape(page)
+    return handsBack === true ? null : pageAfterEscape(page)
 }

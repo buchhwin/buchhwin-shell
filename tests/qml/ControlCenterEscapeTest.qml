@@ -103,7 +103,7 @@ ShellRoot {
                 const source = panelFile.text()
                 T.ok(/^\s*escapeHandler\s*:/m.test(source), "ControlCenter.qml takes Escape through escapeHandler")
                 T.ok(!/^\s*onEscapePressed\s*:/m.test(source), "and not through onEscapePressed")
-                T.ok(/const next = Quick\.escapeStep\(root\.page, detailLoader\.item\)\s*\n\s*if \(next === null\) return false\s*\n\s*root\.page = next/.test(source),
+                T.ok(/const next = Quick\.escapeStep\(root\.page, detailLoader\.item, handsBack\)\s*\n\s*if \(next === null\) return false\s*\n\s*root\.page = next/.test(source),
                      "with QuickLogic.escapeStep deciding, over the page shown in its detail Loader")
                 // The order inside escapeStep: the page's own step first, then the overview.
                 const opened = { stepBack: () => true }
@@ -111,6 +111,8 @@ ShellRoot {
                 T.eq([Quick.escapeStep("tray", opened), Quick.escapeStep("tray", done), Quick.escapeStep("tray", null),
                       Quick.escapeStep("", done), Quick.escapeStep("", opened)], ["tray", "", "", null, ""],
                      "a page's own step keeps it, then the overview, then the close")
+                T.eq([Quick.escapeStep("dnd", opened, true), Quick.escapeStep("dnd", done, true), Quick.escapeStep("dnd", null, true)],
+                     ["dnd", null, null], "opened over another panel: past the page's own step it closes and hands back")
                 stop()
                 T.finish("ControlCenterEscapeTest")
                 break

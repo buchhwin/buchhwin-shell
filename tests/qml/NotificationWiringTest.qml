@@ -50,6 +50,31 @@ ShellRoot {
         T.eq(NotificationService.popups, [], "not while the user's Do Not Disturb runs")
         NotificationService.setDnd("off")
 
+        // A job's progress replaced in place: the same news, neither back nor unread again.
+        const copy = { id: 3, appName: "Sync", summary: "12 of 40", hints: { value: 30 } }
+        NotificationService.unseen = ({})
+        NotificationService.replaced(copy)
+        T.eq([NotificationService.popups, NotificationService.unseen[3]], [[], undefined],
+             "a progress update does not bring its popup back nor mark it unread")
+        T.ok(NotificationService.arrivalOf(copy) > 0, "but it is stamped now")
+
+        // Closed by hand on its popup: seen.
+        NotificationService.unseen = ({ 1: true, 2: true })
+        NotificationService.markSeen(anna)
+        T.eq(NotificationService.unseen, ({ 2: true }), "a popup closed by hand is no longer unread")
+        const marks = NotificationService.unseen
+        NotificationService.markSeen(anna)
+        NotificationService.markSeen({ internal: true })
+        T.ok(NotificationService.unseen === marks, "nothing to clear, nothing changed")
+        NotificationService.unseen = ({})
+
+        // An app's Dismiss all: each one dismissed, the centre told which are leaving while
+        // it runs and nothing after.
+        let seenLeaving = []
+        const closing = name => ({ id: name, dismiss() { seenLeaving.push(NotificationService.leaving.length) } })
+        NotificationService.dismissGroup([closing(4), closing(5)])
+        T.eq([seenLeaving, NotificationService.leaving], [[2, 2], []], "a group dismissed in one go")
+
         // Clear all with nothing to clear leaves nothing behind.
         NotificationService.popups = [anna]
         NotificationService.clearAll()

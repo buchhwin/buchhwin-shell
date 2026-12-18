@@ -33,7 +33,7 @@ ShellPanel {
         cardCap - Metrics.panelPadding * 2 - header.height - tile.height - Metrics.panelGap * 2
             - (search.visible ? search.height + Metrics.panelGap : 0))
 
-    // Group keys the user expanded ("N more").
+    // Group keys the user expanded ("N more"), for this open: the next one starts collapsed.
     property var expanded: ({})
     property string query: ""
     // The clock the cards' "5 min" is read against, while the centre shows.
@@ -49,9 +49,10 @@ ShellPanel {
     // work over the whole history for each new notification. `shown` turns true in the same
     // turn the window maps (ShellPanel), so the first frame of an open already has the
     // list. Nothing while Clear all lets the history go: the list is emptied once rather
-    // than worked out again for each notification it dismisses.
+    // than worked out again for each notification it dismisses; nor an app's own while its
+    // Dismiss all does (NotificationService.leaving).
     readonly property var matching: shown && !NotificationService.clearing
-        ? Logic.search(NotificationService.history, query) : []
+        ? Logic.search(NotificationService.history, query, NotificationService.leaving) : []
     readonly property var groups: Logic.group(matching)
     // What the list below is keyed by, and how a key finds its group.
     readonly property var groupKeys: groups.map(entry => entry.key)
@@ -61,7 +62,7 @@ ShellPanel {
     // The field, not the query: the panel is built once and keeps its field, so clearing
     // only `query` would reopen it with the old words over an unfiltered list. The field
     // drives the query, so clearing it clears both.
-    onWantedChanged: if (wanted) { NotificationService.markRead(); search.text = "" }
+    onWantedChanged: if (wanted) { NotificationService.markRead(); search.text = ""; expanded = ({}) }
 
     ColumnLayout {
         width: parent.width
@@ -168,6 +169,9 @@ ShellPanel {
                                 spacing: Metrics.spaceSm
                                 Image {
                                     visible: groupItem.group.icon.length > 0 && status === Image.Ready
+                                    // A file off the GUI thread, as the card's: a sender
+                                    // names any path it likes. A theme icon on it.
+                                    asynchronous: !String(source).startsWith("image://")
                                     Layout.preferredWidth: Metrics.iconSm
                                     Layout.preferredHeight: Metrics.iconSm
                                     // An icon name, an absolute path or a file://
@@ -203,7 +207,7 @@ ShellPanel {
                                     focusOnTab: false
                                     icon: Icons.close; compact: true; variant: "ghost"
                                     toolTip: "Dismiss all from this app"
-                                    onClicked: groupItem.group.items.slice().forEach(notification => notification.dismiss())
+                                    onClicked: NotificationService.dismissGroup(groupItem.group.items)
                                 }
                             }
 

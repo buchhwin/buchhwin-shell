@@ -112,6 +112,21 @@ Singleton {
         unseen = ({})
     }
 
+    // The notifications Dismiss all from an app lets go, while it does: the centre leaves
+    // them out at once rather than reworking its list, and building the next card into the
+    // group's shown places, for each one it dismisses.
+    property var leaving: []
+    function dismissGroup(items) {
+        const values = (items || []).slice()
+        if (!values.length) return
+        leaving = values
+        try {
+            for (const notification of values) notification.dismiss()
+        } finally {
+            leaving = []
+        }
+    }
+
     // The oldest beyond `maxHistory` expire (not dismissed: nobody closed them), so a waiting
     // sender hears they closed; so do the older ones beyond the newest `maxImages` with a
     // picture. A popup on screen is left alone and goes with a later arrival.
@@ -120,6 +135,7 @@ Singleton {
         const values = server.trackedNotifications.values
         const old = Logic.overflow(values, maxHistory, popups, maxImages)
         for (const notification of old) notification.expire()
+        expireTransients()
         // The marks and stamps of the ones that have gone, whichever way.
         const left = server.trackedNotifications.values
         const marks = Logic.forHistory(unseen, left)
@@ -132,9 +148,26 @@ Singleton {
         popups = popups.filter(item => item !== notification)
     }
 
+    // A transient notification (the sender's hint: not to be kept) lives only as long as its
+    // popup: once that has gone, or when it never came, it expires rather than wait in the
+    // history as unread news.
+    function expireTransients() {
+        if (!server) return
+        for (const notification of Logic.spentTransients(server.trackedNotifications.values, popups))
+            notification.expire()
+    }
+
     // The centre opened: everything in it is seen, however it was opened.
     function markRead() {
         unseen = ({})
+    }
+
+    // One the user closed by hand on its popup (a click, an action, a reply): seen.
+    function markSeen(notification) {
+        if (!notification || notification.internal === true || unseen[notification.id] !== true) return
+        const marks = Object.assign({}, unseen)
+        delete marks[notification.id]
+        unseen = marks
     }
 
     // Counted as unread unless the centre is open, where it is seen as it comes.
@@ -151,20 +184,24 @@ Singleton {
     function arrived(notification) {
         const critical = isCritical(notification)
         const show = Logic.shouldPopup({ suppressed: suppressed, dndMode: dndMode }, critical)
-        const next = Logic.requeue(popups, notification, show && Logic.popsUnderLock(sessionLocked, critical), maxPopups)
+        const next = Logic.requeue(popups, notification, show && Logic.popsUnderLock(sessionLocked, critical),
+                                   maxPopups, item => isCritical(item))
         if (next !== popups) popups = next
     }
 
     // A sender replaced one of its notifications (replaces_id): Quickshell changes the object
     // and announces nothing, so it is stamped "now", unread again and pops up again as the
     // newest when it may. Asked for the summary and the body; the second asking finds it done.
+    // A job's progress (Logic.isProgress) is the same news again: it changes where it stands,
+    // on its popup while that is up, and neither comes back nor counts as unread again.
     function replaced(notification) {
         if (!notification) return
         now = Date.now()
         const stamps = Object.assign({}, arrivals)
         stamps[notification.id] = now
         arrivals = stamps
-        markUnseen(notification)
+        if (Logic.isProgress(notification)) return
+        if (notification.transient !== true) markUnseen(notification)
         arrived(notification)
     }
 
@@ -196,13 +233,15 @@ Singleton {
             notice.actions = [make("default"), make("show")]
         }
         notices = notices.concat([notice])
-        popups = Logic.withPopup(popups, notice, maxPopups)
+        popups = Logic.withPopup(popups, notice, maxPopups, item => isCritical(item))
         return notice
     }
     // The notices in the queue. One that leaves it (closed, run out, pushed out) goes with
     // its queue entry, the object a moment later.
     property var notices: []
     onPopupsChanged: {
+        // Not from inside the change: expiring changes the history, which changes the queue.
+        if (server) Qt.callLater(expireTransients)
         if (!notices.length) return
         const gone = notices.filter(item => popups.indexOf(item) < 0)
         if (!gone.length) return
@@ -389,7 +428,8 @@ Singleton {
                 // After this arrival has been queued or not, and not from inside the server's
                 // own signal.
                 Qt.callLater(root.trimHistory)
-                root.markUnseen(notification)
+                // A transient one is not news to come back to (expireTransients).
+                if (notification.transient !== true) root.markUnseen(notification)
                 root.arrived(notification)
             }
         }

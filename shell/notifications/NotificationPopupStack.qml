@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 import "../../services/origin/OriginLogic.js" as Origin
 import "../components/PanelPlaceLogic.js" as Place
+import "../../services/notifications/NotificationLogic.js" as Logic
 
 // Up to three popups out of the notch on the focused monitor, or in its
 // top-right corner when that screen shows none: a notification belongs to the notch, and
@@ -14,6 +15,10 @@ import "../components/PanelPlaceLogic.js" as Place
 // (NotificationService.popupScreenName).
 PanelWindow {
     id: window
+    // Whether there is a popup to place: without one the notch's and the dock's moves
+    // (hover, expand, a reveal) are not followed, as nothing is drawn. The first popup
+    // brings them in the same turn, before the window maps.
+    readonly property bool active: NotificationService.popups.length > 0
     readonly property var targetScreen: NotificationService.popupScreenName.length
         ? (Quickshell.screens.find(item => item.name === NotificationService.popupScreenName) || PanelService.focusedScreen())
         : PanelService.focusedScreen()
@@ -21,13 +26,13 @@ PanelWindow {
     // The collapsed notch on this screen, or null: a notch hidden behind a
     // fullscreen window reports none and the popups go back to the corner
     // they have always used.
-    readonly property var clockRect: LayoutService.notchRect(screenName)
+    readonly property var clockRect: active ? LayoutService.notchRect(screenName) : null
     readonly property bool clockOnRight: clockRect !== null && targetScreen !== null && clockRect.x > targetScreen.width / 2
     readonly property real notchInset: LayoutService.notchInset(screenName)
     // The edge the notch stands on: the top, or a side it was dragged to.
     readonly property string notchEdge: LayoutService.notchEdge(screenName)
     readonly property bool notchVertical: notchEdge === "left" || notchEdge === "right"
-    readonly property var notch: Origin.notchBody(clockRect, NotchService.states[screenName])
+    readonly property var notch: active ? Origin.notchBody(clockRect, NotchService.states[screenName]) : null
     // Downwards from the top edge, sideways from a notch on a side: the stack
     // grows away from the thing it came out of.
     readonly property var fromNotch: notchVertical
@@ -49,7 +54,7 @@ PanelWindow {
                             cornerTop, Metrics.screenMargin)
     // The dock beside the corner: the stack stands clear of it rather than over it. Read
     // only while the dock is on, so a popup never starts the dock's service.
-    readonly property var dockState: SettingsService.value("dock.enabled") === true
+    readonly property var dockState: active && SettingsService.value("dock.enabled") === true
         ? Object.assign({ position: DockService.position, shown: DockService.shownOn[screenName] === true,
              reach: DockService.reachOn[screenName] || 0 },
            Place.dockSpan(DockService.bodies[screenName], DockService.position,
@@ -64,7 +69,7 @@ PanelWindow {
     // whose width is not known yet is the left-hand margin. Nothing under
     // the session lock either: an urgent popup waits there unseen
     // (NotificationService.sessionLocked).
-    visible: place !== null && NotificationService.popups.length > 0 && !PanelService.isOpen("notifications")
+    visible: place !== null && active && !PanelService.isOpen("notifications")
         && !NotificationService.sessionLocked && !remapping
     // A screen that goes away takes a surface mapped there with it for good, even when
     // `screen` falls back: on every screens change it is let go for a turn and made anew.
@@ -122,7 +127,12 @@ PanelWindow {
                 Layout.fillWidth: true
                 notification: modelData
                 popup: true
-                onClosed: NotificationService.hidePopup(modelData)
+                // Closed by hand (a click, an action, a reply): seen as well, unlike one that
+                // ran out.
+                onClosed: {
+                    NotificationService.markSeen(modelData)
+                    NotificationService.hidePopup(modelData)
+                }
                 onReplyingChanged: {
                     if (replying) window.replyCard = card
                     else if (window.replyCard === card) window.replyCard = null
@@ -162,11 +172,14 @@ PanelWindow {
                 // Replaced in place while it is up (a new message in the same
                 // thread): the new words get the whole time again. Only a
                 // running timer - one held by the pointer or the notch stays
-                // held.
+                // held. A job's progress keeps its time: it is the same news.
+                function renewed() {
+                    if (expiry.running && !Logic.isProgress(card.modelData)) expiry.restart()
+                }
                 Connections {
                     target: card.modelData
-                    function onSummaryChanged() { if (expiry.running) expiry.restart() }
-                    function onBodyChanged() { if (expiry.running) expiry.restart() }
+                    function onSummaryChanged() { card.renewed() }
+                    function onBodyChanged() { card.renewed() }
                 }
             }
         }

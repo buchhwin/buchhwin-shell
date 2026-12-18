@@ -17,7 +17,8 @@ ShellCard {
     readonly property var actions: notification && notification.actions ? notification.actions : []
     readonly property var defaultAction: actions.find(action => action.identifier === "default") || null
     readonly property var visibleActions: actions.filter(action => action.identifier !== "default").slice(0, 3)
-    readonly property string appName: notification ? String(notification.appName || "") : ""
+    // The sender's name, the centre's group header's own ("System" without one).
+    readonly property string appName: NotificationLogic.appLabel(notification)
     // KDE Connect's text messages take the answer here.
     readonly property bool replyShown: notification && notification.hasInlineReply === true
     // The reply field while there is one (`replyShown`), and whether it has
@@ -129,16 +130,19 @@ ShellCard {
                 Keys.onSpacePressed: root.activate()
                 Accessible.role: Accessible.Button
                 Accessible.ignored: !available
-                Accessible.name: root.notification.summary || root.appName || "Notification"
+                Accessible.name: root.notification.summary || root.appName
                 Accessible.description: root.notification.body
                 Accessible.onPressAction: if (available) root.activate()
                 Image {
                     id: image
                     anchors.fill: parent
-                    // The sender's own picture (an avatar) else the app's.
+                    // The sender's own picture (an avatar) else the app's, which also stands
+                    // in for a picture that did not load (`failed`).
+                    property string failed: ""
                     source: NotificationLogic.picture({ image: root.notification.image,
                                                         appIcon: root.notification.appIcon },
-                                                      name => Quickshell.iconPath(name, true))
+                                                      name => Quickshell.iconPath(name, true), failed)
+                    onStatusChanged: if (status === Image.Error && String(source) === String(root.notification.image || "")) failed = String(source)
                     sourceSize.width: Metrics.notificationImageSize
                     sourceSize.height: Metrics.notificationImageSize
                     fillMode: Image.PreserveAspectFit
@@ -160,7 +164,7 @@ ShellCard {
                     Layout.fillWidth: true
                     ShellText {
                         Layout.fillWidth: true
-                        text: [root.appName || "Notification", root.age]
+                        text: [root.appName, root.age]
                             .filter(part => part && part.length).join(" · ")
                         role: "caption"
                         elide: Text.ElideRight

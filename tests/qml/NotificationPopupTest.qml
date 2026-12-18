@@ -31,11 +31,36 @@ ShellRoot {
         T.eq(N.search(history, "PACK").map(item => item.summary), ["12 packages"], "the summary matches, ignoring case")
         T.eq(N.search(history, "at six").map(item => item.summary), ["Anna"], "the body matches")
         T.eq(N.search(history, "nothing").length, 0, "no match is no rows")
+        T.eq(N.search(history, "", [history[0]]).map(item => item.summary), ["12 packages"],
+             "those on their way out are left out")
+
+        T.eq([N.appLabel({ appName: " Signal " }), N.appLabel({ appName: "" }), N.appLabel(null)],
+             ["Signal", "System", "System"], "a sender without a name is System, on the card as in its group")
+        T.eq(N.group([{ appName: "" }]).map(entry => entry.name), ["System"], "the group says the same")
 
         T.eq(N.withPopup([], "a", 3), ["a"], "the first popup enters an empty queue")
         T.eq(N.withPopup(["a", "b"], "c", 3), ["a", "b", "c"], "newest popup goes last")
         T.eq(N.withPopup(["a", "b", "c"], "d", 3), ["b", "c", "d"], "the oldest popup drops out at the limit")
         T.eq(N.withPopup(["a"], "b", 0), ["b"], "a broken limit still keeps the newest")
+        const isUrgent = name => name.charAt(0) === "u"
+        T.eq(N.withPopup(["u", "b", "c"], "d", 3, isUrgent), ["u", "c", "d"],
+             "an urgent popup is not pushed off by ordinary ones: the oldest ordinary one goes")
+        T.eq(N.withPopup(["u1", "u2", "u3"], "d", 3, isUrgent), ["u1", "u2", "u3"],
+             "three urgent ones up: a new ordinary one waits in the history")
+        T.eq(N.withPopup(["u1", "u2", "u3"], "u4", 3, isUrgent), ["u2", "u3", "u4"],
+             "only urgent ones: the oldest goes")
+        T.eq(N.requeue(["u", "b", "c"], "d", true, 3, isUrgent), ["u", "c", "d"], "a replaced one keeps the urgent popup too")
+
+        // A job's progress, and transient notifications.
+        T.eq([N.isProgress({ hints: { value: 40 } }), N.isProgress({ hints: { value: "0" } }),
+              N.isProgress({ hints: {} }), N.isProgress({ hints: { value: "" } }), N.isProgress({})],
+             [true, true, false, false, false], "a value hint is progress, none is not")
+        const copied = { id: 1, transient: true }
+        const kept = { id: 2 }
+        const shown = { id: 3, transient: true }
+        T.eq(N.spentTransients([copied, kept, shown], [shown]).map(item => item.id), [1],
+             "a transient one whose popup has gone is spent, one still up and an ordinary one are not")
+        T.eq(N.spentTransients(null, null), [], "no history: none")
 
         // A notification its sender replaced in place.
         const queued = ["a", "b"]
@@ -82,6 +107,10 @@ ShellRoot {
              "a remote image is never handed to Qt: the app icon instead")
         T.eq(N.picture({ image: "HTTP://cdn.example/a.jpg" }, icons), "", "and with no app icon, nothing")
         T.eq(N.picture({ image: "file:///tmp/a.png" }, icons), "file:///tmp/a.png", "a local image stays")
+        T.eq(N.picture({ image: "file:///tmp/a.png", appIcon: "signal" }, icons, "file:///tmp/a.png"), "/icons/signal.png",
+             "an image that did not load gives way to the app icon")
+        T.eq(N.picture({ image: "file:///tmp/b.png", appIcon: "signal" }, icons, "file:///tmp/a.png"), "file:///tmp/b.png",
+             "a new image is tried again")
         // App icons as the specification and the senders give them.
         T.eq(N.picture({ appIcon: "file:///usr/share/icons/a.png" }, icons), "file:///usr/share/icons/a.png",
              "a file:// app icon is taken as it came, not looked up as a name")
