@@ -72,6 +72,17 @@ ShellRoot {
         } else if (step === 10) {
             T.eq(shell.output.trim().split("\n"), ["755", "absent"],
                  "without a previews directory the wrapper leaves directories alone, and makes none")
+            // A picture 400x100 that a stand-in cliphist decodes.
+            run(["sh", "-c", "mkdir -p \"$1/bin\" && python3 -I -c \"$2\" \"$1/big.png\" && printf '#!/bin/sh\\ncat \"%s\"\\n' \"$1/big.png\" > \"$1/bin/cliphist\" && chmod 755 \"$1/bin/cliphist\"",
+                 "sh", dir, "import sys\nfrom PIL import Image\nImage.new('RGB', (400, 100), (200, 10, 10)).save(sys.argv[1])"])
+        } else if (step === 11) {
+            run(["env", "PATH=" + dir + "/bin:" + Quickshell.env("PATH")].concat(Logic.previewsCommand(previews, db, [["9", "9-big.png"]], 40, 20)))
+        } else if (step === 12) {
+            T.eq(shell.output.trim(), "9-big.png", "a new preview is decoded and named")
+            run(["python3", "-I", "-c", "import sys\nfrom PIL import Image\nimage = Image.open(sys.argv[1])\nprint(image.format, image.width, image.height)",
+                 previews + "/9-big.png"])
+        } else if (step === 13) {
+            T.eq(shell.output.trim(), "PNG 80 20", "and made small once, to cover the row's size, in its own format")
             run(["sh", "-c", "rm -rf -- \"$1\"", "sh", dir])
         } else {
             T.finish("ClipboardPrivacyTest")
@@ -86,8 +97,10 @@ ShellRoot {
             T.finish("ClipboardPrivacyTest")
             return
         }
-        T.eq(Logic.previewsCommand("/d", "/db", [["7", "7-1x1-1KiB.png"]]).slice(-4), ["/d", "/db", "7", "7-1x1-1KiB.png"],
-             "previews: directory, database, then id and file name pairs")
+        const previewArgs = Logic.previewsCommand("/d", "/db", [["7", "7-1x1-1KiB.png"]], 40.4, 20)
+        T.eq(previewArgs.slice(-6, -3).concat(previewArgs.slice(-2)), ["/d", "/db", "40 20", "7", "7-1x1-1KiB.png"],
+             "previews: directory, database, the size to cover, then id and file name pairs")
+        T.eq(Logic.previewsCommand("/d", "/db", [])[6], "", "no size, nothing made small")
         advance()
     }
 }

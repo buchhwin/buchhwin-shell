@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
+import qs.theme
 import "clipboard/ClipboardLogic.js" as Logic
 
 // Clipboard history through cliphist with its own database in the shell's cache directory.
@@ -72,7 +73,9 @@ Singleton {
     Process {
         id: listProc
         stderr: ErrorLog { label: "ClipboardService.listProc" }
-        command: ["cliphist", "-db-path", root.dbPath, "-preview-width", "160", "list"]
+        // The preview is what the search reads: wide enough for a word further into a long
+        // copy (the row elides it anyway).
+        command: ["cliphist", "-db-path", root.dbPath, "-preview-width", "500", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = root.parse(text)
@@ -122,7 +125,9 @@ Singleton {
         const images = entries.filter(entry => entry.image && !readyThumbs[entry.thumb]).slice(0, 24)
         if (!images.length) return
         thumbProc.pending = images.map(entry => entry.thumb)
-        thumbProc.command = Logic.previewsCommand(thumbDir, dbPath, images.map(entry => [entry.id, entry.thumb]))
+        // Made small to the size the panel's rows decode them at (ClipboardPanel).
+        thumbProc.command = Logic.previewsCommand(thumbDir, dbPath, images.map(entry => [entry.id, entry.thumb]),
+                                                  Math.ceil(Metrics.clipboardThumbWidth * 2), Math.ceil(Metrics.coverSize * 2))
         thumbProc.running = true
     }
 

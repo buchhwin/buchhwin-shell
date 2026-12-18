@@ -19,12 +19,33 @@ function privately(dbPath, command, previewsDir) {
 // Decodes previews: pairs of [cliphist id, file name]. A file that is there
 // already is kept; one that comes out empty is removed (a failed decode is
 // tried again next time); every file that is there afterwards is printed.
-function previewsCommand(thumbDir, dbPath, pairs) {
+// A new one is made small once, to cover `width` x `height` (optional) in its
+// own format, so the panel does not decode a whole screenshot on every open;
+// without Pillow, or for a picture it cannot write, it stays as it came.
+var SHRINK = [
+    "import os, sys",
+    "from PIL import Image",
+    "path, width, height = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])",
+    "part = path + '.part'",
+    "try:",
+    "    with Image.open(path) as image:",
+    "        scale = max(width / image.width, height / image.height)",
+    "        if scale >= 1: sys.exit(0)",
+    "        kind = image.format",
+    "        small = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))))",
+    "    small.save(part, format=kind)",
+    "    os.replace(part, path)",
+    "except Exception:",
+    "    if os.path.exists(part): os.unlink(part)"
+].join("\n")
+function previewsCommand(thumbDir, dbPath, pairs, width, height) {
     const args = []
     for (const pair of pairs) args.push(pair[0], pair[1])
+    const size = Math.round(Number(width)) > 0 && Math.round(Number(height)) > 0
+        ? Math.round(Number(width)) + " " + Math.round(Number(height)) : ""
     return ["sh", "-c",
-        "umask 077; mkdir -p \"$1\" && { chmod 700 \"$1\" || true; } && dir=\"$1\" && db=\"$2\" && shift 2 && while [ $# -gt 1 ]; do [ -s \"$dir/$2\" ] || cliphist -db-path \"$db\" decode \"$1\" > \"$dir/$2\"; if [ -s \"$dir/$2\" ]; then echo \"$2\"; else rm -f \"$dir/$2\"; fi; shift 2; done",
-        "sh", thumbDir, dbPath].concat(args)
+        "umask 077; mkdir -p \"$1\" && { chmod 700 \"$1\" || true; } && dir=\"$1\" && db=\"$2\" && size=\"$3\" && shrink=\"$4\" && shift 4 && while [ $# -gt 1 ]; do [ -s \"$dir/$2\" ] || { cliphist -db-path \"$db\" decode \"$1\" > \"$dir/$2\"; [ -n \"$size\" ] && [ -s \"$dir/$2\" ] && python3 -I -c \"$shrink\" \"$dir/$2\" $size 2>/dev/null; }; if [ -s \"$dir/$2\" ]; then echo \"$2\"; else rm -f \"$dir/$2\"; fi; shift 2; done",
+        "sh", thumbDir, dbPath, size, SHRINK].concat(args)
 }
 
 // ---- the X11 bridge (scripts/x11-clipboard-bridge.py) ------------------------

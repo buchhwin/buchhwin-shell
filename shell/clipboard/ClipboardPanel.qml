@@ -11,13 +11,23 @@ ShellPanel {
     id: root
     keyForward: search
     panelId: "clipboard"
-    placement: "top-center"
+    placement: NotchService.centrePlacement(screen ? screen.name : "")
     cardWidth: Metrics.launcherWidth
     scrimColor: Colors.scrim
     property int currentIndex: 0
     readonly property var filtered: {
         const query = search.text.trim().toLowerCase()
         return query.length ? ClipboardService.entries.filter(entry => entry.text.toLowerCase().includes(query)) : ClipboardService.entries
+    }
+    // The list's model is the ids, a row reads its entry by its id: on the entries themselves
+    // (a new array on every removal and keystroke) the view was reset, jumped to the top and
+    // made every row and its picture again. Strings diff by value (DashboardPanel says why
+    // not `objectProp`).
+    readonly property var filteredIds: filtered.map(entry => entry.id)
+    readonly property var byId: {
+        const result = {}
+        for (const entry of ClipboardService.entries) result[entry.id] = entry
+        return result
     }
 
     function activate(entry) {
@@ -33,7 +43,7 @@ ShellPanel {
             ClipboardService.refresh()
         }
     }
-    onFilteredChanged: currentIndex = Math.min(currentIndex, Math.max(0, filtered.length - 1))
+    onFilteredChanged: currentIndex = Math.max(0, Math.min(currentIndex, filtered.length - 1))
 
     ColumnLayout {
         width: parent.width
@@ -49,7 +59,7 @@ ShellPanel {
                 placeholder: ClipboardService.enabled ? "Search clipboard …" : "History is turned off in Settings"
                 onAccepted: root.activate(root.filtered[root.currentIndex])
                 Keys.onUpPressed: root.currentIndex = Math.max(0, root.currentIndex - 1)
-                Keys.onDownPressed: root.currentIndex = Math.min(root.filtered.length - 1, root.currentIndex + 1)
+                Keys.onDownPressed: root.currentIndex = Math.max(0, Math.min(root.filtered.length - 1, root.currentIndex + 1))
                 onDeleteOnEmpty: {
                     const entry = root.filtered[root.currentIndex]
                     if (entry) ClipboardService.remove(entry)
@@ -76,7 +86,7 @@ ShellPanel {
                 implicitHeight: Math.min(contentHeight, Metrics.launcherHeight - Metrics.controlHeight * 3)
                 clip: true
                 // Rows (and their decoded images) only while the panel shows.
-                model: root.shown ? root.filtered : []
+                model: ScriptModel { values: root.shown ? root.filteredIds : [] }
                 currentIndex: root.currentIndex
                 boundsBehavior: Flickable.StopAtBounds
                 // The selection glides from row to row, the launcher's way; moved by its
@@ -86,9 +96,20 @@ ShellPanel {
                 // A new list can move the view's own currentIndex and break the binding
                 // above, leaving the glide on another row than the selection. Put it back
                 // when the two part.
-                onCurrentIndexChanged: {
-                    if (currentIndex !== root.currentIndex) currentIndex = Qt.binding(() => root.currentIndex)
-                    else if (!pointerSelects) positionViewAtIndex(currentIndex, ListView.Contain)
+                onCurrentIndexChanged: if (currentIndex !== root.currentIndex)
+                    currentIndex = Qt.binding(() => root.currentIndex)
+                // The keys' selection is brought into view, never the pointer's. From the
+                // selection and after forceLayout(), not from the view's own currentIndex
+                // while it takes a new list: then it finds none of its rows and lets every
+                // one go (the launcher's revealSelected).
+                Connections {
+                    target: root
+                    function onCurrentIndexChanged() {
+                        if (list.pointerSelects) return
+                        list.forceLayout()
+                        if (list.count > 0)
+                            list.positionViewAtIndex(Math.max(0, Math.min(root.currentIndex, list.count - 1)), ListView.Contain)
+                    }
                 }
                 ScrollFeel { view: list }
                 // The pointer moves the selection, as in the launcher, so the glide is the
@@ -109,10 +130,11 @@ ShellPanel {
 
                 delegate: Rectangle {
                     id: row
-                    required property var modelData
+                    required property string modelData
                     required property int index
+                    readonly property var entry: root.byId[modelData] || ({ id: modelData, text: "", image: false })
                     width: list.width
-                    implicitHeight: modelData.image ? Metrics.coverSize + Metrics.spaceSm * 2 : Metrics.rowHeight
+                    implicitHeight: entry.image ? Metrics.coverSize + Metrics.spaceSm * 2 : Metrics.rowHeight
                     // The same shape as ListRow, which this row cannot be: its
                     // image entries carry a wide thumbnail. No fill of its own,
                     // not even under the pointer: the pointer moves the glide,
@@ -128,7 +150,7 @@ ShellPanel {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onPositionChanged: mouse => { if (pointerMoves.moved(rowMouse, mouse.x, mouse.y)) list.pointAt(row.index) }
-                        onClicked: root.activate(row.modelData)
+                        onClicked: root.activate(row.entry)
                     }
 
                     RowLayout {
@@ -138,14 +160,14 @@ ShellPanel {
                         spacing: Metrics.spaceMd
 
                         ShellIcon {
-                            visible: !row.modelData.image
+                            visible: !row.entry.image
                             Layout.preferredWidth: Metrics.iconLg
                             glyph: "󰦨"
                             size: Metrics.iconMd
                             color: Colors.mutedText
                         }
                         Rectangle {
-                            visible: row.modelData.image
+                            visible: row.entry.image
                             Layout.preferredWidth: Metrics.clipboardThumbWidth
                             Layout.preferredHeight: Metrics.coverSize
                             radius: Metrics.radiusTiny
@@ -160,13 +182,13 @@ ShellPanel {
                                 // whole clipboard image, a screenshot 33 MB.
                                 sourceSize.width: Math.ceil(Metrics.clipboardThumbWidth * 2)
                                 sourceSize.height: Math.ceil(Metrics.coverSize * 2)
-                                source: ClipboardService.thumbnail(row.modelData)
+                                source: ClipboardService.thumbnail(row.entry)
                             }
                         }
                         ShellText {
                             Layout.fillWidth: true
-                            text: row.modelData.image ? row.modelData.text : row.modelData.text.replace(/\s+/g, " ")
-                            muted: row.modelData.image
+                            text: row.entry.image ? row.entry.text : row.entry.text.replace(/\s+/g, " ")
+                            muted: row.entry.image
                             color: muted ? Colors.mutedText : Colors.text
                         }
                         // Deleted for good - `cliphist delete` and the thumbnail - so the
@@ -176,7 +198,7 @@ ShellPanel {
                             focusOnTab: false
                             toolTip: "Remove from history"
                             icon: Icons.remove; variant: "ghost"; compact: true
-                            onClicked: ClipboardService.remove(row.modelData)
+                            onClicked: ClipboardService.remove(row.entry)
                         }
                     }
                 }
