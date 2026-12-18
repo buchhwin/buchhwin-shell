@@ -128,7 +128,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 from: PanelStyleService.minOpacity; to: 1
                 value: PanelStyleService.defaultOpacity
-                onMoved: value => PanelStyleService.setPreview("default", value)
+                onMoved: value => PanelStyleService.setPreview(value)
                 onReleased: value => PanelStyleService.setDefaultOpacity(value)
                 onPressedChanged: if (!pressed) PanelStyleService.clearPreview("default")
             }

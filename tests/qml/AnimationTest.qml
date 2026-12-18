@@ -11,7 +11,8 @@ ShellRoot {
 
         // The session's base pace (1.5x the designed durations), on both sides.
         T.eq([A.BASE_PACE, H.pace()], [1.5, 1.5], "the shell and the compositor play at the base pace")
-        T.eq([A.rate(3), A.rate(9), A.rate(0.1), A.rate(0)], [3, 3, 0.5, 1], "a multiplier stays inside half to double the base pace")
+        T.eq([A.rate(1.5), A.rate(3), A.rate(0), A.rate(-2), A.rate("x"), A.rate(Infinity)], [1.5, 3, 1, 1, 1, 1],
+             "a positive multiplier as it is, nonsense the designed pace")
         T.eq(A.spring("standard", A.BASE_PACE).spring, Math.round(4.5 * 2.25 * 100) / 100, "the springs take the base pace too")
 
         // ---- the floor ---------------------------------------------------

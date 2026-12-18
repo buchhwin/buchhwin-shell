@@ -41,36 +41,30 @@ function groupFor(id) {
     return PANEL_GROUPS[name] || FALLBACK_GROUP
 }
 
-// A group may go lower than MIN_OPACITY: the dock to nothing at all, its apps then standing on the
-// wallpaper. Its own labels and menus keep their surfaces.
-var GROUP_MIN_OPACITY = { dock: 0 }
-function minOpacity(key) {
-    return GROUP_MIN_OPACITY[key] !== undefined ? GROUP_MIN_OPACITY[key] : MIN_OPACITY
-}
-
-function clampOpacity(value, key) {
+function clampOpacity(value) {
     const number = Number(value)
     if (!isFinite(number)) return MAX_OPACITY
-    return Math.max(minOpacity(key), Math.min(MAX_OPACITY, number))
+    return Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, number))
 }
 
-function isOverride(stored) {
-    return typeof stored === "number" && isFinite(stored) && stored >= 0
-}
-
-// Opacity of a panel or group: its own value, or the default transparency.
+// Opacity of a group: the dock's own (DOCK_OPACITY), else the one transparency every panel has.
 // Small indicators (pill bar, OSD, notification popups) follow it as well.
-function effectiveOpacity(id, stored, defaultOpacity) {
-    return clampOpacity(isOverride(stored) ? stored : defaultOpacity, groupFor(id))
+function opacityOf(key, defaultOpacity) {
+    return key === "dock" ? DOCK_OPACITY : clampOpacity(defaultOpacity)
 }
 
 // The opacity a surface is drawn with: the chosen one, but a light surface
 // not below LIGHT_MIN_OPACITY. The setting keeps what was chosen, so a
 // dark panel colour later gets it back.
-// A group with a floor of its own (the dock) keeps it in the light theme too.
+// The dock keeps its own in the light theme too: its apps stand on the
+// wallpaper through the glass, and its labels and menus have surfaces of their own.
 function surfaceOpacity(alpha, light, key) {
-    const value = clampOpacity(alpha, key)
-    return light && minOpacity(key) >= MIN_OPACITY ? Math.max(LIGHT_MIN_OPACITY, value) : value
+    if (key === "dock") {
+        const number = Number(alpha)
+        return isFinite(number) ? Math.max(0, Math.min(MAX_OPACITY, number)) : MAX_OPACITY
+    }
+    const value = clampOpacity(alpha)
+    return light ? Math.max(LIGHT_MIN_OPACITY, value) : value
 }
 
 // "#rgb", "rgb", "#rrggbb" or "rrggbb" (surrounding spaces allowed) →

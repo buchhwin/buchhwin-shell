@@ -16,46 +16,33 @@ Singleton {
     readonly property string color: Logic.colorSetting(SettingsService.value("appearance.panelColor"))
     readonly property bool customColor: color !== "auto"
     readonly property bool lightColor: customColor && Logic.isLight(color)
-    // Group key (or "default" for the global slider) → opacity while dragging.
-    property var preview: ({})
-    readonly property real defaultOpacity: typeof preview["default"] === "number"
-        ? Logic.clampOpacity(preview["default"]) : SettingsService.panelOpacity
+    // The slider's value while it is dragged, -1 otherwise.
+    property real previewOpacity: -1
+    readonly property real defaultOpacity: previewOpacity >= 0 ? previewOpacity : SettingsService.panelOpacity
 
     function groupFor(id) { return Logic.groupFor(id) }
-    // One transparency is every panel's; the dock has its own (PanelStyleLogic.DOCK_OPACITY).
-    function stored(group) { return Logic.groupFor(group) === "dock" ? Logic.DOCK_OPACITY : -1 }
-    // Effective opacity for a ShellPanel id or group key.
-    function opacity(id) {
-        const key = Logic.groupFor(id)
-        return Logic.effectiveOpacity(key, stored(key), defaultOpacity)
-    }
+    // Effective opacity for a ShellPanel id or group key: one transparency is every panel's,
+    // the dock has its own (PanelStyleLogic.DOCK_OPACITY).
+    function opacity(id) { return Logic.opacityOf(Logic.groupFor(id), defaultOpacity) }
     function rgb(hex) { return Logic.parseHex(hex) }
     function normalizeHex(text) { return Logic.normalizeHex(text) }
     function isLight(hex) { return Logic.isLight(hex) }
     function surfaceOpacity(alpha, light, group) { return Logic.surfaceOpacity(alpha, light, group === undefined ? undefined : Logic.groupFor(group)) }
     function matchesTheme(dark) { return Logic.matchesTheme(color, dark) }
 
-    // A slider drag calls this on every pointer move, and each new `preview` re-evaluates every
+    // A slider drag calls this on every pointer move, and each new preview re-evaluates every
     // panel colour (Colors.panelFor): only a whole-percent change counts, as stored values are
     // rounded to that anyway (`rounded`).
-    function setPreview(group, value) {
-        const shown = Math.round(Logic.clampOpacity(value, Logic.groupFor(group)) * 100) / 100
-        if (preview[group] === shown) return
-        const next = Object.assign({}, preview)
-        next[group] = shown
-        preview = next
+    function setPreview(value) {
+        const shown = rounded(value)
+        if (previewOpacity !== shown) previewOpacity = shown
     }
-    function clearPreview(group) {
-        if (!(group in preview)) return
-        const next = Object.assign({}, preview)
-        delete next[group]
-        preview = next
-    }
-    function rounded(value, group) { return Math.round(Logic.clampOpacity(value, group) * 100) / 100 }
+    function clearPreview() { previewOpacity = -1 }
+    function rounded(value) { return Math.round(Logic.clampOpacity(value) * 100) / 100 }
 
     function setDefaultOpacity(value) {
         SettingsService.set("appearance.panelOpacity", rounded(value))
-        clearPreview("default")
+        clearPreview()
     }
     // "auto" or any colour Logic.normalizeHex accepts; returns false when invalid. The panels'
     // ink follows the panel colour (Colors.surfaceDark), so any colour reads; a colour of the

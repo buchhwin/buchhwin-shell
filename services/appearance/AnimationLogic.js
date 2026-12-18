@@ -2,20 +2,17 @@
 
 // The pace of the session, shared by the shell's own motion (theme/Animations.qml) and the
 // compositor's (services/hypr/HyprAnimations.js): one number, one place, one rhythm. The pace is
-// BASE_PACE; the range bounds a multiplier (`rate`).
-var SPEED_MIN = 0.5
-var SPEED_MAX = 2
+// BASE_PACE.
 
 // What the session plays at: the designed durations 1.5 times as fast, on both sides. The tables
 // keep their designed numbers; this is the one place that moves them.
 var BASE_PACE = 1.5
 
-// A multiplier kept sane: half to double the base pace, and nonsense is the
-// base itself.
+// A multiplier kept sane: a positive number as it is, anything else the
+// designed pace (1).
 function rate(value) {
     const r = Number(value)
-    if (!isFinite(r) || r <= 0) return 1
-    return Math.min(SPEED_MAX * BASE_PACE, Math.max(SPEED_MIN, r))
+    return isFinite(r) && r > 0 ? r : 1
 }
 
 // A floor for anything that travels: six frames at 60 Hz. Below it a motion stops being one

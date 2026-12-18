@@ -11,51 +11,38 @@ Singleton {
     readonly property var types: ({
         // The dock's own (shell/dock/Dock.qml): the pinned and running apps, which need the
         // dock's surface around them.
-        "apps": { label: "Apps", icon: Icons.window, file: "AppsWidget.qml", action: "",
-                  available: true },
-        "clock": { label: "Clock", icon: "󰥔", file: "ClockWidget.qml",
-                   action: "dashboard", available: true },
+        "apps": { label: "Apps", icon: Icons.window, file: "AppsWidget.qml", action: "" },
+        "clock": { label: "Clock", icon: "󰥔", file: "ClockWidget.qml", action: "dashboard" },
         // The battery lying down, as the drawn capsule is everywhere else.
-        "battery": { label: "Battery", icon: Icons.battery, file: "BatteryWidget.qml",
-                     action: "batteryPopup", available: true },
-        "network": { label: "Network", icon: "󰤨", file: "NetworkWidget.qml",
-                     action: "networkPopup", available: true },
-        "bluetooth": { label: "Bluetooth", icon: "󰂯", file: "BluetoothWidget.qml",
-                       action: "bluetoothPopup", available: true },
-        "volume": { label: "Volume", icon: "󰕾", file: "VolumeWidget.qml",
-                    action: "volumePopup", available: true },
-        "vpn": { label: "VPN", icon: "󰖂", file: "VpnWidget.qml",
-                 action: "vpnPopup", available: true },
+        "battery": { label: "Battery", icon: Icons.battery, file: "BatteryWidget.qml", action: "batteryPopup" },
+        "network": { label: "Network", icon: "󰤨", file: "NetworkWidget.qml", action: "networkPopup" },
+        "bluetooth": { label: "Bluetooth", icon: "󰂯", file: "BluetoothWidget.qml", action: "bluetoothPopup" },
+        "volume": { label: "Volume", icon: "󰕾", file: "VolumeWidget.qml", action: "volumePopup" },
+        "vpn": { label: "VPN", icon: "󰖂", file: "VpnWidget.qml", action: "vpnPopup" },
         // A row of dots, as the workspaces are drawn on the island (Icons.arrange would read
         // as one with the control center's four squares).
-        "workspace": { label: "Workspace", icon: "\u{f01d8}", file: "WorkspaceWidget.qml",
-                       action: "", available: true },
-        "notificationIndicator": { label: "Notifications", icon: "󰂚", file: "NotificationIndicatorWidget.qml", action: "notifications", available: true },
-        "privacy": { label: "Privacy", icon: "󰍬", file: "PrivacyWidget.qml",
-                     action: "privacyPopup", available: true },
+        "workspace": { label: "Workspace", icon: "\u{f01d8}", file: "WorkspaceWidget.qml", action: "" },
+        "notificationIndicator": { label: "Notifications", icon: "󰂚", file: "NotificationIndicatorWidget.qml", action: "notifications" },
+        "privacy": { label: "Privacy", icon: "󰍬", file: "PrivacyWidget.qml", action: "privacyPopup" },
         // The running countdown and the time left; hidden while none runs, a click stops it
         // (TimerService). The notch's strip draws its own chip for this type.
-        "timer": { label: "Timer", icon: "󰔛", file: "TimerWidget.qml",
-                   action: "", available: true },
-        "nowPlaying": { label: "Playback", icon: "󰎆", file: "NowPlayingWidget.qml",
-                        action: "mediaPopup", available: true },
-        "weather": { label: "Weather", icon: "󰖐", file: "WeatherWidget.qml",
-                     action: "weatherPopup", available: true },
-        "calendarSummary": { label: "Events", icon: "󰸗", file: "CalendarWidget.qml",
-                             action: "eventsPopup", available: true },
+        "timer": { label: "Timer", icon: "󰔛", file: "TimerWidget.qml", action: "" },
+        "nowPlaying": { label: "Playback", icon: "󰎆", file: "NowPlayingWidget.qml", action: "mediaPopup" },
+        "weather": { label: "Weather", icon: "󰖐", file: "WeatherWidget.qml", action: "weatherPopup" },
+        "calendarSummary": { label: "Events", icon: "󰸗", file: "CalendarWidget.qml", action: "eventsPopup" },
         "cpu": { label: "CPU", icon: "󰻠", file: "SystemStatWidget.qml",
-                 action: "systemPopup", available: true, options: { metric: "cpu" } },
+                 action: "systemPopup", options: { metric: "cpu" } },
         "ram": { label: "RAM", icon: "󰍛", file: "SystemStatWidget.qml",
-                 action: "systemPopup", available: true, options: { metric: "ram" } },
+                 action: "systemPopup", options: { metric: "ram" } },
         "disk": { label: "Disk", icon: "󰋊", file: "SystemStatWidget.qml",
-                  action: "systemPopup", available: true, options: { metric: "disk" } },
+                  action: "systemPopup", options: { metric: "disk" } },
         // The background apps' icons, a dot on the ones asking for attention; each icon takes
         // its own clicks, its menu opening out of it (TrayService).
-        "tray": { label: "Background apps", icon: "󰍜", file: "TrayWidget.qml", action: "", available: true },
+        "tray": { label: "Background apps", icon: "󰍜", file: "TrayWidget.qml", action: "" },
         // How hot the CPU is, with the GPU and the fan at large; a click opens the system
         // popup with every sensor (SystemStatsService).
         "temperature": { label: "Temperature", icon: "\u{f050f}", file: "TemperatureWidget.qml",
-                         action: "systemPopup", available: true }
+                         action: "systemPopup" }
     })
 
     function type(name) {
@@ -70,7 +57,7 @@ Singleton {
 
     function isAvailable(name) {
         const entry = types[name]
-        return entry !== undefined && entry.available && entry.file.length > 0
+        return entry !== undefined && entry.file.length > 0
     }
 
     function source(name) {
