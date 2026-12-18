@@ -29,8 +29,8 @@ ShellRoot {
             { name: "a", arch: "x86_64", evr: "1.0-2", repository: "updates" },
             { name: "bad name", arch: "x86_64", evr: "1" }, null,
             { name: "b", arch: "noarch", evr: "2:3-4" }] })),
-            [{ name: "a", arch: "x86_64", version: "1.0-1", repository: "updates" },
-             { name: "b", arch: "noarch", version: "2:3-4", repository: "" }], "upgrades parsed, duplicates and junk dropped")
+            [{ name: "a", arch: "x86_64", version: "1.0-1" },
+             { name: "b", arch: "noarch", version: "2:3-4" }], "upgrades parsed, duplicates and junk dropped")
         T.eq(U.cleanEvr("(none):26.1.8-1.fc44"), "26.1.8-1.fc44", "rpm epoch placeholder")
         T.eq(U.cleanEvr("1:3.5.3-2.fc44"), "1:3.5.3-2.fc44", "real epoch kept")
 
@@ -93,11 +93,11 @@ ShellRoot {
 
         // The shell itself: scripts/shell-update.sh check
         const shellOk = U.parseShellReport(["@repo 0", "ok", "/home/x/.local/share/buchhwin-shell", "main", "origin/main", "abc1234",
-            "@fetch 0", "", "@behind 0", "2", "@ahead 0", "0", "@dirty 0", "",
-            "@log 0", "def5678\tfeat: a shell change", "0123abc\tdocs: a line", "@end 0"].join("\n"))
+            "@fetch 0", "", "@behind 0", "2", "@ahead 0", "0", "@dirty 0", "", "@end 0"].join("\n"))
         T.eq([shellOk.known, shellOk.repo, shellOk.branch, shellOk.upstream, shellOk.head], [true, "ok", "main", "origin/main", "abc1234"], "shell report header")
-        T.eq([shellOk.behind, shellOk.ahead, shellOk.dirty, shellOk.fetched], [2, 0, false, true], "shell counts")
-        T.eq(shellOk.commits, [{ hash: "def5678", subject: "feat: a shell change" }, { hash: "0123abc", subject: "docs: a line" }], "shell commits")
+        T.eq([shellOk.behind, shellOk.ahead, shellOk.dirty], [2, 0, false], "shell counts")
+        // An older script's @log section is passed over.
+        T.eq(U.parseShellReport("@repo 0\nok\n/x\nmain\norigin/main\nabc1234\n@behind 0\n1\n@log 0\nabc\tx\n@end 0").behind, 1, "an old report still reads")
         T.eq(U.shellSummary(shellOk), "2 commits behind origin/main", "shell summary")
         T.eq(U.shellSubtitle(shellOk), "main at abc1234", "shell subtitle")
         T.ok(U.shellUpdatable(shellOk), "clean and behind is updatable")
@@ -105,9 +105,9 @@ ShellRoot {
         T.ok(!U.shellUpdatable(shellDirty), "local changes or local commits are not")
         T.eq(U.shellSubtitle(shellDirty), "main at abc1234 · 1 local commit · local changes", "the subtitle says why")
         const shellOffline = U.parseShellReport("@repo 0\nok\n/x\nmain\norigin/main\nabc1234\n@fetch 128\nfatal: unable to access: Could not resolve host\n@behind 0\n1\n@ahead 0\n0\n@dirty 0\n\n@log 0\nabc\tx\n@end 0")
-        T.eq([shellOffline.error, shellOffline.fetched, shellOffline.behind], ["Offline: the shell's remote could not be reached", false, 1], "offline keeps what was fetched last")
+        T.eq([shellOffline.error, shellOffline.behind], ["Offline: the shell's remote could not be reached", 1], "offline keeps what was fetched last")
         const shellSkipped = U.parseShellReport("@repo 0\nok\n/x\nmain\norigin/main\nabc1234\n@fetch 0\nskipped\n@behind 0\n0\n@ahead 0\n0\n@dirty 0\n\n@log 0\n\n@end 0")
-        T.eq([shellSkipped.fetched, shellSkipped.error, U.shellSummary(shellSkipped)], [false, "", "Up to date"], "an offline check is not a fetch")
+        T.eq([shellSkipped.error, U.shellSummary(shellSkipped)], ["", "Up to date"], "an offline check is not a fetch")
         const shellLocal = U.parseShellReport("@repo 0\nlocal\n/x/stable\nstable\n\nabc1234\n@end 0")
         T.eq([shellLocal.repo, U.shellSummary(shellLocal), U.shellUpdatable(shellLocal)], ["local", "Development checkout, follows no remote", false], "the development machine")
         const shellNone = U.parseShellReport("@repo 0\nnone\n/x\n@end 0")
@@ -118,7 +118,8 @@ ShellRoot {
         T.eq(U.shellUpdateCommand("/s")[0], "systemd-run", "through a transient unit")
         T.ok(U.shellUpdateCommand("/s").indexOf("--wait") > 0, "waited for, so the page knows while it runs")
         const stateWithShell = U.parseState(U.serializeState(Object.assign(U.parseState(""), { shell: shellOk })))
-        T.eq([stateWithShell.shell.behind, stateWithShell.shell.commits.length], [2, 2], "the shell state survives the state file")
+        T.eq([stateWithShell.shell.behind, stateWithShell.shell.upstream], [2, "origin/main"], "the shell state survives the state file")
+        T.eq(U.parseState(JSON.stringify({ version: 1, shell: { known: true, behind: 3 } })).shell.behind, 3, "a saved shell state without commits is kept")
         T.eq(U.parseState("").shell, null, "and is null before the first check")
 
         // Time labels (local time)

@@ -57,11 +57,9 @@ section() {
 # AUR's. Both become dnf5's JSON, so nothing below knows it ran on Arch.
 # --cache-only reads the copy as it is.
 pacman_converter=${BASH_SOURCE[0]%/*}/pacman-updates.py
-# pacman_json DB: $tmp/pacman.txt and $tmp/aur.txt as dnf5's JSON in
-# $tmp/out, each package's repository read from the synced copy DB.
+# pacman_json: $tmp/pacman.txt and $tmp/aur.txt as dnf5's JSON in $tmp/out.
 pacman_json() {
-  LC_ALL=C pacman -Sl --dbpath "$1" >"$tmp/repos.txt" 2>/dev/null || : >"$tmp/repos.txt"
-  python3 "$pacman_converter" json "$tmp/repos.txt" "$tmp/pacman.txt" "$tmp/aur.txt" >"$tmp/out" 2>>"$tmp/err"
+  python3 "$pacman_converter" json "$tmp/pacman.txt" "$tmp/aur.txt" >"$tmp/out" 2>>"$tmp/err"
 }
 pacman_updates() {
   local code cached db=${CHECKUPDATES_DB:-${XDG_CACHE_HOME:-$HOME/.cache}/buchhwin-shell/checkup-db}
@@ -71,6 +69,12 @@ pacman_updates() {
     return 127
   fi
   mkdir -p -- "$db"
+  # The copy as it is has nothing before a first sync, and checkupdates --nosync
+  # on it would say "up to date": a failure, as dnf5 --cacheonly without a cache.
+  if (( cache_only )) && [[ ! -d $db/sync ]]; then
+    printf '@dnf 1\n\n@dnf-stderr 1\nno package data cached yet\n\n'
+    return 1
+  fi
   (( cache_only )) && args+=(--nosync)
   CHECKUPDATES_DB=$db LC_ALL=C.UTF-8 timeout 300 checkupdates "${args[@]}" \
     >"$tmp/pacman.txt" 2>"$tmp/err" </dev/null
@@ -86,7 +90,7 @@ pacman_updates() {
     LC_ALL=C.UTF-8 timeout 120 "$helper" -Qua --color=never >"$tmp/aur.txt" 2>/dev/null </dev/null || true
   fi
   if (( code == 0 )); then
-    pacman_json "$db" || code=1
+    pacman_json || code=1
   fi
   printf '@dnf %d\n' "$code"
   (( code == 0 )) && cat -- "$tmp/out"
@@ -103,7 +107,7 @@ pacman_updates() {
       >"$tmp/pacman.txt" 2>/dev/null </dev/null
     cached=$?
     (( cached == 2 )) && cached=0
-    if (( cached == 0 )); then pacman_json "$db" || cached=1; fi
+    if (( cached == 0 )); then pacman_json || cached=1; fi
     printf '@dnf-cached %d\n' "$cached"
     (( cached == 0 )) && cat -- "$tmp/out"
     printf '\n'

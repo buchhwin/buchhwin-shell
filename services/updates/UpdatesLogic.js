@@ -52,7 +52,7 @@ function safeName(value) {
     return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._+~^:-]*$/.test(value) && value.length <= 200
 }
 
-// dnf5 check-upgrade --json → [{ name, arch, version, repository }], null for broken output.
+// dnf5 check-upgrade --json → [{ name, arch, version }], null for broken output.
 function parseDnf(text) {
     let data = null
     try { data = JSON.parse(String(text || "").trim() || "{}") } catch (error) { return null }
@@ -65,8 +65,7 @@ function parseDnf(text) {
         const key = item.name + "." + item.arch
         if (seen[key]) continue
         seen[key] = true
-        result.push({ name: item.name, arch: item.arch, version: cleanEvr(item.evr),
-                      repository: typeof item.repository === "string" ? item.repository : "" })
+        result.push({ name: item.name, arch: item.arch, version: cleanEvr(item.evr) })
     }
     return result
 }
@@ -294,7 +293,7 @@ function parseState(text) {
     state.notified = Array.isArray(data.notified) ? data.notified.filter(key => typeof key === "string").slice(0, 2000) : []
     if (data.result && Array.isArray(data.result.packages) && Array.isArray(data.result.flatpaks))
         state.result = Object.assign(emptyResult(), data.result)
-    if (data.shell && typeof data.shell === "object" && Array.isArray(data.shell.commits))
+    if (data.shell && typeof data.shell === "object" && !Array.isArray(data.shell))
         state.shell = Object.assign(emptyShell(), data.shell)
     return state
 }
@@ -313,7 +312,7 @@ function serializeState(state) {
 
 function emptyShell() {
     return { known: false, repo: "", dir: "", branch: "", upstream: "", head: "",
-             behind: 0, ahead: 0, dirty: false, commits: [], fetched: false, error: "" }
+             behind: 0, ahead: 0, dirty: false, error: "" }
 }
 
 function parseShellReport(text) {
@@ -336,15 +335,10 @@ function parseShellReport(text) {
             ? "Offline: the shell's remote could not be reached"
             : "The shell's remote could not be fetched" + (reason.length ? " (" + reason + ")" : "")
     }
-    shell.fetched = !!fetch && fetch.code === 0 && fetch.text !== "skipped"
     const count = name => sections[name] ? Math.max(0, parseInt(sections[name].text) || 0) : 0
     shell.behind = count("behind")
     shell.ahead = count("ahead")
     shell.dirty = !!sections["dirty"] && sections["dirty"].text.length > 0
-    shell.commits = (sections["log"] ? sections["log"].text.split("\n") : []).filter(line => line.length).map(line => {
-        const tab = line.indexOf("\t")
-        return tab < 0 ? { hash: "", subject: line } : { hash: line.slice(0, tab), subject: line.slice(tab + 1) }
-    })
     return shell
 }
 

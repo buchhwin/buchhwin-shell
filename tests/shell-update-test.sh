@@ -25,7 +25,10 @@ done
 cat > "$work/bin/systemctl" <<EOF
 #!/bin/sh
 echo "systemctl \$*" >> "$work/calls.log"
-case "\$*" in *is-active*) exit 3 ;; esac
+case "\$*" in
+  *is-active*buchhwin-shell-update*) [ -n "\$UPDATING" ] && exit 0; exit 3 ;;
+  *is-active*) exit 3 ;;
+esac
 exit 0
 EOF
 cat > "$work/bin/pgrep" <<EOF
@@ -105,15 +108,23 @@ check 'grep -q "^@fetch 0" <<<"$report"' 'the fetch succeeded'
 # the fetch can never wait at a prompt: the shell runs the check on a timer
 # with nobody at a terminal. ssh is a stub here that records what git hands it
 # and refuses, standing in for a remote that would ask for a passphrase.
-printf '#!/bin/sh\necho "ssh $*" >> "%s/calls.log"\nexit 255\n' "$work" > "$work/bin/ssh"
-chmod +x "$work/bin/ssh"
+printf '#!/bin/sh\necho "ssh $* askpass=$SSH_ASKPASS require=$SSH_ASKPASS_REQUIRE" >> "%s/calls.log"\nexit 255\n' "$work" > "$work/bin/ssh"
+printf '#!/bin/sh\necho "own-ssh $*" >> "%s/calls.log"\nexit 255\n' "$work" > "$work/bin/own-ssh"
+chmod +x "$work/bin/ssh" "$work/bin/own-ssh"
 gitc -C "$src" remote set-url origin ssh://example.invalid/shell.git
 : > "$work/calls.log"
 report=$(GIT_ASKPASS=/bin/false update check)
 check 'grep -q "^@fetch [1-9]" <<<"$report"' 'an ssh remote that refuses is a failed fetch, not a hang'
 check 'grep -q "^ssh .*-oBatchMode=yes" "$work/calls.log"' 'and ssh was told never to ask'
+check 'grep -q "^ssh .*askpass= require=never$" "$work/calls.log"' 'nor to open an askpass dialog'
+gitc -C "$src" config core.sshCommand own-ssh
+: > "$work/calls.log"
+report=$(update check)
+check 'grep -q "^own-ssh .*-oBatchMode=yes" "$work/calls.log" && ! grep -q "^ssh " "$work/calls.log"' \
+  "the checkout's core.sshCommand is kept, made non-interactive ($(head -c 200 "$work/calls.log"))"
+gitc -C "$src" config --unset core.sshCommand
 gitc -C "$src" remote set-url origin "$work/remote.git"
-rm -f "$work/bin/ssh"
+rm -f "$work/bin/ssh" "$work/bin/own-ssh"
 
 # the remote moves on: a docs commit and a shell commit
 other="$work/other"
@@ -124,8 +135,9 @@ gitc -C "$other" push --quiet origin HEAD:main
 report=$(update check)
 check '[[ $(sec behind <<<"$report") == 2 ]]' "two commits behind (got $(sec behind <<<"$report"))"
 check '[[ $(sec ahead <<<"$report") == 0 ]]' 'none ahead'
-check 'sec log <<<"$report" | head -1 | grep -q "feat: a shell change"' 'the log names the newest first'
-check 'sec log <<<"$report" | grep -qP "^[0-9a-f]{7,}\tdocs: a line$"' 'hash, tab, subject'
+check '! grep -q "^@log" <<<"$report"' 'no commit list (the page counts, the About page lists)'
+report=$(UPDATING=1 update check)
+check '[[ $(sec fetch <<<"$report") == skipped && $(sec behind <<<"$report") == 2 ]]' 'a check during an apply skips the fetch'
 report=$(update check --offline)
 check 'grep -q "^@fetch 0" <<<"$report" && [[ $(sec fetch <<<"$report") == skipped ]]' 'offline skips the fetch'
 check '[[ $(sec behind <<<"$report") == 2 ]]' 'and still counts against what was fetched'
@@ -139,9 +151,10 @@ check 'grep -q "quickshell kill" "$work/calls.log"' 'a shell change restarted th
 check 'grep -q "^setsid -f env .*systemd-run --user --scope " "$work/calls.log" && [[ $(grep -c "^quickshell --no-duplicate" "$work/calls.log") == 1 ]]' \
   'once, through the stand-in scope'
 check '! grep -q "hyprctl reload" "$work/calls.log"' 'and did not reload Hyprland for it'
-check 'grep -q "notify-send" "$work/calls.log"' 'the user was told'
+check 'grep -qE "^notify-send .*buchhwin-shell updated [0-9a-f]{7,} → [0-9a-f]{7,} \(2 commits\)$" "$work/calls.log"' \
+  "the user was told the range ($(grep "^notify-send" "$work/calls.log"))"
 check '! grep -q "update failed" "$work/calls.log"' 'and not that it failed'
-check '[[ $(readlink -f "$HOME/.local/bin/buchhwin") == "$src/scripts/buchhwin" ]]' 'install.sh re-ran (the links exist)'
+check '[[ ! -e $HOME/.local/bin/buchhwin ]]' 'an update that links nothing new does not run install.sh'
 check '[[ $(update apply 2>&1) == "Already up to date." ]]' 'a second apply has nothing to do'
 
 # what the update cannot bring by itself is said: a package the new version
@@ -162,6 +175,8 @@ chmod +x "$work/bin/pacman"
 sed -i 's/^packages=($/packages=(\n  testpkg-new testpkg-installed/' "$other/install/packages/arch.sh"
 echo "# test" >> "$other/session/buchhwin-shell-session-wrapper"
 echo "# test" >> "$other/session/pam/buchhwin-lock.arch"
+echo "# test" >> "$other/systemd/citrix-stop.conf"
+echo "# test" >> "$other/session/xdg-desktop-portal/buchhwin-shell-portals.conf"
 gitc -C "$other" commit --quiet -am "feat: a package and system files"
 gitc -C "$other" push --quiet origin HEAD:main
 : > "$work/calls.log"
@@ -173,6 +188,10 @@ check 'grep -qx "1 new package (testpkg-new): install/bootstrap.sh --apply" "$wo
 check 'grep -qx "The session entry changed: sudo install/system-install.sh" "$work/calls.log"' "and the changed session entry"
 check 'grep -q "^The lock screen.s PAM files changed" "$work/calls.log"' "and the changed PAM files (Arch's own)"
 check 'grep -qx "1 new package (testpkg-new): install/bootstrap.sh --apply" <<<"$out"' "and the run says it too"
+check 'grep -qx "The portal routing changed: .*" "$work/calls.log"' "and the changed portal routing"
+check '[[ $(readlink -f "$HOME/.local/bin/buchhwin") == "$src/scripts/buchhwin" ]] && grep -q "^Re-applied the session links" <<<"$out"' \
+  "a changed unit re-runs install.sh (the links exist)"
+check '[[ $(grep -c "daemon-reload" "$work/calls.log") == 1 ]]' "and the user manager is reloaded once ($(grep -c daemon-reload "$work/calls.log"))"
 # another distribution's PAM file is not this system's
 echo "# test" >> "$other/session/pam/buchhwin-lock-password"
 gitc -C "$other" commit --quiet -am "feat: Fedora's PAM file"

@@ -32,6 +32,9 @@ echo "hyprctl \$*" >> "$work/calls.log"
 if [ "\$*" = "-j instances" ] && [ -s "$work/nested/hyprland.pid" ]; then
   printf '[{"instance":"nested-stub","pid":%s,"wl_socket":"wayland-nested-stub"}]\n' "\$(cat "$work/nested/hyprland.pid")"
 fi
+if [ "\$*" = "configerrors" ] && [ -e "$work/config-errors" ]; then
+  cat "$work/config-errors"
+fi
 if [ "\$*" = "instances" ] && [ -e "$work/two-instances" ]; then
   printf 'instance deploy-test:\n\twl socket: wayland-0\n\ninstance nested-other:\n\twl socket: wayland-9\n'
 fi
@@ -165,6 +168,16 @@ grep -q "^setsid -f env .*systemd-run --user --scope .* -- $BUCHHWIN_STABLE_DIR/
 [[ $(grep -c '^quickshell --no-duplicate' "$work/calls.log") == 1 ]] || fail "the shell was started $(grep -c '^quickshell --no-duplicate' "$work/calls.log") times, wanted once"
 grep -q '^busctl --user --auto-start=no list' "$work/calls.log" || fail "start-shell.sh did not ask the stand-in bus"
 deployed=$(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD)
+# Errors Hyprland still has after its second reload are shown, not a success.
+printf 'error in hyprland.lua: line 3: bad\n' > "$work/config-errors"
+echo "-- test" >> "$dev/hypr/hyprland.lua"
+git -C "$dev" commit --quiet -am "fix: a hypr change with an error"
+out=$(deploy --no-test 2>&1) || fail "a reload with errors failed the deploy ($out)"
+grep -q 'which has errors:' <<<"$out" && grep -qx '  error in hyprland.lua: line 3: bad' <<<"$out" \
+  || fail "the errors that remain are not shown ($out)"
+grep -qx 'Reloaded the Hyprland configuration.' <<<"$out" && fail "and the reload is said to be clean ($out)"
+rm -f "$work/config-errors"
+deployed=$(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD)
 
 # What the running shell never reads restarts nothing: the page's files, the
 # zsh completion. A unit change reloads the user manager instead.
@@ -201,22 +214,44 @@ out=$(deploy --no-test)
 grep -q '^systemctl --user daemon-reload' "$work/calls.log" || fail "a unit change did not reload the user manager"
 grep -q 'quickshell kill' "$work/calls.log" && fail "a unit change restarted the shell"
 grep -q 'Re-applied the session links' <<<"$out" || fail "a unit change did not re-apply the links ($out)"
+[[ $(grep -c 'daemon-reload' "$work/calls.log") == 1 ]] || fail "the user manager was reloaded $(grep -c daemon-reload "$work/calls.log") times, wanted once (install.sh does it)"
 # Scripts started anew for each use restart nothing; the next call runs the new file.
 echo "# x" >> "$dev/scripts/screenshot.sh"; echo "# x" >> "$dev/scripts/launch-alacritty.sh"
+echo "# x" >> "$dev/scripts/reload-shell.sh"; echo "# x" >> "$dev/scripts/lib/nested-guard.sh"; echo "// x" >> "$dev/lock.qml"
 git -C "$dev" commit --quiet -am "fix: per-call scripts"
 : > "$work/calls.log"
 out=$(deploy --no-test)
-grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of screenshot.sh and launch-alacritty.sh restarted the shell"
+grep -q 'quickshell kill' "$work/calls.log" && fail "a deploy of per-call scripts, the restart and the lock screen restarted the shell"
 grep -q 'No shell files changed' <<<"$out" || fail "and did not say so ($out)"
 grep -q 'Re-applied' <<<"$out" && fail "a script change re-applied the links ($out)"
 # What install.sh links: a link gone from the session comes back with the deploy,
 # and what only root can do is named.
 rm -f "$HOME/.local/bin/buchhwin"
 echo "# x" >> "$dev/scripts/lib/autostart-skip.sh"; echo "# x" >> "$dev/session/buchhwin-shell-session-wrapper"
+echo "# x" >> "$dev/session/xdg-desktop-portal/buchhwin-shell-portals.conf"
 git -C "$dev" commit --quiet -am "chore: autostart list and session entry"
 out=$(deploy --no-test)
 [[ $(readlink -f "$HOME/.local/bin/buchhwin") == "$BUCHHWIN_STABLE_DIR/scripts/buchhwin" ]] || fail "an autostart-skip change did not re-apply the links ($out)"
 grep -qx 'The session entry changed: sudo install/system-install.sh' <<<"$out" || fail "a session entry change is not named ($out)"
+grep -q '^The portal routing changed: ' <<<"$out" || fail "a portal routing change is not named ($out)"
+# An install.sh that fails is said, with where to run it; the deploy goes on.
+printf '#!/bin/sh\nexit 1\n' > "$dev/install/install.sh.new"
+cp "$dev/install/install.sh" "$work/install.sh.kept"
+mv "$dev/install/install.sh.new" "$dev/install/install.sh"; chmod +x "$dev/install/install.sh"
+git -C "$dev" commit --quiet -am "test: an install.sh that fails"
+out=$(deploy --no-test 2>&1) || fail "a failing install.sh failed the deploy ($out)"
+grep -qx "install/install.sh --apply failed; run it from $BUCHHWIN_STABLE_DIR to see why." <<<"$out" || fail "a failing install.sh is not said ($out)"
+cp "$work/install.sh.kept" "$dev/install/install.sh"
+git -C "$dev" commit --quiet -am "test: install.sh back"
+deploy --no-test >/dev/null 2>&1 || fail "the deploy with install.sh back failed"
+# A session moved to another checkout on purpose stays there; the links are named.
+ln -sfn "$dev" "$HOME/.local/share/buchhwin-shell"
+echo "# x" >> "$dev/systemd/buchhwin-shell-session.target"
+git -C "$dev" commit --quiet -am "chore: a unit while the session runs elsewhere"
+out=$(deploy --no-test 2>&1)
+grep -q "^The session does not run from $BUCHHWIN_STABLE_DIR; " <<<"$out" || fail "a session elsewhere is not said ($out)"
+[[ $(readlink "$HOME/.local/share/buchhwin-shell") == "$dev" ]] || fail "the session link was moved back to stable"
+ln -sfn "$BUCHHWIN_STABLE_DIR" "$HOME/.local/share/buchhwin-shell"
 deployed=$(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD)
 
 # Rollback returns to the previous deployment, a second rollback goes forward again.
@@ -242,6 +277,16 @@ git -C "$dev" commit --quiet -am "diverged"
 out=$(deploy --no-test --no-reload --ref diverged 2>&1) && fail "non-fast-forward deploy must be refused"
 grep -q "(no fast-forward)" <<<"$out" || fail "a non-fast-forward deploy is refused for that ($out)"
 git -C "$dev" checkout --quiet main
+# Uncommitted changes refuse a tested deploy of another branch name too: the
+# suite would test them, stable would not get them.
+git -C "$dev" checkout --quiet -b same-commit
+echo "dirty" >> "$dev/README.md"
+: > "$work/suite.log"
+out=$(STUB_TEST_STATUS=0 deploy --ref same-commit 2>&1) && fail "a tested --ref deploy with uncommitted changes must be refused"
+grep -q 'uncommitted changes' <<<"$out" || fail "and say why ($out)"
+[[ ! -s $work/suite.log ]] || fail "the suite ran over uncommitted changes"
+git -C "$dev" checkout --quiet -- README.md
+git -C "$dev" checkout --quiet main && git -C "$dev" branch --quiet -D same-commit
 out=$("$BUCHHWIN_STABLE_DIR/scripts/deploy.sh" --status 2>&1) && fail "deploy from the stable worktree must be refused"
 grep -q "not from the stable worktree" <<<"$out" || fail "a deploy from the stable worktree is refused for that ($out)"
 # An untracked file the commit does not carry: the suite would test it, stable

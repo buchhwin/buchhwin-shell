@@ -7,11 +7,9 @@ UpdatesLogic.js). On Arch the same sections are filled from `checkupdates`
 converted here, so the parser and the page stay one and the same on every
 distribution:
 
-    pacman-updates.py json REPOS CHECKUPDATES [AUR]
-        {"upgrades": [{"name", "arch", "evr", "repository"}]}; REPOS is
-        `pacman -Sl` against the database checkupdates synced ("repo name
-        version [installed]" lines), which names each package's repository;
-        packages from AUR are "aur".
+    pacman-updates.py json CHECKUPDATES [AUR]
+        {"upgrades": [{"name", "arch", "evr"}]}: the page shows names and
+        versions only.
 
 pacman lists no architecture per update, so every entry carries the
 machine's (`uname -m`).
@@ -41,27 +39,15 @@ def updates(text):
     return result
 
 
-def repositories(text):
-    """`pacman -Sl` lines → {name: repository}."""
-    result = {}
-    for line in str(text or "").splitlines():
-        parts = line.split()
-        if len(parts) >= 2:
-            result.setdefault(parts[1], parts[0])
-    return result
-
-
-def convert(repos_text, pacman_text, aur_text="", arch=None):
+def convert(pacman_text, aur_text="", arch=None):
     arch = arch or platform.machine() or "x86_64"
-    repos = repositories(repos_text)
     upgrades, seen = [], set()
-    for source, text in (("", pacman_text), ("aur", aur_text)):
+    for text in (pacman_text, aur_text):
         for name, _old, new in updates(text):
             if name in seen:
                 continue
             seen.add(name)
-            upgrades.append({"name": name, "arch": arch, "evr": new,
-                             "repository": source or repos.get(name, "")})
+            upgrades.append({"name": name, "arch": arch, "evr": new})
     return {"upgrades": upgrades}
 
 
@@ -72,14 +58,14 @@ def read(path):
 
 def main(argv):
     try:
-        if len(argv) in (4, 5) and argv[1] == "json":
-            aur = read(argv[4]) if len(argv) == 5 else ""
-            print(json.dumps(convert(read(argv[2]), read(argv[3]), aur)))
+        if len(argv) in (3, 4) and argv[1] == "json":
+            aur = read(argv[3]) if len(argv) == 4 else ""
+            print(json.dumps(convert(read(argv[2]), aur)))
             return 0
     except OSError as error:
         print(error, file=sys.stderr)
         return 1
-    print("usage: pacman-updates.py json REPOS CHECKUPDATES [AUR]", file=sys.stderr)
+    print("usage: pacman-updates.py json CHECKUPDATES [AUR]", file=sys.stderr)
     return 2
 
 

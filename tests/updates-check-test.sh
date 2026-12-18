@@ -34,7 +34,7 @@ esac
 [ -z "$out" ] || printf "%s\n" "$out"
 exit "$code"'
 stub paru '[ -n "$STUB_AUR" ] || exit 1; printf "%s\n" "$STUB_AUR"'
-stub pacman 'case "$*" in -Sl*) printf "core linux 6.17.1.arch1-1\nextra firefox 144.0-1\n" ;; esac'
+stub pacman
 # flatpak: the system installation has a remote, the user's none (STUB_USER_REMOTE gives it one).
 stub flatpak 'case "$*" in "remotes --system"*) printf "flathub\n" ;; "remotes --user"*) [ -z "$STUB_USER_REMOTE" ] || printf "%s\n" "$STUB_USER_REMOTE" ;; esac'
 stub dnf5 'case "$*" in check-upgrade*) printf "{\"upgrades\": []}\n" ;; esac'
@@ -77,14 +77,19 @@ stubs "linux 6.17.0.arch1-1 -> 6.17.1.arch1-1
 pinned-app 25.08-1 -> 26.04-1 [ignored]" 0 "" "brave-bin 1.97.1-1 -> 1.97.2-1"
 run "$sandbox/os-arch"
 json=$(sec dnf)
-check '[[ $json == *"\"name\": \"linux\", \"arch\": \"$machine\", \"evr\": \"6.17.1.arch1-1\", \"repository\": \"core\""* ]]' \
-  "the list becomes dnf5's JSON, with the repository from the synced copy ($json)"
-check '[[ $json == *"\"name\": \"brave-bin\""*"\"repository\": \"aur\""* ]]' "the AUR's updates are in it, from aur"
+check '[[ $json == *"\"name\": \"linux\", \"arch\": \"$machine\", \"evr\": \"6.17.1.arch1-1\"}"* ]]' \
+  "the list becomes dnf5's JSON ($json)"
+check '[[ $json == *"\"name\": \"brave-bin\""* ]]' "the AUR's updates are in it"
 check '[[ $json != *pinned-app* ]]' "a package held back with IgnorePkg is not offered"
 check 'grep -q "^paru -Qua" "$calls"' "the AUR helper is asked with -Qua"
-check 'grep -q "^pacman -Sl --dbpath $db$" "$calls"' "the repositories are read from the copy, not the system's database"
+check '! grep -q "^pacman" "$calls"' "pacman itself is not asked"
 
 # ---- --cache-only: the copy as it is, no AUR -----------------------------------
+rm -rf -- "$db"
+run "$sandbox/os-arch" --cache-only
+check 'has "@dnf 1" && [[ $(sec dnf-stderr) == "no package data cached yet" ]] && ! grep -q "^checkupdates" "$calls"' \
+  "--cache-only before a first sync is a failure, not an empty list ($(sec dnf-stderr))"
+mkdir -p "$db/sync"
 run "$sandbox/os-arch" --cache-only
 check 'grep -q "^checkupdates .*--nosync" "$calls"' "--cache-only does not sync"
 check '! grep -q "^paru" "$calls"' "and does not ask the AUR (nested sessions never reach the network)"

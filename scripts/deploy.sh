@@ -149,7 +149,9 @@ if ! git_dev merge-base --is-ancestor "$previous" "$target"; then
   printf 'deploy: %s does not contain the deployed commit %s (no fast-forward)\n' "$ref" "$(git_dev rev-parse --short "$previous")" >&2
   exit 1
 fi
-if [[ $ref == main && -n $(git_dev status --porcelain --untracked-files=no) ]]; then
+# Uncommitted changes: for main, and whenever the suite runs (it tests the
+# working tree, stable gets the commit).
+if { [[ $ref == main ]] || $run_tests; } && [[ -n $(git_dev status --porcelain --untracked-files=no) ]]; then
   printf 'deploy: the development checkout has uncommitted changes; commit them first\n' >&2
   exit 1
 fi

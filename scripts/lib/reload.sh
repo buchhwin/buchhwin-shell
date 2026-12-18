@@ -13,18 +13,26 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/nested-guard.sh"
 # Hyprland reloads its config by itself, and a checkout replaces files by
 # removing and writing them, so it may read while the file is gone and show
 # "cannot open hyprland.lua". An explicit reload afterwards clears that; the
-# result is checked.
+# result is checked, and errors that remain are shown rather than a success
+# (only Hyprland's bar on screen would tell otherwise after --no-test or an update).
 reload_hyprland() {
   command -v hyprctl >/dev/null 2>&1 || return 0
-  local signature
+  local signature errors
   # The caller's session if its socket exists, else the one instance (more than one
   # means a nested session; a signature without its socket is gone).
   signature=$(hyprland_session) || { printf 'Hyprland was not reloaded (no session found).\n'; return 0; }
   HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl reload >/dev/null 2>&1 || return 0
-  if [[ -n $(HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl configerrors 2>/dev/null | tr -d '[:space:]') ]]; then
+  errors=$(HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl configerrors 2>/dev/null | grep -v '^[[:space:]]*$') || errors=""
+  if [[ -n $errors ]]; then
     HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl reload >/dev/null 2>&1 || true
+    errors=$(HYPRLAND_INSTANCE_SIGNATURE=$signature hyprctl configerrors 2>/dev/null | grep -v '^[[:space:]]*$') || errors=""
   fi
-  printf 'Reloaded the Hyprland configuration.\n'
+  if [[ -n $errors ]]; then
+    printf 'Reloaded the Hyprland configuration, which has errors:\n'
+    head -n 5 <<<"$errors" | sed 's/^/  /'
+  else
+    printf 'Reloaded the Hyprland configuration.\n'
+  fi
 }
 
 # reapply_links DIR FROM TO - install/install.sh --apply again when the move
@@ -32,6 +40,8 @@ reload_hyprland() {
 # entry kept out, the portal configuration) otherwise waits for a manual run.
 # Idempotent and quiet; only for the checkout the session runs from, so a
 # session moved to another checkout on purpose (--relink) stays there.
+# links_reapplied is set when it ran (install.sh reloads the user manager).
+links_reapplied=0
 reapply_links() {
   local dir=$1 from=$2 to=$3 changed session
   changed=$(git -C "$dir" diff --name-only "$from" "$to" 2>/dev/null) || return 0
@@ -42,6 +52,7 @@ reapply_links() {
     return 0
   fi
   if "$dir/install/install.sh" --apply >/dev/null 2>&1; then
+    links_reapplied=1
     printf 'Re-applied the session links (install/install.sh --apply).\n'
   else
     printf 'install/install.sh --apply failed; run it from %s to see why.\n' "$dir"
@@ -51,13 +62,16 @@ reapply_links() {
 # update_notes DIR FROM TO - what a move of the checkout cannot do by itself,
 # one line each (shell-update.sh's notification, deploy.sh's output): new
 # packages need bootstrap.sh, the session entry and the lock's PAM files their
-# root installers. Only what the move changed is named.
+# root installers, the portal routing a portal restart. Only what the move
+# changed is named.
 update_notes() {
   local dir=$1 from=$2 to=$3 changed distro name joined count=0
   local -a missing=() names_from=() names_to=()
   changed=$(git -C "$dir" diff --name-only "$from" "$to" 2>/dev/null) || return 0
+  # The family, as doctor.sh asks it: an Arch derivative installed with
+  # BUCHHWIN_DISTRO=arch is Arch here too.
   # shellcheck source=../../install/lib/distro.sh
-  distro=$(source "$dir/install/lib/distro.sh" && distro_detect 2>/dev/null) || distro=""
+  distro=$(source "$dir/install/lib/distro.sh" && distro_family 2>/dev/null) || distro=""
   if [[ -n $distro ]] && grep -q "^install/packages/$distro\.sh$" <<<"$changed"; then
     mapfile -t names_from < <(package_names "$dir" "$from" "$distro")
     mapfile -t names_to < <(package_names "$dir" "$to" "$distro")
@@ -84,17 +98,24 @@ update_notes() {
   if pam_changed "$changed" "$distro"; then
     printf "The lock screen's PAM files changed: compare /etc/pam.d/buchhwin-lock* with session/pam/\n"
   fi
+  # The fingerprint lid helper, only where --fingerprint-lid installed it.
+  if grep -qx 'session/pam/buchhwin-lid-closed' <<<"$changed" && [[ -e ${BUCHHWIN_LID_HELPER:-/usr/local/bin/buchhwin-lid-closed} ]]; then
+    printf 'The fingerprint lid helper changed: sudo install/system-install.sh --fingerprint-lid\n'
+  fi
+  # xdg-desktop-portal reads its routing only when it starts (at login).
+  if grep -q '^session/xdg-desktop-portal/' <<<"$changed"; then
+    printf 'The portal routing changed: systemctl --user restart xdg-desktop-portal (or log in again)\n'
+  fi
 }
 # Whether the update changed a PAM file this system has, chosen by the same rule
 # system-install.sh installs with (distribution name, then the stack's files).
-# The fingerprint lid helper counts wherever it is; with no known distribution
-# every file does.
+# The fingerprint lid helper is not one of them (update_notes names it); with no
+# known distribution every other file counts.
 pam_present() { [[ -e /etc/pam.d/$1 || -e /usr/lib/pam.d/$1 ]]; }
 pam_changed() {
   local changed=$1 distro=$2 suffix="" name
-  grep -q '^session/pam/' <<<"$changed" || return 1
+  grep '^session/pam/' <<<"$changed" | grep -qvx 'session/pam/buchhwin-lid-closed' || return 1
   [[ -n $distro ]] || return 0
-  grep -qx 'session/pam/buchhwin-lid-closed' <<<"$changed" && return 0
   if [[ $distro == arch ]]; then
     suffix=.arch
   elif pam_present system-auth && ! pam_present password-auth; then
@@ -147,7 +168,8 @@ reload_for_changes() {
   fi
   # The session's units are links into the checkout; the user manager rereads them
   # only when told.
-  if grep -q '^systemd/' <<<"$changed"; then
+  # Unless reapply_links just ran install.sh, which reloaded it already.
+  if grep -q '^systemd/' <<<"$changed" && (( ! ${links_reapplied:-0} )); then
     if systemctl --user daemon-reload >/dev/null 2>&1; then
       printf 'Reloaded the user units.\n'
     fi
@@ -158,19 +180,23 @@ reload_for_changes() {
   # deploy, update, doctor, session check, nested session, checks), and the
   # scripts started anew for each use, whose next call runs the new file (login
   # steps, launchers, screenshot, lock/suspend, update check, wallet, calendar
-  # and network helpers, the files only they source). What the running shell
+  # and network helpers, the restart itself, the files only they source), and
+  # the lock screen (lock.qml, its own process per lock). What the running shell
   # keeps stays: start-shell.sh and what it sources (app-env.sh,
   # quickshell-dirs.sh), the long-running helpers (bluetooth agent, X11
   # clipboard bridge, colour picker). A new script restarts it by default.
-  local per_call='scripts/(buchhwin|(screenshot|session-(action|init)|calendar-sync|updates-check|wallet-unlock|hypr-plugin|apply-(cursor-env|x11-dpi)|install-cursor-macos|akonadi-bridge|launch-(alacritty|app|brave|chrome|chromium|chromium-browser|default|terminal))\.sh|(pacman-updates|citrix-locks|calendar-helper|network-helper|wireguard-helper|security-key|default-apps|wallpaper-(thumbs|accent)|lock-backdrop|build-emoji-data)\.py|akonadi-bridge\.cpp|lib/(default-terminal|hypr|xrdb)\.sh|lib/ical\.py)'
-  if ! grep -qvE "^(hypr/|[^/]+\\.md\$|docs/|tests/|install/|session/|\\.gitignore\$|\\.github/|LICENSE\$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\\.sh\$|scripts/nested-(keys|pointer)\$|scripts/lib/(checks\\.py|reload\\.sh)\$|$per_call\$)" <<<"$changed"; then
+  local per_call='scripts/(buchhwin|(screenshot|session-(action|init)|reload-shell|calendar-sync|updates-check|wallet-unlock|hypr-plugin|apply-(cursor-env|x11-dpi)|install-cursor-macos|akonadi-bridge|launch-(alacritty|app|brave|chrome|chromium|chromium-browser|default|terminal))\.sh|(pacman-updates|citrix-locks|calendar-helper|network-helper|wireguard-helper|security-key|default-apps|wallpaper-(thumbs|accent)|lock-backdrop|build-emoji-data)\.py|akonadi-bridge\.cpp|lib/(default-terminal|hypr|xrdb|nested-guard|autostart-skip)\.sh|lib/ical\.py)'
+  if ! grep -qvE "^(hypr/|[^/]+\\.md\$|docs/|tests/|install/|session/|\\.gitignore\$|\\.github/|LICENSE\$|shell-completion/|systemd/|scripts/(smoke-session|test|deploy|shell-update|doctor|session-check|nested-session|stop-shell)\\.sh\$|scripts/nested-(keys|pointer)\$|scripts/lib/(checks\\.py|reload\\.sh)\$|lock\\.qml\$|$per_call\$)" <<<"$changed"; then
     printf 'No shell files changed; the shell keeps running.\n'
   elif ! hyprland_session >/dev/null; then
     # No Hyprland session (Plasma, or a gone one): nothing to replace; the next login
     # starts the new files.
     printf 'No Hyprland session found; the shell was not restarted and starts from the new files at the next login.\n'
-  else
-    "$dir/scripts/reload-shell.sh"
+  # reload-shell.sh refuses over a package upgrade below the shell, and says so:
+  # a note then, not a failure of the move (its callers run under set -e).
+  elif "$dir/scripts/reload-shell.sh"; then
     printf 'Restarted the shell.\n'
+  else
+    printf 'The shell was not restarted (see above); it starts from the new files at its next start.\n'
   fi
 }

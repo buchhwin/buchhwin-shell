@@ -71,11 +71,9 @@ shell_pids() { pgrep -u "$(id -u)" -f "^quickshell .*--path ${config_pattern}$" 
 # Settings > Updates' terminals run as their own user services and survive a
 # restart; it is said anyway. A pacman or dnf below the running shell (an older shell
 # with the terminal as its child) would be killed mid-transaction: refused.
-for unit in buchhwin-upgrade buchhwin-flatpak-update; do
-  if systemctl --user -q is-active "$unit" 2>/dev/null; then
-    printf 'reload-shell: %s.service is running; it is not part of the shell and keeps running\n' "$unit" >&2
-  fi
-done
+if systemctl --user -q is-active buchhwin-upgrade 2>/dev/null; then
+  printf 'reload-shell: buchhwin-upgrade.service is running; it is not part of the shell and keeps running\n' >&2
+fi
 upgrade_below_shell() {
   local shells pid parent
   shells=" $(shell_pids | tr '\n' ' ') "
