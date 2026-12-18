@@ -252,14 +252,7 @@ Singleton {
         return "󰂯"
     }
 
-    function deviceStatus(device) {
-        if (!device) return ""
-        if (device.pairing) return "Pairing …"
-        const percent = device.batteryAvailable ? Math.round(device.battery * 100) : -1
-        // A low one says so in words: the line is the same ink either way.
-        const battery = percent < 0 ? "" : Logic.lowBattery(percent) ? " · Battery low, " + percent + "%" : " · " + percent + "%"
-        if (device.connected) return "Connected" + battery
-        if (device.paired || device.bonded) return "Paired"
-        return "Nearby"
-    }
+    // BluetoothLogic.deviceStatus: `inSection` for a row under a title that
+    // already says Connected, Paired or Nearby.
+    function deviceStatus(device, inSection) { return Logic.deviceStatus(device, inSection) }
 }

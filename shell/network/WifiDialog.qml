@@ -50,7 +50,7 @@ ShellPanel {
             icon: "󰤪"
             title: root.hidden ? "Hidden network" : (root.openArgs.ssid || "")
             subtitle: root.hidden ? "Network name and password"
-                : "Password required · " + (root.openArgs.security || "WPA2")
+                : (root.openArgs.security || "WPA2")
         }
 
         CardSection {
@@ -74,6 +74,8 @@ ShellPanel {
                     Layout.fillWidth: true
                     icon: Icons.lock
                     placeholder: "Password (at least 8 characters)"
+                    // Connecting: the field's busy sign, as other fields wait.
+                    busy: root.busy
                     echoMode: root.showSecret ? TextInput.Normal : TextInput.Password
                     onAccepted: root.submit()
                 }
@@ -97,11 +99,6 @@ ShellPanel {
         RowLayout {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
-            ShellText {
-                visible: root.busy
-                text: "Connecting …"
-                role: "small"; muted: true
-            }
             Item { Layout.fillWidth: true }
             ShellButton { text: "Cancel"; variant: "ghost"; onClicked: PanelService.close("wifiPassword") }
             ShellButton {

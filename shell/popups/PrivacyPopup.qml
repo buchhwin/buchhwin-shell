@@ -47,7 +47,6 @@ PopupPanel {
                 level: 1
                 icon: "󰹑"
                 title: "Screen is being shared"
-                subtitle: "An app records or shares a screen or window"
                 active: true
             }
         }
@@ -81,7 +80,8 @@ PopupPanel {
                     iconSource: iconName.length ? Quickshell.iconPath(iconName, true) : ""
                     icon: "󰍬"
                     title: AudioService.streamName(modelData)
-                    subtitle: AudioService.micMuted ? "Recording (microphone muted)" : "Recording"
+                    // Lit while it hears; dim while the microphone is muted,
+                    // which the switch below says in words.
                     active: !AudioService.micMuted
                 }
             }

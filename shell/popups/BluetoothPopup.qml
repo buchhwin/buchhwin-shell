@@ -89,7 +89,7 @@ PopupPanel {
                             width: parent.width
                             icon: BluetoothService.deviceIcon(modelData)
                             title: modelData.name || modelData.address
-                            subtitle: BluetoothService.deviceStatus(modelData)
+                            subtitle: BluetoothService.deviceStatus(modelData, true)
                             active: modelData.connected
                             // Not again while it pairs, as the button: a second Pair call
                             // restarts the pairing.
@@ -107,13 +107,19 @@ PopupPanel {
             }
         }
 
-        ShellText {
+        // The agent on its way: the busy sign and the state, as Settings has it.
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: Metrics.spaceSm
             visible: BluetoothService.agentStarting
-            text: "Pairing service is starting … Devices that need a confirmation code can be paired in a moment."
-            role: "caption"
-            wrapMode: Text.Wrap
+            spacing: Metrics.spaceSm
+            ShellIcon { glyph: Icons.busy; size: Metrics.iconSm; color: Colors.mutedText }
+            ShellText {
+                Layout.fillWidth: true
+                text: "Pairing service is starting …"
+                role: "caption"
+                wrapMode: Text.Wrap
+            }
         }
     }
 }

@@ -86,12 +86,13 @@ ShellPanel {
             ShellText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: root.kind === "confirm" ? "Does “" + root.deviceName + "” show the same code?"
-                    : root.kind === "pin" ? "Enter the PIN for “" + root.deviceName + "” (often 0000 or 1234)."
-                    : root.kind === "passkey" ? "Enter the six-digit code shown on “" + root.deviceName + "”."
-                    : root.kind === "authorize" ? "“" + root.deviceName + "” wants to pair with this device."
-                    : root.kind === "service" ? "“" + root.deviceName + "” wants to use a service on this device."
-                    : root.kind === "display" ? "Enter this code on “" + root.deviceName + "” and confirm it there."
+                // The device is named in the header right above.
+                text: root.kind === "confirm" ? "Same code on the device?"
+                    : root.kind === "pin" ? "Enter the device's PIN (often 0000 or 1234)."
+                    : root.kind === "passkey" ? "Enter the six-digit code shown on the device."
+                    : root.kind === "authorize" ? "It wants to pair with this device."
+                    : root.kind === "service" ? "It wants to use a service on this device."
+                    : root.kind === "display" ? "Enter this code on the device and confirm it there."
                     : ""
             }
 

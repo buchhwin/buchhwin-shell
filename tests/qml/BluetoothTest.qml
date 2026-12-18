@@ -173,6 +173,15 @@ ShellRoot {
 
         T.eq([B.lowBattery(15), B.lowBattery(16), B.lowBattery(NaN), B.lowBattery(undefined)], [true, false, false, false],
              "a device is low at 15 % and below")
+
+        const headset = { connected: true, paired: true, batteryAvailable: true, battery: 0.8 }
+        T.eq(B.deviceStatus(headset), "Connected · 80%", "Settings' one list: the state and the battery")
+        T.eq(B.deviceStatus(Object.assign({}, headset, { battery: 0.1 })), "Connected · Battery low, 10%", "a low one in words there")
+        T.eq([B.deviceStatus(headset, true), B.deviceStatus(Object.assign({}, headset, { batteryAvailable: false }), true)],
+             ["80%", ""], "under a section's title: the battery's figure alone")
+        T.eq([B.deviceStatus({ paired: true }, true), B.deviceStatus({}, true), B.deviceStatus({}, false)],
+             ["", "", "Nearby"], "a paired or nearby row repeats no title")
+        T.eq(B.deviceStatus({ pairing: true }, true), "Pairing …", "a pairing under way is said everywhere")
         T.finish("BluetoothTest")
     }
 }

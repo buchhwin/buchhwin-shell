@@ -89,7 +89,7 @@ ColumnLayout {
                     width: parent.width
                     icon: BluetoothService.deviceIcon(modelData)
                     title: modelData.name || modelData.address
-                    subtitle: BluetoothService.deviceStatus(modelData)
+                    subtitle: BluetoothService.deviceStatus(modelData, true)
                     active: modelData.connected
                     // Not again while it pairs: a second Pair call restarts the pairing.
                     onClicked: if (!modelData.pairing) BluetoothService.toggleConnection(modelData)
@@ -108,12 +108,18 @@ ColumnLayout {
         }
     }
 
-    ShellText {
+    // The agent on its way: the busy sign and the state, as Settings has it.
+    RowLayout {
         Layout.fillWidth: true
-        visible: BluetoothService.agentStarting
-        text: "Pairing service is starting … Devices that need a confirmation code can be paired in a moment."
-        role: "caption"
-        wrapMode: Text.Wrap
         Layout.leftMargin: Metrics.spaceSm
+        visible: BluetoothService.agentStarting
+        spacing: Metrics.spaceSm
+        ShellIcon { glyph: Icons.busy; size: Metrics.iconSm; color: Colors.mutedText }
+        ShellText {
+            Layout.fillWidth: true
+            text: "Pairing service is starting …"
+            role: "caption"
+            wrapMode: Text.Wrap
+        }
     }
 }

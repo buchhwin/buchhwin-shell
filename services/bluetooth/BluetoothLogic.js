@@ -196,3 +196,21 @@ function lowBattery(percent) {
     const value = Number(percent)
     return isFinite(value) && value <= 15
 }
+
+// A device's line under its name. Settings lists every device in one list, so
+// there it names the state; in a section of its own (the popup and the
+// control center, whose titles say Connected, Paired or Nearby) it carries
+// only what the title does not: a pairing under way and the battery's figure.
+// `device` is { pairing, connected, paired, bonded, batteryAvailable, battery 0..1 }.
+// Unit tested.
+function deviceStatus(device, inSection) {
+    if (!device) return ""
+    if (device.pairing) return "Pairing …"
+    const percent = device.batteryAvailable ? Math.round(device.battery * 100) : -1
+    if (inSection === true) return device.connected && percent >= 0 ? percent + "%" : ""
+    // A low one says so in words: the line is the same ink either way.
+    const battery = percent < 0 ? "" : lowBattery(percent) ? " · Battery low, " + percent + "%" : " · " + percent + "%"
+    if (device.connected) return "Connected" + battery
+    if (device.paired || device.bonded) return "Paired"
+    return "Nearby"
+}

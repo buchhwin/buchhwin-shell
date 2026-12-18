@@ -12,9 +12,8 @@ PopupPanel {
     id: root
     panelId: "colorPicker"
     heading: "Colors"
-    detail: ColorPickerService.history.length
-        ? ColorPickerService.history.length + " picked · " + ShortcutService.keyHint("SUPER + SHIFT + C", true) + " picks another"
-        : ShortcutService.keyHint("SUPER + SHIFT + C", true) + " picks one off the screen"
+    // The key alone: the chips count what was picked, and the button below says what it does.
+    detail: ShortcutService.keyHint("SUPER + SHIFT + C", true)
     glyph: "󰈊"
     glyphActive: ColorPickerService.history.length > 0
     // No footer: clearing the history is a button in the body, not a link that looks like
