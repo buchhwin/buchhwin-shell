@@ -20,17 +20,29 @@ Item {
     // audio streams for a volume this page has no use for.
     property real position: 0
     function readPosition() { position = MprisService.active ? MprisService.active.position : 0 }
+    // Not with the screens off or locked (LockStateService.unseen); the first tick as they
+    // come back reads it again.
     Timer {
         interval: 1000
         repeat: true
         triggeredOnStart: true
-        running: MprisService.playing && MprisService.hasLength && !root.preview
+        running: MprisService.playing && MprisService.hasLength && !root.preview && !LockStateService.unseen
         onTriggered: {
             if (MprisService.active) MprisService.active.positionChanged()
             root.readPosition()
         }
     }
     Component.onCompleted: readPosition()
+    // Paused, nothing ticks: another track (Next, Previous) or another player is read
+    // once, or the bar kept the old track's place. A turn later, once the player has said
+    // where the new track stands.
+    Connections {
+        target: MprisService
+        function onActiveChanged() { Qt.callLater(root.readPosition) }
+        function onTitleChanged() { Qt.callLater(root.readPosition) }
+        function onTrackLengthChanged() { Qt.callLater(root.readPosition) }
+        function onPlayingChanged() { if (!MprisService.playing) Qt.callLater(root.readPosition) }
+    }
 
     RowLayout {
         anchors.fill: parent

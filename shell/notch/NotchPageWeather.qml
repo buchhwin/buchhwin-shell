@@ -9,16 +9,28 @@ import "../../services/weather/WeatherLogic.js" as WeatherLogic
 // temperature, today's highest and lowest under it. At the right the next four days: the
 // day, its glyph, its lowest and highest, and between them its range as a bar on one scale
 // for all four - cold blue to warm yellow - with today's now as a dot on it. The glyphs are
-// coloured by what the sky does (Colors.weather*). Only what WeatherService already has -
-// opening the page fetches nothing - and left out of the paging while it has nothing
-// (Notch.qml `pageList`). The days' short names are the one word.
+// coloured by what the sky does (Colors.weather*). Only what WeatherService has - the
+// notch asks for a forecast older than ten minutes as it opens (Notch.qml) - and left out
+// of the paging while it has nothing (Notch.qml `pageList`). The days are today's and on,
+// whenever the forecast was fetched; today is the bold one with the dot for now, and only
+// while the forecast is a few hours old at most. The days' short names are the one word.
 Item {
     id: root
     required property var notch
     readonly property var bodyTypes: ["weather"]
     readonly property var current: WeatherService.current
-    readonly property var days: WeatherService.daily.slice(0, 4)
+    readonly property date now: WallClock.minute
+    readonly property real todayStart: new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    // A forecast kept from days ago (the cache has no age limit) starts at today, not at the
+    // day it was fetched.
+    readonly property var days: WeatherService.daily.filter(day => day && day.date instanceof Date
+                                                            && day.date.getTime() >= todayStart).slice(0, 4)
     readonly property var span: WeatherLogic.tempSpan(days)
+    function isToday(day) { return !!day && day.date instanceof Date && day.date.getTime() < todayStart + 86400000 }
+    // The figure for now is a reading of the fetch's hour: on today's bar only while that
+    // is recent.
+    readonly property bool currentFresh: current !== null && WeatherService.updated !== null
+        && now.getTime() - WeatherService.updated.getTime() < 2 * 3600000
 
     function ink(code, icon) {
         const kind = WeatherLogic.conditionKind(code, icon)
@@ -78,14 +90,15 @@ Item {
                     id: day
                     required property var modelData
                     required property int index
+                    readonly property bool today: root.isToday(modelData)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: Metrics.spaceMd
                     ShellText {
                         Layout.preferredWidth: Metrics.notchPageWeatherDay
                         text: SettingsService.locale.toString(day.modelData.date, "ddd")
-                        color: day.index === 0 ? Colors.notchText : Colors.notchMutedText
-                        font.weight: day.index === 0 ? Typography.semibold : Typography.regular
+                        color: day.today ? Colors.notchText : Colors.notchMutedText
+                        font.weight: day.today ? Typography.semibold : Typography.regular
                     }
                     ShellIcon {
                         Layout.preferredWidth: Metrics.iconLg
@@ -112,9 +125,11 @@ Item {
                             radius: height / 2
                             color: Colors.notchTrack
                         }
+                        // At least round: a narrow range at the warm end is
+                        // moved in, not drawn past the track's end.
                         Rectangle {
-                            x: bar.width * bar.from
                             width: Math.max(height, bar.width * (bar.to - bar.from))
+                            x: Math.max(0, Math.min(bar.width - width, bar.width * bar.from))
                             height: parent.height
                             radius: height / 2
                             gradient: Gradient {
@@ -125,7 +140,7 @@ Item {
                         }
                         // Now, on today's bar.
                         Rectangle {
-                            visible: day.index === 0 && root.current !== null
+                            visible: day.today && root.currentFresh
                             readonly property real at: root.current ? WeatherLogic.spanPart(root.current.temperature, root.span) : 0
                             width: bar.height + Metrics.spaceXs
                             height: width

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../services/notch/NotchLogic.js" as Logic
 
 // The open notch's calendar page. Today at the left as a leaf off a wall calendar: the
 // weekday, the day's number large in the accent, the month. At the right today's events as
@@ -17,9 +18,10 @@ Item {
     readonly property date now: WallClock.minute
     readonly property CalendarDemand calendarDemand: CalendarDemand {}
     readonly property var events: CalendarService.eventsFor(root.now)
-    // Three cards at most; past that, two and the rest as a figure.
+    // Three cards at most; past that, two and the rest as a figure, what is over left to
+    // the figure first (NotchLogic.pageEvents).
     readonly property int fits: 3
-    readonly property var shownEvents: events.slice(0, events.length > fits ? fits - 1 : fits)
+    readonly property var shownEvents: Logic.pageEvents(events, now, fits)
     // The month the marks are for: this one (the dashboard may have left
     // another in view).
     Component.onCompleted: CalendarService.showMonth(now.getFullYear(), now.getMonth())

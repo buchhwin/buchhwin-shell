@@ -101,24 +101,33 @@ Item {
                 implicitWidth: mediaRow.implicitWidth
                 implicitHeight: mediaRow.implicitHeight
                 opacity: mediaMouse.pressed ? Effects.mutedOpacity : 1
+                // Stacked on a side, the block is the card's left-aligned column: the
+                // cover first and the text after it, flush left, and never wider than
+                // the widest card leaves beside the cover.
                 RowLayout {
                     id: mediaRow
                     spacing: Metrics.spaceMd
+                    layoutDirection: root.vertical ? Qt.RightToLeft : Qt.LeftToRight
+                    readonly property real textWidth: root.vertical
+                        ? Math.min(Metrics.notchDisplayTextWidth, Metrics.notchSideMaxWidth - root.sidePadding * 2
+                                   - Metrics.notchSimpleCover - Metrics.spaceMd)
+                        : Metrics.notchDisplayTextWidth
+                    readonly property int textAlign: root.vertical ? Qt.AlignLeft : Qt.AlignRight
                     ColumnLayout {
                         Layout.alignment: Qt.AlignVCenter
                         spacing: 0
                         ShellText {
-                            Layout.alignment: Qt.AlignRight
-                            Layout.maximumWidth: Metrics.notchDisplayTextWidth
-                            horizontalAlignment: Text.AlignRight
+                            Layout.alignment: mediaRow.textAlign
+                            Layout.maximumWidth: mediaRow.textWidth
+                            horizontalAlignment: root.vertical ? Text.AlignLeft : Text.AlignRight
                             text: root.mediaPreview ? "Preview" : MprisService.title
                             font.weight: Typography.semibold
                             color: Colors.notchText
                         }
                         ShellText {
-                            Layout.alignment: Qt.AlignRight
-                            Layout.maximumWidth: Metrics.notchDisplayTextWidth
-                            horizontalAlignment: Text.AlignRight
+                            Layout.alignment: mediaRow.textAlign
+                            Layout.maximumWidth: mediaRow.textWidth
+                            horizontalAlignment: root.vertical ? Text.AlignLeft : Text.AlignRight
                             visible: text.length > 0
                             text: root.mediaPreview ? "Artist" : MprisService.artist
                             role: "small"
