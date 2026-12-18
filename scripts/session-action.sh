@@ -12,7 +12,7 @@ source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/lib/nested-guard.s
 if nested_environment; then
   export BUCHHWIN_NESTED=1
 fi
-if [[ ${BUCHHWIN_NESTED:-0} == 1 && ${1:-} =~ ^(suspend|reboot|poweroff)$ ]]; then
+if [[ ${BUCHHWIN_NESTED:-0} == 1 && ${1:-} =~ ^(suspend|reboot|poweroff|idle-suspend)$ ]]; then
   printf 'session-action: %s skipped in a nested test session\n' "$1" >&2
   exit 0
 fi
@@ -91,13 +91,16 @@ lock_session() {
 
   # The lock's quickshell runs with the shell's own process settings (see
   # start-shell.sh), not the user manager's environment: no KDE platform theme, two
-  # allocator arenas, no Mesa glthread/Gallium thread, no decoration contexts. An
-  # exported value wins.
+  # allocator arenas, no Mesa glthread/Gallium thread, no decoration contexts, no
+  # crash handler of Quickshell's own (a crash is the unit's to restart), and no
+  # detailed log, whose writer thread woke the system all night under a lock left
+  # on. An exported value wins.
   local unset_args=(-u QT_QPA_PLATFORMTHEME)
   local settings=("MALLOC_ARENA_MAX=${MALLOC_ARENA_MAX:-2}"
     "MALLOC_CONF=${MALLOC_CONF:-narenas:2,background_thread:true,dirty_decay_ms:1000}"
     "mesa_glthread=${mesa_glthread:-false}" "GALLIUM_THREAD=${GALLIUM_THREAD:-0}"
-    "QT_WAYLAND_DISABLE_WINDOWDECORATION=${QT_WAYLAND_DISABLE_WINDOWDECORATION:-1}")
+    "QT_WAYLAND_DISABLE_WINDOWDECORATION=${QT_WAYLAND_DISABLE_WINDOWDECORATION:-1}"
+    "QS_DISABLE_CRASH_HANDLER=${QS_DISABLE_CRASH_HANDLER:-1}")
   local names=(WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME
     BUCHHWIN_NESTED BUCHHWIN_SHELL_PATH)
   # The lock's test hooks (PAM fixtures, the lid override) reach it only from a
@@ -118,12 +121,17 @@ lock_session() {
   # Found here: env would look in the unit's PATH, the user manager's.
   local quickshell_bin
   quickshell_bin=$(command -v quickshell) || quickshell_bin=quickshell
+  # As start-shell.sh asks it: an older Quickshell starts without the flag.
+  local detailed_logs=()
+  if [[ ${BUCHHWIN_QS_DETAILED_LOGS:-0} != 1 ]] && grep -qaF -- --no-detailed-logs "$quickshell_bin" 2>/dev/null; then
+    detailed_logs=(--no-detailed-logs)
+  fi
   systemctl --user reset-failed "$unit" 2>/dev/null || true
   # RestartSec is the black gap a crashed lock screen leaves: as short as useful.
   local owner=none
   if systemd-run --user --quiet --collect --unit="$unit" --description="buchhwin-shell lock screen" \
       -p Restart=on-failure -p RestartSec=100ms "${env_args[@]}" "--setenv=BUCHHWIN_LOCK_DIR=$dir" \
-      env "${unset_args[@]}" "${settings[@]}" "$quickshell_bin" --no-duplicate -p "$project_dir/lock.qml"; then
+      env "${unset_args[@]}" "${settings[@]}" "$quickshell_bin" --no-duplicate "${detailed_logs[@]}" -p "$project_dir/lock.qml"; then
     owner=mine
   elif [[ $(unit_state "$unit") == active || $(unit_state "$unit") == activating ]]; then
     # Someone else took the name in the moment between the guard and this line.
@@ -145,6 +153,20 @@ lock_session() {
   exec swaylock -f -c 111318
 }
 
+# The power source as PowerService decides it: a discharging battery is on
+# battery whatever else reads online (a UCSI USB-C port can stay "online" with
+# nothing plugged in), else logind's OnExternalPower. BUCHHWIN_POWER_SUPPLY_DIR
+# for tests.
+power_source() {
+  local status answer
+  for status in "${BUCHHWIN_POWER_SUPPLY_DIR:-/sys/class/power_supply}"/BAT*/status; do
+    if [[ -r $status && $(<"$status") == Discharging ]]; then printf 'battery\n'; return 0; fi
+  done
+  answer=$(busctl --system get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager \
+    OnExternalPower 2>/dev/null) || answer=""
+  if [[ $answer == "b true" ]]; then printf 'ac\n'; else printf 'battery\n'; fi
+}
+
 # The lid's fallback for a shell that does not answer `ipc call power lidClosed`
 # (gave up or could not start): with logind's lid handling off the bind would only
 # lock. Suspends as the shell would (IdleService, DisplayLogic.lidClose) when the
@@ -164,9 +186,7 @@ lid_fallback_suspends() {
   if awk '$1 == "Monitor" && $2 !~ /^(eDP|LVDS|DSI)/ { found = 1 } END { exit !found }' <<<"$monitors"; then
     return 1
   fi
-  answer=$(busctl --system get-property "${login1[@]}" OnExternalPower 2>/dev/null) || answer=""
-  source=battery
-  [[ $answer == "b true" ]] && source=ac
+  source=$(power_source)
   settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
   action=suspend
   if [[ -s $settings ]]; then
@@ -191,6 +211,19 @@ case "${1:-}" in
   suspend)
     systemctl suspend
     ;;
+  idle-suspend | idle-screen-off)
+    # The fallback swayidle's timeouts (start-shell.sh, after the shell gave up):
+    # each acts only while the power source it was set for is the current one.
+    [[ $(power_source) == "${2:-}" ]] || exit 0
+    if [[ $1 == idle-suspend ]]; then
+      systemctl suspend
+    else
+      hypr_dispatch 'dpms off' 'hl.dsp.dpms({ action = "off" })' >/dev/null
+    fi
+    ;;
+  screen-on)
+    hypr_dispatch 'dpms on' 'hl.dsp.dpms({ action = "on" })' >/dev/null
+    ;;
   reboot)
     systemctl reboot
     ;;
@@ -198,7 +231,7 @@ case "${1:-}" in
     systemctl poweroff
     ;;
   *)
-    printf 'Usage: %s {logout|lock|lid-closed|suspend|reboot|poweroff}\n' "$0" >&2
+    printf 'Usage: %s {logout|lock|lid-closed|suspend|reboot|poweroff|idle-suspend SOURCE|idle-screen-off SOURCE|screen-on}\n' "$0" >&2
     exit 2
     ;;
 esac

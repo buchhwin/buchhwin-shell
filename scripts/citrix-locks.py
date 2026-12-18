@@ -35,6 +35,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 
 ICAROOT = os.environ.get("ICAROOT", "/opt/Citrix/ICAClient")
 # A running Workspace, a session, and a session being started.
@@ -45,6 +46,9 @@ SCOPES = ("app-buchhwin-citrix\\x2dworkspace-", "app-buchhwin-Citrix_subscribed_
 # systemd/citrix-stop.conf gives Workspace's scope five seconds before
 # SIGKILL; a subscribed desktop's scope has systemd's 90.
 STOP_SECONDS = 8
+# How long the stopped scopes' processes are waited for before the locks are
+# read: `systemctl kill` returns once the signal is sent.
+GONE_SECONDS = 1.0
 
 
 def lock_pid(path):
@@ -144,7 +148,18 @@ def stop_scopes(units, run=run_systemctl):
         print("citrix-locks: not killed: %s" % error, file=sys.stderr)
 
 
-def before_start(directory, dest, proc="/proc", run=run_systemctl):
+def wait_gone(units, proc="/proc", sleep=time.sleep, seconds=GONE_SECONDS):
+    """Waits up to `seconds` until no process of `units` runs Citrix's
+    programs any more: one still being torn down holds its lock as live."""
+    units = set(units)
+    for _ in range(int(seconds / 0.05) + 1):
+        if not any(unit in units and is_citrix(path) for _, path, unit in processes(proc)):
+            return True
+        sleep(0.05)
+    return False
+
+
+def before_start(directory, dest, proc="/proc", run=run_systemctl, sleep=time.sleep):
     """--before-start: the lines it prints."""
     scopes = leftover_scopes(processes(proc))
     if scopes is None:
@@ -154,6 +169,7 @@ def before_start(directory, dest, proc="/proc", run=run_systemctl):
         print("citrix-locks: %s stays: it runs more than Citrix" % unit, file=sys.stderr)
     if stop:
         stop_scopes(stop, run)
+        wait_gone(stop, proc, sleep)
     moved = move_aside(stale_locks(directory, running=lambda pid: citrix_process(pid, proc)), dest)
     return ["stopped: %s" % unit for unit in stop] + ["moved aside: %s" % os.path.basename(path) for path in moved]
 

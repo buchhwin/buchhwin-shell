@@ -216,16 +216,26 @@ run_line=$(grep '^systemd-run' "$calls" || true)
 check '[[ $run_line == *" env -u QT_QPA_PLATFORMTHEME "* ]]' "the lock runs without the platform theme ($run_line)"
 check '[[ $run_line != *"--setenv=QT_QPA_PLATFORMTHEME"* ]]' "and the caller's theme is not handed on"
 for setting in MALLOC_ARENA_MAX=2 MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:1000 \
-    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1; do
+    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QS_DISABLE_CRASH_HANDLER=1; do
   check '[[ $run_line == *" $setting "* ]]' "the lock is given $setting"
 done
 check '[[ $run_line == *"/quickshell --no-duplicate -p "*"/lock.qml" ]]' 'and quickshell is found as before, by the caller'
 # The same values start-shell.sh gives the shell, so the two cannot drift.
 for setting in MALLOC_ARENA_MAX=2 MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:1000 \
-    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1; do
+    mesa_glthread=false GALLIUM_THREAD=0 QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QS_DISABLE_CRASH_HANDLER=1; do
   check 'grep -qF -- "\${${setting%%=*}:-${setting#*=}}" "$project_dir/scripts/start-shell.sh"' \
     "start-shell.sh gives the shell the same ${setting%%=*}"
 done
+# Quickshell's detailed log off, as for the shell, where the binary knows the
+# flag (it is looked for in the binary, as start-shell.sh does).
+mkdir -p "$sandbox/newbin"
+printf '#!/bin/sh\n# knows --no-detailed-logs\nprintf "quickshell %%s\\n" "$*" >> "$CALLS"\n' > "$sandbox/newbin/quickshell"
+chmod +x "$sandbox/newbin/quickshell"
+lock STUB_STATES=inactive PATH="$sandbox/newbin:$PATH"
+check 'grep -q "^systemd-run .*/quickshell --no-duplicate --no-detailed-logs -p .*/lock.qml$" "$calls"' \
+  "the lock runs without the detailed log ($(grep '^systemd-run' "$calls"))"
+lock STUB_STATES=inactive PATH="$sandbox/newbin:$PATH" BUCHHWIN_QS_DETAILED_LOGS=1
+check '! grep -q -- "--no-detailed-logs" "$calls"' 'BUCHHWIN_QS_DETAILED_LOGS=1 keeps it'
 # An exported value wins, as it does for the shell (A/B runs).
 lock STUB_STATES=inactive MALLOC_CONF=narenas:4
 check 'grep -q "^systemd-run .* MALLOC_CONF=narenas:4 " "$calls"' "an exported MALLOC_CONF is the lock's too"
@@ -315,9 +325,12 @@ lid() {
   rm -rf -- "$run"
   mkdir -p "$run"
   env "${caller_unset[@]}" BUCHHWIN_NESTED_DIR="$sandbox/no-nested" CALLS="$calls" STUB_COUNT="$count" \
-    XDG_RUNTIME_DIR="$run" XDG_CONFIG_HOME="$config" BUCHHWIN_LID_FALLBACK_WAIT=0 "$@" \
+    XDG_RUNTIME_DIR="$run" XDG_CONFIG_HOME="$config" BUCHHWIN_LID_FALLBACK_WAIT=0 BUCHHWIN_POWER_SUPPLY_DIR="$supply" "$@" \
     bash "$project_dir/scripts/session-action.sh" lid-closed >"$sandbox/out.log" 2>&1 || true
 }
+# The batteries the power source is read from: none until a case adds one.
+supply="$sandbox/power_supply"
+mkdir -p "$supply"
 rm -f "$config/buchhwin-shell/settings.json"
 lid STUB_STATES=inactive
 check 'said "^systemd-run" && said "^systemctl suspend"' 'lid fallback: locks, then suspends undocked by default'
@@ -332,9 +345,40 @@ lid STUB_STATES=inactive STUB_POWER=true
 check '! said "suspend"' "lid fallback: on the charger with the charger's lid setting \"nothing\", no suspend"
 lid STUB_STATES=inactive STUB_POWER=false
 check 'said "^systemctl suspend"' "lid fallback: on battery with the battery's \"suspend\""
+# A USB-C port that stays "online" with nothing plugged in: logind says
+# external power, but a discharging battery is on battery (PowerService).
+mkdir -p "$supply/BAT0" && echo Discharging > "$supply/BAT0/status"
+lid STUB_STATES=inactive STUB_POWER=true
+check 'said "^systemctl suspend"' "lid fallback: a discharging battery is on battery whatever logind says"
+echo Charging > "$supply/BAT0/status"
+lid STUB_STATES=inactive STUB_POWER=true
+check '! said "suspend"' "lid fallback: a charging battery goes by logind"
+rm -rf "$supply/BAT0"
 lid STUB_STATES=inactive STUB_POWER=false BUCHHWIN_NESTED_DIR="$nested" WAYLAND_DISPLAY=wayland-9
 check 'said "unit=buchhwin-shell-lock-nested" && ! said "suspend"' 'lid fallback: never suspends a nested session'
 rm -f "$config/buchhwin-shell/settings.json"
+
+# The fallback swayidle's timeouts (start-shell.sh after the shell gave up):
+# suspend and screen off act only on the power source they were set for.
+idle() {
+  : > "$calls"
+  env -u BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR="$sandbox/no-nested" CALLS="$calls" BUCHHWIN_POWER_SUPPLY_DIR="$supply" "$@" \
+    bash "$project_dir/scripts/session-action.sh" "${idle_args[@]}" >"$sandbox/out.log" 2>&1 || true
+}
+idle_args=(idle-suspend battery); idle STUB_POWER=false
+check 'said "^systemctl suspend"' 'idle-suspend battery suspends on battery'
+idle_args=(idle-suspend battery); idle STUB_POWER=true
+check '! said "suspend"' 'and not on the charger'
+idle_args=(idle-suspend ac); idle STUB_POWER=true
+check 'said "^systemctl suspend"' 'idle-suspend ac suspends on the charger'
+idle_args=(idle-suspend battery); idle STUB_POWER=false BUCHHWIN_NESTED=1
+check '! said "suspend"' 'never in a nested session'
+idle_args=(idle-screen-off ac); idle STUB_POWER=true
+check 'said "^hyprctl dispatch .*dpms"' "idle-screen-off turns the screens off on its source ($(grep hyprctl "$calls" | tr '\n' ' '))"
+idle_args=(idle-screen-off ac); idle STUB_POWER=false
+check '! said "dpms"' 'and leaves them on on the other'
+idle_args=(screen-on); idle
+check 'said "^hyprctl dispatch .*dpms.*on"' 'screen-on turns them on again'
 
 if (( failures )); then
   printf 'session-action: %d check(s) failed\n' "$failures" >&2

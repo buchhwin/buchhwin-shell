@@ -187,6 +187,9 @@ init
 kwallet=$(line_of "systemctl --user start plasma-kwallet-pam.service")
 check '[[ -n $kwallet && $kwallet -lt $(line_of "systemctl --user restart xdg-desktop-portal.service") ]]' \
   "the wallet is handed the login before the portal restart"
+check '[[ $(line_of "setsid -f $project/scripts/start-shell.sh $project") -lt $kwallet ]]' \
+  "and after the shell has started, which does not wait for it"
+check 'grep -q "^systemctl --user start --no-block buchhwin-shell-session.target$" "$calls"' "nor for the session target"
 check '[[ -n $(line_of "NameHasOwner s org.freedesktop.impl.portal.desktop.kwallet") && $(line_of "NameHasOwner s org.freedesktop.impl.portal.desktop.kwallet") -lt $(line_of "systemctl --user restart xdg-desktop-portal.service") ]]' \
   "the portal is only restarted once the bus has been asked for the Secret backend"
 check '! grep -qE "^busctl (--[a-z0-9=-]+ )*list( |$)" "$calls"' "the bus driver is asked, not the whole list of names"
@@ -228,11 +231,15 @@ check 'grep -q "kwallet unlocked: open (already)" "$timeline"' "an old autostart
 check 'grep -q "buchhwin-shell-autostart.target" "$calls"' "an old autostart switch off: the autostart target starts all the same"
 rm "$home/.config/buchhwin-shell/settings.json"
 stub busctl 'case "$*" in *" NameHasOwner s "*) echo "b false" ;; *) printf "NAME PID PROCESS\norg.freedesktop.secrets - -\n" ;; esac'
-# No ksecretd running (the host's real one must not stretch the wait).
-stub pgrep 'exit 1'
+# No ksecretd running (the host's real one must not stretch the wait); a count
+# prints 0 and exits 1, as pgrep -c does.
+stub pgrep 'case "$*" in *-c*) echo 0 ;; esac; exit 1'
 init
 check 'grep -q "secret service NOT on the bus after 3 s" "$timeline" && grep -q "kwallet NOT available: no service" "$timeline"' \
   "an activatable but unowned name is not an unlocked wallet"
+check 'grep -qE "^[0-9:]+ \+ *[0-9]+ms secret service NOT on the bus after 3 s \(0 ksecretd running\)$" "$timeline"' \
+  "the mark is one line with one count ($(grep -A1 "NOT on the bus" "$timeline" | tr '\n' '|'))"
+check 'grep -q "^pgrep -c -u [0-9]* -x ksecretd" "$calls"' "and counts this user's ksecretd only"
 check 'grep -q "^pgrep -u [0-9]* -x ksecretd" "$calls"' "a ksecretd still registering is looked for before giving up"
 rm -f "$bin/pgrep"
 rm -f "$runtime/kwallet5.socket"

@@ -5,8 +5,8 @@ set -uo pipefail
 #   session-init.sh SHELL_PATH
 # Exports the compositor environment to systemd/D-Bus activated services, starts
 # the shell as soon as that is done (a slow portal must not keep the screen
-# black), then waits for the secret service, restarts the portal, opens the
-# wallet and starts the autostart apps. Failed steps are reported and skipped.
+# black), then hands the wallet the login, waits for the secret service,
+# restarts the portal, opens the wallet and starts the autostart apps. Failed steps are reported and skipped.
 # Nested sessions never run this (they start start-shell.sh directly).
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 shell_path=${1:-}
@@ -99,11 +99,17 @@ if [[ -n ${STARSHIP_CONFIG:-} ]]; then session_variables+=(STARSHIP_CONFIG); fi
 step "environment imported" systemctl --user import-environment "${session_variables[@]}"
 step "D-Bus activation environment" dbus-update-activation-environment --systemd "${session_variables[@]}"
 
-step "session target" systemctl --user start buchhwin-shell-session.target
+# Queued, not waited for: the shell needs nothing the target pulls in, and
+# what is ordered after it (autostart) waits for it all the same.
+step "session target" systemctl --user start --no-block buchhwin-shell-session.target
+
+# The shell starts before the wallet, Citrix and portal work, which can take
+# long on a cold boot; it needs none of them for its first frame.
+start_shell
 
 # KWallet: pam_kwallet5 started `ksecretd --pam-login` with the login password;
 # pam_kwallet_init (plasma-kwallet-pam.service, static, only pulled in by Plasma)
-# hands it the session environment. Started right after the import, because
+# hands it the session environment. Started right after the shell, because
 # ksecretd is both the secret service and the Secret portal's backend. Skipped
 # without the unit or the socket. On Arch gnome-keyring may own
 # org.freedesktop.secrets; the wallet is reached through ksecretd's own name.
@@ -117,13 +123,12 @@ if (( pam_wallet )); then
   step "kwallet handed the login" systemctl --user start plasma-kwallet-pam.service
 fi
 # Citrix's daemons leave stale pid locks when killed, and Citrix Workspace then
-# stays white; cleared before the shell, which can start Citrix.
+# stays white; cleared before autostart. A start from the shell clears them
+# itself first (launch-app.sh, citrix-locks.py --before-start).
 if [[ -d $HOME/.ICAClient/.tmp ]]; then
   moved_locks=$(python3 "$project_dir/scripts/citrix-locks.py" 2>&1)
   mark "citrix locks checked${moved_locks:+: ${moved_locks//$'\n'/, }}"
 fi
-# The shell starts before the portal work, which can take long on a cold boot.
-start_shell
 
 # The portal restart below must find the Secret backend on the bus: on Fedora its
 # name has no service file (an early portal has no Secret portal all session), on
@@ -149,7 +154,8 @@ wait_for_secrets() {
   if name_owned org.freedesktop.impl.portal.desktop.kwallet; then
     mark "secret service and its portal backend on the bus (${waited} ms)"
   else
-    mark "secret service NOT on the bus after $(( waited / 1000 )) s ($(pgrep -c -x ksecretd 2>/dev/null || echo 0) ksecretd running)"
+    # pgrep -c prints 0 itself when it finds none (and exits 1).
+    mark "secret service NOT on the bus after $(( waited / 1000 )) s ($(pgrep -c -u "$(id -u)" -x ksecretd 2>/dev/null || true) ksecretd running)"
   fi
 }
 wait_for_secrets

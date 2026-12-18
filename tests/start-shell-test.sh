@@ -50,7 +50,7 @@ echo "run $n"
 # exit 139 is what the supervisor's wait sees from a shell killed by
 # SIGSEGV (128 + 11), without a real crash: a real one is a coredump, and
 # on a Plasma desktop DrKonqi reports every one of them as a crash of bash.
-if (( n <= ${CRASHES:-0} )); then exit 139; fi
+if (( n <= ${CRASHES:-0} )); then exit "${CRASH_STATUS:-139}"; fi
 exit ${FINAL_EXIT:-0}
 Q
 chmod +x "$SB/bin/quickshell"
@@ -111,9 +111,11 @@ real_pkill=$(command -v pkill)
 # the session-check cases below take it away again.
 unset HYPRLAND_INSTANCE_SIGNATURE HYPR_INSTANCES
 # Configuration and runtime directory are the sandbox's, so the caller's icon
-# theme and Quickshell instance directories are never read or cleared. Pauses
+# theme (kdeglobals, also in XDG_CONFIG_DIRS) and Quickshell instance
+# directories are never read or cleared. Pauses
 # are short: the cases wait on the stand-ins, not the clock.
 export PATH="$SB/bin:$PATH" XDG_STATE_HOME="$SB/state" XDG_CONFIG_HOME="$SB/config" XDG_RUNTIME_DIR="$SB/run" \
+  XDG_CONFIG_DIRS="$SB/no-config-dirs" \
   COUNT="$SB/count" LINGER="$SB/linger" \
   HELD="$SB/held" PKILLS="$SB/pkills" STUB_CFG="$SB/cfg" SESSION_ENV="$SB/session-env" REPO="$PWD" \
   WAYLAND_DISPLAY=wayland-test BUCHHWIN_START_WITHOUT_HYPRLAND=1 \
@@ -132,6 +134,12 @@ check() { if eval "$1"; then :; else printf 'FAIL: %s\n' "$2"; fail=1; fi; }
 echo 0 > "$COUNT"; CRASHES=2 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
 check '[[ $(cat "$COUNT") == 3 ]]' "a crash is restarted (got $(cat "$COUNT") runs, wanted 3)"
 check 'grep -q "died on signal 11, restarting (1 of 5)" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says so'
+# SIGKILL (the kernel's OOM killer; the project stops the shell otherwise) is
+# restarted too, under the same limit, rather than leaving the session without
+# a shell or its idle lock and the log without a word.
+echo 0 > "$COUNT"; CRASHES=1 CRASH_STATUS=137 FINAL_EXIT=0 bash ./scripts/start-shell.sh "$SB/cfg" >/dev/null 2>&1
+check '[[ $(cat "$COUNT") == 2 ]]' "a SIGKILL is restarted (got $(cat "$COUNT") runs, wanted 2)"
+check 'grep -q "died on signal 9, restarting (1 of 5)" "$SB/state/buchhwin-shell/quickshell.log"' 'and the log says so'
 
 # A start sweeps dead instance directories from its runtime directory: every
 # unlocked one but the newest-ended and those from the last minute.
@@ -403,7 +411,16 @@ check '[[ $(icons "{\"appearance\":{\"theme\":\"dark\",\"panelColor\":\" FFF \"}
 check '[[ $(icons "{\"appearance\":{\"theme\":\"light\",\"panelColor\":\"auto\"}}" 3) == "breeze" ]]' "an automatic panel colour follows the theme"
 printf '[General]\nColorScheme=BreezeDark\n\n[Icons]\nTheme=Papirus\n' > "$SB/config/kdeglobals"
 check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 12) == "Papirus" ]]' "kdeglobals' theme wins ($(icons "{\"appearance\":{\"theme\":\"light\"}}" 12))"
-rm -f "$SB/config/kdeglobals" "$SB/config/buchhwin-shell/settings.json"
+rm -f "$SB/config/kdeglobals"
+# A global theme writes its icons to kdedefaults only: the shell takes them as
+# KDE applications do, then the system's kdeglobals.
+mkdir -p "$SB/config/kdedefaults" "$SB/xdgdirs"
+printf '[Icons]\nTheme=Papirus-Dark\n' > "$SB/config/kdedefaults/kdeglobals"
+check '[[ $(icons "{\"appearance\":{\"theme\":\"light\"}}" 12) == "Papirus-Dark" ]]' "a global theme's icons in kdedefaults count"
+rm -f "$SB/config/kdedefaults/kdeglobals"
+printf '[General]\nColorScheme=X\n[Icons]\nTheme=Adwaita\n' > "$SB/xdgdirs/kdeglobals"
+check '[[ $(XDG_CONFIG_DIRS="$SB/xdgdirs" icons "{\"appearance\":{\"theme\":\"light\"}}" 12) == "Adwaita" ]]' "and so does the system's"
+rm -rf "$SB/config/kdedefaults" "$SB/xdgdirs" "$SB/config/buchhwin-shell/settings.json"
 
 # ---- a shell restarted into a nested session -------------------------------
 # From a terminal with the nested signature and display but not its flag or

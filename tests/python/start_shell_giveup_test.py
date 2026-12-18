@@ -66,8 +66,9 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-giveup.") as base:
     sockets = [unix_socket(run_dir / "hypr" / "sig-test" / ".socket.sock"), unix_socket(run_dir / "wayland-giveup")]
     write(run_dir / "hypr" / "sig-test" / "hyprland.lock", "1\nwayland-giveup\n")
     settings = config_home / "buchhwin-shell" / "settings.json"
-    write(settings, json.dumps({"power": {"lockBeforeSleep": True, "battery": {"lockMinutes": 5},
-                                          "ac": {"lockMinutes": 0}}}))
+    write(settings, json.dumps({"power": {"lockBeforeSleep": True,
+                                          "battery": {"lockMinutes": 5, "screenOffMinutes": 5, "suspendMinutes": 15},
+                                          "ac": {"lockMinutes": 0, "screenOffMinutes": 0, "suspendMinutes": 0}}}))
     # quickshell: its version answered, never listed, and every start counted;
     # CRASH=1 crashes, EXIT ends it with that status (255: the configuration
     # did not load), else a clean exit.
@@ -126,9 +127,14 @@ exec -a swayidle bash -c 'sleep 30 & trap "kill $!; exit 0" TERM; wait' "$@"
         notices = [line for line in read(hyprctl_log).splitlines() if line.startswith("notify ")]
         check(notices == ["notify 0 1800000 0 buchhwin-shell stopped after 5 crashes in a minute - Super+Ctrl+R starts it again"],
               "the compositor shows the notice, with the key that starts the shell (%s)" % notices)
-        lock = "'%s/scripts/session-action.sh' lock" % cfg
-        check(read(swayidle_log).strip() == "-w before-sleep %s timeout 300 %s" % (lock, lock),
-              "the fallback locks before sleep and after the shorter lock timeout (%s)" % read(swayidle_log).strip())
+        program = "'%s/scripts/session-action.sh'" % cfg
+        lock = program + " lock"
+        # Screen off and suspend as the shell would, each for its power source
+        # (the charger's "never" adds nothing).
+        check(read(swayidle_log).strip() == "-w before-sleep %s timeout 300 %s timeout 300 %s idle-screen-off battery resume %s screen-on"
+              " timeout 900 %s idle-suspend battery" % (lock, lock, program, program, program),
+              "the fallback locks before sleep and after the shorter lock timeout, and turns the screen off and"
+              " suspends on battery (%s)" % read(swayidle_log).strip())
         pid = int(read(fallback).strip() or 0)
         if pid:
             started.append(pid)
@@ -157,8 +163,8 @@ exec -a swayidle bash -c 'sleep 30 & trap "kill $!; exit 0" TERM; wait' "$@"
 
         # ---- nothing to lock, or a nested session: no fallback ----------------------
         swayidle_log.write_text("")
-        write(settings, json.dumps({"power": {"lockBeforeSleep": False, "battery": {"lockMinutes": 0},
-                                              "ac": {"lockMinutes": 0}}}))
+        nothing = {"lockMinutes": 0, "screenOffMinutes": 0, "suspendMinutes": 0}
+        write(settings, json.dumps({"power": {"lockBeforeSleep": False, "battery": nothing, "ac": nothing}}))
         start(CRASH="1")
         check(read(swayidle_log) == "" and not fallback.exists(), "no lock before sleep and no timeout: no fallback")
         write(settings, json.dumps({"power": {"lockBeforeSleep": True}}))
@@ -166,10 +172,23 @@ exec -a swayidle bash -c 'sleep 30 & trap "kill $!; exit 0" TERM; wait' "$@"
         check(read(swayidle_log) == "", "a nested session gets no fallback (%s)" % read(swayidle_log))
         notices = [line for line in read(hyprctl_log).splitlines() if line.startswith("notify ")]
         check(len(notices) == 2, "but the notice all the same (%s)" % notices)
-        write(settings, json.dumps({"power": {"lockBeforeSleep": True}}))
+        write(settings, json.dumps({"power": {"lockBeforeSleep": True, "battery": nothing, "ac": nothing}}))
         swayidle_log.write_text("")
         start(CRASH="1")
         check(read(swayidle_log).strip() == "-w before-sleep %s" % lock, "lock before sleep only (%s)" % read(swayidle_log).strip())
+        pid = int(read(fallback).strip() or 0)
+        if pid:
+            started.append(pid)
+        # Nothing set: the shell's defaults (screen off after 5 and 10 minutes,
+        # suspend after 15 on battery).
+        start()
+        write(settings, json.dumps({"power": {"lockBeforeSleep": True}}))
+        swayidle_log.write_text("")
+        start(CRASH="1")
+        defaults = ("-w before-sleep %s timeout 300 %s idle-screen-off battery resume %s screen-on"
+                    " timeout 900 %s idle-suspend battery timeout 600 %s idle-screen-off ac resume %s screen-on"
+                    % (lock, program, program, program, program, program))
+        check(read(swayidle_log).strip() == defaults, "the defaults where nothing is set (%s)" % read(swayidle_log).strip())
         pid = int(read(fallback).strip() or 0)
         if pid:
             started.append(pid)
@@ -186,7 +205,7 @@ exec -a swayidle bash -c 'sleep 30 & trap "kill $!; exit 0" TERM; wait' "$@"
         notices = [line for line in read(hyprctl_log).splitlines() if line.startswith("notify ")]
         check(notices == ["notify 0 1800000 0 buchhwin-shell could not start - see ~/state/buchhwin-shell/quickshell.log"
                           " - Super+Ctrl+R starts it again"], "a failed start is shown, once, with its log (%s)" % notices)
-        check(read(swayidle_log).strip() == "-w before-sleep %s" % lock, "and the fallback locks (%s)" % read(swayidle_log).strip())
+        check(read(swayidle_log).strip() == defaults, "and the fallback locks (%s)" % read(swayidle_log).strip())
         pid = int(read(fallback).strip() or 0)
         if pid:
             started.append(pid)

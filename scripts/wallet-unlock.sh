@@ -126,7 +126,11 @@ ensure() {
     state=$(locked)
     now=$(date +%s)
     [[ $state == false ]] && report "open (after prompt, $(( now - started )) s)" 0
-    prompt_alive "$path" || report "locked (prompt dismissed)" 1
+    if ! prompt_alive "$path"; then
+      # Answered between the two reads: the prompt is gone and the wallet open.
+      [[ $(locked) == false ]] && report "open (after prompt, $(( $(date +%s) - started )) s)" 0
+      report "locked (prompt dismissed)" 1
+    fi
     (( now - started < timeout )) || report "locked (timed out)" 1
     sleep 0.5
   done

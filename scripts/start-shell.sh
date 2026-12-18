@@ -236,8 +236,10 @@ start_sweep() {
 # ---- when it gives up ---------------------------------------------------------
 # After a crash loop, or a shell that cannot start, the compositor shows a notice
 # itself (`hyprctl notify`, no shell needed) naming the key that restarts it.
-# A fallback swayidle takes over the lock before sleep and the idle lock with the
-# shell's settings until a shell is back (not nested: the host locks).
+# A fallback swayidle takes over the lock before sleep and the idle lock, screen
+# off and suspend with the shell's settings until a shell is back (not nested:
+# the host locks). Screen off and suspend go by the power source: each timeout
+# acts only while its source is the current one (session-action.sh).
 runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/buchhwin-shell"
 fallback_file="$runtime_dir/fallback-idle.${HYPRLAND_INSTANCE_SIGNATURE:-none}"
 gave_up_file="$runtime_dir/gave-up.${HYPRLAND_INSTANCE_SIGNATURE:-none}"
@@ -246,19 +248,37 @@ fallback_idle() {
   command -v swayidle >/dev/null 2>&1 || return 0
   # A display that is there: swayidle without one exits at once.
   [[ -n ${WAYLAND_DISPLAY:-} && -S ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY ]] || return 0
-  local action="$config_dir/scripts/session-action.sh" settings before=true minutes=0 quoted args=()
+  local action="$config_dir/scripts/session-action.sh" settings before=true minutes=0 quoted args=() program source values
   [[ -x $action ]] || action="$project_dir/scripts/session-action.sh"
   [[ -x $action ]] || return 0
+  # Screen off and suspend per source, the shell's defaults (SettingsService) where
+  # nothing is set.
+  local -A off=([battery]=5 [ac]=10) suspend=([battery]=15 [ac]=0)
   settings="${XDG_CONFIG_HOME:-$HOME/.config}/buchhwin-shell/settings.json"
   if command -v jq >/dev/null 2>&1 && [[ -s $settings ]]; then
     [[ $(jq -r '.power.lockBeforeSleep' "$settings" 2>/dev/null) == false ]] && before=false
     minutes=$(jq -r '[.power.battery.lockMinutes, .power.ac.lockMinutes] | map(select(type == "number" and . > 0)) | min // 0' \
       "$settings" 2>/dev/null) || minutes=0
+    values=$(jq -r '[.power.battery.screenOffMinutes // 5, .power.ac.screenOffMinutes // 10,
+        .power.battery.suspendMinutes // 15, .power.ac.suspendMinutes // 0]
+        | map(if type == "number" and . > 0 then floor else 0 end) | map(tostring) | join(" ")' "$settings" 2>/dev/null) || values=""
+    if [[ $values =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]; then
+      read -r 'off[battery]' 'off[ac]' 'suspend[battery]' 'suspend[ac]' <<<"$values"
+    fi
   fi
   # swayidle runs its commands through sh, hence the quoted path (as IdleService does).
-  quoted="'${action//\'/\'\\\'\'}' lock"
+  program="'${action//\'/\'\\\'\'}'"
+  quoted="$program lock"
   [[ $before == true ]] && args+=(before-sleep "$quoted")
   if [[ $minutes =~ ^[0-9]+$ ]] && (( minutes > 0 )); then args+=(timeout "$(( minutes * 60 ))" "$quoted"); fi
+  for source in battery ac; do
+    if (( off[$source] > 0 )); then
+      args+=(timeout "$(( off[$source] * 60 ))" "$program idle-screen-off $source" resume "$program screen-on")
+    fi
+    if (( suspend[$source] > 0 )); then
+      args+=(timeout "$(( suspend[$source] * 60 ))" "$program idle-suspend $source")
+    fi
+  done
   (( ${#args[@]} )) || return 0
   mkdir -p -m 700 -- "$runtime_dir" 2>/dev/null || return 0
   swayidle -w "${args[@]}" </dev/null >/dev/null 2>&1 &
@@ -303,8 +323,10 @@ end_fallback() {
 # ---- and it is watched while it runs ---------------------------------------
 # Quickshell can crash (SIGSEGV in Qt's HTTP/2 parser, nothing this project can
 # fix), so crashes are restarted:
-# - Only a crash (128 + a fault signal): a clean exit or SIGTERM is a request,
-#   and restarting would race the caller (stop-shell.sh, deploy.sh).
+# - Only a crash (128 + a fault signal) or SIGKILL (the kernel's OOM killer; the
+#   project's own stops are `quickshell kill` and SIGTERM): a clean exit or
+#   SIGTERM is a request, and restarting would race the caller (stop-shell.sh,
+#   deploy.sh).
 # - At most five times a minute; past that it gives up and says so.
 # - Never into a session that is ending: SIGTERM here is forwarded and ends the
 #   watching, and a restart needs the compositor's socket (a shell started against
@@ -345,12 +367,19 @@ fi
 # The session exports QT_QPA_PLATFORMTHEME=kde for applications; the shell runs
 # without it (~35 MB less). The one thing it took from the plugin, the icon
 # theme, is passed as QS_ICON_THEME: kdeglobals' theme, else by the panels' look.
+# Read as KConfig cascades it: the user's kdeglobals, then a global theme's
+# (kdedefaults, which the session puts first in XDG_CONFIG_DIRS), then the
+# system's.
 icon_theme=""
-kdeglobals="${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals"
-# Guarded: under `set -e` + pipefail a missing file would end the script here.
-if [[ -r $kdeglobals ]]; then
+kdeglobals_files=("${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals" "${XDG_CONFIG_HOME:-$HOME/.config}/kdedefaults/kdeglobals")
+IFS=: read -r -a kde_config_dirs <<<"${XDG_CONFIG_DIRS:-/etc/xdg}"
+for kde_dir in "${kde_config_dirs[@]}"; do [[ -n $kde_dir ]] && kdeglobals_files+=("$kde_dir/kdeglobals"); done
+for kdeglobals in "${kdeglobals_files[@]}"; do
+  # Guarded: under `set -e` + pipefail a missing file would end the script here.
+  [[ -r $kdeglobals ]] || continue
   icon_theme=$(sed -n '/^\[Icons\]/,/^\[/{s/^Theme=//p}' "$kdeglobals" 2>/dev/null | head -n1) || icon_theme=""
-fi
+  [[ -n $icon_theme ]] && break
+done
 # The panels decide, as theme/Colors.qml's surfaceDark does: a chosen panel
 # colour by its luminance (PanelStyleLogic.isLight, 0.179), else the theme
 # ("auto" is dark from 19:00 to 07:00). Light panels get the dark icons.
@@ -475,9 +504,9 @@ while true; do
   fi
   (( status >= 128 )) || exit "$status"
   signal=$(( status - 128 ))
-  # Fault signals; anything else (SIGTERM above all) is a request.
+  # Fault signals and SIGKILL; anything else (SIGTERM above all) is a request.
   case $signal in
-    11|6|7|4|8) ;;
+    11|6|7|4|8|9) ;;
     *) exit "$status" ;;
   esac
   if ! compositor_alive; then

@@ -100,6 +100,13 @@ check '[[ $(grep -c -- "--auto-start=no .*$prompt org.freedesktop.Secret.Prompt 
 bus "$generic" "*Unlock*) printf 'ao 0 o \"$prompt\"\n' ;; *'Secret.Prompt Prompt'*) touch '$flag' ;; *introspect*) if [ -e '$flag' ]; then exit 1; fi ;; *get-property*) echo 'b true' ;;"
 run ensure --prompt --timeout 5
 check '[[ $status -eq 1 && $out == "locked (prompt dismissed)" ]]' "a dismissed prompt is reported, before the timeout (got $status: $out)"
+# Answered between the two reads of one round: the wallet still read locked,
+# then the prompt was gone - and the wallet is open by now.
+rm -f "$flag" "$flag.read"
+bus "$generic" "*Unlock*) printf 'ao 0 o \"$prompt\"\n' ;; *'Secret.Prompt Prompt'*) touch '$flag' ;; *introspect*) if [ -e '$flag' ]; then exit 1; fi ;; *get-property*) if [ -e '$flag.read' ]; then echo 'b false'; elif [ -e '$flag' ]; then touch '$flag.read'; echo 'b true'; else echo 'b true'; fi ;;"
+run ensure --prompt --timeout 5
+check '[[ $status -eq 0 && $out =~ ^open\ \(after\ prompt,\ [0-9]+\ s\)$ ]]' "a prompt answered between the reads is an open wallet (got $status: $out)"
+rm -f "$flag.read"
 # The dialog stays open past the timeout.
 bus "$generic" "*Unlock*) printf 'ao 0 o \"$prompt\"\n' ;; *get-property*) echo 'b true' ;;"
 run ensure --prompt --timeout 1

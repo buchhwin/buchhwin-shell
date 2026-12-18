@@ -109,16 +109,21 @@ class Systemctl:
     """Records its calls; a stop ends the scopes' processes in the fake /proc
     unless `hang`, which runs into the timeout instead."""
 
-    def __init__(self, proc, hang=False):
-        self.proc, self.hang, self.calls = proc, hang, []
+    def __init__(self, proc, hang=False, lag=False):
+        self.proc, self.hang, self.lag, self.calls, self.units = proc, hang, lag, [], []
 
     def __call__(self, args, timeout):
         self.calls.append((args, timeout))
         if self.hang and args[0] == "stop":
             raise module.subprocess.TimeoutExpired(["systemctl"] + args, timeout)
-        units = args[args.index("--") + 1 :]
+        self.units = args[args.index("--") + 1 :]
+        # `lag`: the processes go only when end() is called, after the call returned.
+        if not self.lag:
+            self.end()
+
+    def end(self):
         for pid in list(self.proc.iterdir()):
-            if module.unit_of(pid.name, str(self.proc)) in units:
+            if module.unit_of(pid.name, str(self.proc)) in self.units:
                 for name in pid.iterdir():
                     name.unlink()
                 pid.rmdir()
@@ -167,6 +172,29 @@ with tempfile.TemporaryDirectory() as tmp:
         module.before_start(str(tmp / ".tmp"), str(tmp / "state"), str(proc), systemctl)
     check([args[0] for args, _ in systemctl.calls] == ["stop", "kill"] and systemctl.calls[1][0][1] == "--signal=SIGKILL",
           "a stop that runs into its timeout is followed by SIGKILL: %s" % systemctl.calls)
+
+    # SIGKILL returns before the daemons are gone: the locks are read only once
+    # they are (here: on the second wait), or the dying daemon's lock stays.
+    proc = tmp / "proc3"
+    daemons(proc)
+    locks = tmp / ".tmp3"
+    locks.mkdir()
+    dying = lock(locks, ".CtxAuthManager.lock", 5100)
+    lagging = Systemctl(proc, hang=True, lag=True)
+    waits = []
+
+    def sleep(seconds):
+        waits.append(seconds)
+        if len(waits) == 2:
+            lagging.end()
+
+    with contextlib.redirect_stderr(io.StringIO()):
+        lines = module.before_start(str(locks), str(tmp / "state3"), str(proc), lagging, sleep)
+    check(len(waits) == 2 and not os.path.exists(dying) and "moved aside: .CtxAuthManager.lock" in lines,
+          "the locks are read once the killed daemons are gone (%s waits, %s)" % (len(waits), lines))
+    waits.clear()
+    module.wait_gone(["app-buchhwin-citrix\\x2dworkspace-5390.scope"], str(proc), waits.append, seconds=0.2)
+    check(len(waits) == 5, "and waited for no longer than its limit (%s waits)" % len(waits))
 
     def missing(args, timeout):
         raise FileNotFoundError("systemctl")
