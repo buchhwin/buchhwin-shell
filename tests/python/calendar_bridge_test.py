@@ -10,7 +10,6 @@ bridge (built and checked in scripts/test.sh) is never started.
 """
 
 import contextlib
-import hashlib
 import importlib.util
 import io
 import json
@@ -313,12 +312,13 @@ with tempfile.TemporaryDirectory() as scratch:
     check(helper.zone_from("", str(nowhere), str(nowhere)) == "UTC", "else UTC")
 
 # akonadi-bridge.sh: a build already there for these libraries is used without the
-# compiler (g++ removed since); without one, the missing tools are named.
+# compiler or pkg-config (removed since); without one, the missing tools are named; a
+# build that failed is not tried again until a source, library or header changes.
 with tempfile.TemporaryDirectory() as scratch:
     scratch = pathlib.Path(scratch)
     bin_dir = scratch / "bin"
     bin_dir.mkdir()
-    for tool in ("bash", "cat", "cut", "dirname", "mkdir", "sha256sum", "env", "rm"):
+    for tool in ("bash", "cat", "cut", "dirname", "mkdir", "sha256sum", "env", "rm", "readlink", "flock", "mv", "chmod"):
         found = next((pathlib.Path(d) / tool for d in os.environ["PATH"].split(":") if (pathlib.Path(d) / tool).exists()), None)
         if found:
             (bin_dir / tool).symlink_to(found)
@@ -327,21 +327,70 @@ with tempfile.TemporaryDirectory() as scratch:
     for header in HEADERS:
         (include / header).parent.mkdir(parents=True, exist_ok=True)
         (include / header).write_text("// invented\n")
-    env = dict(os.environ, PATH=str(bin_dir), XDG_CACHE_HOME=str(scratch / "cache"), BUCHHWIN_INCLUDE_DIR=str(include))
+    libs = scratch / "lib"
+    libs.mkdir()
+    for library, version in (("libKPim6AkonadiCore.so.6", "6.9.1"), ("libKF6CoreAddons.so.6", "6.21.0"),
+                             ("libQt6Core.so.6", "6.10.1")):
+        (libs / (library[:-1] + version)).write_text("")
+        (libs / library).symlink_to(library[:-1] + version)
+    compiled = scratch / "compiled"
+    tools = {
+        "pkg-config": "#!/bin/sh\necho -I/invented\n",
+        # Counts its runs; fails while the file "broken" is there, else writes the program.
+        "g++": textwrap.dedent(f"""\
+            #!/bin/sh
+            echo run >>{compiled}
+            [ -e {scratch}/broken ] && {{ echo invented error; exit 1; }}
+            while [ $# -gt 0 ]; do [ "$1" = -o ] && {{ printf '#!/bin/sh\\n' >"$2"; chmod +x "$2"; }}; shift; done
+            """),
+    }
+    env = dict(os.environ, PATH=str(bin_dir), XDG_CACHE_HOME=str(scratch / "cache"), BUCHHWIN_INCLUDE_DIR=str(include),
+               BUCHHWIN_LIB_DIRS=str(libs))
     script = ROOT / "scripts" / "akonadi-bridge.sh"
-    done = subprocess.run([str(bin_dir / "bash"), str(script), "path"], env=env, capture_output=True, text=True, check=False)
-    check(done.returncode != 0 and "g++" in done.stderr, f"no build and no compiler: the tools are named: {done.stderr!r}")
-    # Where the build for these libraries goes: the script's key without pkg-config
-    # (not on this PATH) is the headers and the source, hashed.
-    key = hashlib.sha256(b"".join((include / header).read_bytes() for header in HEADERS)
-                         + (ROOT / "scripts" / "akonadi-bridge.cpp").read_bytes()).hexdigest()[:16]
-    built = scratch / "cache" / "buchhwin-shell" / "akonadi-bridge" / key / "akonadi-bridge"
-    built.parent.mkdir(parents=True)
-    built.write_text("#!/bin/sh\n")
-    built.chmod(0o755)
-    done = subprocess.run([str(bin_dir / "bash"), str(script), "path"], env=env, capture_output=True, text=True, check=False)
+
+    def bridge_path():
+        return subprocess.run([str(bin_dir / "bash"), str(script), "path"], env=env, capture_output=True, text=True,
+                              check=False)
+
+    def runs():
+        return len(compiled.read_text().splitlines()) if compiled.exists() else 0
+
+    def install(*names):
+        for name in names:
+            (bin_dir / name).write_text(tools[name])
+            (bin_dir / name).chmod(0o755)
+
+    done = bridge_path()
+    check(done.returncode != 0 and "g++" in done.stderr and "pkg-config" in done.stderr,
+          f"no build and no compiler: the tools are named: {done.stderr!r}")
+    install("g++", "pkg-config")
+    (scratch / "broken").write_text("")
+    first, again = bridge_path(), bridge_path()
+    check(first.returncode != 0 and again.returncode != 0 and runs() == 1,
+          f"a build that failed is not compiled again on the next ask: {runs()} {again.stderr!r}")
+    (include / HEADERS[0]).write_text("// invented, newer\n")
+    done = bridge_path()
+    check(done.returncode != 0 and runs() == 2, f"new headers try again: {runs()}")
+    (scratch / "broken").unlink()
+    (include / HEADERS[0]).write_text("// invented, newest\n")
+    done = bridge_path()
+    built = pathlib.Path(done.stdout.strip())
+    check(done.returncode == 0 and runs() == 3 and built.is_file() and built.parent.parent == scratch / "cache"
+          / "buchhwin-shell" / "akonadi-bridge", f"then it builds: {done.returncode} {done.stdout!r} {done.stderr!r}")
+    check(not (built.parent.parent / "build.failed").exists(), "and forgets the failure")
+    for name in ("g++", "pkg-config"):
+        (bin_dir / name).unlink()
+    for header in HEADERS:
+        (include / header).unlink()
+    done = bridge_path()
     check(done.returncode == 0 and done.stdout.strip() == str(built),
-          f"a cached build is used without g++: {done.returncode} {done.stdout!r} {done.stderr!r}")
+          f"a cached build is used without g++, pkg-config or the headers: {done.returncode} {done.stdout!r} "
+          f"{done.stderr!r}")
+    (libs / "libQt6Core.so.6").unlink()
+    (libs / "libQt6Core.so.6").symlink_to("libQt6Core.so.6.10.2")
+    (libs / "libQt6Core.so.6.10.2").write_text("")
+    done = bridge_path()
+    check(done.returncode != 0 and "g++" in done.stderr, f"a new Qt is a new build: {done.stdout!r} {done.stderr!r}")
 
 if failures:
     for failure in failures:
